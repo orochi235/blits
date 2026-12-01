@@ -35,6 +35,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   marks sorted by mix time and works out again only the voices something touched, so asking what
   came due costs what lies in the window: at 10,000 idle timers, 1.2 ms a frame before, under a
   microsecond after. A mix whose own clock can run back still visits every voice.
+- `vec(axes)`, a vec with a channel per axis: `vec([sum(), sum(), angle({ turn: 2 * Math.PI })])`
+  is a position and a heading, each axis folding, scaling and lerping by its own channel. A spring,
+  tween or glide on it turns the angle axes the short way round and the rest straight, and lands
+  once every axis has. One whose axes all add runs on lanes as a sum with a turn per axis; one
+  mixing ops (`sum` with `mul`) runs on lanes through its own fold. `vec(n, of)` is unchanged.
+- A `vec(n, angle())` runs on lanes, and the GPU folds it.
+
+### Fixed
+
+- A `vec(n, angle())` rests a whole number of turns from its rest on each axis, as an `angle()`
+  does, so `atRest` and `fade({ at: 'rest' })` see it, and a `from: 'current'` retarget leaves at
+  the speed each axis had the short way round rather than across the wrap.
 
 ## 1.7.0
 

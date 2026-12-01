@@ -64,6 +64,11 @@ the machine being used.
   and `bench/springreads.mjs` tables it. At 10,000 springs on teitou a `read` a voice cost 3.59 ms
   a frame over 0.46 without, and 2.20 once a read skipped building its stretch and looking its
   voice up (2026-11-26, `runs/2026-11-26-spring-reads*.txt`).
+- `bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl]` times `pull` over a 9-axis
+  vec of sums, of sums with one angle axis, of angles, of sums with two `mul` axes, and of the angle
+  mix with lanes off, under a looping `keys` voice and a spring per subject. At 10,000 subjects on
+  teitou one angle axis among sums cost 0.97× all sums under keys and 1.08× under springs, against
+  13.6× and 3.2× with lanes off (2026-12-01, `runs/2026-12-01-axis-vec.{jsonl,txt}`).
 - `bench/lineage.sh <rounds> <rev>... -- <rows>` runs this tree's bench over any number of builds,
   releases included, and `bench/lineage.mjs` tables it.
 

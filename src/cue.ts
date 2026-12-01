@@ -1,4 +1,4 @@
-import { turnOf } from './axes.js';
+import { turnsOf } from './axes.js';
 import { type Blend, blendOf } from './blend.js';
 import { checkHits } from './book.js';
 import { checkWithin, confine } from './bound.js';
@@ -224,9 +224,9 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
     const ch = mix.kit[channel] as Channel<unknown>;
     const rest = ch.rest;
     const space = spaceOf(ch) ?? null;
-    if (typeof rest === 'number') motion.cuedOn(String(channel), true, null, turnOf(ch));
+    if (typeof rest === 'number') motion.cuedOn(String(channel), true, null, turnsOf(ch));
     else if (Array.isArray(rest) || ArrayBuffer.isView(rest) || space !== null)
-      motion.cuedOn(String(channel), false, space, turnOf(ch));
+      motion.cuedOn(String(channel), false, space, turnsOf(ch));
   }
   if (patch.reads) {
     const host = mix.opts.host;

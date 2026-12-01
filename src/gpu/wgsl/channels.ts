@@ -122,6 +122,20 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
     };
   }
+  if (n?.turns !== undefined) {
+    // One turn on every axis, a vec of angles; a vec mixing angles with straight axes stays on the CPU.
+    const t0 = n.turns[0] as number;
+    if (!(t0 > 0) || n.turns.some((t) => t !== t0) || !Array.isArray(channel.rest))
+      return undefined;
+    const t = literal(t0);
+    return {
+      axes: n.axes,
+      rest: (channel.rest as number[]).slice(),
+      helpers: SHORT_WAY,
+      fold: `for (var a = 0u; a < ${n.axes}u; a++) { acc[a] = acc[a] + blits_short_way(v[a], ${t}) * w; }`,
+      lerp: `x + blits_short_way(y - x, ${t}) * u`,
+    };
+  }
   if (n !== undefined && n.turn === undefined && n.op in OPS) {
     // A vec of numbers holds an array, color() among them; one axis of it is a number.
     if (n.axes === 1 ? plain : Array.isArray(channel.rest)) return stock(n.op, n.axes);

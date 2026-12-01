@@ -422,6 +422,13 @@ export class Lanes<I, O> implements Watcher {
       // `copy` lengthens a rest shorter than the channel's axes, and a longer array is never near it.
       if (ch.start.length < ch.axes) return false;
       const base = slot * ch.axes;
+      const turns = ch.turns;
+      if (turns !== null) {
+        for (let a = 0; a < ch.axes; a++)
+          if (!nearRest(values[base + a] as number, ch.start[a] as number, turns[a] as number))
+            return false;
+        continue;
+      }
       if (
         !axesRest(values, base, ch.start, ch.axes, 1) &&
         !(numericOf(ch.channel)?.signless === true && axesRest(values, base, ch.start, ch.axes, -1))

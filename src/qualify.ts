@@ -201,10 +201,11 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
     const ch: Laned = {
       name: host.names[slot] as string,
       op,
-      plain: op !== 'last' && op !== 'own' && n.turn === undefined,
+      plain: op !== 'last' && op !== 'own' && n.turn === undefined && n.turns === undefined,
       straight: n.folds === undefined && n.widens === undefined,
       widen: n.widens ?? null,
       turn: n.turn ?? 0,
+      turns: n.turns === undefined ? null : Float64Array.from(n.turns),
       channel,
       scalar,
       rest: typeof rest === 'number' ? rest : (rest[0] as number),

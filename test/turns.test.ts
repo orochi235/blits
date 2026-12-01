@@ -4,6 +4,7 @@ import { mix } from '../src/mixer.js';
 import { tween } from '../src/motion.js';
 import { keys, patch } from '../src/patch.js';
 import { angle, quat } from '../src/rotation.js';
+import { shortWay } from '../src/turns.js';
 import type { Mix } from '../src/types.js';
 
 interface Part {
@@ -198,17 +199,21 @@ describe('an angle and a quat on a lane', () => {
     expect(m.probe(PARTS[0] as Part).heading).toBeCloseTo(0, 9);
   });
 
-  it('keeps a vec of angles off lanes', () => {
+  it('runs a vec of angles on a lane, each axis the short way round', () => {
     const m = mix<Part, { turns: number[] }>(kit({ turns: vec(2, angle()) }), { lanes: true });
     m.cue({
-      patch: patch<Part, { turns: number[] }>(100, () => ({ turns: [350, 10] }), {
-        writes: ['turns'],
-      }),
+      patch: keys<Part, { turns: number[] }>(100, [
+        { at: 0, delta: { turns: [350, 10] } },
+        { at: 1, delta: { turns: [10, 350] } },
+      ]),
     });
     m.sync(0);
     m.probe(PARTS[0] as Part);
-    expect((m as unknown as { lanes: { laned: unknown[] } | null }).lanes?.laned.length ?? 0).toBe(
-      0,
-    );
+    m.sync(50);
+    const at = m.probe(PARTS[0] as Part).turns;
+    expect(lanedOf(m as unknown as M)).toEqual(['turns']);
+    // Halfway from 350 to 10, and from 10 to 350, is 0 the short way round.
+    expect(shortWay(at[0] as number, 360)).toBeCloseTo(0, 9);
+    expect(shortWay(at[1] as number, 360)).toBeCloseTo(0, 9);
   });
 });
