@@ -4,7 +4,17 @@ import { grown } from './grow.js';
 import { Arg, type Lane, type Laned, type Role, Row, WIDENED } from './lane.js';
 import type { Lanes } from './lanes.js';
 import type { Subject } from './subject.js';
-import { foldTurn, gatherTurn, shortWay, turnFrom, turnInto, turnToward } from './turns.js';
+import {
+  foldTurn,
+  foldTurns,
+  gatherTurn,
+  gatherTurns,
+  shortWay,
+  turnFrom,
+  turnInto,
+  turnsInto,
+  turnToward,
+} from './turns.js';
 
 /** `xs`, or a copy at least `n` long where it is shorter. */
 function sized(xs: Float64Array, n: number): Float64Array {
@@ -33,8 +43,8 @@ export function gatherRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>): void {
     const m = g.members.length;
     const tv = g.turnValues[k];
     const tw = g.turnWeights[k];
-    if (tv !== undefined) g.turnValues[k] = sized(tv, cap * m);
-    if (tw !== undefined) g.turnWeights[k] = sized(tw, cap * m);
+    if (tv !== undefined) g.turnValues[k] = sized(tv, cap * m * axes);
+    if (tw !== undefined) g.turnWeights[k] = sized(tw, cap * m * axes);
   }
   g.inline = inlined(g);
   if (g.inline) return;
@@ -82,7 +92,10 @@ function meetRole<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, slot: number): void {
     const taken = takens[k];
     if (taken !== undefined) taken[slot] = 0;
     const tw = g.turnWeights[k];
-    if (tw !== undefined) tw.fill(0, slot * g.members.length, (slot + 1) * g.members.length);
+    if (tw !== undefined) {
+      const span = g.members.length * (lanes.laned[k] as Laned).axes;
+      tw.fill(0, slot * span, (slot + 1) * span);
+    }
   }
 }
 
@@ -133,21 +146,37 @@ function gatherInto<I, O>(
   const total = taken + w;
   const u = w / total;
   if (ch.turn > 0) gatherTurn(g, k, lanes.cap, slot, lanes.intoMember, value as number, w);
-  else if (!ch.plain || !ch.straight) turnToward(ch, values, slot * ch.axes, value, taken, u);
+  else if (ch.turns !== null) {
+    gatherTurns(g, ch, lanes.cap, slot, lanes.intoMember, value, w);
+    gatherStraight(ch, values, slot, value, taken, u);
+  } else if (!ch.plain || !ch.straight) turnToward(ch, values, slot * ch.axes, value, taken, u);
   else if (ch.scalar) {
     values[slot] =
       taken === 0 ? (value as number) : lerpNumber(values[slot] as number, value as number, u);
-  } else {
-    // Read past its end as the rest, as `vec`'s lerp and fold both read an array.
-    const arr =
-      Array.isArray(value) || ArrayBuffer.isView(value) ? (value as ArrayLike<number>) : null;
-    const base = slot * ch.axes;
-    for (let a = 0; a < ch.axes; a++) {
-      const v = arr === null ? ch.rest : (arr[a] ?? ch.rest);
-      values[base + a] = taken === 0 ? v : lerpNumber(values[base + a] as number, v, u);
-    }
-  }
+  } else gatherStraight(ch, values, slot, value, taken, u);
   takenAt[slot] = total;
+}
+
+/**
+ * A member's array value lerped by `u` into what the members before it left, axis by axis, read
+ * past its end as the rest, as `vec`'s lerp and fold both read an array. An angle axis is left to
+ * `gatherTurns`, though writing it here costs nothing.
+ */
+function gatherStraight(
+  ch: Laned,
+  values: Float64Array,
+  slot: number,
+  value: unknown,
+  taken: number,
+  u: number,
+): void {
+  const arr =
+    Array.isArray(value) || ArrayBuffer.isView(value) ? (value as ArrayLike<number>) : null;
+  const base = slot * ch.axes;
+  for (let a = 0; a < ch.axes; a++) {
+    const v = arr === null ? ch.rest : (arr[a] ?? ch.rest);
+    values[base + a] = taken === 0 ? v : lerpNumber(values[base + a] as number, v, u);
+  }
 }
 
 /** A role member's turn in the order: each subject it was the first member of takes the role. */
@@ -176,6 +205,10 @@ function foldAt<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, slot: number): void {
     const base = slot * ch.axes;
     if (ch.turn > 0) {
       foldTurn(ch, g, slot, w);
+      continue;
+    }
+    if (ch.turns !== null) {
+      foldTurns(ch, g, values, slot, w);
       continue;
     }
     if (!ch.plain) {
@@ -408,6 +441,7 @@ export function unplain<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, value:
   const values = ch.values;
   // An angle here and not through `turnInto`, where its weight would cross a call as a boxed double.
   if (ch.turn > 0) values[slot] = (values[slot] as number) + shortWay(value as number, ch.turn) * w;
+  else if (ch.turns !== null) turnsInto(ch.turns, values, slot * ch.axes, value, ch.rest, w);
   else turnInto(ch, values, slot * ch.axes, value, w);
   return false;
 }

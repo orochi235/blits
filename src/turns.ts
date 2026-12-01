@@ -8,6 +8,44 @@ export function shortWay(d: number, turn: number): number {
 }
 
 /**
+ * A value of a `vec` with angle axes as the numbers it folds by, into `out` from `at`: each angle
+ * axis the short way round, each straight one as it is, an axis past the value's end as `rest`.
+ */
+export function shortWays(
+  turns: Float64Array,
+  value: unknown,
+  rest: number,
+  out: Float64Array,
+  at: number,
+): void {
+  const arr =
+    Array.isArray(value) || ArrayBuffer.isView(value) ? (value as ArrayLike<number>) : null;
+  for (let a = 0; a < turns.length; a++) {
+    const v = arr === null ? rest : (arr[a] ?? rest);
+    const t = turns[a] as number;
+    out[at + a] = t > 0 ? shortWay(v, t) : v;
+  }
+}
+
+/** Folds a value of a `vec` with angle axes into its numbers at `base`, at weight `w`: see `shortWays`. */
+export function turnsInto(
+  turns: Float64Array,
+  values: Float64Array,
+  base: number,
+  value: unknown,
+  rest: number,
+  w: number,
+): void {
+  const arr =
+    Array.isArray(value) || ArrayBuffer.isView(value) ? (value as ArrayLike<number>) : null;
+  for (let a = 0; a < turns.length; a++) {
+    const v = arr === null ? rest : (arr[a] ?? rest);
+    const t = turns[a] as number;
+    values[base + a] = (values[base + a] as number) + (t > 0 ? shortWay(v, t) : v) * w;
+  }
+}
+
+/**
  * The angles `vs[from..to)` at weights `ws`, folded as alternatives in a role: each taken the
  * short way to the direction they average to, then averaged by weight, so the answer is the same
  * in any order. Where the directions cancel there is no way round between them, and each is taken
@@ -83,6 +121,68 @@ export function foldTurn<I, O>(ch: Laned, g: Role<I, O>, slot: number, w: number
     ch.turn,
   );
   ch.values[slot] = (ch.values[slot] as number) + shortWay(v, ch.turn) * w;
+}
+
+/**
+ * Keeps a role member's angle axes of a `vec` for the subject at `slot`, each axis apart, which
+ * `foldTurns` folds with the others; its straight axes are lerped by the caller as a plain vec's.
+ */
+export function gatherTurns<I, O>(
+  g: Role<I, O>,
+  ch: Laned,
+  cap: number,
+  slot: number,
+  member: number,
+  value: unknown,
+  w: number,
+): void {
+  const m = g.members.length;
+  const axes = ch.axes;
+  const k = ch.index;
+  let vs = g.turnValues[k];
+  let ws = g.turnWeights[k];
+  if (vs === undefined || ws === undefined) {
+    vs = new Float64Array(cap * m * axes);
+    ws = new Float64Array(cap * m * axes);
+    g.turnValues[k] = vs;
+    g.turnWeights[k] = ws;
+  }
+  const turns = ch.turns as Float64Array;
+  const arr =
+    Array.isArray(value) || ArrayBuffer.isView(value) ? (value as ArrayLike<number>) : null;
+  for (let a = 0; a < axes; a++) {
+    if (!((turns[a] as number) > 0)) continue;
+    const i = (slot * axes + a) * m + member;
+    vs[i] = arr === null ? ch.rest : (arr[a] ?? ch.rest);
+    ws[i] = w;
+  }
+}
+
+/**
+ * Folds a role's `vec` with angle axes for the subject at `slot` into its laned values at weight
+ * `w`: each angle axis at its members' mean direction, each straight axis as `values` holds it.
+ */
+export function foldTurns<I, O>(
+  ch: Laned,
+  g: Role<I, O>,
+  values: Float64Array,
+  slot: number,
+  w: number,
+): void {
+  const m = g.members.length;
+  const axes = ch.axes;
+  const turns = ch.turns as Float64Array;
+  const vs = g.turnValues[ch.index] as Float64Array;
+  const ws = g.turnWeights[ch.index] as Float64Array;
+  const into = ch.values;
+  const base = slot * axes;
+  for (let a = 0; a < axes; a++) {
+    const t = turns[a] as number;
+    const from = (base + a) * m;
+    const v =
+      t > 0 ? shortWay(meanTurn(vs, ws, from, from + m, t), t) : (values[base + a] as number);
+    into[base + a] = (into[base + a] as number) + v * w;
+  }
 }
 
 type Fold = (into: number[], v: unknown, w: number) => ArrayLike<number>;

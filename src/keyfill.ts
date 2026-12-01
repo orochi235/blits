@@ -3,7 +3,7 @@ import { clampWeight, frozenTime, phaseAt, same, weighed } from './clock.js';
 import { unbandAt } from './fill.js';
 import { Arg, keepProbed, type Lane, type Laned, Per, Row, WIDENED } from './lane.js';
 import type { Lanes } from './lanes.js';
-import { shortWay } from './turns.js';
+import { shortWay, shortWays } from './turns.js';
 
 /**
  * A keys voice's fill outside a role, its weight a number: what `one` does for each subject, in
@@ -132,9 +132,14 @@ function flatten(
 
 /**
  * `flatten` for a channel that is not plain. An angle's number is taken the short way round here,
- * and then folds as the sum it is; a rest-less channel and a quat fold through `foldInto`.
+ * as is each angle axis of a `vec`, and then folds as the sum it is; a rest-less channel and a quat fold through `foldInto`.
  */
 function unplain(ch: Laned, value: unknown, nums: Float64Array, k: number): Kind {
+  const turns = ch.turns;
+  if (turns !== null) {
+    shortWays(turns, value, ch.rest, nums, k);
+    return Kind.NUMBERS;
+  }
   if (!(ch.turn > 0)) return Kind.GATED;
   nums[k] = shortWay(value as number, ch.turn);
   return Kind.NUMBERS;

@@ -22,6 +22,11 @@ export interface Laned {
   widen: Widen | null;
   /** An angle's full turn, and 0 for any other channel. */
   turn: number;
+  /**
+   * A `vec` with angle axes: by axis, each angle's full turn and 0 for a straight axis. Null for
+   * any other channel. Such a lane folds as a sum, each angle axis taken the short way round.
+   */
+  turns: Float64Array | null;
   /** The channel, whose own `fold` and `lerp` an `'own'` lane calls. */
   channel: Channel<unknown>;
   rest: number;

@@ -42,7 +42,8 @@ export function near(a: unknown, b: unknown): boolean {
 
 /**
  * Whether `value` is the channel's rest: near it, or for a channel with none, nothing at all. An
- * angle rests a whole number of turns from it too, and a quaternion at either sign of it.
+ * angle rests a whole number of turns from it too, as does each angle axis of a `vec`, and a
+ * quaternion at either sign of it.
  */
 export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
   const rest = channel.rest;
@@ -52,6 +53,13 @@ export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
   if (n === undefined) return false;
   if (n.turn !== undefined)
     return typeof value === 'number' && typeof rest === 'number' && nearRest(value, rest, n.turn);
+  const turns = n.turns;
+  if (turns !== undefined) {
+    if (!indexed(value) || !indexed(rest) || value.length !== rest.length) return false;
+    for (let a = 0; a < rest.length; a++)
+      if (!nearRest(value[a] as number, rest[a] as number, turns[a] as number)) return false;
+    return true;
+  }
   return (
     n.signless === true &&
     indexed(value) &&

@@ -154,17 +154,23 @@ export class Motions<I> {
    */
   space: Space | null = null;
   /**
-   * The full turn of the angles the channel it was cued on holds, else 0: a stretch heading for a
-   * target heads the short way round, its target kept within half a turn of where it starts.
+   * By axis, the full turn of each angle the channel it was cued on holds, 0 for a straight axis,
+   * or null where it holds none: a stretch heading for a target heads the short way round on each
+   * angle axis, its target kept within half a turn of where it starts there.
    */
-  turn = 0;
+  turns: readonly number[] | null = null;
 
   /**
    * Records what the channel the patch is cued on holds, refusing a value of the other kind: at once
    * where every subject's value is one kind, else on the first sample of a subject whose value is not.
-   * `space` for a channel whose values lie in one, `turn` for one of angles.
+   * `space` for a channel whose values lie in one, `turns` for one holding angles.
    */
-  cuedOn(channel: string, holdsNumber: boolean, space: Space | null = null, turn = 0): void {
+  cuedOn(
+    channel: string,
+    holdsNumber: boolean,
+    space: Space | null = null,
+    turns: readonly number[] | null = null,
+  ): void {
     const form = this.shape.law[0];
     if (space !== null && (form === BOUND || form === REFLECT))
       throw new Error(
@@ -186,7 +192,7 @@ export class Motions<I> {
     this.holdsNumber = holdsNumber;
     this.channel = channel;
     this.space = space;
-    this.turn = turn;
+    this.turns = turns;
   }
 
   /**
@@ -208,14 +214,15 @@ export class Motions<I> {
 
   aim(x: number[], v: number[], was: number[] | null, subject: I, put: boolean): number[] {
     const to = this.shape.aim(x, v, was, subject, put);
-    const turn = this.turn;
-    if (turn === 0) return to;
+    const turns = this.turns;
+    if (turns === null) return to;
     const form = this.shape.law[0];
     if (form === COAST || form === BOUND || form === REFLECT || form === DRIFT) return to;
     const out = new Array<number>(to.length);
     for (let i = 0; i < to.length; i++) {
       const xi = x[i] as number;
-      out[i] = xi - shortWay(xi - (to[i] as number), turn);
+      const turn = turns[i] ?? 0;
+      out[i] = turn > 0 ? xi - shortWay(xi - (to[i] as number), turn) : (to[i] as number);
     }
     return out;
   }

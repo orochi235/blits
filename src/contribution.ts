@@ -568,7 +568,9 @@ export function slopeFor<I, O>(
       moving = true;
     } else if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
       let sign = 1;
-      if (numericOf(this.kit[key] as Channel<unknown>)?.signless === true) {
+      const n = numericOf(this.kit[key] as Channel<unknown>);
+      const turns = n?.turns;
+      if (n?.signless === true) {
         let dot = 0;
         for (let i = 0; i < b.length; i++) dot += (a[i] as number) * (b[i] as number);
         if (dot < 0) sign = -1;
@@ -577,9 +579,11 @@ export function slopeFor<I, O>(
       const axes = b.map((v, i) => {
         const was = a[i];
         if (typeof v !== 'number' || typeof was !== 'number') return undefined;
-        if (still(sign * was, v)) return undefined;
+        const turn = turns?.[i] ?? 0;
+        const d = turn > 0 ? shortWay(v - was, turn) : v - sign * was;
+        if (turn > 0 ? still(was + d, was) : still(sign * was, v)) return undefined;
         moved = true;
-        return (v - sign * was) / dt;
+        return d / dt;
       });
       if (!moved) continue;
       slope[key] = axes;

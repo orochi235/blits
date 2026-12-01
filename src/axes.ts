@@ -1,4 +1,4 @@
-import { axisChannel, numericOf } from './channels.js';
+import { axisAt, isVec, numericOf } from './channels.js';
 import type { RoleScratch } from './role.js';
 import { meanTurn } from './turns.js';
 import type { Channel } from './types.js';
@@ -24,12 +24,11 @@ export function axisWeights(
     if (!writes.includes(name))
       throw new Error(`blits: axes names ${name}, which the patch does not write`);
     const channel = channels[slotOf.get(name) as number] as Channel<unknown>;
-    const of = axisChannel(channel);
-    if (of === undefined)
+    if (!isVec(channel))
       throw new Error(
         `blits: axes names ${name}, which is not a vec channel; weigh a whole channel by weight`,
       );
-    if (of.rest === undefined || of.scale === undefined)
+    if (!Array.isArray(channel.rest) || channel.scale === undefined)
       throw new Error(`blits: axes names ${name}, whose axes have no rest to fade toward`);
     const n = (channel.rest as unknown[]).length;
     if (ws.length !== n)
@@ -42,9 +41,25 @@ export function axisWeights(
   return out;
 }
 
-/** The full turn of an angle channel or of each axis of a `vec` of angles; 0 for any other. */
+/**
+ * The full turn of an angle channel, or of the angle axes of a `vec` holding any; 0 for any other.
+ * A role's members meet all at once on a channel where it is above 0; `turnsOf` says which axes.
+ */
 export function turnOf(channel: Channel<unknown>): number {
-  return numericOf(channel)?.turn ?? numericOf(axisChannel(channel) ?? channel)?.turn ?? 0;
+  const n = numericOf(channel);
+  if (n?.turn !== undefined) return n.turn;
+  for (const t of n?.turns ?? []) if (t > 0) return t;
+  return 0;
+}
+
+/**
+ * By axis, the full turn of each angle a channel holds and 0 for a straight axis, or null where it
+ * holds none: one entry for an angle, one an axis for a `vec`.
+ */
+export function turnsOf(channel: Channel<unknown>): readonly number[] | null {
+  const n = numericOf(channel);
+  if (n?.turn !== undefined) return [n.turn];
+  return n?.turns?.some((t) => t > 0) ? n.turns : null;
 }
 
 /**
@@ -58,12 +73,12 @@ export function foldAxesApart(
   w: number,
   ws: readonly number[] | undefined,
 ): number[] {
-  const of = axisChannel(channel) as Channel<number>;
-  const scale = of.scale as (v: number, w: number) => number;
-  const fill = of.rest as number;
   for (let a = 0; a < into.length; a++) {
     const wa = ws === undefined ? w : w * (ws[a] as number);
-    if (wa > 0) into[a] = of.merge(into[a] as number, scale(v[a] ?? fill, wa));
+    if (!(wa > 0)) continue;
+    const of = axisAt(channel, a) as Channel<number>;
+    const scale = of.scale as (v: number, w: number) => number;
+    into[a] = of.merge(into[a] as number, scale(v[a] ?? (of.rest as number), wa));
   }
   return into;
 }
@@ -107,8 +122,7 @@ export function resolve<I, O>(
   const vs = k.turnVs;
   const ws = k.turnWs;
   const n = picks.length;
-  const of = axisChannel(channel);
-  if (of === undefined) {
+  if (!isVec(channel)) {
     for (let j = 0; j < n; j++) {
       const m = picks[j] as number;
       vs[j] = (k.mDeltas[m] as Record<string, unknown>)[name] as number;
@@ -116,11 +130,10 @@ export function resolve<I, O>(
     }
     return meanTurn(vs, ws, 0, n, turn);
   }
-  const fill = of.rest as number;
   const axes = (channel.rest as number[]).length;
   let out = k.axisOut[slot];
   if (out === undefined) {
-    out = new Array<number>(axes).fill(fill);
+    out = new Array<number>(axes).fill(0);
     k.axisOut[slot] = out;
   }
   let taken = k.axisTakenOf[slot];
@@ -129,7 +142,11 @@ export function resolve<I, O>(
     k.axisTakenOf[slot] = taken;
   }
   k.axisTaken[slot] = taken;
+  const turns = turn > 0 ? turnsOf(channel) : null;
   for (let a = 0; a < axes; a++) {
+    const of = axisAt(channel, a) as Channel<number>;
+    const fill = of.rest as number;
+    const ta = turns === null ? 0 : (turns[a] as number);
     let acc = fill;
     let sum = 0;
     for (let j = 0; j < n; j++) {
@@ -137,7 +154,7 @@ export function resolve<I, O>(
       const f = k.mVoices[m]?.axes?.[slot]?.[a];
       const w = (k.mWeights[m] as number) * (f ?? 1);
       const v = ((k.mDeltas[m] as Record<string, unknown>)[name] as ArrayLike<number>)[a] ?? fill;
-      if (turn > 0) {
+      if (ta > 0) {
         vs[j] = v;
         ws[j] = w;
         if (w > 0) sum += w;
@@ -148,7 +165,7 @@ export function resolve<I, O>(
       acc = sum === 0 ? v : of.lerp(acc, v, w / total);
       sum = total;
     }
-    out[a] = turn > 0 ? (sum > 0 ? meanTurn(vs, ws, 0, n, turn) : fill) : acc;
+    out[a] = ta > 0 ? (sum > 0 ? meanTurn(vs, ws, 0, n, ta) : fill) : acc;
     taken[a] = sum;
   }
   return out;
@@ -161,11 +178,12 @@ export function foldTaken(
   value: ArrayLike<number>,
   taken: readonly number[],
 ): number[] {
-  const of = axisChannel(channel) as Channel<number>;
-  const scale = of.scale as (v: number, w: number) => number;
   for (let a = 0; a < into.length; a++) {
     const t = taken[a] as number;
-    if (t > 0) into[a] = of.merge(into[a] as number, scale(value[a] as number, t > 1 ? 1 : t));
+    if (!(t > 0)) continue;
+    const of = axisAt(channel, a) as Channel<number>;
+    const scale = of.scale as (v: number, w: number) => number;
+    into[a] = of.merge(into[a] as number, scale(value[a] as number, t > 1 ? 1 : t));
   }
   return into;
 }
