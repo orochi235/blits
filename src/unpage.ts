@@ -165,6 +165,7 @@ function unpageMix(mix: Member, records: readonly Paged[]): void {
       const v = reviveVoice(mix, r.voice, r.data as PackedVoice);
       voices.set(v.id, v);
       mix.gone.push(v);
+      mix.markIx.add(mix, v);
       scoredLeft(mix, v);
     }
   const host = records.filter((r) => r.stream === 'host');

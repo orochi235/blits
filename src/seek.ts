@@ -472,6 +472,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   mix.cued = kept;
   mix.gone = gone;
   mix.retired = [];
+  mix.markIx.reset();
 
   // Owners hold what is back; a voice that went live again counts its place in its owner anew.
   for (const voice of kept)

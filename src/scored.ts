@@ -77,6 +77,7 @@ export function scoredDrop<I, O>(mix: Mixer<I, O>): void {
  * replaces its score's gone list too, which starts every read of it over.
  */
 export function scoreTouched<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, retimed = false): void {
+  mix.markIx.touch(mix, voice);
   const score = voice.spec.score;
   if (score === undefined) return;
   const ix = mix.scored;

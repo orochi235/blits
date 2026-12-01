@@ -229,6 +229,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
 export function schedule<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (mix.projecting) return;
   mix.lanes?.voiceChanged(voice);
+  mix.markIx.touch(mix, voice);
   const token = ++voice.dueToken;
   const due = dueOf(mix, voice);
   if (due === Number.POSITIVE_INFINITY) return;
@@ -247,6 +248,7 @@ export function popDue<I, O>(mix: Mixer<I, O>, now: number): Voice<I, O>[] {
     voice.dueToken++;
     out.push(voice);
   }
+  for (const voice of out) mix.markIx.touch(mix, voice);
   if (every === 0 || !sorted) return byId(out);
   return every === out.length ? out : merged(out, every);
 }

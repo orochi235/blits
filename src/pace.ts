@@ -96,6 +96,22 @@ export class Pace {
     return next !== undefined && u > next.anchorNow ? next.anchorNow : u;
   }
 
+  /**
+   * Whether mix time never runs back as host time runs on: every clock logged at a rate of 0 or
+   * more, ramps included, each starting no earlier than the last. Then `timeOf` never falls.
+   */
+  forward(): boolean {
+    const log = this.log;
+    for (let i = 0; i < log.length; i++) {
+      const c = log[i] as Paced;
+      if (c.rate < 0 || (c.ramp !== null && (c.ramp.from < 0 || c.ramp.to < 0))) return false;
+      const p = log[i - 1];
+      if (p !== undefined && (c.anchorNow < p.anchorNow || c.anchorElapsed < p.anchorElapsed))
+        return false;
+    }
+    return true;
+  }
+
   /** The rate at host time `u`; before the first sync, the rate the first frame starts at. */
   rateAt(u: number): number {
     const c = this.clock;

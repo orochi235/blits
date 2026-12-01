@@ -528,6 +528,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   } else {
     mix.parters.delete(voice);
     mix.departed.add(mix, voice);
+    mix.markIx.drop(mix, voice);
   }
   unplay(mix, voice);
   changed(mix, voice);

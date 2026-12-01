@@ -16,6 +16,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   voice naming its `subjects` and one starting at its cue take it, and a blend refuses it. A
   `stagger` holds a subject's start back at the velocity read at the cue, and a seek that replays
   the cue takes out the same voices at the same speeds.
+- A timer, documented under "Waking at a time" on the score page: a voice of a silent patch with no
+  duration and `marks: { due: 0 }`, cued with `seek: -ms`. `seek(-ms)` arms it again, `seek(0)`
+  makes it due now, `rate = 0` due never, and its rate moves its `due`. Built from what a voice
+  already is; nothing new to import.
+
+### Fixed
+
+- `marks`, and `book` through it, no longer visit every voice on each call. A mix keeps its voices'
+  marks sorted by mix time and works out again only the voices something touched, so asking what
+  came due costs what lies in the window: at 10,000 idle timers, 1.2 ms a frame before, under a
+  microsecond after. A mix whose own clock can run back still visits every voice.
 
 ## 1.7.0
 

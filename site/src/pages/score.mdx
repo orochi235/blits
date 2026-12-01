@@ -75,6 +75,26 @@ A voice waiting on a mark nobody has announced stays pending, and a read ahead s
 for (const next of m.marks(m.timestamp, m.timestamp + 2000)) if (next.mark === 'start') prepare(next.name);
 ```
 
+Asking costs what lies in the window, not what the mix holds. The mix keeps every voice's marks in time order and works out only the voices something has touched since the last ask, so a host can ask each frame what came due since the last one, `m.marks(last, now)`, and pay next to nothing for the voices waiting far ahead. A mix whose own clock can run back is the exception: there `marks` reads every voice.
+
+## Waking at a time
+
+A host that wants telling when a time comes, on a clock that pauses and changes speed, needs no timer of its own. A **timer** is a voice that writes nothing, with a mark on its clock:
+
+```ts
+const silent = patch(0, () => ({}), { writes: [] });       // no duration: it never ends
+const wake = m.cue({ patch: silent, marks: { due: 0 }, seek: -ms, tags: ['timer'] });
+
+wake.seek(-ms);     // due in ms of its own clock: arm it again, as often as you like
+wake.seek(0);       // due now
+wake.rate = 0;      // due never, until a rate above 0 starts it again
+wake.rate = 0.5;    // its due moves to match
+
+for (const k of m.marks(last, now)) if (k.mark === 'due') woken(k.voice);
+```
+
+Its clock stands `ms` short of the mark, so the mark falls where its rate, and every owner's above it, takes the clock there. It costs nothing a frame: a voice with no end and nothing to write is never visited, and `marks` finds its `due` only in the frame it falls in. A timer meant to keep another voice's pace takes the same `rate`; one put under that voice's owner follows it outright, at the price of a visit each frame, as every voice an owner holds has. A mark is reached only while the clock runs forward, so a timer at a rate below 0 is due never too.
+
 ## Reading another time
 
 `mix.project(time)` reads the mix at another mix time without moving it. `mix.now` is the mix time of the last sync, which is the host's clock until the mix's rate, a [`rebase`](Mix.rebase) or a [`seek`](Mix.seek) moves it. Its [`probe`](Projection.probe) gives the pose a subject would have then, and `assess` says per channel how sure that is: `exact` where only the clock and known changes drove it, `stepped` where state was advanced across the gap in one go, and `held` where it depends on input from outside the clock, such as a `level` the host sets.

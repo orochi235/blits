@@ -279,6 +279,14 @@ export class Voice<I, O> {
   unchecked = true;
   /** Which of its entries in the mix's due queue is current; older ones are skipped when popped. */
   dueToken = 0;
+  /** Which of its entries in the mix's mark index are current; older ones are skipped. */
+  markToken = 0;
+  /** How many entries it has at `markToken`. */
+  markCount = 0;
+  /** Whether it waits in the mark index's list of voices to work out again. */
+  markDirty = false;
+  /** The mark index's epoch while it is in the mix's lists, -1 once it has left them. */
+  marksIn = -1;
   /**
    * Records whose `since` was still ahead when last worked out, which a later start, rate change
    * or seek moves; null while none are.

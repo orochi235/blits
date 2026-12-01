@@ -34,6 +34,7 @@ import type { HandleHost } from './handle.js';
 import { held, shownOf, sinceOf, unreachedOf } from './held.js';
 import { book, laneHost } from './hosts.js';
 import { Lanes } from './lanes.js';
+import { MarkIndex } from './marked.js';
 import { hostOf, listed, readingAt } from './marks.js';
 import type { Motions } from './motions.js';
 import { nextFrame } from './move.js';
@@ -111,9 +112,11 @@ import {
 
 /**
  * What a mix takes where its options say nothing. Not exported from the package: the suite turns
- * `lanes` off to run every test on the general path, which is what makes each one an equivalence check.
+ * `lanes` off to run every test on the general path, which is what makes each one an equivalence check,
+ * and turns `checkMarks` on, so every `marks` answer from the index is checked against a visit to
+ * every voice.
  */
-export const defaults = { lanes: true };
+export const defaults = { lanes: true, checkMarks: false };
 
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: every member of `Methods` is installed below
 export class Mixer<I, O> implements Mix<I, O> {
@@ -121,6 +124,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Under `history`, voices that have left but that a read back may still reach. */
   gone: Voice<I, O>[] = [];
   goneIx = new GoneIndex<I, O>();
+  /** Every voice's marks by the mix time each falls at, which `marks` searches. */
+  markIx = new MarkIndex<I, O>();
   scored = new ScoreIndex<I, O>();
   /** Set on a projection's own mixer: it sends nothing, keeps no history, and reads without committing. */
   projecting = false;

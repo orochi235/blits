@@ -71,6 +71,7 @@ function forgot<I, O>(mix: Mixer<I, O>, out: readonly Voice<I, O>[]): void {
   for (const v of out) {
     mix.parters.delete(v);
     mix.departed.add(mix, v);
+    mix.markIx.drop(mix, v);
     if (v.doneAt > mix.transport.forgotTo) mix.transport.forgotTo = v.doneAt;
   }
 }

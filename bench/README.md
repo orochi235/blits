@@ -50,6 +50,15 @@ the machine being used.
   `bench/stopmaps.mjs` counts the Maps, WeakMaps and Sets a stop and a steady frame touch, by caller,
   and `bench/stopextra.mjs` times a stop with extra subject-keyed maps of its own (`EXTRA=k`), the
   most that folding one of the mix's away could save.
+- `bench/wakes.sh <rounds> <out.jsonl>` times `marks(last, now)` a frame over 10,000 silent timer
+  voices with nothing due (`idle`), and with one re-armed by a `seek` each frame (`rearm`), on the
+  tree without its uncommitted `src` diff and with it; send it with `--ref $(git rev-parse HEAD)`.
+  `bench/wakes.mjs` writes one JSON line per process, every frame's time in it. On keiei,
+  2026-11-30, five rounds each (`runs/2026-11-30-wakes/keiei.jsonl`): the visit to every voice
+  took 1.20–1.35 ms a frame idle and the same re-arming; the mark index takes 0.0004 ms idle and
+  0.0012–0.0014 ms re-arming, and its first ask, which builds it, 18–37 ms against the visit's
+  11–16. `teitou-sorted-fresh.jsonl` is an earlier build that sorted its new entries each ask:
+  0.03 ms re-arming.
 - `bench/springreads.sh <rounds>` times weasel's animator shape, `springs^` with each voice's
   handle `read` every frame (`READS=read` in `frame.mjs`) or its `landed` asked (`READS=landed`),
   and `bench/springreads.mjs` tables it. At 10,000 springs on teitou a `read` a voice cost 3.59 ms

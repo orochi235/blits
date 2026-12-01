@@ -1,7 +1,7 @@
 import { arcMark } from './arcs.js';
 import { inPass, type Listed } from './book.js';
 import { fadeMsFor } from './clock.js';
-import type { Mixer } from './mixer.js';
+import { defaults, type Mixer } from './mixer.js';
 import { startOf } from './place.js';
 import type { Transport } from './transport.js';
 import type { Mark, MarkName } from './types.js';
@@ -88,9 +88,38 @@ function announcedMarks(
   return out;
 }
 
+/**
+ * The marks of `mix`'s voices between two host timestamps: searched in its mark index, at a cost
+ * that grows with what lies between them, or found by visiting every voice where the index cannot
+ * answer (a projection, a mix clock that can run back).
+ */
 function marksOf<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
   const lo = from - mix.offset;
   const hi = to - mix.offset;
+  if (mix.projecting || mix.walkAll) return visited(mix, lo, hi);
+  const out: Listed[] = [];
+  if (!mix.markIx.query(mix, lo, hi, out)) return visited(mix, lo, hi);
+  if (defaults.checkMarks) checkIndexed(mix, out, visited(mix, lo, hi));
+  return out;
+}
+
+/** Throws where the index and a visit to every voice disagree, for the suite. */
+function checkIndexed<I, O>(mix: Mixer<I, O>, indexed: Listed[], all: Listed[]): void {
+  const key = (m: Listed) => `${m.timestamp} ${m.voice} ${m.mark}`;
+  const a = sorted([...indexed])
+    .map(key)
+    .join('\n');
+  const b = sorted([...all])
+    .map(key)
+    .join('\n');
+  if (a !== b)
+    throw new Error(
+      `blits: ${mix.name ?? 'a mix'}'s mark index answered\n${a}\nwhere its voices list\n${b}`,
+    );
+}
+
+/** Every voice's marks in the window, by visiting each. */
+function visited<I, O>(mix: Mixer<I, O>, lo: number, hi: number): Listed[] {
   const out: Listed[] = [];
   for (const voice of [...mix.cued, ...mix.gone]) {
     for (const mark of voiceMarks) listOne(mix, voice, mark, lo, hi, out);

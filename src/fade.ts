@@ -411,6 +411,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   // The record its setting last wrote to, which a retired voice no longer calls for.
   voice.keepOn = null;
   mix.retired.push(voice);
+  mix.markIx.touch(mix, voice);
   const now = nowSoFar(mix);
   voice.doneAt = at ?? now;
   voice.decidedAt = now;
