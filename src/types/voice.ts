@@ -231,6 +231,23 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    */
   tags?: readonly string[];
   /**
+   * A tag whose voices this one takes over from, carrying on at their speed. On each subject it
+   * names, every voice cued before it with this tag leaves at the cue, and this voice's patch
+   * starts that subject moving at the sum of the velocities those voices' motions on the same
+   * channel had at the latest frame, added to the patch's own `velocity`. Velocities add axis by
+   * axis whatever the channel folds by, since a rate is not a value; a voice of the tag that is no
+   * motion, writes another channel, or has not met the subject yet leaves and adds nothing, and a
+   * weight or fade on it does not scale what it adds. A replaced voice left reaching none of its
+   * subjects leaves whole; one reaching others plays on for them. Where the subject starts stays the
+   * patch's `from`.
+   *
+   * Needs a `spring` or a `glide` met by no subject yet and `subjects`, and a voice that starts at
+   * its cue: one with a `start` ahead, an anchor or a span's fit is refused, as is a blend. A
+   * `stagger` holds each subject's start back as it does any motion's, at the velocity read at the
+   * cue. A seek that plays the cue again takes the same voices out and reads the same velocities.
+   */
+  replaces?: string;
+  /**
    * The track it plays on: the row a tool that draws the score puts it on, where the voices sharing
    * one are a part, as the lines a lead sings are. A label blits never reads; without one, a voice
    * is a track of its own.

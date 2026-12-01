@@ -15,6 +15,7 @@ import { motionOf } from './motion.js';
 import { adopt, Holding, ownerPatch, ownerReading } from './owner.js';
 import { checkPlacement, localNow, mixAt, pin, place } from './place.js';
 import { remapFor, remapLength } from './remap.js';
+import { checkReplaces, replace } from './replaces.js';
 import { enlist } from './roster.js';
 import { scoredAdd } from './scored.js';
 import { insertById } from './sorted.js';
@@ -55,6 +56,13 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
               mix.asleep
               ? Number.POSITIVE_INFINITY
               : mix.now;
+  if (spec.replaces !== undefined)
+    checkReplaces(
+      spec,
+      !anchored &&
+        !owner?.fitting &&
+        !(start !== Number.POSITIVE_INFINITY && start > (owner === null ? mix.now : local)),
+    );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),
     spec,
@@ -294,6 +302,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   const motion = voice.motion;
   voice.parked = false;
+  if (spec.replaces !== undefined) replace(mix, voice);
   if (owner !== null) adopt(owner, voice);
   if (!Number.isNaN(mix.now)) {
     voice.cuedAt = mix.now;

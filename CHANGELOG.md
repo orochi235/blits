@@ -4,6 +4,19 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Added
+
+- `replaces: tag` on a cue: on each subject the voice names, every earlier voice with that tag
+  leaves at the cue, and the voice's `spring` or `glide` starts that subject at the sum of their
+  velocities on its channel, added to its own `velocity`. Velocities add axis by axis; a tagged
+  voice that is no motion or writes another channel leaves and adds nothing; one reaching other
+  subjects too plays on for them. Only a spring or a glide that has met none of its subjects, a
+  voice naming its `subjects` and one starting at its cue take it, and a blend refuses it. A
+  `stagger` holds a subject's start back at the velocity read at the cue, and a seek that replays
+  the cue takes out the same voices at the same speeds.
+
 ## 1.7.0
 
 ### Added

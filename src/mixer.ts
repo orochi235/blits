@@ -536,6 +536,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     by: Signal<I>,
     spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'locus' | 'within'> = {},
   ): Handle<I>[] {
+    if (spec.replaces !== undefined)
+      throw new Error("blits: a blend's members are alternatives, and replace no voice");
     const role = `blend:${this.nextId}`;
     const owns = members.map((member) => {
       const own: VoiceSpec<I, O> = {

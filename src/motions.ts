@@ -250,7 +250,7 @@ export class Motions<I> {
   /** The stretch a subject met afresh starts with, its axes and the law set up for it, numbering no one. */
   fresh(subject: I): Segment {
     const x = this.shape.from(subject);
-    const v = this.moving(this.shape.velocity(subject, x));
+    const v = this.moving(this.withLent(subject, this.shape.velocity(subject, x)));
     const to = this.aim(x, v, null, subject, false);
     const n = this.n < 0 ? x.length : this.n;
     this.check(x, n);
@@ -266,6 +266,26 @@ export class Motions<I> {
     const edges = this.shape.edges?.(x, subject, false);
     if (edges !== undefined) seg.edges = edges;
     return seg;
+  }
+
+  /**
+   * Velocity added, per subject, to the one a stretch met afresh starts with: what the voices a
+   * `replaces` cue took out were moving at. Null until a cue lends any.
+   */
+  private lent: Map<I, number[]> | null = null;
+
+  /** Adds `lent`'s velocity for each subject to the one its fresh stretch starts with. */
+  lend(lent: Map<I, number[]>): void {
+    this.lent = lent.size === 0 ? null : lent;
+  }
+
+  /** `v` with what `lend` gave `subject` added, axis by axis. */
+  private withLent(subject: I, v: number[]): number[] {
+    const add = this.lent?.get(subject);
+    if (add === undefined) return v;
+    if (add.length !== v.length)
+      throw new Error('blits: the voices a voice replaces move its subjects on as many axes');
+    return v.map((vi, i) => vi + (add[i] as number));
   }
 
   /** Whether each run carries its edges after `to`, as a reflecting glide's does. */
