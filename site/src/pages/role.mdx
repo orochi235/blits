@@ -80,7 +80,7 @@ const taken = new Float64Array(3);
 holds([1, 5, 2, -1, 3, -3], [0.7, 0.6, 0.7, 0.6, 0.7, 0.6], 2, out, 0, taken, 0);
 ```
 
-It answers what a mix would for voices in one role writing those values at those weights, `taken` the weight on each axis before it is held to 1. It takes `sum`, `mul`, `max`, `angle` and a `vec` of one of them, and throws on a channel with a band or a fold of its own.
+It answers what a mix would for voices in one role writing those values at those weights, `taken` the weight on each axis before it is held to 1. It folds `sum`, `mul`, `max`, `angle` and a `vec` of one of them axis by axis. A channel that folds as a whole, as `quat` does, goes through its own `lerp` and fold, each member weighed by its weight on the first axis. A channel with a band, such as `last`, throws.
 
 ## Formerly locus
 

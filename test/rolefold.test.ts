@@ -3,7 +3,7 @@ import { kit, last, max, mul, sum, vec } from '../src/channels.js';
 import { mix } from '../src/mixer.js';
 import { patch } from '../src/patch.js';
 import { role } from '../src/rolefold.js';
-import { angle } from '../src/rotation.js';
+import { angle, quat } from '../src/rotation.js';
 import type { Channel } from '../src/types.js';
 
 interface Member {
@@ -126,6 +126,23 @@ const cases: [string, () => Channel<number> | Channel<number[]>, Member[]][] = [
       { value: [4, 40], weight: 0.9 },
     ],
   ],
+  [
+    'quat',
+    () => quat() as unknown as Channel<number[]>,
+    [
+      { value: [0, Math.sin(0.4), 0, Math.cos(0.4)], weight: 0.7 },
+      { value: [Math.sin(0.9), 0, 0, Math.cos(0.9)], weight: 0.6 },
+      { value: [0, 0, Math.sin(-0.3), Math.cos(-0.3)], weight: 0.2 },
+    ],
+  ],
+  [
+    'quat under 1',
+    () => quat() as unknown as Channel<number[]>,
+    [
+      { value: [0, Math.sin(0.4), 0, Math.cos(0.4)], weight: 0.3 },
+      { value: [Math.sin(0.9), 0, 0, Math.cos(0.9)], weight: 0.25 },
+    ],
+  ],
 ];
 
 describe('role', () => {
@@ -149,6 +166,8 @@ describe('role', () => {
   });
 
   it('refuses a channel with a band', () => {
-    expect(() => role(last() as unknown as Channel<number>)).toThrow(/role takes/);
+    expect(() => role(last() as unknown as Channel<number>)).toThrow(
+      /role takes a channel with no band/,
+    );
   });
 });
