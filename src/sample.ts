@@ -205,6 +205,9 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       const values = ch.values;
       const base = slot * n;
       foldAxes(op, values, base, xs, 0, n, w);
+    } else if (ch.turns !== null && n === ch.axes && lanes.into === null) {
+      arg[Arg.WEIGHT] = w;
+      lanes.foldRun(ch, slot, xs);
     } else {
       arg[Arg.WEIGHT] = w;
       lanes.foldInto(ch, slot, run.value(ms, xs));

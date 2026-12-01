@@ -423,7 +423,8 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     data[o + Row.SAMPLED] = fills;
     data[o + Row.SEEKS] = hot[h + Hot.SEEKS] as number;
     if (w <= 0) continue;
-    if ((f & Flag.FOLDS) !== 0) lanes.foldRun(ch, slot, xs);
+    // A vec with angle axes folds its sample as numbers too, though never bare: see `foldRun`.
+    if ((f & Flag.FOLDS) !== 0 || ch.turns !== null) lanes.foldRun(ch, slot, xs);
     else lanes.foldInto(ch, slot, (c.motions[p] as Motions<I>).value(ms, xs));
   }
   return p;
