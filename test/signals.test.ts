@@ -291,6 +291,20 @@ describe('scale', () => {
     expect(at(Number.NaN, 5, 5)).toBeNaN();
   });
 
+  it('bends the climb along a curve, held to 0..1 where the curve overshoots', () => {
+    const along = (v: number, curve: Parameters<typeof scale>[3]) =>
+      scale<Part>(() => v, 0, 400, curve)(part, frame(0, 16));
+    expect(along(200, { curve: (u) => u * u })).toBe(0.25);
+    expect(along(200, { curve: 'linear' })).toBe(0.5);
+    expect(along(100, { curve: 'ease-in' })).toBeLessThan(0.25);
+    expect(along(900, { curve: 'ease-in' })).toBe(1);
+    expect(along(200, { curve: { steps: 4 } })).toBe(0.5);
+    expect(along(200, { curve: (u) => u * 3 })).toBe(1);
+    expect(along(200, { curve: (u) => u - 1 })).toBe(0);
+    expect(along(Number.NaN, { curve: (u) => u * u })).toBeNaN();
+    expect(() => scale<Part>(() => 0, 0, 1, { curve: 'wobble' as never })).toThrow(/no easing/);
+  });
+
   it('refuses a range that is not finite', () => {
     expect(() => scale<Part>(() => 0, 0, Number.POSITIVE_INFINITY)).toThrow(/finite range/);
     expect(() => scale<Part>(() => 0, Number.NaN, 1)).toThrow(/finite range/);

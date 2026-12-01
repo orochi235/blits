@@ -10,8 +10,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - `scale(of, from, to)` reads a signal along the host's own range as 0..1, holding at either end,
   so a scroll offset or a distance in pixels can weight a voice without a hand-written wrapper.
-  `from` above `to` runs it backward. It is an input wherever `of` is, which a plain wrapper
-  function silently is not.
+  `from` above `to` runs it backward, and `{ curve }` takes any easing to bend the climb. It is an
+  input wherever `of` is, which a plain wrapper function silently is not.
 
 ## 1.7.0
 

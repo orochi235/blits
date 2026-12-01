@@ -1,5 +1,7 @@
+import { clampWeight } from './clock.js';
+import { curve as curveOf } from './easing.js';
 import { reading } from './reading.js';
-import type { Setting, Signal } from './types.js';
+import type { Easing, Setting, Signal } from './types.js';
 
 /** Input signals whose every change bumps `reading.inputs`: `input`'s, and those built only on them. */
 const told = new WeakSet<object>();
@@ -136,32 +138,46 @@ export function level<I, H = unknown>(initial = 0): Level<I, H> {
 }
 
 /**
- * A signal reading `of` rescaled from a host's own range to 0..1: `from` reads 0, `to` reads 1,
- * and anything past either end holds there. A scroll offset, a distance in pixels or a volume in
- * decibels becomes a weight this way. `from` above `to` runs it backward, and `from` equal to `to`
- * makes it a step, 1 from `to` up. NaN stays NaN. An input `of` makes the result one.
+ * What `scale` takes.
  *
  * @category signal
  */
-export function scale<I, H = unknown>(of: Signal<I, H>, from: number, to: number): Signal<I, H> {
+export interface ScaleOptions {
+  /**
+   * The curve the 0..1 reading runs through, as a voice's easing takes it: `'ease-in'` rises slowly
+   * from `from` and fast near `to`. A curve that overshoots is held to 0..1. Default: straight.
+   */
+  curve?: Easing;
+}
+
+/**
+ * A signal reading `of` rescaled from a host's own range to 0..1: `from` reads 0, `to` reads 1,
+ * and anything past either end holds there. A scroll offset, a distance in pixels or a volume in
+ * decibels becomes a weight this way. `from` above `to` runs it backward, and `from` equal to `to`
+ * makes it a step, 1 from `to` up. {@link ScaleOptions.curve | `curve`} bends the climb between the
+ * ends. NaN stays NaN. An input `of` makes the result one.
+ *
+ * @category signal
+ */
+export function scale<I, H = unknown>(
+  of: Signal<I, H>,
+  from: number,
+  to: number,
+  { curve }: ScaleOptions = {},
+): Signal<I, H> {
   if (!Number.isFinite(from) || !Number.isFinite(to))
     throw new Error(`blits: scale wants a finite range, not ${from} to ${to}`);
-  const read =
+  const unit =
     from === to
-      ? marked<I, H>(
-          (subject, setting) => {
-            const v = of(subject, setting);
-            return Number.isNaN(v) ? v : v >= to ? 1 : 0;
-          },
-          [of],
-        )
-      : marked<I, H>(
-          (subject, setting) => {
-            const u = (of(subject, setting) - from) / (to - from);
-            return u <= 0 ? 0 : u >= 1 ? 1 : u;
-          },
-          [of],
-        );
+      ? (v: number) => (Number.isNaN(v) ? v : v >= to ? 1 : 0)
+      : (v: number) => clampWeight((v - from) / (to - from));
+  const bend = curve === undefined || curve === 'linear' ? undefined : curveOf(curve);
+  const read = marked<I, H>(
+    bend === undefined
+      ? (subject, setting) => unit(of(subject, setting))
+      : (subject, setting) => clampWeight(bend(unit(of(subject, setting)))),
+    [of],
+  );
   if (alike.has(of)) alike.add(read);
   return read;
 }

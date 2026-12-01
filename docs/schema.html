@@ -742,7 +742,7 @@ function bind&lt;I, O, H&gt;(mix: Mix&lt;I, O, H&gt;, subject: I): { cue(spec: O
 
 <span class="cm">// stock combinators; klieg's own `near`, `dwell`, `level` are consumers' signals built on these</span>
 function peak&lt;I&gt;(...signals: Signal&lt;I&gt;[]): Signal&lt;I&gt;;          <span class="cm">// max</span>
-function scale&lt;I&gt;(of: Signal&lt;I&gt;, from: number, to: number): Signal&lt;I&gt;;  <span class="cm">// a host's range read as 0..1, held at the ends</span>
+function scale&lt;I&gt;(of: Signal&lt;I&gt;, from: number, to: number, { curve }?): Signal&lt;I&gt;;  <span class="cm">// a host's range read as 0..1, held at the ends</span>
 function slew&lt;I&gt;(of: Signal&lt;I&gt;, { riseMs, fallMs, from }): Signal&lt;I&gt;;  <span class="cm">// stateful: rate-limited follow toward its input, from `from` or its input</span>
 function lag&lt;I&gt;(of: Signal&lt;I&gt;, { riseMs, fallMs, floor, from }): Signal&lt;I&gt;;  <span class="cm">// stateful: exponential follow, time constants</span>
 function level&lt;I&gt;(initial?: number): Signal&lt;I&gt; &amp; { set(v: number): void };  <span class="cm">// host-written</span>
