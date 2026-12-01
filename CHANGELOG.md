@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- `role(channel)`: a role's fold over flat arrays, with no mix and no clock, for alternatives a
+  host keeps in columns and reweighs each frame. It gives what a mix gives for voices in one role
+  at those weights, angles meeting at their mean direction, and takes `sum`, `mul`, `max`, `angle`
+  and a `vec` of one of them.
 - `replaces: tag` on a cue: on each subject the voice names, every earlier voice with that tag
   leaves at the cue, and the voice's `spring` or `glide` starts that subject at the sum of their
   velocities on its channel, added to its own `velocity`. Velocities add axis by axis; a tagged

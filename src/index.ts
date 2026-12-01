@@ -55,6 +55,8 @@ export { keys, patch } from './patch.js';
 export type { PennerName } from './penner.js';
 export { penner } from './penner.js';
 export { remapLength, sourceAt } from './remap.js';
+export type { RoleFold } from './rolefold.js';
+export { role } from './rolefold.js';
 export type { AngleOptions } from './rotation.js';
 export { angle, quat } from './rotation.js';
 export type { Input, LagOptions, Level, SlewOptions } from './signals.js';

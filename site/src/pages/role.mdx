@@ -66,6 +66,22 @@ lights.blend([at(1), at(0.3), at(0.06)], k);
 k.set(0.75); // halfway between the middle stop and the last
 ```
 
+## Without a mix
+
+`role(channel)` folds one subject's alternatives as a role does, from flat arrays, with no mix, voices or clock. It is for a host that keeps its alternatives in columns of its own and reweighs them every frame, where a voice per alternative would cost more than the fold. Member `m`'s value and weight on axis `a` sit at `a * members + m`, a weight per axis covering what `axes` does:
+
+```ts
+import { angle, role, sum, vec } from '@msb235/blits';
+
+const holds = role(vec([sum(), sum(), angle({ turn: 2 * Math.PI })]));
+const out = new Float64Array(3);
+const taken = new Float64Array(3);
+// Two members: x, then y, then the heading, each axis's members side by side.
+holds([1, 5, 2, -1, 3, -3], [0.7, 0.6, 0.7, 0.6, 0.7, 0.6], 2, out, 0, taken, 0);
+```
+
+It answers what a mix would for voices in one role writing those values at those weights, `taken` the weight on each axis before it is held to 1. It takes `sum`, `mul`, `max`, `angle` and a `vec` of one of them, and throws on a channel with a band or a fold of its own.
+
 ## Formerly locus
 
 Until 2026-10-26 a role was called a locus, and the option was [`locus`](VoiceSpec.locus). A voice cued with [`locus`](VoiceSpec.locus) still plays that role, and the mix warns once outside production. The mix option [`loci`](MixOptions.loci), for tags that act as roles, is now [`roles`](MixOptions.roles), and the old name is taken the same way.
