@@ -14,6 +14,7 @@ const stub = (reached: number[]) => {
     goneIx: new GoneIndex(),
     parters: new Set(),
     departed: { add() {} },
+    markIx: { drop() {} },
     transport: { forgotTo: Number.NEGATIVE_INFINITY },
     scored: { gone: null },
   };
