@@ -1,0 +1,22 @@
+# teitou, 5 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.022     1.00×
+keys       1000 mixed       0.021     0.97×
+keys       1000 angles      0.021     0.95×
+keys       1000 own         0.111     5.02×
+keys       1000 generic     0.253    11.45×
+keys      10000 plain       0.199     1.00×
+keys      10000 mixed       0.194     0.97×
+keys      10000 angles      0.195     0.98×
+keys      10000 own         1.110     5.58×
+keys      10000 generic     2.698    13.55×
+springs    1000 plain       0.075     1.00×
+springs    1000 mixed       0.078     1.03×
+springs    1000 angles      0.079     1.05×
+springs    1000 own         0.167     2.23×
+springs    1000 generic     0.226     3.01×
+springs   10000 plain       0.758     1.00×
+springs   10000 mixed       0.819     1.08×
+springs   10000 angles      0.792     1.04×
+springs   10000 own         1.768     2.33×
+springs   10000 generic     2.395     3.16×
