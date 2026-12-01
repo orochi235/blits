@@ -16,6 +16,13 @@ Owner tags:
 
 ## Engine
 
+- **[maintainer] Say what range an angle axis answers in** (2026-12-01). A tween on `vec([angle(),
+  sum()])` from 0.75 turn to 0 can answer its midpoint as −0.125 turn rather than 0.875: the same
+  heading, a whole turn off (weasel `packages/animator/src/engine/codec.angles.test.ts`, which
+  normalizes before comparing). `channels.ts` promises only that each value is taken the short way
+  round, so this is no breach, but a host comparing or displaying the number has to wrap it itself.
+  Needs a ruling: answer within `[0, turn)`, or document that an angle is unwrapped from where it
+  started. Closes on the ruling and the doc line (and the wrap, if that is the ruling).
 - **[maintainer] A seek that re-evaluates rather than restores** (2026-11-26): history under a mix
   grows with the run, so seeking anywhere in an endless or looping run's past needs unbounded
   records (or a `store`, which bounds memory but not the store). A mix whose voices keep no step
