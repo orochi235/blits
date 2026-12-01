@@ -1,11 +1,12 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../src/channels.js';
+import { slew } from '../src/follow.js';
 import { mix } from '../src/mixer.js';
 import { glide, spring } from '../src/motion.js';
 import { HistoryMiss } from '../src/paging.js';
 import { keys, patch } from '../src/patch.js';
-import { level, slew } from '../src/signals.js';
+import { level } from '../src/signals.js';
 import { transport } from '../src/transport.js';
 import type { Handle, Mix, MixOptions, Patch } from '../src/types.js';
 import { memoryStore } from './store.js';

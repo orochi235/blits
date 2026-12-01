@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, max, mul, sum, vec } from '../src/channels.js';
 import { color, oklab } from '../src/color.js';
+import { slew } from '../src/follow.js';
 import { SPARSE } from '../src/lane.js';
 import type { Lanes } from '../src/lanes.js';
 import { mix } from '../src/mixer.js';
 import { glide, spring, tween } from '../src/motion.js';
 import { keys, patch } from '../src/patch.js';
-import { level, slew } from '../src/signals.js';
+import { level } from '../src/signals.js';
 import type { Spring, Tween } from '../src/types/motion.js';
 import type { Handle, Mix, MixOptions, Setting } from '../src/types.js';
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../src/channels.js';
+import { slew } from '../src/follow.js';
 import { mix } from '../src/mixer.js';
 import { spring } from '../src/motion.js';
 import { keys, patch } from '../src/patch.js';
-import { slew } from '../src/signals.js';
 import type { Handle, Mix } from '../src/types.js';
 
 interface Pose {

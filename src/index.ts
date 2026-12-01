@@ -33,6 +33,8 @@ export {
   plain,
   shed,
 } from './fit.js';
+export type { LagOptions, SlewOptions } from './follow.js';
+export { gate, lag, slew, slewStep } from './follow.js';
 export { mix, mixer } from './mixer.js';
 export type {
   Glide,
@@ -57,8 +59,8 @@ export { penner } from './penner.js';
 export { remapLength, sourceAt } from './remap.js';
 export type { AngleOptions } from './rotation.js';
 export { angle, quat } from './rotation.js';
-export type { Input, LagOptions, Level, SlewOptions } from './signals.js';
-export { gate, input, lag, level, peak, share, slew, slewStep } from './signals.js';
+export type { Input, Level } from './signals.js';
+export { input, level, peak, scale, share } from './signals.js';
 export { fold } from './stack.js';
 export {
   colorBurn,

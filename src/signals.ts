@@ -1,5 +1,5 @@
 import { reading } from './reading.js';
-import type { Band, Setting, Signal } from './types.js';
+import type { Setting, Signal } from './types.js';
 
 /** Input signals whose every change bumps `reading.inputs`: `input`'s, and those built only on them. */
 const told = new WeakSet<object>();
@@ -22,7 +22,7 @@ const parts = new WeakMap<object, readonly object[]>();
 /** The signals `signal` is built on, where a combinator or `input(read, of)` made it. */
 export const partsOf = (signal: object): readonly object[] | undefined => parts.get(signal);
 
-const marked = <I, H>(
+export const marked = <I, H>(
   read: (subject: I, setting: Setting<void, H>) => number,
   of: readonly Signal<I, H>[],
 ): Signal<I, H> => {
@@ -135,165 +135,33 @@ export function level<I, H = unknown>(initial = 0): Level<I, H> {
   });
 }
 
-interface Slewed {
-  value: number;
-  /** The timestamp this value was taken at; NaN until first sight. */
-  seen: number;
-}
-
 /**
- * Where a follower starts for a subject: on its input, or at `from`, seen now so the next frame
- * moves. Under reduced motion it starts on its input, since every later frame would snap there.
- */
-const firstSight = (
-  target: number,
-  from: number | undefined,
-  setting: Setting<void, unknown>,
-): Slewed =>
-  from === undefined || !Number.isFinite(setting.dt)
-    ? { value: target, seen: Number.NaN }
-    : { value: from, seen: setting.timestamp };
-
-/**
- * What `slew` takes.
+ * A signal reading `of` rescaled from a host's own range to 0..1: `from` reads 0, `to` reads 1,
+ * and anything past either end holds there. A scroll offset, a distance in pixels or a volume in
+ * decibels becomes a weight this way. `from` above `to` runs it backward, and `from` equal to `to`
+ * makes it a step, 1 from `to` up. NaN stays NaN. An input `of` makes the result one.
  *
  * @category signal
  */
-export interface SlewOptions {
-  /** Ms per unit climbing; 0 follows at once. Default 0. */
-  riseMs?: number;
-  /** Ms per unit draining; 0 follows at once. Default 0. */
-  fallMs?: number;
-  /** Where a subject starts, unless `dt` is infinite. Default: on its input. */
-  from?: number;
-}
-
-/**
- * Where a value slewing toward `target` stands `ms` later, moving no faster than
- * {@link SlewOptions.riseMs | `riseMs`} per unit climbing or {@link SlewOptions.fallMs | `fallMs`}
- * draining, and never past `target`. The step {@link slew | `slew`} takes each read, for a host
- * limiting a value outside a mix.
- *
- * @category signal
- */
-export function slewStep(
-  value: number,
-  target: number,
-  ms: number,
-  { riseMs = 0, fallMs = 0 }: Pick<SlewOptions, 'riseMs' | 'fallMs'> = {},
-): number {
-  const gap = target - value;
-  const per = gap > 0 ? riseMs : fallMs;
-  if (!(per > 0)) return target;
-  const step = ms / per;
-  return gap > 0 ? Math.min(target, value + step) : Math.max(target, value - step);
-}
-
-/**
- * A signal that follows another at a limited speed, in straight lines. No faster than {@link SlewOptions.riseMs | `riseMs`}
- * per unit climbing or {@link SlewOptions.fallMs | `fallMs`} draining. The mix keeps its state per voice and subject, so two
- * voices handed the same slew each follow on their own. A subject starts on its input, or at {@link SlewOptions.from | `from`}
- * unless {@link Setting.dt | `dt`} is infinite.
- *
- * @category signal
- */
-export function slew<I, H = unknown>(
-  of: Signal<I, H>,
-  { riseMs = 0, fallMs = 0, from }: SlewOptions = {},
-): Signal<I, H> {
-  const read = (subject: I, setting: Setting<void, H>): number => {
-    const target = of(subject, setting);
-    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) return held.value;
-    // No longer than `dt`, which `maxDt` caps, as every step is.
-    const next =
-      !Number.isNaN(held.seen) && Number.isFinite(setting.dt)
-        ? slewStep(held.value, target, Math.min(setting.timestamp - held.seen, setting.dt), {
-            riseMs,
-            fallMs,
-          })
-        : target;
-    held.value = next;
-    held.seen = setting.timestamp;
-    return next;
-  };
-  return marked(read, [of]);
-}
-
-/**
- * What `lag` takes.
- *
- * @category signal
- */
-export interface LagOptions {
-  /** The time constant climbing, ms; 0 follows at once. Default 0. */
-  riseMs?: number;
-  /** The time constant draining, ms; 0 follows at once. Default 0. */
-  fallMs?: number;
-  /** Within this of its input it lands on it; 0 keeps the curve exact. Default 1e-6. */
-  floor?: number;
-  /** Where a subject starts, unless `dt` is infinite. Default: on its input. */
-  from?: number;
-}
-
-/**
- * Closes the same fraction of the distance to its input in every equal stretch of time. The
- * exponential counterpart to `slew`: the fraction is `1 − exp(−gap / ms)`, so it reads the same
- * however the frames that sample it are spaced while the input holds still. {@link LagOptions.riseMs | `riseMs`} and {@link LagOptions.fallMs | `fallMs`}
- * are time constants: after one, 63% of the way is covered. 0 follows at once. Within {@link LagOptions.floor | `floor`} of
- * its input it lands on it, so a subject can reach rest; pass 0 to keep the curve exact. The mix
- * keeps its state per voice and subject. A subject starts on its input, or at {@link LagOptions.from | `from`} unless {@link Setting.dt | `dt`} is
- * infinite.
- *
- * @category signal
- */
-export function lag<I, H = unknown>(
-  of: Signal<I, H>,
-  { riseMs = 0, fallMs = 0, floor = 1e-6, from }: LagOptions = {},
-): Signal<I, H> {
-  const read = (subject: I, setting: Setting<void, H>): number => {
-    const target = of(subject, setting);
-    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) return held.value;
-    let next = target;
-    if (!Number.isNaN(held.seen) && Number.isFinite(setting.dt)) {
-      const ms = target > held.value ? riseMs : fallMs;
-      if (ms > 0) {
-        const gap = Math.min(setting.timestamp - held.seen, setting.dt);
-        next = held.value + (target - held.value) * (1 - Math.exp(-gap / ms));
-        if (Math.abs(target - next) <= floor) next = target;
-      }
-    }
-    held.value = next;
-    held.seen = setting.timestamp;
-    return next;
-  };
-  return marked(read, [of]);
-}
-
-interface Gated {
-  on: boolean;
-  seen: number;
-}
-
-/**
- * A signal that is 1 while its input is high and 0 while it is low, with a gap between the two
- * switching points so an input hovering near one doesn't flicker. It drops to 0 at
- * {@link Band.off | `off`}, rises to 1 at `on`, and between the two holds whatever it was.
- *
- * @category signal
- */
-export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Signal<I, H> {
-  const on = typeof band === 'number' ? band : band.on;
-  const off = typeof band === 'number' ? band : band.off;
-  const read = (subject: I, setting: Setting<void, H>): number => {
-    const input = of(subject, setting);
-    const held = setting.keep<Gated>(read, () => ({ on: input >= on, seen: Number.NaN }));
-    if (setting.timestamp !== held.seen) {
-      held.on = input >= on ? true : input <= off ? false : held.on;
-      held.seen = setting.timestamp;
-    }
-    return held.on ? 1 : 0;
-  };
-  return marked(read, [of]);
+export function scale<I, H = unknown>(of: Signal<I, H>, from: number, to: number): Signal<I, H> {
+  if (!Number.isFinite(from) || !Number.isFinite(to))
+    throw new Error(`blits: scale wants a finite range, not ${from} to ${to}`);
+  const read =
+    from === to
+      ? marked<I, H>(
+          (subject, setting) => {
+            const v = of(subject, setting);
+            return Number.isNaN(v) ? v : v >= to ? 1 : 0;
+          },
+          [of],
+        )
+      : marked<I, H>(
+          (subject, setting) => {
+            const u = (of(subject, setting) - from) / (to - from);
+            return u <= 0 ? 0 : u >= 1 ? 1 : u;
+          },
+          [of],
+        );
+  if (alike.has(of)) alike.add(read);
+  return read;
 }

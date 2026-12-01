@@ -1,8 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { kit, mul, sum } from '../../src/channels.js';
+import { slew } from '../../src/follow.js';
 import { mix } from '../../src/mixer.js';
 import { keys, patch } from '../../src/patch.js';
-import { slew } from '../../src/signals.js';
 import type { Handle, Mark, Mix, MixOptions, VoiceSpec } from '../../src/types.js';
 
 interface Pose {

@@ -1,13 +1,14 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../src/channels.js';
+import { slew } from '../src/follow.js';
 import { VoiceHandle } from '../src/handle.js';
 import { mix } from '../src/mixer.js';
 import { spring, tween } from '../src/motion.js';
 import { leftCount, MOST, type Past } from '../src/origin.js';
 import { HistoryMiss } from '../src/paging.js';
 import { patch } from '../src/patch.js';
-import { peak, slew } from '../src/signals.js';
+import { peak } from '../src/signals.js';
 import { transport } from '../src/transport.js';
 import type { Described, Handle, Mix, MixOptions, Paged, VoiceSpec } from '../src/types.js';
 import type { Voice } from '../src/voice.js';

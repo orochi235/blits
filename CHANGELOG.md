@@ -4,6 +4,15 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Added
+
+- `scale(of, from, to)` reads a signal along the host's own range as 0..1, holding at either end,
+  so a scroll offset or a distance in pixels can weight a voice without a hand-written wrapper.
+  `from` above `to` runs it backward. It is an input wherever `of` is, which a plain wrapper
+  function silently is not.
+
 ## 1.7.0
 
 ### Added
