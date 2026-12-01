@@ -204,7 +204,7 @@ describe('replaces', () => {
     expect(m.voices('k')).toHaveLength(1);
   });
 
-  it('cued before the first sync, takes the voices out at rest', () => {
+  it('cued before the first sync, takes the voices out at the velocity they start at', () => {
     const m = mix<Part, Pose>(K);
     const a = { id: 'a' };
     const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
@@ -214,6 +214,42 @@ describe('replaces', () => {
       replaces: 'k',
     });
     expect(old.state).toBe('done');
+    frame(m, 0, a);
+    expect(speed(next, a, 0)).toBeCloseTo(400, 9);
+  });
+
+  it('cued in the moment a voice is, before any frame plays it, takes the velocity it starts at', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const first = m.cue({ patch: flung(300), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 32, a);
+    const had = speed(first, a);
+    const second = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 50, velocity: 40 }),
+      subjects: [a],
+      tags: ['k'],
+      replaces: 'k',
+    });
+    const third = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    expect([first.state, second.state]).toEqual(['done', 'done']);
+    frame(m, 48, a);
+    expect(speed(third, a, 0)).toBeCloseTo(had + 40, 9);
+  });
+
+  it('takes nothing from a voice cued in the same moment whose stagger has not reached the subject', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    m.cue({ patch: flung(300), subjects: [a], tags: ['k'], stagger: () => 50 });
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
     frame(m, 0, a);
     expect(speed(next, a, 0)).toBe(0);
   });

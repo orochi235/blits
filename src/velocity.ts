@@ -1,4 +1,5 @@
 import { passAt, phaseOf } from './clock.js';
+import { delayAhead } from './delay.js';
 import type { Mixer } from './mixer.js';
 import { axes, motionOf } from './motion.js';
 import { sourceOf, sourcePhase } from './remap.js';
@@ -24,10 +25,15 @@ export function readOf<I, O>(
   at?: number,
 ): Motion<Value> | undefined {
   const patch = voice.patch;
-  if (motionOf(patch) !== undefined) {
+  const motion = motionOf<I>(patch);
+  if (motion !== undefined) {
     if (patch.writes[0] !== channel) return undefined;
     const off = voice.state === 'done' || voice.parked;
-    const when = at ?? (off ? undefined : frameOf(mix, voice, subject));
+    let when = at ?? (off ? undefined : frameOf(mix, voice, subject));
+    if (at === undefined && !off && Number.isNaN(when) && unframed(mix, voice, subject)) {
+      motion.slot(subject);
+      when = 0;
+    }
     return (patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined }).read(
       subject,
       when,
@@ -36,6 +42,19 @@ export function readOf<I, O>(
   const velocity = patch.velocity;
   if (velocity === undefined || !patch.writes.includes(channel)) return undefined;
   return fnRead(mix, voice, subject, channel, at, velocity);
+}
+
+/**
+ * Whether `voice` starts on `subject` at this very moment and no frame has played it there yet: cued
+ * now with no start ahead, owner or stagger delay, before the frame that would meet the subject. Such
+ * a voice is read at its first stretch's start, so a `replaces` cued in the same moment takes the
+ * velocity it starts at rather than none.
+ */
+function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boolean {
+  if (voice.owner !== null || voice.subjects.has(subject) || !mix.aims(voice, subject))
+    return false;
+  const now = Number.isNaN(mix.now) ? 0 : mix.now;
+  return voice.start === now && delayAhead(mix, voice, subject, true) === 0;
 }
 
 /**

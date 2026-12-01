@@ -15,7 +15,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   subjects too plays on for them. Only a spring or a glide that has met none of its subjects, a
   voice naming its `subjects` and one starting at its cue take it, and a blend refuses it. A
   `stagger` holds a subject's start back at the velocity read at the cue, and a seek that replays
-  the cue takes out the same voices at the same speeds.
+  the cue takes out the same voices at the same speeds. A voice cued in the same moment, before any
+  frame has played it, lends the velocity it starts at, unless a `stagger` delays the subject.
 - `mix.velocity(subject, { tag, channel? })`: the summed velocity of the voices carrying `tag` on
   that subject at the latest frame, the sum `replaces` would carry, without taking any out. A
   number for a scalar channel, one per axis otherwise; undefined where no voice lends any; without
