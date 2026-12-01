@@ -57,7 +57,13 @@ const flick = m.cue({ patch: spring('x', { from: 0, to: 80 }), subjects: [dot], 
 m.cue({ patch: spring('x', { from: 0, to: 200 }), subjects: [dot], tags: ['drag'], replaces: 'drag' });
 ```
 
-Velocities add axis by axis. A tagged voice that isn't a motion, or writes another channel, leaves and adds nothing. A voice that names other subjects as well only loses the ones the new voice names. The new voice needs its `subjects` and must start at its cue, and a seek back that replays the cue takes out the same voices at the same speeds.
+Velocities add axis by axis. A tagged voice that isn't a motion or a function patch with a `velocity`, or that writes another channel, leaves and adds nothing. A voice that names other subjects as well only loses the ones the new voice names. The new voice needs its `subjects` and must start at its cue, and a seek back that replays the cue takes out the same voices at the same speeds.
+
+To know that speed without taking anything out, ask [`mix.velocity`](Mix.velocity). It sums the same voices the same way, so a host can decide what to cue before it cues it.
+
+```ts
+const v = m.velocity(dot, { tag: 'drag', channel: 'x' }); // undefined where no 'drag' voice moves x
+```
 
 ## Blend between alternatives
 

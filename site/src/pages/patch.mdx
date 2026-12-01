@@ -34,6 +34,17 @@ const breathe = patch<Part, PartPose>(
 );
 ```
 
+A function patch's speed is its own to give. Pass [`velocity`](PatchOptions.velocity), the derivative of `at` in units per second of the patch's time, and a handle's `read`, `replaces` and `mix.velocity` see it; without one it lends no speed, since blits can't tell a curve from a flicker by sampling it.
+
+```ts
+const sway = patch<Part, PartPose>(
+  2000,
+  (phase) => ({ angle: 10 * Math.sin(2 * Math.PI * phase) }),
+  // d/dt of 10·sin(2π·t/2000), per second
+  { writes: ['angle'], velocity: (phase) => ({ angle: 10 * Math.PI * Math.cos(2 * Math.PI * phase) }) },
+);
+```
+
 The keys form, `keys`, takes the duration and a list of stops. Each stop is a phase and the delta at that phase, and between stops the value is interpolated. Its writes are every channel the stops mention, so it needs no list of its own.
 
 ```ts

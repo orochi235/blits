@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest';
+import { kit, sum, vec } from '../src/channels.js';
+import { mix } from '../src/mixer.js';
+import { spring } from '../src/motion.js';
+import { keys, patch } from '../src/patch.js';
+
+interface Pose {
+  x: number;
+  y: number;
+  p: number[];
+}
+const K = kit<Pose>({ x: sum(), y: sum(), p: vec(2, sum()) });
+interface Part {
+  id: string;
+}
+
+const flung = (velocity: number, channel: 'x' | 'y' = 'x') =>
+  spring<Part, Pose>(channel, { from: 0, to: 100, velocity, stiffness: 120, damping: 8 });
+
+/** Syncs to `t` and reads each subject, as a host's frame does. */
+const frame = (m: { sync(t: number): void; probe(s: Part): unknown }, t: number, ...at: Part[]) => {
+  m.sync(t);
+  for (const s of at) m.probe(s);
+};
+
+/** A ramp on x across `ms`: 100 units a pass, so 100 000 / `ms` units a second. */
+const ramp = (ms: number, slope = true) =>
+  patch<Part, Pose>(ms, (phase) => ({ x: 100 * phase }), {
+    writes: ['x'],
+    ...(slope && { velocity: () => ({ x: (100 * 1000) / ms }) }),
+  });
+
+describe('mix.velocity', () => {
+  it('sums the tagged voices on a subject, takes none out, and is what replaces carries', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const one = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    const two = m.cue({ patch: flung(-150), subjects: [a], tags: ['k'] });
+    m.cue({ patch: flung(90), subjects: [a], tags: ['j'] });
+    frame(m, 0, a);
+    frame(m, 20, a);
+    const read = m.velocity(a, { tag: 'k' });
+    expect(read).toBeCloseTo(
+      (one.read(a)?.velocity as number) + (two.read(a)?.velocity as number),
+      9,
+    );
+    expect([one.state, two.state]).toEqual(['live', 'live']);
+    expect(m.velocity(a, { tag: 'k' })).toBe(read);
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    frame(m, 36, a);
+    expect(next.read(a, 0)?.velocity).toBeCloseTo(read as number, 9);
+  });
+
+  it('answers undefined for a tag no voice carries, one no voice of lends on, and a subject none aims at', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    m.cue({
+      patch: keys<Part, Pose>(1000, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 100 } },
+      ]),
+      subjects: [a],
+      tags: ['keyed'],
+    });
+    m.cue({ patch: ramp(1000, false), subjects: [a], tags: ['bare'] });
+    frame(m, 0, a, b);
+    frame(m, 16, a, b);
+    expect(m.velocity(a, { tag: 'none' })).toBeUndefined();
+    expect(m.velocity(a, { tag: 'keyed' })).toBeUndefined();
+    expect(m.velocity(a, { tag: 'bare' })).toBeUndefined();
+    expect(m.velocity(b, { tag: 'k' })).toBeUndefined();
+  });
+
+  it('reads one channel of a tag moving several, and asks for it to be named', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const across = m.cue({ patch: flung(400, 'x'), subjects: [a], tags: ['k'] });
+    const up = m.cue({ patch: flung(-250, 'y'), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 16, a);
+    expect(() => m.velocity(a, { tag: 'k' })).toThrow(/name the channel/);
+    expect(m.velocity(a, { tag: 'k', channel: 'x' })).toBe(across.read(a)?.velocity);
+    expect(m.velocity(a, { tag: 'k', channel: 'y' })).toBe(up.read(a)?.velocity);
+    expect(m.velocity(a, { tag: 'k', channel: 'p' })).toBeUndefined();
+  });
+
+  it('answers a vec channel axis by axis', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const fling = (v: number[]) =>
+      spring<Part, Pose, number[]>('p', { from: [0, 0], to: [50, -50], velocity: v });
+    const one = m.cue({ patch: fling([300, 10]), subjects: [a], tags: ['k'] });
+    const two = m.cue({ patch: fling([-20, 200]), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 16, a);
+    const v1 = one.read(a)?.velocity as number[];
+    const v2 = two.read(a)?.velocity as number[];
+    const got = m.velocity(a, { tag: 'k' }) as number[];
+    expect(got).toHaveLength(2);
+    expect(got[0]).toBeCloseTo((v1[0] as number) + (v2[0] as number), 9);
+    expect(got[1]).toBeCloseTo((v1[1] as number) + (v2[1] as number), 9);
+  });
+
+  it('counts nothing for a subject still inside its stagger, then its velocity once it starts', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    m.cue({ patch: ramp(1000), subjects: [a], tags: ['k'], stagger: () => 50 });
+    frame(m, 0, a);
+    frame(m, 30, a);
+    expect(m.velocity(a, { tag: 'k' })).toBeUndefined();
+    frame(m, 80, a);
+    expect(m.velocity(a, { tag: 'k' })).toBeCloseTo(100, 9);
+  });
+
+  it('counts nothing for a voice past its end, and 0 for one frozen there', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const gone = m.cue({ patch: ramp(100), subjects: [a], tags: ['gone'] });
+    const kept = m.cue({ patch: ramp(100), subjects: [a], tags: ['kept'], freeze: 'after' });
+    frame(m, 0, a);
+    frame(m, 50, a);
+    expect(m.velocity(a, { tag: 'gone' })).toBeCloseTo(1000, 9);
+    frame(m, 150, a);
+    expect(gone.state).toBe('done');
+    expect(m.velocity(a, { tag: 'gone' })).toBeUndefined();
+    expect(kept.state).toBe('frozen');
+    expect(m.velocity(a, { tag: 'kept' })).toBe(0);
+    expect(kept.read(a)?.value).toBe(100);
+  });
+});
+
+describe('a function patch with a velocity', () => {
+  it('reads through its handle, at the latest frame or another time', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const wave = patch<Part, Pose>(1000, (phase) => ({ x: Math.sin(2 * Math.PI * phase) }), {
+      writes: ['x'],
+      velocity: (phase) => ({ x: 2 * Math.PI * Math.cos(2 * Math.PI * phase) }),
+    });
+    const h = m.cue({ patch: wave, subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 125, a);
+    const read = h.read(a);
+    expect(read?.value).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(read?.velocity).toBeCloseTo(2 * Math.PI * Math.SQRT1_2, 12);
+    expect(h.read(a, 500)?.velocity).toBeCloseTo(-2 * Math.PI, 12);
+    expect(m.velocity(a, { tag: 'k' })).toBe(read?.velocity);
+  });
+
+  it('reads nothing through its handle without one', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const h = m.cue({ patch: ramp(1000, false), subjects: [a] });
+    frame(m, 0, a);
+    frame(m, 100, a);
+    expect(h.read(a)).toBeUndefined();
+  });
+
+  it('reads its velocity on any channel it writes, the handle its first', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const both = patch<Part, Pose>(1000, (phase) => ({ x: phase, p: [phase, -phase] }), {
+      writes: ['x', 'p'],
+      velocity: () => ({ x: 1, p: [1, -1] }),
+    });
+    const h = m.cue({ patch: both, subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 100, a);
+    expect(h.read(a)?.velocity).toBe(1);
+    expect(m.velocity(a, { tag: 'k', channel: 'p' })).toEqual([1, -1]);
+    expect(() => m.velocity(a, { tag: 'k' })).toThrow(/name the channel/);
+  });
+
+  it('lends replaces its velocity', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const old = m.cue({ patch: ramp(400), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 100, a);
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    expect(old.state).toBe('done');
+    frame(m, 116, a);
+    expect(next.read(a, 0)?.velocity).toBeCloseTo(250, 9);
+  });
+
+  it('looped, reads its own slope at the seam, not the jump back', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const h = m.cue({ patch: ramp(200), subjects: [a], tags: ['k'], loop: true });
+    frame(m, 0, a);
+    frame(m, 199, a);
+    expect(h.read(a)?.velocity).toBeCloseTo(500, 9);
+    frame(m, 200, a);
+    expect(h.read(a)?.value).toBe(0);
+    expect(h.read(a)?.velocity).toBeCloseTo(500, 9);
+    expect(m.velocity(a, { tag: 'k' })).toBeCloseTo(500, 9);
+  });
+
+  it('runs at the speed a remap plays it', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const h = m.cue({ patch: ramp(100), subjects: [a], remap: { length: 400 } });
+    frame(m, 0, a);
+    frame(m, 200, a);
+    expect(h.read(a)?.value).toBeCloseTo(50, 9);
+    expect(h.read(a)?.velocity).toBeCloseTo(250, 9);
+  });
+
+  it('is asked with the subject state, and its read changes nothing', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const counted = patch<Part, Pose, { n: number }>(
+      1000,
+      (_, __, s) => {
+        s.send('at');
+        return { x: s.state.n };
+      },
+      {
+        writes: ['x'],
+        state: () => ({ n: 0 }),
+        step: (s) => {
+          s.n++;
+        },
+        velocity: (_, __, s) => ({ x: s.state.n * 10 }),
+      },
+    );
+    const h = m.cue({ patch: counted, subjects: [a] });
+    frame(m, 0, a);
+    frame(m, 16, a);
+    frame(m, 32, a);
+    expect(m.drain().length).toBeGreaterThan(0);
+    const read = h.read(a);
+    expect(read?.velocity).toBe((read?.value as number) * 10);
+    expect(m.drain()).toEqual([]);
+    expect(h.read(a)).toEqual(read);
+  });
+});

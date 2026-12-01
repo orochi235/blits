@@ -22,11 +22,12 @@ import { reading } from './reading.js';
 import { remapped } from './remap.js';
 import { landed, landsIn } from './rests.js';
 import { heard } from './signals.js';
-import { cuedById, frameOf } from './strays.js';
+import { cuedById } from './strays.js';
 import type { Subject } from './subject.js';
 import { record, taping } from './tape.js';
 import type { Booker, BookOptions, Channel, Doubt, Handle, OffLane } from './types.js';
 import { unreach } from './unreached.js';
+import { readOf } from './velocity.js';
 import type { Voice } from './voice.js';
 
 export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Booker {
@@ -278,7 +279,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     landed: (voice) => landed(mix, voice, mix.now),
     landsIn: (voice) => landsIn(mix, voice, mix.now),
-    frameOf: (voice, subject) => frameOf(mix, voice, subject),
+    read: (voice, subject, at) => readOf(mix, voice, subject, voice.patch.writes[0] as never, at),
     taping: () => taping(mix),
     attached: () => mix.attached(),
     record: (h, label, again) =>

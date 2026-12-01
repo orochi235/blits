@@ -235,9 +235,11 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * names, every voice cued before it with this tag leaves at the cue, and this voice's patch
    * starts that subject moving at the sum of the velocities those voices' motions on the same
    * channel had at the latest frame, added to the patch's own `velocity`. Velocities add axis by
-   * axis whatever the channel folds by, since a rate is not a value; a voice of the tag that is no
-   * motion, writes another channel, or has not met the subject yet leaves and adds nothing, and a
-   * weight or fade on it does not scale what it adds. A replaced voice left reaching none of its
+   * axis whatever the channel folds by, since a rate is not a value; a voice of the tag that is
+   * neither a motion nor a function patch with a {@link Patch.velocity | `velocity`}, writes another
+   * channel, or has not met the subject yet leaves and adds nothing, and a weight or fade on it does
+   * not scale what it adds. {@link Mix.velocity | `mix.velocity`} reads the same sum without
+   * cueing. A replaced voice left reaching none of its
    * subjects leaves whole; one reaching others plays on for them. Where the subject starts stays the
    * patch's `from`.
    *
@@ -595,8 +597,12 @@ export interface Handle<I = unknown> {
    */
   set(subject: I, value: Value, at?: number): void;
   /**
-   * Where `subject` is and how fast it moves, for a voice playing a motion patch. It is the patch's
-   * own `read`. Undefined for any other voice, and wherever the patch's `read` is.
+   * Where `subject` is and how fast it moves, for a voice playing a motion patch, where it is the
+   * patch's own `read`, or a function patch with a {@link Patch.velocity | `velocity`}, where it is
+   * `at`'s value and that velocity on the first channel the patch writes, in units per second of
+   * voice time (0 while frozen), the patch asked with the subject's state as of its latest step.
+   * Undefined for any other voice, and wherever the patch's `read` is: before the voice meets the
+   * subject, inside its stagger, and once it is gone.
    */
   read(subject: I, at?: number): Motion<Value> | undefined;
   /**

@@ -26,8 +26,8 @@ export interface HandleHost<I, O> {
   landed(voice: Voice<I, O>): boolean;
   /** The fewest ms of voice time after the latest frame before `landed` can turn true. */
   landsIn(voice: Voice<I, O>): number;
-  /** The voice time `subject` was at in the latest frame, NaN before it has one. */
-  frameOf(voice: Voice<I, O>, subject: I): number;
+  /** Where `subject` is on the voice's first channel and how fast it moves, at voice ms `at` or the latest frame. */
+  read(voice: Voice<I, O>, subject: I, at: number | undefined): Motion<Value> | undefined;
   /**
    * Records a write the host made through `h`, which `again` makes once more where a seek replays
    * it, on the handle it is given: `h`, or a read ahead's handle on its copy of the voice.
@@ -272,11 +272,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
 
   read(subject: I, at?: number): Motion<Value> | undefined {
     const voice = this.#voice;
-    if (voice === null || motionOf(voice.patch) === undefined) return undefined;
-    // The handle knows its voice, so the patch need not look it up among every voice cued.
-    const off = voice.state === 'done' || voice.parked;
-    const when = at ?? (off ? undefined : this.#host.frameOf(voice, subject));
-    return (voice.patch as unknown as Moves<I>).read(subject, when);
+    return voice === null ? undefined : this.#host.read(voice, subject, at);
   }
 }
 

@@ -1,10 +1,9 @@
 import { beginFade, fadeSubject, part, retire } from './fade.js';
 import type { Mixer } from './mixer.js';
-import { axes, motionOf } from './motion.js';
+import { motionOf } from './motion.js';
 import { nowFor } from './now.js';
-import { frameOf } from './strays.js';
-import type { Motion, Value } from './types/motion.js';
 import type { VoiceSpec } from './types.js';
+import { lends, velocityUnder } from './velocity.js';
 import type { Voice } from './voice.js';
 
 /**
@@ -33,8 +32,8 @@ export function checkReplaces<I, O>(spec: VoiceSpec<I, O>, starts: boolean): voi
 
 /**
  * Takes each subject `voice` names out of every earlier voice tagged with its `replaces`, and starts
- * `voice`'s patch on that subject at the summed velocity those voices' motions on the same channel
- * had at the latest frame. A replaced voice left reaching none of its subjects leaves whole. Run
+ * `voice`'s patch on that subject at the velocity `velocityUnder` sums for those voices on its
+ * channel at the latest frame. A replaced voice left reaching none of its subjects leaves whole. Run
  * as the voice enters the mix, so a seek replaying its cue takes the same voices out again.
  */
 export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
@@ -42,41 +41,20 @@ export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const named = voice.named;
   const motion = voice.motion;
   if (tag === undefined || named === null || motion === undefined) return;
-  const channel = voice.patch.writes[0];
+  const channel = voice.patch.writes[0] as keyof O;
   const subjects = named.list;
   const lent = new Map<I, number[]>();
+  for (const s of subjects) {
+    const under = velocityUnder(mix, s, tag, channel, voice.id);
+    if (under !== undefined) lent.set(s, under.sum);
+  }
   const going: Voice<I, O>[] = [];
   for (const v of mix.cued) {
     if (v.id >= voice.id) break;
-    if (v.state === 'done' || v.holding !== null || v.spec.tags?.includes(tag) !== true) continue;
-    let hit = false;
-    for (const s of subjects) {
-      if (!mix.aims(v, s)) continue;
-      hit = true;
-      if (v.motion === undefined || v.patch.writes[0] !== channel) continue;
-      const vel = velocityOf(mix, v, s);
-      if (vel === undefined) continue;
-      const sum = lent.get(s);
-      if (sum === undefined) lent.set(s, vel);
-      else {
-        if (sum.length !== vel.length)
-          throw new Error('blits: the voices a voice replaces move its subjects on as many axes');
-        for (let i = 0; i < sum.length; i++) sum[i] = (sum[i] as number) + (vel[i] as number);
-      }
-    }
-    if (hit) going.push(v);
+    if (subjects.some((s) => lends(mix, v, s, tag))) going.push(v);
   }
   motion.lend(lent);
   for (const v of going) leave(mix, v, subjects);
-}
-
-/** A voice's velocity on `subject` at the latest frame, as its handle's `read` gives it. */
-function velocityOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number[] | undefined {
-  const when = voice.parked ? undefined : frameOf(mix, voice, subject);
-  const read = (
-    voice.patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined }
-  ).read(subject, when);
-  return read === undefined ? undefined : axes(read.velocity);
 }
 
 /** Takes `subjects` out of `voice` at once: the whole voice where it reaches no other. */

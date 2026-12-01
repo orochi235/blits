@@ -91,9 +91,12 @@ import type {
   Tape,
   Trace,
   TraceOptions,
+  Value,
+  VelocityQuery,
   VoiceFade,
   VoiceSpec,
 } from './types.js';
+import { channelUnder, velocityUnder } from './velocity.js';
 import { none, type Voice } from './voice.js';
 import { gave, historyFor, register, unregister } from './watch.js';
 import {
@@ -708,6 +711,13 @@ export class Mixer<I, O> implements Mix<I, O> {
       if (voice.state !== 'done' && (tag === undefined || voice.spec.tags?.includes(tag)))
         out.push(voice.handle as Handle<I>);
     return out;
+  }
+
+  velocity(subject: I, query: VelocityQuery<O>): Value | undefined {
+    const channel = query.channel ?? channelUnder(this, subject, query.tag);
+    if (channel === undefined) return undefined;
+    const under = velocityUnder(this, subject, query.tag, channel);
+    return under === undefined ? undefined : under.scalar ? (under.sum[0] as number) : under.sum;
   }
 
   describe(): Outline {

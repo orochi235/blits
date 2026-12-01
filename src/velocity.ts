@@ -1,0 +1,186 @@
+import { passAt, phaseOf } from './clock.js';
+import type { Mixer } from './mixer.js';
+import { axes, motionOf } from './motion.js';
+import { sourceOf, sourcePhase } from './remap.js';
+import { frameOf } from './strays.js';
+import type { Motion, Value } from './types/motion.js';
+import type { Setting } from './types.js';
+import type { Voice } from './voice.js';
+
+/** How far a remap's curve is stepped to take its slope. */
+const H = 1e-6;
+
+/**
+ * Where `subject` is on `channel` and how fast it moves, as `voice`'s patch gives it at voice ms
+ * `at`, or at the latest frame: a motion's own `read` where the channel is the one it writes, a
+ * function patch's `at` and `velocity`. Undefined for any other patch, and wherever either reads
+ * nothing.
+ */
+export function readOf<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  channel: keyof O,
+  at?: number,
+): Motion<Value> | undefined {
+  const patch = voice.patch;
+  if (motionOf(patch) !== undefined) {
+    if (patch.writes[0] !== channel) return undefined;
+    const off = voice.state === 'done' || voice.parked;
+    const when = at ?? (off ? undefined : frameOf(mix, voice, subject));
+    return (patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined }).read(
+      subject,
+      when,
+    );
+  }
+  const velocity = patch.velocity;
+  if (velocity === undefined || !patch.writes.includes(channel)) return undefined;
+  return fnRead(mix, voice, subject, channel, at, velocity);
+}
+
+/**
+ * A function patch's reading on `channel` at voice ms `at`, else the latest frame: `at`'s value and
+ * `velocity`'s, the latter in units per second of the patch's own time turned into units per
+ * second of voice time by how fast that time runs there. Called with a setting of its own, whose
+ * `state` is the subject's as of its latest step, whose `send` goes nowhere, and whose `keep` makes
+ * nothing it keeps: a read changes nothing.
+ */
+function fnRead<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  channel: keyof O,
+  at: number | undefined,
+  velocity: NonNullable<Voice<I, O>['patch']['velocity']>,
+): Motion<Value> | undefined {
+  if (voice.state === 'done' || voice.parked) return undefined;
+  const raw = at ?? frameOf(mix, voice, subject);
+  if (!(raw >= 0) && !voice.beginless) return undefined;
+  const elapsed = voice.shownAt(raw);
+  if (Number.isNaN(elapsed)) return undefined;
+  const patch = voice.patch;
+  const duration = voice.duration;
+  const remap = voice.remap;
+  const u = phaseOf(elapsed, duration, voice.passes);
+  const source = remap === null ? elapsed : sourceOf(remap, u);
+  const phase = remap === null ? u : sourcePhase(source, patch.duration);
+  // How many ms of the patch's own time one ms of voice time plays: none while it is frozen.
+  let speed = elapsed === raw || voice.beginless ? 1 : 0;
+  if (remap !== null && speed !== 0) {
+    const pinned = patch.duration > 0 && (source < 0 || source > patch.duration);
+    speed = pinned || !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
+  }
+  const held = voice.subjects.get(subject);
+  const setting: Setting<unknown, unknown> = {
+    timestamp: mix.now,
+    dt: 0,
+    elapsed: source,
+    pass: passAt(elapsed, duration, voice.passes),
+    weight: held?.weight ?? 0,
+    state: held?.state,
+    host: voice.setting.host,
+    keep: <K>(owner: object, init: () => K): K => {
+      const kept = held === undefined ? voice.ownKept : held.kept;
+      return kept?.has(owner) === true ? (kept.get(owner) as K) : init();
+    },
+    send: () => {},
+  };
+  const value = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
+    channel
+  ];
+  const rate = (velocity(phase, subject, setting as never) as Partial<Record<keyof O, Value>>)[
+    channel
+  ];
+  if (rate === undefined || !isValue(value)) return undefined;
+  return {
+    value: typeof value === 'number' ? value : [...value],
+    velocity: typeof rate === 'number' ? rate * speed : rate.map((r) => r * speed),
+  };
+}
+
+const isValue = (v: unknown): v is Value =>
+  typeof v === 'number' || (Array.isArray(v) && v.every((x) => typeof x === 'number'));
+
+/** How fast a remap's source time runs against its own phase `u`, in source ms per pass. */
+function remapSlope(remap: NonNullable<Voice<unknown, unknown>['remap']>, u: number): number {
+  const span = remap.to - remap.from;
+  const curve = remap.curve;
+  if (curve === null) return span;
+  const a = Math.max(0, u - H);
+  const b = Math.min(1, u + H);
+  return ((curve(b) - curve(a)) / (b - a)) * span;
+}
+
+/**
+ * The velocity the voices cued before `below` carrying `tag` lend `subject` on `channel` at the
+ * latest frame, summed axis by axis, or undefined where none lends any. Each counts as its
+ * handle's `read` gives it, unscaled by its weight or fade; a voice done, held by an owner, aiming
+ * elsewhere, writing another channel, playing a patch with no velocity, or not yet reaching the
+ * subject lends nothing. `scalar` says whether every reading was a number.
+ */
+export function velocityUnder<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  tag: string,
+  channel: keyof O,
+  below = Number.POSITIVE_INFINITY,
+): { sum: number[]; scalar: boolean } | undefined {
+  let sum: number[] | undefined;
+  let scalar = true;
+  for (const v of mix.cued) {
+    if (v.id >= below) break;
+    if (!lends(mix, v, subject, tag)) continue;
+    const read = readOf(mix, v, subject, channel);
+    if (read === undefined) continue;
+    const vel = axes(read.velocity);
+    scalar &&= typeof read.velocity === 'number';
+    if (sum === undefined) sum = vel;
+    else {
+      if (sum.length !== vel.length)
+        throw new Error(`blits: the voices tagged ${tag} move a subject on as many axes`);
+      for (let i = 0; i < sum.length; i++) sum[i] = (sum[i] as number) + (vel[i] as number);
+    }
+  }
+  return sum === undefined ? undefined : { sum, scalar };
+}
+
+/** Whether `voice` is one `tag` gathers on `subject`: live, unowned, tagged, and aiming at it. */
+export function lends<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  tag: string,
+): boolean {
+  return (
+    voice.state !== 'done' &&
+    voice.holding === null &&
+    voice.spec.tags?.includes(tag) === true &&
+    mix.aims(voice, subject)
+  );
+}
+
+/**
+ * The one channel the voices `tag` gathers on `subject` could lend velocity on: a motion's, or a
+ * function patch's with a `velocity`. Undefined where none could; a throw where they could on two.
+ */
+export function channelUnder<I, O>(mix: Mixer<I, O>, subject: I, tag: string): keyof O | undefined {
+  let channel: keyof O | undefined;
+  for (const v of mix.cued) {
+    if (!lends(mix, v, subject, tag)) continue;
+    const patch = v.patch;
+    const could =
+      motionOf(patch) !== undefined
+        ? patch.writes.slice(0, 1)
+        : patch.velocity !== undefined
+          ? patch.writes
+          : [];
+    for (const c of could) {
+      if (channel !== undefined && c !== channel)
+        throw new Error(
+          `blits: the voices tagged ${tag} move ${String(channel)} and ${String(c)}; name the channel to read`,
+        );
+      channel = c;
+    }
+  }
+  return channel;
+}

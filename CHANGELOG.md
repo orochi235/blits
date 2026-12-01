@@ -16,6 +16,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   voice naming its `subjects` and one starting at its cue take it, and a blend refuses it. A
   `stagger` holds a subject's start back at the velocity read at the cue, and a seek that replays
   the cue takes out the same voices at the same speeds.
+- `mix.velocity(subject, { tag, channel? })`: the summed velocity of the voices carrying `tag` on
+  that subject at the latest frame, the sum `replaces` would carry, without taking any out. A
+  number for a scalar channel, one per axis otherwise; undefined where no voice lends any; without
+  `channel`, the one channel those voices move, and a throw where they move several.
+- `velocity` on `patch`: `at`'s derivative, in units per second of the patch's own time. A handle's
+  `read` (on the patch's first channel), `replaces` and `mix.velocity` then see a function patch's
+  speed, turned into voice time by a remap and 0 while frozen. Without it a function patch lends no
+  velocity; blits takes no difference of `at` itself.
 - A timer, documented under "Waking at a time" on the score page: a voice of a silent patch with no
   duration and `marks: { due: 0 }`, cued with `seek: -ms`. `seek(-ms)` arms it again, `seek(0)`
   makes it due now, `rate = 0` due never, and its rate moves its `due`. Built from what a voice

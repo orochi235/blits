@@ -1,6 +1,7 @@
 import type { ArcHandle, ArcSpec } from './arc.js';
 import type { Kit } from './channel.js';
 import type { HistoryOptions, Tape } from './history.js';
+import type { Value } from './motion.js';
 import type { Outline } from './outline.js';
 import type { Band, Easing, Patch, Sent, Signal } from './patch.js';
 import type { Booker, BookOptions, Marked } from './place.js';
@@ -403,6 +404,18 @@ export interface Mix<I, O, H = unknown> {
    */
   voices(tag?: string): Handle<I>[];
   /**
+   * How fast the voices carrying `query.tag` move `subject` on one channel at the latest frame:
+   * their velocities summed axis by axis, as `replaces` would carry them if cued now, and taking
+   * nothing out. Each counts as its handle's {@link Handle.read | `read`} gives it, unscaled by its
+   * weight or a fade; a motion, or a function patch with a {@link Patch.velocity | `velocity`},
+   * lends, and any other patch, a voice writing another channel, one not yet reaching the subject
+   * (inside its stagger, or before its first frame) and one done lend nothing. A number for a
+   * channel every lending voice reads as one, else one per axis. Undefined where no voice lends.
+   * Without `query.channel`, the one channel those voices can lend on, and a throw where they can
+   * on two.
+   */
+  velocity(subject: I, query: VelocityQuery<O>): Value | undefined;
+  /**
    * What the mix holds now, as plain data: its kit's channels, and each voice `voices` lists with
    * what it plays under, writes, plays in and is anchored to, and whether it runs on a lane. A tool
    * draws the mix's graph from it without reaching into the mix; it copies everything, so nothing
@@ -611,4 +624,16 @@ export interface Engine {
   /** Which patch forms this engine can run. A voice it cannot run is refused at `cue`, by name. */
   readonly runs: ReadonlySet<'fn' | 'keys' | 'motion'>;
   create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H>): Mix<I, O, H>;
+}
+
+/**
+ * What {@link Mix.velocity | `mix.velocity`} reads.
+ *
+ * @category mix
+ */
+export interface VelocityQuery<O> {
+  /** The tag whose voices it sums. */
+  tag: string;
+  /** The channel it reads; needed where the tag's voices move more than one. */
+  channel?: keyof O;
 }

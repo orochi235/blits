@@ -170,6 +170,8 @@ export type {
   TransportOptions,
   TransportProjection,
   TweenSpec,
+  Velocities,
+  VelocityQuery,
   VoiceFade,
   VoiceSpec,
   Watched,

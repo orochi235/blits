@@ -1,6 +1,7 @@
 import type { PennerName } from '../penner.js';
 import type { WaveOptions } from '../wave.js';
 import type { Kit } from './channel.js';
+import type { Value } from './motion.js';
 
 /**
  * How a change speeds up and slows down: a curve from 0 to 1. One of CSS's names or Penner's
@@ -210,6 +211,15 @@ export interface Patch<I, O, S = void, H = unknown> {
    * `step` still runs. A `keys` patch's stops are not read there either, unless its voice is in a role.
    */
   at(phase: number, subject: I, setting: Setting<S, H>): Partial<O>;
+  /**
+   * How fast each channel {@link Patch.at | `at`} sets is changing at `phase`, on a function patch
+   * that knows: units per second of the patch's own time, the time `setting.elapsed` counts, in the
+   * axes a motion on that channel moves in. blits turns it into voice time where it reads a
+   * velocity (a handle's `read`, `replaces`, `mix.velocity`): times a remap's speed, and 0 while
+   * the voice is frozen. Absent, the patch moves at no velocity anyone can read. Asked with a
+   * setting of its own, like `at` at a read.
+   */
+  velocity?(phase: number, subject: I, setting: Setting<S, H>): Velocities<O>;
   /** Per-subject state, created on the first frame this patch sees a subject. */
   state?(subject: I): S;
   /**
@@ -249,6 +259,14 @@ export interface Patch<I, O, S = void, H = unknown> {
   pack?(state: S): unknown;
   unpack?(data: unknown): S;
 }
+
+/**
+ * How fast each of some channels is changing, in units per second: a number for a scalar channel,
+ * one per axis for the rest.
+ *
+ * @category patch
+ */
+export type Velocities<O> = { readonly [K in keyof O]?: Value };
 
 /**
  * A number from 0 to 1 worked out for each subject each frame, most often to use as a voice's

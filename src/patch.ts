@@ -1,7 +1,7 @@
 import { endsKept, type LerpInto, lerpInto, lerpNumber } from './channels.js';
 import { arrayCopy } from './clone.js';
 import { type Curve, curve, startSlope } from './easing.js';
-import type { Channel, Easing, Keyframe, Kit, Patch, Setting } from './types.js';
+import type { Channel, Easing, Keyframe, Kit, Patch, Setting, Velocities } from './types.js';
 
 /**
  * What `patch` takes besides its duration and its function.
@@ -17,6 +17,12 @@ export interface PatchOptions<I, O, S, H = unknown> {
   reads?: readonly string[];
   state?(subject: I): S;
   step?(state: S, dt: number, subject: I, setting: Setting<S, H>): void;
+  /**
+   * How fast each channel `at` sets is changing at `phase`, in units per second of the patch's own
+   * time: `at`'s derivative, so a velocity read off the voice (`replaces`, `mix.velocity`, a
+   * handle's `read`) sees it. See `Patch.velocity`. blits takes no difference of `at` itself.
+   */
+  velocity?(phase: number, subject: I, setting: Setting<S, H>): Velocities<O>;
   /** A copy of `state` that shares nothing with it. See `Patch.clone`. */
   clone?(state: S): S;
   /** `state` as plain data and back, for a history store. See `Patch.pack`. */
@@ -48,6 +54,7 @@ export function patch<I, O, S = void, H = unknown>(
     at,
     state: opts.state,
     step: opts.step,
+    velocity: opts.velocity,
     clone: opts.clone,
     pack: opts.pack,
     unpack: opts.unpack,
