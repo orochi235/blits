@@ -107,18 +107,6 @@ function numericOfAxes(axes: readonly Channel<number>[]): Numeric | undefined {
   return { op: 'own', axes: n };
 }
 
-/** The axes a member of `vec` lays out: one for a number, a tuple's for a tuple, else unknown. */
-type Slots<C> =
-  C extends Channel<infer V>
-    ? V extends number
-      ? [number]
-      : V extends readonly number[]
-        ? number extends V['length']
-          ? number[]
-          : [...V]
-        : never
-    : never;
-
 /**
  * A `vec`'s value: its members' axes laid end to end, as `VecOf<[Channel<number>, Channel<Vec<4>>]>`
  * is five numbers, or `number[]` where a member's width is not known from its type.
@@ -126,7 +114,19 @@ type Slots<C> =
  * @category channel
  */
 export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, ...infer R]
-  ? [...Slots<H>, ...VecOf<R>]
+  ? [
+      // The axes a member lays out: one for a number, a tuple's for a tuple, else unknown.
+      ...(H extends Channel<infer V>
+        ? V extends number
+          ? [number]
+          : V extends readonly number[]
+            ? number extends V['length']
+              ? number[]
+              : [...V]
+            : never
+        : never),
+      ...VecOf<R>,
+    ]
   : A extends readonly []
     ? []
     : number[];
