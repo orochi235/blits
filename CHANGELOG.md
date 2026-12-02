@@ -34,13 +34,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   duration and `marks: { due: 0 }`, cued with `seek: -ms`. `seek(-ms)` arms it again, `seek(0)`
   makes it due now, `rate = 0` due never, and its rate moves its `due`. Built from what a voice
   already is; nothing new to import.
-
-### Fixed
-
-- `marks`, and `book` through it, no longer visit every voice on each call. A mix keeps its voices'
-  marks sorted by mix time and works out again only the voices something touched, so asking what
-  came due costs what lies in the window: at 10,000 idle timers, 1.2 ms a frame before, under a
-  microsecond after. A mix whose own clock can run back still visits every voice.
 - `vec(axes)`, a vec with a channel per axis: `vec([sum(), sum(), angle({ turn: 2 * Math.PI })])`
   is a position and a heading, each axis folding, scaling and lerping by its own channel. A spring,
   tween or glide on it turns the angle axes the short way round and the rest straight, and lands
@@ -59,13 +52,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `ω`s add, and the replacing voice starts at `½ q ⊗ [ω, 0]` at its own start. `mix.velocity` gives
   the rate at the first voice's rotation. Rates read at different rotations used to be added as
   numbers.
-- A `vec(n, angle())` runs on lanes, and the GPU folds it.
-
-### Fixed
-
-- A `vec(n, angle())` rests a whole number of turns from its rest on each axis, as an `angle()`
-  does, so `atRest` and `fade({ at: 'rest' })` see it, and a `from: 'current'` retarget leaves at
-  the speed each axis had the short way round rather than across the wrap.
 - `scale(of, from, to)` reads a signal along the host's own range as 0..1, holding at either end,
   so a scroll offset or a distance in pixels can weight a voice without a hand-written wrapper.
   `from` above `to` runs it backward, and `{ curve }` takes any easing to bend the climb. It is an
@@ -85,6 +71,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `marks`, and `book` through it, no longer visit every voice on each call. A mix keeps its voices'
+  marks sorted by mix time and works out again only the voices something touched, so asking what
+  came due costs what lies in the window: at 10,000 idle timers, 1.2 ms a frame before, under a
+  microsecond after. A mix whose own clock can run back still visits every voice.
+- A `vec(n, angle())` runs on lanes, and the GPU folds it.
+- A `vec(n, angle())` rests a whole number of turns from its rest on each axis, as an `angle()`
+  does, so `atRest` and `fade({ at: 'rest' })` see it, and a `from: 'current'` retarget leaves at
+  the speed each axis had the short way round rather than across the wrap.
 - The gpu engine folds nothing at a sync that leaves an inert mix as it was, with no owner and no
   staggered motion in it: `channel()` gives the last fold's buffers again. `read()` still folds each
   frame it is asked.
