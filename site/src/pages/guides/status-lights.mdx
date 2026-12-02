@@ -1,0 +1,60 @@
+---
+layout: ../../layouts/Page.astro
+title: Status lights
+description: Show the state of a TanStack Query cache, a socket, or a job queue on a row of lights, in a loop that sleeps while nothing changes.
+---
+import Listing from '../../components/Listing.astro';
+import Live from '../../components/Live.tsx';
+import '../../styles/guide-status-lights.css';
+
+# Status lights
+
+<p class="lede">A status light shows the state something is in, pulses while work is under way, and flashes when an answer lands. This page wires a row of them to TanStack Query (React Query), then to a socket. blits needs no adapter for either.</p>
+
+<Live client:only="react" of="guides/status-lights.ts" />
+
+Each row is a real query in a real `QueryClient`, over a pretend server. Fetch one that has data and it pulses in its own color. Press **Replies fail** and fetch again, or go **Offline** first and watch the fetch wait.
+
+## The lights
+
+A light does three things, and each is a voice:
+
+| What it shows | Voice | When it changes |
+|---|---|---|
+| The state it is in | One `tween` for every light, with a target each | `tint.to(light, …)` |
+| Work under way | A looping voice on that light | Cued when it starts, faded when it ends |
+| An answer landing | A one-shot on that light | Cued as it lands |
+
+The color goes through the tween, so a change partway through another starts from the color showing now. The pulse is on `gain`, a channel of its own, so a refetch dims and brightens whatever color the light has. The pulse fades in over 200 ms, so a fetch answered at once barely shows.
+
+<Listing of="snippets/guides/status-lights/lights.ts" />
+
+Nothing here names Query. `show` takes a state and whether it is busy, so any source can drive it.
+
+## TanStack Query
+
+Subscribe to the query cache. It reports every query's changes from one place, whether or not a component is mounted to see them, and nothing renders. `status` and `fetchStatus` are separate, as on the lights: a query with data that is refetching is `success` and `fetching`, which is green and pulsing.
+
+<Listing of="snippets/guides/status-lights/queries.ts" />
+
+The state comes from `query.state` each time, so several changes delivered together leave the light in the last of them. The flash comes from the event, since the state can't say that a success just happened.
+
+A light over several queries works out its own state and calls `show` with it. `client.isFetching({ queryKey: ['jobs'] })` counts the fetches under one key. Mutations have a cache too: `client.getMutationCache().subscribe` reports each one's `mutation.state.status`.
+
+## The app
+
+<Listing of="snippets/guides/status-lights/app.ts" />
+
+The ticker sleeps once the colors have landed and nothing pulses, and a change wakes it. Each change syncs the mix first: the tween's new target and the pulse's fade count from the last frame, and after a long sleep they would be over before they were seen. The ticker reads `performance.now()`, so its frames and that sync are on one clock. [The frame loop](../frame-loop/) has the rest, hidden tabs included.
+
+Weighting each state's voice by a signal, such as `slew(input(…))`, also works, but a mix with a signal-weighted voice is never inert, so the loop would run for as long as the lights are on the page.
+
+From React, make the mix and subscribe in the same effect, return the unsubscribe from its cleanup, and call `lights.drop(light)` as a light unmounts. [From React](../react/) has the provider.
+
+A color alone doesn't reach everyone. Put the state in text too, as the demo does, or in the light's accessible name.
+
+## Other sources
+
+Whatever knows the state calls `show`, and whatever knows an answer landed calls `flash`:
+
+<Listing of="snippets/guides/status-lights/socket.ts" />

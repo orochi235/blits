@@ -29,6 +29,7 @@ export const guides = [
   { slug: 'in-order', title: 'Effects in order' },
   { slug: 'scrubbing', title: 'Scrubbing and reading ahead' },
   { slug: 'react', title: 'From React' },
+  { slug: 'status-lights', title: 'Status lights' },
   { slug: 'three', title: 'Driving three.js' },
   { slug: 'physics', title: 'Physics with Rapier' },
   { slug: 'patch-library', title: 'Shipping your own patches' },

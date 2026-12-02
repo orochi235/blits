@@ -1,0 +1,147 @@
+import { css, mix } from '@msb235/blits';
+import { hashKey, onlineManager, QueryClient } from '@tanstack/react-query';
+import {
+  LIGHT,
+  type Light,
+  type LightPose,
+  statusLights,
+} from '../../snippets/guides/status-lights/lights';
+import { watchQueries } from '../../snippets/guides/status-lights/queries';
+import { demo } from '../demo';
+import { frameTime } from '../loop';
+
+/** The queries, and how long the pretend server takes over each, ms of mix time. */
+const QUERIES = [
+  { name: 'jobs', wait: 1800 },
+  { name: 'inbox', wait: 700 },
+  { name: 'builds', wait: 3200 },
+] as const;
+
+/** A reply on its way, sent by the frame loop once the mix reaches `due`. */
+interface Reply {
+  due: number;
+  send(): void;
+}
+
+function button(label: string): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = label;
+  return b;
+}
+
+export default demo((d) => {
+  const { root } = d;
+  const rig = document.createElement('div');
+  rig.className = 'rig';
+  const list = document.createElement('div');
+  list.className = 'status-list';
+  const row = document.createElement('div');
+  row.className = 'rig-row';
+  const failing = button('Replies fail');
+  const offline = button('Offline');
+  for (const b of [failing, offline]) b.ariaPressed = 'false';
+  row.append(failing, offline);
+  rig.append(list, row);
+  root.append(rig);
+
+  const names = new Map<Light, string>();
+  const m = mix<Light, LightPose>(
+    LIGHT,
+    d.options('status lights', { labelOf: (l: Light) => names.get(l) }),
+  );
+  d.closes(m);
+  m.sync(frameTime());
+
+  const client = new QueryClient();
+  const byQuery = new Map<string, Light>();
+  const states = new Map<string, HTMLElement>();
+  const replies = new Set<Reply>();
+  let fails = false;
+
+  const fetchIt = (name: string, wait: number) => {
+    void client
+      .fetchQuery({
+        queryKey: [name],
+        retry: false,
+        gcTime: Number.POSITIVE_INFINITY,
+        queryFn: () =>
+          new Promise<number>((resolve, reject) => {
+            const reply: Reply = {
+              due: m.now + wait,
+              send: () => (fails ? reject(new Error('the server said no')) : resolve(m.now)),
+            };
+            replies.add(reply);
+          }),
+      })
+      .catch(() => {});
+  };
+
+  for (const { name, wait } of QUERIES) {
+    const line = document.createElement('div');
+    line.className = 'status-row';
+    const el = document.createElement('span');
+    el.className = 'status-light';
+    const label = document.createElement('span');
+    label.textContent = name;
+    const state = document.createElement('span');
+    state.className = 'status-state';
+    state.textContent = 'not fetched';
+    const fetcher = button('Fetch');
+    d.on(fetcher, 'click', () => fetchIt(name, wait));
+    const actions = document.createElement('span');
+    actions.className = 'rig-row';
+    actions.append(fetcher);
+    line.append(el, label, state, actions);
+    list.append(line);
+    const light: Light = { el };
+    names.set(light, name);
+    byQuery.set(hashKey([name]), light);
+    states.set(hashKey([name]), state);
+  }
+
+  const lights = statusLights(m);
+  d.stops(watchQueries(client, lights, (query) => byQuery.get(query.queryHash)));
+  d.stops(
+    client.getQueryCache().subscribe(({ query }) => {
+      const el = states.get(query.queryHash);
+      if (el !== undefined) el.textContent = `${query.state.status}, ${query.state.fetchStatus}`;
+    }),
+  );
+
+  d.on(failing, 'click', () => {
+    fails = !fails;
+    failing.ariaPressed = String(fails);
+  });
+  // A mounted client carries on the fetches that waited while offline.
+  client.mount();
+  const wasOnline = onlineManager.isOnline();
+  d.on(offline, 'click', () => {
+    onlineManager.setOnline(!onlineManager.isOnline());
+    offline.ariaPressed = String(!onlineManager.isOnline());
+  });
+  d.stops(() => {
+    onlineManager.setOnline(wasOnline);
+    client.unmount();
+    client.clear();
+  });
+
+  const pose = m.pose();
+  d.frame(m, (now) => {
+    m.sync(now);
+    for (const reply of replies)
+      if (m.now >= reply.due) {
+        replies.delete(reply);
+        reply.send();
+      }
+    for (const light of byQuery.values()) {
+      const { el } = light;
+      m.probe(light, pose);
+      el.style.setProperty('--tint', css(pose.tint));
+      el.style.setProperty('--gain', `${pose.gain}`);
+      el.style.setProperty('--flash', `${pose.flash}`);
+    }
+  });
+
+  for (const { name, wait } of QUERIES) fetchIt(name, wait);
+});
