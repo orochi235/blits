@@ -1,9 +1,10 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../src/channels.js';
+import { slew } from '../src/follow.js';
 import { mix } from '../src/mixer.js';
 import { patch } from '../src/patch.js';
-import { level, slew } from '../src/signals.js';
+import { level } from '../src/signals.js';
 import { transport } from '../src/transport.js';
 import type { Marked, TransportOptions } from '../src/types.js';
 import { memoryStore } from './store.js';

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../src/channels.js';
+import { slew } from '../src/follow.js';
 import { mix } from '../src/mixer.js';
 import { keys, patch } from '../src/patch.js';
-import { level, slew } from '../src/signals.js';
+import { level } from '../src/signals.js';
 import type { Channel, Signal } from '../src/types.js';
 
 interface Part {

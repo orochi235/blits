@@ -1,6 +1,7 @@
 import { settleArcs } from './arcs.js';
 import { changed } from './chain.js';
 import { elapsedWith } from './clock.js';
+import { wakeMotions, wakeVoice } from './doze.js';
 import { popDue, schedule } from './due.js';
 import { beginFade, part, release, retire, rouse, stay } from './fade.js';
 import { expireGone } from './gone.js';
@@ -11,6 +12,7 @@ import { leave as leaveClock, startedAt } from './origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from './owner.js';
 import { markAt } from './pace.js';
 import { place, repin, startAt, startOf } from './place.js';
+import { reading } from './reading.js';
 import { pageVoice } from './revive.js';
 import { delist, detour } from './roster.js';
 import { scoredLeft, scoredRemove } from './scored.js';
@@ -79,7 +81,9 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
   else ahead(mix, back, held, now);
   if (mix.sharers.length > 0 && !mix.projecting) mix.share?.outgrow(mix);
   mix.stirred = false;
+  if (mix.asleep) mix.roused();
   mix.asleep = false;
+  mix.inputs = reading.inputs;
   if (mix.retired.length > 0) prune(mix);
   forget(mix);
   mix.named.sweep();
@@ -412,6 +416,7 @@ function rank<I, O>(v: Voice<I, O>): number {
 function wake<I, O>(mix: Mixer<I, O>, now: number): void {
   mix.waking = false;
   for (const voice of mix.cued) {
+    if (voice.dozed) wakeVoice(mix, voice, now);
     if (!voice.waking) continue;
     voice.waking = false;
     if (voice.state !== 'pending') continue;
@@ -424,6 +429,7 @@ function wake<I, O>(mix: Mixer<I, O>, now: number): void {
     }
     if (!mix.projecting) schedule(mix, voice);
   }
+  if (!mix.projecting) wakeMotions(mix);
 }
 
 /**

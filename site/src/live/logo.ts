@@ -59,11 +59,22 @@ function hues(cols: number, rows: number) {
 /** Lights the dots round the pointer, turning their hue as they go; `around` shapes it into a halo. */
 const GLOW = patch<Subject, Pose>(1000, () => ({ lit: 0.5, hue: 60 }), { writes: ['lit', 'hue'] });
 
+/** The least time between two frames, ms: 30 a second, less some slack for display jitter. */
+const EVERY = 1000 / 30 - 5;
+
+/** How long the page may go without input before the sign rests, ms. */
+const IDLE = 30_000;
+
+/** The input that counts as someone being there. */
+const THERE = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'scroll', 'focus'] as const;
+
 /** The halo's radius, in dot pitches. */
 const REACH = 5;
 
 /**
- * Plays the wordmark on `canvas` as a bree sign, synced while the site's live demos are, focus or not.
+ * Plays the wordmark on `canvas` as a bree sign at up to 30 frames a second. Once the page has
+ * had no input for `IDLE`, or lost focus, it stops drawing at its next standing scene, till there is
+ * input again: drawn for good, it would cost a tab left open a share of the GPU.
  * Its hue turns on a voice of its own, apart from the program moving its dots, and `logoAt` tells
  * other mixes where in its pass of hues it is. Pointing at it, or focusing its link, runs a rainbow across it,
  * and a halo of lit dots follows the pointer. On a
@@ -157,20 +168,44 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     ] as const;
     for (const [type, fn] of hovers) host.addEventListener(type, fn);
     host.addEventListener('pointermove', follow);
-    const halt = loop(
-      m,
-      canvas,
-      (now) => {
-        const to = steered();
-        if (to !== null) hue.seek(((to % CYCLE) + CYCLE) % CYCLE);
-        for (const fn of fns) fn(now);
-      },
-      { focus: false },
-    );
+    let halt: (() => void) | null = null;
+    let there = performance.now();
+    let drawn = Number.NEGATIVE_INFINITY;
+    const standing = () => {
+      const p = sign.pass();
+      const now = p?.scenes.find((s) => p.at >= s.start && p.at < s.start + s.ms);
+      return now?.scene === 0;
+    };
+    const frame = (now: number) => {
+      if (now - drawn < EVERY) return;
+      if ((!document.hasFocus() || performance.now() - there > IDLE) && standing()) {
+        halt?.();
+        halt = null;
+        return;
+      }
+      drawn = now;
+      const to = steered();
+      if (to !== null) hue.seek(((to % CYCLE) + CYCLE) % CYCLE);
+      for (const fn of fns) fn(now);
+    };
+    const go = () => {
+      halt = loop(m, canvas, frame, { focus: false, sleep: false });
+    };
+    const awake = () => {
+      there = performance.now();
+      if (halt !== null) return;
+      // The time it rested comes off the clock, so the sign goes on from where it stopped.
+      m.rebase();
+      drawn = Number.NEGATIVE_INFINITY;
+      go();
+    };
+    for (const type of THERE) window.addEventListener(type, awake, { passive: true });
+    go();
     return () => {
+      for (const type of THERE) window.removeEventListener(type, awake);
       place = at();
       turning = undefined;
-      halt();
+      halt?.();
       calm.removeEventListener('change', recolor);
       for (const [type, fn] of hovers) host.removeEventListener(type, fn);
       host.removeEventListener('pointermove', follow);

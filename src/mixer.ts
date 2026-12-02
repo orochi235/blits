@@ -10,6 +10,7 @@ import { baseFor, contribution, isRest, keyed, read, slopeFor, tick } from './co
 import { checkFitted, checkPatch, cue, roleOf, roleTags } from './cue.js';
 import { DepartedIndex } from './departed.js';
 import { describe } from './describe.js';
+import type { Dozed, Woke } from './doze.js';
 import { drop, dropIn, recordDrop, releaseIn } from './drop.js';
 import { DueQueue } from './due.js';
 import type { Share } from './everyone.js';
@@ -55,6 +56,7 @@ import { foldRole, type RoleScratch } from './role.js';
 import { foldRoles } from './roles.js';
 import { ScoreIndex } from './scored.js';
 import { seek } from './seek.js';
+import { awaitInput, stopWaiting, wokenAt } from './signals.js';
 import { Fitting, refit } from './spans.js';
 import { Store } from './store.js';
 import type { MotionOwner } from './stretch.js';
@@ -243,8 +245,32 @@ export class Mixer<I, O> implements Mix<I, O> {
    * change wakes it; a host that never asks keeps no loop asleep on it.
    */
   asleep = false;
-  /** Some voice cued while the mix slept waits for the next sync to set its start. */
+  /** `reading.inputs` at the last sync, so a change reported since shows. */
+  inputs = Number.NaN;
+  private self: WeakRef<Mixer<I, O>> | null = null;
+
+  /** A signal's input reported a change while the mix slept. */
+  nudge(): void {
+    if (this.stirred) return;
+    this.stirred = true;
+    this.wake();
+  }
+
+  /** Counts the time slept off every follower on a weight, and stops waiting for an input. */
+  roused(): void {
+    if (this.self !== null) stopWaiting(this.self);
+    for (const v of this.cued)
+      if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.now);
+  }
+
+  /** Something a host call changed while the mix slept waits for the next sync to count from. */
   waking = false;
+  /** The motion changes made in this sleep. */
+  dozed: Dozed<I>[] | null = null;
+  /** Told when the sleep this mix is in ends, for the calls the tape keeps. */
+  woke: Woke | null = null;
+  /** While the tape plays a call made in a sleep again: the mix time that sleep ended at. */
+  wokeTo = Number.NaN;
   /** Counts the changes `stir` records, which a frame's record of a probe is current only before. */
   stirs = 0;
 
@@ -732,7 +758,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   get inert(): boolean {
     if (this.stirred) return false;
     const inert = this.restful();
-    if (inert && !Number.isNaN(this.now)) this.asleep = true;
+    if (inert && !Number.isNaN(this.now)) {
+      this.asleep = true;
+      if (this.cued.some((v) => v.state !== 'done' && typeof v.spec.weight === 'function')) {
+        this.self ??= new WeakRef(this);
+        awaitInput(this.self);
+      }
+    }
     return inert;
   }
 

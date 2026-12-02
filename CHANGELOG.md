@@ -66,6 +66,28 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `vec(n, angle())` rests a whole number of turns from its rest on each axis, as an `angle()`
   does, so `atRest` and `fade({ at: 'rest' })` see it, and a `from: 'current'` retarget leaves at
   the speed each axis had the short way round rather than across the wrap.
+- `scale(of, from, to)` reads a signal along the host's own range as 0..1, holding at either end,
+  so a scroll offset or a distance in pixels can weight a voice without a hand-written wrapper.
+  `from` above `to` runs it backward, and `{ curve }` takes any easing to bend the climb. It is an
+  input wherever `of` is, which a plain wrapper function silently is not.
+- A mix with no `history` can be `inert` with a signal on a weight: a `level`, an `input` that has
+  reported a change, a `peak`, `share` or `scale` of those, or a landed `slew`, `lag` or `gate` over
+  them. Setting the level or touching the input wakes the loop, and a follower eases on from where it
+  stood, however long the loop slept. An `input` touched for some changes and not others now shows
+  the rest only at the next wake.
+
+### Changed
+
+- On a mix the host has read as `inert` since its last sync, a fade (a role's included), a voice's
+  rate, ramp or seek, and a motion's `to`, `push` or `set` with no time of its own count from the
+  next sync, as a cue does. They counted from the last frame, so after a long sleep each was over by
+  the next.
+
+### Fixed
+
+- The gpu engine folds nothing at a sync that leaves an inert mix as it was, with no owner and no
+  staggered motion in it: `channel()` gives the last fold's buffers again. `read()` still folds each
+  frame it is asked.
 
 ## 1.7.0
 

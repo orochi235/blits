@@ -1,5 +1,6 @@
 import { changed, headOf, slotOf, unlink } from './chain.js';
 import { clampWeight, envelope, fadeInAt, fadeMsFor, rampTime, stalled } from './clock.js';
+import { doze, dozes } from './doze.js';
 import { schedule } from './due.js';
 import { begin, unkey, unmeet } from './held.js';
 import { leave, noted, releasing } from './history.js';
@@ -49,10 +50,11 @@ export function fadeSubject<I, O>(
     return;
   }
   voice.parts ??= new Map();
-  voice.parts.set(subject, { at, over: ms, seq: mix.transport.seq });
+  voice.parts.set(subject, { at, over: ms, seq: mix.transport.seq, waking: dozes(mix) });
   mix.parters.add(voice);
   schedule(mix, voice);
   mix.lanes?.refill();
+  doze(mix, voice);
 }
 
 /**
@@ -233,6 +235,7 @@ export function beginFade<I, O>(
     rest: opts.at === 'rest',
     deadline: opts.deadline,
   };
+  if (at === undefined && dozes(mix)) voice.out.waking = true;
   if (opts.back) voice.out.back = true;
   if (opts.opening) voice.out.opening = true;
   if (opts.stays) voice.out.stays = true;
@@ -240,6 +243,7 @@ export function beginFade<I, O>(
   // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
   if (opts.at === 'rest' || opts.back || waiting) mix.lanes?.invalidate();
   else mix.lanes?.refill();
+  if (voice.out.waking) doze(mix, voice);
   if (over === 0 && opts.at !== 'rest') {
     if (opts.stays) stay(mix, voice, voice.out.at);
     else retire(mix, voice, voice.out.at);
@@ -323,7 +327,7 @@ export function beginRise<I, O>(
   voice.outAt = Number.POSITIVE_INFINITY;
   voice.state = waiting ? 'pending' : 'live';
   if (waiting) voice.begunSeq = Number.POSITIVE_INFINITY;
-  voice.back = over > 0 && from < 1 ? { from, at, over } : null;
+  voice.back = over > 0 && from < 1 ? { from, at, over, waking: dozes(mix) } : null;
   // Its fade in stood still from where the fade out began, and climbs on from where it stood.
   const fadeIn = voice.fade.in ?? 0;
   if (fadeIn > 0 && !out.rest && out.at < at) {
@@ -338,6 +342,7 @@ export function beginRise<I, O>(
   noted(mix, voice);
   if (waiting) mix.lanes?.invalidate();
   else mix.lanes?.refill();
+  if (voice.back?.waking) doze(mix, voice);
 }
 
 /**

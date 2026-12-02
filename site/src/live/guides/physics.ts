@@ -88,21 +88,25 @@ export default demo((d) => {
     });
 
     const pose = sim.mix.pose();
-    d.frame(sim.mix, (now) => {
-      sim.sync(now);
-      canvas.width = canvas.clientWidth * devicePixelRatio;
-      canvas.height = HEIGHT * devicePixelRatio;
-      ctx.scale(devicePixelRatio, devicePixelRatio);
-      ctx.fillStyle = getComputedStyle(root).color;
-      ctx.fillRect(0, HEIGHT - 2, canvas.clientWidth, 2);
-      for (const box of boxes) {
-        sim.mix.probe(box, pose);
-        ctx.save();
-        ctx.translate(pose.position[0] * SCALE, HEIGHT - pose.position[1] * SCALE);
-        ctx.rotate(-pose.rotation);
-        ctx.fillRect(-SIZE * SCALE, -SIZE * SCALE, 2 * SIZE * SCALE, 2 * SIZE * SCALE);
-        ctx.restore();
-      }
-    });
+    d.frame(
+      sim.mix,
+      (now) => {
+        sim.sync(now);
+        canvas.width = canvas.clientWidth * devicePixelRatio;
+        canvas.height = HEIGHT * devicePixelRatio;
+        ctx.scale(devicePixelRatio, devicePixelRatio);
+        ctx.fillStyle = getComputedStyle(root).color;
+        ctx.fillRect(0, HEIGHT - 2, canvas.clientWidth, 2);
+        for (const box of boxes) {
+          sim.mix.probe(box, pose);
+          ctx.save();
+          ctx.translate(pose.position[0] * SCALE, HEIGHT - pose.position[1] * SCALE);
+          ctx.rotate(-pose.rotation);
+          ctx.fillRect(-SIZE * SCALE, -SIZE * SCALE, 2 * SIZE * SCALE, 2 * SIZE * SCALE);
+          ctx.restore();
+        }
+      },
+      { sleep: false },
+    );
   });
 });

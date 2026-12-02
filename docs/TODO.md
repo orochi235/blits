@@ -32,6 +32,12 @@ Owner tags:
   round, so this is no breach, but a host comparing or displaying the number has to wrap it itself.
   Needs a ruling: answer within `[0, turn)`, or document that an angle is unwrapped from where it
   started. Closes on the ruling and the doc line (and the wrap, if that is the ruling).
+
+- **[agent] A mix's own rate still counts from the last frame of a sleeping loop** (2026-12-02): a mix
+  at rate 0 is inert, and `rate = 1` after a long sleep takes the whole gap at the next sync. The
+  frame loop guide says to call `rebase()`. It is the transport's clock, which other mixes share, so
+  `src/doze.ts`, per voice, doesn't reach it. A `project` between a motion's change and the waking
+  sync also reads that change from the last frame, where it reads a fade from the time asked for.
 - **[maintainer] A seek that re-evaluates rather than restores** (2026-11-26): history under a mix
   grows with the run, so seeking anywhere in an endless or looping run's past needs unbounded
   records (or a `store`, which bounds memory but not the store). A mix whose voices keep no step
@@ -299,6 +305,11 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## gpu engine
 
+- **[agent] `inert` may read true too early where the GPU folds a staggered or owned motion**
+  (2026-12-02): skipping the fold on `restful()` alone failed two owners tests of `npm run test:gpu`
+  (a tween under nested owners, asked as met, and a tween under an owner run back), GPU values standing
+  still while the CPU's moved. `atRest` in `src/gpu/side.ts` leaves owners and staggered motions out;
+  a host sleeping on `inert` has no such guard. Not reproduced through `inert` itself yet.
 - **[agent] A channel a new stock kind or a staggered shader patch writes is null while its
   kernel compiles.** A compiled kernel stands in for everything else (`src/gpu/stand-in.ts`), and a
   shader patch playing at one time for every subject folds from its `at`; a staggered one would need
@@ -363,6 +374,12 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
+- **[agent] The sequence demo can stop for good** (2026-12-02): once, under the panel, its loop threw
+  `0 is older than this mix's history reaches` from its `m.seek(0)` in
+  `site/src/live/examples/sequence.ts`, and a throw ends its frames. Reading the code, a frame that
+  lands over 1 s past the end would do it. Not reproduced on purpose.
+- **[agent] `panel-check` can't reach a demo past a page's first** (2026-12-02): demos mount on
+  screen and it scrolls to the first `figure.live` only, so `examples:sequence` fails as unlisted.
 - **[maintainer] light-board still schedules from the frame loop** (2026-11-21): "Run the show"
   cues each look as the frame loop finds fewer than two cued ahead (`while (running && ahead() < 2)
   next()` in `light-board.ts`), rather than from a voice. What is lit is read back from its voices

@@ -358,7 +358,7 @@ export default demo((d) => {
         drawn = show.seq;
         draw();
       },
-      { settle: [m] },
+      { settle: [m], sleep: false },
     );
   }
 });

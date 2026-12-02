@@ -39,9 +39,11 @@ describe('inert', () => {
     h.fade({ over: 100 });
     expect(m.inert).toBe(false);
     m.sync(5150);
+    expect(m.probe(part).crawl).toBe(20);
+    m.sync(5200);
     expect(m.probe(part).crawl).toBeCloseTo(10, 9);
     expect(m.inert).toBe(false);
-    m.sync(5200);
+    m.sync(5250);
     expect(m.inert).toBe(true);
     expect(m.live).toBe(false);
   });

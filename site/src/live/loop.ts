@@ -29,6 +29,17 @@ export function watchHeld(root: Element, fn: (held: boolean) => void): () => voi
  */
 export const frameTime = (): number => Number(document.timeline.currentTime ?? performance.now());
 
+/** What `sleep` asks of a clock: whether another frame would change anything, and when one would. */
+interface Sleeps {
+  readonly inert: boolean;
+  onWake(fn: () => void): () => void;
+}
+
+const sleeps = (m: object): m is Sleeps => typeof (m as Sleeps).onWake === 'function';
+
+/** The events in a demo that may change what it draws without changing a mix. */
+const STIRS = ['pointermove', 'pointerdown', 'click', 'input', 'change', 'keydown'] as const;
+
 /** A mix the loop can settle: its voices, and its clock. */
 interface Settles {
   voices(): Handle<never>[];
@@ -47,19 +58,26 @@ export interface LoopOptions {
    * false stops at once, for a demo that seeks back, where a fade would cut off its tape ahead.
    */
   settle?: readonly Settles[] | (() => readonly Settles[]) | false;
+  /**
+   * False keeps frames coming while the clock and the mixes it settles are inert, for a demo whose
+   * frames do more than sync and draw, as one that cues from them does. Default true.
+   */
+  sleep?: boolean;
 }
 
 /**
  * Calls `frame` with each animation frame's time until the returned function stops it, while the
  * window has focus (unless `focus` is false) and the demo `root` belongs to is not paused. Losing
  * focus, it first settles its mixes to rest; stopped either way, it waits, and on going again
- * `m.rebase()` takes the time it stood still off the clock.
+ * `m.rebase()` takes the time it stood still off the clock. While its mixes are inert it sleeps, and
+ * the time it slept comes off the clock the same way, so a fade or a retarget that wakes it plays
+ * from where it stood.
  */
 export function loop(
   m: { rebase(): void },
   root: Element,
   frame: (now: number) => void,
-  { focus = true, settle }: LoopOptions = {},
+  { focus = true, settle, sleep = true }: LoopOptions = {},
 ): () => void {
   const mixes = (): readonly Settles[] =>
     settle === false
@@ -77,8 +95,30 @@ export function loop(
   let latest = Number.NaN;
   let last = Number.NaN;
   const going = () => !away && !held;
+  // What wakes it while it sleeps; empty while frames come.
+  let wakers: (() => void)[] = [];
+  const wake = () => {
+    if (wakers.length === 0) return;
+    for (const off of wakers) off();
+    wakers = [];
+    m.rebase();
+    id = requestAnimationFrame(tick);
+  };
+  const doze = (): boolean => {
+    if (!sleep) return false;
+    const all = [...new Set<object>([m, ...mixes()])].filter(sleeps);
+    if (all.length === 0 || !all.every((x) => x.inert)) return false;
+    wakers = all.map((x) => x.onWake(wake));
+    for (const type of STIRS) {
+      root.addEventListener(type, wake);
+      wakers.push(() => root.removeEventListener(type, wake));
+    }
+    return true;
+  };
+  let stopped = false;
   const tick = (now: number) => {
     frame(now);
+    if (stopped) return;
     // It stops where one more frame like the last would end the fades on the mix's clock: a voice
     // whose fade ends is done, and cannot rise.
     const at = clock?.now ?? Number.NaN;
@@ -99,6 +139,7 @@ export function loop(
       clock = undefined;
       return;
     }
+    if (going() && doze()) return;
     id = requestAnimationFrame(tick);
   };
   // Stopped to begin with, it draws one frame and waits.
@@ -108,6 +149,7 @@ export function loop(
     faded = [];
   };
   const change = (fn: () => void) => {
+    wake();
     const was = going();
     const settling = !Number.isNaN(until);
     fn();
@@ -146,6 +188,9 @@ export function loop(
   }
   const unwatch = watchHeld(root, (h) => change(() => (held = h)));
   return () => {
+    stopped = true;
+    for (const off of wakers) off();
+    wakers = [];
     cancelAnimationFrame(id);
     window.removeEventListener('blur', blur);
     window.removeEventListener('focus', regain);

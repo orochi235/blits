@@ -2,6 +2,8 @@ import { restsAt } from './fold.js';
 import { isUnread, metLeft, unearly } from './held.js';
 import type { Lanes } from './lanes.js';
 import type { Mixer } from './mixer.js';
+import { reading } from './reading.js';
+import { steadyAt } from './signals.js';
 import { Store } from './store.js';
 import type { Subject } from './subject.js';
 import type { Channel } from './types.js';
@@ -43,18 +45,29 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
     return this.cued.every(
       (v) =>
         v.state === 'done' ||
-        (v.state !== 'pending' &&
-          typeof v.spec.weight !== 'function' &&
-          v.spec.anchor === undefined),
+        (v.state !== 'pending' && steadyWeight(this, v) && v.spec.anchor === undefined),
     );
   return this.cued.every((v) => this.still(v, this.now));
+}
+
+/**
+ * Whether a voice's weight changes only by a call the mix hears of: a number, or a signal whose
+ * inputs report their changes and whose followers have landed. Under `history` no signal counts: a
+ * replay steps a follower through the time a sleeping loop skipped.
+ */
+export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
+  const w = voice.spec.weight;
+  return (
+    typeof w !== 'function' ||
+    (mix.opts.history === undefined && reading.inputs === mix.inputs && steadyAt(w, mix.now))
+  );
 }
 
 /** Whether a voice will change no pose from `now` on, short of a change made to it. */
 export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
   if (voice.state === 'done') return true;
   if (voice.state !== 'frozen' && voice.state !== 'live') return false;
-  if (typeof voice.spec.weight === 'function' || voice.parts !== null) return false;
+  if (!steadyWeight(this, voice) || voice.parts !== null) return false;
   const fadeIn = this.reducedNow ? 0 : (voice.fade.in ?? 0);
   if (fadeIn > 0 && now - this.sinceOf(voice, voice.latest) < fadeIn) return false;
   if (voice.state === 'frozen' || voice.holding !== null) return true;

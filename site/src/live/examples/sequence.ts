@@ -94,6 +94,6 @@ export default demo((d) => {
         bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
       }
     },
-    { settle: false },
+    { settle: false, sleep: false },
   );
 });

@@ -11,7 +11,12 @@ npm run site         # from the repo root: the API JSON, then Astro's dev server
 npm run site:build   # the API JSON, then a static build to site/dist
 npm run site:smoke   # build, then load every page headless; fails on a console error, a dead link, or no search index
 node site/scripts/panel-check.mjs examples/white-balance:white-balance   # after a build: a demo under ?panel, with WebGPU
+node site/scripts/idle-gpu.mjs --out <dir> [--secs 30] [--wait 3] why why@blur   # after a build: GPU and CPU a page left open costs
 ```
+
+`idle-gpu` waits `--wait` seconds before it samples, and the logo rests at its next standing scene
+after 30 s without input, so give it 160 to measure the tab left alone. Run it with
+`onto do --solo --gui` on teitou, since the GPU figure is the whole machine's.
 
 The panel check opens each page named with `?panel`, and fails where the panel does not list the
 mixes named after the colon, where holding the clock leaves the picture moving or a seek leaves it

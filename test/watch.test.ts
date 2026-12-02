@@ -1,10 +1,10 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/channels.js';
+import { slew } from '../src/follow.js';
 import { lean } from '../src/lean.js';
 import { mix } from '../src/mixer.js';
 import { patch } from '../src/patch.js';
-import { slew } from '../src/signals.js';
 import { transport } from '../src/transport.js';
 import type { Mix, Watched, WatchedFrame } from '../src/types.js';
 import { watched } from '../src/watch.js';

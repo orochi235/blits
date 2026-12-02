@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../src/channels.js';
 import { mixHex } from '../src/color.js';
+import { gate, lag, slew } from '../src/follow.js';
 import { mix } from '../src/mixer.js';
 import { spring, tween } from '../src/motion.js';
 import { patch } from '../src/patch.js';
-import { gate, heard, input, lag, level, peak, slew } from '../src/signals.js';
+import { heard, input, level, peak, scale, subjectFree } from '../src/signals.js';
 import type { Setting } from '../src/types.js';
 
 interface Pose {
@@ -265,6 +266,70 @@ describe('peak', () => {
     expect(peak(a, b)(part, frame(0, 0))).toBe(0.7);
     b.set(0.1);
     expect(peak(a, b)(part, frame(16, 16))).toBe(0.2);
+  });
+});
+
+describe('scale', () => {
+  const at = (v: number, from: number, to: number) =>
+    scale<Part>(() => v, from, to)(part, frame(0, 16));
+
+  it('reads its input along a host range as 0..1, held at either end', () => {
+    expect(at(0, 0, 400)).toBe(0);
+    expect(at(100, 0, 400)).toBe(0.25);
+    expect(at(400, 0, 400)).toBe(1);
+    expect(at(-50, 0, 400)).toBe(0);
+    expect(at(900, 0, 400)).toBe(1);
+    expect(at(-30, -60, 0)).toBe(0.5);
+  });
+
+  it('runs backward when from is above to, steps when they meet, and keeps NaN', () => {
+    expect(at(100, 400, 0)).toBe(0.75);
+    expect(at(500, 400, 0)).toBe(0);
+    expect(at(4, 5, 5)).toBe(0);
+    expect(at(5, 5, 5)).toBe(1);
+    expect(at(Number.NaN, 0, 1)).toBeNaN();
+    expect(at(Number.NaN, 5, 5)).toBeNaN();
+  });
+
+  it('bends the climb along a curve, held to 0..1 where the curve overshoots', () => {
+    const along = (v: number, curve: Parameters<typeof scale>[3]) =>
+      scale<Part>(() => v, 0, 400, curve)(part, frame(0, 16));
+    expect(along(200, { curve: (u) => u * u })).toBe(0.25);
+    expect(along(200, { curve: 'linear' })).toBe(0.5);
+    expect(along(100, { curve: 'ease-in' })).toBeLessThan(0.25);
+    expect(along(900, { curve: 'ease-in' })).toBe(1);
+    expect(along(200, { curve: { steps: 4 } })).toBe(0.5);
+    expect(along(200, { curve: (u) => u * 3 })).toBe(1);
+    expect(along(200, { curve: (u) => u - 1 })).toBe(0);
+    expect(along(Number.NaN, { curve: (u) => u * u })).toBeNaN();
+    expect(() => scale<Part>(() => 0, 0, 1, { curve: 'wobble' as never })).toThrow(/no easing/);
+  });
+
+  it('refuses a range that is not finite', () => {
+    expect(() => scale<Part>(() => 0, 0, Number.POSITIVE_INFINITY)).toThrow(/finite range/);
+    expect(() => scale<Part>(() => 0, Number.NaN, 1)).toThrow(/finite range/);
+  });
+
+  it('is an input, reports its changes and reads alike for every subject where its input does', () => {
+    const own = input<Part>(() => 0.5);
+    const lvl = level<Part>(0);
+    expect(scale(own, 0, 1).input).toBe(true);
+    expect(heard(scale(own, 0, 1))).toBe(true);
+    expect(subjectFree(scale(own, 0, 1))).toBe(false);
+    expect(subjectFree(scale(lvl, 0, 1))).toBe(true);
+    expect(scale<Part>(() => 1, 0, 1).input).toBeUndefined();
+  });
+
+  it('weights a voice by a host value in its own units', () => {
+    const m = mix<Part, Pose>(PART, { name: 'scale' });
+    const scroll = level<Part>(0);
+    const crawl = patch<Part, Pose>(0, () => ({ crawl: 10 }), { writes: ['crawl'] });
+    m.cue({ patch: crawl, weight: scale(scroll, 0, 400) });
+    m.sync(0);
+    expect(m.probe(part).crawl).toBe(0);
+    scroll.set(300);
+    m.sync(16);
+    expect(m.probe(part).crawl).toBeCloseTo(7.5);
   });
 });
 

@@ -1,11 +1,83 @@
+import { clampWeight } from './clock.js';
+import { curve as curveOf } from './easing.js';
 import { reading } from './reading.js';
-import type { Band, Setting, Signal } from './types.js';
+import type { Easing, Setting, Signal } from './types.js';
 
 /** Input signals whose every change bumps `reading.inputs`: `input`'s, and those built only on them. */
 const told = new WeakSet<object>();
 
 /** Whether a change to an input signal reaches `reading.inputs`, so a lane fill can see it. */
 export const heard = (signal: object): boolean => told.has(signal);
+
+/** Signals that change only when they report it: `level`'s, and `input`'s once one has reported. */
+const reports = new WeakSet<object>();
+
+/** Combinators reading nothing but the signals they are built on. */
+const pure = new WeakSet<object>();
+
+/** What a follower (`slew`, `lag`, `gate`) notes of its reads, for `steadyAt`. */
+export interface Followed {
+  /** Mix time of the last frame that read it. */
+  readAt: number;
+  /** Mix time of the last frame a read found it short of its input. */
+  movedAt: number;
+  /** Mix time a sleeping mix weighted by it woke, before which it stood still. */
+  wokeAt: number;
+}
+
+const follows = new WeakMap<object, Followed>();
+
+/** Marks `read` a follower of `of`. */
+export function following<I, H>(
+  read: (subject: I, setting: Setting<void, H>) => number,
+  of: Signal<I, H>,
+  notes: Followed,
+): Signal<I, H> {
+  const signal = marked<I, H>(read, [of]);
+  follows.set(signal, notes);
+  return signal;
+}
+
+/**
+ * Whether `signal` reads the same from mix time `now` until an input reports a change. A
+ * follower has to have been read in that frame and found on its input.
+ */
+export function steadyAt(signal: object, now: number): boolean {
+  if (reports.has(signal)) return true;
+  const of = parts.get(signal);
+  if (of === undefined) return false;
+  const f = follows.get(signal);
+  if (f === undefined ? !pure.has(signal) : f.readAt !== now || f.movedAt === now) return false;
+  return of.every((s) => steadyAt(s, now));
+}
+
+/** Has every follower under `signal` count its next step from mix time `now`, when its mix woke. */
+export function wokenAt(signal: object, now: number): void {
+  const f = follows.get(signal);
+  if (f !== undefined) f.wokeAt = now;
+  for (const s of parts.get(signal) ?? []) wokenAt(s, now);
+}
+
+/** A mix asleep with a signal on a weight, which a reported change wakes. */
+interface Sleeper {
+  nudge(): void;
+}
+
+const sleepers = new Set<WeakRef<Sleeper>>();
+
+/** Wakes the mix behind `ref` at the next reported change, unless `stopWaiting` takes it off. */
+export const awaitInput = (ref: WeakRef<Sleeper>): void => {
+  sleepers.add(ref);
+};
+
+export const stopWaiting = (ref: WeakRef<Sleeper>): void => {
+  sleepers.delete(ref);
+};
+
+const asPure = <S extends object>(signal: S): S => {
+  pure.add(signal);
+  return signal;
+};
 
 /** Signals that read the same for every subject: only `level`'s, since a function's `length` can't say. */
 const alike = new WeakSet<object>();
@@ -22,7 +94,7 @@ const parts = new WeakMap<object, readonly object[]>();
 /** The signals `signal` is built on, where a combinator or `input(read, of)` made it. */
 export const partsOf = (signal: object): readonly object[] | undefined => parts.get(signal);
 
-const marked = <I, H>(
+export const marked = <I, H>(
   read: (subject: I, setting: Setting<void, H>) => number,
   of: readonly Signal<I, H>[],
 ): Signal<I, H> => {
@@ -38,14 +110,16 @@ const marked = <I, H>(
  * @category signal
  */
 export function peak<I, H = unknown>(...signals: readonly Signal<I, H>[]): Signal<I, H> {
-  return marked<I, H>((subject, setting) => {
-    let out = 0;
-    for (const s of signals) {
-      const v = s(subject, setting);
-      if (v > out) out = v;
-    }
-    return out;
-  }, signals);
+  return asPure(
+    marked<I, H>((subject, setting) => {
+      let out = 0;
+      for (const s of signals) {
+        const v = s(subject, setting);
+        if (v > out) out = v;
+      }
+      return out;
+    }, signals),
+  );
 }
 
 /** A blend member's share of its signal's read `k`: the members' stops sit evenly along 0..1. */
@@ -65,11 +139,15 @@ export function shareOf(k: number, i: number, stops: number): number {
 export function share<I, H = unknown>(by: Signal<I, H>, i: number, n: number): Signal<I, H> {
   if (!Number.isInteger(n) || n < 1 || !Number.isInteger(i) || i < 0 || i >= n)
     throw new Error(`blits: share wants a member 0 to ${n - 1}, not ${i}`);
-  return marked<I, H>((subject, setting) => shareOf(by(subject, setting), i, n - 1), [by]);
+  return asPure(marked<I, H>((subject, setting) => shareOf(by(subject, setting), i, n - 1), [by]));
 }
 
 const touch = (): void => {
   reading.inputs++;
+  if (sleepers.size === 0) return;
+  const waiting = [...sleepers];
+  sleepers.clear();
+  for (const ref of waiting) ref.deref()?.nudge();
 };
 
 /**
@@ -89,7 +167,8 @@ export interface Input<I, H = unknown> extends Signal<I, H> {
  * `input(read)` is an input of the host's own: a pointer, a volume, a value in a store. The host
  * calls {@link Input.touch | `touch()`} after each change to what `read` reads, and a voice weighted by the signal, or by
  * `peak`, `slew`, `lag` or `gate` over it, keeps its lane. A change nobody reports shows once the
- * mix's clock next moves.
+ * mix's clock next moves. Once it has reported one change, a mix may go {@link Mix.inert | `inert`} between changes, so
+ * report every one.
  *
  * `input(read, of)` is a signal built on others, as a wrapper that clamps one is: `of` lists every
  * signal `read` calls, and the result is an input where any of them is, and reports its changes
@@ -103,7 +182,13 @@ export function input<I, H = unknown>(
 ): Input<I, H> {
   if (of !== undefined) return Object.assign(marked(read, of), { touch });
   told.add(read);
-  return Object.assign(read, { input: true, touch });
+  return Object.assign(read, {
+    input: true,
+    touch() {
+      reports.add(read);
+      touch();
+    },
+  });
 }
 
 /**
@@ -126,6 +211,7 @@ export function level<I, H = unknown>(initial = 0): Level<I, H> {
   let value = initial;
   const read = input<I, H>(() => value);
   alike.add(read);
+  reports.add(read);
   return Object.assign(read, {
     set(v: number) {
       if (Object.is(v, value)) return;
@@ -135,165 +221,47 @@ export function level<I, H = unknown>(initial = 0): Level<I, H> {
   });
 }
 
-interface Slewed {
-  value: number;
-  /** The timestamp this value was taken at; NaN until first sight. */
-  seen: number;
-}
-
 /**
- * Where a follower starts for a subject: on its input, or at `from`, seen now so the next frame
- * moves. Under reduced motion it starts on its input, since every later frame would snap there.
- */
-const firstSight = (
-  target: number,
-  from: number | undefined,
-  setting: Setting<void, unknown>,
-): Slewed =>
-  from === undefined || !Number.isFinite(setting.dt)
-    ? { value: target, seen: Number.NaN }
-    : { value: from, seen: setting.timestamp };
-
-/**
- * What `slew` takes.
+ * What `scale` takes.
  *
  * @category signal
  */
-export interface SlewOptions {
-  /** Ms per unit climbing; 0 follows at once. Default 0. */
-  riseMs?: number;
-  /** Ms per unit draining; 0 follows at once. Default 0. */
-  fallMs?: number;
-  /** Where a subject starts, unless `dt` is infinite. Default: on its input. */
-  from?: number;
+export interface ScaleOptions {
+  /**
+   * The curve the 0..1 reading runs through, as a voice's easing takes it: `'ease-in'` rises slowly
+   * from `from` and fast near `to`. A curve that overshoots is held to 0..1. Default: straight.
+   */
+  curve?: Easing;
 }
 
 /**
- * Where a value slewing toward `target` stands `ms` later, moving no faster than
- * {@link SlewOptions.riseMs | `riseMs`} per unit climbing or {@link SlewOptions.fallMs | `fallMs`}
- * draining, and never past `target`. The step {@link slew | `slew`} takes each read, for a host
- * limiting a value outside a mix.
+ * A signal reading `of` rescaled from a host's own range to 0..1: `from` reads 0, `to` reads 1,
+ * and anything past either end holds there. A scroll offset, a distance in pixels or a volume in
+ * decibels becomes a weight this way. `from` above `to` runs it backward, and `from` equal to `to`
+ * makes it a step, 1 from `to` up. {@link ScaleOptions.curve | `curve`} bends the climb between the
+ * ends. NaN stays NaN. An input `of` makes the result one.
  *
  * @category signal
  */
-export function slewStep(
-  value: number,
-  target: number,
-  ms: number,
-  { riseMs = 0, fallMs = 0 }: Pick<SlewOptions, 'riseMs' | 'fallMs'> = {},
-): number {
-  const gap = target - value;
-  const per = gap > 0 ? riseMs : fallMs;
-  if (!(per > 0)) return target;
-  const step = ms / per;
-  return gap > 0 ? Math.min(target, value + step) : Math.max(target, value - step);
-}
-
-/**
- * A signal that follows another at a limited speed, in straight lines. No faster than {@link SlewOptions.riseMs | `riseMs`}
- * per unit climbing or {@link SlewOptions.fallMs | `fallMs`} draining. The mix keeps its state per voice and subject, so two
- * voices handed the same slew each follow on their own. A subject starts on its input, or at {@link SlewOptions.from | `from`}
- * unless {@link Setting.dt | `dt`} is infinite.
- *
- * @category signal
- */
-export function slew<I, H = unknown>(
+export function scale<I, H = unknown>(
   of: Signal<I, H>,
-  { riseMs = 0, fallMs = 0, from }: SlewOptions = {},
+  from: number,
+  to: number,
+  { curve }: ScaleOptions = {},
 ): Signal<I, H> {
-  const read = (subject: I, setting: Setting<void, H>): number => {
-    const target = of(subject, setting);
-    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) return held.value;
-    // No longer than `dt`, which `maxDt` caps, as every step is.
-    const next =
-      !Number.isNaN(held.seen) && Number.isFinite(setting.dt)
-        ? slewStep(held.value, target, Math.min(setting.timestamp - held.seen, setting.dt), {
-            riseMs,
-            fallMs,
-          })
-        : target;
-    held.value = next;
-    held.seen = setting.timestamp;
-    return next;
-  };
-  return marked(read, [of]);
-}
-
-/**
- * What `lag` takes.
- *
- * @category signal
- */
-export interface LagOptions {
-  /** The time constant climbing, ms; 0 follows at once. Default 0. */
-  riseMs?: number;
-  /** The time constant draining, ms; 0 follows at once. Default 0. */
-  fallMs?: number;
-  /** Within this of its input it lands on it; 0 keeps the curve exact. Default 1e-6. */
-  floor?: number;
-  /** Where a subject starts, unless `dt` is infinite. Default: on its input. */
-  from?: number;
-}
-
-/**
- * Closes the same fraction of the distance to its input in every equal stretch of time. The
- * exponential counterpart to `slew`: the fraction is `1 − exp(−gap / ms)`, so it reads the same
- * however the frames that sample it are spaced while the input holds still. {@link LagOptions.riseMs | `riseMs`} and {@link LagOptions.fallMs | `fallMs`}
- * are time constants: after one, 63% of the way is covered. 0 follows at once. Within {@link LagOptions.floor | `floor`} of
- * its input it lands on it, so a subject can reach rest; pass 0 to keep the curve exact. The mix
- * keeps its state per voice and subject. A subject starts on its input, or at {@link LagOptions.from | `from`} unless {@link Setting.dt | `dt`} is
- * infinite.
- *
- * @category signal
- */
-export function lag<I, H = unknown>(
-  of: Signal<I, H>,
-  { riseMs = 0, fallMs = 0, floor = 1e-6, from }: LagOptions = {},
-): Signal<I, H> {
-  const read = (subject: I, setting: Setting<void, H>): number => {
-    const target = of(subject, setting);
-    const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) return held.value;
-    let next = target;
-    if (!Number.isNaN(held.seen) && Number.isFinite(setting.dt)) {
-      const ms = target > held.value ? riseMs : fallMs;
-      if (ms > 0) {
-        const gap = Math.min(setting.timestamp - held.seen, setting.dt);
-        next = held.value + (target - held.value) * (1 - Math.exp(-gap / ms));
-        if (Math.abs(target - next) <= floor) next = target;
-      }
-    }
-    held.value = next;
-    held.seen = setting.timestamp;
-    return next;
-  };
-  return marked(read, [of]);
-}
-
-interface Gated {
-  on: boolean;
-  seen: number;
-}
-
-/**
- * A signal that is 1 while its input is high and 0 while it is low, with a gap between the two
- * switching points so an input hovering near one doesn't flicker. It drops to 0 at
- * {@link Band.off | `off`}, rises to 1 at `on`, and between the two holds whatever it was.
- *
- * @category signal
- */
-export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Signal<I, H> {
-  const on = typeof band === 'number' ? band : band.on;
-  const off = typeof band === 'number' ? band : band.off;
-  const read = (subject: I, setting: Setting<void, H>): number => {
-    const input = of(subject, setting);
-    const held = setting.keep<Gated>(read, () => ({ on: input >= on, seen: Number.NaN }));
-    if (setting.timestamp !== held.seen) {
-      held.on = input >= on ? true : input <= off ? false : held.on;
-      held.seen = setting.timestamp;
-    }
-    return held.on ? 1 : 0;
-  };
-  return marked(read, [of]);
+  if (!Number.isFinite(from) || !Number.isFinite(to))
+    throw new Error(`blits: scale wants a finite range, not ${from} to ${to}`);
+  const unit =
+    from === to
+      ? (v: number) => (Number.isNaN(v) ? v : v >= to ? 1 : 0)
+      : (v: number) => clampWeight((v - from) / (to - from));
+  const bend = curve === undefined || curve === 'linear' ? undefined : curveOf(curve);
+  const read = marked<I, H>(
+    bend === undefined
+      ? (subject, setting) => unit(of(subject, setting))
+      : (subject, setting) => clampWeight(bend(unit(of(subject, setting)))),
+    [of],
+  );
+  if (alike.has(of)) alike.add(read);
+  return asPure(read);
 }

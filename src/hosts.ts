@@ -3,6 +3,7 @@ import { Book, type BookHost } from './book.js';
 import { slotOf } from './chain.js';
 import { numericOf } from './channels.js';
 import { stepOf } from './clock.js';
+import { doze, dozes } from './doze.js';
 import { schedule } from './due.js';
 import { beginRise, fadeVoice } from './fade.js';
 import { goneIndex } from './gone.js';
@@ -221,6 +222,14 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       if (Number.isNaN(mix.now)) return voice.start;
       const local = localNow(mix, voice);
       return Number.isFinite(local) ? local : voice.start;
+    },
+    anchored: (voice, at) => {
+      if (!dozes(mix)) return;
+      voice.dozedAt = at;
+      voice.dozedSeq = mix.transport.seq;
+    },
+    settled: (voice) => {
+      if (!Number.isNaN(voice.dozedAt)) doze(mix, voice);
     },
     changed: (voice) => {
       mix.frame = nextFrame();

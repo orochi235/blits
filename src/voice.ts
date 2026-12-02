@@ -142,6 +142,8 @@ export interface Ramp {
   at: number;
   over: number;
   rest: boolean;
+  /** Begun while the mix slept: `at` becomes the next sync's time. */
+  waking?: boolean;
   deadline?: number;
   /** Begun where the voice ran back to its start, whose first frame it holds through the fade. */
   back?: boolean;
@@ -165,6 +167,8 @@ export interface Rise {
   from: number;
   at: number;
   over: number;
+  /** As `Ramp.waking`. */
+  waking?: boolean;
 }
 
 export class Voice<I, O> {
@@ -363,6 +367,12 @@ export class Voice<I, O> {
   offset = 0;
   /** Cued with no start while its mix slept, so the next sync sets its start. */
   waking = false;
+  /** Changed while its mix slept, in what is marked `waking` or its anchor. */
+  dozed = false;
+  /** The anchor a rate change or seek in a sleep set, NaN for none. */
+  dozedAt = Number.NaN;
+  /** The frame that change was made in. */
+  dozedSeq = 0;
   /** Whether its start is still to be fixed by an anchor, so it waits pending. */
   placing = false;
   /** What each member of a join last answered, kept for once its target has left. */

@@ -1,10 +1,11 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../src/channels.js';
+import { slew } from '../src/follow.js';
 import { mix } from '../src/mixer.js';
 import { spring } from '../src/motion.js';
 import { keys, patch } from '../src/patch.js';
-import { level, slew } from '../src/signals.js';
+import { level } from '../src/signals.js';
 import type { Mix, MixOptions } from '../src/types.js';
 
 interface Pose {
