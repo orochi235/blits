@@ -1,5 +1,5 @@
 import { ballsStand } from './around.js';
-import { numericOf } from './channels.js';
+import { isVec, numericOf } from './channels.js';
 import { flush, pullRun, writeLater } from './columns.js';
 import { type Copier, copy } from './copyout.js';
 import { type Crowd, row } from './crowd.js';
@@ -45,6 +45,7 @@ import {
   weightOf,
 } from './lanevoices.js';
 import { meet } from './meet.js';
+import { restsIn } from './members.js';
 import { type absent, Numbers } from './numbers.js';
 import { markBounds } from './off.js';
 import { Owed } from './owed.js';
@@ -431,7 +432,10 @@ export class Lanes<I, O> implements Watcher {
       }
       if (
         !axesRest(values, base, ch.start, ch.axes, 1) &&
-        !(numericOf(ch.channel)?.signless === true && axesRest(values, base, ch.start, ch.axes, -1))
+        !(
+          numericOf(ch.channel)?.signless === true && axesRest(values, base, ch.start, ch.axes, -1)
+        ) &&
+        !(isVec(ch.channel) && restsIn(ch.channel, values, base))
       )
         return false;
     }

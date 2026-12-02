@@ -1,10 +1,11 @@
 import { foldAxesApart } from './axes.js';
-import { foldNumber, numericOf } from './channels.js';
+import { foldNumber, isVec, numericOf } from './channels.js';
 import { copy as copyValue, first } from './clone.js';
 import type { Share } from './everyone.js';
 import { recordBands } from './history.js';
 import { Per } from './lane.js';
 import type { Lanes } from './lanes.js';
+import { restsIn } from './members.js';
 import type { Mixer } from './mixer.js';
 import type { Subject } from './subject.js';
 import { shortWay } from './turns.js';
@@ -43,7 +44,7 @@ export function near(a: unknown, b: unknown): boolean {
 /**
  * Whether `value` is the channel's rest: near it, or for a channel with none, nothing at all. An
  * angle rests a whole number of turns from it too, as does each angle axis of a `vec`, and a
- * quaternion at either sign of it.
+ * quaternion at either sign of it, alone or as a member of a `vec`.
  */
 export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
   const rest = channel.rest;
@@ -60,6 +61,12 @@ export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
       if (!nearRest(value[a] as number, rest[a] as number, turns[a] as number)) return false;
     return true;
   }
+  if (n.op === 'own' && isVec(channel))
+    return (
+      indexed(value) &&
+      value.length === axesOfRest(rest) &&
+      restsIn(channel, value as ArrayLike<number>, 0)
+    );
   return (
     n.signless === true &&
     indexed(value) &&
@@ -68,6 +75,8 @@ export function restsAt(channel: Channel<unknown>, value: unknown): boolean {
     axesRest(value as ArrayLike<number>, 0, rest as ArrayLike<number>, rest.length, -1)
   );
 }
+
+const axesOfRest = (rest: unknown): number => (indexed(rest) ? rest.length : 1);
 
 /** Whether a number is its channel's rest number: within 1e-9, or for an angle, of whole turns from it. */
 export function nearRest(v: number, rest: number, turn: number): boolean {

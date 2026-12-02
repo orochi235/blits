@@ -410,7 +410,9 @@ export interface Mix<I, O, H = unknown> {
    * weight or a fade; a motion, or a function patch with a {@link Patch.velocity | `velocity`},
    * lends, and any other patch, a voice writing another channel, one not yet reaching the subject
    * (inside its stagger, or before its first frame) and one done lend nothing. A number for a
-   * channel every lending voice reads as one, else one per axis. Undefined where no voice lends.
+   * channel every lending voice reads as one, else one per axis. A rotation (a `quat`, or a
+   * `vec`'s quaternion member) sums as angular velocity, given back as a rate at the first lending
+   * voice's rotation. Undefined where no voice lends.
    * Without `query.channel`, the one channel those voices can lend on, and a throw where they can
    * on two.
    */

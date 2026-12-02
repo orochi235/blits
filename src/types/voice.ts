@@ -235,7 +235,10 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * names, every voice cued before it with this tag leaves at the cue, and this voice's patch
    * starts that subject moving at the sum of the velocities those voices' motions on the same
    * channel had at the latest frame, added to the patch's own `velocity`. Velocities add axis by
-   * axis whatever the channel folds by, since a rate is not a value; a voice of the tag that is
+   * axis whatever the channel folds by, since a rate is not a value, except a rotation's (a `quat`,
+   * or a `vec`'s quaternion member): each rate `q'` read at its voice's `q` adds as the angular
+   * velocity `2 conj(q) ⊗ q'`, and this voice turns at their sum `ω` from where it starts, at the
+   * rate `½ q ⊗ [ω, 0]`. A voice of the tag that is
    * neither a motion nor a function patch with a {@link Patch.velocity | `velocity`}, writes another
    * channel, or has not met the subject yet leaves and adds nothing, and a weight or fade on it does
    * not scale what it adds. {@link Mix.velocity | `mix.velocity`} reads the same sum without

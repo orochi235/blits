@@ -1,11 +1,13 @@
 import { passAt, phaseOf } from './clock.js';
 import { delayAhead } from './delay.js';
+import { rotationsOf } from './members.js';
 import type { Mixer } from './mixer.js';
 import { axes, motionOf } from './motion.js';
 import { sourceOf, sourcePhase } from './remap.js';
+import { angularAt, rateAt } from './spin.js';
 import { frameOf } from './strays.js';
 import type { Motion, Value } from './types/motion.js';
-import type { Setting } from './types.js';
+import type { Channel, Setting } from './types.js';
 import type { Voice } from './voice.js';
 
 /** How far a remap's curve is stepped to take its slope. */
@@ -132,10 +134,13 @@ function remapSlope(remap: NonNullable<Voice<unknown, unknown>['remap']>, u: num
 
 /**
  * The velocity the voices cued before `below` carrying `tag` lend `subject` on `channel` at the
- * latest frame, summed axis by axis, or undefined where none lends any. Each counts as its
- * handle's `read` gives it, unscaled by its weight or fade; a voice done, held by an owner, aiming
- * elsewhere, writing another channel, playing a patch with no velocity, or not yet reaching the
- * subject lends nothing. `scalar` says whether every reading was a number.
+ * latest frame, summed axis by axis, or undefined where none lends any. A rotation the channel
+ * holds (a `quat`, or a `vec`'s quaternion member) sums as angular velocity instead: `sum` holds
+ * `[ωx, ωy, ωz, 0]` at each of `rotations`, and `first` is the first reading's value, where
+ * `rateOf` turns it back into a rate. Each counts as its handle's `read` gives it, unscaled by its
+ * weight or fade; a voice done, held by an owner, aiming elsewhere, writing another channel,
+ * playing a patch with no velocity, or not yet reaching the subject lends nothing. `scalar` says
+ * whether every reading was a number.
  */
 export function velocityUnder<I, O>(
   mix: Mixer<I, O>,
@@ -143,9 +148,11 @@ export function velocityUnder<I, O>(
   tag: string,
   channel: keyof O,
   below = Number.POSITIVE_INFINITY,
-): { sum: number[]; scalar: boolean } | undefined {
+): Under | undefined {
   let sum: number[] | undefined;
+  let first: number[] | undefined;
   let scalar = true;
+  const rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
   for (const v of mix.cued) {
     if (v.id >= below) break;
     if (!lends(mix, v, subject, tag)) continue;
@@ -153,14 +160,36 @@ export function velocityUnder<I, O>(
     if (read === undefined) continue;
     const vel = axes(read.velocity);
     scalar &&= typeof read.velocity === 'number';
-    if (sum === undefined) sum = vel;
-    else {
+    if (typeof read.value !== 'number')
+      for (const o of rotations) if (o + 4 <= vel.length) angularAt(read.value, vel, o, vel);
+    if (sum === undefined) {
+      sum = vel;
+      if (rotations.length > 0 && typeof read.value !== 'number') first = [...read.value];
+    } else {
       if (sum.length !== vel.length)
         throw new Error(`blits: the voices tagged ${tag} move a subject on as many axes`);
       for (let i = 0; i < sum.length; i++) sum[i] = (sum[i] as number) + (vel[i] as number);
     }
   }
-  return sum === undefined ? undefined : { sum, scalar };
+  return sum === undefined ? undefined : { sum, scalar, rotations, first };
+}
+
+/** What `velocityUnder` sums. */
+export interface Under {
+  sum: number[];
+  scalar: boolean;
+  rotations: readonly number[];
+  first: number[] | undefined;
+}
+
+/** `under`'s sum as rates throughout, each rotation's at the first reading's rotation. */
+export function rateOf(under: Under): number[] {
+  const { sum, rotations, first } = under;
+  if (first === undefined) return sum;
+  const out = sum.slice();
+  const none = new Array<number>(sum.length).fill(0);
+  for (const o of rotations) if (o + 4 <= first.length) rateAt(first, o, sum, none, out);
+  return out;
 }
 
 /** Whether `voice` is one `tag` gathers on `subject`: live, unowned, tagged, and aiming at it. */

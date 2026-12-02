@@ -7,6 +7,7 @@ import { type Key, restsAt } from './fold.js';
 import { originate, patchKeeps, voiceKeeps, waits } from './held.js';
 import { apart, copyState, recordHost, recordInput, remember } from './history.js';
 import { stateful } from './hosts.js';
+import { memberTurns, rotationsOf } from './members.js';
 import type { Mixer } from './mixer.js';
 import { moved } from './moved.js';
 import { nearly } from './nearly.js';
@@ -536,6 +537,22 @@ function clockSpeed<I, O>(voice: Voice<I, O>, now: number): number {
 const still = (a: number, b: number) => nearly(a, b, 1e-12);
 
 /**
+ * By axis, the sign that takes each rotation `channel` holds in `a` to the side of the sphere
+ * nearer `b`: -1 across a quaternion whose two readings point apart. Undefined where it holds none.
+ */
+function signsFor(channel: Channel<unknown>, a: unknown[], b: unknown[]): number[] | undefined {
+  const at = rotationsOf(channel);
+  if (at.length === 0) return undefined;
+  const signs = new Array<number>(b.length).fill(1);
+  for (const o of at) {
+    let dot = 0;
+    for (let i = o; i < o + 4; i++) dot += (a[i] as number) * (b[i] as number);
+    if (dot < 0) for (let i = o; i < o + 4; i++) signs[i] = -1;
+  }
+  return signs;
+}
+
+/**
  * How fast each numeric channel this voice writes was moving, from the subject's last two probed
  * poses, in units per ms of the voice's clock as it runs at mix time `at`: an angle the short way
  * round, and a quaternion from the earlier pose's sign nearer the later. A channel or axis that stayed put has none, so its first segment runs
@@ -567,19 +584,15 @@ export function slopeFor<I, O>(
       slope[key] = (turn === undefined ? b - a : shortWay(b - a, turn)) / dt;
       moving = true;
     } else if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
-      let sign = 1;
-      const n = numericOf(this.kit[key] as Channel<unknown>);
-      const turns = n?.turns;
-      if (n?.signless === true) {
-        let dot = 0;
-        for (let i = 0; i < b.length; i++) dot += (a[i] as number) * (b[i] as number);
-        if (dot < 0) sign = -1;
-      }
+      const ch = this.kit[key] as Channel<unknown>;
+      const turns = numericOf(ch)?.turns ?? memberTurns(ch);
+      const signs = signsFor(ch, a, b);
       let moved = false;
       const axes = b.map((v, i) => {
         const was = a[i];
         if (typeof v !== 'number' || typeof was !== 'number') return undefined;
         const turn = turns?.[i] ?? 0;
+        const sign = signs?.[i] ?? 1;
         const d = turn > 0 ? shortWay(v - was, turn) : v - sign * was;
         if (turn > 0 ? still(was + d, was) : still(sign * was, v)) return undefined;
         moved = true;

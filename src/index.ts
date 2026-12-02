@@ -181,6 +181,7 @@ export type {
   WatchedHistory,
   WatchedVoice,
 } from './types.js';
+export type { VecOf } from './vec.js';
 export { watched } from './watch.js';
 export type { WaveOptions, WaveShape } from './wave.js';
 export { wave, waveAt } from './wave.js';

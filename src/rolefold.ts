@@ -1,4 +1,5 @@
 import { foldNumber, lerpInto, numericOf } from './channels.js';
+import { isWide, membersOf } from './members.js';
 import { meanTurn, shortWay } from './turns.js';
 import type { Channel } from './types.js';
 
@@ -39,13 +40,16 @@ export interface RoleFold {
  *
  * Takes a `sum`, `mul`, `max` or `angle`, or a `vec` whose axes all share one of those, angles
  * among sums, folded axis by axis. A channel that folds as a whole, as `quat` does, is lerped and
- * folded by its own arithmetic, each member weighed by its weight on the first axis. A channel
- * with a band throws.
+ * folded by its own arithmetic, each member weighed by its weight on the first axis. So is each
+ * member of a `vec` with a member wider than one axis, weighed by its weight on that member's first
+ * axis. A channel with a band throws.
  *
  * @category channel
  */
 export function role(channel: Channel<number> | Channel<number[]>): RoleFold {
   const n = numericOf(channel as Channel<unknown>);
+  if (n?.op === 'own' && isWide(channel as Channel<unknown>))
+    return byMember(channel as Channel<number[]>);
   if (n?.op === 'own') return whole(channel as Channel<number[]>, n.axes);
   if (n === undefined || n.op === 'last')
     throw new Error(`blits: role takes a channel with no band, not ${channel.kind}`);
@@ -150,6 +154,54 @@ function whole(channel: Channel<number[]>, axes: number): RoleFold {
         ? channel.fold(base, acc, held)
         : channel.merge(base, (channel.scale as (v: number[], w: number) => number[])(acc, held));
     for (let a = 0; a < axes; a++) out[at + a] = folded[a] as number;
+  };
+  return Object.assign(fold, { axes }) as RoleFold;
+}
+
+/**
+ * `role` for a `vec` with a member wider than one axis: each member's alternatives lerped in one by
+ * one through the member's own `lerp`, as a mix lerps the whole value, then folded into the
+ * member's rest at the weight its first axis took.
+ */
+function byMember(channel: Channel<number[]>): RoleFold {
+  const members = membersOf(channel as Channel<unknown>) ?? [];
+  const axes = (channel.rest as number[] | undefined)?.length ?? 0;
+  if (channel.rest === undefined || channel.scale === undefined)
+    throw new Error(`blits: role takes a channel with no band, not ${channel.kind}`);
+  const fold = (
+    values: ArrayLike<number>,
+    weights: ArrayLike<number>,
+    count: number,
+    out: Float64Array,
+    at: number,
+    taken?: Float64Array,
+    takenAt = 0,
+  ): void => {
+    for (const m of members) {
+      const of = m.of;
+      let acc: unknown;
+      let total = 0;
+      for (let i = 0; i < count; i++) {
+        const w = weights[m.at * count + i] as number;
+        if (!(w > 0)) continue;
+        const v =
+          m.axes === 1
+            ? (values[m.at * count + i] as number)
+            : Array.from({ length: m.axes }, (_, a) => values[(m.at + a) * count + i] as number);
+        total += w;
+        acc = total === w ? v : of.lerp(acc, v, w / total);
+      }
+      if (taken !== undefined) for (let a = 0; a < m.axes; a++) taken[takenAt + m.at + a] = total;
+      const rest = m.axes === 1 ? of.rest : (of.rest as number[]).slice();
+      const held = total > 1 ? 1 : total;
+      const r: unknown = !(total > 0)
+        ? rest
+        : of.fold
+          ? of.fold(rest, acc, held)
+          : of.merge(rest, (of.scale as (v: unknown, w: number) => unknown)(acc, held));
+      if (m.axes === 1) out[at + m.at] = r as number;
+      else for (let a = 0; a < m.axes; a++) out[at + m.at + a] = (r as number[])[a] as number;
+    }
   };
   return Object.assign(fold, { axes }) as RoleFold;
 }

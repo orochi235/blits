@@ -1,8 +1,9 @@
 import { beginFade, fadeSubject, part, retire } from './fade.js';
+import { rotationsOf } from './members.js';
 import type { Mixer } from './mixer.js';
 import { motionOf } from './motion.js';
 import { nowFor } from './now.js';
-import type { VoiceSpec } from './types.js';
+import type { Channel, VoiceSpec } from './types.js';
 import { lends, velocityUnder } from './velocity.js';
 import type { Voice } from './voice.js';
 
@@ -48,12 +49,14 @@ export function replace<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     const under = velocityUnder(mix, s, tag, channel, voice.id);
     if (under !== undefined) lent.set(s, under.sum);
   }
+  // A rotation's angular velocities are summed; the patch turns them into a rate where it starts.
+  const rotations = rotationsOf(mix.kit[channel] as Channel<unknown>);
   const going: Voice<I, O>[] = [];
   for (const v of mix.cued) {
     if (v.id >= voice.id) break;
     if (subjects.some((s) => lends(mix, v, s, tag))) going.push(v);
   }
-  motion.lend(lent);
+  motion.lend(lent, rotations);
   for (const v of going) leave(mix, v, subjects);
 }
 

@@ -46,6 +46,19 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   tween or glide on it turns the angle axes the short way round and the rest straight, and lands
   once every axis has. One whose axes all add runs on lanes as a sum with a turn per axis; one
   mixing ops (`sum` with `mul`) runs on lanes through its own fold. `vec(n, of)` is unchanged.
+- A member of `vec(axes)` may span several axes: `vec([sum(), quat(), angle({ turn: 2 * Math.PI })])`
+  is six numbers, the middle four a rotation that composes, weighs and lerps as `quat` does, never
+  axis by axis, and its rest is its members' rests end to end. A spring, tween or glide on it turns
+  the rotation on its sphere, staying unit length, while the other axes move as before; a glide
+  with bounds is refused, as on a `quat`. It runs on lanes through its own fold, rests at either
+  sign of its rotation, `role` folds the rotation whole, and `axes` weighs it at one weight across
+  its four axes. A plain vec takes the same paths as before. The `VecOf` type gives such a vec's
+  value.
+- `replaces` and `mix.velocity` sum a rotation as angular velocity, on a `quat` channel or a vec's
+  quaternion member: each voice's rate `q'` read at its own `q` becomes `ω = 2 conj(q) ⊗ q'`, the
+  `ω`s add, and the replacing voice starts at `½ q ⊗ [ω, 0]` at its own start. `mix.velocity` gives
+  the rate at the first voice's rotation. Rates read at different rotations used to be added as
+  numbers.
 - A `vec(n, angle())` runs on lanes, and the GPU folds it.
 
 ### Fixed

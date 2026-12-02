@@ -15,7 +15,7 @@ interface Member {
 
 /** What a mix shows for one subject with each member a voice in one role, at `lanes`. */
 function mixed(channel: Channel<unknown>, members: Member[], lanes: boolean): number[] {
-  const m = mix<number, { v: unknown }>(kit<{ v: unknown }>({ v: channel }), { lanes });
+  const m = mix<number, { v: unknown }>(kit<{ v: unknown }>({ v: channel as never }), { lanes });
   m.sync(0);
   const scalar = typeof channel.rest === 'number';
   for (const mem of members)

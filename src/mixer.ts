@@ -96,7 +96,7 @@ import type {
   VoiceFade,
   VoiceSpec,
 } from './types.js';
-import { channelUnder, velocityUnder } from './velocity.js';
+import { channelUnder, rateOf, velocityUnder } from './velocity.js';
 import { none, type Voice } from './voice.js';
 import { gave, historyFor, register, unregister } from './watch.js';
 import {
@@ -717,7 +717,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     const channel = query.channel ?? channelUnder(this, subject, query.tag);
     if (channel === undefined) return undefined;
     const under = velocityUnder(this, subject, query.tag, channel);
-    return under === undefined ? undefined : under.scalar ? (under.sum[0] as number) : under.sum;
+    if (under === undefined) return undefined;
+    return under.scalar ? (under.sum[0] as number) : rateOf(under);
   }
 
   describe(): Outline {

@@ -1,6 +1,8 @@
 import { roundsHue } from './color.js';
 import type { Curve } from './easing.js';
 import { closedLch } from './lch.js';
+import { membersOf } from './members.js';
+import { spaceOfMembers } from './memberspace.js';
 import { shared } from './shared.js';
 import type { Channel } from './types.js';
 
@@ -55,5 +57,11 @@ export function movesIn(channel: Channel<unknown>, space: Space): void {
 
 /** The space a motion on `channel` moves in; undefined where its numbers are a line. */
 export function spaceOf(channel: Channel<unknown>): Space | undefined {
-  return spaces.get(channel) ?? (roundsHue(channel) ? HUE : undefined);
+  const own = spaces.get(channel) ?? (roundsHue(channel) ? HUE : undefined);
+  if (own !== undefined) return own;
+  const members = membersOf(channel);
+  if (members === undefined || !members.some((m) => m.axes > 1)) return undefined;
+  const space = spaceOfMembers(members, (m) => spaceOf(m.of));
+  if (space !== undefined) spaces.set(channel, space);
+  return space;
 }

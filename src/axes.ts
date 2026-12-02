@@ -1,4 +1,5 @@
 import { axisAt, isVec, numericOf } from './channels.js';
+import { isWide, type Member, membersOf, memberTurns } from './members.js';
 import type { RoleScratch } from './role.js';
 import { meanTurn } from './turns.js';
 import type { Channel } from './types.js';
@@ -36,6 +37,12 @@ export function axisWeights(
     for (const w of ws)
       if (!(w >= 0 && w <= 1))
         throw new RangeError(`blits: axes gives ${name} a weight of ${w}, outside 0 to 1`);
+    for (const m of membersOf(channel) ?? [])
+      for (let a = 1; a < m.axes; a++)
+        if (ws[m.at + a] !== ws[m.at])
+          throw new RangeError(
+            `blits: axes gives ${name} different weights across the ${m.axes} axes of one member, which weighs as a whole`,
+          );
     out[slotOf.get(name) as number] = ws.slice();
   }
   return out;
@@ -59,7 +66,8 @@ export function turnOf(channel: Channel<unknown>): number {
 export function turnsOf(channel: Channel<unknown>): readonly number[] | null {
   const n = numericOf(channel);
   if (n?.turn !== undefined) return [n.turn];
-  return n?.turns?.some((t) => t > 0) ? n.turns : null;
+  if (n?.turns !== undefined) return n.turns.some((t) => t > 0) ? n.turns : null;
+  return memberTurns(channel) ?? null;
 }
 
 /**
@@ -73,6 +81,7 @@ export function foldAxesApart(
   w: number,
   ws: readonly number[] | undefined,
 ): number[] {
+  if (isWide(channel)) return foldMembersApart(channel, into, v, w, ws);
   for (let a = 0; a < into.length; a++) {
     const wa = ws === undefined ? w : w * (ws[a] as number);
     if (!(wa > 0)) continue;
@@ -81,6 +90,43 @@ export function foldAxesApart(
     into[a] = of.merge(into[a] as number, scale(v[a] ?? (of.rest as number), wa));
   }
   return into;
+}
+
+/** `foldAxesApart` for a `vec` with a wide member, which folds whole at its first axis's weight. */
+function foldMembersApart(
+  channel: Channel<unknown>,
+  into: number[],
+  v: ArrayLike<number>,
+  w: number,
+  ws: readonly number[] | undefined,
+): number[] {
+  for (const m of membersOf(channel) as readonly Member[]) {
+    const wa = ws === undefined ? w : w * (ws[m.at] as number);
+    if (wa > 0) foldMember(m, into, v, wa);
+  }
+  return into;
+}
+
+/** Folds member `m`'s part of `v` into its part of `into` at weight `w`, by its own arithmetic. */
+function foldMember(m: Member, into: number[], v: ArrayLike<number>, w: number): void {
+  if (m.axes === 1) {
+    const of = m.of as Channel<number>;
+    const scale = of.scale as (v: number, w: number) => number;
+    into[m.at] = of.merge(into[m.at] as number, scale(v[m.at] ?? (of.rest as number), w));
+    return;
+  }
+  const of = m.of as Channel<number[]>;
+  const rest = of.rest as number[];
+  const held = new Array<number>(m.axes);
+  const part = new Array<number>(m.axes);
+  for (let i = 0; i < m.axes; i++) {
+    held[i] = into[m.at + i] as number;
+    part[i] = v[m.at + i] ?? (rest[i] as number);
+  }
+  const r = of.fold
+    ? of.fold(held, part, w)
+    : of.merge(held, (of.scale as (v: number[], w: number) => number[])(part, w));
+  for (let i = 0; i < m.axes; i++) into[m.at + i] = r[i] as number;
 }
 
 /**
@@ -130,6 +176,7 @@ export function resolve<I, O>(
     }
     return meanTurn(vs, ws, 0, n, turn);
   }
+  if (isWide(channel)) return resolveMembers(k, slot, name, channel);
   const axes = (channel.rest as number[]).length;
   let out = k.axisOut[slot];
   if (out === undefined) {
@@ -171,6 +218,65 @@ export function resolve<I, O>(
   return out;
 }
 
+/** The arrays `resolve` keeps a slot's value and the weight each axis took in, made on first ask. */
+function axisArrays<I, O>(k: RoleScratch<I, O>, slot: number, axes: number): [number[], number[]] {
+  let out = k.axisOut[slot];
+  if (out === undefined) {
+    out = new Array<number>(axes).fill(0);
+    k.axisOut[slot] = out;
+  }
+  let taken = k.axisTakenOf[slot];
+  if (taken === undefined) {
+    taken = new Array<number>(axes).fill(0);
+    k.axisTakenOf[slot] = taken;
+  }
+  k.axisTaken[slot] = taken;
+  return [out, taken];
+}
+
+/**
+ * `resolve` for a `vec` with a wide member: each member's alternatives lerped in member order by
+ * its own `lerp`, each at its weight times its weight on the member's first axis.
+ */
+function resolveMembers<I, O>(
+  k: RoleScratch<I, O>,
+  slot: number,
+  name: string,
+  channel: Channel<unknown>,
+): number[] {
+  const picks = k.picks[slot] as number[];
+  const rest = channel.rest as number[];
+  const [out, taken] = axisArrays(k, slot, rest.length);
+  for (const m of membersOf(channel) as readonly Member[]) {
+    let acc: unknown;
+    let sum = 0;
+    for (let j = 0; j < picks.length; j++) {
+      const p = picks[j] as number;
+      const f = k.mVoices[p]?.axes?.[slot]?.[m.at];
+      const w = (k.mWeights[p] as number) * (f ?? 1);
+      if (!(w > 0)) continue;
+      const v = (k.mDeltas[p] as Record<string, unknown>)[name] as ArrayLike<number>;
+      const part =
+        m.axes === 1
+          ? (v[m.at] ?? rest[m.at])
+          : Array.from({ length: m.axes }, (_, i) => v[m.at + i] ?? rest[m.at + i]);
+      const total = sum + w;
+      acc = sum === 0 ? part : m.of.lerp(acc, part, w / total);
+      sum = total;
+    }
+    for (let i = 0; i < m.axes; i++) {
+      out[m.at + i] =
+        sum === 0
+          ? (rest[m.at + i] as number)
+          : m.axes === 1
+            ? (acc as number)
+            : ((acc as number[])[i] as number);
+      taken[m.at + i] = sum;
+    }
+  }
+  return out;
+}
+
 /** Folds what `resolve` gave a `vec` into the pose's value, each axis at the weight it took. */
 export function foldTaken(
   channel: Channel<unknown>,
@@ -178,6 +284,13 @@ export function foldTaken(
   value: ArrayLike<number>,
   taken: readonly number[],
 ): number[] {
+  if (isWide(channel)) {
+    for (const m of membersOf(channel) as readonly Member[]) {
+      const t = taken[m.at] as number;
+      if (t > 0) foldMember(m, into, value, t > 1 ? 1 : t);
+    }
+    return into;
+  }
   for (let a = 0; a < into.length; a++) {
     const t = taken[a] as number;
     if (!(t > 0)) continue;
