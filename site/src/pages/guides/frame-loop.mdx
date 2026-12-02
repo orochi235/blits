@@ -34,7 +34,7 @@ The ticker is built on two members of the mix that any loop can use. `m.inert` s
 
 A voice cued with no [`start`](VoiceSpec.start) while the loop sleeps starts at the next frame, so it plays from its beginning however long the loop slept. The mix knows the loop may be asleep because the loop read `m.inert` as true before it stopped asking for frames, as `ticker` does; a hand-written loop that sleeps on [`inert`](Mix.inert) gets the same.
 
-Only a cue gets this. A fade, or a motion given a new target, counts from the last frame, so on a loop that slept for a minute it is over by the next one. Sync the mix first, `m.sync(loop.now())`, and it plays from there; give the ticker `now: () => performance.now()`, so its frames and that sync read one clock. [Status lights](../status-lights/) does this for every change.
+Only a cue gets this. A fade, or a motion given a new target, counts from the last frame, so on a loop that slept for a minute it is over by the next one. Sync the mix first, `m.sync(loop.now())`, and it plays from there; give the ticker `now: () => performance.now()`, so its frames and that sync read one clock. [Status lights with React Query](../status-lights/) does this for every change.
 
 ## Hidden tabs
 
