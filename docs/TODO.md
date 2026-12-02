@@ -16,6 +16,11 @@ Owner tags:
 
 ## Engine
 
+- **[maintainer] A signal-weighted voice never lets a mix go `inert`** (2026-12-02): `still` in
+  `src/rests.ts` refuses any function weight, so a page of lights weighted by `level`, `input` or
+  a landed `slew` runs frames for good. A `level` or an `input` reports its own changes through
+  `touch`, so it could count as still between them; `set` and `touch` would then have to wake the
+  loop, and a `slew` or `lag` count as still once landed on a still input. Needs a call on that.
 - **[maintainer] Only a cue starts at the next frame of a sleeping loop** (2026-12-02): `cue.ts` reads
   `mix.asleep`, and a fade or a motion's `to` does not, so both count from the last frame and are
   over by the next. Measured with a 250 ms tween and a 250 ms role fade after a 60 s sleep: each
@@ -288,6 +293,10 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## gpu engine
 
+- **[agent] A sync folds again on the GPU with nothing changed** (2026-12-02, read, not measured):
+  `refresh` in `src/gpu/side.ts` goes by `mix.frame`, which every sync moves, and never asks whether
+  the mix was inert. A host that syncs at rest writes the table and dispatches every frame for the
+  same values. Measure, then keep the last outputs while nothing can have changed.
 - **[agent] A channel a new stock kind or a staggered shader patch writes is null while its
   kernel compiles.** A compiled kernel stands in for everything else (`src/gpu/stand-in.ts`), and a
   shader patch playing at one time for every subject folds from its `at`; a staggered one would need
@@ -352,6 +361,10 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
+- **[agent] The site's `loop()` never sleeps** (2026-12-02): it asks for frames while the window has
+  focus, whether or not its mix is inert, so the status lights demo draws at rest though its page
+  says such a loop sleeps. The wordmark's loop also runs unfocused, with `hues` looping for good;
+  whether it should rest is the owner's call.
 - **[maintainer] light-board still schedules from the frame loop** (2026-11-21): "Run the show"
   cues each look as the frame loop finds fewer than two cued ahead (`while (running && ahead() < 2)
   next()` in `light-board.ts`), rather than from a voice. What is lit is read back from its voices
