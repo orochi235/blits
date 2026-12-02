@@ -30,6 +30,22 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 - Consumers on blits: klieg, wod, sherpa (through klieg, one deduped copy), magicsmoke, astv,
   blinken, weasel, portfolio, agnew, each pinning its own version.
 
+## Rest work (2026-12-02)
+
+The owner asked, after "my main concern is stuff like the site's dynamic logo. it's ok if it
+occasionally needs a burst of power but i want to make sure leaving the tab open doesn't soak like
+50% of a system's gpu bandwidth": "make all four fixes", then "also measure their impact".
+
+- The fixes: `loop()` sleeps, the logo rests, the GPU engine skips an idle fold, and a mix under a
+  steady signal weight goes inert. They are on `main`; `git log @{u}..` lists what is unpushed.
+- Measured on teitou: `bench/runs/2026-12-02-idle-gpu-{before,after}/` (the site) and
+  `bench/runs/2026-12-02-rest.json` (the engine). `site/README.md` and `bench/README.md` say how.
+- The logo frame cap (30 a second) and idle time (30 s) are my calls, not the owner's.
+- Signal weights under `history` still keep a mix awake, so every site demo that keeps history does.
+- Open with the owner: whether a fade or retarget made on a sleeping mix should start at the next
+  frame, as a cue does (in `docs/TODO.md`).
+- Pushing `main` deploys the site, and nobody has said to push.
+
 ## Now (2026-11-27)
 
 - 1.7.0 is out, carrying what weasel's animator rebuild waited on (branches
