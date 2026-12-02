@@ -1,4 +1,4 @@
-import { COAST, closed, DRIFT } from './closed.js';
+import { COAST, closed, DRIFT, landsAfter } from './closed.js';
 import type { Curve } from './easing.js';
 
 const BASE = new Float64Array(4);
@@ -120,27 +120,19 @@ function unfold(): void {
 }
 
 /**
- * `closed` for a stretch of a rotation, its ends and velocity unit quaternions and a quaternion's
- * rate as the patch keeps them. Solved on the rotation vector from a base, where each closed form
- * is one, and turned back onto the sphere: a spring or tween's base is its target, on the side of
- * the sphere the stretch starts on, so it heads the short way and lands on that side; a glide or a
- * drift has no target, and its base is where it starts, so a fling turns as far as it carries.
+ * Where a stretch starts, as `closedSphere` solves it: `x0` from `x` on the sphere and `v0` from `v`
+ * its rate along it, as a rotation vector and its rate from `BASE` in `Y0` and `W0`. `BASE` is the
+ * target `to` from `g` on the start's side, or the start itself where `free`.
  */
-export function closedSphere(
-  law: Float64Array,
-  ease: Curve | undefined,
-  at: number,
-  ms: number,
+function place(
   x0: ArrayLike<number>,
   x: number,
   v0: ArrayLike<number>,
   v: number,
   to: ArrayLike<number>,
   g: number,
-  t: number,
-  xo: Float64Array,
-  vo: Float64Array,
-): boolean {
+  free: boolean,
+): void {
   // Its start on the sphere, and its velocity along it.
   let qx = x0[x] as number;
   let qy = x0[x + 1] as number;
@@ -160,8 +152,6 @@ export function closedSphere(
   dy -= along * qy;
   dz -= along * qz;
   dw -= along * qw;
-  const form = law[0];
-  const free = form === COAST || form === DRIFT;
   if (free) {
     BASE[0] = qx;
     BASE[1] = qy;
@@ -194,6 +184,32 @@ export function closedSphere(
   under(R, BASE, 0, Q, 0);
   under(DR, BASE, 0, DQ, 0);
   fold();
+}
+
+/**
+ * `closed` for a stretch of a rotation, its ends and velocity unit quaternions and a quaternion's
+ * rate as the patch keeps them. Solved on the rotation vector from a base, where each closed form
+ * is one, and turned back onto the sphere: a spring or tween's base is its target, on the side of
+ * the sphere the stretch starts on, so it heads the short way and lands on that side; a glide or a
+ * drift has no target, and its base is where it starts, so a fling turns as far as it carries.
+ */
+export function closedSphere(
+  law: Float64Array,
+  ease: Curve | undefined,
+  at: number,
+  ms: number,
+  x0: ArrayLike<number>,
+  x: number,
+  v0: ArrayLike<number>,
+  v: number,
+  to: ArrayLike<number>,
+  g: number,
+  t: number,
+  xo: Float64Array,
+  vo: Float64Array,
+): boolean {
+  const form = law[0];
+  place(x0, x, v0, v, to, g, form === COAST || form === DRIFT);
   if (form === COAST) {
     const tau = law[2] as number;
     for (let i = 0; i < 3; i++) GOAL[i] = (Y0[i] as number) + (W0[i] as number) * tau;
@@ -208,4 +224,24 @@ export function closedSphere(
     vo[i] = DR[i] as number;
   }
   return still;
+}
+
+/**
+ * `landsAfter` for a spring on a rotation, at `x` from `xi` moving at `v` from `vi` toward `to` from
+ * `ti`: the bound `closed` would give on the rotation vector `closedSphere` solves on. A glide or a
+ * drift answers 0, as it cannot be told here.
+ */
+export function landsAfterSphere(
+  law: Float64Array,
+  x: ArrayLike<number>,
+  xi: number,
+  v: ArrayLike<number>,
+  vi: number,
+  to: ArrayLike<number>,
+  ti: number,
+): number {
+  const form = law[0];
+  if (form === COAST || form === DRIFT) return 0;
+  place(x, xi, v, vi, to, ti, false);
+  return landsAfter(law, 3, Y0, W0);
 }

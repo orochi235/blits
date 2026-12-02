@@ -38,7 +38,21 @@ export interface Space {
   readonly values: string;
   readonly axes: number;
   readonly closed: ClosedIn;
+  /** Optional. `landsAfter` in the space: the fewest ms before a motion at `x` from `xi`, moving at
+   *  `v` from `vi` toward `to` from `ti`, can land. Without it, a motion in the space says 0. */
+  readonly landsAfter?: LandsAfterIn;
 }
+
+/** {@link Space.landsAfter}'s shape. */
+export type LandsAfterIn = (
+  law: Float64Array,
+  x: ArrayLike<number>,
+  xi: number,
+  v: ArrayLike<number>,
+  vi: number,
+  to: ArrayLike<number>,
+  ti: number,
+) => number;
 
 /** Round the hue, as `ink` and `color({ lerp: 'oklch' })` travel. */
 export const HUE: Space = {
