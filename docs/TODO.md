@@ -16,11 +16,11 @@ Owner tags:
 
 ## Engine
 
-- **[maintainer] Only a cue starts at the next frame of a sleeping loop** (2026-12-02): `cue.ts` reads
-  `mix.asleep`, and a fade or a motion's `to` does not, so both count from the last frame and are
-  over by the next. Measured with a 250 ms tween and a 250 ms role fade after a 60 s sleep: each
-  jumped to its end. The frame loop and status lights guides say to `sync` first. Wanted: every
-  host change to a mix read as asleep counts from the next sync, as a cue does.
+- **[agent] A mix's own rate still counts from the last frame of a sleeping loop** (2026-12-02): a mix
+  at rate 0 is inert, and `rate = 1` after a long sleep takes the whole gap at the next sync. The
+  frame loop guide says to call `rebase()`. It is the transport's clock, which other mixes share, so
+  `src/doze.ts`, per voice, doesn't reach it. A `project` between a motion's change and the waking
+  sync also reads that change from the last frame, where it reads a fade from the time asked for.
 - **[maintainer] A seek that re-evaluates rather than restores** (2026-11-26): history under a mix
   grows with the run, so seeking anywhere in an endless or looping run's past needs unbounded
   records (or a `store`, which bounds memory but not the store). A mix whose voices keep no step

@@ -1,6 +1,7 @@
 import { settleArcs } from './arcs.js';
 import { changed } from './chain.js';
 import { elapsedWith } from './clock.js';
+import { wakeMotions, wakeVoice } from './doze.js';
 import { popDue, schedule } from './due.js';
 import { beginFade, part, release, retire, rouse, stay } from './fade.js';
 import { expireGone } from './gone.js';
@@ -415,6 +416,7 @@ function rank<I, O>(v: Voice<I, O>): number {
 function wake<I, O>(mix: Mixer<I, O>, now: number): void {
   mix.waking = false;
   for (const voice of mix.cued) {
+    if (voice.dozed) wakeVoice(mix, voice, now);
     if (!voice.waking) continue;
     voice.waking = false;
     if (voice.state !== 'pending') continue;
@@ -427,6 +429,7 @@ function wake<I, O>(mix: Mixer<I, O>, now: number): void {
     }
     if (!mix.projecting) schedule(mix, voice);
   }
+  if (!mix.projecting) wakeMotions(mix);
 }
 
 /**

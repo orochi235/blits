@@ -542,7 +542,8 @@ export interface Handle<I = unknown> {
   seek(elapsed: number, opts?: SeekOptions): Doubt;
   /**
    * Fades the voice out, or one subject out of it, as `FadeOptions` says. A voice already fading or
-   * done is left as it is.
+   * done is left as it is. The fade counts from the mix's latest frame, or from its next sync where
+   * the host read {@link Mix.inert | `inert`} as true since.
    */
   fade(opts?: FadeOptions<I>): void;
   /**

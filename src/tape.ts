@@ -1,3 +1,4 @@
+import { dozing, type Woke } from './doze.js';
 import type { Mixer } from './mixer.js';
 import { move, waits } from './move.js';
 import type { Pace } from './pace.js';
@@ -77,6 +78,11 @@ export function taping(on: Recorder): boolean {
 export function record(on: Recorder, label: string, again: (stage: Stage) => void): void {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return;
+  const slept = on.members === undefined ? (on as unknown as Mixer<unknown, unknown>) : null;
+  if (slept !== null && dozing(slept)) {
+    slept.woke ??= { at: Number.NaN };
+    again = inSleep(slept, slept.woke, again);
+  }
   // A call made before anything read its mix this frame shows in that frame's read.
   const before = (on.members ?? [on as unknown as Mixer<unknown, unknown>]).filter(
     (m) => m.syncing || !m.looked,
@@ -101,6 +107,24 @@ export function record(on: Recorder, label: string, again: (stage: Stage) => voi
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   t.stamps.mint(madeTo(tape), { at: t.now, u: t.u, seq: t.seq, jump: label === 'jump' });
   tape.recordEntry([op], label);
+}
+
+/** A call made in a sleep, made again as counting from the sync that ended the sleep. */
+function inSleep(
+  mix: Mixer<unknown, unknown>,
+  woke: Woke,
+  again: (stage: Stage) => void,
+): (stage: Stage) => void {
+  return (stage) => {
+    const m = stage.mix(mix);
+    if (m === undefined) return again(stage);
+    m.wokeTo = woke.at;
+    try {
+      again(stage);
+    } finally {
+      m.wokeTo = Number.NaN;
+    }
+  };
 }
 
 /** Where the next call the tape holds ahead was made; undefined with none ahead. */

@@ -10,6 +10,7 @@ import { baseFor, contribution, isRest, keyed, read, slopeFor, tick } from './co
 import { checkFitted, checkPatch, cue, roleOf, roleTags } from './cue.js';
 import { DepartedIndex } from './departed.js';
 import { describe } from './describe.js';
+import type { Dozed, Woke } from './doze.js';
 import { drop, dropIn, recordDrop, releaseIn } from './drop.js';
 import { DueQueue } from './due.js';
 import type { Share } from './everyone.js';
@@ -254,8 +255,14 @@ export class Mixer<I, O> implements Mix<I, O> {
       if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.now);
   }
 
-  /** Some voice cued while the mix slept waits for the next sync to set its start. */
+  /** Something a host call changed while the mix slept waits for the next sync to count from. */
   waking = false;
+  /** The motion changes made in this sleep. */
+  dozed: Dozed<I>[] | null = null;
+  /** Told when the sleep this mix is in ends, for the calls the tape keeps. */
+  woke: Woke | null = null;
+  /** While the tape plays a call made in a sleep again: the mix time that sleep ended at. */
+  wokeTo = Number.NaN;
   /** Counts the changes `stir` records, which a frame's record of a probe is current only before. */
   stirs = 0;
 

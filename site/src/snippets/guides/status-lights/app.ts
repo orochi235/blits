@@ -28,9 +28,4 @@ loop.after(() => {
 
 m.sync(loop.now());
 const lights = statusLights(m);
-watchQueries(
-  queryClient,
-  lights,
-  (query) => byQuery.get(query.queryHash),
-  () => m.sync(loop.now()),
-);
+watchQueries(queryClient, lights, (query) => byQuery.get(query.queryHash));

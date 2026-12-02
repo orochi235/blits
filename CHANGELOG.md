@@ -18,6 +18,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   stood, however long the loop slept. An `input` touched for some changes and not others now shows
   the rest only at the next wake.
 
+### Changed
+
+- On a mix the host has read as `inert` since its last sync, a fade (a role's included), a voice's
+  rate, ramp or seek, and a motion's `to`, `push` or `set` with no time of its own count from the
+  next sync, as a cue does. They counted from the last frame, so after a long sleep each was over by
+  the next.
+
 ### Fixed
 
 - The gpu engine folds nothing at a sync that leaves an inert mix as it was, with no owner and no

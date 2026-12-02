@@ -3,13 +3,12 @@ import type { Light, StatusLights } from './lights';
 
 /**
  * Shows each query's state on its light, until the returned function is called. `lightOf` gives a
- * query's light, or undefined for a query with none. `wake` runs before each change.
+ * query's light, or undefined for a query with none.
  */
 export function watchQueries(
   client: QueryClient,
   lights: StatusLights,
   lightOf: (query: Query) => Light | undefined,
-  wake: () => void = () => {},
 ): () => void {
   const cache = client.getQueryCache();
   const show = (query: Query, light: Light) => {
@@ -18,7 +17,6 @@ export function watchQueries(
   };
 
   // What the cache holds already shows its state, with no flash for a success long past.
-  wake();
   for (const query of cache.getAll()) {
     const light = lightOf(query);
     if (light !== undefined) show(query, light);
@@ -28,7 +26,6 @@ export function watchQueries(
     if (event.type !== 'added' && event.type !== 'updated' && event.type !== 'removed') return;
     const light = lightOf(event.query);
     if (light === undefined) return;
-    wake();
     if (event.type === 'removed') {
       lights.show(light, 'pending', false);
       return;

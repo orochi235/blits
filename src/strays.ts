@@ -1,5 +1,6 @@
 import { insertByAt } from './changes.js';
 import { delayAhead } from './delay.js';
+import { dozing } from './doze.js';
 import { unpart } from './fade.js';
 import type { Mixer } from './mixer.js';
 import type { Motions } from './motions.js';
@@ -57,6 +58,21 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
     early() {
       const m = mix.deref();
       return m !== undefined && (m.syncing || !m.looked);
+    },
+    doze(id, motion, subject, change) {
+      const m = mix.deref();
+      const v = m === undefined || !dozing(m) ? undefined : cuedById(m, id);
+      if (m === undefined || v === undefined) return false;
+      m.dozed ??= [];
+      m.dozed.push({
+        id,
+        motion: motion as unknown as Motions<I>,
+        subject: subject as unknown as I,
+        change,
+        elapsed: v.elapsedAt(m.now),
+      });
+      m.waking = true;
+      return true;
     },
     changed(id, motion, subject, change) {
       const m = mix.deref();

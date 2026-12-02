@@ -35,6 +35,10 @@ export interface HandleHost<I, O> {
   record(h: VoiceHandle<I, O>, label: string, again: (h: VoiceHandle<I, O>) => void): void;
   /** Whether `record` keeps a write made now, so a handle can skip making one it would drop. */
   taping(): boolean;
+  /** A voice's clock was anchored at its local time `at` by a rate change or a seek. */
+  anchored(voice: Voice<I, O>, at: number): void;
+  /** Counts what `anchored` marked, once the change is whole. */
+  settled(voice: Voice<I, O>): void;
   /** Throws for a voice of a mix taken off its transport, which takes no more writes. */
   attached(): void;
 }
@@ -177,8 +181,10 @@ export class VoiceHandle<I, O> implements Handle<I> {
       if (voice.owner !== null && voice.anchorNow !== now) rewriting(voice);
       leave(voice, now);
       retime(voice, now, r, over);
+      this.#host.anchored(voice, now);
     }
     this.#host.changed(voice);
+    this.#host.settled(voice);
     if (this.#host.taping()) this.#host.record(this, 'rate', (h) => h.ramp(r, over));
   }
 
@@ -195,12 +201,14 @@ export class VoiceHandle<I, O> implements Handle<I> {
       const u = this.#host.nowFor(voice);
       leave(voice, u, true, opts?.state === 'keep');
       voice.rebase(u);
+      this.#host.anchored(voice, u);
       ahead = elapsed > voice.anchorElapsed;
     }
     voice.anchorElapsed = elapsed;
     voice.seeks++;
     const doubt = this.#host.sought(voice, opts?.state !== 'keep', ahead);
     this.#host.changed(voice);
+    this.#host.settled(voice);
     if (this.#host.taping()) this.#host.record(this, 'seek', (h) => h.seek(elapsed, opts));
     return doubt;
   }

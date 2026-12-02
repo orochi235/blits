@@ -42,9 +42,9 @@ occasionally needs a burst of power but i want to make sure leaving the tab open
   `bench/runs/2026-12-02-rest.json` (the engine). `site/README.md` and `bench/README.md` say how.
 - The logo frame cap (30 a second) and idle time (30 s) are my calls, not the owner's.
 - Signal weights under `history` still keep a mix awake, so every site demo that keeps history does.
-- Open with the owner: whether a fade or retarget made on a sleeping mix should start at the next
-  frame, as a cue does (in `docs/TODO.md`).
-- Pushing `main` deploys the site, and nobody has said to push.
+- The owner ruled (2026-12-02) that a fade or retarget made on a sleeping mix starts at the next
+  frame, as a cue does: `src/doze.ts`, which covers a voice's rate and seek too.
+- The owner also said to push (2026-12-02).
 
 ## Now (2026-11-27)
 

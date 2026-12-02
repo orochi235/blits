@@ -25,6 +25,8 @@ export interface Parting {
   at: number;
   over: number;
   seq: number;
+  /** As `Ramp.waking`. */
+  waking?: boolean;
 }
 
 export interface Parted {

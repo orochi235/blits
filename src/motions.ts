@@ -1,4 +1,15 @@
-import { applied, change, commit, cut, dueTo, insert, peek, queue, rewind } from './changes.js';
+import {
+  applied,
+  change,
+  commit,
+  cut,
+  dueTo,
+  insert,
+  peek,
+  queue,
+  retime,
+  rewind,
+} from './changes.js';
 import { BOUND, COAST, closed, DRIFT, EASED, landsAfter, REFLECT, SPEED } from './closed.js';
 import type { Curve } from './easing.js';
 import {
@@ -850,6 +861,7 @@ const methods = {
   peek,
   dueTo,
   rewind,
+  retime,
   cut,
   applied,
   commit,

@@ -43,7 +43,7 @@ export interface Moving<I, O, V extends Value> extends Patch<I, O, void> {
   read(subject: I, at?: number): Motion<V> | undefined;
   /**
    * Sets `subject` moving at `velocity`, units per second, from voice time `at`. `at` defaults to
-   * the mix's latest frame; for a subject no frame of its voice has met yet, or still inside its
+   * the mix's latest frame, or its next sync where the host read {@link Mix.inert | `inert`} as true since; for a subject no frame of its voice has met yet, or still inside its
    * stagger, its first read, after any change with a time due by then. A subject faded out of the
    * voice comes back at the latest frame too, however long it is before it is next read.
    */

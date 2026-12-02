@@ -99,6 +99,10 @@ export interface MotionOwner {
    * voice plays then: a voice a history store paged out comes back with a patch of its own.
    */
   changed<I>(id: number, motion: Motions<I>, subject: I, change: Change): void;
+  /**
+   * Keeps a change made while the mix sleeps, whose time is the next sync's; whether it was one.
+   */
+  doze<I>(id: number, motion: Motions<I>, subject: I, change: Change): boolean;
   /** History leaving memory for a subject, which a mix with a history store pages out. */
   page(id: number, stream: 'released' | 'stretch', subject: unknown, out: Paging[]): void;
 }

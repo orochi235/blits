@@ -420,7 +420,9 @@ export interface Mix<I, O, H = unknown> {
    * a change to the level or input under it wakes the loop. At rate 0 it is enough that every voice
    * not done has started, at a steady weight, with no anchor. A change made since the last sync, a retarget or a rate included, makes it
    * false until the next. Read as true, it tells the mix the host may sleep: a voice cued with no
-   * {@link VoiceSpec.start | `start`} before the next sync starts at that sync.
+   * {@link VoiceSpec.start | `start`} before the next sync starts at that sync, and a fade, a voice's
+   * rate, ramp or seek, and a motion's change with no time of its own count from it too, however long
+   * the loop slept.
    */
   readonly inert: boolean;
   /**

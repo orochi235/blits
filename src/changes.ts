@@ -22,11 +22,13 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   c.made = this.owner === null ? Number.NaN : this.owner.now();
   c.seq = this.owner === null ? Number.NaN : this.owner.seq();
   c.early = this.owner?.early() === true;
+  const timeless = c.at === undefined;
   if (c.at === undefined) {
     const at = this.frame(subject);
     if (!Number.isNaN(at)) c.at = at;
     else if (!Number.isNaN(back)) c.at = back;
   }
+  const untimed = timeless && c.at !== undefined;
   const list = this.pending?.[s];
   if (list === undefined) {
     if (this.pending === null) this.pending = [undefined];
@@ -38,6 +40,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   reading.moved++;
   const made: Change = { at: c.at, to: c.to, x: c.x, v: c.v };
   if (c.at === undefined) c.taped ??= made;
+  if (untimed && this.owner?.doze(this.ownerId, this, subject, c)) c.taped = made;
   this.owner?.changed(this.ownerId, this, subject, made);
 }
 
@@ -109,6 +112,30 @@ export function rewind<I>(this: Motions<I>, seq: number): void {
   this.unrelease(seq);
   for (let s = 0; s < this.numbers.size; s++)
     if (this.numbers.subject(s) !== absent) this.cut(s, seq);
+}
+
+/** Moves a change made in a sleep, waiting or played, to voice ms `at`: its subject stood still till then. */
+export function retime<I>(this: Motions<I>, subject: I, c: Change, at: number): void {
+  const s = this.known(subject);
+  if (s === undefined) return;
+  const list = this.pending?.[s];
+  const i = list?.indexOf(c) ?? -1;
+  c.at = at;
+  if (c.taped !== undefined) c.taped.at = at;
+  if (list !== undefined && i >= 0) {
+    list.splice(i, 1);
+    this.queue(list, c, at);
+  } else {
+    const now = this.latest(s);
+    if (now.change === c) this.write(s, { ...now, at });
+    else {
+      const old = this.older?.[s]?.find((seg) => seg.change === c);
+      if (old === undefined) return;
+      old.at = at;
+    }
+  }
+  this.listener?.(s);
+  reading.moved++;
 }
 
 export function cut<I>(this: Motions<I>, s: number, seq: number): void {
