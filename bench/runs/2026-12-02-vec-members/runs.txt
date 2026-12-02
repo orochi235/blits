@@ -1,0 +1,643 @@
+# msb-uai, 2026-12-02T04:36:42Z, node v26.8.1: LINEAGE_BENCH=axis-vec.mjs bench/lineage.sh 5 04f65939 . -- '--rounds 1 --modes plain,mixed,angles,own,generic --out /Users/mike/.config/onto/work/blits-wt1/bench/runs/2026-12-02-vec-members/runs.jsonl' '--rounds 1 --modes quat,quatoff --out /Users/mike/.config/onto/work/blits-wt1/bench/runs/2026-12-02-vec-members/runs.jsonl'
+built 04f65939
+built .
+== round 1/5 04f65939
+  1/20 round 1 keys       1000 plain       0.032 ms/frame
+  2/20 round 1 keys       1000 mixed       0.031 ms/frame
+  3/20 round 1 keys       1000 angles      0.030 ms/frame
+  4/20 round 1 keys       1000 own         0.177 ms/frame
+  5/20 round 1 keys       1000 generic     0.402 ms/frame
+  6/20 round 1 keys      10000 plain       0.276 ms/frame
+  7/20 round 1 keys      10000 mixed       0.275 ms/frame
+  8/20 round 1 keys      10000 angles      0.276 ms/frame
+  9/20 round 1 keys      10000 own         1.691 ms/frame
+ 10/20 round 1 keys      10000 generic     3.999 ms/frame
+ 11/20 round 1 springs    1000 plain       0.113 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.118 ms/frame
+ 13/20 round 1 springs    1000 angles      0.120 ms/frame
+ 14/20 round 1 springs    1000 own         0.277 ms/frame
+ 15/20 round 1 springs    1000 generic     0.336 ms/frame
+ 16/20 round 1 springs   10000 plain       1.024 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.086 ms/frame
+ 18/20 round 1 springs   10000 angles      1.163 ms/frame
+ 19/20 round 1 springs   10000 own         2.650 ms/frame
+ 20/20 round 1 springs   10000 generic     3.778 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.032     1.00×
+keys       1000 mixed       0.031     0.99×
+keys       1000 angles      0.030     0.94×
+keys       1000 own         0.177     5.55×
+keys       1000 generic     0.402    12.59×
+keys      10000 plain       0.276     1.00×
+keys      10000 mixed       0.275     0.99×
+keys      10000 angles      0.276     1.00×
+keys      10000 own         1.691     6.12×
+keys      10000 generic     3.999    14.46×
+springs    1000 plain       0.113     1.00×
+springs    1000 mixed       0.118     1.05×
+springs    1000 angles      0.120     1.06×
+springs    1000 own         0.277     2.45×
+springs    1000 generic     0.336     2.98×
+springs   10000 plain       1.024     1.00×
+springs   10000 mixed       1.086     1.06×
+springs   10000 angles      1.163     1.14×
+springs   10000 own         2.650     2.59×
+springs   10000 generic     3.778     3.69×
+== round 1/5 04f65939
+  1/8 round 1 keys       1000 quat        0.562 ms/frame
+  2/8 round 1 keys       1000 quatoff     1.065 ms/frame
+  3/8 round 1 keys      10000 quat        5.949 ms/frame
+  4/8 round 1 keys      10000 quatoff    10.547 ms/frame
+  5/8 round 1 springs    1000 quat        0.872 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.836 ms/frame
+  7/8 round 1 springs   10000 quat        9.969 ms/frame
+  8/8 round 1 springs   10000 quatoff     9.583 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.562      NaN×
+keys       1000 quatoff     1.065      NaN×
+keys      10000 quat        5.949      NaN×
+keys      10000 quatoff    10.547      NaN×
+springs    1000 quat        0.872      NaN×
+springs    1000 quatoff     0.836      NaN×
+springs   10000 quat        9.969      NaN×
+springs   10000 quatoff     9.583      NaN×
+== round 1/5 .
+  1/20 round 1 keys       1000 plain       0.030 ms/frame
+  2/20 round 1 keys       1000 mixed       0.031 ms/frame
+  3/20 round 1 keys       1000 angles      0.030 ms/frame
+  4/20 round 1 keys       1000 own         0.170 ms/frame
+  5/20 round 1 keys       1000 generic     0.372 ms/frame
+  6/20 round 1 keys      10000 plain       0.270 ms/frame
+  7/20 round 1 keys      10000 mixed       0.273 ms/frame
+  8/20 round 1 keys      10000 angles      0.270 ms/frame
+  9/20 round 1 keys      10000 own         1.628 ms/frame
+ 10/20 round 1 keys      10000 generic     3.814 ms/frame
+ 11/20 round 1 springs    1000 plain       0.099 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.111 ms/frame
+ 13/20 round 1 springs    1000 angles      0.113 ms/frame
+ 14/20 round 1 springs    1000 own         0.252 ms/frame
+ 15/20 round 1 springs    1000 generic     0.317 ms/frame
+ 16/20 round 1 springs   10000 plain       1.022 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.202 ms/frame
+ 18/20 round 1 springs   10000 angles      1.114 ms/frame
+ 19/20 round 1 springs   10000 own         2.651 ms/frame
+ 20/20 round 1 springs   10000 generic     3.278 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.030     1.00×
+keys       1000 mixed       0.031     1.00×
+keys       1000 angles      0.030     0.99×
+keys       1000 own         0.170     5.59×
+keys       1000 generic     0.372    12.22×
+keys      10000 plain       0.270     1.00×
+keys      10000 mixed       0.273     1.01×
+keys      10000 angles      0.270     1.00×
+keys      10000 own         1.628     6.03×
+keys      10000 generic     3.814    14.14×
+springs    1000 plain       0.099     1.00×
+springs    1000 mixed       0.111     1.11×
+springs    1000 angles      0.113     1.13×
+springs    1000 own         0.252     2.54×
+springs    1000 generic     0.317     3.19×
+springs   10000 plain       1.022     1.00×
+springs   10000 mixed       1.202     1.18×
+springs   10000 angles      1.114     1.09×
+springs   10000 own         2.651     2.59×
+springs   10000 generic     3.278     3.21×
+== round 1/5 .
+  1/8 round 1 keys       1000 quat        0.178 ms/frame
+  2/8 round 1 keys       1000 quatoff     0.406 ms/frame
+  3/8 round 1 keys      10000 quat        1.807 ms/frame
+  4/8 round 1 keys      10000 quatoff     4.100 ms/frame
+  5/8 round 1 springs    1000 quat        0.550 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.577 ms/frame
+  7/8 round 1 springs   10000 quat        6.650 ms/frame
+  8/8 round 1 springs   10000 quatoff     5.821 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.178      NaN×
+keys       1000 quatoff     0.406      NaN×
+keys      10000 quat        1.807      NaN×
+keys      10000 quatoff     4.100      NaN×
+springs    1000 quat        0.550      NaN×
+springs    1000 quatoff     0.577      NaN×
+springs   10000 quat        6.650      NaN×
+springs   10000 quatoff     5.821      NaN×
+== round 2/5 .
+  1/20 round 1 keys       1000 plain       0.036 ms/frame
+  2/20 round 1 keys       1000 mixed       0.034 ms/frame
+  3/20 round 1 keys       1000 angles      0.030 ms/frame
+  4/20 round 1 keys       1000 own         0.166 ms/frame
+  5/20 round 1 keys       1000 generic     0.367 ms/frame
+  6/20 round 1 keys      10000 plain       0.261 ms/frame
+  7/20 round 1 keys      10000 mixed       0.261 ms/frame
+  8/20 round 1 keys      10000 angles      0.260 ms/frame
+  9/20 round 1 keys      10000 own         1.622 ms/frame
+ 10/20 round 1 keys      10000 generic     3.745 ms/frame
+ 11/20 round 1 springs    1000 plain       0.100 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.108 ms/frame
+ 13/20 round 1 springs    1000 angles      0.113 ms/frame
+ 14/20 round 1 springs    1000 own         0.253 ms/frame
+ 15/20 round 1 springs    1000 generic     0.311 ms/frame
+ 16/20 round 1 springs   10000 plain       0.989 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.057 ms/frame
+ 18/20 round 1 springs   10000 angles      1.116 ms/frame
+ 19/20 round 1 springs   10000 own         2.535 ms/frame
+ 20/20 round 1 springs   10000 generic     3.194 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.036     1.00×
+keys       1000 mixed       0.034     0.93×
+keys       1000 angles      0.030     0.82×
+keys       1000 own         0.166     4.59×
+keys       1000 generic     0.367    10.16×
+keys      10000 plain       0.261     1.00×
+keys      10000 mixed       0.261     1.00×
+keys      10000 angles      0.260     1.00×
+keys      10000 own         1.622     6.21×
+keys      10000 generic     3.745    14.35×
+springs    1000 plain       0.100     1.00×
+springs    1000 mixed       0.108     1.08×
+springs    1000 angles      0.113     1.13×
+springs    1000 own         0.253     2.53×
+springs    1000 generic     0.311     3.11×
+springs   10000 plain       0.989     1.00×
+springs   10000 mixed       1.057     1.07×
+springs   10000 angles      1.116     1.13×
+springs   10000 own         2.535     2.56×
+springs   10000 generic     3.194     3.23×
+== round 2/5 .
+  1/8 round 1 keys       1000 quat        0.178 ms/frame
+  2/8 round 1 keys       1000 quatoff     0.403 ms/frame
+  3/8 round 1 keys      10000 quat        1.846 ms/frame
+  4/8 round 1 keys      10000 quatoff     4.127 ms/frame
+  5/8 round 1 springs    1000 quat        0.563 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.570 ms/frame
+  7/8 round 1 springs   10000 quat        6.584 ms/frame
+  8/8 round 1 springs   10000 quatoff     5.794 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.178      NaN×
+keys       1000 quatoff     0.403      NaN×
+keys      10000 quat        1.846      NaN×
+keys      10000 quatoff     4.127      NaN×
+springs    1000 quat        0.563      NaN×
+springs    1000 quatoff     0.570      NaN×
+springs   10000 quat        6.584      NaN×
+springs   10000 quatoff     5.794      NaN×
+== round 2/5 04f65939
+  1/20 round 1 keys       1000 plain       0.031 ms/frame
+  2/20 round 1 keys       1000 mixed       0.033 ms/frame
+  3/20 round 1 keys       1000 angles      0.029 ms/frame
+  4/20 round 1 keys       1000 own         0.166 ms/frame
+  5/20 round 1 keys       1000 generic     0.374 ms/frame
+  6/20 round 1 keys      10000 plain       0.261 ms/frame
+  7/20 round 1 keys      10000 mixed       0.261 ms/frame
+  8/20 round 1 keys      10000 angles      0.260 ms/frame
+  9/20 round 1 keys      10000 own         1.637 ms/frame
+ 10/20 round 1 keys      10000 generic     3.738 ms/frame
+ 11/20 round 1 springs    1000 plain       0.103 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.108 ms/frame
+ 13/20 round 1 springs    1000 angles      0.111 ms/frame
+ 14/20 round 1 springs    1000 own         0.253 ms/frame
+ 15/20 round 1 springs    1000 generic     0.315 ms/frame
+ 16/20 round 1 springs   10000 plain       1.007 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.057 ms/frame
+ 18/20 round 1 springs   10000 angles      1.114 ms/frame
+ 19/20 round 1 springs   10000 own         2.502 ms/frame
+ 20/20 round 1 springs   10000 generic     3.340 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.031     1.00×
+keys       1000 mixed       0.033     1.09×
+keys       1000 angles      0.029     0.95×
+keys       1000 own         0.166     5.39×
+keys       1000 generic     0.374    12.15×
+keys      10000 plain       0.261     1.00×
+keys      10000 mixed       0.261     1.00×
+keys      10000 angles      0.260     1.00×
+keys      10000 own         1.637     6.28×
+keys      10000 generic     3.738    14.34×
+springs    1000 plain       0.103     1.00×
+springs    1000 mixed       0.108     1.04×
+springs    1000 angles      0.111     1.07×
+springs    1000 own         0.253     2.45×
+springs    1000 generic     0.315     3.05×
+springs   10000 plain       1.007     1.00×
+springs   10000 mixed       1.057     1.05×
+springs   10000 angles      1.114     1.11×
+springs   10000 own         2.502     2.49×
+springs   10000 generic     3.340     3.32×
+== round 2/5 04f65939
+  1/8 round 1 keys       1000 quat        0.562 ms/frame
+  2/8 round 1 keys       1000 quatoff     1.036 ms/frame
+  3/8 round 1 keys      10000 quat        5.807 ms/frame
+  4/8 round 1 keys      10000 quatoff    10.619 ms/frame
+  5/8 round 1 springs    1000 quat        0.874 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.856 ms/frame
+  7/8 round 1 springs   10000 quat       10.062 ms/frame
+  8/8 round 1 springs   10000 quatoff     9.383 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.562      NaN×
+keys       1000 quatoff     1.036      NaN×
+keys      10000 quat        5.807      NaN×
+keys      10000 quatoff    10.619      NaN×
+springs    1000 quat        0.874      NaN×
+springs    1000 quatoff     0.856      NaN×
+springs   10000 quat       10.062      NaN×
+springs   10000 quatoff     9.383      NaN×
+== round 3/5 04f65939
+  1/20 round 1 keys       1000 plain       0.030 ms/frame
+  2/20 round 1 keys       1000 mixed       0.031 ms/frame
+  3/20 round 1 keys       1000 angles      0.029 ms/frame
+  4/20 round 1 keys       1000 own         0.165 ms/frame
+  5/20 round 1 keys       1000 generic     0.367 ms/frame
+  6/20 round 1 keys      10000 plain       0.261 ms/frame
+  7/20 round 1 keys      10000 mixed       0.263 ms/frame
+  8/20 round 1 keys      10000 angles      0.266 ms/frame
+  9/20 round 1 keys      10000 own         1.613 ms/frame
+ 10/20 round 1 keys      10000 generic     3.760 ms/frame
+ 11/20 round 1 springs    1000 plain       0.105 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.112 ms/frame
+ 13/20 round 1 springs    1000 angles      0.112 ms/frame
+ 14/20 round 1 springs    1000 own         0.262 ms/frame
+ 15/20 round 1 springs    1000 generic     0.311 ms/frame
+ 16/20 round 1 springs   10000 plain       0.980 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.058 ms/frame
+ 18/20 round 1 springs   10000 angles      1.130 ms/frame
+ 19/20 round 1 springs   10000 own         2.515 ms/frame
+ 20/20 round 1 springs   10000 generic     3.237 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.030     1.00×
+keys       1000 mixed       0.031     1.01×
+keys       1000 angles      0.029     0.97×
+keys       1000 own         0.165     5.47×
+keys       1000 generic     0.367    12.16×
+keys      10000 plain       0.261     1.00×
+keys      10000 mixed       0.263     1.01×
+keys      10000 angles      0.266     1.02×
+keys      10000 own         1.613     6.17×
+keys      10000 generic     3.760    14.39×
+springs    1000 plain       0.105     1.00×
+springs    1000 mixed       0.112     1.07×
+springs    1000 angles      0.112     1.07×
+springs    1000 own         0.262     2.50×
+springs    1000 generic     0.311     2.97×
+springs   10000 plain       0.980     1.00×
+springs   10000 mixed       1.058     1.08×
+springs   10000 angles      1.130     1.15×
+springs   10000 own         2.515     2.57×
+springs   10000 generic     3.237     3.30×
+== round 3/5 04f65939
+  1/8 round 1 keys       1000 quat        0.549 ms/frame
+  2/8 round 1 keys       1000 quatoff     1.020 ms/frame
+  3/8 round 1 keys      10000 quat        5.909 ms/frame
+  4/8 round 1 keys      10000 quatoff    10.576 ms/frame
+  5/8 round 1 springs    1000 quat        0.897 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.834 ms/frame
+  7/8 round 1 springs   10000 quat       10.349 ms/frame
+  8/8 round 1 springs   10000 quatoff     9.462 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.549      NaN×
+keys       1000 quatoff     1.020      NaN×
+keys      10000 quat        5.909      NaN×
+keys      10000 quatoff    10.576      NaN×
+springs    1000 quat        0.897      NaN×
+springs    1000 quatoff     0.834      NaN×
+springs   10000 quat       10.349      NaN×
+springs   10000 quatoff     9.462      NaN×
+== round 3/5 .
+  1/20 round 1 keys       1000 plain       0.031 ms/frame
+  2/20 round 1 keys       1000 mixed       0.030 ms/frame
+  3/20 round 1 keys       1000 angles      0.031 ms/frame
+  4/20 round 1 keys       1000 own         0.167 ms/frame
+  5/20 round 1 keys       1000 generic     0.376 ms/frame
+  6/20 round 1 keys      10000 plain       0.263 ms/frame
+  7/20 round 1 keys      10000 mixed       0.260 ms/frame
+  8/20 round 1 keys      10000 angles      0.262 ms/frame
+  9/20 round 1 keys      10000 own         1.636 ms/frame
+ 10/20 round 1 keys      10000 generic     3.738 ms/frame
+ 11/20 round 1 springs    1000 plain       0.100 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.108 ms/frame
+ 13/20 round 1 springs    1000 angles      0.110 ms/frame
+ 14/20 round 1 springs    1000 own         0.251 ms/frame
+ 15/20 round 1 springs    1000 generic     0.317 ms/frame
+ 16/20 round 1 springs   10000 plain       1.025 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.220 ms/frame
+ 18/20 round 1 springs   10000 angles      1.114 ms/frame
+ 19/20 round 1 springs   10000 own         2.546 ms/frame
+ 20/20 round 1 springs   10000 generic     3.292 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.031     1.00×
+keys       1000 mixed       0.030     0.94×
+keys       1000 angles      0.031     0.97×
+keys       1000 own         0.167     5.32×
+keys       1000 generic     0.376    11.97×
+keys      10000 plain       0.263     1.00×
+keys      10000 mixed       0.260     0.99×
+keys      10000 angles      0.262     0.99×
+keys      10000 own         1.636     6.21×
+keys      10000 generic     3.738    14.19×
+springs    1000 plain       0.100     1.00×
+springs    1000 mixed       0.108     1.08×
+springs    1000 angles      0.110     1.10×
+springs    1000 own         0.251     2.51×
+springs    1000 generic     0.317     3.17×
+springs   10000 plain       1.025     1.00×
+springs   10000 mixed       1.220     1.19×
+springs   10000 angles      1.114     1.09×
+springs   10000 own         2.546     2.48×
+springs   10000 generic     3.292     3.21×
+== round 3/5 .
+  1/8 round 1 keys       1000 quat        0.176 ms/frame
+  2/8 round 1 keys       1000 quatoff     0.403 ms/frame
+  3/8 round 1 keys      10000 quat        1.824 ms/frame
+  4/8 round 1 keys      10000 quatoff     4.144 ms/frame
+  5/8 round 1 springs    1000 quat        0.555 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.582 ms/frame
+  7/8 round 1 springs   10000 quat        6.267 ms/frame
+  8/8 round 1 springs   10000 quatoff     5.757 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.176      NaN×
+keys       1000 quatoff     0.403      NaN×
+keys      10000 quat        1.824      NaN×
+keys      10000 quatoff     4.144      NaN×
+springs    1000 quat        0.555      NaN×
+springs    1000 quatoff     0.582      NaN×
+springs   10000 quat        6.267      NaN×
+springs   10000 quatoff     5.757      NaN×
+== round 4/5 .
+  1/20 round 1 keys       1000 plain       0.031 ms/frame
+  2/20 round 1 keys       1000 mixed       0.031 ms/frame
+  3/20 round 1 keys       1000 angles      0.031 ms/frame
+  4/20 round 1 keys       1000 own         0.165 ms/frame
+  5/20 round 1 keys       1000 generic     0.375 ms/frame
+  6/20 round 1 keys      10000 plain       0.262 ms/frame
+  7/20 round 1 keys      10000 mixed       0.261 ms/frame
+  8/20 round 1 keys      10000 angles      0.262 ms/frame
+  9/20 round 1 keys      10000 own         1.640 ms/frame
+ 10/20 round 1 keys      10000 generic     3.740 ms/frame
+ 11/20 round 1 springs    1000 plain       0.100 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.108 ms/frame
+ 13/20 round 1 springs    1000 angles      0.110 ms/frame
+ 14/20 round 1 springs    1000 own         0.251 ms/frame
+ 15/20 round 1 springs    1000 generic     0.313 ms/frame
+ 16/20 round 1 springs   10000 plain       1.020 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.218 ms/frame
+ 18/20 round 1 springs   10000 angles      1.110 ms/frame
+ 19/20 round 1 springs   10000 own         2.477 ms/frame
+ 20/20 round 1 springs   10000 generic     3.311 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.031     1.00×
+keys       1000 mixed       0.031     0.99×
+keys       1000 angles      0.031     0.99×
+keys       1000 own         0.165     5.37×
+keys       1000 generic     0.375    12.15×
+keys      10000 plain       0.262     1.00×
+keys      10000 mixed       0.261     1.00×
+keys      10000 angles      0.262     1.00×
+keys      10000 own         1.640     6.27×
+keys      10000 generic     3.740    14.30×
+springs    1000 plain       0.100     1.00×
+springs    1000 mixed       0.108     1.08×
+springs    1000 angles      0.110     1.11×
+springs    1000 own         0.251     2.52×
+springs    1000 generic     0.313     3.14×
+springs   10000 plain       1.020     1.00×
+springs   10000 mixed       1.218     1.19×
+springs   10000 angles      1.110     1.09×
+springs   10000 own         2.477     2.43×
+springs   10000 generic     3.311     3.25×
+== round 4/5 .
+  1/8 round 1 keys       1000 quat        0.187 ms/frame
+  2/8 round 1 keys       1000 quatoff     0.424 ms/frame
+  3/8 round 1 keys      10000 quat        1.794 ms/frame
+  4/8 round 1 keys      10000 quatoff     4.156 ms/frame
+  5/8 round 1 springs    1000 quat        0.558 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.576 ms/frame
+  7/8 round 1 springs   10000 quat        6.446 ms/frame
+  8/8 round 1 springs   10000 quatoff     5.810 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.187      NaN×
+keys       1000 quatoff     0.424      NaN×
+keys      10000 quat        1.794      NaN×
+keys      10000 quatoff     4.156      NaN×
+springs    1000 quat        0.558      NaN×
+springs    1000 quatoff     0.576      NaN×
+springs   10000 quat        6.446      NaN×
+springs   10000 quatoff     5.810      NaN×
+== round 4/5 04f65939
+  1/20 round 1 keys       1000 plain       0.030 ms/frame
+  2/20 round 1 keys       1000 mixed       0.030 ms/frame
+  3/20 round 1 keys       1000 angles      0.029 ms/frame
+  4/20 round 1 keys       1000 own         0.166 ms/frame
+  5/20 round 1 keys       1000 generic     0.374 ms/frame
+  6/20 round 1 keys      10000 plain       0.261 ms/frame
+  7/20 round 1 keys      10000 mixed       0.261 ms/frame
+  8/20 round 1 keys      10000 angles      0.261 ms/frame
+  9/20 round 1 keys      10000 own         1.633 ms/frame
+ 10/20 round 1 keys      10000 generic     3.782 ms/frame
+ 11/20 round 1 springs    1000 plain       0.099 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.108 ms/frame
+ 13/20 round 1 springs    1000 angles      0.111 ms/frame
+ 14/20 round 1 springs    1000 own         0.252 ms/frame
+ 15/20 round 1 springs    1000 generic     0.319 ms/frame
+ 16/20 round 1 springs   10000 plain       1.003 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.058 ms/frame
+ 18/20 round 1 springs   10000 angles      1.118 ms/frame
+ 19/20 round 1 springs   10000 own         2.506 ms/frame
+ 20/20 round 1 springs   10000 generic     3.407 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.030     1.00×
+keys       1000 mixed       0.030     1.00×
+keys       1000 angles      0.029     0.97×
+keys       1000 own         0.166     5.50×
+keys       1000 generic     0.374    12.40×
+keys      10000 plain       0.261     1.00×
+keys      10000 mixed       0.261     1.00×
+keys      10000 angles      0.261     1.00×
+keys      10000 own         1.633     6.27×
+keys      10000 generic     3.782    14.51×
+springs    1000 plain       0.099     1.00×
+springs    1000 mixed       0.108     1.09×
+springs    1000 angles      0.111     1.12×
+springs    1000 own         0.252     2.54×
+springs    1000 generic     0.319     3.21×
+springs   10000 plain       1.003     1.00×
+springs   10000 mixed       1.058     1.05×
+springs   10000 angles      1.118     1.11×
+springs   10000 own         2.506     2.50×
+springs   10000 generic     3.407     3.40×
+== round 4/5 04f65939
+  1/8 round 1 keys       1000 quat        0.564 ms/frame
+  2/8 round 1 keys       1000 quatoff     1.042 ms/frame
+  3/8 round 1 keys      10000 quat        5.680 ms/frame
+  4/8 round 1 keys      10000 quatoff    10.469 ms/frame
+  5/8 round 1 springs    1000 quat        0.875 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.840 ms/frame
+  7/8 round 1 springs   10000 quat        9.873 ms/frame
+  8/8 round 1 springs   10000 quatoff     9.588 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.564      NaN×
+keys       1000 quatoff     1.042      NaN×
+keys      10000 quat        5.680      NaN×
+keys      10000 quatoff    10.469      NaN×
+springs    1000 quat        0.875      NaN×
+springs    1000 quatoff     0.840      NaN×
+springs   10000 quat        9.873      NaN×
+springs   10000 quatoff     9.588      NaN×
+== round 5/5 04f65939
+  1/20 round 1 keys       1000 plain       0.031 ms/frame
+  2/20 round 1 keys       1000 mixed       0.033 ms/frame
+  3/20 round 1 keys       1000 angles      0.029 ms/frame
+  4/20 round 1 keys       1000 own         0.165 ms/frame
+  5/20 round 1 keys       1000 generic     0.371 ms/frame
+  6/20 round 1 keys      10000 plain       0.268 ms/frame
+  7/20 round 1 keys      10000 mixed       0.270 ms/frame
+  8/20 round 1 keys      10000 angles      0.278 ms/frame
+  9/20 round 1 keys      10000 own         1.629 ms/frame
+ 10/20 round 1 keys      10000 generic     3.720 ms/frame
+ 11/20 round 1 springs    1000 plain       0.100 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.108 ms/frame
+ 13/20 round 1 springs    1000 angles      0.110 ms/frame
+ 14/20 round 1 springs    1000 own         0.251 ms/frame
+ 15/20 round 1 springs    1000 generic     0.316 ms/frame
+ 16/20 round 1 springs   10000 plain       0.981 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.078 ms/frame
+ 18/20 round 1 springs   10000 angles      1.122 ms/frame
+ 19/20 round 1 springs   10000 own         2.515 ms/frame
+ 20/20 round 1 springs   10000 generic     3.443 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.031     1.00×
+keys       1000 mixed       0.033     1.09×
+keys       1000 angles      0.029     0.96×
+keys       1000 own         0.165     5.42×
+keys       1000 generic     0.371    12.16×
+keys      10000 plain       0.268     1.00×
+keys      10000 mixed       0.270     1.01×
+keys      10000 angles      0.278     1.04×
+keys      10000 own         1.629     6.09×
+keys      10000 generic     3.720    13.91×
+springs    1000 plain       0.100     1.00×
+springs    1000 mixed       0.108     1.08×
+springs    1000 angles      0.110     1.10×
+springs    1000 own         0.251     2.51×
+springs    1000 generic     0.316     3.16×
+springs   10000 plain       0.981     1.00×
+springs   10000 mixed       1.078     1.10×
+springs   10000 angles      1.122     1.14×
+springs   10000 own         2.515     2.56×
+springs   10000 generic     3.443     3.51×
+== round 5/5 04f65939
+  1/8 round 1 keys       1000 quat        0.556 ms/frame
+  2/8 round 1 keys       1000 quatoff     1.025 ms/frame
+  3/8 round 1 keys      10000 quat        5.785 ms/frame
+  4/8 round 1 keys      10000 quatoff    10.890 ms/frame
+  5/8 round 1 springs    1000 quat        0.894 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.856 ms/frame
+  7/8 round 1 springs   10000 quat       10.772 ms/frame
+  8/8 round 1 springs   10000 quatoff    10.301 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.556      NaN×
+keys       1000 quatoff     1.025      NaN×
+keys      10000 quat        5.785      NaN×
+keys      10000 quatoff    10.890      NaN×
+springs    1000 quat        0.894      NaN×
+springs    1000 quatoff     0.856      NaN×
+springs   10000 quat       10.772      NaN×
+springs   10000 quatoff    10.301      NaN×
+== round 5/5 .
+  1/20 round 1 keys       1000 plain       0.031 ms/frame
+  2/20 round 1 keys       1000 mixed       0.031 ms/frame
+  3/20 round 1 keys       1000 angles      0.030 ms/frame
+  4/20 round 1 keys       1000 own         0.174 ms/frame
+  5/20 round 1 keys       1000 generic     0.386 ms/frame
+  6/20 round 1 keys      10000 plain       0.286 ms/frame
+  7/20 round 1 keys      10000 mixed       0.277 ms/frame
+  8/20 round 1 keys      10000 angles      0.282 ms/frame
+  9/20 round 1 keys      10000 own         1.705 ms/frame
+ 10/20 round 1 keys      10000 generic     3.926 ms/frame
+ 11/20 round 1 springs    1000 plain       0.104 ms/frame
+ 12/20 round 1 springs    1000 mixed       0.115 ms/frame
+ 13/20 round 1 springs    1000 angles      0.115 ms/frame
+ 14/20 round 1 springs    1000 own         0.263 ms/frame
+ 15/20 round 1 springs    1000 generic     0.327 ms/frame
+ 16/20 round 1 springs   10000 plain       1.066 ms/frame
+ 17/20 round 1 springs   10000 mixed       1.246 ms/frame
+ 18/20 round 1 springs   10000 angles      1.165 ms/frame
+ 19/20 round 1 springs   10000 own         2.627 ms/frame
+ 20/20 round 1 springs   10000 generic     3.765 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 plain       0.031     1.00×
+keys       1000 mixed       0.031     0.99×
+keys       1000 angles      0.030     0.98×
+keys       1000 own         0.174     5.59×
+keys       1000 generic     0.386    12.40×
+keys      10000 plain       0.286     1.00×
+keys      10000 mixed       0.277     0.97×
+keys      10000 angles      0.282     0.99×
+keys      10000 own         1.705     5.96×
+keys      10000 generic     3.926    13.72×
+springs    1000 plain       0.104     1.00×
+springs    1000 mixed       0.115     1.11×
+springs    1000 angles      0.115     1.10×
+springs    1000 own         0.263     2.52×
+springs    1000 generic     0.327     3.14×
+springs   10000 plain       1.066     1.00×
+springs   10000 mixed       1.246     1.17×
+springs   10000 angles      1.165     1.09×
+springs   10000 own         2.627     2.46×
+springs   10000 generic     3.765     3.53×
+== round 5/5 .
+  1/8 round 1 keys       1000 quat        0.183 ms/frame
+  2/8 round 1 keys       1000 quatoff     0.437 ms/frame
+  3/8 round 1 keys      10000 quat        1.891 ms/frame
+  4/8 round 1 keys      10000 quatoff     4.362 ms/frame
+  5/8 round 1 springs    1000 quat        0.569 ms/frame
+  6/8 round 1 springs    1000 quatoff     0.602 ms/frame
+  7/8 round 1 springs   10000 quat        7.226 ms/frame
+  8/8 round 1 springs   10000 quatoff     6.631 ms/frame
+
+# msb-uai, 1 rounds of 600 frames: median of per-run medians
+scene         N mode      ms/frame  vs plain
+keys       1000 quat        0.183      NaN×
+keys       1000 quatoff     0.437      NaN×
+keys      10000 quat        1.891      NaN×
+keys      10000 quatoff     4.362      NaN×
+springs    1000 quat        0.569      NaN×
+springs    1000 quatoff     0.602      NaN×
+springs   10000 quat        7.226      NaN×
+springs   10000 quatoff     6.631      NaN×

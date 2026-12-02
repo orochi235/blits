@@ -68,7 +68,14 @@ the machine being used.
   vec of sums, of sums with one angle axis, of angles, of sums with two `mul` axes, and of the angle
   mix with lanes off, under a looping `keys` voice and a spring per subject. At 10,000 subjects on
   teitou one angle axis among sums cost 0.97× all sums under keys and 1.08× under springs, against
-  13.6× and 3.2× with lanes off (2026-12-01, `runs/2026-12-01-axis-vec.{jsonl,txt}`).
+  13.6× and 3.2× with lanes off (2026-12-01, `runs/2026-12-01-axis-vec.{jsonl,txt}`). Modes
+  `quat` and `quatoff` make four of the nine axes one `quat` member, lanes on and off; `--modes`
+  picks modes and `--label` (or `LINEAGE_REV`) tags each line. Run through `bench/lineage.sh`
+  against the build before wide members (04f65939), every plain mode stayed within noise on
+  msb-uai (0.97–1.04×) but springs over sums with one angle axis at 10,000, 1.15×; a rerun of that
+  row on teitou, six runs a build, read 0.763 before and 0.762 after. The quat member costs:
+  1.82 ms a frame at 10,000 under keys (0.26 all sums) and 6.58 under springs (1.02), 4.14 and
+  5.81 with lanes off (2026-12-02, `runs/2026-12-02-vec-members/` and `-bisect/`).
 - `bench/lineage.sh <rounds> <rev>... -- <rows>` runs this tree's bench over any number of builds,
   releases included, and `bench/lineage.mjs` tables it.
 

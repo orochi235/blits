@@ -1,20 +1,26 @@
 // Per-frame cost of `pull` over a 9-axis vec: every axis a sum (`plain`), one axis of nine an angle
 // as a rect pose has (`mixed`, the turn-per-axis lane), every axis an angle (`angles`), and sums
 // with a mul axis among them (`own`, folded on a lane through the channel's own fold). `generic`
-// is `mixed` with lanes off, the path such a vec took before it had a lane entry. Two scenes:
-// one looping keys over every subject, and one spring per subject, weasel's animator shape.
-//   node bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl]
+// is `mixed` with lanes off, the path such a vec took before it had a lane entry. `quat` is nine
+// axes of which four are one `quat` member (sum, sum, quat, sum, angle, sum), folded on a lane
+// through its own fold, and `quatoff` the same with lanes off. Two scenes: one looping keys over
+// every subject, and one spring per subject, weasel's animator shape.
+//   node bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl] [--modes a,b] [--label L]
+// `--modes` runs only those modes; `--label` (default: `LINEAGE_REV`, which bench/lineage.sh sets)
+// is written into each JSON line, to tell builds apart.
 // Each run appends one JSON line holding every timed frame's ms; the table is the median of those
 // per run, then the median of runs. Modes interleave within each round. Build dist first.
 import { appendFileSync } from 'node:fs';
 import { hostname, loadavg } from 'node:os';
 import * as blits from '../dist/index.js';
 
-const { angle, keys, kit, mix, mul, spring, sum, vec } = blits;
+const { angle, keys, kit, mix, mul, quat, spring, sum, vec } = blits;
 
 const args = process.argv.slice(2);
 if (args.includes('-h') || args.includes('--help')) {
-  console.log('usage: node bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl]');
+  console.log(
+    'usage: node bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl] [--modes a,b] [--label L]',
+  );
   process.exit(0);
 }
 const flag = (name, dflt) => {
@@ -22,13 +28,14 @@ const flag = (name, dflt) => {
   return i < 0 ? dflt : args[i + 1];
 };
 for (let i = 0; i < args.length; i += 2)
-  if (!['--rounds', '--frames', '--out'].includes(args[i])) {
+  if (!['--rounds', '--frames', '--out', '--modes', '--label'].includes(args[i])) {
     console.error(`bench/axis-vec.mjs: unknown flag ${args[i]}`);
     process.exit(2);
   }
 const ROUNDS = Number(flag('--rounds', 5));
 const FRAMES = Number(flag('--frames', 600));
 const OUT = flag('--out', undefined);
+const LABEL = flag('--label', process.env.LINEAGE_REV);
 const WARM = 30;
 const TURN = 2 * Math.PI;
 
@@ -39,14 +46,38 @@ const MODES = {
   angles: { pose: vec(9, angle({ turn: TURN })), lanes: true },
   own: { pose: vec(nine((i) => (i === 2 || i === 3 ? mul() : sum()))), lanes: true },
   generic: { pose: vec(nine((i) => (i === 4 ? angle({ turn: TURN }) : sum()))), lanes: false },
+  quat: {
+    pose: () => vec([sum(), sum(), quat(), sum(), angle({ turn: TURN }), sum()]),
+    lanes: true,
+  },
+  quatoff: {
+    pose: () => vec([sum(), sum(), quat(), sum(), angle({ turn: TURN }), sum()]),
+    lanes: false,
+  },
 };
+const PICKED = flag('--modes', undefined)?.split(',') ?? Object.keys(MODES);
+for (const m of PICKED)
+  if (!(m in MODES)) {
+    console.error(`bench/axis-vec.mjs: unknown mode ${m}`);
+    process.exit(2);
+  }
 const SIZES = [1000, 10000];
 const SCENES = ['keys', 'springs'];
 
-const at = (base, k) => nine((i) => base + 0.37 * i + (i === 4 ? 2.9 * k : k));
+const atPlain = (base, k) => nine((i) => base + 0.37 * i + (i === 4 ? 2.9 * k : k));
+/** `at` for the quat modes: axes 2 to 5 a unit quaternion turning with `base` and `k`. */
+const atQuat = (base, k) => {
+  const v = atPlain(base, k);
+  const h = 0.25 * (base + k);
+  v.splice(2, 4, Math.sin(h) * 0.6, Math.sin(h) * 0.8, 0, Math.cos(h));
+  return v;
+};
 
 function frameTimes(mode, scene, n) {
-  const { pose, lanes } = MODES[mode];
+  const { pose: made, lanes } = MODES[mode];
+  // A quat mode's channel is made here, so a build whose vec cannot take it fails only its own rows.
+  const pose = typeof made === 'function' ? made() : made;
+  const at = mode.startsWith('quat') ? atQuat : atPlain;
   const m = mix(kit({ pose }), { lanes, name: `axis-vec ${mode}` });
   const subjects = Array.from({ length: n }, (_, id) => ({ id }));
   if (scene === 'keys')
@@ -92,12 +123,12 @@ const median = (xs) => {
 
 const host = hostname().split('.')[0];
 const medians = new Map();
-const total = ROUNDS * SCENES.length * SIZES.length * Object.keys(MODES).length;
+const total = ROUNDS * SCENES.length * SIZES.length * PICKED.length;
 let done = 0;
 for (let r = 1; r <= ROUNDS; r++)
   for (const scene of SCENES)
     for (const n of SIZES)
-      for (const mode of Object.keys(MODES)) {
+      for (const mode of PICKED) {
         const ms = frameTimes(mode, scene, n);
         const med = median(ms);
         done++;
@@ -109,7 +140,7 @@ for (let r = 1; r <= ROUNDS; r++)
         if (OUT !== undefined)
           appendFileSync(
             OUT,
-            `${JSON.stringify({ host, load: loadavg()[0], node: process.version, round: r, scene, n, mode, frames: FRAMES, warm: WARM, median: med, ms })}\n`,
+            `${JSON.stringify({ label: LABEL, host, load: loadavg()[0], node: process.version, round: r, scene, n, mode, frames: FRAMES, warm: WARM, median: med, ms })}\n`,
           );
       }
 

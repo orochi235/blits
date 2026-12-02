@@ -1,0 +1,10 @@
+# teitou, 6 runs per build, median of per-run medians, ms/frame
+row                         old     new   lanes    fold motions
+keys 1000 plain           0.025   0.025   0.024   0.024   0.024
+keys 1000 mixed           0.024   0.024   0.024   0.023   0.024
+keys 10000 plain          0.194   0.192   0.187   0.184   0.184
+keys 10000 mixed          0.186   0.191   0.190   0.183   0.182
+springs 1000 plain        0.075   0.079   0.080   0.078   0.076
+springs 1000 mixed        0.080   0.085   0.084   0.079   0.080
+springs 10000 plain       0.714   0.720   0.740   0.729   0.716
+springs 10000 mixed       0.763   0.762   0.765   0.779   0.791

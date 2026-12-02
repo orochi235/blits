@@ -8,6 +8,7 @@
 # Reduce the output with `node bench/lineage.mjs <output>`.
 # LINEAGE_BENCH names another script in bench/ to run in place of frame.mjs; each row is then split
 # on spaces into its arguments, as in `LINEAGE_BENCH=start.mjs bench/lineage.sh 5 v0.13.0 . -- '10000 7 tweens fns'`.
+# Each run sees the revision it was built from in LINEAGE_REV.
 set -euo pipefail
 rounds="$1"; shift
 revs=()
@@ -39,7 +40,7 @@ for ((r = 0; r < rounds; r++)); do
     for row in "$@"; do
       echo "== round $((r + 1))/$rounds $rev"
       read -ra args <<<"$row"
-      (cd "$tmp/${rev//\//_}" && node "bench/$bench" "${args[@]}") || echo "!! $rev $row failed"
+      (cd "$tmp/${rev//\//_}" && LINEAGE_REV="$rev" node "bench/$bench" "${args[@]}") || echo "!! $rev $row failed"
     done
   done
 done
