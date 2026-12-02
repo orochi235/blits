@@ -16,6 +16,15 @@ Owner tags:
 
 ## Engine
 
+- **[agent] A vec with a quat member costs 2–7× a plain vec** (2026-12-02). At 10,000 subjects on
+  msb-uai, `vec([sum(), sum(), quat(), sum(), angle(), sum()])` took 1.82 ms a frame under keys
+  and 6.58 under a spring each, against 0.26 and 1.02 for nine sums; under springs the lane path
+  (6.58) is slower than lanes off (5.81). It folds through `vecwide.ts`'s per-member slices and the
+  quat's slerp, and a spring solves it in `memberspace.ts` member by member, copying each part
+  through scratch. `bench/axis-vec.mjs --modes plain,quat,quatoff` measures it
+  (`bench/runs/2026-12-02-vec-members/`). Closes when springs on lanes are no slower than lanes
+  off and the quat mode is within 3× all sums under both scenes.
+
 - **[maintainer] Say what range an angle axis answers in** (2026-12-01). A tween on `vec([angle(),
   sum()])` from 0.75 turn to 0 can answer its midpoint as −0.125 turn rather than 0.875: the same
   heading, a whole turn off (weasel `packages/animator/src/engine/codec.angles.test.ts`, which
