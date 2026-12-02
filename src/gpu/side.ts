@@ -49,6 +49,8 @@ export class GpuSide<I> {
   private stirs = Number.NaN;
   private inputs = Number.NaN;
   private outputs = new Map<string, GpuChannel>();
+  /** Whether the mix stood still in the frame the last fold was for. */
+  private rested = false;
   private readonly kernels: Kernels;
   private readonly hosted = new Hosted();
   private readonly twins = new Twins();
@@ -150,11 +152,12 @@ export class GpuSide<I> {
    * it: a voice writing it cannot run there, or the device is gone. While a kernel for a runner
    * met for the first time compiles, the last kernel keeps folding, a shader patch it lacks folded
    * from its `at` on the CPU; a channel another new runner writes is null until the kernel is
-   * ready. The first call after a sync dispatches the frame's fold.
+   * ready. The first call after a sync dispatches the frame's fold, unless the mix stood still at
+   * the last fold and still does, whose values it then gives again.
    */
   channel(name: string): GpuChannel | null {
     if (this.off) return null;
-    this.refresh();
+    if (!this.standing()) this.refresh();
     return this.outputs.get(name) ?? null;
   }
 
@@ -192,6 +195,38 @@ export class GpuSide<I> {
     return this.why.list;
   }
 
+  /**
+   * Whether the mix stands still, where `restful` can say so: for a motion the GPU alone folds, the
+   * CPU has met no subject, so it cannot tell a staggered or owned one has yet to move.
+   */
+  private atRest(): boolean {
+    return (
+      this.mix.cued.every(
+        (v) =>
+          v.state === 'done' ||
+          (v.owner === null &&
+            v.holding === null &&
+            (v.motion === undefined || v.spec.stagger === undefined)),
+      ) && this.mix.restful()
+    );
+  }
+
+  /**
+   * Whether the last fold's values still stand, frames after it: the mix stood still then and does
+   * now, and nothing it folded was changed since. A `read` folds regardless, as it answers by frame.
+   */
+  private standing(): boolean {
+    return (
+      this.rested &&
+      !this.waiting &&
+      !Number.isNaN(this.frame) &&
+      this.mix.stirs === this.stirs &&
+      reading.inputs === this.inputs &&
+      !this.mirrors.stirred &&
+      this.atRest()
+    );
+  }
+
   /** Folds again if anything the last fold read has moved. */
   private refresh(): void {
     if (
@@ -208,6 +243,7 @@ export class GpuSide<I> {
     this.readback.turn(this.mix.frame, this.mix.seq);
     this.waiting = false;
     this.dispatch();
+    this.rested = this.atRest();
   }
 
   private dispatch(): void {

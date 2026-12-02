@@ -76,6 +76,41 @@ describe('gpu engine', () => {
     expect(mixerOf(m).unmet).toBeNull();
   });
 
+  it('folds nothing again while the mix stands still, and folds at the first change', async () => {
+    const d = stub();
+    const cells = [{ x: 0 }, { x: 1 }];
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+    m.sync(0);
+    const s = spring<C, P>('y', { to: (c) => c.x });
+    m.cue({ patch: s, subjects: cells });
+    const h = m.cue({ patch: wave, subjects: cells, loop: 1, freeze: 'after' });
+    const side = gpuOf(m);
+    side.subjects(cells, () => ({}));
+    side.channel('y');
+    await side.ready;
+    const folds = (t: number) => {
+      const was = d.dispatched();
+      m.sync(t);
+      expect(side.channel('y')).not.toBeNull();
+      return d.dispatched() - was;
+    };
+    for (let t = 16; t < 1000; t += 16) expect(folds(t)).toBe(1);
+    for (let t = 1000; t < 1100; t += 16) folds(t);
+    for (let t = 1100; t < 1300; t += 16) expect(folds(t)).toBe(0);
+    s.to(cells[0] as C, 4);
+    expect(folds(1300)).toBe(1);
+    expect(folds(1316)).toBe(1);
+    for (let t = 1332; t < 4000; t += 16) folds(t);
+    expect(folds(4000)).toBe(0);
+    h.weight = 0.5;
+    expect(folds(4016)).toBe(1);
+    folds(4032);
+    expect(folds(4048)).toBe(0);
+    const was = d.dispatched();
+    void side.read('y');
+    expect(d.dispatched()).toBe(was + 1);
+  });
+
   it('lets go of the patch and the clock, and destroys nothing, when the device is lost', async () => {
     const d = stub();
     const { m, side, motions } = await folding(d.device);

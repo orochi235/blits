@@ -1,4 +1,5 @@
-import { marked } from './signals.js';
+import { reading } from './reading.js';
+import { type Followed, following } from './signals.js';
 import type { Band, Setting, Signal } from './types.js';
 
 interface Slewed {
@@ -19,6 +20,23 @@ const firstSight = (
   from === undefined || !Number.isFinite(setting.dt)
     ? { value: target, seen: Number.NaN }
     : { value: from, seen: setting.timestamp };
+
+const notes = (): Followed => ({
+  readAt: Number.NaN,
+  movedAt: Number.NaN,
+  wokeAt: Number.NEGATIVE_INFINITY,
+});
+
+/** Notes a read that left a follower at `value`, heading for `target`. */
+function note(f: Followed, value: number, target: number, timestamp: number): void {
+  if (!reading.live) return;
+  f.readAt = timestamp;
+  if (!Object.is(value, target)) f.movedAt = timestamp;
+}
+
+/** Ms since a follower last moved on, less any its mix slept through. */
+const gapOf = (f: Followed, seen: number, setting: Setting<void, unknown>): number =>
+  Math.max(0, Math.min(setting.timestamp - Math.max(seen, f.wokeAt), setting.dt));
 
 /**
  * What `slew` takes.
@@ -67,6 +85,7 @@ export function slew<I, H = unknown>(
   of: Signal<I, H>,
   { riseMs = 0, fallMs = 0, from }: SlewOptions = {},
 ): Signal<I, H> {
+  const f = notes();
   const read = (subject: I, setting: Setting<void, H>): number => {
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
@@ -74,16 +93,17 @@ export function slew<I, H = unknown>(
     // No longer than `dt`, which `maxDt` caps, as every step is.
     const next =
       !Number.isNaN(held.seen) && Number.isFinite(setting.dt)
-        ? slewStep(held.value, target, Math.min(setting.timestamp - held.seen, setting.dt), {
+        ? slewStep(held.value, target, gapOf(f, held.seen, setting), {
             riseMs,
             fallMs,
           })
         : target;
     held.value = next;
     held.seen = setting.timestamp;
+    note(f, next, target, setting.timestamp);
     return next;
   };
-  return marked(read, [of]);
+  return following(read, of, f);
 }
 
 /**
@@ -117,6 +137,7 @@ export function lag<I, H = unknown>(
   of: Signal<I, H>,
   { riseMs = 0, fallMs = 0, floor = 1e-6, from }: LagOptions = {},
 ): Signal<I, H> {
+  const f = notes();
   const read = (subject: I, setting: Setting<void, H>): number => {
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
@@ -125,16 +146,17 @@ export function lag<I, H = unknown>(
     if (!Number.isNaN(held.seen) && Number.isFinite(setting.dt)) {
       const ms = target > held.value ? riseMs : fallMs;
       if (ms > 0) {
-        const gap = Math.min(setting.timestamp - held.seen, setting.dt);
+        const gap = gapOf(f, held.seen, setting);
         next = held.value + (target - held.value) * (1 - Math.exp(-gap / ms));
         if (Math.abs(target - next) <= floor) next = target;
       }
     }
     held.value = next;
     held.seen = setting.timestamp;
+    note(f, next, target, setting.timestamp);
     return next;
   };
-  return marked(read, [of]);
+  return following(read, of, f);
 }
 
 interface Gated {
@@ -152,6 +174,7 @@ interface Gated {
 export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Signal<I, H> {
   const on = typeof band === 'number' ? band : band.on;
   const off = typeof band === 'number' ? band : band.off;
+  const f = notes();
   const read = (subject: I, setting: Setting<void, H>): number => {
     const input = of(subject, setting);
     const held = setting.keep<Gated>(read, () => ({ on: input >= on, seen: Number.NaN }));
@@ -159,7 +182,8 @@ export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Sig
       held.on = input >= on ? true : input <= off ? false : held.on;
       held.seen = setting.timestamp;
     }
+    note(f, 0, 0, setting.timestamp);
     return held.on ? 1 : 0;
   };
-  return marked(read, [of]);
+  return following(read, of, f);
 }

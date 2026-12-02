@@ -20,7 +20,7 @@ Below, a ticker runs one mix. Once the trip ends, the mix is inert and the frame
 
 <Live client:only="react" of="guides/frame-loop.ts" />
 
-A mix is **inert** when another frame would change no pose: every voice is done, frozen at a plain weight, or a motion that has landed. A voice that loops for good is never inert, so a page with one never sleeps.
+A mix is **inert** when another frame would change no pose: every voice is done, frozen at a steady weight, or a motion that has landed. A voice that loops for good is never inert, so a page with one never sleeps. A steady weight is a number, or, in a mix without history, a signal built on `level`s and `input`s that report their changes, once any `slew` or `lag` over them has landed; setting the level or touching the input wakes the loop.
 
 `ticker` takes [`fps`](TickerOptions.fps) to cap the frame rate, and `grain: 'timer'` to run on `setTimeout` where there are no animation frames, as in a worker. [`hold()`](Ticker.hold) keeps frames coming whatever the mixes say, until you call the release it returns.
 

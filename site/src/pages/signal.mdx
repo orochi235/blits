@@ -45,6 +45,8 @@ bars.cue({ patch: glow, weight: slew(near, { riseMs: 150, fallMs: 600 }) });
 bars.cue({ patch: badge, weight: gate(near, { on: 0.6, off: 0.4 }) });
 ```
 
+In a mix without history, a frozen or landed voice weighted by a level, or by any of these over one, lets the mix go [`inert`](Mix.inert) once it has settled, and the next `set` wakes the loop. An [`input`](input) does the same once it has reported a change with [`touch`](Input.touch).
+
 `peak(...signals)` is the loudest of several.
 
 ## Only near the pointer: within

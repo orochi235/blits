@@ -12,6 +12,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   so a scroll offset or a distance in pixels can weight a voice without a hand-written wrapper.
   `from` above `to` runs it backward, and `{ curve }` takes any easing to bend the climb. It is an
   input wherever `of` is, which a plain wrapper function silently is not.
+- A mix with no `history` can be `inert` with a signal on a weight: a `level`, an `input` that has
+  reported a change, a `peak`, `share` or `scale` of those, or a landed `slew`, `lag` or `gate` over
+  them. Setting the level or touching the input wakes the loop, and a follower eases on from where it
+  stood, however long the loop slept. An `input` touched for some changes and not others now shows
+  the rest only at the next wake.
+
+### Fixed
+
+- The gpu engine folds nothing at a sync that leaves an inert mix as it was, with no owner and no
+  staggered motion in it: `channel()` gives the last fold's buffers again. `read()` still folds each
+  frame it is asked.
 
 ## 1.7.0
 

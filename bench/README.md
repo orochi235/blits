@@ -44,6 +44,9 @@ the machine being used.
   sides in a `--kind build` job and runs them interleaved; `bench/places.mjs` times building a
   lookup of 1M subjects each way `Named` could, and `bench/weakcost.mjs` holding 1M weakly each
   way `Numbers` and `Store` do.
+- `bench/rest.mjs` measures a mix at rest under `onto do --solo --gui`: a gpu host that syncs and
+  asks for a channel every frame, and a ticker under level weights, each as it is and
+  with the resting checks edited out (the `old` rows).
 - `bench/restart.mjs` times a stop (a fade and a `drop`) among N one-subject tweens read by `pull`,
   in weasel's shape; `LINEAGE_BENCH=restart.mjs bench/lineage.sh` compares builds on it.
   `bench/stopparts.mjs` times a stop's parts and `bench/stopprof.sh` profiles it.

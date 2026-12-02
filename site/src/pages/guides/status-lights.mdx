@@ -47,7 +47,7 @@ A light over several queries works out its own state and calls `show` with it. `
 
 The ticker sleeps once the colors have landed and nothing pulses, and a change wakes it. Each change syncs the mix first: the tween's new target and the pulse's fade count from the last frame, and after a long sleep they would be over before they were seen. The ticker reads `performance.now()`, so its frames and that sync are on one clock. [The frame loop](../frame-loop/) has the rest, hidden tabs included.
 
-Weighting each state's voice by a signal, such as `slew(input(…))`, also works, but a mix with a signal-weighted voice is never inert, so the loop would run for as long as the lights are on the page.
+Weighting a voice per state by a signal also works, but those voices hold plain patches, and a mix with one live is never inert, so the loop would run for as long as the lights are on the page.
 
 From React, make the mix and subscribe in the same effect, return the unsubscribe from its cleanup, and call `lights.drop(light)` as a light unmounts. [From React](../react/) has the provider.
 

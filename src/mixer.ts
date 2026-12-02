@@ -54,6 +54,7 @@ import { foldRole, type RoleScratch } from './role.js';
 import { foldRoles } from './roles.js';
 import { ScoreIndex } from './scored.js';
 import { seek } from './seek.js';
+import { awaitInput, stopWaiting, wokenAt } from './signals.js';
 import { Fitting, refit } from './spans.js';
 import { Store } from './store.js';
 import type { MotionOwner } from './stretch.js';
@@ -235,6 +236,24 @@ export class Mixer<I, O> implements Mix<I, O> {
    * change wakes it; a host that never asks keeps no loop asleep on it.
    */
   asleep = false;
+  /** `reading.inputs` at the last sync, so a change reported since shows. */
+  inputs = Number.NaN;
+  private self: WeakRef<Mixer<I, O>> | null = null;
+
+  /** A signal's input reported a change while the mix slept. */
+  nudge(): void {
+    if (this.stirred) return;
+    this.stirred = true;
+    this.wake();
+  }
+
+  /** Counts the time slept off every follower on a weight, and stops waiting for an input. */
+  roused(): void {
+    if (this.self !== null) stopWaiting(this.self);
+    for (const v of this.cued)
+      if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.now);
+  }
+
   /** Some voice cued while the mix slept waits for the next sync to set its start. */
   waking = false;
   /** Counts the changes `stir` records, which a frame's record of a probe is current only before. */
@@ -714,7 +733,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   get inert(): boolean {
     if (this.stirred) return false;
     const inert = this.restful();
-    if (inert && !Number.isNaN(this.now)) this.asleep = true;
+    if (inert && !Number.isNaN(this.now)) {
+      this.asleep = true;
+      if (this.cued.some((v) => v.state !== 'done' && typeof v.spec.weight === 'function')) {
+        this.self ??= new WeakRef(this);
+        awaitInput(this.self);
+      }
+    }
     return inert;
   }
 

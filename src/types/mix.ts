@@ -413,16 +413,20 @@ export interface Mix<I, O, H = unknown> {
   readonly live: boolean;
   /**
    * Whether another frame would change no pose, so a host's frame loop may sleep. It holds when
-   * every voice is done, frozen at a plain weight, or a motion whose every subject has landed on
-   * its target. At rate 0 it is enough that every voice not done has started, at a plain weight,
-   * with no anchor. A change made since the last sync, a retarget or a rate included, makes it
+   * every voice is done, frozen at a steady weight, or a motion whose every subject has landed on
+   * its target. A steady weight is a number, or, in a mix with no `history`, a `level`, an `input`
+   * that has reported a change by {@link Input.touch | `touch`}, a `peak`, `share` or `scale` of
+   * those, or a `slew`, `lag` or `gate` over them that every subject read this frame has landed on;
+   * a change to the level or input under it wakes the loop. At rate 0 it is enough that every voice
+   * not done has started, at a steady weight, with no anchor. A change made since the last sync, a retarget or a rate included, makes it
    * false until the next. Read as true, it tells the mix the host may sleep: a voice cued with no
    * {@link VoiceSpec.start | `start`} before the next sync starts at that sync.
    */
   readonly inert: boolean;
   /**
    * Calls `fn` when a host call makes the mix need frames again after a sync. Such a call is a cue,
-   * a fade, a handle's or the mix's rate, a seek, a `drop`, or a motion retargeted. It fires once
+   * a fade, a handle's or the mix's rate, a seek, a `drop`, or a motion retargeted, or, once a
+   * host read `inert` as true, a change to a `level` or `input` on a weight. It fires once
    * until the next sync clears the change, and never during `sync`; after a cue, a rate or a seek,
    * once the call is done, a seek's before its `onSeek` listeners. A listener that throws stops
    * neither the call nor the other listeners: its error is thrown again on a microtask. Returns a

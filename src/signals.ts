@@ -9,6 +9,76 @@ const told = new WeakSet<object>();
 /** Whether a change to an input signal reaches `reading.inputs`, so a lane fill can see it. */
 export const heard = (signal: object): boolean => told.has(signal);
 
+/** Signals that change only when they report it: `level`'s, and `input`'s once one has reported. */
+const reports = new WeakSet<object>();
+
+/** Combinators reading nothing but the signals they are built on. */
+const pure = new WeakSet<object>();
+
+/** What a follower (`slew`, `lag`, `gate`) notes of its reads, for `steadyAt`. */
+export interface Followed {
+  /** Mix time of the last frame that read it. */
+  readAt: number;
+  /** Mix time of the last frame a read found it short of its input. */
+  movedAt: number;
+  /** Mix time a sleeping mix weighted by it woke, before which it stood still. */
+  wokeAt: number;
+}
+
+const follows = new WeakMap<object, Followed>();
+
+/** Marks `read` a follower of `of`. */
+export function following<I, H>(
+  read: (subject: I, setting: Setting<void, H>) => number,
+  of: Signal<I, H>,
+  notes: Followed,
+): Signal<I, H> {
+  const signal = marked<I, H>(read, [of]);
+  follows.set(signal, notes);
+  return signal;
+}
+
+/**
+ * Whether `signal` reads the same from mix time `now` until an input reports a change. A
+ * follower has to have been read in that frame and found on its input.
+ */
+export function steadyAt(signal: object, now: number): boolean {
+  if (reports.has(signal)) return true;
+  const of = parts.get(signal);
+  if (of === undefined) return false;
+  const f = follows.get(signal);
+  if (f === undefined ? !pure.has(signal) : f.readAt !== now || f.movedAt === now) return false;
+  return of.every((s) => steadyAt(s, now));
+}
+
+/** Has every follower under `signal` count its next step from mix time `now`, when its mix woke. */
+export function wokenAt(signal: object, now: number): void {
+  const f = follows.get(signal);
+  if (f !== undefined) f.wokeAt = now;
+  for (const s of parts.get(signal) ?? []) wokenAt(s, now);
+}
+
+/** A mix asleep with a signal on a weight, which a reported change wakes. */
+interface Sleeper {
+  nudge(): void;
+}
+
+const sleepers = new Set<WeakRef<Sleeper>>();
+
+/** Wakes the mix behind `ref` at the next reported change, unless `stopWaiting` takes it off. */
+export const awaitInput = (ref: WeakRef<Sleeper>): void => {
+  sleepers.add(ref);
+};
+
+export const stopWaiting = (ref: WeakRef<Sleeper>): void => {
+  sleepers.delete(ref);
+};
+
+const asPure = <S extends object>(signal: S): S => {
+  pure.add(signal);
+  return signal;
+};
+
 /** Signals that read the same for every subject: only `level`'s, since a function's `length` can't say. */
 const alike = new WeakSet<object>();
 
@@ -40,14 +110,16 @@ export const marked = <I, H>(
  * @category signal
  */
 export function peak<I, H = unknown>(...signals: readonly Signal<I, H>[]): Signal<I, H> {
-  return marked<I, H>((subject, setting) => {
-    let out = 0;
-    for (const s of signals) {
-      const v = s(subject, setting);
-      if (v > out) out = v;
-    }
-    return out;
-  }, signals);
+  return asPure(
+    marked<I, H>((subject, setting) => {
+      let out = 0;
+      for (const s of signals) {
+        const v = s(subject, setting);
+        if (v > out) out = v;
+      }
+      return out;
+    }, signals),
+  );
 }
 
 /** A blend member's share of its signal's read `k`: the members' stops sit evenly along 0..1. */
@@ -67,11 +139,15 @@ export function shareOf(k: number, i: number, stops: number): number {
 export function share<I, H = unknown>(by: Signal<I, H>, i: number, n: number): Signal<I, H> {
   if (!Number.isInteger(n) || n < 1 || !Number.isInteger(i) || i < 0 || i >= n)
     throw new Error(`blits: share wants a member 0 to ${n - 1}, not ${i}`);
-  return marked<I, H>((subject, setting) => shareOf(by(subject, setting), i, n - 1), [by]);
+  return asPure(marked<I, H>((subject, setting) => shareOf(by(subject, setting), i, n - 1), [by]));
 }
 
 const touch = (): void => {
   reading.inputs++;
+  if (sleepers.size === 0) return;
+  const waiting = [...sleepers];
+  sleepers.clear();
+  for (const ref of waiting) ref.deref()?.nudge();
 };
 
 /**
@@ -91,7 +167,8 @@ export interface Input<I, H = unknown> extends Signal<I, H> {
  * `input(read)` is an input of the host's own: a pointer, a volume, a value in a store. The host
  * calls {@link Input.touch | `touch()`} after each change to what `read` reads, and a voice weighted by the signal, or by
  * `peak`, `slew`, `lag` or `gate` over it, keeps its lane. A change nobody reports shows once the
- * mix's clock next moves.
+ * mix's clock next moves. Once it has reported one change, a mix may go {@link Mix.inert | `inert`} between changes, so
+ * report every one.
  *
  * `input(read, of)` is a signal built on others, as a wrapper that clamps one is: `of` lists every
  * signal `read` calls, and the result is an input where any of them is, and reports its changes
@@ -105,7 +182,13 @@ export function input<I, H = unknown>(
 ): Input<I, H> {
   if (of !== undefined) return Object.assign(marked(read, of), { touch });
   told.add(read);
-  return Object.assign(read, { input: true, touch });
+  return Object.assign(read, {
+    input: true,
+    touch() {
+      reports.add(read);
+      touch();
+    },
+  });
 }
 
 /**
@@ -128,6 +211,7 @@ export function level<I, H = unknown>(initial = 0): Level<I, H> {
   let value = initial;
   const read = input<I, H>(() => value);
   alike.add(read);
+  reports.add(read);
   return Object.assign(read, {
     set(v: number) {
       if (Object.is(v, value)) return;
@@ -179,5 +263,5 @@ export function scale<I, H = unknown>(
     [of],
   );
   if (alike.has(of)) alike.add(read);
-  return read;
+  return asPure(read);
 }

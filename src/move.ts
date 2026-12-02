@@ -11,6 +11,7 @@ import { leave as leaveClock, startedAt } from './origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from './owner.js';
 import { markAt } from './pace.js';
 import { place, repin, startAt, startOf } from './place.js';
+import { reading } from './reading.js';
 import { pageVoice } from './revive.js';
 import { delist, detour } from './roster.js';
 import { scoredLeft, scoredRemove } from './scored.js';
@@ -79,7 +80,9 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
   else ahead(mix, back, held, now);
   if (mix.sharers.length > 0 && !mix.projecting) mix.share?.outgrow(mix);
   mix.stirred = false;
+  if (mix.asleep) mix.roused();
   mix.asleep = false;
+  mix.inputs = reading.inputs;
   if (mix.retired.length > 0) prune(mix);
   forget(mix);
   mix.named.sweep();
