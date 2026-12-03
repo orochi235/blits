@@ -45,8 +45,7 @@ asked for this round to be pushed.
   cue does. `src/doze.ts` does it per voice; the mix's own `rate` and `ramp` wait on the transport
   (`dozedRamp`) and are made right after the next sync.
 - Open from this round: "A panel hold at rate 0 doesn't let a ticker sleep" in `docs/TODO.md`.
-- A post-merge `onto test` was started on the merged tip (5e6e32bb); check its result before
-  building on it.
+- The post-merge suite on 5e6e32bb passed on the fleet (2026-12-02).
 
 ## Now (2026-11-27)
 
