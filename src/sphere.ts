@@ -1,12 +1,12 @@
 import { COAST, closed, DRIFT, landsAfter } from './closed.js';
 import type { Curve } from './easing.js';
+import type { Placed } from './spaces.js';
 
 const BASE = new Float64Array(4);
 const R = new Float64Array(4);
 const DR = new Float64Array(4);
 const Y0 = new Float64Array(3);
 const W0 = new Float64Array(3);
-const GOAL = new Float64Array(3);
 const YS = new Float64Array(3);
 const WS = new Float64Array(3);
 const Q = new Float64Array(4);
@@ -34,12 +34,12 @@ function under(
   out[3] = aw * bw - ax * bx - ay * by - az * bz;
 }
 
-/** `a ⊗ b` into `out`, which is neither. */
-function times(out: Float64Array, a: Float64Array, b: Float64Array): void {
-  const ax = a[0] as number;
-  const ay = a[1] as number;
-  const az = a[2] as number;
-  const aw = a[3] as number;
+/** `a ⊗ b`, `a` from `aa[ai]`, into `out`, which is neither. */
+function times(out: Float64Array, aa: ArrayLike<number>, ai: number, b: Float64Array): void {
+  const ax = aa[ai] as number;
+  const ay = aa[ai + 1] as number;
+  const az = aa[ai + 2] as number;
+  const aw = aa[ai + 3] as number;
   const bx = b[0] as number;
   const by = b[1] as number;
   const bz = b[2] as number;
@@ -76,7 +76,7 @@ function fold(): void {
   const vy = R[1] as number;
   const vz = R[2] as number;
   const w = R[3] as number;
-  const s = Math.hypot(vx, vy, vz);
+  const s = Math.sqrt(vx * vx + vy * vy + vz * vz);
   const theta = 2 * Math.atan2(s, w);
   halves(theta, s, w);
   const f = F[0] as number;
@@ -99,7 +99,7 @@ function unfold(): void {
   const yx = YS[0] as number;
   const yy = YS[1] as number;
   const yz = YS[2] as number;
-  const theta = Math.hypot(yx, yy, yz);
+  const theta = Math.sqrt(yx * yx + yy * yy + yz * yz);
   const sin = Math.sin(theta / 2);
   const cos = Math.cos(theta / 2);
   halves(theta, sin, cos);
@@ -138,7 +138,7 @@ function place(
   let qy = x0[x + 1] as number;
   let qz = x0[x + 2] as number;
   let qw = x0[x + 3] as number;
-  const qn = Math.hypot(qx, qy, qz, qw) || 1;
+  const qn = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw) || 1;
   qx /= qn;
   qy /= qn;
   qz /= qn;
@@ -162,7 +162,7 @@ function place(
     let gy = to[g + 1] as number;
     let gz = to[g + 2] as number;
     let gw = to[g + 3] as number;
-    const gn = Math.hypot(gx, gy, gz, gw) || 1;
+    const gn = Math.sqrt(gx * gx + gy * gy + gz * gz + gw * gw) || 1;
     const side = gx * qx + gy * qy + gz * qz + gw * qw < 0 ? -gn : gn;
     gx /= side;
     gy /= side;
@@ -186,6 +186,76 @@ function place(
   fold();
 }
 
+/** A placed stretch: its base, then its start, rate and goal as a rotation vector from the base. */
+const SIZE = 13;
+const PLACED = new Float64Array(SIZE);
+
+/** {@link Placed.place} on the sphere: the base `closedSphere` solves from, and where the stretch
+ *  starts and heads as a rotation vector from it. */
+function placeSphere(
+  law: Float64Array,
+  x0: ArrayLike<number>,
+  x: number,
+  v0: ArrayLike<number>,
+  v: number,
+  to: ArrayLike<number>,
+  g: number,
+  out: Float64Array,
+  o: number,
+): void {
+  const form = law[0];
+  place(x0, x, v0, v, to, g, form === COAST || form === DRIFT);
+  for (let i = 0; i < 4; i++) out[o + i] = BASE[i] as number;
+  for (let i = 0; i < 3; i++) {
+    const y = Y0[i] as number;
+    const w = W0[i] as number;
+    out[o + 4 + i] = y;
+    out[o + 7 + i] = w;
+    out[o + 10 + i] = form === COAST ? y + w * (law[2] as number) : form === DRIFT ? y : 0;
+  }
+}
+
+/** {@link Placed.closed} on the sphere: solved on the rotation vector and turned back onto it. */
+function solveSphere(
+  law: Float64Array,
+  ease: Curve | undefined,
+  at: number,
+  ms: number,
+  placed: Float64Array,
+  o: number,
+  t: number,
+  xo: Float64Array,
+  vo: Float64Array,
+): boolean {
+  const still = closed(
+    law,
+    ease,
+    3,
+    at,
+    ms,
+    placed,
+    o + 4,
+    placed,
+    o + 7,
+    placed,
+    o + 10,
+    t,
+    YS,
+    WS,
+  );
+  unfold();
+  times(R, placed, o, Q);
+  times(DR, placed, o, DQ);
+  for (let i = 0; i < 4; i++) {
+    xo[i] = R[i] as number;
+    vo[i] = DR[i] as number;
+  }
+  return still;
+}
+
+/** The sphere's {@link Placed}, which a crowd keeps a stretch's start in. */
+export const placedSphere: Placed = { size: SIZE, place: placeSphere, closed: solveSphere };
+
 /**
  * `closed` for a stretch of a rotation, its ends and velocity unit quaternions and a quaternion's
  * rate as the patch keeps them. Solved on the rotation vector from a base, where each closed form
@@ -208,22 +278,8 @@ export function closedSphere(
   xo: Float64Array,
   vo: Float64Array,
 ): boolean {
-  const form = law[0];
-  place(x0, x, v0, v, to, g, form === COAST || form === DRIFT);
-  if (form === COAST) {
-    const tau = law[2] as number;
-    for (let i = 0; i < 3; i++) GOAL[i] = (Y0[i] as number) + (W0[i] as number) * tau;
-  } else if (form === DRIFT) GOAL.set(Y0);
-  else GOAL.fill(0);
-  const still = closed(law, ease, 3, at, ms, Y0, 0, W0, 0, GOAL, 0, t, YS, WS);
-  unfold();
-  times(R, BASE, Q);
-  times(DR, BASE, DQ);
-  for (let i = 0; i < 4; i++) {
-    xo[i] = R[i] as number;
-    vo[i] = DR[i] as number;
-  }
-  return still;
+  placeSphere(law, x0, x, v0, v, to, g, PLACED, 0);
+  return solveSphere(law, ease, at, ms, PLACED, 0, t, xo, vo);
 }
 
 /**

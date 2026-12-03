@@ -9,6 +9,7 @@ import type { Lanes } from './lanes.js';
 import type { Motions } from './motions.js';
 import type { Scratch } from './patch.js';
 import { move } from './sample.js';
+import type { Placed } from './spaces.js';
 import type { Subject } from './subject.js';
 import type { Voice } from './voice.js';
 
@@ -142,11 +143,16 @@ export class Crowd<I, O> implements Positions<I, O> {
   bareFill = -1;
   bareNow = Number.NaN;
 
+  /** Where in a row of `hot` its motion's space keeps the stretch's start placed. */
+  readonly placedAt: number;
   constructor(
     readonly chans: Laned[],
     readonly axes: number,
+    /** The space's {@link Placed} that the crowd's motion rows solve in, if one is. */
+    readonly placed?: Placed,
   ) {
-    this.stride = Hot.X0 + 3 * axes;
+    this.placedAt = Hot.X0 + 3 * axes;
+    this.stride = this.placedAt + (placed?.size ?? 0);
     this.xs = new Float64Array(axes);
     this.vs = new Float64Array(axes);
   }
@@ -402,22 +408,53 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       if (ms < 0) c.restale(p, hot[h + Hot.FLAGS] as number);
       continue;
     }
-    closed(
-      c.laws[p] as Float64Array,
-      c.eases[p],
-      n,
-      hot[h + Hot.AT] as number,
-      hot[h + Hot.MS] as number,
-      hot,
-      h + Hot.X0,
-      hot,
-      h + Hot.X0 + n,
-      hot,
-      h + Hot.X0 + 2 * n,
-      elapsed,
-      xs,
-      vs,
-    );
+    const space = (c.motions[p] as Motions<I>).space;
+    const placed = c.placed;
+    if (placed !== undefined && space !== null)
+      placed.closed(
+        c.laws[p] as Float64Array,
+        c.eases[p],
+        hot[h + Hot.AT] as number,
+        hot[h + Hot.MS] as number,
+        hot,
+        h + c.placedAt,
+        elapsed,
+        xs,
+        vs,
+      );
+    else if (space !== null)
+      space.closed(
+        c.laws[p] as Float64Array,
+        c.eases[p],
+        hot[h + Hot.AT] as number,
+        hot[h + Hot.MS] as number,
+        hot,
+        h + Hot.X0,
+        hot,
+        h + Hot.X0 + n,
+        hot,
+        h + Hot.X0 + 2 * n,
+        elapsed,
+        xs,
+        vs,
+      );
+    else
+      closed(
+        c.laws[p] as Float64Array,
+        c.eases[p],
+        n,
+        hot[h + Hot.AT] as number,
+        hot[h + Hot.MS] as number,
+        hot,
+        h + Hot.X0,
+        hot,
+        h + Hot.X0 + n,
+        hot,
+        h + Hot.X0 + 2 * n,
+        elapsed,
+        xs,
+        vs,
+      );
     for (let a = 0; a < n; a++) samples[p * n + a] = xs[a] as number;
     if (c.deltas[p] !== null) c.deltas[p] = null;
     data[o + Row.SAMPLED] = fills;
@@ -522,6 +559,20 @@ function copyStretch<I, O>(c: Crowd<I, O>, p: number, ms: number): number {
   const ch = c.chans[0] as Laned;
   if (run.n === c.axes && run.stretchInto(ms, c.hot, h + Hot.AT)) {
     f |= Flag.BARE;
+    const n = c.axes;
+    const x = h + Hot.X0;
+    if (c.placed !== undefined && run.space !== null)
+      c.placed.place(
+        c.laws[p] as Float64Array,
+        c.hot,
+        x,
+        c.hot,
+        x + n,
+        c.hot,
+        x + 2 * n,
+        c.hot,
+        h + c.placedAt,
+      );
     if (run.scalar(ms) === ch.scalar && ch.plain) f |= Flag.FOLDS;
   }
   c.hot[h + Hot.FLAGS] = f;

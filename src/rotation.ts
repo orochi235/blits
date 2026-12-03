@@ -1,6 +1,6 @@
 import { doubles, type LerpInto, lerpsInPlace, type Vec, vouch } from './channels.js';
 import { movesIn, type Space } from './spaces.js';
-import { closedSphere, landsAfterSphere } from './sphere.js';
+import { closedSphere, landsAfterSphere, placedSphere } from './sphere.js';
 import { shortWay } from './turns.js';
 import type { Channel } from './types.js';
 
@@ -10,6 +10,7 @@ const SPHERE: Space = {
   values: 'unit quaternions, four numbers each',
   axes: 4,
   closed: closedSphere,
+  placed: placedSphere,
   landsAfter: landsAfterSphere,
 };
 
@@ -77,8 +78,9 @@ function slerp(out: number[], a: Q, b: Q, u: number): number[] {
   dot *= sign;
   let p = 1 - u;
   let q = u;
-  // Nearly parallel, the arc's sine is too small to divide by, and a straight line is as good.
-  if (dot < 1 - 1e-9) {
+  // Nearly parallel, the arc's sine is too small to divide by, and a straight line is as good. At
+  // either end the arc's weights are 0 and 1 already, which a full voice's fold meets every frame.
+  if (dot < 1 - 1e-9 && u !== 0 && u !== 1) {
     const theta = Math.acos(dot);
     const s = Math.sin(theta);
     p = Math.sin((1 - u) * theta) / s;
