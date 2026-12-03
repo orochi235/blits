@@ -369,10 +369,6 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
-- **[agent] The sequence demo can stop for good** (2026-12-02): once, under the panel, its loop threw
-  `0 is older than this mix's history reaches` from its `m.seek(0)` in
-  `site/src/live/examples/sequence.ts`, and a throw ends its frames. Reading the code, a frame that
-  lands over 1 s past the end would do it. Not reproduced on purpose.
 - **[agent] `panel-check` can't reach a demo past a page's first** (2026-12-02): demos mount on
   screen and it scrolls to the first `figure.live` only, so `examples:sequence` fails as unlisted.
 - **[maintainer] light-board still schedules from the frame loop** (2026-11-21): "Run the show"

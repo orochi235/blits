@@ -45,25 +45,29 @@ export default demo((d) => {
   // Placed on the mix's score: the second starts once the first coasts, holding its last frame,
   // and the third starts with the second.
   const [a, b, c] = bars as [Bar, Bar, Bar];
-  // History reaches back over the whole run, so the slider can seek anywhere in it.
-  const m = mix<Bar, BarPose>(BAR, d.options('sequence', {}, LENGTH + 1000));
-  d.closes(m);
-  m.sync(0);
-  m.cue({ patch: slide, subjects: [a], name: 'first', start: 200, freeze: 'after' });
-  m.cue({
-    patch: slide,
-    subjects: [b],
-    name: 'second',
-    anchor: { start: { of: 'first', mark: 'coast', by: 300 } },
-    freeze: 'after',
-  });
-  m.cue({
-    patch: slide,
-    subjects: [c],
-    name: 'third',
-    anchor: { start: { with: 'second', by: 250 } },
-    freeze: 'after',
-  });
+  const run = () => {
+    // History reaches back over the whole run, so the slider can seek anywhere in it.
+    const made = mix<Bar, BarPose>(BAR, d.options('sequence', {}, LENGTH + 1000));
+    made.sync(0);
+    made.cue({ patch: slide, subjects: [a], name: 'first', start: 200, freeze: 'after' });
+    made.cue({
+      patch: slide,
+      subjects: [b],
+      name: 'second',
+      anchor: { start: { of: 'first', mark: 'coast', by: 300 } },
+      freeze: 'after',
+    });
+    made.cue({
+      patch: slide,
+      subjects: [c],
+      name: 'third',
+      anchor: { start: { with: 'second', by: 250 } },
+      freeze: 'after',
+    });
+    return made;
+  };
+  let m = run();
+  d.stops(() => m.close());
 
   // Played, the mix syncs each frame and seeks back to 0 at the end of the run. Held, it isn't
   // synced, so nothing is recorded over the run, and the slider seeks it anywhere in it.
@@ -80,13 +84,25 @@ export default demo((d) => {
   const pose = { x: 0 };
   // The cues' starts count from the first frame, which the mix synced to as 0.
   let first = Number.NaN;
+  // A seek back asked this pass, which a debugger holding the clock keeps waiting.
+  let asked = false;
   d.frame(
-    m,
+    { rebase: () => m.rebase() },
     (now) => {
       if (Number.isNaN(first)) first = now;
       if (!held) {
         m.sync(now - first);
-        if (m.now >= LENGTH) m.seek(0);
+        if (m.now < LENGTH) asked = false;
+        else if (m.horizon > 0) {
+          // A debugger played the run on past where its history reaches back to 0: cue it again.
+          m.close();
+          m = run();
+          first = now;
+          asked = false;
+        } else if (!asked) {
+          asked = true;
+          m.seek(0);
+        }
         scrub.value = String(m.now);
       }
       for (const bar of bars) {
