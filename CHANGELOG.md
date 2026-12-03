@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Springs and tweens on a rotation (`quat`) or a hue now run in a crowd's batched solve, as plain
+  axes do, and a rotation's starting point is worked out once per stretch rather than every frame:
+  1,000 springing rotations read in 0.25 ms a frame on teitou, from 0.61, with the same values.
 - The mix's own `rate` or `ramp`, set while the host's loop sleeps on `inert`, counts from the next
   sync, as a fade or a voice's rate already did: a pause button that set the rate back to 1 used to
   play the whole time slept at once. `rebase()` is no longer needed with it.
