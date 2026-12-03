@@ -18,8 +18,8 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine and blits-panel 1.7.0
-  (in lockstep), blits-rapier 0.7.10, blits-quarks 0.17.10, blits-tone 0.12.11.
+- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine and blits-panel 1.8.1
+  (in lockstep), blits-rapier 0.7.12, blits-quarks 0.17.12, blits-tone 0.12.13.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. release.yml runs the check once and sets `BLITS_CHECKED` so `prepublishOnly`
@@ -32,19 +32,21 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## Rest work (2026-12-02)
 
-The owner asked, after "my main concern is stuff like the site's dynamic logo. it's ok if it
-occasionally needs a burst of power but i want to make sure leaving the tab open doesn't soak like
-50% of a system's gpu bandwidth": "make all four fixes", then "also measure their impact".
+The owner asked to keep an open tab from soaking the GPU ("it's ok if it occasionally needs a burst
+of power but i want to make sure leaving the tab open doesn't soak like 50% of a system's gpu
+bandwidth"), then "work through all of" the follow-ups. All are done and on `main`; `CHANGELOG.md`
+Unreleased and 1.8.1 say what changed. `git log @{u}..` lists what is unpushed: the owner has not
+asked for this round to be pushed.
 
-- The fixes: `loop()` sleeps, the logo rests, the GPU engine skips an idle fold, and a mix under a
-  steady signal weight goes inert. They are on `main`; `git log @{u}..` lists what is unpushed.
 - Measured on teitou: `bench/runs/2026-12-02-idle-gpu-{before,after}/` (the site) and
   `bench/runs/2026-12-02-rest.json` (the engine). `site/README.md` and `bench/README.md` say how.
 - The logo frame cap (30 a second) and idle time (30 s) are my calls, not the owner's.
-- Signal weights under `history` still keep a mix awake, so every site demo that keeps history does.
-- The owner ruled (2026-12-02) that a fade or retarget made on a sleeping mix starts at the next
-  frame, as a cue does: `src/doze.ts`, which covers a voice's rate and seek too.
-- The owner also said to push (2026-12-02).
+- The owner ruled (2026-12-02) that a change made on a sleeping mix starts at the next frame, as a
+  cue does. `src/doze.ts` does it per voice; the mix's own `rate` and `ramp` wait on the transport
+  (`dozedRamp`) and are made right after the next sync.
+- Open from this round: "A panel hold at rate 0 doesn't let a ticker sleep" in `docs/TODO.md`.
+- A post-merge `onto test` was started on the merged tip (5e6e32bb); check its result before
+  building on it.
 
 ## Now (2026-11-27)
 
@@ -76,7 +78,9 @@ occasionally needs a burst of power but i want to make sure leaving the tab open
   from source file") on the companions: the node's root `dist` build is judged current when it is
   not. Send `sh -c 'npx tsc -b --force && npm run typecheck'` instead (2026-11-23).
 - **WebGPU tests need a real browser**, so `onto test` leaves them out. Send them with
-  `onto do --kind test --node teitou -- npm run test:gpu`.
+  `onto do --kind test --node teitou -- npm run test:gpu`. Studio has no Playwright Chromium; prefix
+  `npx playwright install chromium &&` on a node that lacks it. `site/scripts/panel-check.mjs`
+  needs the same, plus a site build.
 - **Explainer source may import only from under `site/src/explainers`**, and blits only as
   `@msb235/blits`, the alias reaching the public entry alone.
 - **A stale served vocabulary page has overwritten `docs/vocabulary.picks.json` before.**
