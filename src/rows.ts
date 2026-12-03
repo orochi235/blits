@@ -247,7 +247,7 @@ function newRow<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, v: Voice<I,
     p,
     Flag.VOICE |
       (run === undefined ? 0 : Flag.MOTION) |
-      (run?.ease === undefined ? 0 : Flag.TWEEN) |
+      (run?.ease === undefined || run.space !== null ? 0 : Flag.TWEEN) |
       (at >= 0 ? Flag.FLAT : 0),
   );
   c.hot[h + Hot.ID] = v.id;

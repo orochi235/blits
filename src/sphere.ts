@@ -76,7 +76,7 @@ function fold(): void {
   const vy = R[1] as number;
   const vz = R[2] as number;
   const w = R[3] as number;
-  const s = Math.hypot(vx, vy, vz);
+  const s = Math.sqrt(vx * vx + vy * vy + vz * vz);
   const theta = 2 * Math.atan2(s, w);
   halves(theta, s, w);
   const f = F[0] as number;
@@ -99,7 +99,7 @@ function unfold(): void {
   const yx = YS[0] as number;
   const yy = YS[1] as number;
   const yz = YS[2] as number;
-  const theta = Math.hypot(yx, yy, yz);
+  const theta = Math.sqrt(yx * yx + yy * yy + yz * yz);
   const sin = Math.sin(theta / 2);
   const cos = Math.cos(theta / 2);
   halves(theta, sin, cos);
@@ -138,7 +138,7 @@ function place(
   let qy = x0[x + 1] as number;
   let qz = x0[x + 2] as number;
   let qw = x0[x + 3] as number;
-  const qn = Math.hypot(qx, qy, qz, qw) || 1;
+  const qn = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw) || 1;
   qx /= qn;
   qy /= qn;
   qz /= qn;
@@ -162,7 +162,7 @@ function place(
     let gy = to[g + 1] as number;
     let gz = to[g + 2] as number;
     let gw = to[g + 3] as number;
-    const gn = Math.hypot(gx, gy, gz, gw) || 1;
+    const gn = Math.sqrt(gx * gx + gy * gy + gz * gz + gw * gw) || 1;
     const side = gx * qx + gy * qy + gz * qz + gw * qw < 0 ? -gn : gn;
     gx /= side;
     gy /= side;
@@ -213,8 +213,8 @@ export function closedSphere(
   if (form === COAST) {
     const tau = law[2] as number;
     for (let i = 0; i < 3; i++) GOAL[i] = (Y0[i] as number) + (W0[i] as number) * tau;
-  } else if (form === DRIFT) GOAL.set(Y0);
-  else GOAL.fill(0);
+  } else if (form === DRIFT) for (let i = 0; i < 3; i++) GOAL[i] = Y0[i] as number;
+  else for (let i = 0; i < 3; i++) GOAL[i] = 0;
   const still = closed(law, ease, 3, at, ms, Y0, 0, W0, 0, GOAL, 0, t, YS, WS);
   unfold();
   times(R, BASE, Q);

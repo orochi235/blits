@@ -402,22 +402,40 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       if (ms < 0) c.restale(p, hot[h + Hot.FLAGS] as number);
       continue;
     }
-    closed(
-      c.laws[p] as Float64Array,
-      c.eases[p],
-      n,
-      hot[h + Hot.AT] as number,
-      hot[h + Hot.MS] as number,
-      hot,
-      h + Hot.X0,
-      hot,
-      h + Hot.X0 + n,
-      hot,
-      h + Hot.X0 + 2 * n,
-      elapsed,
-      xs,
-      vs,
-    );
+    const space = (c.motions[p] as Motions<I>).space;
+    if (space !== null)
+      space.closed(
+        c.laws[p] as Float64Array,
+        c.eases[p],
+        hot[h + Hot.AT] as number,
+        hot[h + Hot.MS] as number,
+        hot,
+        h + Hot.X0,
+        hot,
+        h + Hot.X0 + n,
+        hot,
+        h + Hot.X0 + 2 * n,
+        elapsed,
+        xs,
+        vs,
+      );
+    else
+      closed(
+        c.laws[p] as Float64Array,
+        c.eases[p],
+        n,
+        hot[h + Hot.AT] as number,
+        hot[h + Hot.MS] as number,
+        hot,
+        h + Hot.X0,
+        hot,
+        h + Hot.X0 + n,
+        hot,
+        h + Hot.X0 + 2 * n,
+        elapsed,
+        xs,
+        vs,
+      );
     for (let a = 0; a < n; a++) samples[p * n + a] = xs[a] as number;
     if (c.deltas[p] !== null) c.deltas[p] = null;
     data[o + Row.SAMPLED] = fills;
