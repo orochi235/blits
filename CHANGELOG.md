@@ -11,6 +11,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A mix held by the debug panel at rate 0 now reads `inert`, so a host's loop sleeps under the
   hold rather than drawing the same frame over and over. Setting the hold's rate, or freeing it,
   wakes the loop.
+- A `vec` with a member wider than one axis, such as a `quat`, folds on a lane in place, each plain
+  axis by its own arithmetic: keys over 10,000 such vecs read in 0.52 ms a frame on teitou, from
+  1.06, and a spring each in 2.29, from 2.84, with the same values.
 
 ## 1.8.2
 

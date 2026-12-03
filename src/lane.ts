@@ -1,5 +1,5 @@
 import { unbareLane } from './bare.js';
-import { doubles, type Numeric, type Widen } from './channels.js';
+import { doubles, type FoldAt, type Numeric, type Widen } from './channels.js';
 import { grown, grownInts } from './grow.js';
 import { motionOf } from './motion.js';
 import type { Motions } from './motions.js';
@@ -29,6 +29,8 @@ export interface Laned {
   turns: Float64Array | null;
   /** The channel, whose own `fold` and `lerp` an `'own'` lane calls. */
   channel: Channel<unknown>;
+  /** An `'own'` channel's `fold` made on the lane's numbers, which `turnInto` calls in its place. */
+  foldAt: FoldAt | null;
   rest: number;
   axes: number;
   values: Float64Array;

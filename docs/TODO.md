@@ -16,14 +16,14 @@ Owner tags:
 
 ## Engine
 
-- **[agent] A vec with a quat member costs 4–5× a plain vec** (2026-12-02; re-measured 2026-12-03
-  after rotations joined the crowd solve). At 10,000 subjects on teitou,
-  `vec([sum(), sum(), quat(), sum(), angle(), sum()])` takes 1.04 ms a frame under keys and 2.91
-  under a spring each, against 0.21 and 0.75 for nine sums; springs on lanes now beat lanes off
-  (3.42). It folds through `vecwide.ts`'s per-member slices and the quat's slerp, and a spring
-  solves it in `memberspace.ts` member by member, copying each part through scratch.
-  `bench/axis-vec.mjs --modes plain,quat,quatoff` measures it (`bench/runs/2026-12-03-vec-members/`).
-  Closes when the quat mode is within 3× all sums under both scenes.
+- **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
+  2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
+  takes 2.29 ms a frame under a spring each against 0.72 for nine sums; keys are within 3× since
+  the vec folds on a lane in place (0.52 against 0.19, `bench/runs/2026-12-03-vec-foldat/`). The
+  spring solves it in `memberspace.ts` member by member, each plain stretch through its own
+  `closed`, so the shared time terms (`prepare`) are worked out once a stretch, and each part is
+  copied through scratch. `bench/axis-vec.mjs --modes plain,quat --scenes springs` measures it.
+  Closes when the quat mode is within 3× all sums under springs too.
 
 - **[maintainer] Say what range an angle axis answers in** (2026-12-01). A tween on `vec([angle(),
   sum()])` from 0.75 turn to 0 can answer its midpoint as −0.125 turn rather than 0.875: the same

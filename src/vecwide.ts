@@ -1,5 +1,17 @@
-import { axesOf, doubles, type LerpInto, lerpInto, lerpsInPlace, vouch } from './channels.js';
+import {
+  axesOf,
+  doubles,
+  foldNumber,
+  foldsAt,
+  type LerpInto,
+  lerpInto,
+  lerpsInPlace,
+  numericOf,
+  scalarOp,
+  vouch,
+} from './channels.js';
 import { boundsOf, remember } from './members.js';
+import { shortWay } from './turns.js';
 import type { Channel } from './types.js';
 
 /** A member's part of a value: read past its end as the member's rest. */
@@ -15,6 +27,9 @@ interface Part {
   b: number[];
   out: number[];
   into: LerpInto | undefined;
+  /** How `foldAt` folds a one-axis member: by `foldNumber`'s op, the short way round, or neither. */
+  op: 'sum' | 'mul' | 'max' | undefined;
+  turn: number;
 }
 
 /** `part`'s axes of `v` from `p.at`, copied into `into`: what a wide member's arithmetic reads. */
@@ -58,6 +73,8 @@ export function vecWide(
       b: doubles(axes, 0),
       out: doubles(axes, 0),
       into: axes === 1 ? undefined : lerpInto(of),
+      op: axes === 1 ? scalarOp(of) : undefined,
+      turn: axes === 1 ? (numericOf(of)?.turn ?? 0) : 0,
     });
     n += axes;
   }
@@ -145,6 +162,35 @@ export function vecWide(
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
   remember(channel as Channel<unknown>, list);
   // Folded on a lane through its own fold and lerp, as a `quat` is.
-  if (rest !== undefined && scaled) vouch(channel as Channel<unknown>, { op: 'own', axes: n });
+  if (rest !== undefined && scaled) {
+    vouch(channel as Channel<unknown>, { op: 'own', axes: n });
+    foldsAt(channel as Channel<unknown>, (values, base, value, w) => {
+      const v = value as ArrayLike<number>;
+      for (const p of parts) {
+        const at = base + p.at;
+        if (p.axes === 1) {
+          const x = v[p.at] ?? p.fill;
+          if (p.op !== undefined) values[at] = foldNumber(p.op, values[at] as number, x, w);
+          else if (p.turn > 0) values[at] = (values[at] as number) + shortWay(x, p.turn) * w;
+          else {
+            const of = p.of as Num;
+            values[at] = of.merge(
+              values[at] as number,
+              (of.scale as (v: number, w: number) => number)(x, w),
+            );
+          }
+          continue;
+        }
+        const of = p.of as Arr;
+        const held = p.a;
+        for (let i = 0; i < p.axes; i++) held[i] = values[at + i] as number;
+        const part = cut(p, v, p.b);
+        const r = of.fold
+          ? of.fold(held, part, w)
+          : of.merge(held, (of.scale as (v: number[], w: number) => number[])(part, w));
+        for (let i = 0; i < p.axes; i++) values[at + i] = r[i] as number;
+      }
+    });
+  }
   return channel;
 }

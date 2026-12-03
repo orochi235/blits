@@ -23,6 +23,24 @@ export function lerpInto(channel: Channel<unknown>): LerpInto | undefined {
   return inPlace.get(channel);
 }
 
+/**
+ * A stock `'own'` channel's `fold` made on the numbers a lane holds for a subject from `base`, with
+ * the same arithmetic, so the lane copies none of them out and back.
+ */
+export type FoldAt = (values: Float64Array, base: number, v: unknown, w: number) => void;
+
+const atFolds = shared<object, FoldAt>('fold-at@1');
+
+/** Gives a stock `'own'` channel the in-place form of its `fold`; see `FoldAt`. */
+export function foldsAt(channel: Channel<unknown>, fold: FoldAt): void {
+  atFolds.set(channel, fold);
+}
+
+/** A channel's in-place `fold`, if it has one. */
+export function foldAtOf(channel: Channel<unknown>): FoldAt | undefined {
+  return atFolds.get(channel);
+}
+
 /** Gives a stock array channel made outside this module, as `quat` is, the in-place form of its `lerp`. */
 export function lerpsInPlace(channel: Channel<unknown>, into: LerpInto): void {
   inPlace.set(channel, into);

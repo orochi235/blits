@@ -214,6 +214,10 @@ export function turnInto(
     values[base] = (values[base] as number) + shortWay(value as number, ch.turn) * w;
     return;
   }
+  if (ch.foldAt !== null) {
+    ch.foldAt(values, base, value, w);
+    return;
+  }
   const axes = ch.axes;
   held = lift(values, base, axes, held);
   const out = (ch.channel.fold as unknown as Fold)(held, value, w);

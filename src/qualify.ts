@@ -1,5 +1,5 @@
 import { eachBall } from './around.js';
-import { type Numeric, numericOf } from './channels.js';
+import { foldAtOf, type Numeric, numericOf } from './channels.js';
 import { flush } from './columns.js';
 import { weighAt } from './everyone.js';
 import { wake } from './fill.js';
@@ -207,6 +207,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
       turn: n.turn ?? 0,
       turns: n.turns === undefined ? null : Float64Array.from(n.turns),
       channel,
+      foldAt: op === 'own' ? (foldAtOf(channel) ?? null) : null,
       scalar,
       rest: typeof rest === 'number' ? rest : (rest[0] as number),
       axes: n.axes,

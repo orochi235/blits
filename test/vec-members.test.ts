@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { kit, lerpInto, numericOf, sum, vec } from '../src/channels.js';
+import { foldAtOf, kit, lerpInto, mul, numericOf, sum, vec } from '../src/channels.js';
 import { restsAt } from '../src/fold.js';
 import { mix } from '../src/mixer.js';
 import { glide, spring, tween } from '../src/motion.js';
@@ -83,6 +83,25 @@ describe('vec with a quat member', () => {
     const out = new Array<number>(6).fill(0);
     expect(into?.(out, x, y, 0.3)).toBe(out);
     close(out, V.lerp(x, y, 0.3));
+  });
+
+  it("folds in place on a lane's numbers exactly as its own fold does", () => {
+    const W = vec([sum(), mul(), quat(), angle({ turn: TURN })]) as unknown as Channel<number[]>;
+    const foldAt = foldAtOf(W as Channel<unknown>);
+    expect(foldAt).toBeDefined();
+    const held = [0.4, 1.5, ...about(1, 0.7), 3];
+    for (const v of [[2, 0.5, ...about(0, 1.1), -3], [7]]) {
+      const values = new Float64Array(14).fill(9);
+      values.set(held, 3);
+      foldAt?.(values, 3, v, 0.6);
+      const want = (W.fold as (i: number[], v: number[], w: number) => number[])(
+        held.slice(),
+        v,
+        0.6,
+      );
+      expect([...values.subarray(3, 10)]).toEqual(want);
+      expect([...values.subarray(0, 3), ...values.subarray(10)]).toEqual(new Array(7).fill(9));
+    }
   });
 
   it('reads an array short of its axes as each member rest past the end', () => {
