@@ -6,11 +6,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
-### Fixed
-
-- `inert` on the `gpu` engine no longer reads true while a voice under an owner, or a staggered
-  motion, still moves: the GPU folds them alone, so the CPU, which never met their subjects, read
-  them as landed. A host sleeping on it froze them partway, as a tween under an owner run back.
 ### Added
 
 - `solveSpring(opts)`: one spring on plain axes, solved with no mix or voice. `at(t, value,
@@ -21,6 +16,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `inert` on the `gpu` engine no longer reads true while a voice under an owner, or a staggered
+  motion, still moves: the GPU folds them alone, so the CPU, which never met their subjects, read
+  them as landed. A host sleeping on it froze them partway, as a tween under an owner run back.
 - A spring on a `quat`, alone or as a member of a `vec`, answers `landsIn` with a bound on its
   landing instead of 0, so a host stepping by `landsIn` no longer re-solves it every frame.
 
