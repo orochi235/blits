@@ -38,9 +38,42 @@ export interface Space {
   readonly values: string;
   readonly axes: number;
   readonly closed: ClosedIn;
+  /** Optional. `closed` split where a crowd can keep its first half: each stretch's start placed once,
+   *  as its row copies the stretch, and solved from there every frame. */
+  readonly placed?: Placed;
   /** Optional. `landsAfter` in the space: the fewest ms before a motion at `x` from `xi`, moving at
    *  `v` from `vi` toward `to` from `ti`, can land. Without it, a motion in the space says 0. */
   readonly landsAfter?: LandsAfterIn;
+}
+
+/** {@link Space.placed}: a stretch's start in `size` numbers, and `closed` read from them. */
+export interface Placed {
+  readonly size: number;
+  /** Places the stretch at `x0` from `x`, moving at `v0` from `v` toward `to` from `g` under `law`,
+   *  into `out` from `o`. */
+  place(
+    law: Float64Array,
+    x0: ArrayLike<number>,
+    x: number,
+    v0: ArrayLike<number>,
+    v: number,
+    to: ArrayLike<number>,
+    g: number,
+    out: Float64Array,
+    o: number,
+  ): void;
+  /** `closed` from a start `place` wrote at `o` in `placed`, under the same law. */
+  closed(
+    law: Float64Array,
+    ease: Curve | undefined,
+    at: number,
+    ms: number,
+    placed: Float64Array,
+    o: number,
+    t: number,
+    xo: Float64Array,
+    vo: Float64Array,
+  ): boolean;
 }
 
 /** {@link Space.landsAfter}'s shape. */

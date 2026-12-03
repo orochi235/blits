@@ -8,6 +8,7 @@ import type { Motions } from './motions.js';
 import { open } from './qualify.js';
 import { settle } from './sample.js';
 import { Seat, seatOf } from './seat.js';
+import { spaceOf } from './spaces.js';
 import type { Voice } from './voice.js';
 
 /** Whether two crowds' channels are the same list. */
@@ -96,7 +97,12 @@ export function join<I, O>(
   const chans = v.slots.map((s) => lanes.bySlot[s] as Laned);
   let c = lanes.crowds.find((o) => same(o.chans, chans));
   if (c === undefined) {
-    c = new Crowd<I, O>(chans, (chans[0] as Laned).axes);
+    const first = chans[0] as Laned;
+    c = new Crowd<I, O>(
+      chans,
+      first.axes,
+      chans.length === 1 ? spaceOf(first.channel)?.placed : undefined,
+    );
     const names = chans.map((ch) => ch.name).join(' ');
     const was = old.find((o) => o.chans.map((ch) => ch.name).join(' ') === names);
     if (was !== undefined) c.idle = was.idle;
