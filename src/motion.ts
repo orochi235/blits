@@ -2,19 +2,17 @@ import {
   BOUND,
   backs,
   COAST,
-  CRITICAL,
   coastRest,
   DRIFT,
   EASED,
-  OVER,
   REFLECT,
   reflected,
   SPEED,
   STOP,
-  UNDER,
   walked,
 } from './closed.js';
 import { type Curve, curve } from './easing.js';
+import { settleLaw, slowing, springLaw } from './laws.js';
 import { Motions, readScratch } from './motions.js';
 import { reading } from './reading.js';
 import { release } from './shared.js';
@@ -297,24 +295,6 @@ function edgeOf(edge: GlideEdge | undefined): 'spring' | 'stop' | { readonly ref
   return r === 0 ? 'stop' : { reflect: r };
 }
 
-/** Whether `settleOn` asks a coast to land on its speed alone; `coast` says whether it is one. */
-function slowing(on: 'reach' | 'speed' | undefined, coast: boolean, what: string): boolean {
-  if (on !== undefined && on !== 'reach' && on !== 'speed')
-    throw new RangeError(`blits: settleOn is 'reach' or 'speed', not ${String(on)}`);
-  if (on !== 'speed') return false;
-  if (!coast) throw new RangeError(`blits: settleOn: 'speed' is for a coast, and ${what}`);
-  return true;
-}
-
-/** A law's settle: negative where it measures a length over the axes (`closed`, `Motions.moving`). */
-function settleLaw(settle: number, by: 'axis' | 'length' | undefined): number {
-  if (!(settle >= 0 && settle < Infinity))
-    throw new RangeError('blits: a motion patch takes a finite settle of 0 or more');
-  if (by !== undefined && by !== 'axis' && by !== 'length')
-    throw new RangeError(`blits: settleBy is 'axis' or 'length', not ${String(by)}`);
-  return by === 'length' ? -settle : settle;
-}
-
 class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I> {
   readonly law = EASED_LAW;
   readonly ease: Curve;
@@ -357,23 +337,8 @@ export function spring<I, O, V extends Value = number>(
   const k = opts.stiffness ?? 170;
   const c = opts.damping ?? 26;
   const m = opts.mass ?? 1;
-  if (!(m > 0 && m < Infinity) || !(k >= 0 && k < Infinity) || !(c >= 0 && c < Infinity))
-    throw new RangeError(
-      'blits: a spring takes a finite positive mass, and finite stiffness and damping of 0 or more',
-    );
   const settle = opts.settle ?? 1e-4;
-  const by = settleLaw(settle, opts.settleBy);
-  const w0 = Math.sqrt(k / m);
-  const zeta = c / (2 * Math.sqrt(k * m));
-  let law: number[];
-  const slow = slowing(opts.settleOn, k === 0, 'a spring with stiffness pulls toward its target');
-  if (k === 0) law = c === 0 ? [DRIFT, by, 0, 0, 0] : [COAST, by, m / c, slow ? SPEED : 0, 0];
-  else if (zeta < 1) law = [UNDER, by, zeta, w0, w0 * Math.sqrt(1 - zeta * zeta)];
-  else if (zeta === 1) law = [CRITICAL, by, 0, w0, 0];
-  else {
-    const s = Math.sqrt(zeta * zeta - 1);
-    law = [OVER, by, -w0 * (zeta - s), -w0 * (zeta + s), 0];
-  }
+  const { law, slow } = springLaw(k, c, m, settle, opts.settleBy, opts.settleOn);
   const motion: MotionSpec = {
     kind: 'spring',
     stiffness: k,
