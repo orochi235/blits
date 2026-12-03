@@ -63,6 +63,8 @@ export type { AngleOptions } from './rotation.js';
 export { angle, quat } from './rotation.js';
 export type { Input, Level, ScaleOptions } from './signals.js';
 export { input, level, peak, scale, share } from './signals.js';
+export type { SolveSpringOptions, SpringRun } from './solve.js';
+export { solveSpring } from './solve.js';
 export { fold } from './stack.js';
 export {
   colorBurn,

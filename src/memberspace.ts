@@ -1,7 +1,7 @@
-import { closed } from './closed.js';
+import { closed, landsAfter } from './closed.js';
 import type { Curve } from './easing.js';
 import type { Member } from './members.js';
-import type { ClosedIn, Space } from './spaces.js';
+import type { ClosedIn, LandsAfterIn, Space } from './spaces.js';
 
 /** A run of a `vec`'s axes a motion solves at once: in a member's space, or straight. */
 interface Stretch {
@@ -66,10 +66,33 @@ export function spaceOfMembers(
     }
     return still;
   };
+  // A stretch lands once every part has, so it can land no sooner than its slowest part.
+  const lands: LandsAfterIn = (law, x, xi, v, vi, to, ti) => {
+    let most = 0;
+    for (const p of parts) {
+      const o = p.at;
+      if (p.space !== null) {
+        most = Math.max(
+          most,
+          (p.space.landsAfter as LandsAfterIn)(law, x, xi + o, v, vi + o, to, ti + o),
+        );
+        continue;
+      }
+      for (let i = 0; i < p.axes; i++) {
+        xs[i] = (x[xi + o + i] as number) - (to[ti + o + i] as number);
+        vs[i] = v[vi + o + i] as number;
+      }
+      most = Math.max(most, landsAfter(law, p.axes, xs, vs));
+    }
+    return most;
+  };
   return {
     is: `holds a member that ${inner.join(' and a member that ')}`,
     values: `${last.at + last.axes} numbers, each member's in its own space`,
     axes: last.at + last.axes,
     closed: solve,
+    ...(parts.every((p) => p.space === null || p.space.landsAfter !== undefined)
+      ? { landsAfter: lands }
+      : {}),
   };
 }

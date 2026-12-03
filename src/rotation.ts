@@ -1,6 +1,6 @@
 import { doubles, type LerpInto, lerpsInPlace, type Vec, vouch } from './channels.js';
 import { movesIn, type Space } from './spaces.js';
-import { closedSphere } from './sphere.js';
+import { closedSphere, landsAfterSphere } from './sphere.js';
 import { shortWay } from './turns.js';
 import type { Channel } from './types.js';
 
@@ -10,6 +10,7 @@ const SPHERE: Space = {
   values: 'unit quaternions, four numbers each',
   axes: 4,
   closed: closedSphere,
+  landsAfter: landsAfterSphere,
 };
 
 /**

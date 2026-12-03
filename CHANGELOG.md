@@ -8,9 +8,6 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
-- `inert` on the `gpu` engine no longer reads true while a voice under an owner, or a staggered
-  motion, still moves: the GPU folds them alone, so the CPU, which never met their subjects, read
-  them as landed. A host sleeping on it froze them partway, as a tween under an owner run back.
 - The mix's own `rate` or `ramp`, set while the host's loop sleeps on `inert`, counts from the next
   sync, as a fade or a voice's rate already did: a pause button that set the rate back to 1 used to
   play the whole time slept at once. `rebase()` is no longer needed with it.
@@ -22,6 +19,24 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A mix with `history` may now sleep on a `level`, an `input`, or a `peak`, `share` or `scale` of
   them. A signal with a `slew`, `lag` or `gate` in it still keeps such a mix awake, since a replay
   would step it through the time slept.
+
+## 1.8.1
+
+### Added
+
+- `solveSpring(opts)`: one spring on plain axes, solved with no mix or voice. `at(t, value,
+  velocity)` gives where it is and how fast it moves `t` ms after its start, and whether it has
+  landed; `landsIn(t)` bounds how long it still has to go. Both match a `spring` cued with the same
+  options frame for frame. It is for sampling a motion ahead of time, such as keyframes handed to
+  another animation engine.
+
+### Fixed
+
+- `inert` on the `gpu` engine no longer reads true while a voice under an owner, or a staggered
+  motion, still moves: the GPU folds them alone, so the CPU, which never met their subjects, read
+  them as landed. A host sleeping on it froze them partway, as a tween under an owner run back.
+- A spring on a `quat`, alone or as a member of a `vec`, answers `landsIn` with a bound on its
+  landing instead of 0, so a host stepping by `landsIn` no longer re-solves it every frame.
 
 ## 1.8.0
 
