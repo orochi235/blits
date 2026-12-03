@@ -32,35 +32,15 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## Rest work (2026-12-02)
 
-The owner asked to keep an open tab from soaking the GPU ("it's ok if it occasionally needs a burst
-of power but i want to make sure leaving the tab open doesn't soak like 50% of a system's gpu
-bandwidth"), then "work through all of" the follow-ups. All shipped in 1.8.2.
+Keeping an open tab from soaking the GPU shipped in 1.8.2.
 
 - Measured on teitou: `bench/runs/2026-12-02-idle-gpu-{before,after}/` (the site) and
   `bench/runs/2026-12-02-rest.json` (the engine). `site/README.md` and `bench/README.md` say how.
 - The logo frame cap (30 a second) and idle time (30 s) are my calls, not the owner's.
-- The owner ruled (2026-12-02) that a change made on a sleeping mix starts at the next frame, as a
-  cue does. `src/doze.ts` does it per voice; the mix's own `rate` and `ramp` wait on the transport
-  (`dozedRamp`) and are made right after the next sync.
-- Open from this round: "A panel hold at rate 0 doesn't let a ticker sleep" in `docs/TODO.md`.
-- The post-merge suite on 5e6e32bb passed on the fleet (2026-12-02).
-
-## Now (2026-11-27)
-
-- 1.7.0 is out, carrying what weasel's animator rebuild waited on (branches
-  `animator-rest-from-blits`, `clock-remap`, `coast-on-glide` there; weasel-7a moves the pins).
-  **Never tag a release without Mike saying "release".**
-- Replay fuzz 1–600 across every mode fails only program 98 under the transport, the maintainer
-  entry "A read ahead cannot see a resting frame it skips" (2026-11-27).
-- `.playwright-mcp/find.ts` finds and shrinks one program's first failing check outside vitest
-  (`npx esbuild .playwright-mcp/find.ts --bundle --platform=node --format=esm
-  --outfile=.playwright-mcp/find.mjs && node .playwright-mcp/find.mjs 242 alone`; `transport` for
-  the remaps-transport-store mode). In zsh, a loop over `"242 alone"` needs `${=s}`, or the seed
-  reads NaN and every program "passes".
-- Branches `clock-remap` and `animator-rest` are merged; their worktrees are weasel-7a's to remove.
 
 ## Traps
 
+- **Never tag a release without the owner saying "release".**
 - **`npx vitest` hangs on this laptop** with no output (seen 2026-11-27); run tests through
   `onto do --kind test` even for one file.
 
