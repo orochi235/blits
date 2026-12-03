@@ -5,8 +5,9 @@
 // axes of which four are one `quat` member (sum, sum, quat, sum, angle, sum), folded on a lane
 // through its own fold, and `quatoff` the same with lanes off. Two scenes: one looping keys over
 // every subject, and one spring per subject, weasel's animator shape.
-//   node bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl] [--modes a,b] [--label L]
-// `--modes` runs only those modes; `--label` (default: `LINEAGE_REV`, which bench/lineage.sh sets)
+//   node bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl] [--modes a,b] [--scenes a,b]
+//     [--sizes N,N] [--label L]
+// `--modes`, `--scenes` and `--sizes` run only those, as for a profile of one case; `--label` (default: `LINEAGE_REV`, which bench/lineage.sh sets)
 // is written into each JSON line, to tell builds apart.
 // Each run appends one JSON line holding every timed frame's ms; the table is the median of those
 // per run, then the median of runs. Modes interleave within each round. Build dist first.
@@ -19,7 +20,7 @@ const { angle, keys, kit, mix, mul, quat, spring, sum, vec } = blits;
 const args = process.argv.slice(2);
 if (args.includes('-h') || args.includes('--help')) {
   console.log(
-    'usage: node bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl] [--modes a,b] [--label L]',
+    'usage: node bench/axis-vec.mjs [--rounds N] [--frames N] [--out runs.jsonl] [--modes a,b] [--scenes keys,springs] [--sizes 1000,10000] [--label L]',
   );
   process.exit(0);
 }
@@ -28,7 +29,7 @@ const flag = (name, dflt) => {
   return i < 0 ? dflt : args[i + 1];
 };
 for (let i = 0; i < args.length; i += 2)
-  if (!['--rounds', '--frames', '--out', '--modes', '--label'].includes(args[i])) {
+  if (!['--rounds', '--frames', '--out', '--modes', '--scenes', '--sizes', '--label'].includes(args[i])) {
     console.error(`bench/axis-vec.mjs: unknown flag ${args[i]}`);
     process.exit(2);
   }
@@ -61,8 +62,18 @@ for (const m of PICKED)
     console.error(`bench/axis-vec.mjs: unknown mode ${m}`);
     process.exit(2);
   }
-const SIZES = [1000, 10000];
-const SCENES = ['keys', 'springs'];
+const SIZES = (flag('--sizes', undefined)?.split(',') ?? [1000, 10000]).map(Number);
+const SCENES = flag('--scenes', undefined)?.split(',') ?? ['keys', 'springs'];
+for (const s of SCENES)
+  if (s !== 'keys' && s !== 'springs') {
+    console.error(`bench/axis-vec.mjs: unknown scene ${s}`);
+    process.exit(2);
+  }
+for (const n of SIZES)
+  if (!(n >= 1 && Number.isInteger(n))) {
+    console.error(`bench/axis-vec.mjs: a size is a whole number above 0, not ${n}`);
+    process.exit(2);
+  }
 
 const atPlain = (base, k) => nine((i) => base + 0.37 * i + (i === 4 ? 2.9 * k : k));
 /** `at` for the quat modes: axes 2 to 5 a unit quaternion turning with `base` and `k`. */
