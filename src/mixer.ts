@@ -231,6 +231,11 @@ export class Mixer<I, O> implements Mix<I, O> {
    * ahead of the frame it starts. Null with no gpu engine attached.
    */
   delayed: ((voice: Voice<I, O>) => void) | null = null;
+  /**
+   * The gpu side's: whether a voice may still move where `restful` cannot see it, a motion the GPU
+   * alone folds having met no subject on the CPU. Null with no gpu engine attached.
+   */
+  unseen: ((voice: Voice<I, O>) => boolean) | null = null;
   /** The gpu side's: told of each subject `drop` lets go of. Null with no gpu engine attached. */
   unmet: ((subject: I) => void) | null = null;
   /** Whether history records each input signal's reads, which `record` keeps. */

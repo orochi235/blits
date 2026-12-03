@@ -89,10 +89,19 @@ export class GpuSide<I> {
     const reading = this.reads.follow(mix, () => this.answers);
     const delayed = (voice: Voice<I, unknown>) => this.timings.stage(device, voice);
     mix.delayed = delayed;
+    // For a motion the GPU alone folds, the CPU has met no subject, so it cannot tell a staggered or
+    // owned one has yet to move.
+    const unseen = (v: Voice<I, unknown>) =>
+      v.state !== 'done' &&
+      (v.owner !== null ||
+        v.holding !== null ||
+        (v.motion !== undefined && v.spec.stagger !== undefined));
+    mix.unseen = unseen;
     this.unfollow = () => {
       answering();
       reading();
       if (mix.delayed === delayed) mix.delayed = null;
+      if (mix.unseen === unseen) mix.unseen = null;
     };
     void device.lost.then(() => {
       this.readback.close(false);
@@ -196,22 +205,6 @@ export class GpuSide<I> {
   }
 
   /**
-   * Whether the mix stands still, where `restful` can say so: for a motion the GPU alone folds, the
-   * CPU has met no subject, so it cannot tell a staggered or owned one has yet to move.
-   */
-  private atRest(): boolean {
-    return (
-      this.mix.cued.every(
-        (v) =>
-          v.state === 'done' ||
-          (v.owner === null &&
-            v.holding === null &&
-            (v.motion === undefined || v.spec.stagger === undefined)),
-      ) && this.mix.restful()
-    );
-  }
-
-  /**
    * Whether the last fold's values still stand, frames after it: the mix stood still then and does
    * now, and nothing it folded was changed since. A `read` folds regardless, as it answers by frame.
    */
@@ -223,7 +216,7 @@ export class GpuSide<I> {
       this.mix.stirs === this.stirs &&
       reading.inputs === this.inputs &&
       !this.mirrors.stirred &&
-      this.atRest()
+      this.mix.restful()
     );
   }
 
@@ -243,7 +236,7 @@ export class GpuSide<I> {
     this.readback.turn(this.mix.frame, this.mix.seq);
     this.waiting = false;
     this.dispatch();
-    this.rested = this.atRest();
+    this.rested = this.mix.restful();
   }
 
   private dispatch(): void {

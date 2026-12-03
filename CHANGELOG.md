@@ -4,6 +4,14 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Fixed
+
+- `inert` on the `gpu` engine no longer reads true while a voice under an owner, or a staggered
+  motion, still moves: the GPU folds them alone, so the CPU, which never met their subjects, read
+  them as landed. A host sleeping on it froze them partway, as a tween under an owner run back.
+
 ## 1.8.0
 
 ### Added

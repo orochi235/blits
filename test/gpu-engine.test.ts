@@ -74,6 +74,7 @@ describe('gpu engine', () => {
     expect(mixerOf(m).reorigined).toBeNull();
     expect(mixerOf(m).unheld).toBeNull();
     expect(mixerOf(m).unmet).toBeNull();
+    expect(mixerOf(m).unseen).toBeNull();
   });
 
   it('folds nothing again while the mix stands still, and folds at the first change', async () => {
@@ -109,6 +110,28 @@ describe('gpu engine', () => {
     const was = d.dispatched();
     void side.read('y');
     expect(d.dispatched()).toBe(was + 1);
+  });
+
+  it('reads inert false while an owned or staggered motion it alone folds may move', async () => {
+    const d = stub();
+    const cells = [{ x: 0 }, { x: 1 }];
+    const made = (owned: boolean) => {
+      const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+      m.sync(0);
+      const s = spring<C, P>('y', { to: (c) => c.x });
+      const owner = owned ? m.owns({}) : undefined;
+      m.cue({ patch: s, ...(owner ? { owner, subjects: cells } : { stagger: (c) => c.x * 100 }) });
+      gpuOf(m).subjects(cells, () => ({}));
+      return m;
+    };
+    for (const owned of [true, false]) {
+      const m = made(owned);
+      for (let t = 16; t < 5000; t += 16) m.sync(t);
+      expect(m.inert).toBe(false);
+      m.close();
+      // With the engine closed, the CPU reads it as the stock mixer would.
+      expect(mixerOf(m).unseen).toBeNull();
+    }
   });
 
   it('lets go of the patch and the clock, and destroys nothing, when the device is lost', async () => {

@@ -221,7 +221,11 @@ export async function agree(device: GpuDevice, kind: Kind, script: Script, named
   await side.ready;
   const acts = script.acts ?? [];
   const all = [...new Set([...script.times, ...acts.map((a) => a.at)])].sort((a, b) => a - b);
+  // The GPU mix's values where it last read inert, for a host that stops drawing on `inert`: they
+  // must stand until a host call, as the CPU's do.
+  let rest: { t: number; values: Float32Array } | null = null;
   for (const t of all) {
+    if (acts.some((a) => a.at === t) || t === script.reorder) rest = null;
     g.m.sync(t);
     c.m.sync(t);
     const run = (after: boolean) => {
@@ -267,8 +271,11 @@ export async function agree(device: GpuDevice, kind: Kind, script: Script, named
         const at = (tt: number) => (tt === t ? live : probed(c.m.project(tt), s, kind.channel, a));
         if (near) closeNear(x, at, t, what, tol);
         else close(x, live, what, tol);
+        if (rest !== null)
+          close(x, rest.values[i * axes + a] as number, `${what}, inert at ${rest.t}`);
       }
     });
+    if (rest === null && g.m.inert) rest = { t, values: got };
     if (t === script.reorder) {
       list = CELLS.slice().sort((p, q) => rank(q) - rank(p));
       side.subjects(list, fieldsOf);

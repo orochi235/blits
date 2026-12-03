@@ -305,11 +305,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## gpu engine
 
-- **[agent] `inert` may read true too early where the GPU folds a staggered or owned motion**
-  (2026-12-02): skipping the fold on `restful()` alone failed two owners tests of `npm run test:gpu`
-  (a tween under nested owners, asked as met, and a tween under an owner run back), GPU values standing
-  still while the CPU's moved. `atRest` in `src/gpu/side.ts` leaves owners and staggered motions out;
-  a host sleeping on `inert` has no such guard. Not reproduced through `inert` itself yet.
 - **[agent] A channel a new stock kind or a staggered shader patch writes is null while its
   kernel compiles.** A compiled kernel stands in for everything else (`src/gpu/stand-in.ts`), and a
   shader patch playing at one time for every subject folds from its `at`; a staggered one would need

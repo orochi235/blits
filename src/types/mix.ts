@@ -433,8 +433,10 @@ export interface Mix<I, O, H = unknown> {
    * that has reported a change by {@link Input.touch | `touch`}, a `peak`, `share` or `scale` of
    * those, or a `slew`, `lag` or `gate` over them that every subject read this frame has landed on;
    * a change to the level or input under it wakes the loop. At rate 0 it is enough that every voice
-   * not done has started, at a steady weight, with no anchor. A change made since the last sync, a retarget or a rate included, makes it
-   * false until the next. Read as true, it tells the mix the host may sleep: a voice cued with no
+   * not done has started, at a steady weight, with no anchor. On the `gpu` engine, a voice under an
+   * owner or a staggered motion keeps it false until the voice is done, as the CPU cannot see where
+   * the GPU's subjects stand. A change made since the last sync, a retarget or a rate included,
+   * makes it false until the next. Read as true, it tells the mix the host may sleep: a voice cued with no
    * {@link VoiceSpec.start | `start`} before the next sync starts at that sync, and a fade, a voice's
    * rate, ramp or seek, and a motion's change with no time of its own count from it too, however long
    * the loop slept.

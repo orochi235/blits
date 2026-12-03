@@ -39,6 +39,8 @@ export function rests<I, O>(this: Mixer<I, O>, pose: O): boolean {
 }
 
 export function restful<I, O>(this: Mixer<I, O>): boolean {
+  const unseen = this.unseen;
+  if (unseen !== null && this.cued.some(unseen)) return false;
   // Standing still, a voice changes no pose but by its weight signal, or by an anchor or start
   // that host time may yet reach.
   if (this.pace?.stopped(this.u))
