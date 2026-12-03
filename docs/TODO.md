@@ -364,11 +364,6 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
-- **[agent] A panel hold at rate 0 doesn't let a ticker sleep** (2026-12-02): `panel-check
-  guides/frame-loop:frame-loop` fails "the picture moved while held", its frame counter climbing.
-  Read, not traced: `restful` asks the transport's `pace` whether the clock stopped, and a `Hold`
-  keeps its rate apart from the pace, so a voice still playing under a held clock reads as moving.
-  Seen on the doze-rate branch, whose diff touches neither; not yet run against an older tree.
 - **[maintainer] light-board still schedules from the frame loop** (2026-11-21): "Run the show"
   cues each look as the frame loop finds fewer than two cued ahead (`while (running && ahead() < 2)
   next()` in `light-board.ts`), rather than from a voice. What is lit is read back from its voices

@@ -503,6 +503,7 @@ function hold(t: Transport): Hold {
     },
     free: () => handle.free(),
   };
+  t.heldStill = true;
   fit(t);
   t.woke();
 
@@ -527,6 +528,11 @@ function hold(t: Transport): Hold {
       if (!(r >= 0 && r < Number.POSITIVE_INFINITY))
         throw new RangeError(`blits: a hold's rate is a finite number, 0 or more, not ${r}`);
       rate = r;
+      if (t.heldStill !== (r === 0)) {
+        t.heldStill = r === 0;
+        // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
+        for (const m of t.members) m.wake();
+      }
     },
     seek(to) {
       live();
@@ -568,8 +574,11 @@ function hold(t: Transport): Hold {
       } finally {
         for (const put of puts.reverse()) put();
         c.held = null;
+        const still = t.heldStill;
+        t.heldStill = false;
         fit(t);
         t.woke();
+        if (still) for (const m of t.members) m.wake();
       }
     },
   };

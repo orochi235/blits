@@ -285,6 +285,28 @@ describe('holding', () => {
     h.free();
   });
 
+  it('lets a host sleep on a mix held at rate 0, and wakes it when the rate or hold changes', () => {
+    const { m, e } = setup();
+    expect(m.inert).toBe(false);
+    const h = e.hold();
+    let woke = 0;
+    m.onWake(() => woke++);
+    m.sync(200);
+    expect(m.inert).toBe(true);
+    h.rate = 0.5;
+    expect(woke).toBe(1);
+    m.sync(300);
+    expect(m.inert).toBe(false);
+    h.rate = 0;
+    m.sync(400);
+    expect(m.inert).toBe(true);
+    woke = 0;
+    h.free();
+    expect(woke).toBe(1);
+    m.sync(500);
+    expect(m.inert).toBe(false);
+  });
+
   it('steps, and wakes a host sleeping on the mix', () => {
     const { m, e } = setup();
     const h = e.hold();

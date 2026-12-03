@@ -119,6 +119,8 @@ export class Transport implements TransportApi {
   taped = Number.NEGATIVE_INFINITY;
   /** The rate; null while it has never been set, when mix time is host time. */
   pace: Pace | null = null;
+  /** A debugger holds the clock at rate 0, so mix time stands still however host time runs. */
+  heldStill = false;
   /** The latest mix time a voice any mix on it let go of from `gone` had left at. */
   forgotTo = Number.NEGATIVE_INFINITY;
   /**

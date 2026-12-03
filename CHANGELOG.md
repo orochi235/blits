@@ -4,6 +4,14 @@ This package follows [semver](https://semver.org): a breaking change bumps the m
 addition the minor, and a fix the patch. Each release lists its changes as **Breaking**, **Added** and
 **Fixed**, and the release workflow refuses a tag with no section here.
 
+## Unreleased
+
+### Fixed
+
+- A mix held by the debug panel at rate 0 now reads `inert`, so a host's loop sleeps under the
+  hold rather than drawing the same frame over and over. Setting the hold's rate, or freeing it,
+  wakes the loop.
+
 ## 1.8.2
 
 ### Fixed
