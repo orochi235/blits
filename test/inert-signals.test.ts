@@ -133,11 +133,34 @@ describe('inert under a signal weight', () => {
     expect(frame(300)).toBe(10);
   });
 
-  it('never sleeps on a signal under history', () => {
-    const { m, frame } = rig(level<Part>(0.5), true);
+  it('sleeps on a level under history, and seeks as a mix that never slept', () => {
+    const k = level<Part>(0.5);
+    const { m, frame } = rig(k, true);
+    const awake = rig(k, true);
     frame(200);
+    expect(m.inert).toBe(true);
+    for (let t = 16; t < 50_000; t += 16) awake.frame(t);
+    k.set(1);
     expect(m.inert).toBe(false);
+    expect(frame(60_000)).toBeCloseTo(10, 9);
+    expect(awake.frame(60_000)).toBeCloseTo(10, 9);
+    for (const t of [55_000, 60_000]) {
+      m.seek(t);
+      awake.m.seek(t);
+      expect(m.probe(part).crawl).toBeCloseTo(awake.m.probe(part).crawl, 9);
+    }
   });
+
+  for (const [name, make] of [
+    ['slew', (k: Signal<Part>) => slew(k, { riseMs: 100, fallMs: 100 })],
+    ['gate', (k: Signal<Part>) => gate(k, { on: 0.6, off: 0.4 })],
+  ] as const)
+    it(`never sleeps on a ${name} under history`, () => {
+      const { m, frame } = rig(make(level<Part>(0.2)), true);
+      frame(200);
+      frame(400);
+      expect(m.inert).toBe(false);
+    });
 
   it('never sleeps while a live patch plays, whatever its weight', () => {
     const m = mix<Part, Pose>(PART);

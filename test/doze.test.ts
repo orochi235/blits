@@ -93,6 +93,41 @@ describe('a change to a sleeping mix', () => {
     expect(at(60_095)).toBeCloseTo(5, 6);
   });
 
+  for (const history of [false, true])
+    it(`the mix's own rate counts from the next sync${history ? ', and again after a seek back' : ''}`, () => {
+      const { m, at } = rig(history);
+      m.cue({ patch: climb(), subjects: [part], freeze: 'after' });
+      expect(at(20)).toBeCloseTo(2, 6);
+      m.rate = 0;
+      expect(at(40)).toBeCloseTo(2, 6);
+      expect(m.inert).toBe(true);
+      m.rate = 1;
+      expect(m.rate).toBe(1);
+      expect(m.inert).toBe(false);
+      expect(at(60_000)).toBeCloseTo(2, 6);
+      expect(at(60_050)).toBeCloseTo(7, 6);
+      if (!history) return;
+      // Mix time stood at 20 through the sleep, and runs at 1 from the sync that ended it.
+      m.seek(45);
+      expect(m.probe(part).x).toBeCloseTo(4.5, 6);
+      expect(m.rate).toBe(1);
+      expect(at(60_060)).toBeCloseTo(5.5, 6);
+    });
+
+  it("a ramp of the mix's own rate starts at the next sync", () => {
+    const { m, at } = rig();
+    m.cue({ patch: climb(), subjects: [part], freeze: 'after' });
+    at(20);
+    m.rate = 0;
+    at(40);
+    expect(m.inert).toBe(true);
+    m.ramp(2, 100);
+    expect(m.ramping).toEqual({ to: 2, left: 100 });
+    expect(at(60_000)).toBeCloseTo(2, 6);
+    // Half way up a linear ramp from 0 to 2 over 100 ms: 50 ms at a mean rate of 0.5.
+    expect(at(60_050)).toBeCloseTo(2 + 2.5, 6);
+  });
+
   it('a fade reads its whole weight till that sync, and ahead as if the sync came then', () => {
     const { m, at } = rig();
     const h = m.cue({ patch: hold(), subjects: [part], freeze: 'after' });
@@ -144,6 +179,20 @@ describe('a change to a sleeping mix', () => {
         m.seek(60_050);
         expect(m.probe(part).x).toBeCloseTo(5, 6);
       });
+
+  it('a retarget reads ahead as if the sync came then', () => {
+    const { m, at } = rig();
+    const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const h = m.cue({ patch: p, subjects: [part] });
+    at(1000);
+    expect(m.inert).toBe(true);
+    h.to(part, 10);
+    expect(m.project(9000).probe(part).x).toBe(0);
+    expect(m.project(9000).probe(part).x).toBe(0);
+    expect(at(60_000)).toBe(0);
+    expect(at(60_050)).toBeCloseTo(5, 6);
+    expect(m.project(60_075).probe(part).x).toBeCloseTo(7.5, 6);
+  });
 
   it('a push counts from there too, and two changes in one sleep land together', () => {
     const { m, at } = rig();

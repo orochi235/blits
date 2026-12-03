@@ -10,6 +10,7 @@ import {
   retime,
   timeWith,
 } from './clock.js';
+import { dozing } from './doze.js';
 import { Frames } from './frames.js';
 import { hostOf, listedAll, readingAt } from './marks.js';
 import type { Mixer } from './mixer.js';
@@ -252,6 +253,8 @@ export class Transport implements TransportApi {
   }
 
   get ramping(): { to: number; left: number } | null {
+    const d = this.dozedRamp;
+    if (d !== null) return d.over > 0 ? { to: d.rate, left: d.over } : null;
     const drive = this.drive;
     if (drive !== null) return rampOf(drive.clock, drive.wall);
     return this.pace === null ? null : this.pace.rampAt(this.u);
@@ -305,6 +308,22 @@ export class Transport implements TransportApi {
     } finally {
       for (const m of members) m.syncing = false;
     }
+    this.unheld();
+  }
+
+  /**
+   * A rate or ramp the host asked for while a mix on it slept, made at the next sync instead, as a
+   * call made between that sync and the frame's first read: the gap slept through counts at the
+   * rate before it. Null with none waiting.
+   */
+  private dozedRamp: { rate: number; over: number } | null = null;
+
+  /** Makes a rate or ramp asked for in a sleep, now: at a sync, or before a seek. */
+  unheld(): void {
+    const d = this.dozedRamp;
+    if (d === null) return;
+    this.dozedRamp = null;
+    this.ramp(d.rate, d.over);
   }
 
   private syncAt(timestamp: number): void {
@@ -699,6 +718,8 @@ export class Transport implements TransportApi {
   }
 
   get rate(): number {
+    const d = this.dozedRamp;
+    if (d !== null && d.over === 0) return d.rate;
     const drive = this.drive;
     return drive === null ? this.pacedRate : rateWith(drive.clock, drive.wall);
   }
@@ -711,6 +732,11 @@ export class Transport implements TransportApi {
     if (!Number.isFinite(rate))
       throw new RangeError(`blits: a mix's rate is a finite number, not ${rate}`);
     rampTime(over);
+    if (!this.replaying && !this.projecting && this.members.some(dozing)) {
+      this.dozedRamp = { rate, over };
+      for (const m of this.members) m.stir();
+      return;
+    }
     // A call the tape plays again sets the rate it recorded; a drive is the host's, never taped. A
     // rate set while recorded calls lie ahead drives too, so it plays them on rather than cutting them.
     if (!this.replaying && !this.bare && (rate < 0 || this.drive !== null || this.callsAhead)) {

@@ -11,6 +11,7 @@ import { reading } from './reading.js';
 import { recount } from './roster.js';
 import { byId, last } from './sorted.js';
 import { copyStanding, stands } from './standing.js';
+import { cuedById } from './strays.js';
 import type { Subject } from './subject.js';
 import { hostAhead, hostAt } from './tape.js';
 import { type Frame, Transport } from './transport.js';
@@ -102,16 +103,30 @@ export function projectAll(
     stood = playAhead(transport, c, copies, t, earlier);
   }
   const back = !ahead && kept ? cut : null;
+  // Read ahead, a motion change made in a sleep counts from `t`, as the next sync, made then, would
+  // count it.
+  let retimed: Map<object, number> | null = null;
+  if (ahead)
+    for (const mix of transport.members)
+      for (const d of mix.dozed ?? []) {
+        const v = cuedById(copies.get(mix) ?? mix, d.id) ?? cuedById(mix, d.id);
+        const from = d.change.at ?? d.change.made;
+        if (v === undefined || from === undefined) continue;
+        retimed ??= new Map();
+        retimed.set(d.change, from + v.elapsedAt(t) - d.elapsed);
+      }
   const read = <T>(f: () => T): T => {
     reading.live = false;
     reading.ahead = stood.ahead.size > 0 ? stood.ahead : null;
     reading.back = back;
+    reading.retimed = retimed;
     try {
       return f();
     } finally {
       reading.live = true;
       reading.ahead = null;
       reading.back = null;
+      reading.retimed = null;
     }
   };
   return {

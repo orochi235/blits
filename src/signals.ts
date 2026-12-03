@@ -51,6 +51,11 @@ export function steadyAt(signal: object, now: number): boolean {
   return of.every((s) => steadyAt(s, now));
 }
 
+/** Whether a follower lies anywhere under `signal`, itself included. */
+export function followed(signal: object): boolean {
+  return follows.has(signal) || (parts.get(signal) ?? []).some(followed);
+}
+
 /** Has every follower under `signal` count its next step from mix time `now`, when its mix woke. */
 export function wokenAt(signal: object, now: number): void {
   const f = follows.get(signal);

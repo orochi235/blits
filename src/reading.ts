@@ -39,4 +39,9 @@ export const reading = {
    * subject had then and only the changes made by then. Null for every other read.
    */
   back: null as Cut | null,
+  /**
+   * While a read ahead reads past a sleep: the voice ms each motion change made in the sleep counts
+   * from, as the next sync would retime it, by change. Null for every other read.
+   */
+  retimed: null as Map<object, number> | null,
 };

@@ -197,9 +197,12 @@ describe('mix rate', () => {
         m.sync(t);
         expect(m.probe(a)).toEqual(was);
       }
+      // Set in a sleep, the rate counts from the next sync, as a cue would.
       m.rate = 1;
       expect(m.inert).toBe(false);
       m.sync(5016);
+      expect(m.probe(a)).toEqual(was);
+      m.sync(5032);
       expect(m.probe(a)).not.toEqual(was);
     });
 

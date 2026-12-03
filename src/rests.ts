@@ -3,7 +3,7 @@ import { isUnread, metLeft, unearly } from './held.js';
 import type { Lanes } from './lanes.js';
 import type { Mixer } from './mixer.js';
 import { reading } from './reading.js';
-import { steadyAt } from './signals.js';
+import { followed, steadyAt } from './signals.js';
 import { Store } from './store.js';
 import type { Subject } from './subject.js';
 import type { Channel } from './types.js';
@@ -54,14 +54,16 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
 
 /**
  * Whether a voice's weight changes only by a call the mix hears of: a number, or a signal whose
- * inputs report their changes and whose followers have landed. Under `history` no signal counts: a
- * replay steps a follower through the time a sleeping loop skipped.
+ * inputs report their changes and whose followers have landed. Under `history` no follower counts:
+ * a replay steps it through the time a sleeping loop skipped.
  */
 export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   const w = voice.spec.weight;
   return (
     typeof w !== 'function' ||
-    (mix.opts.history === undefined && reading.inputs === mix.inputs && steadyAt(w, mix.now))
+    (reading.inputs === mix.inputs &&
+      steadyAt(w, mix.now) &&
+      (mix.opts.history === undefined || !followed(w)))
   );
 }
 

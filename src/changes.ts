@@ -76,12 +76,21 @@ export function peek<I>(
   vo: Float64Array,
 ): void {
   let seg = this.playing(s, t);
+  const retimed = reading.retimed;
+  const moved = retimed === null || seg.change === undefined ? undefined : retimed.get(seg.change);
+  if (moved !== undefined) seg = { ...seg, at: moved };
   const list = this.dueTo(s);
   if (list !== undefined)
     for (const change of list) {
       // A change no read has stamped counts from when it was made, as a read that frame would stamp it.
-      const a = change.at ?? change.made;
-      if (a === undefined || !(a <= t)) break;
+      const later = retimed?.get(change);
+      const a = later ?? change.at ?? change.made;
+      if (a === undefined) break;
+      if (!(a <= t)) {
+        // Moved past `t`, it leaves the changes after it in time order.
+        if (later !== undefined) continue;
+        break;
+      }
       if (a >= seg.at) seg = this.applied(this.numbers.subject(s), seg, change, a);
     }
   this.evaluateSegment(seg, t, xo, vo);

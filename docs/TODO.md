@@ -33,11 +33,6 @@ Owner tags:
   Needs a ruling: answer within `[0, turn)`, or document that an angle is unwrapped from where it
   started. Closes on the ruling and the doc line (and the wrap, if that is the ruling).
 
-- **[agent] A mix's own rate still counts from the last frame of a sleeping loop** (2026-12-02): a mix
-  at rate 0 is inert, and `rate = 1` after a long sleep takes the whole gap at the next sync. The
-  frame loop guide says to call `rebase()`. It is the transport's clock, which other mixes share, so
-  `src/doze.ts`, per voice, doesn't reach it. A `project` between a motion's change and the waking
-  sync also reads that change from the last frame, where it reads a fade from the time asked for.
 - **[maintainer] A seek that re-evaluates rather than restores** (2026-11-26): history under a mix
   grows with the run, so seeking anywhere in an endless or looping run's past needs unbounded
   records (or a `store`, which bounds memory but not the store). A mix whose voices keep no step
@@ -369,8 +364,6 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
-- **[agent] `panel-check` can't reach a demo past a page's first** (2026-12-02): demos mount on
-  screen and it scrolls to the first `figure.live` only, so `examples:sequence` fails as unlisted.
 - **[maintainer] light-board still schedules from the frame loop** (2026-11-21): "Run the show"
   cues each look as the frame loop finds fewer than two cued ahead (`while (running && ahead() < 2)
   next()` in `light-board.ts`), rather than from a voice. What is lit is read back from its voices

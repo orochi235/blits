@@ -259,6 +259,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
  * the end of the frame numbered `to.frame`.
  */
 export function seek(transport: Transport, to: number | { readonly frame: number }): void {
+  transport.unheld();
   transport.hushed++;
   let sought: Sought;
   let n = Number.NaN;
