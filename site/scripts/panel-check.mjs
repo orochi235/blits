@@ -3,7 +3,8 @@
 // demo's mixes, holding the clock stills the picture, and a seek moves it. Build the site first.
 //   node site/scripts/panel-check.mjs examples/white-balance:white-balance examples/light-board:light-board
 // Each argument is a page and the mix names it should list, comma-separated. `--shots <dir>` keeps a
-// screenshot of each demo held and after the seek; otherwise none are written.
+// screenshot of each demo held and after the seek; otherwise none are written. On a page with several
+// demos, the one checked is the first whose mixes are all made once it is on screen.
 import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
@@ -50,9 +51,21 @@ for (const [k, arg] of pages.entries()) {
   try {
     await page.goto(`${origin}/${path}/?panel`);
     await page.locator('.bp-pill').waitFor({ timeout: 15_000 });
-    const demo = page.locator('figure.live').first();
-    await demo.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1500);
+    // A demo mounts once on screen, so each is scrolled to in turn until the mixes asked for are
+    // made; the demo that made them is the one checked.
+    const made = () =>
+      page.evaluate(() =>
+        (globalThis[Symbol.for('@msb235/blits/watch/1')]?.entries() ?? []).map((e) => e.name),
+      );
+    const demos = await page.locator('figure.live').all();
+    let demo = demos[0] ?? page.locator('figure.live').first();
+    for (const d of demos) {
+      await d.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1500);
+      demo = d;
+      const names = await made();
+      if (want.every((n) => names.includes(n))) break;
+    }
     const gpu = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));
     await page.click('.bp-pill button[title="open"]');
     await page.locator('.bp-window').waitFor();
