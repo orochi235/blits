@@ -18,8 +18,8 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 ## State
 
-- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine and blits-panel 1.8.1
-  (in lockstep), blits-rapier 0.7.12, blits-quarks 0.17.12, blits-tone 0.12.13.
+- `main` at `git@github.com:orochi235/blits.git`, public. Released: engine and blits-panel 1.8.2
+  (in lockstep), blits-rapier 0.7.13, blits-quarks 0.17.13, blits-tone 0.12.14.
 - `npm run release -- <version>` (`scripts/release.mjs`) releases the engine, then the panel at the
   same version and each companion, one tag at a time, waiting on each run; a rerun resumes from the
   first missing tag. release.yml runs the check once and sets `BLITS_CHECKED` so `prepublishOnly`
@@ -34,9 +34,7 @@ calls in `docs/decisions.md`, measurements in `bench/README.md` and `bench/runs/
 
 The owner asked to keep an open tab from soaking the GPU ("it's ok if it occasionally needs a burst
 of power but i want to make sure leaving the tab open doesn't soak like 50% of a system's gpu
-bandwidth"), then "work through all of" the follow-ups. All are done and on `main`; `CHANGELOG.md`
-Unreleased and 1.8.1 say what changed. `git log @{u}..` lists what is unpushed: the owner has not
-asked for this round to be pushed.
+bandwidth"), then "work through all of" the follow-ups. All shipped in 1.8.2.
 
 - Measured on teitou: `bench/runs/2026-12-02-idle-gpu-{before,after}/` (the site) and
   `bench/runs/2026-12-02-rest.json` (the engine). `site/README.md` and `bench/README.md` say how.
