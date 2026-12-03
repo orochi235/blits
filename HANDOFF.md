@@ -41,8 +41,8 @@ Keeping an open tab from soaking the GPU shipped in 1.8.2.
 ## Traps
 
 - **Never tag a release without the owner saying "release".**
-- **`npx vitest` hangs on this laptop** with no output (seen 2026-11-27); run tests through
-  `onto do --kind test` even for one file.
+- **`npx vitest` hung on this laptop** with no output (seen 2026-11-27); one file at a time ran
+  fine on 2026-12-03. A hook refuses more than one file here, so send those to the fleet.
 
 - **`onto test` runs the suite only, not lint**, and release.yml lints before it publishes, so an
   agent's unformatted file stops a release. Run `npx biome check .` on a merge before calling it
