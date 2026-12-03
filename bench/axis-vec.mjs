@@ -29,7 +29,11 @@ const flag = (name, dflt) => {
   return i < 0 ? dflt : args[i + 1];
 };
 for (let i = 0; i < args.length; i += 2)
-  if (!['--rounds', '--frames', '--out', '--modes', '--scenes', '--sizes', '--label'].includes(args[i])) {
+  if (
+    !['--rounds', '--frames', '--out', '--modes', '--scenes', '--sizes', '--label'].includes(
+      args[i],
+    )
+  ) {
     console.error(`bench/axis-vec.mjs: unknown flag ${args[i]}`);
     process.exit(2);
   }
