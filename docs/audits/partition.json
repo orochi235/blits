@@ -3,6 +3,7 @@
   "id": "apps.devtools",
   "files": [
    "apps/devtools/src/devtools.ts",
+   "apps/devtools/src/link.ts",
    "apps/devtools/src/names.ts",
    "apps/devtools/src/page.ts",
    "apps/devtools/src/pair.ts",
@@ -17,6 +18,8 @@
   "id": "apps.fireworks",
   "files": [
    "apps/fireworks/src/app.css",
+   "apps/fireworks/src/frame.ts",
+   "apps/fireworks/src/launch.ts",
    "apps/fireworks/src/main.ts",
    "apps/fireworks/src/show.ts",
    "apps/fireworks/src/sky.ts",
@@ -41,7 +44,12 @@
    "apps/playground/src/app/App.tsx",
    "apps/playground/src/app/BlendField.tsx",
    "apps/playground/src/app/BothPanel.tsx",
-   "apps/playground/src/app/ChannelTiming.tsx",
+   "apps/playground/src/app/ChannelTiming.tsx"
+  ]
+ },
+ {
+  "id": "apps.playground.app.part2",
+  "files": [
    "apps/playground/src/app/CompositionControls.tsx",
    "apps/playground/src/app/DeskPanel.tsx",
    "apps/playground/src/app/DiagramTabs.module.css",
@@ -51,7 +59,12 @@
    "apps/playground/src/app/EventsPanel.tsx",
    "apps/playground/src/app/FadeControls.tsx",
    "apps/playground/src/app/FileButtons.tsx",
-   "apps/playground/src/app/FitReadout.tsx",
+   "apps/playground/src/app/FitReadout.tsx"
+  ]
+ },
+ {
+  "id": "apps.playground.app.part3",
+  "files": [
    "apps/playground/src/app/FitSteps.tsx",
    "apps/playground/src/app/FlowPanel.module.css",
    "apps/playground/src/app/FlowPanel.tsx",
@@ -65,7 +78,7 @@
   ]
  },
  {
-  "id": "apps.playground.app.part2",
+  "id": "apps.playground.app.part4",
   "files": [
    "apps/playground/src/app/LivePanel.tsx",
    "apps/playground/src/app/MarksFields.tsx",
@@ -73,24 +86,47 @@
    "apps/playground/src/app/OwnerField.tsx",
    "apps/playground/src/app/PanelTabs.module.css",
    "apps/playground/src/app/PanelTabs.tsx",
-   "apps/playground/src/app/PatchLive.module.css",
+   "apps/playground/src/app/PatchLive.module.css"
+  ]
+ },
+ {
+  "id": "apps.playground.app.part5",
+  "files": [
    "apps/playground/src/app/PatchPanel.tsx",
    "apps/playground/src/app/ReadBack.tsx",
    "apps/playground/src/app/Rows.module.css",
    "apps/playground/src/app/RulesPanel.tsx",
-   "apps/playground/src/app/SpanFields.tsx",
+   "apps/playground/src/app/SpanFields.tsx"
+  ]
+ },
+ {
+  "id": "apps.playground.app.part6",
+  "files": [
    "apps/playground/src/app/SpecFields.tsx",
    "apps/playground/src/app/TimingPanel.tsx",
    "apps/playground/src/app/Transport.tsx",
    "apps/playground/src/app/VoiceColumn.tsx",
-   "apps/playground/src/app/VoicePanel.tsx",
+   "apps/playground/src/app/VoicePanel.tsx"
+  ]
+ },
+ {
+  "id": "apps.playground.app.part7",
+  "files": [
    "apps/playground/src/app/WaveFields.tsx",
    "apps/playground/src/app/WeightField.tsx",
    "apps/playground/src/app/docs.ts",
+   "apps/playground/src/app/drafting.ts",
+   "apps/playground/src/app/edits.ts",
    "apps/playground/src/app/flowKey.ts",
    "apps/playground/src/app/freshVoice.ts",
    "apps/playground/src/app/ms.ts",
-   "apps/playground/src/app/useComposition.ts",
+   "apps/playground/src/app/undoKeys.ts",
+   "apps/playground/src/app/useComposition.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.app.part8",
+  "files": [
    "apps/playground/src/app/usePlayback.ts",
    "apps/playground/src/app/useScore.ts",
    "apps/playground/src/app/useSize.ts",
@@ -98,7 +134,7 @@
   ]
  },
  {
-  "id": "apps.playground.blits",
+  "id": "apps.playground.blits.part1",
   "files": [
    "apps/playground/src/blits/anchor.ts",
    "apps/playground/src/blits/blend.ts",
@@ -108,7 +144,12 @@
    "apps/playground/src/blits/compile.ts",
    "apps/playground/src/blits/composition.ts",
    "apps/playground/src/blits/course.ts",
-   "apps/playground/src/blits/cueBlend.ts",
+   "apps/playground/src/blits/cueBlend.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.blits.part2",
+  "files": [
    "apps/playground/src/blits/cueGroups.ts",
    "apps/playground/src/blits/desk.ts",
    "apps/playground/src/blits/easing.ts",
@@ -116,7 +157,12 @@
    "apps/playground/src/blits/events.ts",
    "apps/playground/src/blits/expr.ts",
    "apps/playground/src/blits/file.ts",
-   "apps/playground/src/blits/fit.ts",
+   "apps/playground/src/blits/fit.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.blits.part3",
+  "files": [
    "apps/playground/src/blits/flow.ts",
    "apps/playground/src/blits/follow.ts",
    "apps/playground/src/blits/frame.ts",
@@ -124,28 +170,48 @@
    "apps/playground/src/blits/groups.ts",
    "apps/playground/src/blits/keyed.ts",
    "apps/playground/src/blits/keys.ts",
-   "apps/playground/src/blits/kit.ts",
+   "apps/playground/src/blits/kit.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.blits.part4",
+  "files": [
    "apps/playground/src/blits/load.ts",
    "apps/playground/src/blits/outline.ts",
    "apps/playground/src/blits/params.ts",
-   "apps/playground/src/blits/placed.ts",
+   "apps/playground/src/blits/placed.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.blits.part5",
+  "files": [
    "apps/playground/src/blits/player.ts",
    "apps/playground/src/blits/pointer.ts",
    "apps/playground/src/blits/readBack.ts",
-   "apps/playground/src/blits/score.ts",
+   "apps/playground/src/blits/score.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.blits.part6",
+  "files": [
    "apps/playground/src/blits/scoreHeaders.ts",
    "apps/playground/src/blits/spec.ts",
    "apps/playground/src/blits/stage.ts",
    "apps/playground/src/blits/stages/Stage.module.css",
    "apps/playground/src/blits/stages/Stage.tsx",
    "apps/playground/src/blits/stages/draw.ts",
-   "apps/playground/src/blits/stamps.ts",
+   "apps/playground/src/blits/stamps.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.blits.part7",
+  "files": [
    "apps/playground/src/blits/timing.ts",
    "apps/playground/src/blits/wire.ts"
   ]
  },
  {
-  "id": "apps.playground.blits.presets",
+  "id": "apps.playground.blits.presets.part1",
   "files": [
    "apps/playground/src/blits/presets/anchors.ts",
    "apps/playground/src/blits/presets/backward.ts",
@@ -155,7 +221,12 @@
    "apps/playground/src/blits/presets/fold-rules.ts",
    "apps/playground/src/blits/presets/freeze-handover.ts",
    "apps/playground/src/blits/presets/index.ts",
-   "apps/playground/src/blits/presets/logo.ts",
+   "apps/playground/src/blits/presets/logo.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.blits.presets.part2",
+  "files": [
    "apps/playground/src/blits/presets/marks-hits.ts",
    "apps/playground/src/blits/presets/owner-fade.ts",
    "apps/playground/src/blits/presets/pointer-glow.ts",
@@ -168,19 +239,42 @@
   "id": "apps.playground.widgets",
   "files": [
    "apps/playground/src/widgets/ChannelPlot.stories.tsx",
+   "apps/playground/src/widgets/Glyph.tsx",
+   "apps/playground/src/widgets/draft.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.widgets.CodePane",
+  "files": [
    "apps/playground/src/widgets/CodePane/CodePane.module.css",
    "apps/playground/src/widgets/CodePane/CodePane.stories.tsx",
    "apps/playground/src/widgets/CodePane/CodePane.tsx",
-   "apps/playground/src/widgets/CodePane/index.ts",
+   "apps/playground/src/widgets/CodePane/index.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.widgets.ExprInput",
+  "files": [
    "apps/playground/src/widgets/ExprInput/ExprInput.module.css",
    "apps/playground/src/widgets/ExprInput/ExprInput.stories.tsx",
    "apps/playground/src/widgets/ExprInput/ExprInput.tsx",
-   "apps/playground/src/widgets/ExprInput/index.ts",
+   "apps/playground/src/widgets/ExprInput/index.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.widgets.FlowDiagram",
+  "files": [
    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx",
    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx",
+   "apps/playground/src/widgets/FlowDiagram/edges.ts",
    "apps/playground/src/widgets/FlowDiagram/index.ts",
    "apps/playground/src/widgets/FlowDiagram/style.ts",
-   "apps/playground/src/widgets/FlowDiagram/types.ts",
+   "apps/playground/src/widgets/FlowDiagram/types.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.widgets.FoldStamp",
+  "files": [
    "apps/playground/src/widgets/FoldStamp/FoldStamp.module.css",
    "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.module.css",
    "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.tsx",
@@ -188,22 +282,41 @@
    "apps/playground/src/widgets/FoldStamp/curves.ts",
    "apps/playground/src/widgets/FoldStamp/grid.ts",
    "apps/playground/src/widgets/FoldStamp/index.ts",
-   "apps/playground/src/widgets/FoldStamp/stamp.ts",
-   "apps/playground/src/widgets/Glyph.tsx",
+   "apps/playground/src/widgets/FoldStamp/stamp.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.widgets.MixerDesk",
+  "files": [
    "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css",
    "apps/playground/src/widgets/MixerDesk/MixerDesk.stories.tsx",
    "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx",
    "apps/playground/src/widgets/MixerDesk/index.ts",
    "apps/playground/src/widgets/MixerDesk/layout.ts",
-   "apps/playground/src/widgets/MixerDesk/types.ts",
+   "apps/playground/src/widgets/MixerDesk/types.ts"
+  ]
+ },
+ {
+  "id": "apps.playground.widgets.ScoreLanes.part1",
+  "files": [
    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
    "apps/playground/src/widgets/ScoreLanes/Marks.tsx",
    "apps/playground/src/widgets/ScoreLanes/Ruler.tsx",
-   "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css",
+   "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+  ]
+ },
+ {
+  "id": "apps.playground.widgets.ScoreLanes.part2",
+  "files": [
    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx",
    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
-   "apps/playground/src/widgets/ScoreLanes/Strips.tsx",
+   "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+  ]
+ },
+ {
+  "id": "apps.playground.widgets.ScoreLanes.part3",
+  "files": [
    "apps/playground/src/widgets/ScoreLanes/TrackLayers.tsx",
    "apps/playground/src/widgets/ScoreLanes/drag.ts",
    "apps/playground/src/widgets/ScoreLanes/geometry.ts",
@@ -213,7 +326,7 @@
   ]
  },
  {
-  "id": "apps.stress",
+  "id": "apps.stress.part1",
   "files": [
    "apps/stress/src/app.css",
    "apps/stress/src/cli.ts",
@@ -223,19 +336,20 @@
    "apps/stress/src/known.ts",
    "apps/stress/src/main.ts",
    "apps/stress/src/paint.ts",
-   "apps/stress/src/registry.ts",
+   "apps/stress/src/registry.ts"
+  ]
+ },
+ {
+  "id": "apps.stress.part2",
+  "files": [
    "apps/stress/src/rng.ts",
    "apps/stress/src/run.ts",
-   "apps/stress/src/scenario.ts",
-   "apps/stress/src/scenarios/cues/model.ts",
-   "apps/stress/src/scenarios/cues/scenario.ts",
-   "apps/stress/src/scenarios/cues/script.ts",
-   "apps/stress/src/scenarios/cues/view.ts",
-   "apps/stress/src/scenarios/deck/build.ts",
-   "apps/stress/src/scenarios/deck/done.ts",
-   "apps/stress/src/scenarios/deck/scenario.ts",
-   "apps/stress/src/scenarios/deck/script.ts",
-   "apps/stress/src/scenarios/deck/view.ts",
+   "apps/stress/src/scenario.ts"
+  ]
+ },
+ {
+  "id": "apps.stress.scenarios",
+  "files": [
    "apps/stress/src/scenarios/feed/poisson.ts",
    "apps/stress/src/scenarios/feed/scenario.ts",
    "apps/stress/src/scenarios/feed/view.ts",
@@ -244,11 +358,40 @@
    "apps/stress/src/scenarios/idle.ts",
    "apps/stress/src/scenarios/kiosk/pattern.ts",
    "apps/stress/src/scenarios/kiosk/scenario.ts",
-   "apps/stress/src/scenarios/kiosk/view.ts",
+   "apps/stress/src/scenarios/kiosk/view.ts"
+  ]
+ },
+ {
+  "id": "apps.stress.scenarios.cues",
+  "files": [
+   "apps/stress/src/scenarios/cues/model.ts",
+   "apps/stress/src/scenarios/cues/scenario.ts",
+   "apps/stress/src/scenarios/cues/script.ts",
+   "apps/stress/src/scenarios/cues/view.ts"
+  ]
+ },
+ {
+  "id": "apps.stress.scenarios.deck",
+  "files": [
+   "apps/stress/src/scenarios/deck/build.ts",
+   "apps/stress/src/scenarios/deck/done.ts",
+   "apps/stress/src/scenarios/deck/scenario.ts",
+   "apps/stress/src/scenarios/deck/script.ts",
+   "apps/stress/src/scenarios/deck/view.ts"
+  ]
+ },
+ {
+  "id": "apps.stress.scenarios.rig",
+  "files": [
    "apps/stress/src/scenarios/rig/clips.ts",
    "apps/stress/src/scenarios/rig/expect.ts",
    "apps/stress/src/scenarios/rig/scenario.ts",
-   "apps/stress/src/scenarios/rig/view.ts",
+   "apps/stress/src/scenarios/rig/view.ts"
+  ]
+ },
+ {
+  "id": "apps.stress.scenarios.timeline",
+  "files": [
    "apps/stress/src/scenarios/timeline/build.ts",
    "apps/stress/src/scenarios/timeline/scenario.ts",
    "apps/stress/src/scenarios/timeline/script.ts",
@@ -256,7 +399,7 @@
   ]
  },
  {
-  "id": "core.gpu",
+  "id": "core.gpu.part1",
   "files": [
    "src/gpu/anchors.ts",
    "src/gpu/answers.ts",
@@ -265,43 +408,79 @@
    "src/gpu/columns.ts",
    "src/gpu/compile.ts",
    "src/gpu/eligible.ts",
-   "src/gpu/engine.ts",
+   "src/gpu/engine.ts"
+  ]
+ },
+ {
+  "id": "core.gpu.part2",
+  "files": [
    "src/gpu/hosted.ts",
    "src/gpu/kernel.ts",
    "src/gpu/kernels.ts",
    "src/gpu/lay.ts",
    "src/gpu/levels.ts",
    "src/gpu/met.ts",
-   "src/gpu/mirror.ts",
+   "src/gpu/mirror.ts"
+  ]
+ },
+ {
+  "id": "core.gpu.part3",
+  "files": [
    "src/gpu/mirrors.ts",
    "src/gpu/numbering.ts",
    "src/gpu/origins.ts",
    "src/gpu/prepare.ts",
-   "src/gpu/readback.ts",
+   "src/gpu/readback.ts"
+  ]
+ },
+ {
+  "id": "core.gpu.part4",
+  "files": [
    "src/gpu/reads.ts",
    "src/gpu/reasons.ts",
    "src/gpu/region.ts",
    "src/gpu/row-clock.ts",
    "src/gpu/run-row.ts",
    "src/gpu/runner.ts",
-   "src/gpu/runners/keys-pack.ts",
-   "src/gpu/runners/keys.ts",
-   "src/gpu/runners/motion.ts",
-   "src/gpu/runners/wave.ts",
-   "src/gpu/shader-patch.ts",
+   "src/gpu/shader-patch.ts"
+  ]
+ },
+ {
+  "id": "core.gpu.part5",
+  "files": [
    "src/gpu/side.ts",
    "src/gpu/stand-in.ts",
    "src/gpu/submit.ts",
    "src/gpu/table.ts",
-   "src/gpu/timings.ts",
+   "src/gpu/timings.ts"
+  ]
+ },
+ {
+  "id": "core.gpu.part6",
+  "files": [
    "src/gpu/twins.ts",
    "src/gpu/unread.ts",
    "src/gpu/webgpu.ts",
-   "src/gpu/weight.ts",
+   "src/gpu/weight.ts"
+  ]
+ },
+ {
+  "id": "core.gpu.runners",
+  "files": [
+   "src/gpu/runners/keys-pack.ts",
+   "src/gpu/runners/keys.ts",
+   "src/gpu/runners/motion.ts",
+   "src/gpu/runners/wave.ts"
+  ]
+ },
+ {
+  "id": "core.gpu.wgsl",
+  "files": [
    "src/gpu/wgsl/channels.ts",
    "src/gpu/wgsl/closed.ts",
    "src/gpu/wgsl/easing.ts",
    "src/gpu/wgsl/lch.ts",
+   "src/gpu/wgsl/literal.ts",
    "src/gpu/wgsl/over.ts",
    "src/gpu/wgsl/timing.ts"
   ]
@@ -313,180 +492,441 @@
    "src/ahead.ts",
    "src/arcs.ts",
    "src/around.ts",
-   "src/asked.ts",
+   "src/asked.ts"
+  ]
+ },
+ {
+  "id": "core.part10",
+  "files": [
+   "src/due.ts",
+   "src/easing.ts",
+   "src/everyone.ts",
+   "src/extremes.ts"
+  ]
+ },
+ {
+  "id": "core.part11",
+  "files": [
+   "src/fade.ts",
+   "src/filed.ts"
+  ]
+ },
+ {
+  "id": "core.part12",
+  "files": [
+   "src/fill.ts",
+   "src/fit.ts"
+  ]
+ },
+ {
+  "id": "core.part13",
+  "files": [
+   "src/fling.ts",
+   "src/fold.ts",
+   "src/follow.ts",
+   "src/frames.ts"
+  ]
+ },
+ {
+  "id": "core.part14",
+  "files": [
+   "src/gather.ts",
+   "src/gone.ts",
+   "src/gpu.ts",
+   "src/grid.ts",
+   "src/grow.ts"
+  ]
+ },
+ {
+  "id": "core.part15",
+  "files": [
+   "src/handle.ts",
+   "src/held.ts"
+  ]
+ },
+ {
+  "id": "core.part16",
+  "files": [
+   "src/history.ts",
+   "src/hosts.ts",
+   "src/index.ts"
+  ]
+ },
+ {
+  "id": "core.part17",
+  "files": [
+   "src/keyfill.ts",
+   "src/keyrows.ts",
+   "src/lane.ts",
+   "src/lanehost.ts"
+  ]
+ },
+ {
+  "id": "core.part18",
+  "files": [
+   "src/lanes.ts",
+   "src/lanesubjects.ts",
+   "src/lanevoices.ts",
+   "src/laws.ts",
+   "src/lch.ts",
+   "src/lean.ts"
+  ]
+ },
+ {
+  "id": "core.part19",
+  "files": [
+   "src/leaps.ts",
+   "src/leavings.ts",
+   "src/lives.ts",
+   "src/marked.ts",
+   "src/marks.ts"
+  ]
+ },
+ {
+  "id": "core.part2",
+  "files": [
    "src/axes.ts",
    "src/bare.ts",
    "src/bind.ts",
    "src/bits.ts",
    "src/blank.ts",
    "src/blend-modes.ts",
-   "src/blend.ts",
-   "src/book.ts",
-   "src/bound.ts",
-   "src/chain.ts",
-   "src/changes.ts",
-   "src/channels.ts",
-   "src/clock.ts",
-   "src/clone.ts",
-   "src/closed.ts",
-   "src/color.ts",
-   "src/columns.ts",
-   "src/contribution.ts",
-   "src/copyout.ts",
-   "src/crowd.ts",
-   "src/cue.ts",
-   "src/cut.ts",
-   "src/delay.ts",
-   "src/departed.ts",
-   "src/describe.ts",
-   "src/drivercheck.ts",
-   "src/drop.ts",
-   "src/due.ts",
-   "src/easing.ts",
-   "src/everyone.ts",
-   "src/extremes.ts",
-   "src/fade.ts",
-   "src/filed.ts",
-   "src/fill.ts",
-   "src/fit.ts",
-   "src/fling.ts",
-   "src/fold.ts",
-   "src/frames.ts",
-   "src/gather.ts",
-   "src/gone.ts",
-   "src/gpu.ts",
-   "src/grid.ts"
+   "src/blend.ts"
   ]
  },
  {
-  "id": "core.part2",
+  "id": "core.part20",
   "files": [
-   "src/grow.ts",
-   "src/handle.ts",
-   "src/held.ts",
-   "src/history.ts",
-   "src/hosts.ts",
-   "src/index.ts",
-   "src/keyfill.ts",
-   "src/keyrows.ts",
-   "src/lane.ts",
-   "src/lanes.ts",
-   "src/lch.ts",
-   "src/lean.ts",
-   "src/leaps.ts",
-   "src/leavings.ts",
-   "src/lives.ts",
-   "src/marks.ts",
    "src/meet.ts",
-   "src/mixer.ts",
-   "src/motion.ts",
-   "src/motions.ts",
+   "src/members.ts",
+   "src/memberspace.ts"
+  ]
+ },
+ {
+  "id": "core.part21",
+  "files": [
+   "src/mixer.ts"
+  ]
+ },
+ {
+  "id": "core.part22",
+  "files": [
+   "src/motion.ts"
+  ]
+ },
+ {
+  "id": "core.part23",
+  "files": [
+   "src/motions.ts"
+  ]
+ },
+ {
+  "id": "core.part24",
+  "files": [
    "src/move.ts",
    "src/moved.ts",
    "src/named.ts",
    "src/nearly.ts",
    "src/now.ts",
-   "src/numbers.ts",
+   "src/numbers.ts"
+  ]
+ },
+ {
+  "id": "core.part25",
+  "files": [
+   "src/off.ts",
    "src/oklab.ts",
    "src/onseek.ts",
    "src/origin.ts",
    "src/owed.ts",
    "src/owner.ts",
-   "src/pace.ts",
+   "src/pace.ts"
+  ]
+ },
+ {
+  "id": "core.part26",
+  "files": [
    "src/pack.ts",
    "src/paging.ts",
-   "src/patch.ts",
+   "src/parts.ts"
+  ]
+ },
+ {
+  "id": "core.part27",
+  "files": [
+   "src/patch.ts"
+  ]
+ },
+ {
+  "id": "core.part28",
+  "files": [
+   "src/penner.ts"
+  ]
+ },
+ {
+  "id": "core.part29",
+  "files": [
    "src/place.ts",
    "src/placed.ts",
    "src/places.ts",
-   "src/plot.ts",
-   "src/project.ts",
-   "src/pull.ts",
-   "src/qualify.ts",
-   "src/reading.ts",
-   "src/record.ts",
-   "src/relink.ts",
-   "src/renumber.ts",
-   "src/restored.ts"
+   "src/plot.ts"
   ]
  },
  {
   "id": "core.part3",
   "files": [
+   "src/book.ts",
+   "src/bound.ts",
+   "src/chain.ts"
+  ]
+ },
+ {
+  "id": "core.part30",
+  "files": [
+   "src/project.ts",
+   "src/pull.ts"
+  ]
+ },
+ {
+  "id": "core.part31",
+  "files": [
+   "src/qualify.ts",
+   "src/reading.ts",
+   "src/record.ts",
+   "src/relink.ts",
+   "src/remap.ts",
+   "src/renumber.ts"
+  ]
+ },
+ {
+  "id": "core.part32",
+  "files": [
+   "src/replaces.ts",
+   "src/restored.ts",
    "src/rests.ts",
    "src/revive.ts",
-   "src/role.ts",
+   "src/role.ts"
+  ]
+ },
+ {
+  "id": "core.part33",
+  "files": [
+   "src/rolefold.ts",
    "src/roles.ts",
    "src/roster.ts",
    "src/rotation.ts",
-   "src/rows.ts",
+   "src/rows.ts"
+  ]
+ },
+ {
+  "id": "core.part34",
+  "files": [
    "src/sample.ts",
    "src/scored.ts",
-   "src/seat.ts",
+   "src/seat.ts"
+  ]
+ },
+ {
+  "id": "core.part35",
+  "files": [
    "src/seek.ts",
    "src/setting.ts",
    "src/shared.ts",
+   "src/show.ts"
+  ]
+ },
+ {
+  "id": "core.part36",
+  "files": [
    "src/signals.ts",
+   "src/solve.ts",
    "src/sorted.ts",
-   "src/spans.ts",
+   "src/spaces.ts",
+   "src/spans.ts"
+  ]
+ },
+ {
+  "id": "core.part37",
+  "files": [
+   "src/sphere.ts",
+   "src/spin.ts",
    "src/stack-blends.ts",
    "src/stack-rules.ts",
-   "src/stack.ts",
+   "src/stack.ts"
+  ]
+ },
+ {
+  "id": "core.part38",
+  "files": [
    "src/stacked-modes.ts",
    "src/staggers.ts",
+   "src/stamps.ts",
    "src/standing.ts",
-   "src/store.ts",
+   "src/store.ts"
+  ]
+ },
+ {
+  "id": "core.part39",
+  "files": [
    "src/strays.ts",
    "src/stretch.ts",
    "src/subject.ts",
    "src/tape.ts",
-   "src/testing.ts",
+   "src/testing.ts"
+  ]
+ },
+ {
+  "id": "core.part4",
+  "files": [
+   "src/changes.ts",
+   "src/channels.ts"
+  ]
+ },
+ {
+  "id": "core.part40",
+  "files": [
    "src/then.ts",
    "src/ticker.ts",
    "src/touch.ts",
    "src/trace-fit.ts",
    "src/trace-plan.ts",
-   "src/trace.ts",
-   "src/trail.ts",
-   "src/transport.ts",
+   "src/trace.ts"
+  ]
+ },
+ {
+  "id": "core.part41",
+  "files": [
+   "src/trail.ts"
+  ]
+ },
+ {
+  "id": "core.part42",
+  "files": [
+   "src/transport.ts"
+  ]
+ },
+ {
+  "id": "core.part43",
+  "files": [
    "src/turns.ts",
    "src/tweened.ts",
    "src/types.ts",
    "src/unpage.ts",
    "src/unreached.ts",
-   "src/voice.ts",
-   "src/warn.ts",
-   "src/watch.ts",
-   "src/wave.ts",
-   "src/weigh.ts"
+   "src/vec.ts"
   ]
  },
  {
-  "id": "core.types",
+  "id": "core.part44",
+  "files": [
+   "src/vecwide.ts",
+   "src/velocity.ts"
+  ]
+ },
+ {
+  "id": "core.part45",
+  "files": [
+   "src/voice.ts",
+   "src/warn.ts"
+  ]
+ },
+ {
+  "id": "core.part46",
+  "files": [
+   "src/watch.ts",
+   "src/wave.ts",
+   "src/weigh.ts",
+   "src/written.ts"
+  ]
+ },
+ {
+  "id": "core.part5",
+  "files": [
+   "src/clock.ts",
+   "src/clone.ts",
+   "src/closed.ts"
+  ]
+ },
+ {
+  "id": "core.part6",
+  "files": [
+   "src/color.ts",
+   "src/columns.ts"
+  ]
+ },
+ {
+  "id": "core.part7",
+  "files": [
+   "src/contribution.ts",
+   "src/copyout.ts"
+  ]
+ },
+ {
+  "id": "core.part8",
+  "files": [
+   "src/crowd.ts",
+   "src/cue.ts",
+   "src/cut.ts"
+  ]
+ },
+ {
+  "id": "core.part9",
+  "files": [
+   "src/delay.ts",
+   "src/departed.ts",
+   "src/describe.ts",
+   "src/doze.ts",
+   "src/drivercheck.ts",
+   "src/drop.ts"
+  ]
+ },
+ {
+  "id": "core.types.part1",
   "files": [
    "src/types/arc.ts",
    "src/types/channel.ts",
    "src/types/history.ts",
-   "src/types/mix.ts",
+   "src/types/mix.ts"
+  ]
+ },
+ {
+  "id": "core.types.part2",
+  "files": [
    "src/types/motion.ts",
    "src/types/outline.ts",
    "src/types/patch.ts",
    "src/types/place.ts",
+   "src/types/show.ts"
+  ]
+ },
+ {
+  "id": "core.types.part3",
+  "files": [
    "src/types/trace.ts",
    "src/types/transport.ts",
-   "src/types/voice.ts",
+   "src/types/voice.ts"
+  ]
+ },
+ {
+  "id": "core.types.part4",
+  "files": [
    "src/types/watch.ts"
   ]
  },
  {
-  "id": "panel",
+  "id": "panel.part1",
   "files": [
    "packages/panel/src/agent.ts",
    "packages/panel/src/circles.ts",
    "packages/panel/src/ids.ts",
    "packages/panel/src/index.ts",
    "packages/panel/src/marks.ts",
-   "packages/panel/src/mount.tsx",
+   "packages/panel/src/mount.tsx"
+  ]
+ },
+ {
+  "id": "panel.part2",
+  "files": [
    "packages/panel/src/offer.ts",
    "packages/panel/src/outline.ts",
    "packages/panel/src/picking.ts",
@@ -494,17 +934,27 @@
    "packages/panel/src/protocol.ts",
    "packages/panel/src/store.ts",
    "packages/panel/src/styles.ts",
+   "packages/panel/src/wire.ts"
+  ]
+ },
+ {
+  "id": "panel.ui.part1",
+  "files": [
    "packages/panel/src/ui/ChannelPlot.tsx",
    "packages/panel/src/ui/ColorStrip.tsx",
    "packages/panel/src/ui/Panel.tsx",
-   "packages/panel/src/ui/Plan.tsx",
+   "packages/panel/src/ui/Plan.tsx"
+  ]
+ },
+ {
+  "id": "panel.ui.part2",
+  "files": [
    "packages/panel/src/ui/Plots.tsx",
    "packages/panel/src/ui/hue.ts",
    "packages/panel/src/ui/lanes.ts",
    "packages/panel/src/ui/panel.css",
    "packages/panel/src/ui/path.ts",
-   "packages/panel/src/ui/time.ts",
-   "packages/panel/src/wire.ts"
+   "packages/panel/src/ui/time.ts"
   ]
  },
  {
@@ -525,30 +975,31 @@
    "packages/rapier/src/index.ts",
    "packages/rapier/src/physics.ts",
    "packages/rapier/src/rapier.ts",
+   "packages/rapier/src/store.ts",
+   "packages/rapier/src/tape.ts",
    "packages/rapier/src/world.ts"
   ]
  },
  {
   "id": "site.src",
   "files": [
+   "site/src/layouts/Page.astro",
+   "site/src/nav.ts"
+  ]
+ },
+ {
+  "id": "site.src.api",
+  "files": [
    "site/src/api/entries.ts",
    "site/src/api/index.ts",
    "site/src/api/links.ts",
    "site/src/api/print.ts",
    "site/src/api/prose.ts",
-   "site/src/api/typedoc.ts",
-   "site/src/layouts/Page.astro",
-   "site/src/nav.ts",
-   "site/src/pages/404.astro",
-   "site/src/pages/changelog.astro",
-   "site/src/pages/guides/index.astro",
-   "site/src/pages/locus.astro",
-   "site/src/pages/playground.astro",
-   "site/src/pages/reference.astro"
+   "site/src/api/typedoc.ts"
   ]
  },
  {
-  "id": "site.src.components",
+  "id": "site.src.components.part1",
   "files": [
    "site/src/components/ApiEntries.astro",
    "site/src/components/ApiEntry.astro",
@@ -559,7 +1010,12 @@
    "site/src/components/Doc.astro",
    "site/src/components/Listing.astro",
    "site/src/components/Live.tsx",
-   "site/src/components/Pager.astro",
+   "site/src/components/Pager.astro"
+  ]
+ },
+ {
+  "id": "site.src.components.part2",
+  "files": [
    "site/src/components/Parts.astro",
    "site/src/components/Rail.astro",
    "site/src/components/Rows.astro",
@@ -569,69 +1025,131 @@
   ]
  },
  {
-  "id": "site.src.explainers",
+  "id": "site.src.explainers.blending",
   "files": [
-   "site/src/explainers/Channel.tsx",
-   "site/src/explainers/Home.tsx",
-   "site/src/explainers/Mix.tsx",
-   "site/src/explainers/Patch.tsx",
-   "site/src/explainers/Role.tsx",
-   "site/src/explainers/Score.tsx",
-   "site/src/explainers/Signal.tsx",
-   "site/src/explainers/State.tsx",
-   "site/src/explainers/Time.tsx",
-   "site/src/explainers/Voice.tsx",
    "site/src/explainers/blending/Blend.tsx",
    "site/src/explainers/blending/Fade.tsx",
    "site/src/explainers/blending/Handover.tsx",
    "site/src/explainers/blending/Retarget.tsx",
    "site/src/explainers/blending/index.ts",
-   "site/src/explainers/blending/shared.ts",
-   "site/src/explainers/hues.ts",
+   "site/src/explainers/blending/shared.ts"
+  ]
+ },
+ {
+  "id": "site.src.explainers.kit.part1",
+  "files": [
    "site/src/explainers/kit/Explainer.tsx",
    "site/src/explainers/kit/Ledger.tsx",
    "site/src/explainers/kit/Timeline.tsx",
-   "site/src/explainers/kit/draw.ts",
+   "site/src/explainers/kit/draw.ts"
+  ]
+ },
+ {
+  "id": "site.src.explainers.kit.part2",
+  "files": [
    "site/src/explainers/kit/hooks.ts",
    "site/src/explainers/kit/ink.ts",
    "site/src/explainers/kit/player.ts",
    "site/src/explainers/kit/scene.ts",
    "site/src/explainers/kit/settle-ms.ts",
    "site/src/explainers/kit/settle.ts",
-   "site/src/explainers/kit/space.ts",
-   "site/src/explainers/score/sing.ts",
+   "site/src/explainers/kit/space.ts"
+  ]
+ },
+ {
+  "id": "site.src.explainers.part1",
+  "files": [
+   "site/src/explainers/Channel.tsx",
+   "site/src/explainers/Home.tsx",
+   "site/src/explainers/Mix.tsx",
+   "site/src/explainers/Patch.tsx"
+  ]
+ },
+ {
+  "id": "site.src.explainers.part2",
+  "files": [
+   "site/src/explainers/Role.tsx",
+   "site/src/explainers/Score.tsx",
+   "site/src/explainers/Signal.tsx",
+   "site/src/explainers/State.tsx"
+  ]
+ },
+ {
+  "id": "site.src.explainers.part3",
+  "files": [
+   "site/src/explainers/Time.tsx",
+   "site/src/explainers/Voice.tsx",
+   "site/src/explainers/hues.ts",
+   "site/src/explainers/score/sing.ts"
+  ]
+ },
+ {
+  "id": "site.src.explainers.part4",
+  "files": [
    "site/src/explainers/score/song.ts",
    "site/src/explainers/score/stage.ts"
   ]
  },
  {
-  "id": "site.src.live",
+  "id": "site.src.live.examples.part1",
   "files": [
    "site/src/live/examples/blend-modes.ts",
    "site/src/live/examples/burst.ts",
    "site/src/live/examples/crossfade.ts",
    "site/src/live/examples/glow.ts",
    "site/src/live/examples/hit-flash.ts",
-   "site/src/live/examples/inks.ts",
+   "site/src/live/examples/inks.ts"
+  ]
+ },
+ {
+  "id": "site.src.live.examples.part2",
+  "files": [
    "site/src/live/examples/light-board.ts",
    "site/src/live/examples/number-rules.ts",
    "site/src/live/examples/retheme.ts",
-   "site/src/live/examples/reveal.ts",
+   "site/src/live/examples/reveal.ts"
+  ]
+ },
+ {
+  "id": "site.src.live.examples.part3",
+  "files": [
    "site/src/live/examples/sequence.ts",
    "site/src/live/examples/stack-order.ts",
    "site/src/live/examples/threshold-wipe.ts",
-   "site/src/live/examples/white-balance.ts",
-   "site/src/live/gpu-grid.ts",
+   "site/src/live/examples/white-balance.ts"
+  ]
+ },
+ {
+  "id": "site.src.live.guides.part1",
+  "files": [
    "site/src/live/guides/debugging.ts",
    "site/src/live/guides/frame-loop.ts",
    "site/src/live/guides/in-order.ts",
    "site/src/live/guides/patch-library.ts",
-   "site/src/live/guides/physics.ts",
+   "site/src/live/guides/physics.ts"
+  ]
+ },
+ {
+  "id": "site.src.live.guides.part2",
+  "files": [
    "site/src/live/guides/react-stage.tsx",
    "site/src/live/guides/react.ts",
    "site/src/live/guides/scrubbing.ts",
-   "site/src/live/guides/three.ts",
-   "site/src/live/logo.ts",
+   "site/src/live/guides/status-lights.ts",
+   "site/src/live/guides/three.ts"
+  ]
+ },
+ {
+  "id": "site.src.live.part1",
+  "files": [
+   "site/src/live/demo.ts",
+   "site/src/live/gpu-grid.ts",
+   "site/src/live/logo.ts"
+  ]
+ },
+ {
+  "id": "site.src.live.part2",
+  "files": [
    "site/src/live/loop.ts",
    "site/src/live/play.ts",
    "site/src/live/sign.ts",
@@ -642,7 +1160,18 @@
   ]
  },
  {
-  "id": "site.src.snippets",
+  "id": "site.src.pages",
+  "files": [
+   "site/src/pages/404.astro",
+   "site/src/pages/changelog.astro",
+   "site/src/pages/guides/index.astro",
+   "site/src/pages/locus.astro",
+   "site/src/pages/playground.astro",
+   "site/src/pages/reference.astro"
+  ]
+ },
+ {
+  "id": "site.src.snippets.guides.part1",
   "files": [
    "site/src/snippets/guides/debugging/inspect.ts",
    "site/src/snippets/guides/frame-loop/by-hand.ts",
@@ -652,7 +1181,12 @@
    "site/src/snippets/guides/patch-library/check.ts",
    "site/src/snippets/guides/patch-library/glow.ts",
    "site/src/snippets/guides/react/card.tsx",
-   "site/src/snippets/guides/react/stage.tsx",
+   "site/src/snippets/guides/react/stage.tsx"
+  ]
+ },
+ {
+  "id": "site.src.snippets.guides.part2",
+  "files": [
    "site/src/snippets/guides/scrubbing/project.ts",
    "site/src/snippets/guides/scrubbing/seek.ts",
    "site/src/snippets/guides/scrubbing/transport.ts",
@@ -661,7 +1195,16 @@
   ]
  },
  {
-  "id": "site.src.styles",
+  "id": "site.src.snippets.guides.status-lights",
+  "files": [
+   "site/src/snippets/guides/status-lights/app.ts",
+   "site/src/snippets/guides/status-lights/lights.ts",
+   "site/src/snippets/guides/status-lights/queries.ts",
+   "site/src/snippets/guides/status-lights/socket.ts"
+  ]
+ },
+ {
+  "id": "site.src.styles.part1",
   "files": [
    "site/src/styles/api.css",
    "site/src/styles/examples.css",
@@ -670,8 +1213,14 @@
    "site/src/styles/guide-debugging.css",
    "site/src/styles/guide-in-order.css",
    "site/src/styles/guide-patch-library.css",
-   "site/src/styles/guide-react.css",
+   "site/src/styles/guide-react.css"
+  ]
+ },
+ {
+  "id": "site.src.styles.part2",
+  "files": [
    "site/src/styles/guide-scrubbing.css",
+   "site/src/styles/guide-status-lights.css",
    "site/src/styles/guide-three.css",
    "site/src/styles/live.css",
    "site/src/styles/rig.css",

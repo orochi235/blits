@@ -8,6 +8,10 @@ export default {
     roots: ['src', 'packages/*/src', 'apps/*/src', 'site/src'],
     extensions: ['ts', 'tsx', 'css', 'astro'],
     exclude: [/\.test\.[^/]+$/, /\.d\.ts$/, /(^|\/)fixtures\//],
+    // Small areas, cut by lines too: `src/` is flat with long files, so a file count alone left 10k-line areas.
+    maxFiles: 10,
+    minFiles: 4,
+    maxLines: 1000,
     // `packages/tone/src` → `tone`; `apps/stress/src/x` → `apps.stress.x`; `src/gpu` → `gpu`.
     areaId: (dir) =>
       dir
