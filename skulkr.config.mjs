@@ -67,6 +67,6 @@ export default {
   },
 
   // List-price dollars: each job's ceiling, and one run's cap.
-  areasPerRound: 4,
+  areasPerRound: 16,
   budget: { review: 8, match: 1, fix: 15, capUsd: 40 },
 };
