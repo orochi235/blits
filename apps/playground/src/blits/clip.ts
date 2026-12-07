@@ -1,6 +1,6 @@
 import type { Handle } from '@msb235/blits';
 import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
-import { clipEnd } from '@pg/widgets/ScoreLanes/geometry';
+import { clipEnd, outOf } from '@pg/widgets/ScoreLanes/geometry';
 import { type Composition, isMotion, periodOf, type Voice } from './composition';
 import type { Scope } from './expr';
 import { builtInOf, clockOf, innerOf, type Placed } from './placed';
@@ -217,9 +217,11 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
     replay(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));
     return;
   }
-  // An anchored end before its last pass is over stops it there, fading from its out.
+  // An anchored end before its fade out is over stops it there, fading from its out; a later end
+  // than its own, after an out blits put past its last pass, is where its fade out ends.
   if (p.end !== undefined && p.end < clipEnd(clip) - 1e-6)
     clip.cut = { at: p.end, fade: p.end - (p.out ?? p.end) };
+  else if (p.end !== undefined && p.end > clipEnd(clip) + 1e-6) clip.fadeOut = p.end - outOf(clip);
   const factor = h.rate / v.rate;
   if (Number.isFinite(factor) && Math.abs(factor - 1) > 1e-9) clip.factor = factor;
 }

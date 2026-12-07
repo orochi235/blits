@@ -79,10 +79,18 @@ export const tickText = (t: number): string => `${t / 1000}s`;
 /** Where the clip's first pass begins: its start, after any lead. */
 export const bodyStart = (c: Clip): number => c.start + (c.lead ?? 0);
 
-export function clipEnd(c: Clip): number {
+/** Where the clip's last pass ends. */
+export function passEnd(c: Clip): number {
   if (!Number.isFinite(c.passes)) return Number.POSITIVE_INFINITY;
   return bodyStart(c) + (c.pass > 0 ? c.pass * c.passes : 0);
 }
+
+/** Where the clip's fade out begins: once its last pass ends, or at its out where blits puts it later. */
+export const outOf = (c: Clip): number =>
+  Math.max(passEnd(c), c.marks?.out ?? Number.NEGATIVE_INFINITY);
+
+/** Where the clip ends: its fade out over, after its out. */
+export const clipEnd = (c: Clip): number => outOf(c) + c.fadeOut;
 
 /** Where the clip's group cuts it, when that comes before its own end. */
 export const cutOf = (c: Clip): Clip['cut'] => (c.cut && c.cut.at < clipEnd(c) ? c.cut : undefined);
@@ -143,7 +151,7 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
 
 export function passLines(c: Clip, viewEnd: number): number[] {
   if (c.pass <= 0) return [];
-  const end = Math.min(shownEnd(c), viewEnd);
+  const end = Math.min(shownEnd(c), passEnd(c), viewEnd);
   const out: number[] = [];
   for (
     let t = bodyStart(c) + c.pass - (c.into ?? 0);

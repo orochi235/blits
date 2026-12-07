@@ -1,4 +1,4 @@
-import { bodyStart, clipEnd, MAX_PASSES } from './geometry';
+import { bodyStart, MAX_PASSES, outOf } from './geometry';
 import type { Clip, ClipEdit, Hatch } from './index';
 
 export type Handle = 'body' | 'fadeIn' | 'fadeOut' | 'end';
@@ -14,7 +14,7 @@ export function dragEdit(
     return c.locked ? null : { clip: c.id, kind: 'move', start: Math.max(0, c.start + dt) };
   if (handle === 'end') return endEdit(c, dt, viewEnd);
   const was = handle === 'fadeIn' ? c.fadeIn : c.fadeOut;
-  const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + (handle === 'fadeIn' ? dt : -dt)));
+  const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + dt));
   return { clip: c.id, kind: handle, ms };
 }
 
@@ -67,11 +67,11 @@ export function stepEnd(c: Clip, dir: 1 | -1): ClipEdit | null {
   return next === undefined ? null : endEdit(c, (next - from) * c.pass, Number.POSITIVE_INFINITY);
 }
 
-/** The longest a fade can be: the clip's length less the other fade. */
+/** The longest a fade can be: a fade in, the clip up to its out; a fade out, which follows it, any. */
 export function fadeRoom(c: Clip, handle: 'fadeIn' | 'fadeOut'): number {
-  const end = clipEnd(c);
-  if (!Number.isFinite(end)) return Number.POSITIVE_INFINITY;
-  return Math.max(0, end - bodyStart(c) - (handle === 'fadeIn' ? c.fadeOut : c.fadeIn));
+  const out = outOf(c);
+  if (handle === 'fadeOut' || !Number.isFinite(out)) return Number.POSITIVE_INFINITY;
+  return Math.max(0, out - bodyStart(c));
 }
 
 export function hatchOf(c: Clip): Hatch {

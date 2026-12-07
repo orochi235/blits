@@ -62,8 +62,16 @@ describe('geometry', () => {
   it('slopes the fades', () => {
     const s = scaleOf(1000, 1000, 0);
     expect(clipPolygon(clip({ fadeIn: 100, fadeOut: 200 }), s, 10, 20, 1000)).toBe(
-      '0,30 100,10 800,10 1000,30',
+      '0,30 100,10 1000,10 1000,30',
     );
+  });
+  it('fades a finite clip out after its last pass, from its out', () => {
+    const s = scaleOf(2000, 2000, 0);
+    const faded = clip({ fadeOut: 200 });
+    expect(clipEnd(faded)).toBe(1200);
+    expect(clipPolygon(faded, s, 10, 20, 2000)).toBe('0,30 0,10 1000,10 1200,30');
+    expect(passLines(faded, 2000)).toEqual([500]);
+    expect(clipEnd(clip({ fadeOut: 200, marks: { out: 1100 } }))).toBe(1300);
   });
   it('draws an open clip to the view end', () => {
     const s = scaleOf(1000, 1000, 0);

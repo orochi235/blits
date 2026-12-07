@@ -215,10 +215,10 @@ export function ClipLane(p: ClipLaneProps) {
         onPointerDown={(e) => p.onBegin(e, raw, 'fadeIn')}
         onKeyDown={(e) => p.onKeyEdit(e, raw, 'fadeIn')}
       />
-      {!open && !cut && shownEnd(c) - c.fadeOut <= duration && (
+      {!open && !cut && shownEnd(c) <= duration && (
         <circle
           className={s.handle}
-          cx={scale.x(shownEnd(c) - c.fadeOut)}
+          cx={scale.x(shownEnd(c))}
           cy={top}
           r={4}
           role="slider"
