@@ -1,0 +1,524 @@
+{
+ "area": "apps.fireworks",
+ "commit": "15dd256157aef8b9beeb69329093834aad8ea441",
+ "files": [
+  "apps/fireworks/src/app.css",
+  "apps/fireworks/src/frame.ts",
+  "apps/fireworks/src/launch.ts",
+  "apps/fireworks/src/main.ts",
+  "apps/fireworks/src/show.ts",
+  "apps/fireworks/src/sky.ts",
+  "apps/fireworks/src/sound.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2088432,
+   "minutes": 1.29915,
+   "at": "2026-12-06T23:52:40.555Z",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.22323039999999997,
+   "minutes": 1.7146499999999998,
+   "at": "2026-12-06T23:54:23.523Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1673976,
+   "minutes": 1.4462166666666667,
+   "at": "2026-12-06T23:55:50.386Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.16905399999999998,
+   "minutes": 1.6884166666666667,
+   "at": "2026-12-06T23:57:31.883Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.24223839999999996,
+   "minutes": 2.0171666666666668,
+   "at": "2026-12-06T23:59:33.014Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Controls are clipped on narrow phones",
+   "where": "apps/fireworks/src/app.css:65 (.controls)",
+   "severity": "medium",
+   "scenario": "On a 320 CSS-pixel viewport the launch button, auto label, speed slider, and readout share one nonwrapping row with three 16px gaps. Their minimum widths exceed the available 288px, and the root clips the centered row, leaving controls partially off-screen.",
+   "size": "function",
+   "cause": "nonwrapping controls in a clipped viewport",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The firework particles keep their future state after a backward seek",
+   "where": "apps/fireworks/src/sky.ts:102 (render)",
+   "severity": "medium",
+   "scenario": "Seek from just after a bloom back to before it. The mix restores the earlier voices, but the existing particles remain at the later positions and ages. While paused there they stay visible, and resuming across the bloom can emit a second burst over the first. Particle motion and fades advance in an external frame-stepped simulation, so the panel cannot seek them as required by CLAUDE.md.",
+   "fix": [
+    "apps/fireworks/src/frame.ts",
+    "apps/fireworks/src/main.ts",
+    "apps/fireworks/src/show.ts",
+    "apps/fireworks/src/sky.ts"
+   ],
+   "size": "design",
+   "cause": "particle simulation state independent of mix history",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The demo keeps running when its window loses focus",
+   "where": "apps/fireworks/src/main.ts:113 (frame)",
+   "severity": "medium",
+   "scenario": "Start the show and focus another window while the fireworks page remains visible. The unconditional RAF chain keeps advancing the show and launching and playing shells. No focus or hold handling stops it as CLAUDE.md requires, and the frame-gap heuristic cannot detect a blur while frames keep arriving.",
+   "fix": [
+    "apps/fireworks/src/frame.ts",
+    "apps/fireworks/src/main.ts"
+   ],
+   "size": "design",
+   "cause": "self-scheduling frame loop with no focus lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A fast frame advances the mix farther than it ages the sparks",
+   "where": "apps/fireworks/src/frame.ts:18 (createFrame)",
+   "severity": "medium",
+   "scenario": "Run at 2× and hit a 180ms main-thread stall. The frame gap is below the rebase cutoff, so the mix advances about 360ms, but the existing particles advance at most 250ms. Repeated stalls accumulate visibly late trajectories and fades relative to the shell cues.",
+   "fix": [
+    "apps/fireworks/src/sky.ts"
+   ],
+   "size": "function",
+   "cause": "applying a wall-time cutoff to elapsed mix time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Auto launch can skip a whole pass's beat",
+   "where": "apps/fireworks/src/show.ts:98 (pace)",
+   "severity": "medium",
+   "scenario": "At 2×, a frame immediately before a pass's beat can be followed by a frame in the next pass after a stall under 250ms. The patch step checks only the new pass, so the old beat is never sent and no shell launches for it.",
+   "size": "function",
+   "cause": "sampling only the current pass without checking crossed beats",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Booked bangs and crackles survive seeks and timing changes",
+   "where": "apps/fireworks/src/main.ts:56 (driveSound take callback)",
+   "severity": "medium",
+   "scenario": "Pause with the panel or seek back just after the Tone driver books a bang in its 150ms lookahead. The booker can invalidate the hit, but the callback returned no cancellation, so the original bang still plays at its old audio time. A retimed hit may also play at its new time, letting the audience hear it twice.",
+   "fix": [
+    "apps/fireworks/src/sound.ts"
+   ],
+   "size": "design",
+   "cause": "irreversible audio scheduling in a cancellable booking callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Silent blooms can exhaust the whistle pool",
+   "where": "apps/fireworks/src/launch.ts:91 (tend)",
+   "severity": "medium",
+   "scenario": "With auto disabled, launch six shells quickly and wait until they have all reached their blooms, about 1.1 seconds later. Launch a seventh shell before the first blooms finish at 2 seconds. It rises silently even though all six oscillators are silent, because flights reserve them until the bloom handle is done. A seek directly into a bloom can also reserve an oscillator that the bloom never drives.",
+   "fix": [
+    "apps/fireworks/src/show.ts"
+   ],
+   "size": "function",
+   "cause": "whistle lifetime follows the bloom handle",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The speed slider tracks its ramp on a separate clock",
+   "where": "apps/fireworks/src/main.ts:93 (rate input callback)",
+   "severity": "medium",
+   "scenario": "Move the speed slider and stall the page for more than 250ms before the next frame. createFrame rebases the mix so that gap does not advance its ramp, but the performance.now deadline expires anyway and showRate pulls the thumb back toward the old rate while the ramp is still playing. The independent deadline also violates the demo clock rule in CLAUDE.md.",
+   "size": "function",
+   "cause": "wall-clock deadline for a mix-controlled ramp",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Speed changes made before starting the show are ignored",
+   "where": "apps/fireworks/src/main.ts:92 (rate input callback)",
+   "severity": "medium",
+   "scenario": "The enabled speed slider can be set to 2× before clicking Start the show or while audio is resuming. The listener is installed only after audio resumes and startup never reads the chosen value, so the first frame replaces it with 1× and starts the show at the wrong speed.",
+   "size": "function",
+   "cause": "enabled control before listener initialization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Removing a rising shell can leave its whistle sounding",
+   "where": "apps/fireworks/src/launch.ts:51 (silence)",
+   "severity": "medium",
+   "scenario": "Stop a rising shell through its owner in the panel, or seek from mid-rise to before its launch. Once the bloom handle is done or absent, tend detaches the whistle before sound.write can drive its gain to zero. The Tone driver's detach holds the audio parameter at its current value. If the whistle had audible gain, its oscillator keeps sounding until the pooled whistle is driven again.",
+   "fix": [
+    "apps/fireworks/src/sound.ts"
+   ],
+   "size": "function",
+   "cause": "returning an oscillator whose gain is held above zero",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The speed slider cannot show a paused or reverse mix rate",
+   "where": "apps/fireworks/src/main.ts:99 (showRate)",
+   "severity": "low",
+   "scenario": "Pause the mix in the panel. The output shows 0.00×, but assigning 0 to the range input clamps its thumb to the minimum of 0.1×. Reverse rates also clamp to that endpoint, so the readout and slider represent different speeds.",
+   "fix": [
+    "apps/fireworks/index.html"
+   ],
+   "size": "function",
+   "cause": "range limits exclude rates accepted by the mix",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The demo discards visible playback time when a frame stalls.",
+   "where": "apps/fireworks/src/frame.ts:13 (createFrame)",
+   "severity": "medium",
+   "scenario": "Leave the page visible and stall the main thread for 300ms → the next frame rebases the mix and skips the elapsed time just as if the tab had gone away. The show pauses during visible stalls instead of following its mix clock, and the gap heuristic also substitutes for the repository's focus-settling behavior.",
+   "fix": [
+    "apps/fireworks/src/main.ts"
+   ],
+   "size": "function",
+   "cause": "frame gap used as a visibility signal",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Overlapping bangs can overload the audio output.",
+   "where": "apps/fireworks/src/sound.ts:81 (createSounds)",
+   "severity": "medium",
+   "scenario": "Rapidly click the same side of the sky several times → each shell gets a separate burst instrument, and their nearly simultaneous full-volume C1 thumps and noise tails sum into a fixed 0.8 gain with no output limiter. Several aligned hits can exceed full scale and clip even when a single bang fits.",
+   "size": "line",
+   "cause": "unrestricted burst summing with fixed master gain",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An old launch timestamp delays a replacement beat after the tape branches.",
+   "where": "apps/fireworks/src/launch.ts:77 (pace)",
+   "severity": "medium",
+   "scenario": "A slow frame originally detects a beat late. Seek back before that beat, launch manually to cut off the old tape, then recross the beat on smoother frames → the new beat is put in owed but the obsolete flight's later timestamp blocks the replacement. The replacement should launch when the new branch crosses the beat.",
+   "size": "design",
+   "cause": "host beat bookkeeping treats a discarded cue as awaiting replay",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Expiring a flight during replay can cut off future cues.",
+   "where": "apps/fireworks/src/launch.ts:100 (tend)",
+   "severity": "medium",
+   "scenario": "Seek into recent history and replay across a frame where a flight first exceeds the retention threshold. If replay sampling reaches that threshold before the original recorded drop, tend makes a new host drop call while future tape entries still exist. That call branches the tape and discards later launches instead of merely cleaning up the driver attachment.",
+   "size": "design",
+   "cause": "frame-dependent housekeeping records a branching host operation",
+   "confidence": "likely",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The burst pool keeps peak-sized audio graphs for the entire show.",
+   "where": "apps/fireworks/src/sound.ts:89 (burstFor)",
+   "severity": "medium",
+   "scenario": "Pause the mix, queue many launches, and resume so their bangs overlap → each simultaneous shell needs another burst graph. Every graph remains connected and retained in bursts, along with its most recent shell, even after the show returns to one launch at a time. Larger volleys can keep raising the permanent resource cost.",
+   "size": "design",
+   "cause": "unbounded pool with no disposal or idle eviction",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Branching before a shell's launch leaves its flight and whistle active.",
+   "where": "apps/fireworks/src/launch.ts:91 (createLauncher.tend)",
+   "severity": "medium",
+   "scenario": "Launch a shell, seek back to before the launch, then launch a different shell to replace the recorded future. The seek parks the old bloom handle in pending state and removes it from the mix's active voices. With its cue cut from the tape, it never becomes done, so every tend clears its expiration and keeps or reborrows its whistle. Repeating this can exhaust the whistles and retain spark bindings indefinitely.",
+   "size": "design",
+   "cause": "a pending handle is treated as present even when its cue is absent from the current branch",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Stepping the mix while paused leaves existing particles frozen.",
+   "where": "apps/fireworks/src/frame.ts:15 (createFrame)",
+   "severity": "medium",
+   "scenario": "Pause in the panel during a bloom, then use the panel's single-step control. The panel advances the mix before the next animation callback. The callback samples its before time after that advance and sees no further movement, so visible particles do not move or age with the step.",
+   "fix": [
+    "apps/fireworks/src/main.ts",
+    "apps/fireworks/src/sky.ts"
+   ],
+   "size": "design",
+   "cause": "particle time only counts progress inside the app's own sync",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 742
+}

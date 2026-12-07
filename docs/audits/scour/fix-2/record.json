@@ -1,0 +1,217 @@
+{
+ "run": 2,
+ "area": "apps.fireworks",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "on": "main",
+ "ledgerCommit": "15dd256157aef8b9beeb69329093834aad8ea441",
+ "size": 16,
+ "started": "2026-12-07T01:37:05.443Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/main.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/main.ts",
+      "apps/fireworks/src/sky.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "apps/fireworks/src/sky.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/main.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/main.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/sound.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "apps/fireworks/src/sound.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/sound.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/sound.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/show.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/fireworks/src/show.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/fireworks/src/app.css"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/src/launch.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/fireworks/index.html"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour: visible frame stall rebases the mix — fixed dd4ec5ef (the mix now rebases only when a hidden tab comes back, on `visibilitychange`; the frame-gap cutoff is gone)",
+     "sha": "dd4ec5ef"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] scour: the panel's step while paused leaves the sparks frozen — fixed dd4ec5ef (sparks age by `m.played` minus its value at the last frame, as the ruling asked; covered by a test)",
+     "sha": "dd4ec5ef"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] scour: a stalled frame at 2× moves the mix further than it ages the sparks — fixed dd4ec5ef (no wall-time cap now; covered by a test)",
+     "sha": "dd4ec5ef"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour: a speed set before \"Start the show\" is ignored — fixed 1e539d89 (the slider is listened to from page load; a ramp asked for before the first sync starts at that sync; covered by a test in main.test.ts)",
+     "sha": "1e539d89"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour: the speed slider tracks its ramp on a wall-clock deadline — fixed 1e539d89 (the thumb is held while `m.ramping` is set, not until a `performance.now()` deadline)",
+     "sha": "1e539d89"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] scour: a removed rising shell can leave its whistle sounding — fixed a653df8c (`giveBack` holds the gain and ramps it to 0 over 20 ms. Throwaway offline render: whistle RMS was 0.040 after give-back before the fix and under 1e-4 after)",
+     "sha": "a653df8c"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour: booked bangs and crackles survive seeks — fixed a34d8082 (`take` now returns a cancel, which stops that hit's synth envelopes from its time on. It does not roll back the start floor as the ruling said: Tone keeps a source's start once it is booked, and a rebooked start before it throws, which I reproduced. Instead the shell lets go of that burst, so the hit booked again takes another one. Rendered test added)",
+     "sha": "a34d8082"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] scour: overlapping bangs can clip the output — fixed d947cf5a (a −1 dB `Tone.Limiter` after the master gain. Throwaway render of ten stacked bangs peaked at 1.74 before the fix and under 1 after)",
+     "sha": "d947cf5a"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] scour: the burst pool keeps its peak size for the whole show — fixed bc344922 (`burstFor` disposes idle bursts beyond a floor of six. Checked by reading the code only: the pool is internal and no test covers it)",
+     "sha": "bc344922"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour: blooms that make no sound hold whistles until the shell is over — fixed ca602bda (the whistle follows a new `rising()` check, which reads the rise voice's elapsed time against its length. The rise voice's own state stays \"live\" until the bloom ends, so it can't be used. Covered by a test)",
+     "sha": "ca602bda"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour: a frame that crosses into the next pass skips the last pass's beat — fixed 5da84dc0 (reproduced first: 17 launches where 18 were due, with frames 790 ms apart; covered by a test)",
+     "sha": "5da84dc0"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour: the controls are clipped on narrow phones — fixed e9a14238 (`.controls` now wraps and centers its row)",
+     "sha": "e9a14238"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] scour: expiring a flight during a replay cuts off the cues ahead — fixed ca602bda (`tend` only marks a flight expired; detach, `m.drop` and the beat cleanup run inside `launch()` before its cue, as the ruling asked; the existing test now expects the drop at the next launch)",
+     "sha": "ca602bda"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour: the speed slider can't show a paused or reversed rate — fixed ba694a2f (the slider's minimum is now 0, so a pause shows. A reverse rate set from the panel still pins the thumb at 0, though the readout shows the true value. Question: should the slider go below 0 to let users run the show backward?)",
+     "sha": "ba694a2f"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour2-apps.fireworks-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5,
+     "total": 5
+    },
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 2.2313595999999993,
+   "minutes": 11.663466666666666
+  }
+ ]
+}
