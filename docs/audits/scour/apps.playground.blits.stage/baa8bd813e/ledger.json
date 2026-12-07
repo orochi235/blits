@@ -1,0 +1,968 @@
+{
+ "area": "apps.playground.blits.stage",
+ "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+ "files": [
+  "apps/playground/src/blits/both.ts",
+  "apps/playground/src/blits/clip.ts",
+  "apps/playground/src/blits/compile.ts",
+  "apps/playground/src/blits/events.ts",
+  "apps/playground/src/blits/expr.ts",
+  "apps/playground/src/blits/flow.ts",
+  "apps/playground/src/blits/outline.ts",
+  "apps/playground/src/blits/pointer.ts",
+  "apps/playground/src/blits/stage.ts",
+  "apps/playground/src/blits/stamps.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.6773644000000001,
+   "minutes": 4.513633333333333,
+   "at": "2026-12-07T14:22:18.574Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 16
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4656236,
+   "minutes": 3.21505,
+   "at": "2026-12-07T14:25:32.270Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.48888159999999997,
+   "minutes": 3.6298,
+   "at": "2026-12-07T14:29:11.029Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A line break before an around argument list disables pointer weights",
+   "where": "apps/playground/src/blits/pointer.ts:45 (usesAround)",
+   "severity": "medium",
+   "scenario": "Put `around` and `(3)` on successive lines in a weight expression. JavaScript calls the function, but JSON serialization escapes the line break and the regex misses it. Compile skips plotting the stage, so the weight stays zero everywhere, including at the pointer.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts",
+    "apps/playground/src/blits/pointer.ts"
+   ],
+   "size": "function",
+   "cause": "source scanned after JSON escaping",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D1",
+    "sightings": [
+     1,
+     3,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A weight that constructs around on each read leaks circles",
+   "where": "apps/playground/src/blits/pointer.ts:36 (Pointer.aroundIn)",
+   "severity": "medium",
+   "scenario": "Use the valid weight expression `(s) => around(3)(s)` and let the player run. Each weight read adds another circle to the pointer's permanent array, even after its returned signal is discarded. Memory and pointer-move work keep growing for the lifetime of the build.",
+   "fix": [
+    "apps/playground/src/blits/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "strong retention of transient signal circles",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Enabling solos duplicates named-score announcements in the full mix",
+   "where": "apps/playground/src/blits/compile.ts:87 (compile)",
+   "severity": "medium",
+   "scenario": "Load a composition with an announcement on a named score and two voices. The full mix and both solos announce it on the same transport. Named-score marks are shared, so the full mix sees three distinct copies and can book all three instead of one.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "size": "function",
+   "cause": "replaying shared announcements per mix",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D4",
+   "claim": "A solo can satisfy a named-score query with a copy of the querying voice",
+   "where": "apps/playground/src/blits/compile.ts:91 (compile)",
+   "severity": "medium",
+   "scenario": "Give a voice an authored start and an end anchor querying its own tag on an explicit score, with the first resolver and a later voice carrying the same tag. The full-only compile excludes the querying voice and picks the later start. The player compile adds a solo copy with a different handle, which the cross-mix query can pick at the earlier start, so enabling solos changes placement in the full mix.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "size": "design",
+   "cause": "solo replicas share the authored score namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The letters stage renders combining accents in separate cells",
+   "where": "apps/playground/src/blits/stage.ts:16 (subjectsOf)",
+   "severity": "medium",
+   "scenario": "Paste decomposed `café` into the letters stage. The final e and its combining accent become separate subjects, and each subject is drawn in its own cell with a separate fillText call. The accent is detached from the e and the word occupies five cells instead of four.",
+   "fix": [
+    "apps/playground/src/blits/stage.ts",
+    "apps/playground/src/blits/pointer.ts",
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "size": "function",
+   "cause": "code-point segmentation before per-cell rendering",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D6",
+   "claim": "Aliasing around disables its subject positions.",
+   "where": "apps/playground/src/blits/pointer.ts:45 (usesAround)",
+   "severity": "medium",
+   "scenario": "Enter a weight expression such as `(() => { const near = around; return near(3); })()`. The expression returns a valid around signal, but the scan finds no direct call, so compile skips plot and the signal returns zero for every subject even at the pointer.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "size": "function",
+   "cause": "source regex misses indirect calls",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D12",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D7",
+   "claim": "An empty event tag applies different filters to booking and draining.",
+   "where": "apps/playground/src/blits/events.ts:43 (EventLog.attach)",
+   "severity": "low",
+   "scenario": "A caller sets the public tag to the empty string and attaches a build. The booker receives no tag and takes every event, while drain receives the empty tag and takes only events explicitly tagged with it. Remaining sent events are left queued because the cleanup also checks tag truthiness.",
+   "size": "line",
+   "cause": "mixing truthiness and undefined checks for the same tag",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "Read-only score builds still announce themselves to the debug panel.",
+   "where": "apps/playground/src/blits/compile.ts:81 (compile)",
+   "severity": "low",
+   "scenario": "Open the debug panel and edit a composition, causing the score and course to compile with `listed: false` → each mix constructor still emits an add event to the registry before the compile emits a gone event. Subscribers observe the temporary mixes and process both events even though these builds are intended to stay off the panel.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "visibility applied after registration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D18",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A stagger result that throws during numeric conversion crashes the score and flow panels",
+   "where": "apps/playground/src/blits/clip.ts:21 (spreadOf)",
+   "severity": "medium",
+   "scenario": "Set stagger to `() => Symbol()`. The expression call succeeds, then Number throws outside the expression fault wrapper during score rendering. Opening the flow panel hits the same throw in delaysOf. An invalid delay should be handled without crashing either panel.",
+   "fix": [
+    "apps/playground/src/blits/stamps.ts",
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked coercion outside the fault boundary",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D20",
+    "sightings": []
+   },
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D10",
+   "claim": "Recalculating a reverse-owned clip at a pass boundary retains its old partial pass",
+   "where": "apps/playground/src/blits/clip.ts:131 (placeFrom)",
+   "severity": "medium",
+   "scenario": "A reverse-playing child initially starts partway through a pass, but its owner's start clips the child to exactly one pass. playOf omits into at that boundary and Object.assign leaves the original into in place. The score divides and labels the pass using that stale offset.",
+   "size": "function",
+   "cause": "optional field survives partial overwrite",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D21",
+    "sightings": []
+   },
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D11",
+   "claim": "The score shows later subject starts for a reverse voice that starts them together",
+   "where": "apps/playground/src/blits/clip.ts:107 (clipOf)",
+   "severity": "medium",
+   "scenario": "Play a 1000 ms voice at -1 with subject delays 0 and 100 ms. Both delays have already been reached at cue, so the engine gives both subjects the same origin. The score draws the second start 100 ms after the first.",
+   "size": "function",
+   "cause": "forward stagger timing reused for reverse playback",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D22",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D12",
+   "claim": "A targeted score clip includes stagger delays for subjects the voice never reaches",
+   "where": "apps/playground/src/blits/clip.ts:91 (clipOf)",
+   "severity": "medium",
+   "scenario": "On a grid, use target `s => s.col === 0` and stagger `s => s.col * 100`. Every reached subject has zero delay, but the score still shows a spread across all columns. The mix checks target before asking for a subject's delay.",
+   "size": "function",
+   "cause": "stagger sampled over the full stage",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D23",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D13",
+   "claim": "A custom span fit returning undefined throws outside the expression fault handler",
+   "where": "apps/playground/src/blits/expr.ts:123 (compileFit)",
+   "severity": "medium",
+   "scenario": "Enter a custom fit such as `(span, kids, plan) => { plan.allow + 100 }` and put children in a span tight enough to call it. The missing return produces undefined and the wrapper reports no fault. The next fit test or the engine's layout reads that undefined plan and throws. The editor should report the invalid result and use the incoming plan as it does for a thrown expression.",
+   "size": "function",
+   "cause": "custom fit return value left unchecked",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D24",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D14",
+   "claim": "Score stagger shading uses the wrong time when a voice starts partway.",
+   "where": "apps/playground/src/blits/clip.ts:105 (clipOf)",
+   "severity": "medium",
+   "scenario": "Cue a forward voice at seek 200 ms and rate 1, with subjects staggered by 100 and 300 ms. One subject is ready at the cue and the other 100 ms later. The shaded band instead starts 100 ms after the cue and lasts 200 ms. For a backward voice the same formula also orders the delays as though elapsed time were increasing.",
+   "size": "function",
+   "cause": "raw stagger range divided by absolute rate without the clock origin or direction",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D25",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D15",
+   "claim": "Formatting an error can throw out of the expression fault handler.",
+   "where": "apps/playground/src/blits/expr.ts:43 (message)",
+   "severity": "medium",
+   "scenario": "Enter `() => { throw Object.create(null) }` as a stagger. The runtime wrapper catches the thrown value and increments the fault count, then String throws because the object has no primitive conversion method. The wrapper should still record a message and return the fallback.",
+   "size": "function",
+   "cause": "unguarded conversion of arbitrary thrown values",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D26",
+    "sightings": []
+   },
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D16",
+   "claim": "The score draws a backward voice too early when it is sought beyond its end.",
+   "where": "apps/playground/src/blits/clip.ts:54 (playOf)",
+   "severity": "medium",
+   "scenario": "Cue a 500 ms one-pass voice at rate −1 with seek 700 ms and no freeze. Blits initially reads time 700, hides the voice until it reaches 500 at score time 200, and reaches the start at score time 700. The score clamps the seek to 500 and draws playback from score time 0 through 500.",
+   "size": "function",
+   "cause": "a seek beyond the last pass is clamped without accounting for the entry delay",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D27",
+    "sightings": []
+   },
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D17",
+   "claim": "Seeking before the first pass shortens the score clip.",
+   "where": "apps/playground/src/blits/clip.ts:59 (playOf)",
+   "severity": "medium",
+   "scenario": "Cue a forward 1000 ms patch at rate 1 with seek −200 and one pass. Blits initializes the clock at −200 and reaches the end 1200 ms after cue. The score clamps that seek to 0 and draws a 1000 ms clip, also placing each hit 200 ms early.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Marks.tsx",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "design",
+   "cause": "pre-pass clock time discarded",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D28",
+    "sightings": []
+   },
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D18",
+   "claim": "The score omits freeze inherited from an owner.",
+   "where": "apps/playground/src/blits/clip.ts:90 (clipOf)",
+   "severity": "medium",
+   "scenario": "Put a keyframe voice with no freeze override in an owner with freeze both. The engine inherits both freeze flags, but the voice's clip has neither hatch, so its score representation omits the holds it actually plays.",
+   "fix": [
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "function",
+   "cause": "freeze resolved from the local spec only",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D29",
+    "sightings": []
+   },
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D19",
+   "claim": "Score clips can extend past an explicitly placed end.",
+   "where": "apps/playground/src/blits/clip.ts:135 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Give a 1000 ms voice a placed end 400 ms after its start. The score reads the start and receives the resolved end but only uses the end to detect zero-length clips. It still draws the full pass, and its notches can show hits after the voice is gone.",
+   "size": "function",
+   "cause": "resolved voice end omitted from clip extent",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D30",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D20",
+   "claim": "The score cannot change a reverse infinite clip to a finite loop.",
+   "where": "apps/playground/src/blits/clip.ts:54 (playOf)",
+   "severity": "medium",
+   "scenario": "Set a 1000 ms keyframe voice to rate −1 and an infinite loop. The score correctly makes its end open, but also sets its pass duration to zero and never supplies finite snap stops. ScoreLanes disables the right-edge edit for zero-duration passes, so the documented right-edge action cannot make it play a finite loop.",
+   "size": "function",
+   "cause": "open reverse playback represented as having no period",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D31",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D21",
+   "claim": "Pointer-driven staggers lose their delays in score and flow previews.",
+   "where": "apps/playground/src/blits/clip.ts:17 (spreadOf)",
+   "severity": "medium",
+   "scenario": "Use `(() => { const proximity = around(3); return s => 100 * proximity(s); })()` as a stagger on a dot grid. The player compiles it with a plotted mix and produces delays near the centered pointer. The score uses a scope with no around and shows no spread. The Flow heatmap uses the same incomplete scope and shows no grid.",
+   "fix": [
+    "apps/playground/src/blits/score.ts",
+    "apps/playground/src/blits/stamps.ts",
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/app/FlowPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "preview expressions compiled without the player's spatial scope",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D32",
+    "sightings": []
+   },
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D22",
+   "claim": "Reverse endless loops lose all score pass dividers.",
+   "where": "apps/playground/src/blits/clip.ts:54 (playOf)",
+   "severity": "low",
+   "scenario": "Set a 500 ms wave to loop forever at rate −1. It still completes a reverse pass every 500 ms, but its clip gets pass length zero so the score has no pass dividers. A forward endless loop keeps its dividers.",
+   "size": "line",
+   "cause": "representing unbounded play with an unknown pass length",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.compile",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D33",
+    "sightings": []
+   },
+   "sightings": [],
+   "sources": {}
+  },
+  {
+   "id": "D23",
+   "claim": "Disposing the player leaves its booker hooked",
+   "where": "apps/playground/src/blits/events.ts:32 (EventLog)",
+   "severity": "low",
+   "scenario": "Unmount a player with future bookings. Player.list(false) closes the mixes, which only removes them from the panel. The log cancels the booker only on a subsequent attach, so pending bookings remain uncanceled and a retained transport can keep calling into the disposed player.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "function",
+   "cause": "booking lifecycle lacks teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A SyntaxError during expression evaluation loses its author line",
+   "where": "apps/playground/src/blits/expr.ts:76 (compileIn)",
+   "severity": "low",
+   "scenario": "Initialize a weight with a multiline expression that calls JSON.parse on invalid JSON before returning the callback. The expression itself parses, and the thrown error's stack identifies the failing author line, but compileIn treats the exception as a source syntax error and reports no line.",
+   "size": "function",
+   "cause": "function construction and evaluation share syntax error handling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Score clips draw fades under reduced motion",
+   "where": "apps/playground/src/blits/clip.ts:101 (clipOf)",
+   "severity": "medium",
+   "scenario": "Enable the composition's reduce option and give a voice a 400 ms fade-in. Blits removes that ramp, but the score still draws a 400 ms slope and puts the fade-in handle at its end.",
+   "fix": [
+    "apps/playground/src/blits/score.ts"
+   ],
+   "size": "function",
+   "cause": "score envelope ignores effective reduced motion",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Unnamed builds create unnamed mixes for the score and diagrams",
+   "where": "apps/playground/src/blits/compile.ts:83 (compile)",
+   "severity": "low",
+   "scenario": "Open the Score or Flow tab. Its auxiliary composition build omits opts.name, and compile creates the full mix and any solos without names. CLAUDE.md requires a name for every mix, including those created by demo code.",
+   "size": "line",
+   "cause": "optional caller name passed through without a default",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "An endless child is drawn past the point where its reversing owner leaves it",
+   "where": "apps/playground/src/blits/clip.ts:129 (enteredAt)",
+   "severity": "medium",
+   "scenario": "Start an owner at seek 1,000 and rate -1 with a normally forward, endless child at owner time 200. The child can already be playing at the owner's start and leaves when the owner runs back to 200. The score treats its effective backward clock as an endless reverse cue, computes no entry point and draws an open clip starting at the child's departure mark.",
+   "size": "function",
+   "cause": "inherited reversal treated like a child cued in reverse",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A NaN voice weight masks valid weights on the same channel",
+   "where": "apps/playground/src/blits/stamps.ts:19 (stampWeights)",
+   "severity": "low",
+   "scenario": "On a subject, one scale voice returns NaN from a weight expression such as s => s.x / s.x at x=0, and a second scale voice has weight 1. The non-finite weight poisons Math.max, so the channel stamp gets NaN instead of showing the strongest valid contribution.",
+   "size": "line",
+   "cause": "non-finite sample passed into maximum",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A child loses its authored seek phase when its owner plays it backward.",
+   "where": "apps/playground/src/blits/clip.ts:152 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Give a forward child two 1,000 ms passes and a 250 ms cue seek. When its backward owner traverses the entire child, the child enters at the end of pass two and leaves 1,750 ms later at its seek point. The score treats the 1,750 ms window as a seek to 1,750 ms and puts the divider 750 ms after entry instead of 1,000 ms.",
+   "size": "function",
+   "cause": "remaining window length used as absolute voice position",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Blended voices display a weight the engine discards.",
+   "where": "apps/playground/src/blits/flow.ts:81 (flowOf)",
+   "severity": "low",
+   "scenario": "Set a voice's numeric weight to 0.2, then put it in a blend. The flow shows a weight of 0.2 alongside the blend step even though cueMembers replaces the member's weight with 1 and derives its actual contribution from the blend signal.",
+   "fix": [
+    "apps/playground/src/blits/params.ts"
+   ],
+   "size": "line",
+   "cause": "displaying a superseded constant weight",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A finite clip draws its fade-out before the engine starts it.",
+   "where": "apps/playground/src/blits/clip.ts:100 (clipOf), apps/playground/src/blits/clip.ts:162 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Cue an unanchored 1000 ms one-pass voice with fade.out 200. The score draws the slope from 800 to 1000 ms and puts the fade handle at 800 ms. The mix's out mark is at 1000 ms and its end mark is at 1200 ms. placeFrom only handles ends earlier than the computed clip end, so the authoritative later end never reaches the bar.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts",
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+   ],
+   "size": "design",
+   "cause": "using the pass boundary as the fade end",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A backward voice inside a backward owner can collapse to a zero-length score clip.",
+   "where": "apps/playground/src/blits/clip.ts:152 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Give an owner rate -1 and seek 2000, then cue a child at owner time 1000 with rate -1, one 1000 ms pass and no explicit seek. The child's clock advances from 0 to 1000 during the first 1000 ms on the score. enteredAt finds that interval, but placeFrom passes 1000 as a forward entry seek and computes zero remaining passes.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "function",
+   "cause": "treating elapsed playback length as the local phase at entry",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Inline level reads lose input tracking.",
+   "where": "apps/playground/src/blits/expr.ts:94 (compileIn)",
+   "severity": "medium",
+   "scenario": "Use `s => level(\"amount\")(s)` as a weight. The wrapper declares only the raw arrow as its dependency, and that arrow has no input flag or registered parts. Unlike the equivalent `level(\"amount\")` expression, the weight is therefore ineligible for the mix's input-history recording and can read the current level when the mix is read back.",
+   "fix": [
+    "apps/playground/src/blits/expr.ts"
+   ],
+   "size": "design",
+   "cause": "deriving dependencies from function metadata that closure reads never populate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A rejected async expression escapes the playground's fault handling.",
+   "where": "apps/playground/src/blits/expr.ts:79 (compileIn), apps/playground/src/blits/expr.ts:86 (compileIn)",
+   "severity": "low",
+   "scenario": "Enter `async () => { throw new Error(\"bad weight\"); }` as a weight and play the voice. The compiler accepts the async function, and its call returns a rejected promise through the wrapper. A synchronous signal has no consumer for that rejection, so it becomes an unhandled rejection and the expression fault counter stays at zero.",
+   "fix": [
+    "apps/playground/src/blits/expr.ts"
+   ],
+   "size": "function",
+   "cause": "accepting asynchronous functions for synchronous expression slots",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.blits.compile",
+  "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3580744,
+    "minutes": 2.5100166666666666,
+    "at": "2026-12-07T01:42:49.145Z",
+    "findings": 10
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3544064,
+    "minutes": 2.5178166666666666,
+    "at": "2026-12-07T01:45:21.151Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.35433040000000005,
+    "minutes": 2.77595,
+    "at": "2026-12-07T01:48:08.718Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.3435216,
+    "minutes": 2.33845,
+    "at": "2026-12-07T01:50:30.015Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.3325828,
+    "minutes": 2.4066,
+    "at": "2026-12-07T01:52:55.520Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   }
+  ]
+ },
+ "lines": 907
+}
