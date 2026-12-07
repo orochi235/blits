@@ -89,12 +89,18 @@ function frame(now: number) {
   }
   drawField();
   renderer.render();
-  requestAnimationFrame(frame);
+  id = requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+let id = requestAnimationFrame(frame);
 
 // Glow while the pointer is over a part: cue on enter, fade on leave.
 export function hover(part: Part): () => void {
   const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 } });
   return () => h.fade();
+}
+
+// For the host to call before it disposes the scene: no frame draws the parts or the field again.
+export function stop() {
+  cancelAnimationFrame(id);
+  m.close();
 }
