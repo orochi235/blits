@@ -198,3 +198,46 @@ it('stops supplying a hue phase after teardown', () => {
   stop();
   expect(logoAt()).toBe(0);
 });
+
+it('continues its focus fade when the first blur frame comes after the idle cutoff', () => {
+  start();
+  vi.advanceTimersByTime(100);
+  const draws = last().draws;
+  vi.spyOn(performance, 'now').mockReturnValue(31_000);
+  vi.mocked(document.hasFocus).mockReturnValue(false);
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(90);
+  expect(last().draws).toBeGreaterThan(draws);
+});
+
+it('wakes its idle canvas after the backing size changes', () => {
+  let resized: MutationCallback | undefined;
+  vi.stubGlobal(
+    'MutationObserver',
+    class {
+      constructor(callback: MutationCallback) {
+        resized = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  start();
+  vi.advanceTimersByTime(31_000);
+  const draws = last().draws;
+  vi.advanceTimersByTime(100);
+  expect(last().draws).toBe(draws);
+  if (resized === undefined) throw new Error('expected a canvas resize observer');
+  resized([], {} as MutationObserver);
+  vi.advanceTimersByTime(100);
+  expect(last().draws).toBeGreaterThan(draws);
+});
+
+it('steps through a 70 Hz display without exceeding 30 frames a second', () => {
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));
+  start();
+  for (let i = 0; i < 70; i++) frames.shift()?.((1000 * i) / 70);
+  expect(last().draws).toBeGreaterThan(0);
+  expect(last().draws).toBeLessThanOrEqual(30);
+});
