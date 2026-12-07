@@ -10,8 +10,8 @@ const OLDER = RunFlag.OLDER;
 /** Per patch, the frame its last change was made in and how many it has made in that frame. */
 const ords = new WeakMap<object, { seq: number; n: number }>();
 
-/** `c`'s place among the changes made to `motions` in its frame. */
-function ordOf(motions: object, seq: number): number {
+/** The next change or release of this motion in the given frame. */
+export function ordOf(motions: object, seq: number): number {
   const m = ords.get(motions);
   if (m === undefined || !Object.is(m.seq, seq)) {
     ords.set(motions, { seq, n: 1 });
