@@ -89,7 +89,8 @@ describe('mix.pose', () => {
       expect(Object.keys(a)).toEqual(order);
       expect(a.x).toBe(0);
       expect(a['we"ird\\name']).toBe(1);
-      expect(a.p).toBeUndefined();
+      expect(a.p).toEqual([0, 0, 0]);
+      expect(a.p).not.toBe(m.pose().p);
     }
   });
 
