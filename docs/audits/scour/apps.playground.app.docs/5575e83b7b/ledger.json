@@ -1,0 +1,607 @@
+{
+ "area": "apps.playground.app.docs",
+ "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+ "files": [
+  "apps/playground/src/app/AimField.tsx",
+  "apps/playground/src/app/FadeControls.tsx",
+  "apps/playground/src/app/FitReadout.tsx",
+  "apps/playground/src/app/LiveMix.tsx",
+  "apps/playground/src/app/LivePanel.tsx",
+  "apps/playground/src/app/MixPanel.tsx",
+  "apps/playground/src/app/SpanFields.tsx",
+  "apps/playground/src/app/Transport.tsx",
+  "apps/playground/src/app/docs.ts",
+  "apps/playground/src/app/usePlayback.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.36945680000000003,
+   "minutes": 2.4896,
+   "at": "2026-12-07T01:40:04.813Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2637012,
+   "minutes": 2.0694833333333333,
+   "at": "2026-12-07T01:42:09.506Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.35543240000000004,
+   "minutes": 2.7790166666666667,
+   "at": "2026-12-07T01:44:56.980Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3660928,
+   "minutes": 2.9979166666666663,
+   "at": "2026-12-07T01:47:57.846Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.36198600000000003,
+   "minutes": 2.8418166666666664,
+   "at": "2026-12-07T01:50:49.691Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Live aiming reads authored levels after the user has moved the live sliders",
+   "where": "apps/playground/src/app/AimField.tsx:58 (AimField)",
+   "severity": "medium",
+   "scenario": "Define a level at 0, move its transport slider to 1, then retarget an offset motion with an expression reading that level for its x value → the aim scope still uses 0 from the composition while the running player uses 1.",
+   "size": "function",
+   "cause": "aim builds new level signals from authored values only",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D6",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Losing the picked subject silently turns a subject-only fade into a whole-voice fade",
+   "where": "apps/playground/src/app/FadeControls.tsx:116 (fadeOptions)",
+   "severity": "medium",
+   "scenario": "Enable “only the picked subject,” then shrink the dots stage so the picked index disappears and press Fade → the checkbox stays true and disabled, the timing controls stay hidden, and the handler fades the entire voice using the hidden timing settings.",
+   "fix": [
+    "apps/playground/src/app/LivePanel.tsx",
+    "apps/playground/src/app/FadeControls.tsx"
+   ],
+   "size": "function",
+   "cause": "UI visibility uses the stored toggle while option generation falls through when the subject is absent",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Live rate controls block backward playback for owners and running spans",
+   "where": "apps/playground/src/app/LivePanel.tsx:68 (LivePanel)",
+   "severity": "medium",
+   "scenario": "Select an owner with running children and try to set or ramp its live rate to -1 → the group's input range excludes negative rates, although Handle.rate supports them and backward owner playback is documented. A running span's handle also supports reversal.",
+   "size": "line",
+   "cause": "live group controls impose a nonnegative range that the handle does not require",
+   "confidence": "sure",
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D12",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 5
+  },
+  {
+   "id": "D4",
+   "claim": "Explicit zero mute duration falls back to each voice's configured fade",
+   "where": "apps/playground/src/app/LiveMix.tsx:31 (LiveMix)",
+   "severity": "medium",
+   "scenario": "Set live “over” to 0 and mute a composition whose voices have 500 ms fade-outs → the control converts 0 to undefined, so mute uses the 500 ms fades. A numeric zero should mute immediately while blank retains the configured fades.",
+   "size": "line",
+   "cause": "zero and blank are treated as the same option",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D13",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "Resuming within one frame of the end jumps to the beginning",
+   "where": "apps/playground/src/app/usePlayback.ts:44 (play)",
+   "severity": "medium",
+   "scenario": "Pause or scrub a score to 995 ms of its 1000 ms length, then press Play. The restart threshold includes that point, so the player seeks to 0 instead of resuming from 995 ms. For a positive score shorter than one frame, every position qualifies for restart.",
+   "size": "line",
+   "cause": "restart tests a frame-wide window instead of the reached endpoint",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The global Space shortcut cancels focused buttons",
+   "where": "apps/playground/src/app/usePlayback.ts:60 (key)",
+   "severity": "medium",
+   "scenario": "Tab to the “forward one frame” or “Show tracks” button and press Space. The window shortcut cancels its native activation and toggles playback instead, preventing standard keyboard activation of that control with Space.",
+   "size": "function",
+   "cause": "shortcut excludes text fields but intercepts button activation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Rejected live aim values still activate the live-change badge",
+   "where": "apps/playground/src/app/AimField.tsx:59 (AimField)",
+   "severity": "low",
+   "scenario": "Enter `(s) => 5` in the retarget field of an offset voice. Every subject's output is rejected and no handle changes, but the all-undefined values array still invokes Player.live, which sets the badge to “live changes in force.”",
+   "size": "line",
+   "cause": "batch guard checks for an array instead of an applicable value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Group seek readout can show a solo's stronger guarantee",
+   "where": "apps/playground/src/app/LivePanel.tsx:101 (LivePanel)",
+   "severity": "medium",
+   "scenario": "Seek a group with a stateful child whose weight reads a level, followed in cue order by a child with exact seeks. The full mix returns held for the input-weighted descendant. In the last child's solo mix that descendant has constant zero weight and can return exact with fixed stepping. Since group copies all count as heard, the last solo overwrites the full mix's Doubt.",
+   "size": "function",
+   "cause": "one readout is overwritten by every heard copy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The seek-mode badge promises replay when a backward scrub can rebuild",
+   "where": "apps/playground/src/app/Transport.tsx:117 (Transport)",
+   "severity": "low",
+   "scenario": "Make a live change, advance beyond the retained history for mix time zero with the debug transport, then scrub back to zero with transport.seek selected. Player falls back to rebuilding on a refused seek, which drops the change. The badge before the scrub promises that transport.seek replays the change without mentioning that cutoff.",
+   "size": "line",
+   "cause": "badge assumes the configured seek method always succeeds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Playback keeps syncing an unfocused playground",
+   "where": "apps/playground/src/app/usePlayback.ts:23 (usePlayback)",
+   "severity": "medium",
+   "scenario": "While the playground is playing, click into a different window while keeping the playground visible. Its frame callback continues to sync and can loop the score while unfocused. The repository's demo loop stops on loss of focus and rebases on return. A backward-seeking demo can skip the settlement fade to preserve the tape.",
+   "size": "function",
+   "cause": "frame loop has no focus lifecycle",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An external seek to the endpoint suppresses looping for only one frame",
+   "where": "apps/playground/src/app/usePlayback.ts:27 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Seek the debug transport to the score's endpoint while the playground is playing and leave the transport rate at zero. The first frame follows the external seek, but the next sync sees the same time it predicted, so following is false and the playground loops to zero. The external endpoint should remain visible while the clock is held.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "function",
+   "cause": "end-of-score policy uses a transient external-clock detection flag",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Finishing non-looping playback can erase live edits",
+   "where": "apps/playground/src/app/usePlayback.ts:29 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Select replay from 0, turn looping off, and make a live change such as muting before the end. When a frame lands past the score length, the hook seeks backward to the exact endpoint. Player.seek then rebuilds by replay, dropping the mute and clearing the live flag even though the user only let playback finish.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "endpoint overshoot corrected through the user scrub policy",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Rise is offered as a reversal for a picked-subject fade",
+   "where": "apps/playground/src/app/FadeControls.tsx:96 (fadeNodes)",
+   "severity": "low",
+   "scenario": "Fade only the picked subject with a long duration, then immediately press rise while the subject is still fading. The displayed rise action calls Handle.rise on the whole voice, so the subject's independent fade continues. The action should indicate that rise applies to whole-voice fades.",
+   "size": "function",
+   "cause": "shared action offered for incompatible fade modes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/LivePanel.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Fade duration and deadline cannot be switched back to auto",
+   "where": "apps/playground/src/app/FadeControls.tsx:42 (fadeNodes)",
+   "severity": "medium",
+   "scenario": "Open the live fade panel and follow the tooltip to click the over label. The duration initially uses blits' default internally, but its row shows a numeric value and offers no auto toggle. Editing pins the value, after which the label cannot restore the default. Deadline has the same problem in at-rest mode. Labkit ignores auto flags for leaves that did not opt into auto.",
+   "size": "line",
+   "cause": "fade schema leaves omit auto capability",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A sparse target bypasses validation and sends an undefined coordinate",
+   "where": "apps/playground/src/app/AimField.tsx:44 (aimOf)",
+   "severity": "low",
+   "scenario": "Enter `(s) => [100, ,]` as an offset retarget. Its length is two, but the validator's every call skips the empty slot. The handle spreads the array into a target with an undefined second coordinate and accepts its axis count. The invalid coordinate goes into the motion instead of showing the field's “takes 2 numbers” error.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "size": "function",
+   "cause": "sparse array holes skip the numeric predicate",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Modulo-based score looping loses elapsed time across multiple laps",
+   "where": "apps/playground/src/app/usePlayback.ts:34 (usePlayback)",
+   "severity": "medium",
+   "scenario": "Give the score a 10 ms length and play it at 4×. A normal 16 ms frame crosses six laps, but the callback reduces the clock modulo 10 and tells Player.lap to account for just one lap. The plot's running sample time loses five laps. CLAUDE.md also assigns looping motion to blits' cues and loop settings and limits frame callbacks to syncing, probing, and drawing.",
+   "fix": [
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "design",
+   "cause": "loop boundaries implemented as frame-loop math",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The live motion inputs suggest invalid expressions for scalar and color voices",
+   "where": "apps/playground/src/app/AimField.tsx:73 (AimField)",
+   "severity": "low",
+   "scenario": "Select an opacity spring in live mode and enter the displayed example `(s) => [0, 40]`. The field refuses its own example because opacity takes one number. The analogous push example fails for a scalar glide, and both examples have too few components for color.",
+   "size": "function",
+   "cause": "placeholders hard-code the offset channel's value shape",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Immediate live voice changes leave the paused stage showing the old pose",
+   "where": "apps/playground/src/app/LivePanel.tsx:63 (LivePanel)",
+   "severity": "medium",
+   "scenario": "Pause with a visible voice, enable live mode, and set its weight to zero. The handle updates and the panel redraws, but the stage still draws Player.columns from the previous frame. The action only requests a React redraw, and pausing has stopped the sync that would repopulate those columns.",
+   "fix": [
+    "apps/playground/src/app/LivePanel.tsx",
+    "apps/playground/src/blits/player.ts"
+   ],
+   "size": "function",
+   "cause": "live actions redraw without sampling the modified mix",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A very small fixed step can hang the playground on a built-in preset",
+   "where": "apps/playground/src/app/MixPanel.tsx:76 (MixPanel)",
+   "severity": "low",
+   "scenario": "Open “marks and hits,” leave the dt cap off, and enter 0.000000001 ms as the fixed step. The panel accepts it because it is finite and positive. The preset's count voice has a step callback, so sampling a normal frame at this interval asks blits to execute billions of steps synchronously on the UI thread.",
+   "size": "function",
+   "cause": "fixed-step field validates positivity but leaves per-frame work unbounded",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Toggling mix timing options off and on discards their configured values",
+   "where": "apps/playground/src/app/MixPanel.tsx:75 (MixPanel)",
+   "severity": "low",
+   "scenario": "Set a fixed interval of 10 ms or a dt cap of 25 ms, then toggle the corresponding option off and back on. The panel discards the previous number and re-enables stepping at the default frame interval or the cap at 50 ms. Re-enabling should reuse the chosen value.",
+   "fix": [
+    "apps/playground/src/blits/composition.ts",
+    "apps/playground/src/blits/compile.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "design",
+   "cause": "enabled state and interval share a single setting",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Live rate inputs lose focus when a running ramp changes the displayed rate",
+   "where": "apps/playground/src/app/LivePanel.tsx:71 (LivePanel)",
+   "severity": "medium",
+   "scenario": "Start a two-second rate ramp and focus a rate input to override it. Each tick that changes the rounded rate changes the section label. Labkit uses that label as the React key, so it unmounts the focused field, losing focus and any uncommitted input. The live readout should update without replacing the controls.",
+   "size": "function",
+   "cause": "mutable rate readout used as section identity",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.app.part1",
+  "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.43262280000000003,
+    "minutes": 3.152083333333333,
+    "at": "2026-12-07T00:06:00.030Z",
+    "findings": 17
+   }
+  ]
+ },
+ "lines": 869
+}
