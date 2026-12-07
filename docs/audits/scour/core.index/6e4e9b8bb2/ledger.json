@@ -1,0 +1,744 @@
+{
+ "area": "core.index",
+ "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+ "files": [
+  "src/gpu.ts",
+  "src/index.ts",
+  "src/lean.ts",
+  "src/shared.ts",
+  "src/show.ts",
+  "src/testing.ts",
+  "src/testing/deep.ts",
+  "src/types.ts",
+  "src/warn.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.334124,
+   "minutes": 2.4420333333333337,
+   "at": "2026-12-07T13:52:17.076Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 20
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2647288,
+   "minutes": 2.297216666666667,
+   "at": "2026-12-07T13:54:35.887Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4652572,
+   "minutes": 3.5143666666666666,
+   "at": "2026-12-07T13:58:07.307Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 22
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A warning suppresses a later error about the same object.",
+   "where": "src/warn.ts:24 (errorOnce)",
+   "severity": "low",
+   "scenario": "In development, warnOnce(about, message) logs a warning and a subsequent errorOnce(about, failure) stays silent even on its first call. For example, a GPU twin comparison can warn for one output before throwing while checking another, and the catch's error for that runner is suppressed.",
+   "size": "line",
+   "cause": "warning and error deduplication share the same WeakSet",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D33",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "checkPatch can miss subject mutation during state initialization",
+   "where": "src/testing.ts:109 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A state factory sets subject.ready = true and returns a fresh object each time → the freshness check changes the subject before the baseline is captured, so subsequent checks can return an empty list despite the mutation.",
+   "size": "line",
+   "cause": "subject baseline captured after the first callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The second step run can overwrite the first result before comparison",
+   "where": "src/testing.ts:155 (checkPatch)",
+   "severity": "medium",
+   "scenario": "state returns a new wrapper around one shared nested object and step writes a different counter into that object on each run, while at returns a constant delta → the second run changes both wrappers' visible counter, so the checker misses different step outcomes.",
+   "size": "function",
+   "cause": "first run state is retained live across the second run",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "checkPatch misses undeclared writes observed only in its second run",
+   "where": "src/testing.ts:144 (checkPatch)",
+   "severity": "low",
+   "scenario": "An at callback returns { x: 1 } in the first run and { x: 1, y: 1 } on the second with writes: ['x'] → the report mentions nondeterminism but omits the undeclared channel y.",
+   "size": "line",
+   "cause": "only first run is scanned for stray keys",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "snapshot throws for ordinary class instances with an inherited getter",
+   "where": "src/testing/deep.ts:42 (snapshot)",
+   "severity": "medium",
+   "scenario": "A subclass defines an own value field over a getter-only property inherited from its base → the field exists legally on the source, but assigning it to the snapshot invokes the inherited getter-only descriptor and throws before checkPatch can run.",
+   "size": "line",
+   "cause": "assignment invokes inherited property behavior",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Deep checks miss changes to symbol and nonenumerable state",
+   "where": "src/testing/deep.ts:42 (snapshot), src/testing/deep.ts:79 (equal), src/testing/deep.ts:117 (sharedIn)",
+   "severity": "medium",
+   "scenario": "A subject has a nonenumerable counter or a symbol-keyed status and at changes it → copying and comparison both omit the property, so checkPatch reports no mutation. A clone reusing a symbol-keyed nested object likewise passes ownership checking.",
+   "size": "function",
+   "cause": "own-key walks use Object.keys",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Deep equality treats sparse arrays of different lengths as equal",
+   "where": "src/testing/deep.ts:79 (equal)",
+   "severity": "medium",
+   "scenario": "A subject contains [1] and at changes its length to 2 without populating the new index → both arrays still have just the key '0', so checkPatch misses the mutation.",
+   "size": "line",
+   "cause": "array length excluded from comparison",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Deep equality treats signed zeros as interchangeable",
+   "where": "src/testing/deep.ts:59 (equal)",
+   "severity": "low",
+   "scenario": "at changes a subject field from 0 to -0, or alternates those values in its delta → the checker treats the two readings as equal even though division and Math.atan2 distinguish them.",
+   "size": "line",
+   "cause": "strict equality collapses signed zero",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Clone check misses shared map keys",
+   "where": "src/testing/deep.ts:108 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone returns new Map(state) for a state with object keys and primitive values → the checker only walks map values, so mutating a key through the copy still changes the original key without a diagnostic.",
+   "size": "function",
+   "cause": "map traversal omits keys",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Clone check misses backing memory shared by distinct views",
+   "where": "src/testing/deep.ts:117 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone returns state.subarray() for a Uint8Array state → comparison finds equal bytes and the ownership walk only sees primitive index values, so it approves a copy whose writes alter the original.",
+   "size": "function",
+   "cause": "ownership walk omits view buffers",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Clone check approves shared mutable children behind a frozen parent",
+   "where": "src/testing/deep.ts:105 (sharedIn)",
+   "severity": "medium",
+   "scenario": "clone shallow-copies { node: Object.freeze({ values: [] }) } → the shared node ends the walk, even though pushing through clone.node.values mutates both states.",
+   "size": "function",
+   "cause": "shallow freeze treated as deep immutability",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Clone check misses source objects shared at different paths",
+   "where": "src/testing/deep.ts:102 (sharedIn)",
+   "severity": "medium",
+   "scenario": "State has a and b holding distinct but equal objects and clone returns { a: state.b, b: state.a } → each positional comparison sees different references, so the checker approves two shared objects.",
+   "size": "design",
+   "cause": "lockstep comparison instead of source identity membership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Snapshots of Node Buffers share the bytes they are supposed to preserve",
+   "where": "src/testing/deep.ts:26 (snapshot)",
+   "severity": "medium",
+   "scenario": "A Node caller puts a Buffer in its subject and at increments a byte → Buffer.slice creates a view of the original bytes, so the baseline byte changes too and the checker misses the mutation.",
+   "size": "function",
+   "cause": "view snapshot dispatches to Buffer.slice",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "checkPatch can approve a clone that breaks aliasing inside state",
+   "where": "src/testing/deep.ts:61 (equal)",
+   "severity": "medium",
+   "scenario": "State has a and b pointing to one counter object, and clone copies that counter independently into a and b → equality accepts each pair and ownership finds no source references, but stepping the cloned state through a no longer changes the counter read through b.",
+   "size": "function",
+   "cause": "equality remembers compared pairs without preserving alias topology",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Deep checks treat distinct regular expressions as equal",
+   "where": "src/testing/deep.ts:79 (equal)",
+   "severity": "low",
+   "scenario": "A stateful patch clones a state containing /foo/i using /bar/i instead → both regular expressions have the same prototype and no enumerable own keys, so the checker accepts a clone that matches different input.",
+   "size": "function",
+   "cause": "comparison omits RegExp pattern and flags",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A no-op patch can be accused of mutating a Map or Set subclass",
+   "where": "src/testing/deep.ts:29 (snapshot)",
+   "severity": "medium",
+   "scenario": "A subject contains an instance of class Selection extends Set {} or class Cache extends Map {} → the snapshot substitutes a base Set or Map, and equal rejects the different prototype even if no callback changes anything.",
+   "size": "function",
+   "cause": "collection snapshots lose subclass prototypes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "checkPatch can call later phase samples with a timestamp earlier than the last step",
+   "where": "src/testing.ts:138 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch integrates state with step, remembering the last step's timestamp, and at reads the gap since that step → the default run advances steps through 500 ms but every at gets timestamp 0, so the checker exercises a negative gap that a normal read after those steps would not have.",
+   "size": "function",
+   "cause": "stepped timestamp is never carried into the read setting",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Anchored show cues can change length after starting",
+   "where": "src/show.ts:156 (playKind)",
+   "severity": "medium",
+   "scenario": "Cue B starts 500 ms before A ends and has length 600. After B starts, explicitly fade A so its end moves earlier → B's started placement stays fixed while its end anchor follows A's new end, so B fades before its promised 600 ms have passed.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "the derived end resolves the target independently of the fixed start",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Structurally invalid show lengths are checked after earlier factories run",
+   "where": "src/show.ts:77 (voicesOf), src/show.ts:220 (play)",
+   "severity": "medium",
+   "scenario": "Play a show with a valid first cue whose factory advances a sequence counter and a later cue with length: -1 (or an arc piece with that length) → the first factory runs and its voice is cued before the length error, so dropping the owner cannot undo the factory's counter advance. The preflight should catch the invalid length before cueing anything.",
+   "size": "function",
+   "cause": "explicit length validation runs during factory evaluation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An empty arc cue can create an open owner that never plays",
+   "where": "src/show.ts:124 (check)",
+   "severity": "medium",
+   "scenario": "Play a show containing { active: [], hold: 'open' } → preflight accepts the empty array as a part, then playArc treats it as absent and creates an open arc with no children. It stays until released or stopped, while omitting the empty array rejects the same partless cue.",
+   "size": "function",
+   "cause": "preflight and playback disagree about empty parts",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "checkPatch calls step without binding the patch as its receiver",
+   "where": "src/testing.ts:124 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A custom Patch implements step as a method that reads this.duration. The mix calls it as voice.patch.step, but checkPatch extracts the function and reports that a working step throws.",
+   "size": "line",
+   "cause": "unbound method invocation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "checkPatch misses writes to undeclared symbol channels",
+   "where": "src/testing.ts:147 (checkPatch)",
+   "severity": "low",
+   "scenario": "A patch declares x and returns a delta containing x and a symbol property. The checker reports no stray write because Object.keys skips the symbol.",
+   "size": "line",
+   "cause": "string-only key enumeration",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Bare show anchors miss named cues when a kind supplies a score",
+   "where": "src/show.ts:159 (playKind)",
+   "severity": "medium",
+   "scenario": "A kind returns { patch, score: 'music' } for a cue named intro, then a cue from an unscored kind starts at { after: 'intro' }. play passes the score through on the first voice, and bare queries only match on the asker's own score. The second cue stays pending even though intro is a sibling in the same show.",
+   "size": "function",
+   "cause": "show-local anchors inherit the underlying score filter",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "checkPatch samples zero-duration patches at phases they can never receive",
+   "where": "src/testing.ts:132 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch with duration 0 checks that phase is 0, as the Patch contract specifies for a patch with no passes. checkPatch calls it at 0.25 and reports a throw even though the live mix always gives it 0.",
+   "size": "line",
+   "cause": "unconditional phase sample grid",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "checkPatch throws on a null delta instead of returning a problem",
+   "where": "src/testing.ts:147 (checkPatch)",
+   "severity": "low",
+   "scenario": "A JavaScript patch's at returns null on a branch. The callback and snapshot finish without throwing, then Object.keys(null) runs outside the error handler. The checker throws instead of reporting the malformed delta alongside other problems.",
+   "size": "line",
+   "cause": "delta validation outside the guarded read",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "checkPatch misses subject mutations made by its final state runs after it has checked the subject.",
+   "where": "src/testing.ts:152 (checkPatch)",
+   "severity": "low",
+   "scenario": "A step callback mutates its subject only in the third fresh run, for example when its state() factory assigns that run a particular seed. The mutation happens during the state comparison after the only subject check, so it goes unreported.",
+   "size": "line",
+   "cause": "subject checked before the last callbacks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "checkPatch misses a shared mutable child returned by a state factory.",
+   "where": "src/testing.ts:111 (checkPatch)",
+   "severity": "medium",
+   "scenario": "state() returns { point: sharedPoint } for every subject. With a step that writes a fixed x to point, each run gives the same delta and state, and the fresh wrappers pass the identity check. The actual mix's subjects still overwrite each other's state.",
+   "fix": [
+    "src/testing/deep.ts"
+   ],
+   "size": "function",
+   "cause": "state isolation checked only at the root",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The lean entry can retain lane code in a tree-shaken bundle.",
+   "where": "src/lean.ts:1 (mix)",
+   "severity": "medium",
+   "scenario": "A host bundles the README lean import with a bundler that preserves top-level side effects within used modules. The lean mix needs made from mixer.js, which imports Lanes. The Lanes module installs its methods with top-level Object.defineProperty calls on Lanes.prototype, retaining the lane class and the installed method implementations even when the stock mixer export is unused.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/lanes/lanes.ts"
+   ],
+   "size": "design",
+   "cause": "lean and stock engine share a module with a side-effectful lanes dependency",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "onWake can observe a show before any of its cues are installed.",
+   "where": "src/show.ts:228 (play)",
+   "severity": "medium",
+   "scenario": "On an idle mix, a host subscribes to onWake and reads voices synchronously to update its inspector. mix.owns can wake it with only the show owner installed, before play creates its cues. The mix can remain marked stirred throughout the later cue calls, so the listener receives no complete view of the show from that host call.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "composite show creation exposes individual wake notifications",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "checkPatch never exercises timestamp-dependent reads beyond time zero.",
+   "where": "src/testing.ts:138 (checkPatch)",
+   "severity": "low",
+   "scenario": "at() writes an undeclared debug channel when setting.timestamp reaches 50 ms. A voice cued at time zero can do this halfway through its 100 ms pass. checkPatch samples that phase with timestamp still 0, so it does not detect the extra write.",
+   "size": "line",
+   "cause": "phase sampling updates elapsed but never timestamp",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core",
+  "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3054072,
+    "minutes": 2.4853833333333335,
+    "at": "2026-12-07T02:37:31.836Z",
+    "findings": 22
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.32273560000000007,
+    "minutes": 2.8266833333333334,
+    "at": "2026-12-07T02:40:22.443Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 21
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2772076,
+    "minutes": 2.1099666666666668,
+    "at": "2026-12-07T02:42:30.412Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 19
+   }
+  ]
+ },
+ "lines": 876
+}
