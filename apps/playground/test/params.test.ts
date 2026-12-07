@@ -103,6 +103,15 @@ describe('groupParams', () => {
   });
 });
 
+describe('groupParams marks', () => {
+  it('shows a mark placed on a group, as on a voice', () => {
+    expect(groupParams(group({ id: 'g', marks: { chorus: 300 } }))).toContainEqual([
+      'mark · chorus',
+      '300 ms',
+    ]);
+  });
+});
+
 describe('levelParams and paramLine', () => {
   it('shows an emptied fit list as no fit, apart from the unset default', () => {
     const span = (fit?: FitStep[]) =>

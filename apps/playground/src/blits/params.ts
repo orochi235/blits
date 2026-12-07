@@ -81,6 +81,9 @@ function clockParams(x: Voice | Group, blended = false): Param[] {
   return out;
 }
 
+const markParams = (marks: Record<string, number> | undefined): Param[] =>
+  Object.entries(marks ?? {}).map(([name, at]) => [`mark · ${name}`, ms(at)]);
+
 function hintParams(h: Hints | undefined): Param[] {
   if (h === undefined) return [];
   const out: Param[] = [];
@@ -123,13 +126,18 @@ export function voiceParams(v: Voice, blended: boolean): Param[] {
   if (v.catchUp !== undefined && v.catchUp !== 'exact') out.push(['catch-up', v.catchUp]);
   if (v.role !== undefined) out.push(['role', blended ? `${v.role} (blend)` : v.role]);
   if (v.from !== undefined) out.push(['from', v.from]);
-  for (const [name, at] of Object.entries(v.marks ?? {})) out.push([`mark · ${name}`, ms(at)]);
-  return [...out, ...hintParams(v.hints), ...scoreParams(v)];
+  return [...out, ...markParams(v.marks), ...hintParams(v.hints), ...scoreParams(v)];
 }
 
 /** Every parameter a group sets away from its default, a span's own first. */
 export function groupParams(g: Group): Param[] {
-  return [...spanParams(g.span), ...clockParams(g), ...hintParams(g.hints), ...scoreParams(g)];
+  return [
+    ...spanParams(g.span),
+    ...clockParams(g),
+    ...markParams(g.marks),
+    ...hintParams(g.hints),
+    ...scoreParams(g),
+  ];
 }
 
 export function levelParams(l: Level): Param[] {
