@@ -62,20 +62,26 @@ export interface Setting<S = void, H = unknown> {
   readonly timestamp: number;
   /**
    * The gap this subject is catching up by, in milliseconds since it last advanced. That is the gap
-   * since the previous sync only for a subject sampled every frame. Infinity under reduced motion;
-   * no more than {@link MixOptions.maxDt | `maxDt`} where the mix sets one. Inside a {@link Patch.step | `step`} under `stepMs`, it is `stepMs`,
+   * since the previous sync only for a subject sampled every frame. Under reduced motion it is
+   * Infinity, even with {@link MixOptions.maxDt | `maxDt`} set. Otherwise the gap is capped by
+   * `maxDt` when set. Inside a {@link Patch.step | `step`} under `stepMs`, it is `stepMs`,
    * and `timestamp` is the end of that interval. A lane samples a subject for one frame after its
    * last probe. A read by {@link Mix.project | `project`} is one sample, so its gap is not the gap a frame of play has.
    */
   readonly dt: number;
   /**
-   * Milliseconds this voice has been playing, rate applied. Below 0 only for a voice with no end
-   * cued backward, which plays into the passes before its first.
+   * Milliseconds of patch time at the sample. Without a remap this is voice time, with the voice's
+   * rate applied, and can be below 0 for a backward voice with no end. With a remap it is the
+   * mapped source time, which can also be negative. Fixed steps use the same sample's elapsed
+   * time for each interval, while their timestamps mark the individual interval ends.
    */
   readonly elapsed: number;
-  /** Which pass this is, 0 first; below 0 where `elapsed` is. */
+  /** The current pass on the voice clock, 0 first, negative for passes before the first. */
   readonly pass: number;
-  /** This voice's weight for this subject this frame, after fades and signals, before a role folds it. */
+  /**
+   * This voice's weight for a subject in a patch callback, after fades and signals, before a
+   * role folds it. A weight signal receives 0 here while the weight is being calculated.
+   */
   readonly weight: number;
   /** This subject's state, when the patch declares one. */
   readonly state: S;
@@ -94,9 +100,9 @@ export interface Setting<S = void, H = unknown> {
    * Reports an event at `timestamp`, for this voice and this subject. The mix queues it until the
    * host drains it, and never calls back. Meant for {@link Patch.step | `step`}, where under `stepMs` the timestamp is
    * the interval the event happened in rather than the frame that sampled it. Sent from a stateless
-   * patch's {@link Patch.at | `at`} while it runs on a lane, it goes out for every subject the lane fills, probed that
-   * frame or not: each probed that frame or the last; {@link Patch.at | `at`} is not asked for a subject at weight 0,
-   * so nothing is sent from it there.
+   * patch's {@link Patch.at | `at`} while it runs on a lane, it goes out for every subject the
+   * lane fills: each subject probed that frame or the last. At weight 0, the mix skips `at` unless the voice
+   * is fading to rest. In that case `at` can still send an event.
    */
   send(event: unknown): void;
 }
@@ -191,7 +197,10 @@ export interface Patch<I, O, S = void, H = unknown> {
    * `spring`, `glide` or `tween`. An engine declares which forms it runs.
    */
   readonly form: 'fn' | 'keys' | 'motion';
-  /** Milliseconds one pass lasts, whether or not the voice loops. 0 has no passes: phase and pass stay 0. */
+  /**
+   * Milliseconds one pass lasts, whether or not the voice loops. A duration of 0 keeps the
+   * patch phase at 0. The pass is also 0 unless the voice uses a remap with its own pass length.
+   */
   readonly duration: number;
   /**
    * The channels this patch contributes to. Every key `at` sets, and no others: a mix drops any
@@ -200,8 +209,9 @@ export interface Patch<I, O, S = void, H = unknown> {
    */
   readonly writes: readonly (keyof O)[];
   /**
-   * The channels this patch was written against. `cue` refuses a mix whose channel of the same name
-   * is of another kind, so a patch published in one package cannot fold by another's arithmetic.
+   * The channels this patch was written against. For each channel that appears both here and in
+   * `writes`, `cue` requires the mix to use the same kind. When that channel has no kind, the mix
+   * must use the same channel object.
    */
   readonly kit?: Partial<Kit<O>>;
   /** The fields of `setting.host` this patch reads. `cue` refuses a mix whose host lacks one. */
@@ -223,8 +233,10 @@ export interface Patch<I, O, S = void, H = unknown> {
   /** Per-subject state, created on the first frame this patch sees a subject. */
   state?(subject: I): S;
   /**
-   * Advances state once per subject per sampled frame. It advances by the whole gap since it last
-   * advanced; or, where the mix sets {@link MixOptions.stepMs | `stepMs`}, once per whole interval of that length.
+   * Advances a subject's state once per whole interval when its effective `stepMs` is positive.
+   * A voice's `stepMs` overrides the {@link MixOptions.stepMs | mix default}. With no interval,
+   * with a zero interval, or under reduced motion, state advances once per sampled frame by the
+   * gap since it last advanced, as {@link Setting.dt | `dt`} describes.
    */
   step?(state: S, dt: number, subject: I, setting: Setting<S, H>): void;
   /** Present when the patch was authored as keyframes, so an engine that reads data can. */
@@ -238,7 +250,10 @@ export interface Patch<I, O, S = void, H = unknown> {
   easeBy?(channel: keyof O): Easing | undefined;
   delayBy?(channel: keyof O): number;
   lerpBy?(channel: keyof O): ((a: never, b: never, u: number) => unknown) | undefined;
-  /** What `wave` took, present on a `wave` patch. A copy may change it as it may a `keys` field. */
+  /**
+   * What `wave` took, present on a `wave` patch. A copy may replace these options. To change the
+   * channels or kit, call `wave` again so it also builds the matching `writes` and `kit`.
+   */
   readonly wave?: WaveOptions<O>;
   /**
    * A `'motion'` patch's kind and constants, for an engine that reads data. Absent on any other

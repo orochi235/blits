@@ -12,7 +12,7 @@ import type { Ball, Finder, Handle } from './voice.js';
 export interface Registry {
   /** The mixes still alive, in the order they were made. */
   entries(): Watched[];
-  /** Hears each mix made, and each one collected, by its entry's {@link Watched.id | `id`}. Returns an unsubscribe. */
+  /** Hears each mix made and each mix closed or collected. Returns an unsubscribe. */
   on(fn: (change: RegistryChange) => void): () => void;
   /**
    * The history new mixes keep when they name none. It applies to a mix made from now on whose
@@ -23,8 +23,8 @@ export interface Registry {
 }
 
 /**
- * What `Registry.on` hears. It is a mix made, with its entry, or a mix collected, by its entry's
- * {@link Watched.id | `id`}.
+ * What `Registry.on` hears. It is a mix made, with its entry, or a mix closed or collected, by its
+ * entry's {@link Watched.id | `id`}.
  *
  * @category mix
  */
@@ -45,7 +45,7 @@ export interface Watched<I = unknown, O = unknown> {
   readonly mix: Mix<I, O>;
   /** What history it keeps, and whether the registry's `history` gave it; undefined for none. */
   readonly history: WatchedHistory | undefined;
-  /** The earliest mix time `read` reaches back to. It is `mix.now` without history. */
+  /** The earliest mix time in recorded history, or `mix.now` when no history reaches back. */
   readonly reach: number;
   /** The kit's channel names, in kit order. */
   readonly channels: readonly string[];
@@ -60,9 +60,10 @@ export interface Watched<I = unknown, O = unknown> {
   label(subject: I): string;
   /**
    * Calls `fn` with each frame the host read, once the next one begins. While anyone watches, the
-   * mix records what {@link Mix.probe | `probe`}, `pull` and `drain` give the host, and nothing else changes. An `fn`
-   * that throws stops neither the host's call nor other watchers: its error is thrown again on a
-   * microtask. Returns a function that stops watching.
+   * mix records what {@link Mix.probe | `probe`}, `pull`, and `drain` give the host. Each watcher
+   * receives its own frame records. Subjects, voice handles, and event payloads retain their
+   * identity. If `fn` throws, its error is thrown again on a microtask and the host and other
+   * watchers continue. Returns a function that stops watching.
    */
   watch(fn: (frame: WatchedFrame<I, O>) => void): () => void;
   /**
@@ -78,8 +79,9 @@ export interface Watched<I = unknown, O = unknown> {
   knows?(subject: I): boolean;
   /**
    * One subject's pose at mix time `at`, default now. It is read through {@link Mix.project | `project`}, which moves
-   * nothing, never a probe. A time behind now needs history that reaches it. A mix dropped from its
-   * transport, which a projection leaves out, is read at the time it stopped by its own probe.
+   * nothing. Earlier reads are subject to the projection's usual rules, which allow some stateless
+   * reads without history. A mix dropped from its transport is read at the time it stopped by its
+   * own probe.
    */
   read(subject: I, at?: number): O;
   /**
@@ -164,7 +166,9 @@ export interface Pulled<I> {
 /**
  * A mix's clock in a debugger's hands, and every mix's on the same transport. The host's {@link Mix.sync | `sync`}
  * still begins each frame, but the frame's gap counts at `rate`, so the mix moves at `rate` times
- * its own rate; the host's own clock calls ({@link Mix.seek | `seek`}, {@link Mix.rate | `rate`}, {@link Mix.ramp | `ramp`}, {@link Mix.rebase | `rebase`}) wait for `free`.
+ * its own rate. Host changes to that clock wait for `free`: {@link Mix.seek | `seek`},
+ * {@link Mix.rate | `rate`}, {@link Mix.ramp | `ramp`}, and {@link Mix.rebase | `rebase`}.
+ * For a shared transport, the host makes those calls on the transport itself.
  * Nothing done through a hold is recorded on the tape or in the mix's rate, and each change wakes
  * a host sleeping on {@link Mix.inert | `inert`}.
  *
@@ -183,7 +187,10 @@ export interface Hold {
    * names, as `Mix.seek` takes it.
    */
   seek(to: number | { readonly frame: number }): void;
-  /** Plays the mixes `ms` of mix time further on, in one frame. */
+  /**
+   * Plays the mixes `ms` of mix time further on, in one frame. Throws if the underlying clock
+   * cannot advance that far, as when its own rate is 0. The hold's `rate` can still be 0.
+   */
   step(ms: number): void;
   /**
    * Gives the clock back to the host. The host's next sync carries on from where the hold left the

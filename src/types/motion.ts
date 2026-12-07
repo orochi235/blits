@@ -49,8 +49,10 @@ export interface Moving<I, O, V extends Value> extends Patch<I, O, void> {
    */
   push(subject: I, velocity: V, at?: number): void;
   /**
-   * Puts `subject` at `value` from voice time `at`, keeping its velocity. `at` defaults as {@link Moving.push | `push`}'s
-   * does. A spring or tween heads for its target from there, a glide coasts on from there.
+   * Puts `subject` at `value` from voice time `at`, which defaults as {@link Moving.push | `push`}'s
+   * does. A spring keeps its velocity and heads for its target. A glide keeps its velocity and
+   * coasts on. A tween starts a new full stretch to its target, taking its velocity from that
+   * stretch's easing curve.
    */
   set(subject: I, value: V, at?: number): void;
 }
@@ -80,8 +82,8 @@ export interface MotionOptions<I, V extends Value> {
    * (the default) lands it within `settle` of where friction would stop it, and that slow;
    * `'speed'` lands it once its speed is within `settle`, where it stands then, which it heads for
    * from release, so the curve stops there with no jump. A momentum scroll that ends once too slow
-   * to see is the case for it. Anything else with `'speed'` throws: a spring with stiffness, which
-   * is slowest at the far end of each swing, or a glide with bounds.
+   * to see is the case for it. A spring with stiffness or a glide with bounds rejects `'speed'`.
+   * Cueing a speed-settled coast also requires a channel without a structured motion space.
    */
   settleOn?: 'reach' | 'speed';
 }
@@ -172,10 +174,9 @@ export interface TweenOptions<I, V extends Value> {
  */
 export interface Spring<I, O, V extends Value> extends Moving<I, O, V> {
   /**
-   * Heads `subject` for `target` from voice time `at`, keeping its velocity. `at` is by default the
-   * mix's latest frame, or for a subject no frame of its voice has met yet, or still inside its
-   * stagger, its first read, after any change with a time due by then. A subject faded out of the
-   * voice comes back at the latest frame too, however long it is before it is next read.
+   * Heads `subject` for `target` from voice time `at`, keeping its velocity. `at` defaults as it does
+   * for {@link Moving.push | `push`}, including deferring to the next sync after the host reads
+   * {@link Mix.inert | `inert`} as true.
    */
   to(subject: I, target: V, at?: number): void;
 }
@@ -197,10 +198,9 @@ export interface Glide<I, O, V extends Value> extends Moving<I, O, V> {
  */
 export interface Tween<I, O, V extends Value> extends Omit<Moving<I, O, V>, 'push'> {
   /**
-   * Heads `subject` for `target` from voice time `at`, over a full {@link TweenOptions.ms | `ms`} from where it is. `at` is
-   * by default the mix's latest frame, or for a subject no frame of its voice has met yet, or still
-   * inside its stagger, its first read, after any change with a time due by then. A subject faded
-   * out of the voice comes back at the latest frame too, however long it is before it is next read.
+   * Heads `subject` for `target` from voice time `at`, over a full {@link TweenOptions.ms | `ms`}
+   * from where it is. `at` defaults as it does for {@link Moving.set | `set`}, including deferring
+   * to the next sync after the host reads {@link Mix.inert | `inert`} as true.
    */
   to(subject: I, target: V, at?: number): void;
 }

@@ -45,6 +45,43 @@ describe('watching', () => {
     m.close();
   });
 
+  it('gives each watcher its own frame records', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    const entry = entryOf(m);
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const stopFirst = entry.watch((frame) => {
+      const probe = frame.probed.pop();
+      if (probe) probe.pose.x = -1;
+      const pull = frame.pulled[0];
+      if (pull) {
+        pull.subjects.pop();
+        const column = pull.columns.x;
+        if (column) column[0] = -1;
+      }
+    });
+    const stopSecond = entry.watch((frame) => frames.push(frame));
+
+    try {
+      m.sync(0);
+      m.sync(10);
+      m.probe(a);
+      m.pull([b], { x: new Float64Array(1) });
+      m.sync(20);
+
+      expect(frames[0]?.probed).toEqual([{ subject: a, pose: { x: 10 } }]);
+      expect(frames[0]?.probed[0]?.subject).toBe(a);
+      expect(frames[0]?.pulled).toEqual([
+        { subjects: [b], columns: { x: new Float64Array([10]) } },
+      ]);
+      expect(frames[0]?.pulled[0]?.subjects[0]).toBe(b);
+    } finally {
+      stopFirst();
+      stopSecond();
+      m.close();
+    }
+  });
+
   it('hands the watcher each event as drained, whatever the host does to its own record', () => {
     const m = mix<Part, Pose>(K);
     const pinger = patch<Part, Pose>(
