@@ -133,10 +133,13 @@ describe('a blend after a member retires', () => {
     const a = { id: 'a' };
     m.sync(16);
     m.probe(a);
-    first?.fade({ over: 0 });
     m.sync(32);
     m.probe(a);
+    // Faded in the frame at 32, so a seek to 16 lands before it.
+    first?.fade({ over: 0 });
     m.sync(48);
+    m.probe(a);
+    m.sync(64);
     expect(blendIn(m).members.length).toBe(1);
     m.seek(16);
     expect(blendIn(m).members.length).toBe(2);
