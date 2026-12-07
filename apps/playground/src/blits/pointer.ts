@@ -41,8 +41,17 @@ export class Pointer {
   }
 }
 
-/** Whether the composition's code calls `around`, whose mixes need `plot`'s subject positions. */
-export const usesAround = (c: Composition): boolean => /\baround\s*\(/.test(JSON.stringify(c));
+/**
+ * Whether the composition's code names `around`, whose mixes need `plot`'s subject positions. A
+ * name, not a call, so an alias of it counts; read from the strings themselves, not their JSON.
+ */
+export const usesAround = (c: Composition): boolean => namesAround(c);
+
+function namesAround(x: unknown): boolean {
+  if (typeof x === 'string') return /\baround\b/.test(x);
+  if (typeof x !== 'object' || x === null) return false;
+  return Object.values(x).some(namesAround);
+}
 
 /** Each subject's position for `plot`, in dots: column, then row. */
 export const xyOf = (subjects: readonly Subject[]): Float64Array =>
