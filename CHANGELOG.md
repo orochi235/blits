@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion change whose release throws, as a `tween` whose per-subject `ms` answers 0 does, stays
+  queued, so a later read releases it once the callback answers again, where every later read threw.
 - A change on a motion whose custom easing reads another patch's pending change starts from where
   its own motion stood, where the nested read could swap in that other patch's position.
 - A reflecting `glide` whose `bounds` is a per-subject function asks it once per release, so the

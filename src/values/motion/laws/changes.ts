@@ -286,15 +286,14 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     const change = list[0] as Change;
     const a = change.at as number;
     if (a > t || change.dozing === true) break;
-    list.shift();
     const latest =
       this.older?.[s] === undefined || a >= (this.runs[this.base(s) + RunField.AT] as number);
-    this.insert(
-      s,
-      latest
-        ? appliedLatest(this, subject, s, change, a)
-        : this.applied(subject, this.playing(s, a), change, a),
-    );
+    // Released before it leaves the queue, so a callback that throws leaves it waiting.
+    const seg = latest
+      ? appliedLatest(this, subject, s, change, a)
+      : this.applied(subject, this.playing(s, a), change, a);
+    list.shift();
+    this.insert(s, seg);
   }
   if (list.length === 0) {
     (this.pending as (Change[] | undefined)[])[s] = undefined;
