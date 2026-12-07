@@ -105,14 +105,16 @@ export function lit(t: Timing, live: Live): Flow {
     const id = itemOf(node);
     return id === undefined ? undefined : live.at(id, mark);
   };
-  // As blits' resolvers answer: `latest` once every candidate has passed, `earliest` and `next`
-  // once one has, `first` and `last` once the one cued first or last has.
+  // As blits' resolvers answer: `latest` once every candidate with the mark has passed, `earliest`
+  // and `next` once one has, `first` and `last` once the one cued first or last has.
   const picked = (node: string, mark: MarkName): number | undefined => {
     const p = t.picks[node];
     if (p === undefined) return undefined;
     const times = p.from.map((f) => timeAt(f, mark));
-    if (p.resolver === 'latest')
-      return times.length > 0 && times.every(known) ? Math.max(...times) : undefined;
+    if (p.resolver === 'latest') {
+      const can = times.filter((_, i) => !p.lacking.includes(p.from[i] as string));
+      return can.length > 0 && can.every(known) ? Math.max(...can) : undefined;
+    }
     if (p.resolver === 'earliest' || p.resolver === 'next') {
       const some = times.filter(known);
       return some.length > 0 ? Math.min(...some) : undefined;

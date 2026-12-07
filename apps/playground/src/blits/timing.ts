@@ -1,6 +1,6 @@
 import type { Anchor, MarkName, Query } from '@msb235/blits';
 import type { Flow, FlowBox, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { answers, hears as hearsHost, placesStart } from './anchor';
+import { answers, hears as hearsHost, MARKS, placesStart } from './anchor';
 import type { Composition, Group, Voice } from './composition';
 import { rowsOf, treeFault } from './groups';
 import { markId } from './markNode';
@@ -8,6 +8,7 @@ import { writesOf } from './writes';
 
 export type Slot = 'start' | 'in' | 'out' | 'end';
 const SLOTS: readonly Slot[] = ['start', 'in', 'out', 'end'];
+const FIVE: ReadonlySet<string> = new Set(MARKS);
 
 export interface TimingEdge extends FlowEdge {
   /** The mark of `from` it waits on: one of its five, or one placed inside it. */
@@ -21,6 +22,8 @@ export interface TimingEdge extends FlowEdge {
 export interface QueryPick {
   resolver: NonNullable<Query['resolver']>;
   from: string[];
+  /** Those of `from` that have no mark of the name it asks for, so never give it a time. */
+  lacking: string[];
 }
 export interface Timing extends Flow {
   edges: TimingEdge[];
@@ -159,7 +162,8 @@ class Builder {
       ...found.map(nodeOf),
     ];
     for (const f of from) this.edge({ from: f, to: id, mark, dashed: true });
-    this.picks[id] = { resolver: query.resolver ?? 'last', from };
+    const lacking = found.filter((x) => !FIVE.has(mark) && x.marks?.[mark] === undefined);
+    this.picks[id] = { resolver: query.resolver ?? 'last', from, lacking: lacking.map(nodeOf) };
     return id;
   }
 

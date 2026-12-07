@@ -39,3 +39,19 @@ describe('lit on nested joins', () => {
     expect(metAt(c, 800, 'join:x:start.0', 'join:x:start')).toBe(true);
   });
 });
+
+describe('lit on queries', () => {
+  it('meets a latest query once every candidate with the mark has passed it', () => {
+    const c = comp([
+      voice({ id: 'a', patch: keys, loop: false, tags: ['lead'], marks: { peak: 100 } }),
+      voice({ id: 'b', patch: keys, loop: false, tags: ['lead'] }),
+      voice({
+        id: 'x',
+        patch: keys,
+        anchor: { start: { all: [{ of: { tag: 'lead', resolver: 'latest' }, mark: 'peak' }] } },
+      }),
+    ]);
+    expect(metAt(c, 50, 'query:x:start.0', 'join:x:start')).toBe(false);
+    expect(metAt(c, 300, 'query:x:start.0', 'join:x:start')).toBe(true);
+  });
+});
