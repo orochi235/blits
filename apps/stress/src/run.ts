@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { claim, prune, type RunName } from '@stress/dirs';
 import { parse, USAGE } from '@stress/flags';
 import { isKnown } from '@stress/known';
+import { createRecorder } from '@stress/records';
 import { defaultFrames, playable, scenarios } from '@stress/registry';
 import type { Finding } from '@stress/scenario';
 
@@ -49,21 +50,10 @@ export async function run(o: RunOptions): Promise<string> {
   const started = new Date();
   const dir = claim(root, o, started);
 
-  const out = createWriteStream(join(dir, 'frames.jsonl'));
-  let bytes = 0;
-  let capped = false;
-  const write = (rec: unknown, f = 0) => {
-    if (capped) return;
-    const line = `${JSON.stringify(rec)}\n`;
-    if (bytes + line.length > CAP_BYTES) {
-      capped = true;
-      out.write(`${JSON.stringify({ capped: f })}\n`);
-      if (!o.quiet) console.error('records passed 50 MB; no more written, the run goes on');
-      return;
-    }
-    bytes += line.length;
-    out.write(line);
-  };
+  const records = createRecorder(createWriteStream(join(dir, 'frames.jsonl')), CAP_BYTES, () => {
+    if (!o.quiet) console.error('records passed 50 MB; no more written, the run goes on');
+  });
+  const write = records.write;
 
   const lanes = o.lanes ?? true;
   write({
@@ -146,11 +136,7 @@ export async function run(o: RunOptions): Promise<string> {
     }
   }
   s.close();
-  await new Promise<void>((resolve, reject) => {
-    out.on('finish', resolve);
-    out.on('error', reject);
-    out.end();
-  });
+  await records.end();
   return dir;
 }
 
