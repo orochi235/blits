@@ -83,6 +83,14 @@ export function FlowDiagram({
     at: ReadonlyMap<string, { x: number; y: number }>;
   } | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  useLayoutEffect(() => {
+    setCollapsed((was) => {
+      if (was.size === 0) return was;
+      const present = new Set(flow.nodes.map((node) => node.id));
+      const next = new Set([...was].filter((id) => present.has(id)));
+      return next.size === was.size ? was : next;
+    });
+  }, [flow.nodes]);
   const toggle = useCallback(
     (id: string) =>
       setCollapsed((was) => {
