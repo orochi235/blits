@@ -206,6 +206,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const shown = m.pose();
   const authored = new Authored<Body<O, H>>({
     keep,
+    paged: store !== undefined,
     eps: EPS,
     bodyOf: (key) => bodies.get(key),
     present: (body) => live?.handles.has(body.key) ?? false,
@@ -228,6 +229,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       for (let i = log.length - 1; i >= 0; i--)
         if ((log[i] as Entry).seq > s.frame) log.splice(i, 1);
     from = s.at;
+    authored.revive();
     // The holds and their speed as the frame sought left them, logged by the frame after it.
     const list = frames.list;
     let n = 0;

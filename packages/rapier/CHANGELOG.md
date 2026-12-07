@@ -43,6 +43,8 @@ section here.
   ending there with the push it took, and an authored hold keeps its speed through the pause.
 - A seek to the frame the mix stands on keeps the authored holds due on the next step, where
   the body went to free simulation for a step and lost the speed of its hold.
+- With a history store, a seek past memory back into an authored voice that had finished holds
+  the body again, where the world had let go of the voice and simulated the body freely.
 
 ## 0.7.13
 

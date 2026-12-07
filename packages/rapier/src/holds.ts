@@ -15,6 +15,8 @@ interface Held {
 export interface AuthoredOptions<B> {
   /** How far back a seek reaches from memory, in mix ms: 0 for no history. */
   keep: number;
+  /** Whether history keeps a store, from which a seek can bring back a voice memory let go of. */
+  paged: boolean;
   /** Two frames' mix times this close are one time. */
   eps: number;
   bodyOf(key: number): B | undefined;
@@ -35,6 +37,9 @@ export class Authored<B extends Held> {
   // When each finished authored voice was first seen done. A seek back can make it play again, so
   // it is let go only once history can no longer reach its end.
   private readonly doneAt = new Map<Handle<object>, number>();
+  // Finished voices memory no longer reaches, kept for a seek past memory that revives them behind
+  // their handles. Apart from `voices`, so a frame does not go through them.
+  private readonly parked = new Map<Handle<object>, B>();
   /** Read at the end of each frame, for the next frame's steps to apply. */
   holding: Holds = {};
 
@@ -44,9 +49,19 @@ export class Authored<B extends Held> {
     this.voices.set(body, [...(this.voices.get(body) ?? []), voice]);
   }
 
+  /** Takes back the parked voices a seek has made play again. */
+  revive(): void {
+    for (const [v, body] of this.parked)
+      if (v.state !== 'done') {
+        this.parked.delete(v);
+        this.track(body, v);
+      }
+  }
+
   /** Lets go of every voice and hold. */
   clear(): void {
     this.voices.clear();
+    this.parked.clear();
     this.held.clear();
     this.doneAt.clear();
     this.holding = {};
@@ -78,8 +93,10 @@ export class Authored<B extends Held> {
           continue;
         }
         const end = Math.min(this.doneAt.get(v) ?? at, at);
-        if (end < at - keep || keep === 0) this.doneAt.delete(v);
-        else {
+        if (end < at - keep || keep === 0) {
+          this.doneAt.delete(v);
+          if (this.opts.paged) this.parked.set(v, body);
+        } else {
           this.doneAt.set(v, end);
           kept.push(v);
         }
