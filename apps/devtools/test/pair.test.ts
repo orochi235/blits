@@ -1,6 +1,6 @@
 import { decode, encode } from '@msb235/blits-panel';
 import { describe, expect, it } from 'vitest';
-import { MARK, TAB_PORT } from '../src/names.js';
+import { MARK, PAGE_KEY, TAB_PORT } from '../src/names.js';
 import { type Chrome, type Port, pair } from '../src/pair.js';
 
 class FakePort implements Port {
@@ -8,6 +8,7 @@ class FakePort implements Port {
   private msg: ((t: string) => void)[] = [];
   private bye: (() => void)[] = [];
   closed = false;
+  constructor(private onClose: () => void = () => {}) {}
   postMessage(text: string) {
     this.sent.push(text);
   }
@@ -15,59 +16,126 @@ class FakePort implements Port {
   onDisconnect = { addListener: (fn: () => void) => this.bye.push(fn) };
   disconnect() {
     this.closed = true;
+    this.onClose();
   }
   /** Delivers `text` as if from the other end. */
   deliver(text: string) {
     for (const fn of this.msg) fn(text);
   }
   drop() {
+    this.closed = true;
+    this.onClose();
     for (const fn of this.bye) fn();
   }
 }
 
+/**
+ * A tab with one top document at a time. As page.ts does, its slot runs one agent, started and
+ * ended by token, which answers its token on the port it comes down and ends when that port does.
+ */
 function fake() {
   const log: string[] = [];
   const pages: FakePort[] = [];
   const storage = new Map<string, string>();
-  let loaded: (() => void) | null = null;
-  const chrome: Chrome = {
-    async inject(tab, file, main) {
-      log.push(`inject ${tab} ${file} ${main ? 'main' : 'isolated'}`);
+  let docs = 1;
+  const f = {
+    log,
+    pages,
+    storage,
+    doc: 'd1',
+    /** Whether the page leaves a token unanswered, as a document with no relay does. */
+    silent: false,
+    /** The agent running in `doc`, by the token that started it. */
+    agent: null as { token: string; port?: FakePort } | null,
+    /** Whether `doc` has the page script's slot. */
+    slot: false,
+    /** Runs before each inject. */
+    beforeInject: (_file: string) => {},
+    navigate() {
+      for (const p of pages) if (!p.closed) p.drop();
+      f.doc = `d${++docs}`;
+      f.agent = null;
+      f.slot = false;
     },
-    connect(tab, name) {
+    load: () => {},
+    chrome: null as unknown as Chrome,
+  };
+  const check = (doc: string) => {
+    if (doc !== f.doc) throw new Error(`No document with id ${doc}`);
+  };
+  const loaded = new Set<() => void>();
+  f.load = () => {
+    for (const fn of [...loaded]) fn();
+  };
+  f.chrome = {
+    async inject(tab, doc, file, main) {
+      f.beforeInject(file);
+      if (doc !== null) check(doc);
+      log.push(`inject ${tab} ${file} ${main ? 'main' : 'isolated'}`);
+      if (file === 'page.js') f.slot = true;
+      return f.doc;
+    },
+    connect(tab, doc, name) {
+      check(doc);
       log.push(`connect ${tab} ${name}`);
-      const p = new FakePort();
+      const p = new FakePort(() => {
+        if (f.agent?.port === p) f.agent = null;
+      });
+      p.postMessage = (text) => {
+        p.sent.push(text);
+        const token = (decode(text) as { token?: string }).token;
+        if (!f.silent && token !== undefined && f.agent?.token === token) {
+          f.agent.port = p;
+          queueMicrotask(() => p.deliver(encode({ ack: token })));
+        }
+      };
       pages.push(p);
       return p;
     },
-    async run(_tab, fn, arg) {
-      const g = globalThis as { sessionStorage?: unknown };
-      const was = g.sessionStorage;
+    async run(tab, doc, fn, arg) {
+      check(doc);
+      const g = globalThis as Record<string | symbol, unknown>;
+      const was = [g.sessionStorage, g.location];
+      const key = Symbol.for(PAGE_KEY);
       g.sessionStorage = {
         getItem: (k: string) => storage.get(k) ?? null,
         setItem: (k: string, v: string) => storage.set(k, v),
         removeItem: (k: string) => storage.delete(k),
       };
+      g.location = { reload: () => log.push(`reload ${tab}`) };
+      g[key] = f.slot
+        ? {
+            start: (token: string) => {
+              f.agent = { token };
+            },
+            end: (token: string) => {
+              if (f.agent?.token === token) f.agent = null;
+            },
+          }
+        : undefined;
       try {
         return fn(arg as never);
       } finally {
-        g.sessionStorage = was;
+        [g.sessionStorage, g.location] = was;
+        delete g[key];
       }
     },
     async reload(tab) {
       log.push(`reload ${tab}`);
     },
     loaded(_tab, fn) {
-      loaded = fn;
-      return () => {
-        loaded = null;
-      };
+      loaded.add(fn);
+      return () => loaded.delete(fn);
     },
   };
-  return { chrome, log, pages, storage, load: () => loaded?.() };
+  return f;
 }
 
-const settle = () => new Promise((r) => setTimeout(r, 0));
+const settle = async () => {
+  for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
+};
+const ctls = (panel: FakePort) =>
+  panel.sent.map((t) => decode<{ ctl?: string }>(t)).filter((m) => m.ctl !== undefined);
 
 describe('pairing a panel with its tab', () => {
   it('connects once when the tab loads again before an attach finishes', async () => {
@@ -76,27 +144,19 @@ describe('pairing a panel with its tab', () => {
     pair(f.chrome, panel, 4);
     f.load();
     await settle();
-    await settle();
     expect(f.log.filter((l) => l.startsWith('connect'))).toHaveLength(1);
     f.pages[0]?.deliver('once');
     expect(panel.sent.filter((t) => t === 'once')).toHaveLength(1);
   });
 
-  it('ends the agent it put in when the panel closes before it could connect', async () => {
+  it('starts no agent when the panel closes before the attach could', async () => {
     const f = fake();
-    const ended: string[] = [];
-    const run = f.chrome.run;
-    f.chrome.run = async (tab, fn, arg) => {
-      if (typeof arg === 'string' && arg.includes('devtools/page')) ended.push(arg);
-      return run(tab, fn, arg);
-    };
     const panel = new FakePort();
     pair(f.chrome, panel, 5);
     panel.drop();
     await settle();
-    await settle();
     expect(f.pages).toHaveLength(0);
-    expect(ended).toHaveLength(1);
+    expect(f.agent).toBeNull();
   });
 
   it('puts the relay and the agent into the tab, then carries messages both ways', async () => {
@@ -111,27 +171,24 @@ describe('pairing a panel with its tab', () => {
     ]);
     expect(decode(panel.sent[0] as string)).toEqual({ ctl: 'attached', history: null });
     panel.deliver(encode({ hello: true }));
-    expect(f.pages[0]?.sent).toEqual([encode({ hello: true })]);
+    expect(f.pages[0]?.sent.at(-1)).toEqual(encode({ hello: true }));
     f.pages[0]?.deliver('from the page');
     expect(panel.sent.at(-1)).toBe('from the page');
   });
 
-  it('marks the tab for history and reloads it, and attaches again once it has loaded', async () => {
+  it('says attached only once the agent answers the token of its attach', async () => {
     const f = fake();
+    f.silent = true;
     const panel = new FakePort();
-    pair(f.chrome, panel, 3);
+    pair(f.chrome, panel, 7);
     await settle();
-    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
-    await settle();
-    expect(f.storage.get(MARK)).toBe('10000');
-    expect(f.log).toContain('reload 3');
-    f.load();
-    await settle();
-    expect(f.pages[0]?.closed).toBe(true);
-    expect(decode(panel.sent.at(-1) as string)).toEqual({ ctl: 'attached', history: 10_000 });
-    panel.deliver(encode({ ctl: 'history', ms: null }));
-    await settle();
-    expect(f.storage.has(MARK)).toBe(false);
+    const token = (decode(f.pages[0]?.sent[0] as string) as { token: string }).token;
+    expect(f.agent?.token).toBe(token);
+    expect(ctls(panel)).toEqual([]);
+    f.pages[0]?.deliver(encode({ ack: 'someone else' }));
+    expect(ctls(panel)).toEqual([]);
+    f.pages[0]?.deliver(encode({ ack: token }));
+    expect(ctls(panel)).toEqual([{ ctl: 'attached', history: null }]);
   });
 
   it('says so when the tab cannot be reached, and lets go when the panel closes', async () => {
@@ -152,26 +209,99 @@ describe('pairing a panel with its tab', () => {
     await settle();
     p2.drop();
     expect(ok.pages[0]?.closed).toBe(true);
+    expect(ok.agent).toBeNull();
     ok.load();
     await settle();
     expect(ok.pages).toHaveLength(1);
   });
 
-  it('ends the agent it put in when the attach fails after injecting it', async () => {
+  it('ends its own agent, and says so, when the port to it fails', async () => {
+    const thrown = fake();
+    thrown.chrome.connect = () => {
+      throw new Error('No tab with id: 6');
+    };
+    const panel = new FakePort();
+    pair(thrown.chrome, panel, 6);
+    await settle();
+    expect(ctls(panel)).toEqual([{ ctl: 'unreachable', why: 'No tab with id: 6' }]);
+    expect(thrown.agent).toBeNull();
+
+    const dead = fake();
+    dead.silent = true;
+    const p2 = new FakePort();
+    pair(dead.chrome, p2, 6);
+    await settle();
+    dead.pages[0]?.drop();
+    await settle();
+    expect(ctls(p2)).toEqual([{ ctl: 'unreachable', why: 'the page did not answer' }]);
+    expect(dead.agent).toBeNull();
+  });
+
+  it('keeps an attach in the document it began in, and attaches again once the next one loads', async () => {
     const f = fake();
-    const ended: string[] = [];
-    const run = f.chrome.run;
-    f.chrome.run = async (tab, fn, arg) => {
-      if (arg === MARK) throw new Error('Frame was removed');
-      if (typeof arg === 'string' && arg.includes('devtools/page')) ended.push(arg);
-      return run(tab, fn, arg);
+    f.beforeInject = (file) => {
+      if (file === 'page.js' && f.doc === 'd1') f.navigate();
     };
     const panel = new FakePort();
     pair(f.chrome, panel, 6);
     await settle();
+    expect(ctls(panel)).toEqual([{ ctl: 'unreachable', why: 'No document with id d1' }]);
+    expect(f.agent).toBeNull();
+    f.load();
     await settle();
-    expect(decode(panel.sent[0] as string)).toMatchObject({ ctl: 'unreachable' });
-    expect(ended).toHaveLength(1);
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'attached', history: null });
+    expect(f.agent?.port).toBe(f.pages.at(-1));
+  });
+
+  it('says detached when the port to an attached page closes', async () => {
+    const f = fake();
+    const panel = new FakePort();
+    pair(f.chrome, panel, 6);
+    await settle();
+    f.navigate();
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'detached' });
+  });
+
+  it("leaves a newer panel's agent running when an older panel's attach ends", async () => {
+    const f = fake();
+    const old = new FakePort();
+    pair(f.chrome, old, 6);
+    const panel = new FakePort();
+    pair(f.chrome, panel, 6);
+    old.drop();
+    await settle();
+    expect(ctls(panel)).toEqual([{ ctl: 'attached', history: null }]);
+    expect(f.agent?.port).toBe(f.pages.at(-1));
+    expect(f.agent?.port?.closed).toBe(false);
+  });
+
+  it('reads a stored mark that is not a positive finite duration as no history', async () => {
+    for (const mark of ['-5', 'Infinity']) {
+      const f = fake();
+      f.storage.set(MARK, mark);
+      const panel = new FakePort();
+      pair(f.chrome, panel, 9);
+      await settle();
+      expect(decode(panel.sent[0] as string)).toEqual({ ctl: 'attached', history: null });
+    }
+  });
+
+  it('marks the tab for history and reloads it, and attaches again once it has loaded', async () => {
+    const f = fake();
+    const panel = new FakePort();
+    pair(f.chrome, panel, 3);
+    await settle();
+    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
+    await settle();
+    expect(f.storage.get(MARK)).toBe('10000');
+    expect(f.log).toContain('reload 3');
+    f.load();
+    await settle();
+    expect(f.pages[0]?.closed).toBe(true);
+    expect(decode(panel.sent.at(-1) as string)).toEqual({ ctl: 'attached', history: 10_000 });
+    panel.deliver(encode({ ctl: 'history', ms: null }));
+    await settle();
+    expect(f.storage.has(MARK)).toBe(false);
   });
 
   it('says history could not be set, not that the tab is unreachable, when marking it fails', async () => {
@@ -189,16 +319,5 @@ describe('pairing a panel with its tab', () => {
       why: 'sessionStorage is not available',
     });
     expect(f.pages[0]?.closed).toBe(false);
-  });
-
-  it('reads a stored mark that is not a positive finite duration as no history', async () => {
-    for (const mark of ['-5', 'Infinity']) {
-      const f = fake();
-      f.storage.set(MARK, mark);
-      const panel = new FakePort();
-      pair(f.chrome, panel, 9);
-      await settle();
-      expect(decode(panel.sent[0] as string)).toEqual({ ctl: 'attached', history: null });
-    }
   });
 });

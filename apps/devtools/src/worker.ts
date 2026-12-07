@@ -2,23 +2,30 @@ import { type Chrome, type Port, pair } from './pair.js';
 
 const PANEL = /^panel:(\d+)$/;
 
+const target = (tab: number, doc: string | null) =>
+  doc === null ? { tabId: tab, frameIds: [0] } : { tabId: tab, documentIds: [doc] };
+
 const real: Chrome = {
-  async inject(tab, file, main) {
-    await chrome.scripting.executeScript({
-      target: { tabId: tab, frameIds: [0] },
+  async inject(tab, doc, file, main) {
+    const [result] = await chrome.scripting.executeScript({
+      target: target(tab, doc),
       files: [file],
       world: main ? 'MAIN' : 'ISOLATED',
     });
+    if (result === undefined) throw new Error('the page could not be reached');
+    return result.documentId;
   },
-  connect: (tab, name) => chrome.tabs.connect(tab, { name, frameId: 0 }) as unknown as Port,
-  async run(tab, fn, arg) {
+  connect: (tab, doc, name) =>
+    chrome.tabs.connect(tab, { name, documentId: doc }) as unknown as Port,
+  async run(tab, doc, fn, arg) {
     const [result] = await chrome.scripting.executeScript({
-      target: { tabId: tab, frameIds: [0] },
+      target: target(tab, doc),
       world: 'MAIN',
       func: fn as never,
       args: [arg as never],
     });
-    return result?.result as never;
+    if (result === undefined) throw new Error('the page could not be reached');
+    return result.result as never;
   },
   async reload(tab) {
     await chrome.tabs.reload(tab);

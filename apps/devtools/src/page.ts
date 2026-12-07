@@ -1,20 +1,22 @@
-// Put into the page's own world when a DevTools panel connects: runs the panel's agent there and
-// speaks to the relay through window messages.
-import { agent, serve, type Wire } from '@msb235/blits-panel';
+// Put into the page's own world when a DevTools panel connects: leaves the slot the worker starts
+// and ends the panel's agent through, and speaks to the relay through window messages.
+import { agent, encode, serve, type Wire } from '@msb235/blits-panel';
 import { PAGE_KEY, TAG } from './names.js';
 
 const KEY = Symbol.for(PAGE_KEY);
-const slot = globalThis as unknown as Record<symbol, (() => void) | undefined>;
 
 interface Data {
   source?: unknown;
   down?: unknown;
-  hi?: unknown;
+  port?: unknown;
   bye?: unknown;
 }
 
-function start(): void {
-  slot[KEY]?.();
+/** The agent running, and the token of the attach that started it. */
+let live: { token: string; end(): void } | null = null;
+
+function start(token: string): void {
+  live?.end();
   const a = agent();
   const wire: Wire = {
     send: (text) => window.postMessage({ source: TAG, up: text }, '*'),
@@ -28,22 +30,33 @@ function start(): void {
     },
   };
   const stop = serve(a, wire);
-  // The relay numbers its ports: a bye ends this agent only if it is for the port that served it,
-  // since the port of the agent this one replaced can close after this one starts.
+  // The attach sends its token down the port it opened: that port is this agent's, and a bye ends
+  // it only for that port, since the port of the agent this one replaced can close after it starts.
   let port: unknown = null;
-  const bye = (ev: MessageEvent<Data>) => {
+  const own = (ev: MessageEvent<Data>) => {
     if (ev.source !== window || ev.data?.source !== TAG) return;
-    if (typeof ev.data.hi === 'number') port = ev.data.hi;
-    else if (ev.data.bye !== undefined && ev.data.bye === port) end();
+    if (ev.data.down === encode({ token })) {
+      port = ev.data.port;
+      window.postMessage({ source: TAG, up: encode({ ack: token }) }, '*');
+    } else if (ev.data.bye !== undefined && ev.data.bye === port) me.end();
   };
-  const end = () => {
-    stop();
-    a.dispose();
-    removeEventListener('message', bye);
-    if (slot[KEY] === end) slot[KEY] = undefined;
+  const me = {
+    token,
+    end() {
+      stop();
+      a.dispose();
+      removeEventListener('message', own);
+      if (live === me) live = null;
+    },
   };
-  addEventListener('message', bye);
-  slot[KEY] = end;
+  addEventListener('message', own);
+  live = me;
 }
 
-start();
+const slot = globalThis as unknown as Record<symbol, unknown>;
+slot[KEY] ??= {
+  start,
+  end(token: string) {
+    if (live?.token === token) live.end();
+  },
+};

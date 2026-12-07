@@ -12,7 +12,7 @@ export const TAG = 'blits-devtools';
 /** The port name a DevTools panel connects with, and the one the worker opens to a tab. */
 export const panelPort = (tab: number) => `panel:${tab}`;
 export const TAB_PORT = 'blits';
-/** The `Symbol.for` key the page's agent leaves its stop function under. */
+/** The `Symbol.for` key the page script leaves the slot that starts and ends its agent under. */
 export const PAGE_KEY = '@msb235/blits-devtools/page';
 /** How often the panel speaks to the worker, ms: an idle worker is stopped after 30 s. */
 export const PING_MS = 20_000;
@@ -21,6 +21,8 @@ export const PING_MS = 20_000;
 export type Control =
   | { ctl: 'attached'; history: number | null }
   | { ctl: 'unreachable'; why: string }
+  /** The port to the attached page closed, as when it navigates; an attach may follow. */
+  | { ctl: 'detached' }
   /** The history a `history` request asked for could not be set; the page stays attached. */
   | { ctl: 'refused'; why: string }
   | { ctl: 'history'; ms: number | null }

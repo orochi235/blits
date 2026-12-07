@@ -6,5 +6,6 @@ import { historyOf, MARK } from './names.js';
 
 try {
   const ms = historyOf(sessionStorage.getItem(MARK));
-  if (ms !== null && watched().history === undefined) watched().history = { ms, tape: createHistory };
+  if (ms !== null && watched().history === undefined)
+    watched().history = { ms, tape: createHistory };
 } catch {}

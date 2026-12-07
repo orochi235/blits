@@ -37,7 +37,7 @@ blits release that has `watched()`.
 | Piece | Runs in | Does |
 |---|---|---|
 | `start.js` | every page, as it starts, in the page's world | Reads the history mark from `sessionStorage`; if set, gives the page's mixes history. |
-| `page.js` | the inspected page's world, once the tab connects | Runs the panel's `agent()` and speaks over `window` messages. |
+| `page.js` | the inspected page's world, once the tab connects | Leaves a slot the worker starts and ends the panel's `agent()` through, by the token of the attach that owns it, and speaks over `window` messages. |
 | `relay.js` | the inspected page's isolated world, once the tab connects | Carries those messages to and from the worker. |
 | `worker.js` | the extension's service worker | Pairs each DevTools tab with its page, and sets and clears the history mark. |
 | `panel.html` | the DevTools tab | The panel's `Panel`, docked, talking through `wireSource`. |
