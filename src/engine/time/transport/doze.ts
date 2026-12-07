@@ -101,7 +101,10 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   mix.dozed = null;
   for (const d of list) {
     const v = cuedById(mix, d.id);
-    if (v === undefined || d.change.at === undefined) continue;
+    if (v === undefined || d.change.at === undefined) {
+      d.change.dozing = false;
+      continue;
+    }
     d.motion.retime(d.subject, d.change, d.change.at + v.elapsedAt(mix.now) - d.elapsed);
   }
 }

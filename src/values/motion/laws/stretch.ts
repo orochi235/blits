@@ -36,6 +36,11 @@ export interface Change {
   early?: boolean;
   /** For one made untimed, the tape's copy, which the read stamping it stamps too, so a replay lands it there. */
   taped?: Change;
+  /**
+   * Made in a sleep and waiting for the sync that ends it to set its time: a read applies it as it
+   * would a change ahead, and only once timed is it committed, in time order with the rest.
+   */
+  dozing?: boolean;
 }
 
 /** A record of a motion patch's history leaving memory, at a mix time and frame. */

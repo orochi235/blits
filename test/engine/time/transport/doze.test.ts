@@ -238,3 +238,22 @@ describe('a seek back past a retarget made in a sleep', () => {
     expect(run).toEqual([0, 0, 5, 10]);
   });
 });
+
+describe('a retarget made in a sleep and read before the sync that ends it', () => {
+  for (const history of [false, true])
+    it(`lands after a retarget timed before its wake (history ${history})`, () => {
+      const { m, at } = rig(history);
+      const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+      const h = m.cue({ patch: p, subjects: [part] });
+      at(500);
+      m.sync(1000);
+      expect(m.inert).toBe(true);
+      h.to(part, 10);
+      expect(m.probe(part).x).toBe(0);
+      h.to(part, 20, 1400);
+      // Counted from the wake at 2000, it turns back from 20 there.
+      expect(at(2000)).toBeCloseTo(20, 6);
+      expect(at(2050)).toBeCloseTo(15, 6);
+      expect(at(2200)).toBeCloseTo(10, 6);
+    });
+});

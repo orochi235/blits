@@ -40,7 +40,10 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   reading.moved++;
   const made: Change = { at: c.at, to: c.to, x: c.x, v: c.v };
   if (c.at === undefined) c.taped ??= made;
-  if (untimed && this.owner?.doze(this.ownerId, this, subject, c)) c.taped = made;
+  if (untimed && this.owner?.doze(this.ownerId, this, subject, c)) {
+    c.taped = made;
+    c.dozing = true;
+  }
   this.owner?.changed(this.ownerId, this, subject, made);
 }
 
@@ -129,6 +132,7 @@ export function retime<I>(this: Motions<I>, subject: I, c: Change, at: number): 
   if (s === undefined) return;
   const list = this.pending?.[s];
   const i = list?.indexOf(c) ?? -1;
+  c.dozing = false;
   c.at = at;
   if (c.taped !== undefined) c.taped.at = at;
   if (list !== undefined && i >= 0) {
@@ -250,7 +254,7 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
   while (list.length > 0) {
     const change = list[0] as Change;
     const a = change.at as number;
-    if (a > t) break;
+    if (a > t || change.dozing === true) break;
     list.shift();
     const latest =
       this.older?.[s] === undefined || a >= (this.runs[this.base(s) + RunField.AT] as number);

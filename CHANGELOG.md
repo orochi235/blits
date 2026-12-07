@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A retarget, set, or push made while a mix slept, and read before the sync that ends the sleep,
+  now lands at that sync in time order with a change timed before it, where the earlier-timed
+  change used to replace it.
 - A retarget made while a mix slept, which a seek back then took back before the mix woke, plays
   again from the time it was made, rather than from a time worked out from where the seek landed.
 - Reading ahead of a mix asleep with a fade of one subject waiting no longer moves that fade's
