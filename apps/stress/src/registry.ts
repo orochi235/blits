@@ -16,61 +16,65 @@ export function defaultFrames(entry: Entry, size: number): number {
 /** A count of frames a run can step through one at a time. */
 export const playable = (frames: number) => Number.isSafeInteger(frames) && frames > 0;
 
-export const scenarios: Record<string, Entry> = {
-  idle: {
-    make: idle,
-    size: 1,
-    frames: 600,
-    blurb: 'One subject and one looping voice; the runner’s own smoke test.',
-  },
-  heatmap: {
-    make: heatmap,
-    size: 5,
-    frames: 3600,
-    blurb: 'Thousands of cells, each spring retargeted dozens of times a second.',
-  },
-  feed: {
-    make: feed,
-    size: 1,
-    frames: 3600,
-    blurb:
-      'A live feed: 100 items a second arrive and leave while the list is re-sorted and filtered.',
-  },
-  timeline: {
-    make: timeline,
-    size: 1,
-    frames: 2400,
-    blurb:
-      'A video timeline: 300 clips in nested spans, scrubbed, jumped and shuttled from −2× to 4× under history.',
-  },
-  cues: {
-    make: cues,
-    size: 1,
-    frames: 7200,
-    blurb:
-      'A lighting desk: 500 cues over 48 fixtures, with follows, GO pressed mid-fade, BACK, and manual faders, checked against a plain model of the cue sheet.',
-  },
-  kiosk: {
-    make: kiosk,
-    size: 72,
-    frames: 15_552_000,
-    window: 3600,
-    framesFor: (size) => Math.max(1, Math.round(size * 216_000)),
-    blurb:
-      'A signage wall left on for days: 2,000 subjects under looping patterns, crossfaded and burst, with the clock slept through hourly, checked for drift, growth, and return to rest.',
-  },
-  rig: {
-    make: rig,
-    size: 5,
-    frames: 3600,
-    blurb:
-      'A crowd of 50 characters, 1,000 bones, crossfading idle, walk and run clips on quaternions while an IK hold takes one arm, checked against the blend role.mdx documents.',
-  },
-  deck: {
-    make: deck,
-    size: 1,
-    frames: 3600,
-    blurb:
-      'A slide deck: 40 slides of builds, stepped with next, back, jump, and next pressed mid-build, each stop checked against a fresh deck sought straight there.',
-  },
-};
+// No prototype, so a name like `constructor` finds no scenario.
+export const scenarios: Record<string, Entry> = Object.assign(
+  Object.create(null) as Record<string, Entry>,
+  {
+    idle: {
+      make: idle,
+      size: 1,
+      frames: 600,
+      blurb: 'One subject and one looping voice; the runner’s own smoke test.',
+    },
+    heatmap: {
+      make: heatmap,
+      size: 5,
+      frames: 3600,
+      blurb: 'Thousands of cells, each spring retargeted dozens of times a second.',
+    },
+    feed: {
+      make: feed,
+      size: 1,
+      frames: 3600,
+      blurb:
+        'A live feed: 100 items a second arrive and leave while the list is re-sorted and filtered.',
+    },
+    timeline: {
+      make: timeline,
+      size: 1,
+      frames: 2400,
+      blurb:
+        'A video timeline: 300 clips in nested spans, scrubbed, jumped and shuttled from −2× to 4× under history.',
+    },
+    cues: {
+      make: cues,
+      size: 1,
+      frames: 7200,
+      blurb:
+        'A lighting desk: 500 cues over 48 fixtures, with follows, GO pressed mid-fade, BACK, and manual faders, checked against a plain model of the cue sheet.',
+    },
+    kiosk: {
+      make: kiosk,
+      size: 72,
+      frames: 15_552_000,
+      window: 3600,
+      framesFor: (size) => Math.max(1, Math.round(size * 216_000)),
+      blurb:
+        'A signage wall left on for days: 2,000 subjects under looping patterns, crossfaded and burst, with the clock slept through hourly, checked for drift, growth, and return to rest.',
+    },
+    rig: {
+      make: rig,
+      size: 5,
+      frames: 3600,
+      blurb:
+        'A crowd of 50 characters, 1,000 bones, crossfading idle, walk and run clips on quaternions while an IK hold takes one arm, checked against the blend role.mdx documents.',
+    },
+    deck: {
+      make: deck,
+      size: 1,
+      frames: 3600,
+      blurb:
+        'A slide deck: 40 slides of builds, stepped with next, back, jump, and next pressed mid-build, each stop checked against a fresh deck sought straight there.',
+    },
+  } satisfies Record<string, Entry>,
+);

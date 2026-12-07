@@ -100,6 +100,19 @@ test('refuses flags it does not know or cannot read', async () => {
   }
 });
 
+test('finds no scenario named for an object property', async () => {
+  const err = console.error;
+  console.error = () => {};
+  try {
+    expect(await main(['constructor'])).toBe(2);
+  } finally {
+    console.error = err;
+  }
+  await expect(
+    run({ name: 'toString', size: 1, frames: 1, seed: 1, root: scratch(), quiet: true }),
+  ).rejects.toThrow(/no scenario/);
+});
+
 test('digests windows as the maxima and quantiles of window figures', async () => {
   const root = scratch();
   const out = await run({
