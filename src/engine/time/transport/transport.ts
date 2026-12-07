@@ -282,7 +282,7 @@ export class Transport implements TransportApi {
   }
 
   sync(timestamp: number): void {
-    const members = this.members;
+    const members = [...this.members];
     for (const m of members) m.syncing = true;
     this.syncing = true;
     try {
@@ -293,7 +293,9 @@ export class Transport implements TransportApi {
       this.book();
     } finally {
       this.syncing = false;
+      // A replay may have dropped some of them, or put others back.
       for (const m of members) m.syncing = false;
+      for (const m of this.members) m.syncing = false;
     }
   }
 
