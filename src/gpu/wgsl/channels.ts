@@ -2,6 +2,7 @@ import { numericOf } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { blendRuleOf } from '../../values/color/blend-modes.js';
 import { extremeOf } from '../../values/color/extremes.js';
+import { LAB_WGSL } from './lab.js';
 import { LERP_LCH_WGSL } from './lch.js';
 import { literal } from './literal.js';
 
@@ -26,6 +27,10 @@ export interface ChannelCode {
    * straight.
    */
   readonly lerp?: string;
+  /** The WGSL divisor for a role that averages angles. */
+  readonly roleTurn?: string;
+  /** A keys segment carries its hue direction in addition to the stop value. */
+  readonly keyHue?: 'free' | 'held';
   /**
    * The channel's `lerp` where its axes do not interpolate apart, as a hue's do not: a WGSL
    * expression of `x` and `y`, each `array<f32, input>`, and `u`. Takes the place of `lerp`.
@@ -50,6 +55,11 @@ export function lerpWgsl(
   if (code?.lerpAll !== undefined)
     return `{ let x = ${x}; let y = ${y}; let u = ${u}; ${out} = ${code.lerpAll}; }`;
   return `for (var a = 0u; a < ${n}u; a++) { let x = ${x}[a]; let y = ${y}[a]; let u = ${u}; ${out}[a] = ${code?.lerp ?? STRAIGHT}; }`;
+}
+
+export function roleLerpWgsl(code: ChannelCode | undefined, axes: number, into: string): string {
+  if (code?.roleTurn === undefined) return lerpWgsl(code, axes, into, into, 'v', 'w / total');
+  return `for (var a = 0u; a < ${axes}u; a++) { ${into}[a] = blits_role_turn(${into}[a], v[a], t, w, ${code.roleTurn}); }`;
 }
 
 /** A runner's or channel's `helpers`, as a list. */
@@ -107,19 +117,37 @@ const SHORT_WAY = `fn blits_short_way(d: f32, turn: f32) -> f32 {
   if (s >= turn * 0.5) { s = s - turn; }
   if (s < -turn * 0.5) { s = s + turn; }
   return s;
+}
+fn blits_role_turn(x: f32, y: f32, wx: f32, wy: f32, turn: f32) -> f32 {
+  let x0 = blits_short_way(x, turn);
+  let y0 = blits_short_way(y, turn);
+  let delta = blits_short_way(y0 - x0, turn);
+  let total = wx + wy;
+  if (abs(delta) == turn * 0.5) {
+    if (wx == wy) { return (x0 + y0) * 0.5; }
+    if (wy > wx) { return y0 + blits_short_way(x0 - y0, turn) * (wx / total); }
+  }
+  return x0 + delta * (wy / total);
 }`;
+
+function angleDivisor(turn: number): string {
+  if (Math.fround(turn) === 0)
+    throw new RangeError(`a turn of ${turn}, which rounds to zero in f32`);
+  return literal(turn);
+}
 
 function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
   const n = numericOf(channel);
   const plain = typeof channel.rest === 'number';
   if (n !== undefined && n.turn !== undefined && n.op === 'sum' && n.axes === 1 && plain) {
-    const t = literal(n.turn);
+    const t = angleDivisor(n.turn);
     return {
       axes: 1,
       rest: [0],
       helpers: SHORT_WAY,
       fold: `acc[0] = acc[0] + blits_short_way(v[0], ${t}) * w;`,
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
+      roleTurn: t,
     };
   }
   if (n?.turns !== undefined) {
@@ -127,13 +155,14 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     const t0 = n.turns[0] as number;
     if (!(t0 > 0) || n.turns.some((t) => t !== t0) || !Array.isArray(channel.rest))
       return undefined;
-    const t = literal(t0);
+    const t = angleDivisor(t0);
     return {
       axes: n.axes,
       rest: (channel.rest as number[]).slice(),
       helpers: SHORT_WAY,
       fold: `for (var a = 0u; a < ${n.axes}u; a++) { acc[a] = acc[a] + blits_short_way(v[a], ${t}) * w; }`,
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
+      roleTurn: t,
     };
   }
   if (n !== undefined && n.turn === undefined && n.op in OPS) {
@@ -147,7 +176,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     return {
       axes: 1,
       rest: [x.top],
-      fold: `acc[0] = min(acc[0], ${literal(x.top)} + (v[0] - ${literal(x.top)}) * w);`,
+      fold: `if (w >= 1.0) { acc[0] = min(acc[0], v[0]); } else { acc[0] = min(acc[0], ${literal(x.top)} * (1.0 - w) + v[0] * w); }`,
       lerp: STRAIGHT,
     };
   if (x?.op === 'screen')
@@ -163,7 +192,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     return {
       axes: 1,
       rest: [0],
-      fold: `let s = v[0] * w; if (acc[0] == 0.0) { acc[0] = s; } else if (s != 0.0) { let u = sign(acc[0]) * pow(abs(acc[0]), ${p}) + sign(s) * pow(abs(s), ${p}); acc[0] = sign(u) * pow(abs(u), ${q}); }`,
+      fold: `let s = v[0] * w; if (acc[0] == 0.0) { acc[0] = s; } else if (s != 0.0) { let scale = max(abs(acc[0]), abs(s)); let u = sign(acc[0]) * pow(abs(acc[0]) / scale, ${p}) + sign(s) * pow(abs(s) / scale, ${p}); acc[0] = sign(u) * pow(abs(u), ${q}) * scale; }`,
       lerp: STRAIGHT,
     };
   }
@@ -185,6 +214,23 @@ export const LINEAR_WGSL = `fn blits_linear(L: f32, A: f32, B: f32) -> vec3f {
   );
 }`;
 
+const FREE_TAG_WGSL = `fn blits_free_tag(tag: f32) -> bool {
+  return tag <= -1.0 && tag >= -5.0 && floor(tag) == tag;
+}`;
+
+const FREE_LERP_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f32, 4> {
+  let tag = v[3];
+  if (!blits_free_tag(tag)) { return v; }
+  let p = vec3f(v[0], v[1], v[2]);
+  let c = blits_lab(select(p, vec3f(1.0) - p, tag == -1.0 || tag == -5.0));
+  return array<f32, 4>(c.x, c.y, c.z, 1.0);
+}
+fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
+  let a = blits_free_as_color(x);
+  let b = blits_free_as_color(y);
+  return array<f32, 4>(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u), mix(a[3], b[3], u));
+}`;
+
 /** A voice's OKLab contribution `v` as the clipped linear sRGB its layer shows. */
 const LAYER =
   'let c = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));';
@@ -195,8 +241,22 @@ const LAYER =
  */
 function travel(
   rule: NonNullable<ReturnType<typeof blendRuleOf>>,
-): Pick<ChannelCode, 'lerp' | 'lerpAll' | 'helpers'> {
+): Pick<ChannelCode, 'lerp' | 'lerpAll' | 'helpers' | 'keyHue'> {
   const held = rule.kind === 'stack';
+  if (!held && rule.round !== undefined)
+    return {
+      helpers: [
+        LINEAR_WGSL,
+        LAB_WGSL,
+        FREE_TAG_WGSL,
+        FREE_LERP_WGSL,
+        ...(rule.round ? [LERP_LCH_WGSL] : []),
+      ],
+      lerpAll: rule.round
+        ? 'blits_lerp_lch(blits_free_as_color(x), blits_free_as_color(y), u, 0.0)'
+        : 'blits_lerp_free(x, y, u)',
+      ...(rule.round ? { keyHue: 'free' } : {}),
+    };
   if (rule.round === false)
     return {
       helpers: LINEAR_WGSL,
@@ -205,7 +265,8 @@ function travel(
   if (rule.round === true)
     return {
       helpers: [LINEAR_WGSL, LERP_LCH_WGSL],
-      lerpAll: held ? 'blits_lerp_lch_held(x, y, u)' : 'blits_lerp_lch(x, y, u)',
+      lerpAll: 'blits_lerp_lch_held(x, y, u, 0.0)',
+      keyHue: 'held',
     };
   return { helpers: LINEAR_WGSL };
 }
@@ -216,6 +277,7 @@ function travel(
  */
 function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode {
   if (rule.kind === 'free') {
+    const path = travel(rule);
     const x = rule.invert ? 'vec3f(1.0) - c' : 'c';
     const op =
       rule.op === 'screen'
@@ -226,8 +288,17 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
     return {
       axes: 4,
       rest: [0, 0, 0, 0],
-      ...travel(rule),
-      fold: `let cov = v[3]; if (cov > 0.0 && w > 0.0) { ${LAYER} let x = w * min(cov, 1.0) * (${x}); for (var a = 0u; a < 3u; a++) { ${op} } } acc[3] = ${literal(rule.tag)};`,
+      ...path,
+      helpers: [...helpersOf(path.helpers), FREE_TAG_WGSL],
+      fold: [
+        'let cov = v[3]; let folded = blits_free_tag(cov);',
+        'if (w > 0.0 && (cov > 0.0 || folded)) {',
+        '  var x = w * vec3f(v[0], v[1], v[2]);',
+        `  if (!folded) { ${LAYER} x = w * min(cov, 1.0) * (${x}); }`,
+        `  for (var a = 0u; a < 3u; a++) { ${op} }`,
+        '}',
+        `acc[3] = ${literal(rule.tag)};`,
+      ].join(' '),
     };
   }
   const axes = 2 + 4 * rule.layers;

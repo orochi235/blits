@@ -41,6 +41,12 @@ const OVER_WGSL = /* wgsl */ `
 fn blits_closed_over(k: u32, y0: f32, v0: f32, t: f32) -> vec2f {
   let r1 = values[k + 2u];
   let r2 = values[k + 3u];
+  if (r1 == r2) {
+    let e = exp(r1 * t);
+    let b = v0 - r1 * y0;
+    let y = e * (y0 + b * t);
+    return vec2f(y, e * b + r1 * y);
+  }
   let a = (v0 - r2 * y0) / (r1 - r2);
   let b = y0 - a;
   let e1 = exp(r1 * t);
@@ -137,7 +143,14 @@ export function closedWgsl(form: number, n: number): { helpers: string[]; body: 
         'let u = max(0.0, t - persub[r]) / persub[r + 2u];',
         'var share = 0.0;',
         'if (u < 1.0) { share = 1.0 - blits_ease(k + 5u, u); }',
-        `for (var a = 0u; a < ${n}u; a++) { let goal = ${to('a')}; x[a] = goal + (${x0('a')} - goal) * share; }`,
+        `for (var a = 0u; a < ${n}u; a++) {`,
+        `  let goal = ${to('a')}; let origin = ${x0('a')};`,
+        '  if (share == 0.0) { x[a] = goal; }',
+        '  else if (share == 1.0) { x[a] = origin; }',
+        '  else if ((origin < 0.0) != (goal < 0.0)) {',
+        '    x[a] = fma(origin, share, goal * (1.0 - share));',
+        '  } else { x[a] = goal + (origin - goal) * share; }',
+        '}',
       ].join(' '),
     };
   const solve =

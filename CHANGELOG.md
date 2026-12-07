@@ -89,6 +89,32 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A debugger hold can step a taped mix forward even while its own rate is zero.
 - A rate requested while the mix sleeps survives debugger seeks and takes effect when the hold is released.
 - A debugger hold defers each live driver call, including the voices it cues and the clock changes it makes, until release.
+- Keep GPU hue interpolation on the authored side of the antipode without shifting either keyframe.
+
+- Interpolate reusable folded free-blend colors on WebGPU without mixing their tags into coverage.
+
+- Reuse folded free-blend color poses as weighted layers on WebGPU.
+
+- Prevent a rounded staggered phase from advancing the GPU pass one sample early.
+
+- Return phase and pass zero for staggered GPU shaders with an infinite duration.
+
+- Match CPU role averaging for two GPU angles pointing in opposite directions.
+
+- Preserve GPU tween start and end values when subtracting their endpoints would lose precision or overflow.
+
+- Keep near-critically damped GPU springs finite when their two roots round to the same f32.
+
+- Keep representable GPU norm results finite even when the unscaled powers overflow.
+
+- Preserve small full-weight values when a GPU minimum has a large rest value.
+
+- Fold angles on the CPU when their turn is too small to survive f32 conversion.
+
+- Match the CPU hard-mix threshold for GPU inputs immediately below it.
+
+- Document how to avoid double-encoding sRGB in the WebGPU compositing helpers.
+
 - Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
 - Spatial queries exclude nonfinite positions on every axis, even after a move or in an unbounded ball.
 - Grid queries and rings include points accepted at rounded distance boundaries.

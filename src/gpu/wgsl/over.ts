@@ -1,9 +1,11 @@
 import { LINEAR_WGSL } from './channels.js';
+import { LAB_WGSL } from './lab.js';
 
 /**
  * WGSL a host's shader includes to lay a color pose over a base as `toHex` does, in linear sRGB:
- * decode the base with `blits_decode`, lay the pose over it, and encode the result for an sRGB
- * target with `blits_encode`.
+ * Decode an sRGB-encoded base with `blits_decode`, then lay the pose over it. Return linear RGB
+ * to an `*-srgb` render target, which encodes it. Use `blits_encode` when storing sRGB values in
+ * a target that does not encode them, such as `rgba8unorm`.
  *
  * - `blits_over_color(pose: vec4f, under: vec3f) -> vec3f` for `color()`, the pose `[Σw·L, Σw·a, Σw·b, Σw]`.
  * - `blits_over_free(pose: vec4f, under: vec3f) -> vec3f` for `multiply`, `screen`, `add`,
@@ -15,17 +17,7 @@ import { LINEAR_WGSL } from './channels.js';
  * @category gpu
  */
 export const OVER_WGSL = `${LINEAR_WGSL}
-fn blits_cbrt(x: f32) -> f32 { return sign(x) * pow(abs(x), 1.0 / 3.0); }
-fn blits_lab(c: vec3f) -> vec3f {
-  let l = blits_cbrt(0.4122214708 * c.x + 0.5363325363 * c.y + 0.0514459929 * c.z);
-  let m = blits_cbrt(0.2119034982 * c.x + 0.6806995451 * c.y + 0.1073969566 * c.z);
-  let s = blits_cbrt(0.0883024619 * c.x + 0.2817188376 * c.y + 0.6299787005 * c.z);
-  return vec3f(
-    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-  );
-}
+${LAB_WGSL}
 fn blits_decode(c: vec3f) -> vec3f {
   return select(pow((c + 0.055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(0.04045));
 }
@@ -90,7 +82,7 @@ fn blits_axis(t: f32, b: f32, s: f32) -> f32 {
     case 16: { return select(blits_dodge(b, 2.0 * s - 1.0), blits_burn(b, 2.0 * s), s <= 0.5); }
     case 17: { return clamp(b + 2.0 * s - 1.0, 0.0, 1.0); }
     case 18: { return select(max(b, 2.0 * s - 1.0), min(b, 2.0 * s), s <= 0.5); }
-    case 19: { return select(0.0, 1.0, b + s >= 1.0); }
+    case 19: { return select(0.0, 1.0, min(b, s) >= 1.0 - max(b, s)); }
     default: { return s; }
   }
 }
