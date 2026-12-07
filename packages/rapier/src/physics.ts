@@ -214,6 +214,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   );
 
   const now = () => (Number.isNaN(m.now) ? Number.NEGATIVE_INFINITY : m.now);
+  // The role a voice plays as the mix reads its spec: its `role`, `locus`, or a tag `roles` names.
+  const roleTags = rest.roles ?? rest.loci;
+  const roleIn = (spec: { role?: string; locus?: string; tags?: readonly string[] }) =>
+    spec.role ?? spec.locus ?? spec.tags?.find((tag) => roleTags?.includes(tag));
   const driven = new Set<Body<O, H>>();
   const bodies = new Map<number, Body<O, H>>();
   const out = m.pose();
@@ -361,7 +365,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         simulated: undefined as unknown as Handle<object>,
         cue: (spec) => {
           const h = self.cue(spec);
-          if (spec.role === ROLE) authored.track(body, h);
+          if (roleIn(spec) === ROLE) authored.track(body, h);
           return h;
         },
         drive: (spec) => {

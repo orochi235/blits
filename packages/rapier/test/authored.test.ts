@@ -117,3 +117,25 @@ it('hands a body back where it was shown, a voice outside the role included, as 
   for (let f = 11; f <= 30; f++) sim.sync(at(f));
   expect(shown()).toEqual([4, 2]);
 });
+
+it('holds a body for a voice a tag puts in the role', () => {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    roles: ['physics'],
+    history: { ms: 10_000, every: 250, tape },
+  });
+  const ball = sim.body(
+    R2.RigidBodyDesc.dynamic().setTranslation(0, 10),
+    R2.ColliderDesc.ball(0.5),
+  );
+  sim.sync(at(0));
+  ball.simulated.weight = 0;
+  ball.cue({
+    patch: patch<object, Pose2>(10_000, () => ({ position: [4, 0] }), { writes: ['position'] }),
+    tags: [sim.role],
+  });
+  for (let f = 1; f <= 20; f++) sim.sync(at(f));
+  // Without the hold, the ball would stay at x 0.
+  expect(state(sim).x).toBeCloseTo(4, 6);
+});

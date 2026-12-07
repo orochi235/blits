@@ -28,6 +28,8 @@ section here.
   until the next step.
 - A 3D kinematic `facing` keyed with a quaternion of more or less than unit length turns through
   the right rotations between keys, where its length skewed the weighting.
+- A voice put in `sim.role` by a tag the mix's `roles` names, or by the deprecated `locus`, holds
+  the body in the world as one cued with `role` does, where only the display moved.
 
 ## 0.7.13
 
