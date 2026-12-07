@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { kit, mix, sum, type Watched, watched } from '@msb235/blits';
+import { kit, mix, patch, sum, type Watched, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { agent } from '../src/agent.js';
 
@@ -40,3 +40,29 @@ describe.skipIf(gc === undefined)('a mix the app drops', () => {
     a.dispose();
   });
 });
+
+it.skipIf(gc === undefined)(
+  'releases the last listed subjects while a disposed agent is kept',
+  async () => {
+    const a = agent();
+    const subject = (() => {
+      const m = mix<object, { x: number }>(kit<{ x: number }>({ x: sum() }));
+      const item = { name: 'retained only by the panel' };
+      const ref = new WeakRef(item);
+      m.cue({ patch: patch<object, { x: number }>(1000, () => ({ x: 1 })), subjects: [item] });
+      const entry = watched()
+        .entries()
+        .find((e) => e.mix === m);
+      a.send({ kind: 'mix', id: entry?.id ?? null });
+      a.dispose();
+      m.close();
+      return ref;
+    })();
+    for (let i = 0; i < 10; i++) {
+      gc?.();
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    expect(subject.deref()).toBeUndefined();
+    expect(a).toBeDefined();
+  },
+);

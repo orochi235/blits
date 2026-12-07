@@ -400,6 +400,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         errors.push(err);
       }
     fns.clear();
+    owners.clear();
+    named.clear();
+    ids.prune(() => false);
+    picked = null;
+    curId = null;
     if (errors.length > 0) throw errors[0];
   };
   // Picking the sole mix runs the app's code, its `labelOf` among it: a throw takes back every
