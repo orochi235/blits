@@ -27,7 +27,7 @@ for (const h of m.voices()) {
   console.log(h.id, h.state, h.weightOf(part));
 }
 
-// Every mix on the page, whichever copy of blits made it.
+// Every mix on the page, whichever copy of blits made it, with what it calls each of its subjects.
 for (const entry of watched().entries()) {
-  console.log(entry.id, entry.name, entry.channels, entry.label(part));
+  console.log(entry.id, entry.name, entry.channels, entry.subjects().map((s) => entry.label(s)));
 }
