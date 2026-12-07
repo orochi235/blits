@@ -14,9 +14,10 @@ const rig = vi.hoisted(() => ({
   near: [] as number[],
 }));
 
-vi.mock('bree', async () => {
+vi.mock('bree', async (load) => {
   const { vi } = await import('vitest');
   return {
+    ...(await load<object>()),
     createMarquee(_canvas: HTMLCanvasElement, opts: { ticker: { add(fn: () => void): void } }) {
       const sign = { layers: [], restarts: 0, draws: 0, voices: [] } as (typeof rig.signs)[number];
       rig.signs.push(sign);
