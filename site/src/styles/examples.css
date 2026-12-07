@@ -22,7 +22,12 @@
   padding: 3.5rem 1rem;
 }
 
+.live .card-hit {
+  cursor: default;
+}
+
 .live .card {
+  pointer-events: none;
   --glow: 0;
   width: 7rem;
   padding: 1.25rem 0.5rem;
@@ -33,7 +38,6 @@
   border: 1px solid var(--rule);
   border-radius: 6px;
   box-shadow: 0 0 calc(var(--glow) * 24px) calc(var(--glow) * 2px) var(--voice-1);
-  cursor: default;
 }
 
 .live .physics {
