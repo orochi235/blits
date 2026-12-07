@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A watched pose holding something that cannot be copied, such as a function, still has its other
+  values copied, so changing an array in it after the read no longer changes what the watcher gets.
 - A watched entry's `subjects()` drops a subject the host read once two frames later, and lets go
   of it, even where nothing is read since; it used to keep it until two more frames were read.
 - Calling a watcher's stop again no longer stops a later `watch` made with the same callback.

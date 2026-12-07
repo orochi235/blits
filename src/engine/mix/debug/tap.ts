@@ -243,6 +243,23 @@ function copy<T>(pose: T): T {
   try {
     return clone(pose);
   } catch {
-    return { ...pose };
+    // Channel by channel, so one that cannot be copied is kept as is and the rest still copied.
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(pose as object))
+      Object.defineProperty(out, k, {
+        value: copyOr(v),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    return out as T;
+  }
+}
+
+function copyOr(v: unknown): unknown {
+  try {
+    return clone(v);
+  } catch {
+    return v;
   }
 }

@@ -152,6 +152,22 @@ describe('watching', () => {
     off();
   });
 
+  it('copies the rest of a pose that holds what cannot be copied', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const off = entryOf(m).watch((f) => frames.push(f));
+    const out = { x: 0, list: [1, 2], f: () => 1 };
+    m.sync(0);
+    m.probe(a, out);
+    out.list.push(3);
+    m.sync(100);
+    const pose = frames[0]?.probed[0]?.pose as unknown as typeof out;
+    expect(pose.list).toEqual([1, 2]);
+    expect(pose.f).toBe(out.f);
+    off();
+  });
+
   it('records what pull wrote and what drain handed the host, who still gets it', () => {
     const m = mix<Part, Pose>(K);
     const pinger = patch<Part, Pose>(
