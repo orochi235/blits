@@ -12,6 +12,8 @@ export default {
     maxFiles: 10,
     minFiles: 3,
     maxLines: 1000,
+    // A directory up to a quarter over either cap stays one area, so a fix that adds a few lines doesn't split it.
+    tolerance: 1.25,
     chunkBy: 'imports',
     // `packages/tone/src` → `tone`; `apps/stress/src/x` → `apps.stress.x`; `src/engine/lanes` → `core.lanes`.
     areaId: (dir) =>
