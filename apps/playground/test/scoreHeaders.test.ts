@@ -39,3 +39,23 @@ describe('a group header’s fades', () => {
     expect(laid(c).headers[0]).not.toHaveProperty('fadeOut');
   });
 });
+
+describe('a group header waiting on its start', () => {
+  it('draws no hit or budget before blits places it', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, owner: 's' })],
+      [
+        group({
+          id: 's',
+          kind: 'span',
+          span: { duration: 500 },
+          hits: [{ at: 50, event: 'x' }],
+          anchor: { start: { with: 'cue' } },
+        }),
+      ],
+    );
+    const h = laid(c).headers[0];
+    expect(h).not.toHaveProperty('ticks');
+    expect(h).not.toHaveProperty('budget');
+  });
+});

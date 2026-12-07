@@ -38,19 +38,22 @@ export function headerOf(
   const fadeOut = p?.end !== undefined && p.out !== undefined ? p.end - p.out : g.fade.out;
   if (fadeIn) h.fadeIn = fadeIn;
   if (fadeOut) h.fadeOut = fadeOut;
-  const ticks = hitTimes(g, start, h.end, clock);
+  // Where blits has yet to place a group it laid out, nothing on its clock has a time yet.
+  const placed = o.placed === undefined || p?.start !== undefined;
+  const ticks = placed ? hitTimes(g, start, h.end, clock) : [];
   if (ticks.length > 0) h.ticks = ticks;
   const inner = p ? innerOf(g.marks, p) : [];
   if (inner.length > 0) h.inner = inner;
   const marks = p ? builtInOf(p) : {};
   if (Object.keys(marks).length > 0) h.marks = marks;
   if (g.kind !== 'span') return h;
+  if (!placed) return h;
   if (handle && p && clock > 0) {
     const r = handle.result;
     if (Number.isFinite(r.budget)) h.budget = start + r.budget / clock;
     if (r.over > 0) h.over = r.over / clock;
     h.fell = r.fell;
-  } else if (g.span?.duration !== undefined && g.rate > 0)
+  } else if (o.placed === undefined && g.span?.duration !== undefined && g.rate > 0)
     h.budget = start + g.span.duration / g.rate;
   return h;
 }
