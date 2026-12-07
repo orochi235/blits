@@ -1,0 +1,93 @@
+// @vitest-environment happy-dom
+import type { Entry } from '@stress/scenario';
+import { expect, it, vi } from 'vitest';
+
+const { heard } = vi.hoisted(() => ({ heard: [] as string[] }));
+
+vi.mock('@stress/registry', () => {
+  const heatmap: Entry = {
+    size: 5,
+    frames: 4,
+    blurb: 'heatmap',
+    make: ({ seed, size }) => {
+      heard.push(`start ${seed}/${size}`);
+      return {
+        name: 'heatmap',
+        width: 0,
+        frameMs: 10,
+        step(frame) {
+          heard.push(`frame ${frame}`);
+          void Promise.resolve().then(() => heard.push(`done ${frame}`));
+        },
+        read() {},
+        draw() {},
+        stats: () => ({}),
+        check: () => [],
+        close() {},
+      };
+    },
+  };
+  return {
+    scenarios: { heatmap, kiosk: { ...heatmap, size: 72 } },
+    defaultFrames: (entry: Entry) => entry.frames,
+    sizeFault: () => null,
+    playable: Number.isSafeInteger,
+  };
+});
+
+it('runs completions between catch-up frames and replays accepted settings', async () => {
+  document.body.innerHTML = `
+    <select id="pick"></select>
+    <input id="seed" type="number" value="7" required />
+    <input id="size" type="number" />
+    <canvas id="stage"></canvas>
+    <output id="readout"></output>
+    <p id="blurb"></p>
+    <button id="restart"></button>
+  `;
+  const ctx = { setTransform() {}, clearRect() {} } as unknown as CanvasRenderingContext2D;
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
+  let next: FrameRequestCallback | undefined;
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    next = callback;
+    return 1;
+  });
+  const paint = async (now: number) => {
+    const callback = next;
+    if (!callback) throw new Error('no browser frame scheduled');
+    next = undefined;
+    await callback(now);
+  };
+  try {
+    await import('@stress/main');
+    await paint(0);
+    const seed = document.querySelector<HTMLInputElement>('#seed');
+    const size = document.querySelector<HTMLInputElement>('#size');
+    const pick = document.querySelector<HTMLSelectElement>('#pick');
+    if (!seed || !size || !pick) throw new Error('stress controls missing');
+    seed.value = '';
+    pick.value = 'kiosk';
+    pick.dispatchEvent(new Event('change'));
+    expect(pick.value).toBe('heatmap');
+    expect(size.value).toBe('5');
+    await paint(30);
+    expect(heard).toEqual([
+      'start 7/5',
+      'frame 0',
+      'done 0',
+      'frame 1',
+      'done 1',
+      'frame 2',
+      'done 2',
+      'frame 3',
+      'done 3',
+      'start 7/5',
+    ]);
+    await paint(40);
+    expect(heard.at(-1)).toBe('done 0');
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    document.body.innerHTML = '';
+  }
+});
