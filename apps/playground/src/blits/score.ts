@@ -70,7 +70,7 @@ export function clipsOf(
     const v = row.kind === 'voice' ? voices.get(row.id) : undefined;
     if (g) {
       const folded = opts.folded?.has(g.id) ?? false;
-      const header = headerOf(g, lane, row.depth, folded, o, above.at(-1), underSpan(c, g.id));
+      const header = headerOf(g, lane, row.depth, folded, o, above.at(-1));
       headers.push(header);
       above.push(header);
       if (folded) hideBelow = row.depth;

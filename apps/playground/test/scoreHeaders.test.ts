@@ -93,7 +93,7 @@ it('cuts off a subgroup’s hits at its enclosing end', () => {
   expect(laid(c).headers[1]?.ticks).toBeUndefined();
 });
 
-it('reads a fitted subgroup’s budget and hits from its reset seek', () => {
+it('reads a fitted subgroup’s budget and hits from the seek its clock retains', () => {
   const c = comp(
     [voice({ id: 'a', patch: keys, loop: false, owner: 'inner' })],
     [
@@ -110,6 +110,6 @@ it('reads a fitted subgroup’s budget and hits from its reset seek', () => {
   );
   const built = compile(c, subjects);
   const score = clipsOf(c, subjects, { built });
-  expect(built.groupHandles.get('inner')?.elapsed).toBe(0);
-  expect(score.headers[1]).toMatchObject({ budget: 500, ticks: [100] });
+  expect(built.groupHandles.get('inner')?.elapsed).toBe(100);
+  expect(score.headers[1]).toMatchObject({ budget: 400, ticks: [0] });
 });

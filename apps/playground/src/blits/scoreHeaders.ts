@@ -20,7 +20,6 @@ export function headerOf(
   folded: boolean,
   o: Laying,
   owner?: Header,
-  fitted = false,
 ): Header {
   const p = o.placed?.get(g.id);
   const start = p?.start ?? g.start;
@@ -52,7 +51,7 @@ export function headerOf(
     if (fade > 0) h.fadeOut = fade;
     else delete h.fadeOut;
   }
-  const seek = fitted && handle ? 0 : (g.seek ?? 0);
+  const seek = g.seek ?? 0;
   // Where blits has yet to place a group it laid out, nothing on its clock has a time yet.
   const placed = o.placed === undefined || p?.start !== undefined;
   const ticks = placed ? hitTimes(g, start, h.end, clock, seek) : [];
