@@ -133,7 +133,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     let ref: WeakRef<Stamp> | null = null;
     while (roots.length > 0) {
       const r = (roots[roots.length - 1] as WeakRef<Stamp>).deref();
-      if (r !== undefined && r.t < t) break;
+      if (r !== undefined && (r.t < t || (r.t === t && r.seq < cut.seq))) break;
       const w = roots.pop() as WeakRef<Stamp>;
       if (r === undefined) continue;
       if (r.rank > root.rank) {
