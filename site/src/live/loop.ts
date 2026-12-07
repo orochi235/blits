@@ -104,12 +104,18 @@ export function loop(
   };
   let stopped = false;
   const tick = (now: number) => {
+    if (resting && rest?.ends(now)) {
+      resting = false;
+      return;
+    }
     frame(now);
     if (stopped) return;
     if (resting && rest?.over(now)) {
       resting = false;
       return;
     }
+    // Paused by the frame itself, whose own request `change` could not cancel.
+    if (!going() && !resting) return;
     if (going() && doze()) return;
     id = requestAnimationFrame(tick);
   };
@@ -126,7 +132,7 @@ export function loop(
     fn();
     if (was && !going()) {
       if (away && !held && mixes().length > 0) {
-        rest = fadeToRest(mixes);
+        rest = fadeToRest(mixes, frameTime());
         resting = true;
       } else cancelAnimationFrame(id);
     } else if (!was && going()) {
@@ -134,6 +140,8 @@ export function loop(
       if (settling) resting = false;
       else {
         m.rebase();
+        // The one frame drawn while stopped may not have come yet.
+        cancelAnimationFrame(id);
         id = requestAnimationFrame(tick);
       }
     } else if (held && settling) {
