@@ -3,7 +3,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
 import { turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
-import { inPass } from '../time/transport/book.js';
+import { inPass } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import type { Voice } from '../voice/voice.js';
 import { arcMark, partEnd } from './arcs.js';

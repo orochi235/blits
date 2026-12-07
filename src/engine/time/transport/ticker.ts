@@ -99,16 +99,18 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   const g = globalThis as unknown as Clocks;
   const perfNow = () => (g.performance === undefined ? Date.now() : g.performance.now());
   const byFrame =
-    opts.raf !== undefined ||
-    (opts.grain !== 'timer' && typeof g.requestAnimationFrame === 'function');
+    opts.grain !== 'timer' &&
+    (opts.raf !== undefined || typeof g.requestAnimationFrame === 'function');
   const fps = opts.fps ?? (byFrame ? undefined : 60);
   if (fps !== undefined && !(fps > 0 && fps < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a ticker's fps is a finite number above 0, not ${fps}`);
   const interval = fps === undefined ? 0 : 1000 / fps;
 
   const mixes: Ticked[] = [];
-  const unwakes = new Map<Ticked, () => void>();
-  const fns: ((timestamp: number) => void)[] = [];
+  /** Each mix's registration, which only the removes `add` handed out for it undo. */
+  const unwakes = new Map<Ticked, { unwake: () => void }>();
+  /** One entry a call to `after`, so its unsubscribe takes that one off and no other. */
+  const fns: { fn: (timestamp: number) => void }[] = [];
   let holds = 0;
   let pending: unknown = null;
   let last = Number.NaN;
@@ -119,17 +121,25 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     ? (opts.raf ??
       ((cb: (t: number) => void) =>
         (g.requestAnimationFrame as NonNullable<Clocks['requestAnimationFrame']>)(cb)))
-    : (cb: (t: number) => void) =>
-        g.setTimeout(
-          () => cb(now()),
-          Number.isNaN(last) ? 0 : Math.max(0, last + interval - now()),
-        );
+    : (cb: (t: number) => void) => {
+        // Over a whole interval to wait, the clock went back past the grid: due at once.
+        const wait = Number.isNaN(last) ? 0 : last + interval - now();
+        return g.setTimeout(() => cb(now()), wait > interval ? 0 : Math.max(0, wait));
+      };
   const cancel = byFrame
     ? (opts.caf ?? ((id: number) => g.cancelAnimationFrame?.(id)))
     : (id: unknown) => g.clearTimeout(id);
 
+  // Counts requests, so a frame `stop` could not cancel, with no `caf` to do it, runs nothing.
+  let asked = 0;
+  const ask = () => {
+    const id = ++asked;
+    pending = request((stamp) => {
+      if (id === asked) frame(stamp);
+    });
+  };
   const schedule = () => {
-    if (pending === null) pending = request(frame);
+    if (pending === null) ask();
   };
   // Set by `stop`, so a stop made inside a frame keeps that frame from asking for the next.
   let stopped = false;
@@ -140,16 +150,18 @@ export function ticker(opts: TickerOptions = {}): Ticker {
 
   function frame(stamp: number) {
     pending = null;
-    const t = opts.now === undefined ? stamp : opts.now();
+    // A timer's stamp is already a reading of `now`; read again, a scripted clock would lose one.
+    const t = byFrame && opts.now !== undefined ? opts.now() : stamp;
     // A capped loop skips a frame that comes early, and steps a grid so its rate does not drift
-    // with the display's or with a timer's rounding. A long gap, as after sleeping, starts it again.
+    // with the display's or with a timer's rounding. A long gap, as after sleeping, starts it again,
+    // and so does a clock that went back.
     if (interval > 0 && !Number.isNaN(last)) {
       const gap = t - last;
-      if (gap < interval - SLACK) {
-        pending = request(frame);
+      if (gap >= 0 && gap < interval - SLACK) {
+        ask();
         return;
       }
-      last = gap >= 2 * interval ? t : last + interval;
+      last = gap < 0 || gap >= 2 * interval ? t : last + interval;
     } else last = t;
     for (const mix of [...mixes])
       try {
@@ -157,7 +169,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       } catch (err) {
         throwLater(err);
       }
-    for (const fn of [...fns])
+    for (const { fn } of [...fns])
       try {
         fn(t);
       } catch (err) {
@@ -168,23 +180,26 @@ export function ticker(opts: TickerOptions = {}): Ticker {
 
   return {
     add(mix) {
-      if (!unwakes.has(mix)) {
+      let held = unwakes.get(mix);
+      if (held === undefined) {
         mixes.push(mix);
-        unwakes.set(mix, mix.onWake(wake));
+        held = { unwake: mix.onWake(wake) };
+        unwakes.set(mix, held);
       }
       wake();
+      const mine = held;
       return () => {
-        const unwake = unwakes.get(mix);
-        if (unwake === undefined) return;
-        unwake();
+        if (unwakes.get(mix) !== mine) return;
+        mine.unwake();
         unwakes.delete(mix);
         mixes.splice(mixes.indexOf(mix), 1);
       };
     },
     after(fn) {
-      fns.push(fn);
+      const entry = { fn };
+      fns.push(entry);
       return () => {
-        const i = fns.indexOf(fn);
+        const i = fns.indexOf(entry);
         if (i >= 0) fns.splice(i, 1);
       };
     },
@@ -201,6 +216,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     stop() {
       if (pending !== null) cancel(pending as number);
       pending = null;
+      asked++;
       stopped = true;
     },
     wake,

@@ -10,7 +10,7 @@ import { leave as leaveClock, startedAt } from '../time/origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from '../time/owner.js';
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { type Fitting, lapse, lapses, unfit } from '../time/spans.js';
-import { landAnnounced } from '../time/transport/announce.js';
+import { bookedFrom, landAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
 import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js';
@@ -60,11 +60,16 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
   if (mix.waking) wake(mix, now);
   if (mix.pins !== null && mix.pins.size > 0) repin(mix);
   if (mix.anchored > 0) place(mix);
-  // Kept while still ahead, or while history reaches it; anchors waiting on one were placed above,
-  // in every mix on the transport.
+  // Kept while still ahead, while history reaches it, or while a booker may still take it late;
+  // anchors waiting on one were placed above, in every mix on the transport.
   landAnnounced(
     mix.transport,
-    !placesLast(mix) ? null : mix.opts.history === undefined ? now : mix.transport.keepsFrom(),
+    !placesLast(mix)
+      ? null
+      : Math.min(
+          mix.opts.history === undefined ? now : mix.transport.keepsFrom(),
+          bookedFrom(mix.transport, now),
+        ),
   );
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
   const visit = mix.projecting || mix.walkAll ? mix.cued : popDue(mix, now);
@@ -461,6 +466,8 @@ const SPLICED = 4;
 function prune<I, O>(mix: Mixer<I, O>): void {
   const retired = mix.retired;
   mix.retired = [];
+  if (mix.bookers !== null)
+    for (const voice of retired) if (voice.spec.hits !== undefined) mix.unbooked.push(voice);
   const voices = mix.cued;
   let at: number[] | null = null;
   // A projection's list holds copies of voices gone before it, which only a pass takes out.

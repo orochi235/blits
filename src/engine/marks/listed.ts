@@ -1,6 +1,6 @@
 import type { MarkName } from '../../types.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
-import type { Listed } from '../time/transport/book.js';
+import type { Listed } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
 import { none, type Voice } from '../voice/voice.js';
 import { hostOf, markOf, voiceMarks } from './marks.js';

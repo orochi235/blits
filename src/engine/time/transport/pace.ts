@@ -26,13 +26,20 @@ export function markAt(
 /** A clock in a pace's log, with the frame that set it, which a history store's cut goes by. */
 export interface Paced extends Clock {
   seq: number;
+  /** At rest through a hold, which means nothing without the clock that resumes after it. */
+  stop?: true;
+}
+
+/** How many of `log`'s first `n` clocks to keep: a hold's rest goes with the resume cut after it. */
+function whole(log: readonly Paced[], n: number): number {
+  return n > 1 && log[n - 1]?.stop === true ? n - 1 : n;
 }
 
 /**
  * A mix's own rate, as a clock: mix time as a function of host time, which here means the host's
  * timestamp less what `rebase` took out. Each entry is the clock from the host time it took effect,
  * oldest first, and the last is in force; under `history` the entries a read back may reach are
- * kept, and without it only the last. Entries are never changed once logged, so a copy of the log
+ * kept, and without it those back to the earliest mark the mix still lists. Entries are never changed once logged, so a copy of the log
  * stays as it was.
  */
 export class Pace {
@@ -134,8 +141,8 @@ export class Pace {
 
   /**
    * Sets the rate from host time `u`, in frame `seq`, at once or over `over` host ms, the way a
-   * handle sets a voice's. Under history, lets go of the entries a read no longer reaches: those
-   * over before mix time `reach`.
+   * handle sets a voice's. Lets go of the entries a read no longer reaches: those over before mix
+   * time `reach`.
    */
   change(u: number, rate: number, over: number, reach: number, seq: number): void {
     const was = this.clock;
@@ -150,7 +157,7 @@ export class Pace {
     }
     retime(next, u, rate, over);
     const log = this.log;
-    if (this.keeps && was.anchorNow < u) log.push(next);
+    if (was.anchorNow < u) log.push(next);
     else log[log.length - 1] = next;
     this.shed(reach);
   }
@@ -163,6 +170,16 @@ export class Pace {
     const was = this.clock;
     const next = { ...was, seq };
     rebaseWith(next, from);
+    // Kept, the hold logs a clock at rest from `from`, so a read back inside it reads where it stood.
+    if (this.keeps && to > from)
+      this.log.push({
+        anchorNow: from,
+        anchorElapsed: next.anchorElapsed,
+        rate: 0,
+        ramp: null,
+        seq,
+        stop: true,
+      });
     next.anchorNow = to;
     if (at !== undefined) next.anchorElapsed = at;
     if (this.keeps) this.log.push(next);
@@ -189,7 +206,7 @@ export class Pace {
     const log = this.log;
     let n = 1;
     while (n < log.length && (log[n] as Paced).anchorNow <= u) n++;
-    log.length = n;
+    log.length = whole(log, n);
   }
 
   /** A copy holding the clocks that took effect before host time `u`, for a read back to then. */
@@ -197,6 +214,6 @@ export class Pace {
     const log = this.log;
     let n = 1;
     while (n < log.length && (log[n] as Paced).anchorNow < u) n++;
-    return new Pace(this.keeps, log.slice(0, n));
+    return new Pace(this.keeps, log.slice(0, whole(log, n)));
   }
 }

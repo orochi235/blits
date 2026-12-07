@@ -52,6 +52,45 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `scale` with a `curve` holds 0 at and below `from` and 1 at and above `to`, and keeps NaN, where
   a stepped or custom curve used to move an end or answer for NaN. A range wider than the largest
   number, such as -1e308 to 1e308, no longer reads NaN at its top half.
+- A booker takes late, within its `late`, the hits a voice played before it ended and the marks
+  announced before a sync that came after them, where a stalled frame used to drop both because the
+  mix let go of the voice and the mark before its bookers ran.
+- A rate change on a mix without history keeps the earlier marks of voices still playing, and of
+  announced marks, at the host times they fell at, where `marks` used to list them as though the new
+  rate had always held.
+- A mix with history reads its clock as standing still across the hold a `rebase` puts in, where a
+  read back inside it ran on and then jumped back where the clock resumed.
+- A booker books a hit a voice crosses before a ramp through rate 0 turns its clock back, where it
+  judged how far the clock went by where it stood at the end of the window and missed the hit.
+- A booker books the marks that come after a seek once the host clock restarts from an earlier
+  timestamp, where every mark before the old seek timestamp was ignored.
+- An unsubscribe returned by a ticker's `after` takes off only the registration it came from, so
+  calling it twice no longer removes a second registration of the same callback.
+- A remove returned by a ticker's `add` undoes only the registration it came from, where calling it
+  again after the mix was added anew removed the new registration.
+- A ticker capped by `fps` starts its grid again when its clock goes back, as a reset `now` does,
+  where it skipped every frame, or waited out the old grid under a timer, until the clock caught up.
+- A ticker given a `raf` but no `caf` runs no frame it asked for before `stop`, where that frame
+  still synced its mixes, and a `wake` before it came started a second frame loop.
+- A ticker on a timer with its own `now` reads that clock once a frame, where it read it twice and
+  synced to the second reading.
+- A ticker given `grain: 'timer'` runs on a timer even when its options also carry a `raf`, where
+  the `raf` used to win.
+- A booker books the hits of a patch whose duration is `Infinity`, where it used to skip them at
+  every sync.
+- A booked hit or mark whose time came at a sync, but which a rate change since put after that sync,
+  is canceled and booked again at its new time, where the stale booking used to stand and the item
+  was never booked where it now falls.
+- A booking handed to `take` at the outside clock's now, because the clock had already passed the
+  time predicted for it, is treated as played, where a later shift in the smoothed prediction used
+  to cancel it and take it a second time.
+- A `take` that cancels its own booker or seeks the mix has the booking it returns canceled where
+  that booking lies ahead, and the sync takes no more of the batch it was handing out, where the
+  returned booking used to play after teardown and a seek went on taking items from the timeline it
+  left.
+- A booker whose `take` returned a cancel that throws goes on: `cancel()` still retracts every other
+  booking and lets go of the mix, and a sync whose retraction threw finishes, where it used to leave
+  items queued that the next sync took twice.
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
 - `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an

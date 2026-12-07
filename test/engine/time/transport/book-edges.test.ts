@@ -1,0 +1,250 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { mix } from '../../../../src/engine/mix/mixer.js';
+import type { BookedHit, BookOptions, Marked, MixOptions } from '../../../../src/types.js';
+import { patch } from '../../../../src/values/motion/patch.js';
+import { messages, thrownLater } from '../../../later.js';
+
+interface Pose {
+  x: number;
+}
+const K = kit<Pose>({ x: sum() });
+interface Part {
+  id: string;
+}
+const still = patch<Part, Pose>(400, () => ({ x: 1 }), { writes: ['x'] });
+
+interface Took {
+  name: string;
+  when: number;
+  lateBy: number;
+  canceled: boolean;
+}
+
+/** What an item is called in a test: a hit's event, a mark's name and mark. */
+function nameOf(item: Marked | BookedHit): string {
+  if ('hit' in item) return `${String(item.event)}#${item.pass}`;
+  return item.mark === undefined ? (item.name ?? '') : `${item.mark}`;
+}
+
+/**
+ * A mix with a booker on an outside clock that reads host time plus 1000, and what it took. A take
+ * of an item named in `throwing` returns a cancel that throws the first time.
+ */
+function booked(
+  opts: Partial<BookOptions> = {},
+  mixOpts: MixOptions = {},
+  throwing: string[] = [],
+) {
+  const m = mix<Part, Pose>(K, mixOpts);
+  let host = 0;
+  const clock = { skew: 1000 };
+  const took: Took[] = [];
+  const booker = m.book({
+    clock: () => host + clock.skew,
+    ahead: 100,
+    late: 40,
+    take(item, when, lateBy) {
+      const name = nameOf(item);
+      const t: Took = { name, when, lateBy, canceled: false };
+      took.push(t);
+      let threw = !throwing.includes(name);
+      return {
+        cancel: () => {
+          if (!threw) {
+            threw = true;
+            throw new Error(`cancel ${name}`);
+          }
+          t.canceled = true;
+        },
+      };
+    },
+    ...opts,
+  });
+  const sync = (t: number) => {
+    host = t;
+    m.sync(t);
+  };
+  /** What it took of hits, not marks. */
+  const hits = () => took.filter((t) => t.name.includes('#'));
+  return { m, booker, clock, took, hits, sync };
+}
+
+describe('a booker whose cancel throws', () => {
+  it('cancels the rest and lets go of the mix', () => {
+    const { m, booker, took, sync } = booked({}, {}, ['whoosh#0']);
+    m.cue({
+      patch: still,
+      loop: false,
+      hits: [
+        { at: 50, event: 'whoosh' },
+        { at: 60, event: 'clunk' },
+      ],
+    });
+    sync(0);
+    const errors = thrownLater(() => booker.cancel());
+    expect(messages(errors)).toEqual(['cancel whoosh#0']);
+    expect(took.find((t) => t.name === 'clunk#0')?.canceled).toBe(true);
+    const n = took.length;
+    sync(16);
+    expect(took).toHaveLength(n);
+  });
+
+  it('finishes the sync whose retraction threw, and takes nothing twice', () => {
+    const { m, took, sync } = booked({}, {}, ['clunk#0']);
+    const h = m.cue({ patch: still, loop: false, hits: [{ at: 200, event: 'clunk' }] });
+    sync(0);
+    sync(112);
+    m.announce('x', { at: 150 });
+    h.rate = 2;
+    const errors = thrownLater(() => {
+      sync(128);
+      sync(144);
+    });
+    expect(messages(errors)).toEqual(['cancel clunk#0']);
+    expect(took.filter((t) => t.name === 'x')).toHaveLength(1);
+  });
+
+  it('finishes the sync whose mark retraction threw, and takes nothing twice', () => {
+    const { m, took, sync } = booked({ ahead: 500 }, {}, ['coast']);
+    const h = m.cue({ patch: still, loop: false });
+    sync(0);
+    m.announce('a', { at: 30 });
+    h.rate = 2;
+    const errors = thrownLater(() => {
+      sync(10);
+      sync(20);
+    });
+    expect(messages(errors)).toEqual(['cancel coast']);
+    expect(took.filter((t) => t.name === 'a')).toHaveLength(1);
+  });
+});
+
+describe('a take that ends its batch', () => {
+  it('cancels what it booked ahead when it cancels its booker', () => {
+    const m = mix<Part, Pose>(K);
+    const canceled: string[] = [];
+    const booker = m.book({
+      clock: () => 0,
+      ahead: 100,
+      late: 40,
+      take(item) {
+        if (!('hit' in item)) return undefined;
+        booker.cancel();
+        return { cancel: () => canceled.push(nameOf(item)) };
+      },
+    });
+    m.cue({ patch: still, loop: false, hits: [{ at: 50, event: 'whoosh' }] });
+    m.sync(0);
+    expect(canceled).toEqual(['whoosh#0']);
+  });
+
+  it('cancels what it booked ahead and takes no more of the batch when it seeks the mix', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const taken: string[] = [];
+    const canceled: string[] = [];
+    let seeks = 1;
+    m.book({
+      clock: () => 0,
+      ahead: 100,
+      late: 40,
+      take(item) {
+        const name = nameOf(item);
+        taken.push(name);
+        if (seeks-- > 0) m.seek(50);
+        return { cancel: () => canceled.push(name) };
+      },
+    });
+    for (const t of [0, 50]) m.sync(t);
+    m.announce('a', { at: 150 });
+    m.announce('b', { at: 160 });
+    m.sync(100);
+    expect(taken).toEqual(['a']);
+    expect(canceled).toEqual(['a']);
+  });
+});
+
+describe('a booking handed over at the outside clock’s now', () => {
+  it('is never taken again when the smoothed prediction moves', () => {
+    const { m, clock, hits, sync } = booked();
+    m.cue({ patch: still, loop: false, hits: [{ at: 120, event: 'clunk' }] });
+    clock.skew = 0;
+    sync(0);
+    clock.skew = 40;
+    sync(100);
+    sync(110);
+    expect(hits()).toEqual([{ name: 'clunk#0', when: 140, lateBy: 0, canceled: false }]);
+  });
+});
+
+describe('a booking come due at its old time', () => {
+  it('is taken again where a rate change since put it after now', () => {
+    const { m, hits, sync } = booked({ ahead: 25 });
+    const h = m.cue({ patch: still, loop: false, hits: [{ at: 20, event: 'clunk' }] });
+    sync(0);
+    h.rate = 0.5;
+    sync(20);
+    expect(hits()).toEqual([
+      { name: 'clunk#0', when: 1020, lateBy: 0, canceled: true },
+      { name: 'clunk#0', when: 1040, lateBy: 0, canceled: false },
+    ]);
+  });
+});
+
+describe('a patch with no end', () => {
+  it('books its hits', () => {
+    const { m, hits, sync } = booked();
+    const endless = patch<Part, Pose>(Number.POSITIVE_INFINITY, () => ({ x: 1 }), {
+      writes: ['x'],
+    });
+    m.cue({ patch: endless, hits: [{ at: 50, event: 'tick' }] });
+    sync(0);
+    expect(hits().map((t) => [t.name, t.when])).toEqual([['tick#0', 1050]]);
+  });
+});
+
+describe('a seek before the host clock restarts', () => {
+  it('lets the marks after the restart be booked', () => {
+    const { m, took, sync } = booked({}, { history: { ms: 20000, tape } });
+    for (let t = 0; t <= 10000; t += 1000) sync(t);
+    m.seek(9000);
+    sync(0);
+    m.announce('x', { at: 100 });
+    sync(50);
+    expect(took.map((t) => t.name)).toContain('x');
+  });
+});
+
+describe('a voice whose ramp turns it back', () => {
+  it('books a hit it crosses before it turns', () => {
+    const { m, hits, sync } = booked();
+    sync(0);
+    const h = m.cue({ patch: still, loop: false, hits: [{ at: 20, event: 'x' }] });
+    h.ramp(-1, 100);
+    for (let t = 16; t <= 112; t += 16) sync(t);
+    expect(hits().map((t) => t.name)).toEqual(['x#0']);
+  });
+});
+
+describe('a frame that stalls past an item', () => {
+  it('takes a hit late from a voice that ended in the gap', () => {
+    const { m, hits, sync } = booked({ ahead: 50, late: 150 });
+    const short = patch<Part, Pose>(200, () => ({ x: 1 }), { writes: ['x'] });
+    m.cue({ patch: short, loop: false, hits: [{ at: 150, event: 'clunk' }] });
+    sync(0);
+    sync(210);
+    expect(hits()).toEqual([{ name: 'clunk#0', when: 1210, lateBy: 60, canceled: false }]);
+  });
+
+  it('takes an announced mark late without history', () => {
+    const { m, took, sync } = booked({ ahead: 10, late: 30 });
+    sync(0);
+    m.announce('x', { at: 100 });
+    sync(80);
+    sync(110);
+    expect(took.filter((t) => t.name === 'x')).toEqual([
+      { name: 'x', when: 1110, lateBy: 10, canceled: false },
+    ]);
+  });
+});
