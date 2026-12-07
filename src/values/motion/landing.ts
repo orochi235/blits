@@ -1,11 +1,13 @@
 import { absent } from '../../engine/subject/numbers.js';
+import { lastStepOf } from './easing/easing.js';
 import { EASED, landsAfter } from './laws/closed.js';
 import { RunFlag } from './laws/stretch.js';
 import { type Motions, RunField } from './motions.js';
 
 /** Whether the motion's reached subjects are still at their current voice times. */
 export function motionLanded<I>(motion: Motions<I>, reaches: (subject: I) => boolean): boolean {
-  const { numbers, runs, xs, vs } = motion;
+  const { numbers, runs, lawBuf, xs, vs } = motion;
+  const steppedEnd = lawBuf[0] === EASED ? lastStepOf(motion.ease) : 1;
   for (let s = 0; s < numbers.size; s++) {
     const subject = numbers.subject(s);
     if (subject === absent) continue;
@@ -20,7 +22,9 @@ export function motionLanded<I>(motion: Motions<I>, reaches: (subject: I) => boo
     const at = runs[b + RunField.AT] as number;
     if (t < at && (flags & RunFlag.OLDER)) {
       const earlier = motion.playing(s, t);
-      if (t < earlier.at || !motion.evaluateSegment(earlier, t, xs, vs)) return false;
+      if (t < earlier.at || (steppedEnd < 1 ? t < earlier.at + earlier.ms * steppedEnd : !motion.evaluateSegment(earlier, t, xs, vs))) return false;
+    } else if (steppedEnd < 1) {
+      if (t < at + (runs[b + RunField.MS] as number) * steppedEnd) return false;
     } else if (t < at || !motion.evaluateLatest(s, t, xs, vs)) return false;
   }
   return true;
@@ -29,6 +33,7 @@ export function motionLanded<I>(motion: Motions<I>, reaches: (subject: I) => boo
 /** The most any reached subject may still need before landing, or 0 if a change may land first. */
 export function motionLandsIn<I>(motion: Motions<I>, reaches: (subject: I) => boolean): number {
   const { numbers, runs, lawBuf: law, space, xs, vs, n } = motion;
+  const steppedEnd = law[0] === EASED ? lastStepOf(motion.ease) : 1;
   let most = 0;
   for (let s = 0; s < numbers.size; s++) {
     const subject = numbers.subject(s);
@@ -43,7 +48,7 @@ export function motionLandsIn<I>(motion: Motions<I>, reaches: (subject: I) => bo
     const seg = motion.playing(s, t);
     if (t < seg.at) return 0;
     if (law[0] === EASED) {
-      most = Math.max(most, seg.at + seg.ms - t);
+      most = Math.max(most, seg.at + seg.ms * steppedEnd - t);
       continue;
     }
     if (space !== null && space.landsAfter === undefined) return 0;

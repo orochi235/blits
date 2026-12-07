@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A stepped tween lands when its final plateau begins and reports the time to that plateau.
+
 - A motion handle with a change waiting reports zero time to land even when another subject is drifting indefinitely.
 
 - Motion handles report landing from the stretch playing now, including after a rewind or reversal, and ignore subjects outside the voice.
