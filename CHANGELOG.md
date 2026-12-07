@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix with history reads its clock as standing still across the hold a `rebase` puts in, where a
+  read back inside it ran on and then jumped back where the clock resumed.
 - A booker books a hit a voice crosses before a ramp through rate 0 turns its clock back, where it
   judged how far the clock went by where it stood at the end of the window and missed the hit.
 - A booker books the marks that come after a seek once the host clock restarts from an earlier

@@ -163,6 +163,15 @@ export class Pace {
     const was = this.clock;
     const next = { ...was, seq };
     rebaseWith(next, from);
+    // Kept, the hold logs a clock at rest from `from`, so a read back inside it reads where it stood.
+    if (this.keeps && to > from)
+      this.log.push({
+        anchorNow: from,
+        anchorElapsed: next.anchorElapsed,
+        rate: 0,
+        ramp: null,
+        seq,
+      });
     next.anchorNow = to;
     if (at !== undefined) next.anchorElapsed = at;
     if (this.keeps) this.log.push(next);
