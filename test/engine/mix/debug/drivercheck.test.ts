@@ -94,6 +94,30 @@ describe('checkDriver', () => {
     expect(checkDriver({ ...doubled, frames: 2400 })).toEqual([]);
   });
 
+  it('plays a driver that does not restore on past a seek back, to a throw', () => {
+    const problems = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        const dot = {};
+        m.cue({ patch: ramp, subjects: [dot], loop: true });
+        let after = -1;
+        m.onSeek((s) => {
+          if (s.back) after = 0;
+        });
+        return {
+          mix: m,
+          frame() {
+            if (after >= 0 && ++after === 2) throw new Error('second frame after the seek');
+          },
+          output: () => [m.probe(dot).x, after],
+        };
+      },
+    });
+    expect(problems).toEqual(['threw across a seek: second frame after the seek']);
+  });
+
   it('passes a driver putting its own calls on the tape, and catches one keeping them apart', () => {
     expect(checkDriver(kicked(true))).toEqual([]);
     const problems = checkDriver(kicked(false));

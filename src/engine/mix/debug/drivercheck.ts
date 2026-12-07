@@ -211,13 +211,18 @@ export function checkDriver(scene: DriverScene): string[] {
     for (let f = 0; f <= frames; f++) sought.frame(f);
     const back = Math.floor(frames / 4);
     sought.seek(frames, back);
-    const off = first(
-      (f) => sought.frame(f),
-      back + 1,
-      (f) => want[f],
-    );
-    if (scene.restores && off !== undefined)
-      problems.push(`after a seek back to frame ${back}, playing on puts out ${off} played first`);
+    if (scene.restores) {
+      const off = first(
+        (f) => sought.frame(f),
+        back + 1,
+        (f) => want[f],
+      );
+      if (off !== undefined)
+        problems.push(
+          `after a seek back to frame ${back}, playing on puts out ${off} played first`,
+        );
+      // Played to the end, as output it may put out anew is no reason to stop short of a throw.
+    } else for (let f = back + 1; f <= frames; f++) sought.frame(f);
   } catch (e) {
     problems.push(`threw across a seek: ${describe(e)}`);
   }
