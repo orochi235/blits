@@ -23,11 +23,23 @@ function placedUnder<T extends Member>(x: T, parent: Group | undefined): T {
   return out as T;
 }
 
-/** Each member of group `id` refitted under it, as it now is; null when a span would hold an owner. */
+/**
+ * Why group `id` cannot become a span for what it holds, or null when it can: a span holds no owner,
+ * and cannot fit a motion voice, which never ends.
+ */
+export function spanFault(c: Composition, id: string): string | null {
+  if (c.groups?.some((x) => x.owner === id && x.kind === 'owner'))
+    return 'a span cannot hold an owner';
+  if (c.voices.some((v) => v.owner === id && isMotion(v.patch)))
+    return 'a span cannot fit a motion voice';
+  return null;
+}
+
+/** Each member of group `id` refitted under it, as it now is; null when a span cannot hold them. */
 function refit(c: Composition, id: string): Composition | null {
   const g = c.groups?.find((x) => x.id === id);
   if (!g) return c;
-  if (g.kind === 'span' && c.groups?.some((x) => x.owner === id && x.kind === 'owner')) return null;
+  if (g.kind === 'span' && spanFault(c, id) !== null) return null;
   const fit = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, g) : x);
   return { ...c, voices: c.voices.map(fit), groups: c.groups?.map(fit) };
 }
@@ -105,7 +117,7 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
  * Group `next` in place of the one with its id, its new kind and owner judged together as the tree
  * they make. A span keeps its settings and an owner has none; a kind switch refits its members. A
  * changed `owner` moves it as `joinGroup` does. Refused (returning `c`) where a span would hold an
- * owner or run back, or where the move would make a cycle.
+ * owner or a motion voice or run back, or where the move would make a cycle.
  */
 export function setGroup(c: Composition, next: Group): Composition {
   const was = c.groups?.find((x) => x.id === next.id);

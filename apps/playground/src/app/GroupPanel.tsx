@@ -1,6 +1,7 @@
 import type { FitResult, Placement } from '@msb235/blits';
 import type { Composition, Expr, Group } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
+import { spanFault } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f, type LeafRenderer } from '@weasel-js/labkit';
@@ -38,12 +39,15 @@ const unspanned = when<{ spanned: boolean }>((c) => !c.spanned);
 const ROWED = { name: 'name', rate: 'rate' };
 const LOOSE = new Set(['cue', 'start', 'anchor']);
 
-/** Owner or span; a span holds no owner and runs forward, and a group under a span can only be a span. */
+/**
+ * Owner or span; a span holds no owner or motion voice and runs forward, and a group under a span
+ * can only be a span.
+ */
 const kindRow: LeafRenderer = (row) => <KindRow row={row} />;
 
 function KindRow({ row }: { row: LeafContext }) {
   const { x, comp, spanned } = useSpec();
-  const holdsOwner = comp.groups?.some((o) => o.owner === x.id && o.kind === 'owner') ?? false;
+  const held = spanFault(comp, x.id);
   const backward = x.rate < 0;
   return (
     <Row row={row}>
@@ -59,12 +63,8 @@ function KindRow({ row }: { row: LeafContext }) {
           },
           {
             value: 'span',
-            label: holdsOwner
-              ? 'span (a span cannot hold an owner)'
-              : backward
-                ? 'span (a span cannot run back)'
-                : 'span',
-            disabled: holdsOwner || backward,
+            label: held ? `span (${held})` : backward ? 'span (a span cannot run back)' : 'span',
+            disabled: held !== null || backward,
           },
         ]}
         onChange={(kind) => row.setValue(kind)}

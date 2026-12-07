@@ -158,6 +158,16 @@ describe('setGroup', () => {
     loads(back);
   });
 
+  it('refuses switching an owner to a span while it holds a motion voice, which a span cannot fit', () => {
+    const spring = voice({
+      id: 'm',
+      owner: 'o',
+      patch: { kind: 'spring', channel: 'scale', opts: {} },
+    });
+    const c = comp([spring], [group({ id: 'o' })]);
+    expect(setGroup(c, { ...g(c, 'o'), kind: 'span' })).toBe(c);
+  });
+
   it('refuses switching to an owner while a span holds it', () => {
     const c = comp([], [span('s'), span('k', { owner: 's' })]);
     expect(setGroup(c, { ...g(c, 'k'), kind: 'owner' })).toBe(c);
