@@ -1,0 +1,204 @@
+import { expect, it, vi } from 'vitest';
+import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
+import type { Column } from '../../../../src/engine/lanes/pull/pull.js';
+import { Probes, Trail } from '../../../../src/engine/lanes/pull/trail.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import type { Subject } from '../../../../src/engine/subject/subject.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
+
+type Part = { id: number };
+const parts = [{ id: 0 }, { id: 1 }, { id: 2 }];
+const scalar = kit({ x: sum() });
+const moving = keys<Part, { x: number }>(100, [
+  { at: 0, delta: { x: 0 } },
+  { at: 1, delta: { x: 100 } },
+]);
+
+it('reads a live pose if an iterator syncs the mix before yielding', () => {
+  const m = mix(scalar);
+  m.cue({ patch: moving });
+  function* reads() {
+    m.sync(0);
+    m.sync(50);
+    yield parts[0] as Part;
+  }
+  const x = new Float64Array(1);
+  m.pull(reads(), { x });
+  expect(x[0]).toBe(50);
+});
+
+it('respects a custom array iterator and checks capacity against its yields', () => {
+  const m = mix(scalar);
+  m.cue({ patch: moving, stagger: (s) => s.id * 10 });
+  m.sync(50);
+  const selected = [...parts];
+  Object.defineProperty(selected, Symbol.iterator, {
+    value: function* () {
+      yield selected[2];
+      yield selected[0];
+    },
+  });
+  const x = new Float64Array(2);
+  m.pull(selected, { x });
+  expect([...x]).toEqual([30, 50]);
+});
+
+it.each([false, true])('keeps output buffers call-local, lanes %s', (lanes) => {
+  const m = mix(scalar, { lanes });
+  m.cue({ patch: moving });
+  m.sync(0);
+  m.sync(50);
+  const inner = new Float64Array(1);
+  const outer = new Float64Array(1);
+  function* reads() {
+    m.pull(parts.slice(0, 1), { x: inner });
+    inner[0] = -1;
+    yield parts[0] as Part;
+  }
+  m.pull(reads(), { x: outer });
+  expect([inner[0], outer[0]]).toEqual([-1, 50]);
+});
+
+it('leaves no completed caller buffers in its column cache or lane queue', () => {
+  const m = mix(scalar, { lanes: true }) as Mixer<Part, { x: number }>;
+  m.cue({ patch: moving });
+  m.sync(50);
+  const out = new Float64Array(3);
+  m.pull(parts, { x: out });
+  expect(m.pullColumns?.get('x')).not.toHaveProperty('out');
+  expect(m.lanes?.queuedFor).toBeNull();
+  expect(m.lanes?.queueFrom).toBeNull();
+});
+
+it.each([false, true])(
+  'relinks a later row after an earlier patch cues its voice, lanes %s',
+  (lanes) => {
+    const m = mix(scalar, { lanes });
+    const [a, b] = parts as [Part, Part, Part];
+    let cue = false;
+    m.cue({
+      patch: patch<Part, { x: number }>(
+        100,
+        (_phase, subject) => {
+          if (subject === a && cue) {
+            cue = false;
+            m.cue({ patch: keys(100, [{ at: 0, delta: { x: 30 } }]), subjects: [b] });
+          }
+          return { x: 1 };
+        },
+        { writes: ['x'] },
+      ),
+    });
+    const x = new Float64Array(2);
+    m.sync(0);
+    m.pull([a, b], { x });
+    m.sync(16);
+    cue = true;
+    m.pull([a, b], { x });
+    expect([...x]).toEqual([1, 31]);
+  },
+);
+
+function column(key: string, values: number[], axes = 1): Column {
+  return {
+    key,
+    slot: 0,
+    axes,
+    out: new Float64Array(values),
+    rest: new Float64Array(axes),
+    bounds: undefined,
+  };
+}
+
+it('replaces identical pulls without erasing a newer order or other channels', () => {
+  const trail = new Trail<Part>();
+  const [a, b] = parts as [Part, Part, Part];
+  for (let x = 0; x < 8; x++) {
+    trail.record(16, [a, b], [column('x', [x, 2])]);
+    trail.record(16, [a], [column('x', [3]), column('y', [4])]);
+  }
+  trail.record(16, [a, b], [column('x', [9, 2])]);
+  const internals = trail as unknown as { now: { count: number } };
+  expect(internals.now.count).toBe(2);
+  expect(trail.frames(a)).toEqual([{ at: 16, pose: { x: 9, y: 4 } }]);
+});
+
+it('clears recycled entries’ references when their frames expire', () => {
+  const trail = new Trail<Part>();
+  const [a, b] = parts as [Part, Part, Part];
+  trail.record(0, [a], [column('x', [1])]);
+  trail.record(0, [b], [column('x', [2])]);
+  trail.frames(b);
+  trail.record(16, [a], [column('x', [3])]);
+  trail.record(32, [a], [column('x', [4])]);
+  const internals = trail as unknown as {
+    now: { pulls: { list: Part[]; index: Map<Part, number> | null }[] };
+  };
+  expect(internals.now.pulls[1]?.list ?? []).toEqual([]);
+  expect(internals.now.pulls[1]?.index ?? null).toBeNull();
+});
+
+it('reads own names and lets a rest-less channel be cleared within a frame', () => {
+  const trail = new Trail<Part>();
+  const a = parts[0] as Part;
+  trail.record(0, [a], [column('constructor', [8]), column('x', [12])]);
+  trail.record(0, [a], [column('x', [Number.NaN])]);
+  const pose = trail.frames(a)[0]?.pose;
+  expect(pose).toHaveProperty('constructor', 8);
+  expect(pose).not.toHaveProperty('x');
+});
+
+it('forgets a dropped subject’s trail and keeps its later pulls', () => {
+  const m = mix(scalar) as Mixer<Part, { x: number }>;
+  const a = parts[0] as Part;
+  m.sync(0);
+  m.pull([a, a], { x: new Float64Array(2) });
+  m.sync(16);
+  m.pull([a], { x: new Float64Array(1) });
+  expect(m.pullTrail?.frames(a)).toHaveLength(2);
+  m.drop(a);
+  expect(m.pullTrail?.frames(a)).toEqual([]);
+  m.pull([a], { x: new Float64Array(1) });
+  expect(m.pullTrail?.frames(a)).toHaveLength(1);
+});
+
+it('reconstructs width-one vectors as arrays in pull history', () => {
+  const m = mix(kit({ x: vec(1, sum()) })) as Mixer<Part, { x: [number] }>;
+  const a = parts[0] as Part;
+  m.cue({ patch: keys(100, [{ at: 0, delta: { x: [12] } }]) });
+  m.sync(10);
+  m.pull([a], { x: new Float64Array(1) });
+  expect(m.pullTrail?.frames(a)[0]?.pose.x).toEqual([12]);
+});
+
+it.each([true, false])('preserves mixed probe tuples with generated noter %s', (generated) => {
+  const stub = generated
+    ? undefined
+    : vi.spyOn(globalThis, 'Function').mockImplementation(() => {
+        throw new Error('CSP');
+      });
+  try {
+    const probes = new Probes(['x'], [last<[number, string]>() as never]);
+    const head = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
+    probes.note(head, { x: [5, 'active'] }, { now: 10 });
+    const samples: Parameters<Probes['samples']>[1] = [];
+    probes.samples(head, samples);
+    expect(samples[0]?.pose.x).toEqual([5, 'active']);
+  } finally {
+    stub?.mockRestore();
+  }
+});
+
+it('releases copied nonnumeric probe values on both drop and clear', () => {
+  const probes = new Probes(['x'], [last<string>() as never]);
+  const a = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
+  const b = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
+  probes.note(a, { x: 'a' }, { now: 10 });
+  probes.note(b, { x: 'b' }, { now: 10 });
+  const internals = probes as unknown as { other: unknown[] };
+  probes.release(a);
+  expect(internals.other).not.toContain('a');
+  expect(internals.other).toContain('b');
+  probes.clear();
+  expect(internals.other).not.toContain('b');
+});
