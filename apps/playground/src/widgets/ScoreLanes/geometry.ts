@@ -1,4 +1,4 @@
-import type { Clip, Header } from './index';
+import type { Clip, Header, ScoreMark } from './index';
 
 /** The score's width in its own units; the svg scales to fit. */
 export const WIDTH = 1000;
@@ -47,6 +47,34 @@ export function rulerTicks(duration: number, span: number): number[] {
       Math.ceil(TICK_ROOM / perSecond / 3600) * 3600) * 1000;
   return Array.from({ length: Math.floor(Math.max(0, duration) / step) + 1 }, (_, i) => i * step);
 }
+
+/** Score units a label's character takes, estimated, as the mixer desk estimates its own. */
+const CHAR_W = 6.2;
+
+/** The marks drawn on a score `duration` ms long: those inside it. */
+export const marksIn = (marks: readonly ScoreMark[], duration: number): ScoreMark[] =>
+  marks.filter((m) => m.at >= 0 && m.at <= duration);
+
+/** The ruler's `ticks` whose labels, running right from `x + 3`, clear every mark's label, which
+ *  ends at its `x - 3`: the seconds yield to the marks. */
+export function clearTicks(
+  ticks: readonly number[],
+  marks: readonly ScoreMark[],
+  s: Scale,
+): number[] {
+  const spans = marks.map((m) => {
+    const end = s.x(m.at) - 3;
+    return [end - m.label.length * CHAR_W, end] as const;
+  });
+  return ticks.filter((t) => {
+    const from = s.x(t) + 3;
+    const to = from + tickText(t).length * CHAR_W;
+    return spans.every(([a, b]) => to <= a || from >= b);
+  });
+}
+
+/** A ruler tick's label. */
+export const tickText = (t: number): string => `${t / 1000}s`;
 
 export function clipEnd(c: Clip): number {
   if (!Number.isFinite(c.passes)) return Number.POSITIVE_INFINITY;

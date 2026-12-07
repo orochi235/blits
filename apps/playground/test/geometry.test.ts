@@ -1,6 +1,7 @@
 import type { Clip, Header } from '@pg/widgets/ScoreLanes';
 import {
   blockEnd,
+  clearTicks,
   clipEnd,
   clipPolygon,
   factorText,
@@ -210,6 +211,16 @@ describe('a bar the view cuts or its fades overlap', () => {
   });
   it('draws nothing for a clip its group cuts before it starts', () => {
     expect(clipPolygon(clip({ start: 3000, cut: { at: 2000, fade: 0 } }), s, 0, 8, 5000)).toBe('');
+  });
+});
+
+describe('clearTicks', () => {
+  it("drops a second whose label would overprint a mark's", () => {
+    const s = scaleOf(6000, 1000, 140);
+    const ticks = rulerTicks(6000, 860);
+    const clear = clearTicks(ticks, [{ at: 1100, label: 'start' }], s);
+    expect(clear).not.toContain(1000);
+    expect(clear).toEqual(ticks.filter((t) => t !== 1000));
   });
 });
 

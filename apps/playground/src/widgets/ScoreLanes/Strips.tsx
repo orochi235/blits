@@ -66,6 +66,7 @@ export function Strips(props: ScoreLanesProps) {
         scale={scale}
         labelW={labelW}
         height={RULER}
+        marks={[]}
         onBeginScrub={() => {}}
         onScrub={onScrub}
       />

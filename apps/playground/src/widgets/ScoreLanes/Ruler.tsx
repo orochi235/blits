@@ -1,6 +1,7 @@
 import numeric from '@weasel-js/theme/numeric.module.css';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { rulerTicks, type Scale, WIDTH } from './geometry';
+import { clearTicks, marksIn, rulerTicks, type Scale, tickText, WIDTH } from './geometry';
+import type { ScoreMark } from './index';
 import { nudge, seconds } from './keys';
 import s from './ScoreLanes.module.css';
 
@@ -10,6 +11,8 @@ export interface RulerProps {
   scale: Scale;
   labelW: number;
   height: number;
+  /** The score's marks, whose labels the seconds make way for. */
+  marks: readonly ScoreMark[];
   onBeginScrub(e: PointerEvent): void;
   onScrub(t: number): void;
 }
@@ -26,7 +29,11 @@ export function Ruler(p: RulerProps) {
     const dt = nudge(e);
     if (dt !== null) onScrub(Math.min(duration, Math.max(0, playhead + dt)));
   };
-  const ticks = rulerTicks(duration, WIDTH - p.labelW);
+  const ticks = clearTicks(
+    rulerTicks(duration, WIDTH - p.labelW),
+    marksIn(p.marks, duration),
+    p.scale,
+  );
   return (
     <g
       className={s.ruler}
@@ -43,7 +50,7 @@ export function Ruler(p: RulerProps) {
       <rect x={p.labelW} y={0} width={WIDTH - p.labelW} height={p.height - 2} />
       {ticks.map((t) => (
         <text key={t} className={numeric.numeric} x={p.scale.x(t) + 3} y={15}>
-          {t / 1000}s
+          {tickText(t)}
         </text>
       ))}
     </g>

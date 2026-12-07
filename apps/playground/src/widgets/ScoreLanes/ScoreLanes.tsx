@@ -146,6 +146,7 @@ function Lanes(props: ScoreLanesProps) {
         scale={scale}
         labelW={labelW}
         height={RULER}
+        marks={props.marks ?? []}
         onBeginScrub={g.beginScrub}
         onScrub={onScrub}
       />
