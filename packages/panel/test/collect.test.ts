@@ -46,10 +46,13 @@ it.skipIf(gc === undefined)(
   async () => {
     const a = agent();
     const subject = (() => {
-      const m = mix<object, { x: number }>(kit<{ x: number }>({ x: sum() }));
+      const m = mix<unknown, { x: number }>(kit<{ x: number }>({ x: sum() }));
       const item = { name: 'retained only by the panel' };
       const ref = new WeakRef(item);
-      m.cue({ patch: patch<object, { x: number }>(1000, () => ({ x: 1 })), subjects: [item] });
+      m.cue({
+        patch: patch<unknown, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+        subjects: [item],
+      });
       const entry = watched()
         .entries()
         .find((e) => e.mix === m);
