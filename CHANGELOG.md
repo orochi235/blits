@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Document the finite-number requirement for serialized show parameters.
+
 - Clarify that a kind cue’s requested end limits playback and a finite patch can finish sooner.
 
 - Explain that the role lane reason can come from the voice itself when it plays a motion.

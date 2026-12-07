@@ -4,7 +4,8 @@ import type { Anchor } from './place.js';
 import type { FadeSpec, Handle } from './voice.js';
 
 /**
- * A value that survives `JSON.stringify` and `JSON.parse` unchanged.
+ * Data a show can serialize as JSON. Numeric parameters must be finite to round-trip:
+ * serialization turns `NaN` and infinities into `null` and loses the sign of zero.
  *
  * @category show
  */
