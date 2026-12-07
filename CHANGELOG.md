@@ -33,6 +33,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   where a kind earlier in the show had already been called and its voices cued.
 - `play` refuses an arc cue whose parts are all empty, as it does one with none, where it used to
   leave an open arc that never played.
+- `play` tells a mix's `onWake` listeners of a show once every cue of it is in place, where a
+  listener on a quiet mix heard of the show's owner alone.
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
 - `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate

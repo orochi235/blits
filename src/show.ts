@@ -238,22 +238,39 @@ export function play<I, O, H = unknown>(
   let longest = 0;
   for (const c of show.cues) longest = Math.max(longest, c.fade?.out ?? 0);
   const out = spec.fade?.out ?? longest;
-  const owner = mix.owns({
-    ...spec,
-    ...(name !== undefined && { name }),
-    ...(out > 0 && { fade: { ...spec.fade, out } }),
+  return whole(mix, () => {
+    const owner = mix.owns({
+      ...spec,
+      ...(name !== undefined && { name }),
+      ...(out > 0 && { fade: { ...spec.fade, out } }),
+    });
+    let cues: (Handle<I>[] | [ArcHandle<I>])[];
+    try {
+      cues = show.cues.map((cue, i) =>
+        isKindCue(cue)
+          ? playKind(mix, owner, cue, show, kinds, label(cue, i))
+          : [playArc(mix, owner, cue as ArcCue, kinds, label(cue, i))],
+      );
+    } catch (e) {
+      owner.fade({ over: 0 });
+      throw e;
+    }
+    if (cues.length === 0) owner.fade({ over: 0 });
+    return Object.assign(owner, { cues });
   });
-  let cues: (Handle<I>[] | [ArcHandle<I>])[];
+}
+
+/**
+ * `fn` run as one host call: a stock mix's `onWake` listeners hear of it once it is whole, as they
+ * do of a `blend`. Its transport is not part of `Mix`, so a mix another engine made runs `fn` as is.
+ */
+function whole<T>(mix: object, fn: () => T): T {
+  const transport = (mix as { transport?: { hushed: number; unhush(): void } }).transport;
+  if (typeof transport?.unhush !== 'function' || typeof transport.hushed !== 'number') return fn();
+  transport.hushed++;
   try {
-    cues = show.cues.map((cue, i) =>
-      isKindCue(cue)
-        ? playKind(mix, owner, cue, show, kinds, label(cue, i))
-        : [playArc(mix, owner, cue as ArcCue, kinds, label(cue, i))],
-    );
-  } catch (e) {
-    owner.fade({ over: 0 });
-    throw e;
+    return fn();
+  } finally {
+    transport.unhush();
   }
-  if (cues.length === 0) owner.fade({ over: 0 });
-  return Object.assign(owner, { cues });
 }

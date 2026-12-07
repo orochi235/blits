@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Kind, play, type Show } from '../../../src/show.js';
+import { patch } from '../../../src/values/motion/patch.js';
+
+interface Pose {
+  a: number;
+}
+interface Row {
+  id: string;
+}
+const K = kit<Pose>({ a: sum() });
+
+const make = () => {
+  const m = mix<Row, Pose>(K, { name: 'show-check' });
+  m.sync(0);
+  m.sync(16);
+  return m;
+};
+
+/** A kind that counts each call, as one handing out sequence numbers would. */
+const counting = () => {
+  const made = { calls: 0 };
+  const kind: Kind<Row, Pose> = (_params, { length }) => {
+    made.calls++;
+    return patch<Row, Pose>(length ?? 100, (u) => ({ a: u }), { writes: ['a'] });
+  };
+  return { made, kind };
+};
+
+describe('play checks a show before cueing any of it', () => {
+  it('refuses a bad length before calling any kind', () => {
+    for (const bad of [
+      { kind: 'k', length: -1 },
+      { kind: 'k', start: 0, end: Number.NaN },
+      { active: { kind: 'k', length: -1 } },
+    ]) {
+      const m = make();
+      const { made, kind } = counting();
+      const show = { cues: [{ kind: 'k' }, bad] } as Show;
+      expect(() => play(m, show, { k: kind })).toThrow(/lasts 0 ms or more/);
+      expect(made.calls).toBe(0);
+    }
+  });
+
+  it('refuses an arc cue whose parts are all empty, as one with none', () => {
+    const m = make();
+    const { kind } = counting();
+    const show = { cues: [{ active: [], hold: 'open' }] } as Show;
+    expect(() => play(m, show, { k: kind })).toThrow(/names no kind, and no enter, active or exit/);
+    expect(m.voices()).toHaveLength(0);
+  });
+});
+
+describe('play as one host call', () => {
+  it('wakes onWake listeners once, with every cue of the show in place', () => {
+    const m = make();
+    const { kind } = counting();
+    const seen: number[] = [];
+    m.onWake(() => seen.push(m.voices().length));
+    play(m, { cues: [{ kind: 'k' }, { kind: 'k' }] }, { k: kind });
+    expect(seen).toEqual([m.voices().length]);
+    expect(m.voices().length).toBeGreaterThanOrEqual(2);
+  });
+});
