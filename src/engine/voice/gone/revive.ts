@@ -10,6 +10,7 @@ import type { Parted, Parting } from '../../subject/subject.js';
 import { leftCount, type Past } from '../../time/origin.js';
 import { playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
+import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { type Controls, type Earlier, type Ramp, type Rise, Voice } from '../voice.js';
 import { flushReleased, subjectsOf } from './lives.js';
 
@@ -73,6 +74,7 @@ interface PackedVoice {
   met?: Key[] | null;
   /** Those read since, with the frame; absent from a store written before a voice kept them. */
   metRead?: [Key, number][] | null;
+  staggers?: PackedStaggers<Key>;
 }
 
 /**
@@ -243,6 +245,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     ),
     met: voice.met === null ? null : [...voice.met].map((s) => keys.key(s)),
     metRead: voice.metRead?.map((e) => [keys.key(e.subject), e.seq]) ?? null,
+    staggers: voice.staggers?.pack((subject) => keys.key(subject)),
   };
 }
 
@@ -292,6 +295,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   const keys = mix.keys as Keys;
   const subjectOf = (key: Key) => keys.subject(key) as I;
   voice.keyed = new Set();
+  if (d.staggers !== undefined) voice.staggers = Staggers.unpack(d.staggers, subjectOf);
   for (const [key, p] of d.records) {
     voice.subjects.set(subjectOf(key), unpackHeld(voice, p));
     voice.keyed.add(key);
