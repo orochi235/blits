@@ -49,8 +49,8 @@ export class Grid {
       this.dirty = true;
       return;
     }
-    const col = Math.floor((x - this.x0) / this.size);
-    const row = a === 1 ? 0 : Math.floor((y - this.y0) / this.size);
+    const col = Math.floor(units(x, this.x0, this.size));
+    const row = a === 1 ? 0 : Math.floor(units(y, this.y0, this.size));
     const c =
       col >= 0 && col < this.cols && row >= 0 && row < this.rows ? row * this.cols + col : -2;
     if (c === this.home[i] || this.stray[i] === 1) return;
@@ -89,18 +89,29 @@ export class Grid {
       this.rows = 0;
       return;
     }
+    const w = x1 - x0;
+    const h = y1 - y0;
+    const spread = (2 * Math.max(w, 1e-9) * Math.max(h, 1e-9)) / n;
     // Unasked, about two subjects a cell where they are spread evenly.
-    let size = !Number.isNaN(this.cell)
-      ? this.cell
-      : a === 1
-        ? (2 * Math.max(x1 - x0, 1e-9)) / n
-        : Math.sqrt((2 * Math.max(x1 - x0, 1e-9) * Math.max(y1 - y0, 1e-9)) / n);
+    let size = Number.isNaN(this.cell)
+      ? a === 1
+        ? 2 * (Math.max(w, 1e-9) / n)
+        : Number.isFinite(spread)
+          ? Math.sqrt(spread)
+          : Math.sqrt(Math.max(w, 1e-9)) * Math.sqrt(Math.max(h, 1e-9)) * Math.sqrt(2 / n)
+      : this.cell;
+    size = Math.min(size, Number.MAX_VALUE);
     // At most about four cells a subject: a few far-flung positions would otherwise ask for millions.
     const most = 4 * n + 64;
-    if ((Math.floor((x1 - x0) / size) + 1) * (Math.floor((y1 - y0) / size) + 1) > most)
-      size = Math.max(size, Math.sqrt(((x1 - x0) * (y1 - y0)) / n), (x1 - x0 + y1 - y0) / most);
-    const cols = Math.floor((x1 - x0) / size) + 1;
-    const rows = Math.floor((y1 - y0) / size) + 1;
+    const across = () => Math.floor(units(x1, x0, size)) + 1;
+    const down = () => Math.floor(units(y1, y0, size)) + 1;
+    if (across() * down() > most) {
+      const area = (w * h) / n;
+      const wide = Number.isFinite(area) ? Math.sqrt(area) : Math.sqrt(w) * Math.sqrt(h / n);
+      size = Math.min(Math.max(size, wide || 0, w / most + h / most), Number.MAX_VALUE);
+    }
+    const cols = across();
+    const rows = down();
     this.x0 = x0;
     this.y0 = y0;
     this.size = size;
@@ -261,7 +272,13 @@ function cellOf(
   const y = a > 1 ? (xy[a * i + 1] as number) : 0;
   if (!(x >= x0) || !(y >= y0) || x === Number.POSITIVE_INFINITY || y === Number.POSITIVE_INFINITY)
     return -1;
-  return Math.floor((x - x0) / size) + Math.floor((y - y0) / size) * cols;
+  return Math.floor(units(x, x0, size)) + Math.floor(units(y, y0, size)) * cols;
+}
+
+/** Distance from the grid origin in cells, without overflowing the span first. */
+function units(x: number, origin: number, size: number): number {
+  const delta = x - origin;
+  return Number.isFinite(delta) ? delta / size : x / size - origin / size;
 }
 
 /** The cell index `u` falls in, one further out toward `side` where it lies within 1e-6 of an edge. */
