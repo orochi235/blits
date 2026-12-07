@@ -68,6 +68,19 @@ describe('joinGroup', () => {
     expect(vo(joined, 'b')?.owner).toBe('g');
   });
 
+  it('refuses a move that removes an anchor target from its sibling scope', () => {
+    const o = group({ id: 'o' });
+    const intro = vv('intro', { score: 'main' });
+    const follow = vv('follow', { score: 'main', anchor: { start: { after: 'intro' } } });
+    const c = comp([intro, follow], [o]);
+    expect(joinGroup(c, 'follow', 'o')).toBe(c);
+    expect(joinGroup(c, 'intro', 'o')).toBe(c);
+
+    const global = { ...follow, anchor: { start: { after: { name: 'intro', score: 'main' } } } };
+    const scoped = comp([intro, global], [o]);
+    expect(vo(joinGroup(scoped, 'follow', 'o'), 'follow')?.owner).toBe('o');
+  });
+
   it('joining a span drops the start and the start anchor, keeping the end anchor', () => {
     const c = comp(
       [vv('a', { start: 300, anchor: { in: 50, end: { after: 'b' } } }), vv('b')],

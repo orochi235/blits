@@ -1,4 +1,4 @@
-import { ancestorsOf } from '@pg/blits/groups';
+import { joinGroup } from '@pg/blits/groupEdits';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { type LeafContext, PropertyControl } from '@weasel-js/ui';
 import { errorOf, Row, useSpec } from './SpecFields';
@@ -15,14 +15,9 @@ export const ownerRow: LeafRenderer = (row) => <OwnerRow row={row} />;
 function OwnerRow({ row }: { row: LeafContext }) {
   const spec = useSpec();
   const { comp, x } = spec;
-  const self = comp.groups?.find((g) => g.id === x.id);
-  const offered = (comp.groups ?? []).filter(
-    (g) =>
-      !self ||
-      (g.id !== x.id &&
-        !ancestorsOf(comp, g.id).some((a) => a.id === x.id) &&
-        !(self.kind === 'owner' && g.kind === 'span')),
-  );
+  const canJoin = (to: string | null) =>
+    (x.owner ?? null) === to || joinGroup(comp, x.id, to) !== comp;
+  const offered = (comp.groups ?? []).filter((group) => canJoin(group.id));
   return (
     <Row row={row} error={errorOf(spec, 'owner')?.error}>
       <PropertyControl
@@ -30,7 +25,7 @@ function OwnerRow({ row }: { row: LeafContext }) {
         name={row.pref.name}
         value={x.owner ?? NONE}
         options={[
-          { value: NONE, label: 'none (the mix)' },
+          ...(canJoin(null) ? [{ value: NONE, label: 'none (the mix)' }] : []),
           ...offered.map((g) => ({ value: g.id, label: `${g.name} · ${g.kind}` })),
         ]}
         onChange={(id) => row.setValue(id)}

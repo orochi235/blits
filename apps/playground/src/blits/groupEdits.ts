@@ -110,14 +110,13 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
     if (g.kind === 'owner' && target.kind === 'span') return c;
     if (target.id === g.id || ancestorsOf(c, target.id).some((x) => x.id === g.id)) return c;
   }
-  return inCueOrder(
-    v
-      ? syncBlend(
-          { ...c, voices: c.voices.map((x) => (x.id === id ? placedUnder(x, target) : x)) },
-          id,
-        )
-      : { ...c, groups: c.groups?.map((x) => (x.id === id ? placedUnder(x, target) : x)) },
-  );
+  const next = v
+    ? syncBlend(
+        { ...c, voices: c.voices.map((x) => (x.id === id ? placedUnder(x, target) : x)) },
+        id,
+      )
+    : { ...c, groups: c.groups?.map((x) => (x.id === id ? placedUnder(x, target) : x)) };
+  return losesAnchor(c, next) ? c : inCueOrder(next);
 }
 
 /**
@@ -145,6 +144,6 @@ export function setGroup(c: Composition, next: Group): Composition {
   const placed = moved ? placedUnder(g, parent) : g;
   const swapped = { ...c, groups: c.groups?.map((x) => (x.id === g.id ? placed : x)) };
   const fitted = g.kind === was.kind ? swapped : refit(swapped, g.id);
-  if (fitted === null) return c;
+  if (fitted === null || (moved && losesAnchor(c, fitted))) return c;
   return moved ? inCueOrder(fitted) : fitted;
 }
