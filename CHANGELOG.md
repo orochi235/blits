@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A nested probe no longer gives the outer patch’s newly kept state to the inner subject.
+
 - Touch refreshes a subject’s delta even if the patch has just stopped sharing its records.
 
 - Reading a declared host field again after touch updates the stored value for that frame.

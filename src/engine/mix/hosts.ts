@@ -128,7 +128,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       mix.primeLaned(voice, held, arg);
       const kept = reading.kept;
       const base = mix.base(voice, subject, mix.now, held, slot);
-      if (reading.kept !== kept && !voice.keeping) stateful(mix, voice);
+      if (reading.kept !== kept && !voice.keeping) stateful(mix, voice, subject);
       arg[Arg.WEIGHT] = base * voice.weight;
     },
     horizon: (voice, delay) => {
@@ -136,7 +136,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     },
     keeps: mix.opts.history !== undefined,
     after: (voice, subject, held) => remember(mix, voice, subject, held),
-    kept: (voice) => stateful(mix, voice),
+    kept: (voice, subject) => stateful(mix, voice, subject),
   };
 }
 
@@ -217,11 +217,10 @@ function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean)
 }
 
 /** A voice's patch kept state on a record: it is stateful from now on. */
-export function stateful<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+export function stateful<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   if (voice.keeping) return;
   voice.keeping = true;
-  // The call that kept state was for the subject last sent to, whose record the state is on.
-  if (voice.sharing) mix.share?.unshare(mix, voice, true, mix.sending.subject as I);
+  if (voice.sharing) mix.share?.unshare(mix, voice, true, subject);
   mix.lanes?.invalidate();
 }
 
