@@ -1,5 +1,5 @@
-// The smoke run's actions beyond playing a preset: a live ramp and mute on the mix, a save that
-// opens again, and the debug panel on `?panel`. Returns what went wrong, empty when nothing did.
+// The smoke run's actions beyond playing a preset: the lab's undo and seams, a live ramp and mute on
+// the mix, a save that opens again, and the debug panel on `?panel`. Returns what went wrong, empty when nothing did.
 import { join } from 'node:path';
 
 export async function actions(browser, origin, shots) {
@@ -9,6 +9,8 @@ export async function actions(browser, origin, shots) {
   page.on('pageerror', (e) => errors.push(e.message));
   try {
     await page.goto(origin, { waitUntil: 'networkidle' });
+    errors.push(...(await labHolds(page)));
+    await page.screenshot({ path: join(shots, 'lab.png') });
     // weasel's switch keeps its input visually hidden, under the track a click lands on.
     await page.getByRole('switch', { name: 'live' }).check({ force: true });
     await page.getByLabel('ramp or mute over, ms').fill('300');
@@ -52,6 +54,51 @@ export const presetMenu = (page) => page.getByRole('button', { name: /preset$/ }
 export async function pickPreset(page, name) {
   await presetMenu(page).click();
   await page.getByRole('option', { name, exact: true }).click();
+}
+
+/**
+ * The lab's Undo and Redo, and their keys, step the composition; the seams keep their sizes across a
+ * reload; and the page itself never scrolls.
+ */
+async function labHolds(page) {
+  const errors = [];
+  const scrolled = await page.evaluate(() => {
+    scrollTo(0, 5000);
+    return scrollY;
+  });
+  if (scrolled !== 0) errors.push(`the page scrolled to ${scrolled}`);
+
+  const was = await presetMenu(page).textContent();
+  await pickPreset(page, 'crossfade');
+  const undo = page.getByRole('button', { name: /^Undo/ });
+  if (await undo.isDisabled()) errors.push("the lab's Undo stayed off after an edit");
+  await undo.click();
+  if ((await presetMenu(page).textContent()) !== was)
+    errors.push("the lab's Undo did not take the preset back");
+  await page.locator('canvas[aria-label=stage]').click();
+  await page.keyboard.press('ControlOrMeta+Shift+z');
+  if ((await presetMenu(page).textContent()) !== 'crossfade')
+    errors.push('Shift+Mod+Z did not redo the preset');
+  await page.keyboard.press('ControlOrMeta+z');
+  if ((await presetMenu(page).textContent()) !== was) errors.push('Mod+Z did not undo the preset');
+
+  const seam = (name) => page.getByRole('separator', { name });
+  const size = async (name) => Number(await seam(name).getAttribute('aria-valuenow'));
+  const moved = {};
+  for (const [name, key] of [
+    ['stage width', 'Shift+ArrowRight'],
+    ['score height', 'Shift+ArrowUp'],
+  ]) {
+    const before = await size(name);
+    await seam(name).focus();
+    await page.keyboard.press(key);
+    moved[name] = await size(name);
+    if (moved[name] === before) errors.push(`the ${name} seam did not move on ${key}`);
+  }
+  await page.reload({ waitUntil: 'networkidle' });
+  for (const [name, want] of Object.entries(moved))
+    if ((await size(name)) !== want) errors.push(`the ${name} seam lost its size on reload`);
+  return errors;
 }
 
 const stageHash = (page) =>

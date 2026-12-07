@@ -1,4 +1,5 @@
 import { createHistory, createSwapOp } from '@weasel-js/history';
+import type { TrialHistorySource } from '@weasel-js/labkit';
 
 const DEPTH = 200;
 
@@ -13,9 +14,12 @@ export function createEdits<T>(start: T, emit: (x: T) => void, depth = DEPTH) {
   /** The value from before the drafts on screen, while there are any. */
   let held: { before: T } | null = null;
   let routed = false;
+  // A draft changes what undo does without touching the history, so it tells the lab too.
+  const listeners = new Set<() => void>();
   const show = (x: T) => {
     now = x;
     emit(x);
+    for (const l of listeners) l();
   };
   const draft = (next: T) => {
     if (next === now) return;
@@ -40,7 +44,7 @@ export function createEdits<T>(start: T, emit: (x: T) => void, depth = DEPTH) {
     show(before);
     return true;
   };
-  return {
+  const edits = {
     now: () => now,
     set,
     draft,
@@ -67,4 +71,23 @@ export function createEdits<T>(start: T, emit: (x: T) => void, depth = DEPTH) {
     canUndo: () => held !== null || history.canUndo(),
     canRedo: () => history.canRedo(),
   };
+  /** The history as labkit's Undo and Redo, and their keys, step it. */
+  const source: TrialHistorySource = {
+    canUndo: edits.canUndo,
+    canRedo: edits.canRedo,
+    undo: edits.undo,
+    redo: edits.redo,
+    dropRedo: () => history.dropRedo(),
+    clear: () => history.clear(),
+    subscribe(listener) {
+      listeners.add(listener);
+      const off = history.subscribe(listener);
+      return () => {
+        listeners.delete(listener);
+        off();
+      };
+    },
+    record: (op, label) => history.recordEntry([op], label),
+  };
+  return { ...edits, source };
 }

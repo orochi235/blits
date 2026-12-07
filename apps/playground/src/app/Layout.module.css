@@ -1,0 +1,56 @@
+.split {
+  flex: 1;
+  min-height: 0;
+  /* weasel's hook for a Button's glyph, at the 16 labkit's toolbars use; unset it is 12 to 14. */
+  --wzl-button-icon-size: 16px;
+}
+
+.content {
+  height: 100%;
+  min-height: 0;
+}
+
+/* The sizes are the seams' as dragged; the grid gives way below them, the diagrams and the top row
+   keeping room of their own. */
+.panes {
+  height: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, var(--stage-width)) auto minmax(240px, 1fr);
+  grid-template-rows: minmax(200px, 1fr) auto minmax(0, var(--score-height));
+  grid-template-areas:
+    "stage stage-seam diagrams"
+    "score-seam score-seam score-seam"
+    "score score score";
+  gap: var(--wzl-space-xs);
+  padding: var(--wzl-space-sm);
+}
+
+.stage {
+  grid-area: stage;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+
+.stageSeam {
+  grid-area: stage-seam;
+}
+
+.diagrams {
+  grid-area: diagrams;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+
+.scoreSeam {
+  grid-area: score-seam;
+}
+
+.score {
+  grid-area: score;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}

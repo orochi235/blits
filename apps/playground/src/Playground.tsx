@@ -2,7 +2,6 @@ import '@weasel-js/theme/faces.css';
 import '@weasel-js/labkit/styles.css';
 import { App } from '@pg/app/App';
 import { IconRegistryProvider } from '@weasel-js/icons/react';
-import { localStorageAdapter, Persistence } from '@weasel-js/labkit';
 import { kitIcons } from '@weasel-js/ui-canvas/kit-icons';
 import { StrictMode, useEffect, useState } from 'react';
 
@@ -21,11 +20,7 @@ export function Playground() {
   }, []);
   return (
     <StrictMode>
-      <IconRegistryProvider icons={kitIcons}>
-        <Persistence storageKey="blits-playground" storage={localStorageAdapter}>
-          {faceIn && <App />}
-        </Persistence>
-      </IconRegistryProvider>
+      <IconRegistryProvider icons={kitIcons}>{faceIn && <App />}</IconRegistryProvider>
     </StrictMode>
   );
 }

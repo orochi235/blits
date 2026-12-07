@@ -1,25 +1,4 @@
-.split {
-  flex: 1;
-  min-height: 0;
-  /* weasel's hook for a Button's glyph, at the 16 labkit's toolbars use; unset it is 12 to 14. */
-  --wzl-button-icon-size: 16px;
-}
-
-.grid {
-  height: 100%;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  grid-template-rows: minmax(320px, 1fr) auto;
-  grid-template-areas:
-    "stage diagrams"
-    "score score";
-  gap: var(--wzl-space-sm);
-  padding: var(--wzl-space-sm);
-}
-
 .stage {
-  grid-area: stage;
   min-height: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -33,7 +12,6 @@
 }
 
 .score {
-  grid-area: score;
   display: grid;
   gap: var(--wzl-space-xs);
   min-width: 0;

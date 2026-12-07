@@ -59,12 +59,10 @@ export function useComposition(initial: Composition) {
     set,
     /** Edits shown but not yet recorded, for the controls that pass through values on the way to one. */
     drafts: edits satisfies Draftable,
-    undo: edits.undo,
-    redo: edits.redo,
+    /** For `useTrialHistory`: the lab's Undo and Redo step it. */
+    history: edits.source,
     share,
     /** The address holds a shared link `load` refused. */
     refusedLink,
-    canUndo: edits.canUndo(),
-    canRedo: edits.canRedo(),
   };
 }

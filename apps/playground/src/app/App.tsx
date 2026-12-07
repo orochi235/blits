@@ -10,7 +10,7 @@ import { applyEdit } from '@pg/blits/score';
 import { subjectsOf } from '@pg/blits/stage';
 import { Stage } from '@pg/blits/stages/Stage';
 import { type ClipEdit, ScoreLanes } from '@pg/widgets/ScoreLanes';
-import { LabShell, Split, usePersistedState } from '@weasel-js/labkit';
+import { Lab, type LabContribution, localStorageAdapter } from '@weasel-js/labkit';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import s from './App.module.css';
 import { StageControls } from './CompositionControls';
@@ -20,10 +20,10 @@ import { EventsPanel } from './EventsPanel';
 import { freshVoice } from './freshVoice';
 import { Header } from './Header';
 import { Inspector } from './Inspector';
+import { Layout } from './Layout';
 import { type PanelTab, PanelTabs } from './PanelTabs';
 import { ReadBack } from './ReadBack';
 import { Transport } from './Transport';
-import { keepsOwnUndo } from './undoKeys';
 import { useComposition } from './useComposition';
 import { usePlayback } from './usePlayback';
 import { useScore } from './useScore';
@@ -32,12 +32,9 @@ import { VoiceColumn } from './VoiceColumn';
 
 /** How long "link copied" stays up. */
 const NOTICE_MS = 3000;
-/** The right column's width before anyone drags its edge. */
-const PANEL_WIDTH = 440;
 
 export function App() {
-  const { comp, set, drafts, undo, redo, canUndo, canRedo, share, refusedLink } =
-    useComposition(DEFAULT);
+  const { comp, set, drafts, history, share, refusedLink } = useComposition(DEFAULT);
   const compRef = useRef(comp);
   compRef.current = comp;
   const subjects = useMemo(() => subjectsOf(comp.stage), [comp.stage]);
@@ -74,9 +71,6 @@ export function App() {
   }, [player, seekBy]);
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<PanelTab>('plots');
-  const [panelWidth, setPanelWidth] = usePersistedState('panelWidth', PANEL_WIDTH, {
-    scope: 'lab',
-  });
   const faultKey = player.built.errors.map((e) => e.voice ?? '').join('|');
   const faulted = useMemo(() => new Set(faultKey.split('|').filter(Boolean)), [faultKey]);
   const pickVoice = (id: string | null) => {
@@ -102,18 +96,6 @@ export function App() {
     compiled.current = comp;
     tick();
   }, [comp, player, tick]);
-
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z') return;
-      if (keepsOwnUndo(e.target)) return;
-      e.preventDefault();
-      if (e.shiftKey) redo();
-      else undo();
-    };
-    window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
-  }, [undo, redo]);
 
   const { clips, links, headers, marks, built, fold } = useScore(comp, subjects);
   const tracks = useMemo(() => coursesOf(comp, subjects, shown ?? 0), [comp, subjects, shown]);
@@ -155,22 +137,24 @@ export function App() {
     navigator.clipboard.writeText(url).then(() => setShared({ copied: true, url }), failed);
   };
 
-  const loadPreset = (name: string) => {
-    const preset = PRESETS.find((x) => x.name === name);
-    if (!preset) return;
-    set(preset.comp);
-    setSelected(null);
-  };
-  const header = (
-    <Header
-      comp={comp}
-      onComp={set}
-      onPreset={loadPreset}
-      canUndo={canUndo}
-      canRedo={canRedo}
-      onUndo={undo}
-      onRedo={redo}
-    />
+  const loadPreset = useCallback(
+    (name: string) => {
+      const preset = PRESETS.find((x) => x.name === name);
+      if (!preset) return;
+      set(preset.comp);
+      setSelected(null);
+    },
+    [set],
+  );
+  const header = useMemo<LabContribution[]>(
+    () => [
+      {
+        id: 'playground.header',
+        region: 'header',
+        render: () => <Header comp={comp} onComp={set} onPreset={loadPreset} />,
+      },
+    ],
+    [comp, set, loadPreset],
   );
   const panels = (
     <PanelTabs
@@ -211,97 +195,99 @@ export function App() {
 
   return (
     <Drafting.Provider value={drafts}>
-      <LabShell title="blits playground" mode="dark" header={header}>
-        <Split
-          className={s.split}
-          contentClassName={s.grid}
-          side="end"
-          label="panels"
-          width={panelWidth}
-          defaultWidth={PANEL_WIDTH}
-          minWidth={280}
-          maxWidth={960}
-          contentMinWidth={560}
-          onWidthChange={setPanelWidth}
-          sidebar={panels}
-        >
-          <section className={s.stage} aria-label="stage">
-            <StageControls comp={comp} onChange={set} />
-            <Stage
-              stage={comp.stage}
-              subjects={subjects}
-              columns={player.columns}
-              colorAxes={player.built.colorAxes}
-              frame={frame}
-              picked={shown}
-              onPick={setPicked}
-              onPoint={(x, y) => {
-                player.point(x, y);
-                tick();
-              }}
-            />
-          </section>
-          <DiagramTabs
-            comp={comp}
-            faulted={faulted}
-            player={player}
-            selected={selected}
-            onVoice={pickVoice}
-            onComp={set}
-          />
-          <section className={s.score}>
-            <Transport
-              playing={playing}
-              onPlaying={play}
-              rate={player.rate}
-              onRate={(r) => {
-                player.setRate(r, live ? over : undefined);
-                tick();
-              }}
-              loop={loop}
-              onLoop={setLoop}
-              t={player.t}
-              length={comp.length}
-              live={live}
-              onLive={setLive}
-              livened={player.livened}
-              seekBy={seekBy}
-              onSeekBy={setSeekBy}
-              onStep={(n) => scrub(player.t + n * FRAME)}
-              clock={player.clock}
-              over={over}
-              onOver={setOver}
-              onMute={(over) => {
-                player.liveMix((m) => m.mute(over === undefined ? undefined : { over }));
-                tick();
-              }}
-              levels={comp.levels}
-              moved={player.moved}
-              onLevel={(name, v) => {
-                player.setLevel(name, v);
-                tick();
-              }}
-              tracksOpen={tracksOpen}
-              onTracks={toggleTracks}
-            />
-            <ScoreLanes
-              clips={clips}
-              links={links}
-              headers={headers}
-              marks={marks}
-              onFold={fold}
-              tracks={tracks}
-              open={tracksOpen}
-              duration={comp.length}
-              playhead={player.t}
+      <Lab
+        title="blits playground"
+        mode="dark"
+        labChrome={header}
+        storageKey="blits-playground"
+        storage={localStorageAdapter}
+      >
+        <Layout
+          history={history}
+          panels={panels}
+          stage={
+            <section className={s.stage} aria-label="stage">
+              <StageControls comp={comp} onChange={set} />
+              <Stage
+                stage={comp.stage}
+                subjects={subjects}
+                columns={player.columns}
+                colorAxes={player.built.colorAxes}
+                frame={frame}
+                picked={shown}
+                onPick={setPicked}
+                onPoint={(x, y) => {
+                  player.point(x, y);
+                  tick();
+                }}
+              />
+            </section>
+          }
+          diagrams={
+            <DiagramTabs
+              comp={comp}
+              faulted={faulted}
+              player={player}
               selected={selected}
-              onSelect={pickVoice}
-              onScrub={scrub}
-              onEdit={edit}
+              onVoice={pickVoice}
+              onComp={set}
             />
-          </section>
-        </Split>
-      </LabShell>
+          }
+          score={
+            <section className={s.score}>
+              <Transport
+                playing={playing}
+                onPlaying={play}
+                rate={player.rate}
+                onRate={(r) => {
+                  player.setRate(r, live ? over : undefined);
+                  tick();
+                }}
+                loop={loop}
+                onLoop={setLoop}
+                t={player.t}
+                length={comp.length}
+                live={live}
+                onLive={setLive}
+                livened={player.livened}
+                seekBy={seekBy}
+                onSeekBy={setSeekBy}
+                onStep={(n) => scrub(player.t + n * FRAME)}
+                clock={player.clock}
+                over={over}
+                onOver={setOver}
+                onMute={(over) => {
+                  player.liveMix((m) => m.mute(over === undefined ? undefined : { over }));
+                  tick();
+                }}
+                levels={comp.levels}
+                moved={player.moved}
+                onLevel={(name, v) => {
+                  player.setLevel(name, v);
+                  tick();
+                }}
+                tracksOpen={tracksOpen}
+                onTracks={toggleTracks}
+              />
+              <ScoreLanes
+                clips={clips}
+                links={links}
+                headers={headers}
+                marks={marks}
+                onFold={fold}
+                tracks={tracks}
+                open={tracksOpen}
+                duration={comp.length}
+                playhead={player.t}
+                selected={selected}
+                onSelect={pickVoice}
+                onScrub={scrub}
+                onEdit={edit}
+              />
+            </section>
+          }
+        />
+      </Lab>
     </Drafting.Provider>
   );
 }

@@ -73,4 +73,17 @@ describe('createEdits', () => {
     expect(e.now()).toBe(1);
     expect(e.canUndo()).toBe(false);
   });
+
+  it("tells the lab's Undo when a draft alone makes it live, and steps the draft back", () => {
+    const { e } = track(1);
+    let heard = 0;
+    const off = e.source.subscribe(() => heard++);
+    e.draft(2);
+    expect(heard).toBeGreaterThan(0);
+    expect(e.source.canUndo()).toBe(true);
+    e.source.undo();
+    expect(e.now()).toBe(1);
+    expect(e.source.canUndo()).toBe(false);
+    off();
+  });
 });
