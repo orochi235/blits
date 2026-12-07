@@ -42,6 +42,14 @@ export class Authored<B extends Held> {
     this.voices.set(body, [...(this.voices.get(body) ?? []), voice]);
   }
 
+  /** Lets go of every voice and hold. */
+  clear(): void {
+    this.voices.clear();
+    this.held.clear();
+    this.doneAt.clear();
+    this.holding = {};
+  }
+
   /** Takes up the holds a logged frame applies, read at the end of the frame at `at`. */
   adopt(holds: Holds, at: number): void {
     this.holding = holds;

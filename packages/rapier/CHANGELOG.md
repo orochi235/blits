@@ -15,6 +15,8 @@ section here.
 - A physics mix made alone with a store already wrapped by `physicsStore` replays a seek past
   memory exactly, where it wrapped the store again and lost the frames it paged.
 - A physics mix closed while its store loads frames for a seek takes none of them in.
+- A closed physics mix on a shared transport stops listening for its seeks, and the calls the
+  transport's tape makes again no longer refill its log. Closing also lets go of its bodies' records.
 
 ## 0.7.13
 

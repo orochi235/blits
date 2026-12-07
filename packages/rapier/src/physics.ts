@@ -233,7 +233,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   // The tape as the last frame or seek left it. A call it makes again lands in the sync of the
   // frame it was made after, before that frame's probe, where the host made it after the probe.
   let taped = standOf(m.tape);
-  m.onSeek((s) => {
+  const unseek = m.onSeek((s) => {
+    if (closed) return;
     taped = standOf(m.tape);
     // What was logged after the frame kept is from a future the tape makes again.
     if (s.back)
@@ -266,7 +267,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     (at: number, seq: number): Entry => ({ at, seq, key, kind: 'add', desc, colliders });
   /** Logs a call on the mix's tape, so the mix makes it again wherever it makes the host's again. */
   const call = (label: string, entry: (at: number, seq: number) => Entry) =>
-    m.call(label, () => insert(log, entry(now(), m.seq)));
+    m.call(label, () => {
+      // Made again by the tape of a transport the closed mix stays on, it has no world to reach.
+      if (!closed) insert(log, entry(now(), m.seq));
+    });
 
   const step = () => {
     if (closed) return;
@@ -396,6 +400,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       live = seen = undefined;
       frames.clear();
       log.length = 0;
+      unseek();
+      bodies.clear();
+      driven.clear();
+      authored.clear();
       if (store !== undefined) paging.get(store)?.delete(frames);
       m.close();
     },
