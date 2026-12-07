@@ -4,6 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { comp, voice } from './helpers';
 
 const keys: Voice['patch'] = { kind: 'keys', period: 400, stops: [] };
+const wave: Voice['patch'] = {
+  kind: 'wave',
+  period: 400,
+  shape: 'sine',
+  cycles: 1,
+  phase: 0,
+  depth: {},
+};
 const config = (v: Voice, spanned = false, kept = new Map<string, number>()) =>
   configOf(v, comp([v]), spanned, kept);
 const enabled = (row: string, c: ReturnType<typeof config>) => {
@@ -12,6 +20,13 @@ const enabled = (row: string, c: ReturnType<typeof config>) => {
 };
 
 describe('the voice panel', () => {
+  it("offers from: 'current' only on a keys patch, which blits refuses it without, but clears one set", () => {
+    expect(enabled('fromCurrent', config(voice({ id: 'a', patch: keys })))).toBe(true);
+    expect(enabled('fromCurrent', config(voice({ id: 'a', patch: wave })))).toBe(false);
+    const set = voice({ id: 'a', patch: wave, from: 'current' });
+    expect(enabled('fromCurrent', config(set))).toBe(true);
+  });
+
   it('offers Repeat under a span only to clear, since a span fits a voice that ends', () => {
     expect(enabled('repeat', config(voice({ id: 'a', patch: keys, loop: 2 }), true))).toBe(false);
     expect(enabled('repeat', config(voice({ id: 'a', patch: keys, loop: 2 })))).toBe(true);

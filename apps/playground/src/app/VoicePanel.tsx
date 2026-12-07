@@ -42,6 +42,8 @@ interface Is {
   role: boolean;
   /** Its role is a blend, whose signal stands in for its weight. */
   blended: boolean;
+  /** Its patch is keys, the only kind `from: 'current'` plays. */
+  keyed: boolean;
 }
 const is = (test: (i: Is) => boolean) => when<{ is: Is }>((c) => test(c.is));
 
@@ -110,7 +112,14 @@ export const SCHEMA = specSchema({
   fadeEase: shared.fadeEase.section('fade'),
   freeze: shared.freeze.section('blending'),
   role: f.string('').describe(d('role')).section('blending'),
-  fromCurrent: f.boolean(false).label("from: 'current'").describe(d('from')).section('blending'),
+  // Offered only to clear on another patch, which blits refuses it on.
+  fromCurrent: f
+    .boolean(false)
+    .label("from: 'current'")
+    .describe(d('from'))
+    .section('blending')
+    .enableIf(when<{ is: Is; fromCurrent: boolean }>((c) => c.is.keyed || c.fromCurrent))
+    .render(noted(undefined, 'needs a keys patch')),
   blend: f
     .custom<Expr | undefined>('blend', undefined)
     .label('blend')
@@ -179,6 +188,7 @@ export function configOf(v: Voice, comp: Composition, spanned: boolean, kept: Ke
       stepped: v.patch.kind === 'fn' && v.patch.step !== undefined,
       role: v.role !== undefined,
       blended: blendOf(comp, v) !== undefined,
+      keyed: v.patch.kind === 'keys',
     } satisfies Is,
   };
 }
