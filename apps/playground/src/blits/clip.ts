@@ -1,7 +1,7 @@
 import type { Handle } from '@msb235/blits';
 import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
 import { clipEnd } from '@pg/widgets/ScoreLanes/geometry';
-import { periodOf, type Voice } from './composition';
+import { type Composition, isMotion, periodOf, type Voice } from './composition';
 import type { Scope } from './expr';
 import { builtInOf, clockOf, innerOf, type Placed } from './placed';
 import type { Subject } from './stage';
@@ -38,7 +38,21 @@ function spreadOf(
 export const passesOf = (v: Voice) =>
   v.loop === true ? Number.POSITIVE_INFINITY : v.loop === false ? 1 : v.loop;
 
+/** The freeze voice `v` was given itself; `heldIn` is the one blits plays. */
 export const freezeOf = (v: Voice): Hatch => v.freeze ?? null;
+
+/**
+ * The freeze blits plays voice `v` with in `c`: none for a motion patch, which keeps its target
+ * already, else its own, else the nearest group's above it that has one.
+ */
+export function heldIn(c: Composition, v: Voice): Hatch {
+  if (isMotion(v.patch)) return null;
+  if (v.freeze) return v.freeze;
+  const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
+  for (let g = groups.get(v.owner ?? ''); g; g = groups.get(g.owner ?? ''))
+    if (g.freeze) return g.freeze;
+  return null;
+}
 
 /** Whether the voice plays from somewhere other than its start: a `seek`, or a rate below 0. */
 export const startsPartway = (v: Voice) => v.seek !== undefined || v.rate < 0;
@@ -88,15 +102,15 @@ export function stopsOf(v: Voice): { loop: number; passes: number }[] {
   return out;
 }
 
-/** Voice `v`'s clip, its voice ms drawn as score ms at `clock` voice ms per score ms. */
+/** Voice `v`'s clip, its voice ms drawn as score ms at `clock` voice ms per score ms, held by `freeze`. */
 export function clipOf(
   v: Voice,
   lane: number,
   subjects: readonly Subject[],
   scope: Scope,
   clock: number,
+  freeze: Hatch = freezeOf(v),
 ): Clip {
-  const freeze = freezeOf(v);
   const spread = spreadOf(v, subjects, scope, clock);
   const k = clock !== 0 ? Math.abs(clock) : 1;
   const clip: Clip = {

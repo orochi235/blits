@@ -103,6 +103,19 @@ describe('clipsOf', () => {
     const clip = clipsOf(d, subjects, { built: compile(d, subjects, { listed: false }) }).clips[0];
     expect(clip?.spread).toBeGreaterThan(0);
   });
+  it('hatches the freeze a voice takes from its group, and none on a motion patch', () => {
+    const g = group({ id: 'g', freeze: 'both' });
+    const spring = v({
+      id: 'y',
+      owner: 'g',
+      freeze: 'both',
+      patch: { kind: 'spring', channel: 'scale', opts: { to: 2 } },
+    });
+    const d = { ...c, groups: [g], voices: [v({ id: 'x', owner: 'g' }), spring] };
+    const [x, y] = clipsOf(d, subjects).clips;
+    expect(x).toMatchObject({ freezeBefore: true, freezeAfter: true });
+    expect(y).toMatchObject({ freezeBefore: false, freezeAfter: false });
+  });
   it('draws no fades when the composition reduces motion, as blits snaps them', () => {
     const g = group({ id: 'g', fade: { in: 300, out: 300 } });
     const d = { ...c, mix: { reduce: true }, groups: [g], voices: [v({ id: 'x', owner: 'g' })] };

@@ -14,6 +14,7 @@ import {
   clipOf,
   enteredAt,
   freezeOf,
+  heldIn,
   passesOf,
   placeFrom,
   playOf,
@@ -110,7 +111,7 @@ export function clipsOf(
     } else if (v) {
       const h = o.built?.handles.get(v.id);
       const p = o.placed?.get(v.id);
-      const clip = clipOf(v, lane, subjects, scope, h ? clockOf(h) : v.rate);
+      const clip = clipOf(v, lane, subjects, scope, h ? clockOf(h) : v.rate, heldIn(c, v));
       if (row.depth > 0) clip.depth = row.depth;
       if (underSpan(c, v.id)) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
