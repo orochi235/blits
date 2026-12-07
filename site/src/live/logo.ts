@@ -126,11 +126,13 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
       seek: place,
     });
     turning = hue;
+    hue.weight = calm.matches ? 0 : 1;
+    // Asked for less motion, it stands at once rather than at the end of the pass playing.
     const recolor = () => {
       sign.setProgram(program(calm.matches));
+      if (calm.matches) sign.restart();
       hue.weight = calm.matches ? 0 : 1;
     };
-    recolor();
     calm.addEventListener('change', recolor);
     const host = canvas.parentElement ?? canvas;
     const xy = new Float64Array(dots.length * 2);
