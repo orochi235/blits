@@ -53,7 +53,10 @@ export function standIn<I>(
   const out: Voice<I, unknown>[] = [];
   const run: Runner[] = [];
   voices.forEach((v, k) => {
-    if (!(v.patch.writes as readonly string[]).some((name) => folds.has(name))) return;
+    if (!(v.patch.writes as readonly string[]).some((name) => folds.has(name))) {
+      hosted.delete(v);
+      return;
+    }
     out.push(v);
     run.push(hosted.has(v) ? host : (runners[k] as Runner));
   });

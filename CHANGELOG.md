@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- While a GPU kernel compiles, a stand-in is ranked by its actual CPU work.
+
 - Retired shaders no longer widen later GPU kernels or prevent them from compiling. A mix
   keeps only its recent kernels, and GPU readiness follows the kernel for the current frame.
 

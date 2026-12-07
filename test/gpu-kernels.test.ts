@@ -3,6 +3,7 @@ import type { Voice } from '../src/engine/voice/voice.js';
 import { overBinding } from '../src/gpu/bounds.js';
 import { Kernels, runnersOf } from '../src/gpu/kernels.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
+import { standIn } from '../src/gpu/stand-in.js';
 import { fakeDevice } from './gpu-device.js';
 
 const channels = new Map([['x', { axes: 1, rest: [0], fold: '' }]]);
@@ -99,4 +100,31 @@ it('excludes retired subject fields from the current layout and binding check', 
   const wide = voiceWith('out.x = subject.a + subject.b;', { a: 'f32', b: 'f32' });
   expect(overBinding(channels, runnersOf([wide], channels).layout, 8, 32)).not.toBeNull();
   expect(overBinding(channels, runnersOf([voiceWith()], channels).layout, 8, 32)).toBeNull();
+});
+
+it('does not charge a stand-in for a hostable voice it leaves on the CPU', async () => {
+  const x = voiceWith();
+  const y = {
+    patch: shaderPatch<unknown, { y: number }>(100, {
+      wgsl: 'out.y = 1.0;',
+      at: () => ({ y: 1 }),
+      writes: ['y'],
+    }),
+  } as Voice<unknown, unknown>;
+  const { host, index, runners } = runnersOf([x, y], channels);
+  const d = fakeDevice();
+  const kernels = new Kernels(d.device, () => {});
+  choose(kernels, [x], 1);
+  await kernels.ready;
+  const choice = choose(kernels, [x], 1);
+  if (choice === null) throw new Error('no compiled kernel');
+  const ready = {
+    built: { kernel: choice.kernel, pipeline: choice.pipeline, failed: false },
+    index: new Map([...index].filter(([key]) => key !== runners[1]?.key)),
+    channels: new Set(['x']),
+    n: 1,
+  };
+  const picked = standIn(ready, [x, y], runners, ['x', 'y'], 1, host, () => true);
+  expect(picked?.voices).toEqual([x]);
+  expect(picked?.hosted.size).toBe(0);
 });
