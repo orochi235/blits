@@ -147,6 +147,8 @@ export class Player<I, O, C> {
    * where a debugger moved the mix and the player followed.
    */
   at(t: number): Frame<I, O> {
+    if (!Number.isFinite(t))
+      throw new RangeError(`explainer player: at() takes a finite time in ms, not ${t}`);
     if (this.sought) {
       const now = this.main.mix.now;
       if (!Number.isNaN(now)) {
