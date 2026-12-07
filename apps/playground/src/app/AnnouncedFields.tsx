@@ -35,7 +35,7 @@ function marksSchema(count: number, add: { current: () => void }) {
     .label('add mark')
     .render(actionRow)
     .enableIf((c) => c.full !== true);
-  shape.note = f.label('a voice anchored {"start": {"with": "beat"}} waits for it');
+  shape.note = f.label('a top-level voice anchored {"start": {"with": "beat"}} waits for it');
   return resolveConfigSchema(f.schema(shape));
 }
 
@@ -53,7 +53,9 @@ export function AnnouncedFields({
     onChange(withKey(comp, 'announced', next.length > 0 ? next : undefined));
   const tune = (i: number, change: Partial<Announced>) =>
     set(list.map((a, k) => (k === i ? { ...a, ...change } : a)));
-  const add = useLatest(() => set([...list, { name: freshName(list), at: 1000 }]));
+  const add = useLatest(() =>
+    set([...list, { name: freshName(list), at: Math.min(1000, comp.length / 2) }]),
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: adding is read through its ref
   const schema = useMemo(() => marksSchema(list.length, add), [list.length]);
 
