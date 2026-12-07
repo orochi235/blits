@@ -1,0 +1,713 @@
+{
+ "area": "site.src.live.guides.physics",
+ "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+ "files": [
+  "site/src/live/guides/debugging.ts",
+  "site/src/live/guides/patch-library.ts",
+  "site/src/live/guides/physics-spots.ts",
+  "site/src/live/guides/physics.ts",
+  "site/src/live/guides/scrubbing.ts",
+  "site/src/live/guides/status-lights.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2308212,
+   "minutes": 2.14715,
+   "at": "2026-12-07T17:24:58.808Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3133936,
+   "minutes": 4.6279,
+   "at": "2026-12-07T17:29:37.131Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2276252,
+   "minutes": 3.9301,
+   "at": "2026-12-07T17:33:33.605Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Changing a flicker fault rewrites the behavior of previously cued voices",
+   "where": "site/src/live/guides/patch-library.ts:132 (recue)",
+   "severity": "medium",
+   "scenario": "Turn on Change the subject while the clean flicker is playing. Its outgoing voice starts mutating the lamps during its fade, too. Seek back to before the toggle and the old voice still reads the current toggle, so the tape no longer reproduces which patch ran at that point.",
+   "size": "function",
+   "cause": "every patch captures the same mutable fault set",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "The panel button can keep offering to open an already mounted panel",
+   "where": "site/src/live/guides/debugging.ts:141 (demo setup)",
+   "severity": "low",
+   "scenario": "Load with the panel enabled on a slow connection. If its async import finishes after the one-second check, the button stays enabled and says Open the debug panel until clicked. The panel is already present and the button should show that as soon as it mounts.",
+   "size": "function",
+   "cause": "a single timeout samples an asynchronous mount",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Resizing the lamp stage can leave the wrong lamp glowing",
+   "where": "site/src/live/guides/patch-library.ts:119 (pointermove handler)",
+   "severity": "low",
+   "scenario": "Hold the pointer over a lamp and resize the viewport with the pointer still over the stage, such as by using browser zoom. The flex layout moves the lamps, but the near patch uses the old lamp and pointer coordinates until another pointermove. Brightness should follow the lamps' current positions relative to the pointer.",
+   "size": "function",
+   "cause": "geometry is refreshed only on pointer motion",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D4",
+   "claim": "Scrubbing back exposes expired history on the next drag",
+   "where": "site/src/live/guides/scrubbing.ts:88 (frame callback)",
+   "severity": "high",
+   "scenario": "Drag the slider all the way left shortly after loading. It offers 0, but the mix was born at its first animation frame's positive timestamp, so seek throws. After playing for over ten seconds, a backward seek and release can also move the left edge below the transport's already advanced history floor. The slider should start at the oldest retained time.",
+   "size": "function",
+   "cause": "lower bound is computed from the rewound playhead instead of the retained history floor",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "The status demo restores an outdated global online state",
+   "where": "site/src/live/guides/status-lights.ts:124 (demo cleanup)",
+   "severity": "medium",
+   "scenario": "Mount while online, then let the browser go offline without using the demo's Offline button. Scroll out of view to stop the demo. Cleanup sets TanStack Query's global manager back online even though the browser is still offline, so a remounted demo can start fetching when it should wait.",
+   "size": "design",
+   "cause": "cleanup always writes the mount-time snapshot to a shared manager",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D6",
+   "claim": "The Offline button can disagree with whether queries can start",
+   "where": "site/src/live/guides/status-lights.ts:43 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the guide while TanStack Query's manager already reports offline. Queries wait, but the Offline toggle starts with aria-pressed=false. Likewise a browser connectivity change while the demo is mounted updates the manager without updating the toggle. The toggle should reflect the same state that gates queries.",
+   "size": "function",
+   "cause": "the button only updates after its own click handler runs",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D7",
+   "claim": "Seeking the status lights rewinds the animation without rewinding the query state",
+   "where": "site/src/live/guides/status-lights.ts:51 (demo setup)",
+   "severity": "medium",
+   "scenario": "Let a query finish, then use the debug panel to seek back to where it was fetching. The mix restores its busy voice, but the row still says success, idle and the pending reply has already been removed. A fresh fetch at that point can cue a second busy voice because the query adapter already removed the original handle from its live map.",
+   "fix": [
+    "site/src/snippets/guides/status-lights/lights.ts"
+   ],
+   "size": "design",
+   "cause": "the mix tape and the query client keep different timelines",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "Server replies are delivered by the status-light animation frame callback.",
+   "where": "site/src/live/guides/status-lights.ts:132 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Fetch jobs → when the due time comes, the drawing loop resolves or rejects the query promise, which drives query status and cues more motion. CLAUDE.md requires the frame loop to sync, probe, and draw only.",
+   "size": "design",
+   "cause": "reply scheduling lives in the drawing callback",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D8",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D9",
+   "claim": "Scrubbing the glow lamps loses the recorded pointer interaction",
+   "where": "site/src/live/guides/patch-library.ts:98 (demo mix options)",
+   "severity": "medium",
+   "scenario": "Hover over a lamp to brighten it, move the pointer out, then use the debug panel to inspect the earlier hover. The mix has a tape but does not record host inputs. Each pointer handler mutates the same live host and calls touch, so the historical near contribution uses the pointer's current position instead of its position at the time being inspected.",
+   "size": "function",
+   "cause": "pointer input bypasses history",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.patch-library",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D9",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "site/src/snippets/guides/patch-library/glow.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Resizing the physics canvas leaves the simulated wall and tidy row at the old width",
+   "where": "site/src/live/guides/physics.ts:43 (demo setup)",
+   "severity": "medium",
+   "scenario": "Start the demo at a wide viewport and narrow it. The canvas draws at the new client width, but the right wall and tidy destinations stay at the original width, so boxes remain or move outside the visible canvas.",
+   "size": "design",
+   "cause": "simulation geometry captures the initial canvas width",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Tidy places neighboring physics boxes on top of each other in narrow stages",
+   "where": "site/src/live/guides/physics.ts:76 (tidy cue setup)",
+   "severity": "medium",
+   "scenario": "Click Tidy with a 300 px canvas. Twelve 24 px boxes are spaced about 23 px apart at their fully weighted destinations and visibly overlap in the supposedly tidy row. Below 288 px a single row of twelve nonoverlapping boxes cannot fit at all.",
+   "size": "function",
+   "cause": "one fixed-count row is used regardless of available space",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The physics controls accept clicks before the simulation can act.",
+   "where": "site/src/live/guides/physics.ts:41 (demo setup)",
+   "severity": "medium",
+   "scenario": "On a slow first visit, click Tidy while Rapier's WASM initialization is pending → the enabled button has no listener yet, and the requested tidy action is lost. If initialization rejects, the promise rejection is unhandled and the same enabled control remains permanently inert.",
+   "size": "function",
+   "cause": "controls are exposed before asynchronous initialization succeeds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Physics history omits the input that controls the tidy crossfade.",
+   "where": "site/src/live/guides/physics.ts:51 (demo setup)",
+   "severity": "medium",
+   "scenario": "Let boxes fall, click Tidy, then seek in the panel to before the click → the physics driver can restore its world, but probing the two pose contributions uses the current tidy signal where it needs the earlier input. The same past time can draw different box poses depending on the latest toggle, and the button still reflects that latest toggle.",
+   "size": "design",
+   "cause": "input history is disabled and the toggle lives outside the tape",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D16",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Tidy positions colliders partly inside the floor.",
+   "where": "site/src/live/guides/physics.ts:76 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the demo at a 300 CSS pixel canvas width and press Tidy → centers are about 22.9 pixels apart for boxes 24 pixels wide, so adjacent boxes overlap. At every width the authored center height is SIZE, putting their bottoms at zero while the floor collider extends to 0.05. Let go hands Rapier overlapping bodies to separate instead of releasing them from clear positions.",
+   "fix": [
+    "site/src/live/guides/physics.ts"
+   ],
+   "size": "function",
+   "cause": "fixed one-row layout ignores collider diameter and the floor's upper surface",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clicking Tidy twice during a transition can issue the same command twice.",
+   "where": "site/src/live/guides/physics.ts:91 (demo click handler)",
+   "severity": "medium",
+   "scenario": "Click Tidy and click again before the authored weight crosses 0.5 → both clicks set the target to 1, so the second click cannot reverse the transition. The same problem occurs when letting go.",
+   "size": "function",
+   "cause": "toggle reads interpolated weight instead of target",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Widening the canvas can move boxes above the visible stage.",
+   "where": "site/src/live/guides/physics.ts:107 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Mount at 320 px and widen the canvas to 640 px while boxes are falling from the upper spawn row → the same 4.2 m spawn height maps to 336 px above the floor on a 260 px canvas. The width correction also scales vertical positions and sizes, so boxes can disappear above the stage and the contact surface moves relative to the drawn floor.",
+   "size": "function",
+   "cause": "horizontal resize ratio applied to a fixed-height viewport",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The Offline switch changes connectivity for unrelated query clients.",
+   "where": "site/src/live/guides/status-lights.ts:118 (demo)",
+   "severity": "medium",
+   "scenario": "Use Offline in the demo while another mounted QueryClient is fetching on the page → the process-wide online state changes for both. If the second client or browser changes connectivity before the demo is reset, teardown writes the demo's old snapshot over the newer state. A demo mounted while the browser is already offline also starts with an unpressed Offline button despite paused requests.",
+   "size": "design",
+   "cause": "demo owns a snapshot of shared network state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A panel seek can stop the frame loop while a reply is pending.",
+   "where": "site/src/live/guides/status-lights.ts:130 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Let the opening fetches finish, click Fetch, and seek back to a quiet frame before the new fetch → the pending reply stays queued with its original due time, but the restored mix has no busy pulse. The default loop can sleep with the reply still outstanding and no advancing mix time to reach it.",
+   "size": "line",
+   "cause": "frame sleep ignores pending query work",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The scrubber offers times before the mix was created.",
+   "where": "site/src/live/guides/scrubbing.ts:88 (demo frame callback)",
+   "severity": "high",
+   "scenario": "Load the guide or click Run again after the page has been open for 30 seconds, then drag left → the slider offers about ten seconds of timestamps although the mix was born on the first new frame. Selecting an earlier timestamp makes seek throw and the input handler has already set held, suspending sync until change.",
+   "size": "function",
+   "cause": "slider minimum ignores the mix history horizon",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Incomplete tidy rows are left-aligned in a full row's slots.",
+   "where": "site/src/live/guides/physics-spots.ts:18 (spotsFor)",
+   "severity": "medium",
+   "scenario": "Tidy twelve boxes on a 640 px canvas → the 16 m world has room for 22 columns, so the sole row uses just the twelve leftmost slots and centers around x = 4.5 m instead of x = 8 m. At narrower widths the same error affects a partially filled last row.",
+   "size": "function",
+   "cause": "row origin uses column capacity instead of occupancy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The fault checker advances the shared state before the live flicker starts.",
+   "where": "site/src/live/guides/patch-library.ts:133 (recue)",
+   "severity": "low",
+   "scenario": "Enable Share one state. The checker steps the shared phase on its test subject, then the exact same patch supplies that already-stepped object to the running lamps. The fault should demonstrate sharing among the live subjects without importing the diagnostic run's state.",
+   "size": "line",
+   "cause": "diagnostic and live playback use one stateful patch instance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The debugging readout clips its weight column on narrow screens.",
+   "where": "site/src/live/guides/debugging.ts:154 (demo frame)",
+   "severity": "medium",
+   "scenario": "Open the guide on a 320 px phone and select a lamp. The fixed-width monospace readout puts the weight column beyond the stage's clipped edge, and the stage has no horizontal scrolling. The selected lamp's weights should remain readable.",
+   "fix": [
+    "site/src/styles/rig.css"
+   ],
+   "size": "line",
+   "cause": "unwrapped readout inside an overflow-hidden stage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A refused canvas context leaves the physics demo blank without an error message.",
+   "where": "site/src/live/guides/physics.ts:47 (Rapier setup)",
+   "severity": "low",
+   "scenario": "If the browser cannot allocate a 2D context and returns null, Rapier can initialize successfully but setup exits with a blank canvas and a permanently disabled Tidy button. The demo should show its startup failure state.",
+   "size": "line",
+   "cause": "missing context takes the same early return as teardown",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The tidy layout starts an extra row even when another box fits across the current row.",
+   "where": "site/src/live/guides/physics-spots.ts:17 (spotsFor)",
+   "severity": "low",
+   "scenario": "With the demo's 0.3 m half-size and a 4.2 m world (168 px), six boxes fit in 4.1 m including the five gaps. The formula chooses five columns and puts twelve boxes in three rows instead of two.",
+   "size": "line",
+   "cause": "subtracts the gap from available width instead of adding it",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Rotated boxes overlap when they spawn on narrow screens.",
+   "where": "site/src/live/guides/physics.ts:73 (demo setup)",
+   "severity": "medium",
+   "scenario": "At a 200 px canvas width, the first two same-row centers are 0.6 m apart. The first square is upright and the second is rotated 0.4 rad, so the second square's left corner penetrates the first square at creation. The solver starts by forcing intersecting bodies apart instead of starting from separated boxes.",
+   "size": "function",
+   "cause": "fixed six-column spawn ignores rotated collider extents",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.guides.patch-library",
+  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.22558720000000002,
+    "minutes": 1.5523666666666667,
+    "at": "2026-12-07T04:54:04.664Z",
+    "findings": 7
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.182108,
+    "minutes": 1.4321166666666667,
+    "at": "2026-12-07T04:55:31.372Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2604152,
+    "minutes": 1.7195833333333335,
+    "at": "2026-12-07T04:57:15.223Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   }
+  ],
+  "after": 0
+ },
+ "lines": 752
+}
