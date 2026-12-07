@@ -114,14 +114,14 @@ describe('a group cued partway or backward', () => {
     expect(moved.voices[0]?.start).toBe(90);
   });
 
-  it("notches a group's hits on its header, from its seek to its end, and none running back", () => {
+  it("notches a group's hits on its header up to its end, one behind its seek taken late, and none running back", () => {
     const hits = [
       { at: 50, event: 'behind' },
       { at: 300, event: 'b' },
       { at: 2000, event: 'past' },
     ];
     const [header] = drawn(under({ rate: 2, seek: 100, hits })).headers;
-    expect(header).toMatchObject({ start: 50, end: 250, ticks: [150] });
+    expect(header).toMatchObject({ start: 50, end: 250, ticks: [25, 150] });
     const [back] = drawn(under({ rate: -1, seek: 700, hits })).headers;
     expect(back?.ticks).toBeUndefined();
     expect(back?.label).toBe('g · owner · backward');
