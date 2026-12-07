@@ -57,21 +57,24 @@ export function release<I>(
   reach = Number.NEGATIVE_INFINITY,
   seq = Number.NaN,
   early = false,
+  first = Number.NEGATIVE_INFINITY,
 ): void {
+  if (at !== undefined) expireReleased(this, reach, first);
   this.firsts?.delete(subject);
   this.paged?.delete(subject);
   const s = this.known(subject);
   if (s === undefined) return;
-  if (at !== undefined) {
-    const kept: typeof this.released = [];
-    const out: typeof this.released = [];
-    for (const e of this.released) (e.at >= reach ? kept : out).push(e);
-    pageReleased(this, out);
-    this.released = kept;
-    this.released.push({ subject, at, seq, early, ...this.runAt(s) });
-  }
+  if (at !== undefined) this.released.push({ subject, at, seq, early, ...this.runAt(s) });
   this.slots.delete(subject);
   this.numbers.release(s);
+}
+
+/** Releases that no in-memory read reaches are paged before their runs are forgotten. */
+export function expireReleased<I>(motions: Motions<I>, reach: number, first: number): void {
+  const out = motions.released.filter((e) => e.at < reach || e.seq < first);
+  if (out.length === 0) return;
+  pageReleased(motions, out);
+  motions.released = motions.released.filter((e) => e.at >= reach && !(e.seq < first));
 }
 
 /** Each subject the patch holds a run for, probed or only changed. */

@@ -105,7 +105,7 @@ export function releaseIn<I, O>(
   subject: I,
   kept: ReturnType<typeof releasing>,
 ): void {
-  if (!this.projecting) motion.release(subject, kept[0], kept[1], kept[2], kept[3]);
+  if (!this.projecting) motion.release(subject, ...kept);
   else if (motion.holds(subject)) unplayable('a drop of a subject a motion patch holds');
 }
 

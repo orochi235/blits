@@ -479,12 +479,18 @@ export function leave<I, O>(
 
 /**
  * The mix time a motion patch keeps a released subject from, how far back, the frame, and whether
- * the release came before anything read it, under history.
+ * the release came before anything read it, and the first frame memory still holds.
  */
 export function releasing<I, O>(
   mix: Mixer<I, O>,
-): [at?: number, reach?: number, seq?: number, early?: boolean] {
+): [at?: number, reach?: number, seq?: number, early?: boolean, first?: number] {
   const history = mix.opts.history;
   if (history === undefined || Number.isNaN(mix.now)) return [];
-  return [mix.now, mix.now - history.ms, mix.transport.seq, beforeRead(mix)];
+  return [
+    mix.now,
+    mix.now - history.ms,
+    mix.transport.seq,
+    beforeRead(mix),
+    mix.transport.frames.first?.seq,
+  ];
 }
