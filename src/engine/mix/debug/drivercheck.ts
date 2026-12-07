@@ -168,14 +168,18 @@ export function checkDriver(scene: DriverScene): string[] {
 
   try {
     const paused = run(scene, false, ms);
-    for (let f = 0; f <= half; f++) paused.frame(f);
+    let still: unknown;
+    for (let f = 0; f <= half; f++) still = paused.frame(f);
     paused.rate = 0;
-    const still = paused.frame(half + 1);
-    for (let f = half + 2; f <= half + 30; f++) {
+    // A log of all put out so far holds still from the last frame played; what a frame puts out
+    // holds still from the first frame paused.
+    const from = want.cumulative ? half + 1 : half + 2;
+    if (!want.cumulative) still = paused.frame(half + 1);
+    for (let f = from; f <= half + 30; f++) {
       const got = paused.frame(f);
       if (!same(got, still)) {
         problems.push(
-          `at rate 0 it puts out ${show(got)}, ${f - half - 1} frames after ${show(still)}`,
+          `at rate 0 it puts out ${show(got)}, ${f - from + 1} frames after ${show(still)}`,
         );
         break;
       }

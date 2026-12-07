@@ -121,6 +121,32 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('catches a log that gains an entry on the first frame paused', () => {
+    const problems = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        const log: string[] = [];
+        let was = Number.NaN;
+        let flagged = false;
+        return {
+          mix: m,
+          frame() {
+            if (m.now !== was) log.push(`at ${m.played}`);
+            else if (!flagged && m.rate === 0) {
+              flagged = true;
+              log.push('paused');
+            }
+            was = m.now;
+          },
+          output: () => log,
+        };
+      },
+    });
+    expect(problems).toEqual([expect.stringMatching(/^at rate 0 it puts out /)]);
+  });
+
   it('passes a restoring driver whose mix runs at rate 2, or plays past a minute', () => {
     const doubled = {
       tape,
