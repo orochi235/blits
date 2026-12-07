@@ -199,7 +199,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
   const back = voice.back;
   if (back !== null) due = Math.min(due, back.at + (1 - back.from) * back.over);
   if (voice.state === 'pending')
-    return Math.min(due, Number.isNaN(voice.start) ? due : voice.start);
+    return Math.min(due, voice.outAt, Number.isNaN(voice.start) ? due : voice.start);
   // A ramp through 0 turns the clock around, which is looked for each frame until it has.
   if (voice.turns) return Number.NEGATIVE_INFINITY;
   if (voice.state === 'fading') {

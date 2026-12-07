@@ -6,7 +6,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { type Clock, elapsedWith, voiceEnvelope, weighed } from '../time/clock.js';
-import { ownersWeight } from '../time/owner.js';
+import { ownersWeight, ownWeight } from '../time/owner.js';
 import type { VoiceSetting } from '../voice/setting.js';
 import type { Controls, Voice } from '../voice/voice.js';
 
@@ -134,7 +134,28 @@ export function fadeOf<I, O>(
 
 /** What every owner above a voice multiplies into its weight for a subject this frame. */
 export function ownedBy<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
-  return ownersWeight(voice, this.now, this.reducedNow, (o) => this.ownerBase(o, subject));
+  return ownersWeight(
+    voice,
+    this.now,
+    this.reducedNow,
+    (o) => this.ownerBase(o, subject),
+    (o, weight) => {
+      this.held(o, subject, -1).weight = weight;
+    },
+  );
+}
+
+/** Records numeric owner weights for a subject whose children a lane just read. */
+export function laneOwnerWeights<I, O>(mix: Mixer<I, O>, subject: I, slot: number): void {
+  const lanes = mix.lanes;
+  if (lanes === null || slot < 0 || mix.owners === null) return;
+  const read = (voice: Voice<I, O>): boolean =>
+    voice.holding === null
+      ? lanes.weightOf(voice.id, slot) !== undefined
+      : voice.holding.children.some(read);
+  for (const owner of mix.owners)
+    if (typeof owner.spec.weight !== 'function' && read(owner))
+      mix.held(owner, subject, -1).weight = ownWeight(owner, mix.now, mix.reducedNow, () => 1);
 }
 
 /**

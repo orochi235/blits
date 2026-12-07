@@ -36,6 +36,8 @@ export class Places<I> extends Grid {
   curSubject: unknown = undefined;
   /** Indices a subject left, for `place` to hand out again. */
   free: number[] = [];
+  /** Indices past the host’s plotted list that still have no position. */
+  private unpositioned = new Set<number>();
   /** Indices held for subjects dropped while a seek back may still reach the drop. */
   private parked: Parked<I>[] = [];
   /** Whether `xy` is the mix's own, grown as `place` hands out indices, rather than the array `plot` was given. */
@@ -66,8 +68,10 @@ export class Places<I> extends Grid {
     this.slots = new Int32Array(Math.max(n, 16)).fill(-1);
     this.placeOf.fill(-1);
     this.refs = this.keepRefs ? [] : null;
+    for (const token of this.tokens) if (token !== undefined) this.registry?.unregister(token);
     this.tokens = [];
     this.free = [];
+    this.unpositioned.clear();
     this.parked = [];
     this.viewed = null;
     for (let i = 0; i < n; i++) {
@@ -88,11 +92,13 @@ export class Places<I> extends Grid {
   place(subject: I): number {
     const had = this.at.get(subject);
     if (had !== undefined) return had;
-    const i = this.free.pop() ?? this.n++;
+    const reused = this.free.pop();
+    const i = reused ?? this.n++;
     this.room(i + 1);
     this.at.set(subject, i);
     this.hold(subject, i);
     if (this.owned) this.put(i, Number.NaN, Number.NaN, Number.NaN);
+    else if (reused === undefined) this.unpositioned.add(i);
     return i;
   }
 
@@ -261,12 +267,21 @@ export class Places<I> extends Grid {
   /** Whether `subject` is within `r` of (`x`, `y`, `z`), by the same test `query` makes. */
   inside(subject: I, x: number, y: number, z: number, r2: number): boolean {
     const i = this.at.get(subject);
-    if (i === undefined || !this.has(i)) return false;
+    if (i === undefined || !this.positioned(i)) return false;
     return this.d2(i, x, y, z) <= r2;
   }
 
+  override put(i: number, x: number, y: number, z: number): void {
+    this.unpositioned.delete(i);
+    super.put(i, x, y, z);
+  }
+
+  override positioned(i: number): boolean {
+    return this.hasRoom(i) && !this.unpositioned.has(i);
+  }
+
   /** Whether the positions have room for index `i`. */
-  has(i: number): boolean {
+  hasRoom(i: number): boolean {
     return this.axes * (i + 1) <= this.xy.length;
   }
 }

@@ -13,7 +13,14 @@ import { listed } from '../marks/listed.js';
 import { hostOf, markOf, readingAt } from '../marks/marks.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
-import { descendants, ownerReading, ownWeight, signalled } from '../time/owner.js';
+import {
+  descendants,
+  heldByInput,
+  ownerReading,
+  ownersWeight,
+  signalled,
+  starts,
+} from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes } from '../time/transport/doze.js';
@@ -101,7 +108,8 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     envelope: (voice, since) =>
       voice.owner === null
         ? mix.envelope(voice, mix.now, since)
-        : mix.envelope(voice, mix.now, since) * mix.ownedBy(voice, undefined as I),
+        : mix.envelope(voice, mix.now, since) *
+          ownersWeight(voice, mix.now, mix.reducedNow, (o) => mix.ownerBase(o, undefined as I)),
     parting: (voice, subject) => mix.parting(voice, subject, mix.now),
     ready: (voice, subject, held) => {
       const arg = (mix.lanes as Lanes<I, O>).arg;
@@ -121,7 +129,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
       mix.primeLaned(voice, held, arg);
       const kept = reading.kept;
       const base = mix.base(voice, subject, mix.now, held, slot);
-      if (reading.kept !== kept && !voice.keeping) stateful(mix, voice);
+      if (reading.kept !== kept && !voice.keeping) stateful(mix, voice, subject);
       arg[Arg.WEIGHT] = base * voice.weight;
     },
     horizon: (voice, delay) => {
@@ -129,7 +137,7 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     },
     keeps: mix.opts.history !== undefined,
     after: (voice, subject, held) => remember(mix, voice, subject, held),
-    kept: (voice) => stateful(mix, voice),
+    kept: (voice, subject) => stateful(mix, voice, subject),
   };
 }
 
@@ -200,7 +208,8 @@ function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean)
   const weight = voice.spec.weight;
   if (
     (patch.reads !== undefined && patch.reads.length > 0) ||
-    (typeof weight === 'function' && weight.input)
+    (typeof weight === 'function' && weight.input) ||
+    heldByInput(voice)
   )
     return 'held';
   if (voice.keeping) return 'stepped';
@@ -209,11 +218,10 @@ function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean)
 }
 
 /** A voice's patch kept state on a record: it is stateful from now on. */
-export function stateful<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+export function stateful<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   if (voice.keeping) return;
   voice.keeping = true;
-  // The call that kept state was for the subject last sent to, whose record the state is on.
-  if (voice.sharing) mix.share?.unshare(mix, voice, true, mix.sending.subject as I);
+  if (voice.sharing) mix.share?.unshare(mix, voice, true, subject);
   mix.lanes?.invalidate();
 }
 
@@ -272,7 +280,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
             v.state === 'pending' &&
             !Number.isNaN(mix.now) &&
             owner.fitting === null &&
-            ownerReading(owner, mix.now) >= v.start
+            starts(v, ownerReading(owner, mix.now), mix.now)
           )
             begin(mix, v, mix.now);
           schedule(mix, v);
@@ -284,8 +292,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     release: (voice) => release(mix, voice),
     weightOf: (voice, subject) => {
       if (voice.state === 'done') return 0;
-      if (voice.holding !== null)
-        return ownWeight(voice, mix.now, mix.reducedNow, (o) => mix.ownerBase(o, subject));
+      if (voice.holding !== null) return voice.subjects.get(subject)?.weight ?? 0;
       const slot = mix.lanes === null ? -1 : slotOf(mix, subject);
       if (voice.laned && mix.lanes !== null) {
         const w = mix.lanes.weightOf(voice.id, slot);

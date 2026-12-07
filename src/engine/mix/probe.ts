@@ -1,4 +1,5 @@
 import type { Columns } from '../../types.js';
+import { laneOwnerWeights } from '../fold/weigh.js';
 import { pull as pullAll } from '../lanes/pull/pull.js';
 import { readEarly } from './debug/early-reads.js';
 import type { Mixer } from './mixer.js';
@@ -19,6 +20,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
     if (this.restStamps !== null)
       this.restStamps.set(subject, 2 * this.restsKey() + (this.rests(pose) ? 1 : 0));
+    if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     return pose;
   } finally {
     reading.mix = outer;

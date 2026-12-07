@@ -479,3 +479,29 @@ describe('a dry read of a bounded voice', () => {
       expect(glow.weightOf('in')).toBe(1);
     });
 });
+
+it('uses a finder’s reordered plot indices before the next sync', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { seed: 1, x: 0, y: 0 };
+  const b = { seed: 2, x: 1, y: 1 };
+  m.plot([a, b], Float64Array.of(0, 0, 1, 1));
+  let slot = 0;
+  m.cue({
+    patch: patch<Dot, Pose>(0, () => ({ gain: 2 }), { writes: ['gain'] }),
+    weight: (dot) => (dot === a ? 1 : 0),
+    within: {
+      find(out) {
+        out[0] = slot;
+        return 1;
+      },
+    },
+  });
+  m.sync(0);
+  expect(m.probe(a).gain).toBe(2);
+  expect(m.probe(b).gain).toBe(1);
+  slot = 1;
+  m.plot([b, a], Float64Array.of(1, 1, 0, 0));
+  expect(m.probe(a).gain).toBe(2);
+  expect(m.probe(b).gain).toBe(1);
+  m.close();
+});

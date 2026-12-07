@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, test } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { keys } from '../src/values/motion/patch.js';
 
 interface Pose {
@@ -292,4 +292,17 @@ test('a child anchored to a sibling plays when its owner, at rate 0, is sought p
   expect(run(1, false)).toEqual([100, 100]);
   expect(run(0, true)).toEqual([100, 100]);
   expect(run(0, false)).toEqual([100, 100]);
+});
+
+test('frees a parked position when its drop expires without another plot call', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 100, tape } });
+  const a = { id: 'a' };
+  m.plot([a], Float64Array.of(0, 0));
+  m.sync(0);
+  m.drop(a);
+  const internal = m as unknown as Mixer<Part, Pose>;
+  expect(internal.places?.free).toEqual([]);
+  m.sync(200);
+  expect(internal.places?.free).toEqual([0]);
+  m.close();
 });

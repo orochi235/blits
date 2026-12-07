@@ -255,12 +255,17 @@ export function recordHost<I, O>(mix: Mixer<I, O>, now: number): void {
   const log = mix.hostLog;
   const prev = log[log.length - 1];
   const seq = mix.transport.seq;
-  if (prev !== undefined && prev.seq === seq) return;
+  if (prev !== undefined && prev.seq === seq && !mix.hostTouched) return;
+  mix.hostTouched = false;
   const host = mix.opts.host as Record<string, unknown>;
   const fields: Record<string, unknown> = {};
   for (const v of mix.cued)
     for (const f of v.patch.reads ?? none) if (!(f in fields)) fields[f] = clone(host[f]);
   if (prev !== undefined && same(prev.fields, fields)) return;
+  if (prev !== undefined && prev.seq === seq) {
+    prev.fields = fields;
+    return;
+  }
   log.push({ at: now, seq, fields });
   const reach = now - (mix.opts.history as { ms: number }).ms;
   pageOut(mix, 'host', undefined, undefined, older(log, reach), (e) => e.fields, reach);

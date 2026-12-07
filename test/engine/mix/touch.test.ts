@@ -1,6 +1,8 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { BookedHit } from '../../../src/types.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -42,6 +44,28 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     expect(m.probe(a)).toEqual({ x: 2, tag: 'two' });
     expect(m.probe(b)).toEqual({ x: 10, tag: 'ten' });
     expect(m.probe(a)).toEqual({ x: 2, tag: 'two' });
+  });
+
+  it('refreshes only undefined when it is explicitly selected as the subject', () => {
+    const table = new Map<string | undefined, number>([
+      [undefined, 1],
+      ['other', 10],
+    ]);
+    const m = mix<string | undefined, Pose>(K, { lanes });
+    m.cue({
+      patch: patch<string | undefined, Pose>(0, (_phase, s) => ({ x: table.get(s) ?? 0 }), {
+        writes: ['x'],
+      }),
+    });
+    m.sync(0);
+    expect(m.probe(undefined).x).toBe(1);
+    expect(m.probe('other').x).toBe(10);
+    table.set(undefined, 2);
+    table.set('other', 20);
+    m.touch(undefined);
+    expect(m.probe(undefined).x).toBe(2);
+    expect(m.probe('other').x).toBe(10);
+    m.close();
   });
 
   it('given none, reads every subject again, by probe and by pull', () => {
@@ -86,6 +110,46 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     expect(m.inert).toBe(false);
     m.sync(216);
     expect(m.inert).toBe(true);
+  });
+
+  it('starts a new tape branch when touched after a seek back', () => {
+    const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+    m.sync(0);
+    const frame = m.seq;
+    m.sync(100);
+    m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }) });
+    expect(m.probe(a).x).toBe(1);
+    m.seek({ frame });
+    m.touch(a);
+    m.seek(100);
+    expect(m.probe(a).x).toBe(0);
+    m.close();
+  });
+
+  it('keeps refreshed declared host fields in the same history frame', () => {
+    const host = { x: 1 };
+    const m = mix<Part, Pose, typeof host>(K, {
+      lanes,
+      host,
+      history: { ms: 1000, tape, inputs: true },
+    });
+    m.cue({
+      patch: patch<Part, Pose, undefined, typeof host>(
+        0,
+        (_p, _s, setting) => ({
+          x: setting.host.x,
+        }),
+        { writes: ['x'], reads: ['x'] },
+      ),
+    });
+    m.sync(0);
+    expect(m.probe(a).x).toBe(1);
+    host.x = 2;
+    m.touch(a);
+    expect(m.probe(a).x).toBe(2);
+    m.sync(100);
+    expect(m.project(0).probe(a).x).toBe(2);
+    m.close();
   });
 
   it('steps no state again, and leaves a motion where it is', () => {
@@ -145,4 +209,12 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     }
     expect(took.map((h) => h.event)).toEqual(['whoosh', 'clunk']);
   });
+});
+
+it('inherits the shared tape’s history in the lane host', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<Part, Pose>(K, { transport: t, lanes: true });
+  const internal = m as unknown as Mixer<Part, Pose>;
+  expect(internal.lanes?.host.keeps).toBe(true);
+  m.close();
 });

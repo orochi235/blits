@@ -75,7 +75,7 @@ export function around<I, O>(
       places.cur >= 0 && subject === places.curSubject
         ? places.cur
         : (places.at.get(subject) ?? -1);
-    if (i < 0 || !places.has(i)) return 0;
+    if (i < 0 || !places.positioned(i)) return 0;
     const r = ball.r;
     let d2: number;
     if (places.axes === 2) {

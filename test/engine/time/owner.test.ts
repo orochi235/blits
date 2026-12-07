@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { level } from '../../../src/engine/mix/signals/signals.js';
 import type { Handle, MixOptions } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { a, b, clock, drift, K, type Part, type Pose, ramp, ten, x } from '../../owner-fixtures.js';
@@ -83,6 +84,17 @@ describe('mix.owns', () => {
     expect(d.state).toBe('live');
   });
 
+  it('leaves a child pending when a backward owner seeks to its exact start', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({});
+    const child = m.cue({ owner, patch: clock, start: 500 });
+    owner.rate = -1;
+    owner.seek(500);
+    expect(child.state).toBe('pending');
+    m.close();
+  });
+
   it('rebuilds its children’s state with a seek', () => {
     const m = mix<Part, Pose>(K);
     m.sync(0);
@@ -94,13 +106,50 @@ describe('mix.owns', () => {
     expect(x(m, 100, b)).toBe(50);
   });
 
+  it('reports held when a fixed-step child seek rebuilds under an input weight', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const input = level<Part>(0.5);
+    const owner = m.owns({ weight: input });
+    const child = m.cue({
+      owner,
+      stepMs: 10,
+      patch: patch<Part, Pose, { x: number }>(
+        500,
+        (_p, _s, setting) => ({
+          x: setting.state.x,
+        }),
+        {
+          writes: ['x'],
+          state: () => ({ x: 0 }),
+          step: (state, _dt, _subject, setting) => {
+            state.x += setting.weight;
+          },
+        },
+      ),
+    });
+    x(m, 100);
+    input.set(0.25);
+    expect(child.seek(200)).toBe('held');
+    m.close();
+  });
+
   it('multiplies its weight, a number or a signal, and its fade into each child’s', () => {
     const m = mix<Part, Pose>(K);
     m.sync(0);
-    const o = m.owns({ weight: (s) => (s.id === 'a' ? 0.5 : 0.25), fade: { out: 100 } });
+    let reads = 0;
+    const o = m.owns({
+      weight: (s) => {
+        reads++;
+        return s.id === 'a' ? 0.5 : 0.25;
+      },
+      fade: { out: 100 },
+    });
     m.cue({ patch: ten, owner: o, weight: 0.8 });
     m.sync(10);
     expect(m.probe(a).y).toBeCloseTo(4);
+    expect(o.weightOf(b)).toBe(0);
+    expect(reads).toBe(1);
     expect(m.probe(b).y).toBeCloseTo(2);
     expect(o.weightOf(a)).toBeCloseTo(0.5);
     o.fade();
@@ -114,8 +163,11 @@ describe('mix.owns', () => {
     n.sync(1);
     expect(n.probe(a).y).toBeCloseTo(5);
     p.weight = 0.2;
+    expect(p.weightOf(a)).toBeCloseTo(0.5);
+    expect(p.weightOf(b)).toBe(0);
     n.sync(2);
     expect(n.probe(a).y).toBeCloseTo(2);
+    expect(p.weightOf(a)).toBeCloseTo(0.2);
   });
 
   it('gives its hold to each child that has none of its own', () => {

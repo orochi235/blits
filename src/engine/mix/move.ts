@@ -23,6 +23,7 @@ import type { Controls, Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
+import { exitBeforeTurn } from './turn-exit.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
 let frames = 0;
@@ -221,8 +222,34 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   if (Number.isNaN(voice.opened)) voice.opened = now;
   if (voice.earlier !== null || voice.later !== null) unfit(mix, voice, now);
   const t = voice.owner === null ? now : ownerReading(voice.owner, now);
-  if (wait && meetsAt(voice, t, now)) return true;
-  if (voice.state === 'pending' && starts(voice, t, now)) begin(mix, voice, now);
+  const willStart = voice.state === 'pending' && starts(voice, t, now);
+  if (
+    voice.state === 'pending' &&
+    voice.outAt <= now &&
+    (!willStart || voice.outAt < startOf(voice))
+  )
+    beginFade(
+      mix,
+      voice,
+      { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver },
+      voice.outAt,
+    );
+  else {
+    if (wait && meetsAt(voice, t, now)) return true;
+    if (willStart) begin(mix, voice, now);
+  }
+  if (voice.state === 'live' && voice.out === null && voice.turns) {
+    const exit = exitBeforeTurn(voice, now);
+    if (exit !== undefined && exit.at < voice.outAt) {
+      voice.play(true, now, mix.transport.seq);
+      beginFade(
+        mix,
+        voice,
+        { back: exit.back, stays: voice.owner !== null && mix.holdsQuiet },
+        Math.max(startOf(voice), exit.at),
+      );
+    }
+  }
   // After it starts, so a fade due by now on a voice that started since the last frame begins.
   // Not one set for after its passes run out, where a move across both would begin it first.
   if (
@@ -550,6 +577,8 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 /** Lets go of the voices that have left and that history no longer reaches. */
 export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
+  if (!mix.projecting && mix.transport.tape !== undefined && mix.transport.pager === null)
+    mix.places?.prune(mix.transport.keepsFrom());
   if (history && mix.gone.length > 0) {
     // With a store a voice that has left pages out where it can, and stays where it cannot.
     if (mix.transport.pager !== null) expireGone(mix, mix.now - history.ms, pageVoice);

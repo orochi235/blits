@@ -134,7 +134,7 @@ export function contribution<I, O>(
   const keptAtWeigh = reading.kept;
   const weight = outside ? 0 : this.weigh(voice, subject, now, held);
   if (recorded) recordInput(this, voice, subject, held, 0);
-  if (reading.kept !== keptAtWeigh && !voice.keeping) stateful(this, voice);
+  if (reading.kept !== keptAtWeigh && !voice.keeping) stateful(this, voice, subject);
   setting.weight = weight;
   held.weight = weight;
   if (voice.bound !== null && !Object.is(weight, 0)) noteRead(this, voice, subject, held);
@@ -216,7 +216,7 @@ export function contribution<I, O>(
   held.probed = now;
   held.seeks = voice.seeks;
   if (history !== undefined) remember(this, voice, subject, held);
-  if (reading.kept !== keptBefore && !voice.keeping) stateful(this, voice);
+  if (reading.kept !== keptBefore && !voice.keeping) stateful(this, voice, subject);
   if (delta === null) {
     if (!member) return null;
     this.w = weight;

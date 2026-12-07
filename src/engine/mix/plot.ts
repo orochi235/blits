@@ -2,6 +2,7 @@ import type { PlotOptions } from '../../types.js';
 import { production, warnOnce } from '../../warn.js';
 import { Places } from '../history/seek/places.js';
 import type { Mixer } from './mixer.js';
+import { nextFrame } from './move.js';
 import { confine } from './signals/bound.js';
 
 const NUMBERS = ['', 'one number', 'two numbers', 'three numbers'];
@@ -40,6 +41,7 @@ export function plot<I, O>(
   if (cell !== undefined && !(cell > 0 && cell < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: plot's cell is a size above 0, not ${cell}`);
   placesOf(this).set(subjects, xy, cell ?? Number.NaN, axes);
+  this.frame = nextFrame();
   this.moved();
 }
 
@@ -79,7 +81,7 @@ export function put<I, O>(this: Mixer<I, O>, subject: I, x: number, y = 0, z = 0
   const i = places === null ? undefined : places.at.get(subject);
   if (places === null || i === undefined)
     throw new Error('blits: put takes a subject with an index: place or plot it first');
-  if (!places.has(i))
+  if (!places.hasRoom(i))
     throw new RangeError(
       `blits: put's subject is at index ${i}, past the positions plot was given: plot again with room for it`,
     );

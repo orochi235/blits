@@ -61,7 +61,7 @@ export function markOf<I, O>(
   let outAt: number | undefined;
   // An owner leaves with its last child, and a span where its fit ends, over no fade of its own.
   let leaves = false;
-  // A fade set for after a voice that freezes neither way runs out never begins: it ends there.
+  // A fade set for after a voice runs out never begins if the voice leaves at that edge.
   const set = Number.isFinite(voice.outAt) && !outrunsFade(voice);
   if (out !== null) outAt = out.at;
   else if (set) outAt = voice.outAt;
@@ -75,7 +75,7 @@ export function markOf<I, O>(
       outAt = Math.max(start, t);
       leaves = true;
     }
-  } else if (!(voice.backs ? voice.freezesBefore : voice.freezesAfter)) {
+  } else if (!freezesAtExit(voice)) {
     const t = voice.endsAt();
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
@@ -91,11 +91,15 @@ export function markOf<I, O>(
 }
 
 /**
- * Whether a voice runs out before the fade set for its `outAt` begins, freezing neither way, so it
- * leaves at its end and the fade never begins.
+ * Whether a voice runs out before the fade set for its `outAt` begins, without freezing at its exit, so it
+ * leaves there and the fade never begins.
  */
 export function outrunsFade<I, O>(voice: Voice<I, O>): boolean {
-  return !voice.freezesAfter && !voice.freezesBefore && voice.endsAt() < voice.outAt;
+  return !freezesAtExit(voice) && voice.endsAt() < voice.outAt;
+}
+
+function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
+  return voice.backs !== turnedBack(voice) ? voice.freezesBefore : voice.freezesAfter;
 }
 
 /** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */

@@ -163,3 +163,17 @@ describe.each([true, false])('a pending voice, lanes %s', (lanes) => {
     expect(run(true).map(([, state]) => state)).toEqual(['live', 'live']);
   });
 });
+
+it('starts a scheduled fade before the pending voice starts', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: ramp, start: 500, loop: false });
+  h.fade({ at: 100, over: 50 });
+  m.sync(125);
+  expect(h.state).toBe('fading');
+  m.sync(150);
+  expect(h.state).toBe('done');
+  m.sync(550);
+  expect(m.probe(a).x).toBe(0);
+  m.close();
+});

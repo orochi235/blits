@@ -315,3 +315,31 @@ describe('played', () => {
     expect(await h.played).toBe(false);
   });
 });
+
+it('retires a one-shot that crossed its end before a rate reversal between syncs', () => {
+  const m = mix<Part, Pose>(PART);
+  m.sync(0);
+  const h = m.cue({ patch: ramp(), start: 0, loop: false });
+  h.ramp(-1, 800);
+  m.sync(600);
+  expect(h.state).toBe('done');
+  m.close();
+});
+
+it('leaves at the natural end before a later fade frozen only at the entrance', () => {
+  for (const syncs of [[100, 205], [205]]) {
+    const m = mix<Part, Pose>(PART);
+    m.sync(0);
+    const h = m.cue({
+      patch: ramp(),
+      start: 0,
+      loop: false,
+      freeze: 'before',
+      fade: { out: 10 },
+      anchor: { out: 200 },
+    });
+    for (const at of syncs) m.sync(at);
+    expect(h.state).toBe('done');
+    m.close();
+  }
+});

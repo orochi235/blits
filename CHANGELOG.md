@@ -58,6 +58,39 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Driver checks compare the keys and lengths of outputs and handle cycles and matching NaN values.
 
 - Debugger snapshots keep sparse array slots and custom array properties, and skip inherited fields.
+- A one-shot still ends if a rate ramp takes it past its exit and then reverses between syncs.
+
+- An owner’s weightOf returns the last weight used for the subject without reading its signal.
+
+- A scheduled fade before a pending voice’s start begins at the requested time.
+
+- A nested probe no longer gives the outer patch’s newly kept state to the inner subject.
+
+- Touch refreshes a subject’s delta even if the patch has just stopped sharing its records.
+
+- Reading a declared host field again after touch updates the stored value for that frame.
+
+- Touch starts a new tape branch after seeking back, like other host changes.
+
+- Passing an explicit undefined subject to touch invalidates only that subject.
+
+- After a shorter plot replaces a larger one, spatial queries find newly positioned subjects.
+
+- A subject placed past the plotted list has no position until it is given one.
+
+- A finder uses the new plot’s subject indices immediately, including before the next sync.
+
+- Replacing a plot releases the old subject registrations even when the same objects stay live.
+
+- A mix with in-memory history releases dropped subjects and their positions once it can no longer seek to them.
+
+- A handle seek reports held state when a motion rebuild depends on an owner’s external weight input.
+
+- Seeking an owner running backward to a child’s exact start leaves the child pending.
+
+- Lanes retain history when the mix inherits it from a shared transport.
+
+- A voice that freezes only at its entrance still leaves at its natural end when a later fade is set.
 
 - A seek back from a history store finds every motion stretch where changes made in two frames
   land in time order between each other, where the store could keep only the last of a frame's.

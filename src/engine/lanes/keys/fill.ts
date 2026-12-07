@@ -523,7 +523,7 @@ export function call<I, O>(
   rec.probed = this.now;
   rec.seeks = voice.seeks;
   if (this.keeps) host.after(voice, subject, rec);
-  if (reading.kept !== kept && !voice.keeping) host.kept(voice);
+  if (reading.kept !== kept && !voice.keeping) host.kept(voice, subject);
   if (w > 0) this.foldDelta(chans, slot, delta);
   return true;
 }
