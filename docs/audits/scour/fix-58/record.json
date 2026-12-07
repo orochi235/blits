@@ -1,0 +1,281 @@
+{
+ "run": 58,
+ "area": "apps.playground.blits.load",
+ "commit": "afb4aa9df9d6cc2279c52695ef02fe2cf4b1e64c",
+ "on": "main",
+ "ledgerCommit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+ "size": 18,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:12:08.699Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "afb4aa9df9d6cc2279c52695ef02fe2cf4b1e64c",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/load.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/composition.ts",
+      "apps/playground/src/blits/load.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/load.ts",
+      "apps/playground/src/blits/cueGroups.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/load.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/load.ts",
+      "apps/playground/src/blits/cueGroups.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/load.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/load.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/groupEdits.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/groupEdits.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/groupEdits.ts",
+      "apps/playground/src/blits/anchor.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoiceColumn.tsx",
+      "apps/playground/src/blits/blend.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/blend.ts",
+      "apps/playground/src/app/VoiceColumn.tsx",
+      "apps/playground/src/blits/groupEdits.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/groupEdits.ts",
+      "apps/playground/src/blits/anchor.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/edit.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/edit.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/spec.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/file.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/file.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed cedf5e4159 (guided)",
+     "sha": "cedf5e4159"
+    },
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed dee5a1c33c (guided)",
+     "sha": "dee5a1c33c"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed c8efd6d463 (guided)",
+     "sha": "c8efd6d463"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed b2a06e1b4d (guided)",
+     "sha": "b2a06e1b4d"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 4fa43297ce (guided)",
+     "sha": "4fa43297ce"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c5a88c8fd6 (guided)",
+     "sha": "c5a88c8fd6"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 35f8c01871 (guided)",
+     "sha": "35f8c01871"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d08bf6068c (guided)",
+     "sha": "d08bf6068c"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed d08bf6068c (guided)",
+     "sha": "d08bf6068c"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed a3c11e9c53 (guided)",
+     "sha": "a3c11e9c53"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 3e1b94cad4 (guided)",
+     "sha": "3e1b94cad4"
+    },
+    {
+     "id": "D18",
+     "verdict": "not fixed",
+     "line": "[D18] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d515a1da6f (guided)",
+     "sha": "d515a1da6f"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 4c0a196754 (guided)",
+     "sha": "4c0a196754"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour58-apps.playground.blits.load-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 49,
+     "total": 49
+    },
+    "tip": "018b512835be5fcaa8c5bb8bfca8e08215e6ef29"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 6.06775,
+   "guided": true
+  }
+ ]
+}

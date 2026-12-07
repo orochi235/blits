@@ -1,0 +1,1071 @@
+{
+ "area": "apps.playground.blits.load",
+ "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+ "files": [
+  "apps/playground/src/blits/edit.ts",
+  "apps/playground/src/blits/file.ts",
+  "apps/playground/src/blits/groupEdits.ts",
+  "apps/playground/src/blits/keyed.ts",
+  "apps/playground/src/blits/load.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3018488,
+   "minutes": 2.1023666666666667,
+   "at": "2026-12-07T15:22:34.616Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3234964,
+   "minutes": 2.3226999999999998,
+   "at": "2026-12-07T15:24:55.270Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3562148,
+   "minutes": 2.0016000000000003,
+   "at": "2026-12-07T15:26:56.468Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Exported filenames can exceed the filesystem's filename limit",
+   "where": "apps/playground/src/blits/file.ts:5 (fileName)",
+   "severity": "low",
+   "scenario": "Paste a long title such as 100 Japanese characters and export it. The suggested name exceeds 300 UTF-8 bytes with the suffix, so on filesystems with a 255-byte component limit the browser must truncate or replace the requested name or the save fails. The exporter should produce a bounded stem that leaves room for the full `.blits.json` suffix.",
+   "size": "function",
+   "cause": "unbounded title-derived filename stem",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Files with valid vector glide bounds cannot be reimported",
+   "where": "apps/playground/src/blits/load.ts:47 (option)",
+   "severity": "medium",
+   "scenario": "A glide on offset with `opts: { from: [5, 5], bounds: [[0, 0], [10, 10]] }` passes the compiler's glide bounds check and can be exported. The loader requires every element of each option array to be a number, so it rejects both the exported file and the corresponding share link.",
+   "fix": [
+    "apps/playground/src/blits/composition.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "motion options omit vector bound pairs",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Sparse voice or group arrays make load throw",
+   "where": "apps/playground/src/blits/load.ts:260 (load)",
+   "severity": "low",
+   "scenario": "A direct caller passes an otherwise valid composition with `voices: new Array(1)` or `groups: new Array(1)`. The array's `every` skips the hole, then spreading in `groupsOk` turns the hole into undefined and reading its id throws. Invalid input should return null.",
+   "size": "function",
+   "cause": "array validation skips holes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Moving a backward voice into a span leaves it unplayable",
+   "where": "apps/playground/src/blits/groupEdits.ts:12 (placedUnder)",
+   "severity": "medium",
+   "scenario": "Set a keys voice's rate to -1, then choose a span as its owner. The edit clears the start and may shorten the loop, but it keeps the negative rate. Blits rejects children cued backward, so the voice vanishes from playback. Switching an owner holding the same voice to a span has the same result. The edit should refuse the incompatible move or convert the child to a forward rate as part of fitting it.",
+   "size": "function",
+   "cause": "refitting omits the span child's rate restriction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Imported groups with empty IDs cannot be selected as owners",
+   "where": "apps/playground/src/blits/load.ts:173 (group)",
+   "severity": "low",
+   "scenario": "Import a composition with a group whose id is the empty string. It loads and appears in the owner picker, but choosing it writes the same empty string as the mix option, which the panel converts to null. The loader should reject or remap IDs the editor reserves for no owner.",
+   "size": "line",
+   "cause": "loader accepts the owner picker's sentinel as an ID",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Keyframe color numbers silently wrap to a different color",
+   "where": "apps/playground/src/blits/load.ts:44 (delta)",
+   "severity": "low",
+   "scenario": "Import a keys patch containing a stop with `delta: { color: 16777216 }`, one past the maximum 24-bit RGB value. The loader accepts it as a finite number, then the bitwise RGB conversion uses its low 24 bits and renders black. Out-of-range or fractional packed RGB should be rejected consistently with the check for function patch output.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "size": "line",
+   "cause": "keyframe color validation checks finiteness only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A voice-only field on an imported group makes the compiler treat it as a voice",
+   "where": "apps/playground/src/blits/load.ts:171 (group)",
+   "severity": "medium",
+   "scenario": "Copy a voice in a composition file to make an owner, update its id and kind, and leave its old patch field in place. The group passes load, but the cue builder classifies by presence of patch and cues it as a voice. It never registers a group handle, so actual children are omitted with owner errors. The loader should reject or strip the conflicting discriminator.",
+   "size": "function",
+   "cause": "group validation allows the voice discriminator",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "An out-of-pass hit or mark makes an editor export impossible to reopen",
+   "where": "apps/playground/src/blits/load.ts:119 (marked)",
+   "severity": "medium",
+   "scenario": "Add a mark or hit at 400 ms to a 400 ms keys voice, or shorten a voice's period to 400 ms after adding one there. The editor keeps the entry and exports the composition, but loading the file, shared link, or saved composition rejects the whole document. The document should reopen with the same field error the cue path can report, or the editor should prevent committing a document that cannot reopen.",
+   "size": "function",
+   "cause": "pass limits enforced on import but not when authoring",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Adding a level can create a duplicate name that prevents reloading",
+   "where": "apps/playground/src/blits/edit.ts:91 (addLevel)",
+   "severity": "medium",
+   "scenario": "Open a composition with one level named `\" level 2 \"`. Load accepts it. Add a level and the editor generates `\"level 2\"` because its name set compares raw strings. The next open or reload rejects the composition because levelsOk compares trimmed names. The generated name should follow the same uniqueness rule.",
+   "size": "line",
+   "cause": "untrimmed name lookup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/edit.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "A loaded backward span silently drops unrelated edits",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "medium",
+   "scenario": "Open a composition with a span at rate -1. The README allows it to load with a field error. Rename the span or correct a different field, and setGroup returns the original composition because the preexisting rate is still negative. Unrelated edits should commit while the rate error remains visible.",
+   "size": "line",
+   "cause": "rate guard rejects existing errors on unrelated edits",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Moving a blend into a group can leave the stored voices out of cue order",
+   "where": "apps/playground/src/blits/groupEdits.ts:97 (joinGroup)",
+   "severity": "low",
+   "scenario": "Start with voices in order A, X, B, where A and B share a blend and X is unrelated. Join A to an empty owner using its panel. joinGroup sorts while only A is under the owner, then the panel's syncBlend moves B under it without sorting again. The stored order stays A, X, B while rowsOf and the cue path use A, B, X. The stored order should match the resulting tree's cue order.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "sorting before synchronizing shared ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Export can suggest a reserved Windows device filename.",
+   "where": "apps/playground/src/blits/file.ts:11 (fileName)",
+   "severity": "low",
+   "scenario": "Export a composition titled `CON` or `COM1` on Windows. The suggested filename is `con.blits.json` or `com1.blits.json`, which Windows reserves even with the added extension. A browser has to repair the name or the save fails. Export should suggest an ordinary filename.",
+   "fix": [
+    "apps/playground/src/blits/file.ts"
+   ],
+   "size": "function",
+   "cause": "slug generation permits reserved device names",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Deleting a group leaves other clips waiting on its marks.",
+   "where": "apps/playground/src/blits/groupEdits.ts:73 (deleteGroup)",
+   "severity": "medium",
+   "scenario": "At the top level, wire a voice to start after a finite span named `intro`. Delete `intro`. Its children are promoted, but the dependent voice still has `start: { after: 'intro' }` in its anchor, so it waits for a mark that can no longer occur. Deleting a group should resolve or explicitly refuse edits that would leave its dependents stranded.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "deletion rewrites owner links only",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Import lets extra span hints overwrite the child's cue fields.",
+   "where": "apps/playground/src/blits/load.ts:107 (hints)",
+   "severity": "medium",
+   "scenario": "Import a nonlooping voice under a span with voice `rate: 1` and `hints: { rate: 0 }`. The hints validator accepts the extra key, and cueAll copies the whole hints object onto the cue spec, overwriting the separately validated rate. Fields outside the supported hint names should never change the authored cue.",
+   "fix": [
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "open hint records are merged directly into cue specs",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Moving a clip into an owner can strand its sibling-scoped anchor.",
+   "where": "apps/playground/src/blits/groupEdits.ts:98 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Two top-level voices are named `intro` and `follow`, and `follow` starts after `intro` by plain name. Move only `follow` into an owner. The edit retains the start anchor, but the query now looks among members of that owner and can no longer find `intro`. The edit should resolve or refuse the broken dependency.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "reparenting changes anchor scope without checking existing references",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Moving a blend into a group can reverse its stops",
+   "where": "apps/playground/src/blits/groupEdits.ts:97 (joinGroup)",
+   "severity": "medium",
+   "scenario": "Put C in a group, followed by top-level blend members A then B. Using B's owner control to move the blend into C's group first sorts the partially moved tree to C, B, A. The caller then propagates B's new owner to A and leaves B ahead of A. The same signal value of 0 now selects B instead of A even though the user only changed the owner.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts",
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "cue order computed before moving the whole blend",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D6",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Moving a reverse-playing voice into a span leaves it uncued.",
+   "where": "apps/playground/src/blits/groupEdits.ts:14 (placedUnder)",
+   "severity": "medium",
+   "scenario": "Select a finite voice with rate -1 and move it into a span, or switch its existing owner to a span. The edit clears the placement fields but preserves the negative rate. Blits rejects the child, so it disappears from playback. The move should be refused or the rate made compatible with the span.",
+   "size": "function",
+   "cause": "span placement omits the forward-rate constraint",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D7",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Adding a level can make a loadable composition fail to reload",
+   "where": "apps/playground/src/blits/edit.ts:93 (addLevel)",
+   "severity": "low",
+   "scenario": "Load a composition with one level named \" level 2 \". This name passes levelsOk. Click Add Level. addLevel checks the raw spelling and creates \"level 2\", but load checks uniqueness after trimming and refuses the saved result. The generated name should pass the same check as a typed name.",
+   "size": "line",
+   "cause": "generated names bypass trimmed uniqueness",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D11",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A combined reparent and kind change is rejected against the old parent",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "low",
+   "scenario": "Set a span nested under another span to kind owner and move it to the top in the same edit. The recursive update checks the new kind under the old span and refuses it before the move. The requested final tree is valid and should be accepted.",
+   "size": "function",
+   "cause": "intermediate tree validated as final",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Renaming a level can duplicate a displayed name when an imported name has padding.",
+   "where": "apps/playground/src/blits/edit.ts:104 (nameFree)",
+   "severity": "medium",
+   "scenario": "Import a saved level named \" gain \" and a second level named \"amount\". The loader accepts the padded name. Rename \"amount\" to \"gain\" and the edit succeeds because it compares the trimmed new name with the untrimmed existing name. Reloading the resulting composition fails levelsOk when it trims \" gain \" and finds \"gain\".",
+   "size": "function",
+   "cause": "inconsistent name normalization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D17",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Level validation accepts names that differ only in leading or trailing whitespace.",
+   "where": "apps/playground/src/blits/edit.ts:114 (levelsOk)",
+   "severity": "low",
+   "scenario": "Import two levels both named \" speed \" with valid bounds. The distinct-name check searches for \"speed\" among untrimmed names, so the import succeeds and the expression scope's Map keeps only the second level. Duplicate names should be rejected.",
+   "size": "function",
+   "cause": "trimmed lookup compared with raw names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D25",
+    "sightings": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Turning a backward owner into a span leaves it unable to compile",
+   "where": "apps/playground/src/blits/groupEdits.ts:113 (setGroup)",
+   "severity": "medium",
+   "scenario": "Set an owner to rate -1, then select span in the kind menu. The menu allows the switch when the owner holds only voices, but the edit retains the negative rate and the compiler rejects the span and leaves out its descendants.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "kind switch preserves an incompatible rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D29",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A frozen child makes its group look cut at the child's coast",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:32 (headerOf)",
+   "severity": "medium",
+   "scenario": "Put a finite patch with freeze-after inside an otherwise unbounded owner. The child has a coast mark and keeps contributing afterward. The owner has a coast and no end, but the header substitutes coast for end and passes that cutoff down to the child lane.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "line",
+   "cause": "coast treated as a terminal mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D5",
+     "sightings": [
+      1,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Group headers draw fade ramps with reduced motion enabled",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:35 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a group a 300 ms fade-in and turn on reduced motion in the mix panel. Its placed in mark equals its start and playback snaps to weight, but the header still draws a 300 ms ramp from the raw setting.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "function",
+   "cause": "authored fade displayed in place of effective fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Group headers draw hits before a waiting start anchor resolves",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:37 (headerOf)",
+   "severity": "medium",
+   "scenario": "Anchor a group to a host mark that has yet to be announced and give it a hit at 50 ms. The compiled group has no placed start, but the header draws a tick at authored start plus 50 ms. No hit can be booked there while the group is waiting.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts",
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+   ],
+   "size": "function",
+   "cause": "hit placement uses an unresolved start fallback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D7",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A span's budget marker is late when the span starts partway through its clock",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:43 (headerOf)",
+   "severity": "medium",
+   "scenario": "Start a rate-1 span at score time 100 ms with a 500 ms budget and seek 200 ms into it. The engine has 300 ms of budget left and reaches its budget at score time 400 ms, but the header puts the marker at 600 ms. Any overrun overlay is shifted by the same amount.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "function",
+   "cause": "full budget added to start despite initial seek",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D9",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Group hit ticks omit hits the playground books late",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:61 (hitTimes)",
+   "severity": "low",
+   "scenario": "Set a forward owner's initial seek to 300 ms and give it a hit at 100 ms. The playground booker allows unlimited lateness and takes that hit, as covered by the owner compile test. The score drops it before computing its timestamp, so the tick is missing even when that timestamp falls within the visible score.",
+   "fix": [
+    "apps/playground/src/blits/scoreHeaders.ts"
+   ],
+   "size": "line",
+   "cause": "hit preview applies a seek cutoff the booker does not",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D10",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Group headers draw a fade at a natural end that has no fade.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:36 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a span a 1000 ms duration and a 200 ms fade-out, with no explicit fade or end anchor → blits' out and end marks coincide at the fit's end. The header and cutUnder still draw a 200 ms fade before that end.",
+   "size": "function",
+   "cause": "authored fade used in place of resolved out and end marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D19",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Editing a timeline track can erase a distinct nearby keyframe",
+   "where": "apps/playground/src/blits/keys.ts:52 (stopsOf)",
+   "severity": "medium",
+   "scenario": "Import a key patch with stops at 0.5 and 0.5000000001 that both write glow, then edit the timeline → both stops round to 0.5 and the later glow overwrites the earlier one on save. The distinct authored times should survive the edit.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts"
+   ],
+   "size": "function",
+   "cause": "lossy rounding before grouping",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D2",
+     "sightings": [
+      1,
+      3,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "One track's easing edit changes the other tracks at the same time",
+   "where": "apps/playground/src/blits/keys.ts:57 (stopsOf)",
+   "severity": "medium",
+   "scenario": "Scale and opacity each have a key at 500 ms. Set an ease on scale alone and save → both channels inherit that ease because the rebuilt stop has one shared ease. If opacity already has a different ease and its track comes later, the scale edit is lost instead. Separate stops at the same time can preserve both curves.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts",
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "grouping by timestamp alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Moving a key discards its steps easing",
+   "where": "apps/playground/src/blits/keys.ts:63 (stopsOf)",
+   "severity": "medium",
+   "scenario": "Drag a scale key with a four-step ease from 500 to 550 ms in a 1 s patch → the timeline carries no easing for that key, and the lookup for its old ease uses the new timestamp, so playback uses the default curve. Moving the key should keep its steps.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts",
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/src/blits/easing.ts"
+   ],
+   "size": "design",
+   "cause": "previous easing tracked by timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D5",
+     "sightings": [
+      1,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A named easing from the timeline prevents reopening the composition",
+   "where": "apps/playground/src/blits/easing.ts:36 (toBlits)",
+   "severity": "medium",
+   "scenario": "Save a composition after choosing easeOutBounce in the timeline → the conversion stores the valid blits easing name, but the shared load validator accepts only linear, CSS names, Béziers and steps, so the saved composition cannot be loaded. The supported timeline names should round-trip.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "editor and loader accept different easing names",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Color track samples ignore the selected color interpolation rule",
+   "where": "apps/playground/src/blits/keys.ts:11 (interpolateOf)",
+   "severity": "medium",
+   "scenario": "Select the color path and key two saturated colors, then insert a key between them in the timeline → the timeline samples using mixHex's hue interpolation while the voice uses the kit's straight OKLab interpolation. The inserted key can change the color trajectory without any manual edit to its color value.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "the timeline sampler hard-codes hue interpolation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D14",
+     "sightings": [
+      2,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Selecting linear on a key can leave the patch's inherited easing in effect",
+   "where": "apps/playground/src/blits/keys.ts:55 (stopsOf)",
+   "severity": "medium",
+   "scenario": "Set a patch-wide ease-in, give a single-channel stop an explicit ease-out, and pick linear on that stop → the picker returns undefined and reconstruction removes the override. Blits plays the patch-wide ease-in instead of the selected linear curve.",
+   "fix": [
+    "apps/playground/src/app/KeyEditor.tsx",
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "the picker uses the same representation for linear that Blits uses for inheritance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D15",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Inserting keys samples without the patch's default and per-channel easing",
+   "where": "apps/playground/src/blits/keys.ts:19 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Give a scale patch a patch-wide ease-in and two endpoints with no stop ease, then insert a midpoint key → the timeline seeds the linear midpoint while Blits was still below that value. The same happens for a channel's easeBy override since the adapter reads only each stop's own ease.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "the timeline adapter receives only stops and period",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D16",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The key timeline hides the patch's inherited easing.",
+   "where": "apps/playground/src/blits/keys.ts:34 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Set a keys patch's default ease to ease-in without setting a stop ease → Blits plays eased segments, while the timeline receives linear keys because the conversion sees only explicit stop eases. A per-channel ease override is likewise absent.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "timeline conversion drops inherited easing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D23",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A latest query stays visually unmet when a candidate never supplies the requested mark",
+   "where": "apps/playground/src/blits/timingLive.ts:84 (lit)",
+   "severity": "medium",
+   "scenario": "Join a latest query for the \"peak\" mark on tagged voices with another anchor. Give one tagged voice a peak and the other none. Blits selects the one defined mark and can start the dependent voice, but the query-to-join edge remains unmet forever because the second candidate never passes a peak.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "latest treats every candidate as an obligatory mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.timing",
+     "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A next query keeps its edge met based on an occurrence it can no longer select",
+   "where": "apps/playground/src/blits/timingLive.ts:85 (lit)",
+   "severity": "medium",
+   "scenario": "In an all join, ask for the next announced mark tagged \"beat\", with differently named matching announcements at 100 and 1000 ms, and also wait on another mark. At 500 ms, blits selects the 1000 ms occurrence, which has yet to pass, but the query-to-join edge is met because the 100 ms occurrence passed.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "next uses the same past-mark test as earliest",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.timing",
+     "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Nested joins light their outgoing edges before their offsets have elapsed",
+   "where": "apps/playground/src/blits/timingLive.ts:71 (lit)",
+   "severity": "medium",
+   "scenario": "Place a start with an outer all join containing a nested all whose only member is {\"with\":\"beat\",\"by\":500}. When beat passes at 100 ms, the nested join's outgoing edge immediately lights, though the nested anchor answers 600 ms. With a negative offset the edge can instead stay dark after the nested anchor's effective time.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "join readiness combines raw source passage booleans without applying offsets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.score",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.timing",
+     "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  }
+ ],
+ "lines": 617
+}
