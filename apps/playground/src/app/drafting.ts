@@ -24,19 +24,24 @@ const REST_MS = 1000;
 
 type Gesture = { kind: 'key'; key: string } | { kind: 'pointer' } | { kind: 'wheel' };
 const wheel: Gesture = { kind: 'wheel' };
+const keys = new Map<string, Extract<Gesture, { kind: 'key' }>>();
 let gesture: Gesture | undefined;
 if (typeof window !== 'undefined') {
   window.addEventListener(
     'keydown',
     (e) => {
-      if (gesture?.kind !== 'key' || gesture.key !== e.key) gesture = { kind: 'key', key: e.key };
+      const pressed = keys.get(e.key) ?? ({ kind: 'key', key: e.key } as const);
+      keys.delete(e.key);
+      keys.set(e.key, pressed);
+      gesture = pressed;
     },
     true,
   );
   window.addEventListener(
     'keyup',
     (e) => {
-      if (gesture?.kind === 'key' && gesture.key === e.key) gesture = undefined;
+      keys.delete(e.key);
+      if (gesture?.kind === 'key' && gesture.key === e.key) gesture = [...keys.values()].at(-1);
     },
     true,
   );
@@ -59,6 +64,7 @@ if (typeof window !== 'undefined') {
       e,
       () => {
         gesture = undefined;
+        if (e === 'focusout') keys.clear();
       },
       true,
     );
