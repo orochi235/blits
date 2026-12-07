@@ -4,8 +4,18 @@ import { sameSubject } from './ids.js';
 /** Keeps an own data field even when its name is Object.prototype's setter. */
 function write<T>(out: Record<string, T>, key: string, value: T): void {
   if (key === '__proto__')
-    Object.defineProperty(out, key, { value, configurable: true, enumerable: true, writable: true });
+    Object.defineProperty(out, key, {
+      value,
+      configurable: true,
+      enumerable: true,
+      writable: true,
+    });
   else out[key] = value;
+}
+
+function segment(prefix: string, name: string): string {
+  if (/[.[\]]/.test(name) || name === '') return `${prefix}[${JSON.stringify(name)}]`;
+  return prefix === '' ? name : `${prefix}.${name}`;
 }
 
 type Visit = { pose: unknown; key: string } | { leave: object };
@@ -35,7 +45,7 @@ export function flatten(pose: unknown, out: Record<string, number> = {}, key = '
       const entries = Object.entries(pose);
       for (let i = entries.length - 1; i >= 0; i--) {
         const [k, v] = entries[i] as [string, unknown];
-        stack.push({ pose: v, key: key === '' ? k : `${key}.${k}` });
+        stack.push({ pose: v, key: segment(key, k) });
       }
     }
   }
@@ -69,12 +79,14 @@ export function readPose(
     const v = fields[name];
     if (v === undefined) return;
     const kind = entry.kinds[i];
-    if (isColor(kind) && isNumbers(v)) write(colors, name, colorsOf(v));
+    const key = segment('', name);
+    if (isColor(kind) && isNumbers(v)) write(colors, key, colorsOf(v));
     else if (kind === 'affine' && isNumbers(v))
-      for (const [part, n] of Object.entries(partsOf(v))) values[`${name}.${part}`] = n;
-    else flatten(v, values, name, 1);
+      for (const [part, n] of Object.entries(partsOf(v))) values[segment(key, part)] = n;
+    else flatten(v, values, key);
   });
-  for (const [k, v] of Object.entries(fields)) if (!named.has(k)) flatten(v, values, k, 1);
+  for (const [k, v] of Object.entries(fields))
+    if (!named.has(k)) flatten(v, values, segment('', k));
   return { values, colors };
 }
 
