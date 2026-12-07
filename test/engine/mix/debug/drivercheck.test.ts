@@ -123,7 +123,7 @@ describe('checkDriver', () => {
     const problems = checkDriver({
       ...scene,
       make(opts: DriverMixOptions) {
-        if (++made > 6) throw new Error('out of drivers');
+        if (++made === 7) throw new Error('out of drivers');
         return scene.make(opts);
       },
     });
