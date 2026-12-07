@@ -233,9 +233,28 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   // The tape as the last frame or seek left it. A call it makes again lands in the sync of the
   // frame it was made after, before that frame's probe, where the host made it after the probe.
   let taped = standOf(m.tape);
+  const reconcile = () => {
+    const was = taped;
+    taped = standOf(m.tape);
+    const since =
+      was === undefined || taped === undefined || m.tape === undefined
+        ? { made: 'none' as const }
+        : madeSince(m.tape, was, taped, (first) => frames.kept(was.last, first));
+    const made = since.made;
+    // A host call since the last frame starts a future the frames logged ahead are not from, and
+    // picking another branch brings that branch's back. Those ahead go aside with the branch they
+    // came from, for `switchBranch` to bring back; a future with no calls has no branch.
+    if (was !== undefined && (made === 'host' || since.to !== undefined)) {
+      if (was.next === undefined) frames.cut(from);
+      else frames.stash(was.last, was.next, from);
+      if (since.to !== undefined) frames.unstash(was.last, since.to, from);
+    }
+    return made;
+  };
   const unseek = m.onSeek((s) => {
     if (closed) return;
-    taped = standOf(m.tape);
+    if (s.back) taped = standOf(m.tape);
+    else reconcile();
     // What was logged after the frame kept is from a future the tape makes again.
     if (s.back)
       for (let i = log.length - 1; i >= 0; i--)
@@ -289,21 +308,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     worldVoice ??= m.cue({ patch: world, subjects: [WORLD] });
     const at = m.now;
     const seq = m.seq;
-    const was = taped;
-    taped = standOf(m.tape);
-    const since =
-      was === undefined || taped === undefined || m.tape === undefined
-        ? { made: 'none' as const }
-        : madeSince(m.tape, was, taped, (first) => frames.kept(was.last, first));
-    const made = since.made;
-    // A host call since the last frame starts a future the frames logged ahead are not from, and
-    // picking another branch brings that branch's back. Those ahead go aside with the branch they
-    // came from, for `switchBranch` to bring back; a future with no calls has no branch.
-    if (was !== undefined && (made === 'host' || since.to !== undefined)) {
-      if (was.next === undefined) frames.cut(from);
-      else frames.stash(was.last, was.next, from);
-      if (since.to !== undefined) frames.unstash(was.last, since.to, from);
-    }
+    const made = reconcile();
     // On a frame where the tape made calls again, the world takes what the frame read first.
     const again = made === 'tape' ? frames.list.findIndex((f) => Math.abs(f.at - at) < EPS) : -1;
     let pushes: Pushes = {};

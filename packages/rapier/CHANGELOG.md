@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- A forward seek along a selected tape branch restores that branch's physics controls.
+
 - A seek to a specific paused frame restores the authored holds from that frame.
 
 - Reusing a body or collider description for another body preserves the original description on replay.
