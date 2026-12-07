@@ -66,11 +66,12 @@ export function hold(t: Transport): Hold {
     if (!defer(fn)) fn();
   };
   const at = () => {
+    const was = running;
     running = true;
     try {
       sync.call(t, line);
     } finally {
-      running = false;
+      running = was;
     }
   };
 
