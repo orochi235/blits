@@ -11,7 +11,7 @@ import { elapsedWith, passesOf, retime, spanOf } from './clock.js';
 import { type Claim, defaultFit, type Fit, layout, type SpanClaim, settle } from './fit.js';
 import { leave, MOST } from './origin.js';
 import { type Holding, ownerReading, plays, starts } from './owner.js';
-import { resolve } from './place.js';
+import { resolve } from './resolve.js';
 
 /** What a span keeps beside its owner: its claim, its fit, and how the last fit came out. */
 export class Fitting {
