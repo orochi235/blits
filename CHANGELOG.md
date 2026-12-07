@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A ticker on a timer with its own `now` reads that clock once a frame, where it read it twice and
+  synced to the second reading.
 - A ticker given `grain: 'timer'` runs on a timer even when its options also carry a `raf`, where
   the `raf` used to win.
 - A booker takes none of the hits a voice cued with `seek` started past, where it used to take one

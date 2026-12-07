@@ -29,4 +29,14 @@ describe('ticker', () => {
     expect(a.synced.length).toBeGreaterThan(0);
     expect(raf).not.toHaveBeenCalled();
   });
+
+  it('syncs a timer frame at the one reading of its clock it took', () => {
+    vi.useFakeTimers();
+    let reads = 0;
+    const t = ticker({ grain: 'timer', now: () => 10 * reads++ });
+    const a = busy();
+    t.add(a);
+    vi.advanceTimersByTime(0);
+    expect(a.synced).toEqual([0]);
+  });
 });

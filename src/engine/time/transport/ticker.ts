@@ -140,7 +140,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
 
   function frame(stamp: number) {
     pending = null;
-    const t = opts.now === undefined ? stamp : opts.now();
+    // A timer's stamp is already a reading of `now`; read again, a scripted clock would lose one.
+    const t = byFrame && opts.now !== undefined ? opts.now() : stamp;
     // A capped loop skips a frame that comes early, and steps a grid so its rate does not drift
     // with the display's or with a timer's rounding. A long gap, as after sleeping, starts it again.
     if (interval > 0 && !Number.isNaN(last)) {
