@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An anchor on a voice that has left, under history, reads its `in` and `end` marks under reduced
+  motion as it is now, so a follower anchored before the setting changed lands where a fresh one
+  does.
 - A voice faded before the first sync, while its anchor has no answer yet, leaves at once rather
   than staying in the mix, fading, for good.
 - An owned voice's `start` mark, and the marks that count from it, fall no earlier than its owner

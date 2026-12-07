@@ -201,12 +201,14 @@ class Pick {
 /**
  * What one anchor has read of one mix's gone voices on its score. A gone voice's marks no longer
  * move, so each is read once as it arrives at the end of the list; a list replaced, by a seek or by
- * history letting go of some, starts the read over. A gone voice an owner still holds reads on that
+ * history letting go of some, or reduced motion turned on or off, starts the read over. A gone voice an owner still holds reads on that
  * owner's clock, so it is read again each time.
  */
 interface Fold<I, O> {
   list: readonly Voice<I, O>[];
   mark: MarkName;
+  /** Reduced motion as it read them: an `in` or `end` reads through it. */
+  reduced: boolean;
   seen: number;
   pick: Pick;
   owned: Voice<I, O>[];
@@ -361,10 +363,16 @@ function foldOf<I, O>(
     self.folds.set(key, byMix as Map<unknown, unknown>);
   }
   let fold = byMix.get(m);
-  if (fold === undefined || fold.list !== list || fold.mark !== mark) {
+  if (
+    fold === undefined ||
+    fold.list !== list ||
+    fold.mark !== mark ||
+    fold.reduced !== m.reduced
+  ) {
     fold = {
       list,
       mark,
+      reduced: m.reduced,
       seen: 0,
       pick: new Pick(resolver, Number.NEGATIVE_INFINITY),
       owned: [],

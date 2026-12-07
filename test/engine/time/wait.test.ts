@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
@@ -66,5 +67,30 @@ describe('an anchored voice whose target has no time now', () => {
     m.sync(90);
     m.sync(120);
     expect(b.state).toBe('pending');
+  });
+});
+
+// docs/schema.html, MixOptions.reduce: under reduced motion fades snap, so a voice is in at its start.
+describe('an anchor on a gone voice under reduced motion', () => {
+  it('reads its in mark under the setting now, as a fresh anchor does', () => {
+    let reduced = false;
+    const m = mix<Row, Pose>(K, { history: { ms: 10_000, tape }, reduce: () => reduced });
+    m.sync(0);
+    m.cue({ patch: hold(200), name: 'lead', score: 's', fade: { in: 100 }, start: 0, loop: false });
+    m.sync(300);
+    const follow = () =>
+      m.cue({
+        patch: hold(100),
+        score: 's',
+        loop: false,
+        anchor: { start: { of: 'lead', mark: 'in', by: 10_000 } },
+      });
+    const f1 = follow();
+    m.sync(310);
+    expect(startOf(m, f1.id)).toBe(10_100);
+    reduced = true;
+    const f2 = follow();
+    m.sync(320);
+    expect([startOf(m, f1.id), startOf(m, f2.id)]).toEqual([10_000, 10_000]);
   });
 });
