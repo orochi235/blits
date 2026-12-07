@@ -38,6 +38,9 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     const later = () => {
       if (queued === 0) queued = requestAnimationFrame(draw);
     };
+    // A new source starts from nothing: what the last one sent, its samples above all, is not its.
+    samples.current.reset();
+    dispatch({ kind: 'forget' });
     const off = source.subscribe((e) => {
       if (e.kind === 'samples') {
         if (e.reset) samples.current.reset();

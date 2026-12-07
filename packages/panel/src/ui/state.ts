@@ -28,7 +28,8 @@ export const initial: State = {
   drawn: 0,
 };
 
-export type Action = Event | { kind: 'drawn' };
+/** `forget`: what came from a source the panel no longer shows. */
+export type Action = Event | { kind: 'drawn' } | { kind: 'forget' };
 
 export function reduce(s: State, a: Action): State {
   switch (a.kind) {
@@ -50,6 +51,8 @@ export function reduce(s: State, a: Action): State {
       return { ...s, circles: a.on };
     case 'drawn':
       return { ...s, drawn: s.drawn + 1 };
+    case 'forget':
+      return { ...initial, drawn: s.drawn + 1 };
     default:
       // An agent newer than this panel may send kinds it does not know.
       return s;

@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- A `Panel` given another `source` forgets what the last one sent, so it no longer plots the old
+  page's samples, or lists its subjects, under the new page's pick.
 - The outline the panel draws around a hovered subject on the page clears when its row goes away
   under the pointer: filtered out, collapsed with the window, or unmounted with the panel.
 - Dragging the floating panel follows only the finger or pointer that started the drag: a second
