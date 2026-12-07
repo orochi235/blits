@@ -205,9 +205,11 @@ export class Player<I, O, C> {
     const t = k * FRAME;
     let ran = false;
     if (k > this.reached) {
+      // From the furthest frame played, so an event a debugger's seek jumped over runs late rather
+      // than never; that bound is the top an earlier frame used, so no event runs twice.
+      const from = this.reached * FRAME;
       for (const e of this.events) {
-        // The bound the frame before used as its top, computed the same way, so no event lands in both.
-        if (e.at > (k - 1) * FRAME && e.at <= t) {
+        if (e.at > from && e.at <= t) {
           ran = true;
           e.run(this.main.mix, this.main.handles);
           this.solos.forEach((solo, i) => {

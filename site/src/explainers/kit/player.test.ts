@@ -187,4 +187,22 @@ describe('the explainer player', () => {
     expect(runs).toBe(1);
     p.close();
   });
+
+  it('runs an event a debugger sought past on the next frame played', () => {
+    let runs = 0;
+    const counted: Scene<string, Pose, object> = {
+      ...scene,
+      events: () => [{ at: 300, run: (_, __, solo) => solo === undefined && runs++ }],
+    };
+    const p = new Player(counted, {}, { name: 'player-sought-past', duration: 1000 });
+    const m = mixOf(p);
+    for (let t = 0; t <= 100; t += FRAME) p.at(t);
+    m.seek(m.now + 400);
+    const f = p.at(120);
+    expect(f.t).toBeGreaterThan(300);
+    expect(runs).toBe(0);
+    p.at(f.t + FRAME);
+    expect(runs).toBe(1);
+    p.close();
+  });
 });
