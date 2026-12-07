@@ -116,6 +116,29 @@ the failing tests (its worktree is usually gone: tell it to re-add it on the sam
 (`ls ~/.local/state/skulkr/blits/scour/ | grep <area>`). Each landing's gate runs the full suite on the fleet, so a
 round needs no `onto test` of its own when `main` fast-forwards onto the last gated tip.
 
+## Working down the TODO's [agent] list (2026-12-03)
+
+Mike, 2026-12-03, after a list of the open `[agent]` entries in `docs/TODO.md` (the panel-hold bug, a
+vec with a quat member, moving the five timeline libraries onto `@msb235/blits/show`, then the Speed
+section): "work your way down the list".
+
+- **Done:** the panel hold at rate 0 sleeps (`f74071ff`); a vec with a wide member folds in place on
+  a lane (`d7551415`). The vec entry stays open for springs at 3.2× plain; its TODO entry has the
+  numbers and the lead left (each part copied through scratch in `memberspace.ts`). Per the
+  bound-the-tuning rule, no more A/B rounds on it without a new lead.
+- **In progress: the move onto `/show`.** x-xstitch is done (`6a43955` there, no remote, on blits
+  1.8.2 pinned exact). Next is x-pcb, then beamos, blinken and klieg. For each, write the old player
+  next to the new one in a scratch test and compare reads at every 50 ms before deleting it; x-xstitch
+  matched to 2e-16.
+- **x-pcb calls already made:** its envelope becomes the cue's `fade` (smoothstep is exactly
+  `{ bezier: [1/3, 0, 2/3, 1] }`), and `draw` reads `cue.fade` from its kind's second argument. Its
+  `last()` channels (`pulse`, `count`, `flip`) are safe under a fade because the default band passes
+  any weight above 0. A left-out `in` is written out as the whole length. The lab's `ShowPanel.tsx`
+  edits layers, and `apps/lab/src/hash.ts` writes the show into public links, so read old `layers`
+  links by converting them to cues (my call: the site is on Pages and old links are out there).
+  x-pcb's own `TODO.md` has a "Move onto blits' show schema" section to retire when it lands.
+- **Not started:** the Speed section of `docs/TODO.md`.
+
 ## Traps
 
 - **A test or script that reads `src/` by directory must recurse**; `src/` has folders now
