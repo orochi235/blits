@@ -182,22 +182,32 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     }
   }
 
-  const boxes: FlowBox[] = [];
-  for (const g of groups.values()) {
-    const members = kids.get(g.id);
-    const mark = faulted.has(g.id) ? { faulted: true } : {};
-    if (members) boxes.push({ id: nodeOf(g), label: groupText(g), members, hue: g.hue, ...mark });
-    else
-      b.node({ id: nodeOf(g), kind: 'group', label: g.name, detail: g.kind, hue: g.hue, ...mark });
-  }
-  for (const v of c.voices) {
+  // Where a voice or group starts and each fixed time its placement gives.
+  const fixedOf = (x: Item): string[] => {
     const parts: string[] = [];
-    const a = v.anchor ?? {};
-    if (!placesStart(a) && !spanned.has(v.id)) parts.push(FIXED.start(v.start));
+    const a = x.anchor ?? {};
+    if (!placesStart(a) && !spanned.has(x.id)) parts.push(FIXED.start(x.start));
     for (const slot of SLOTS) {
       const at = a[slot];
       if (typeof at === 'number') parts.push(FIXED[slot](at));
     }
+    return parts;
+  };
+  const boxes: FlowBox[] = [];
+  for (const g of groups.values()) {
+    const members = kids.get(g.id);
+    const mark = faulted.has(g.id) ? { faulted: true } : {};
+    const fixed = fixedOf(g);
+    if (members) {
+      const label = [groupText(g), ...fixed].join(' · ');
+      boxes.push({ id: nodeOf(g), label, members, hue: g.hue, ...mark });
+    } else {
+      const detail = [g.kind, ...fixed].join(' · ');
+      b.node({ id: nodeOf(g), kind: 'group', label: g.name, detail, hue: g.hue, ...mark });
+    }
+  }
+  for (const v of c.voices) {
+    const parts = fixedOf(v);
     if (v.role !== undefined) parts.push(`role ${v.role}`);
     b.node({
       id: nodeOf(v),

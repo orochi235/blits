@@ -41,6 +41,21 @@ describe('timingOf', () => {
     expect(detail('voice:b')).toBe('at 1000 ms · gone by 3000 ms');
   });
 
+  it('says the same of a group, on its node or its box', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, owner: 'held' })],
+      [
+        group({ id: 'bare', anchor: { start: 1000 } }),
+        group({ id: 'held', start: 200, anchor: { end: 3000 } }),
+      ],
+    );
+    const t = timingOf(c);
+    expect(t.nodes.find((n) => n.id === 'group:bare')?.detail).toBe('owner · at 1000 ms');
+    expect(t.boxes.find((b) => b.id === 'group:held')?.label).toBe(
+      'held · owner · at 200 ms · gone by 3000 ms',
+    );
+  });
+
   it('draws a name no voice has as a mark', () => {
     const t = timingOf(marksHits);
     expect(t.nodes.find((n) => n.id === 'mark::beat')).toMatchObject({
