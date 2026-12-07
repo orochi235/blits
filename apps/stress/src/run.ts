@@ -8,7 +8,7 @@ import { parse, USAGE } from '@stress/flags';
 import { isKnown } from '@stress/known';
 import { type PlayOptions, play } from '@stress/play';
 import { createRecorder } from '@stress/records';
-import { defaultFrames, playable, scenarios } from '@stress/registry';
+import { defaultFrames, playable, scenarios, sizeFault } from '@stress/registry';
 import type { Finding, Scenario } from '@stress/scenario';
 
 export interface RunOptions extends RunName, PlayOptions {
@@ -18,10 +18,15 @@ export interface RunOptions extends RunName, PlayOptions {
 
 const CAP_BYTES = 50 * 1024 * 1024;
 const DEFAULT_ROOT = fileURLToPath(new URL('../runs', import.meta.url));
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
 function git(...args: string[]): string | null {
   try {
-    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return execFileSync('git', args, {
+      cwd: REPO,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
   } catch {
     return null;
   }
@@ -30,6 +35,8 @@ function git(...args: string[]): string | null {
 export async function run(o: RunOptions): Promise<string> {
   const entry = scenarios[o.name];
   if (!entry) throw new Error(`no scenario "${o.name}"; have ${Object.keys(scenarios).join(', ')}`);
+  const fault = sizeFault(entry, o.size);
+  if (fault !== null) throw new RangeError(fault);
   if (!playable(o.frames))
     throw new Error(`frames must be a positive safe integer, not ${o.frames}`);
   const root = o.root ?? DEFAULT_ROOT;
@@ -43,7 +50,8 @@ export async function run(o: RunOptions): Promise<string> {
   });
   const lanes = o.lanes ?? true;
   let s: Scenario | undefined;
-  let failed = true;
+  let failure: { error: unknown } | undefined;
+  let findings: Finding[] = [];
   try {
     records.write({
       header: {
@@ -64,23 +72,26 @@ export async function run(o: RunOptions): Promise<string> {
     });
     s = entry.make({ seed: o.seed, size: o.size, lanes, frames: o.frames });
     await play(s, o, records, dir);
-    const findings: Finding[] = s.check();
-    writeFileSync(join(dir, 'findings.json'), `${JSON.stringify(findings, null, 2)}\n`);
-    if (!o.quiet) {
-      for (const x of findings) {
-        const label = x.kind === 'fail' && isKnown(x.key) ? `known (${x.key})` : x.kind;
-        console.error(`${label}${x.at === undefined ? '' : ` @${x.at}`}: ${x.what}`);
-      }
-    }
-    failed = false;
-  } finally {
-    try {
-      s?.close();
-    } finally {
-      // On a failure, the error that stopped the run outranks one from ending the stream.
-      await records.end().catch((e: unknown) => {
-        if (!failed) throw e;
-      });
+    findings = s.check();
+  } catch (error) {
+    failure = { error };
+  }
+  try {
+    s?.close();
+  } catch (error) {
+    failure ??= { error };
+  }
+  try {
+    await records.end();
+  } catch (error) {
+    failure ??= { error };
+  }
+  if (failure) throw failure.error;
+  writeFileSync(join(dir, 'findings.json'), `${JSON.stringify(findings, null, 2)}\n`);
+  if (!o.quiet) {
+    for (const x of findings) {
+      const label = x.kind === 'fail' && isKnown(x.key) ? `known (${x.key})` : x.kind;
+      console.error(`${label}${x.at === undefined ? '' : ` @${x.at}`}: ${x.what}`);
     }
   }
   return dir;
@@ -103,6 +114,11 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
   const size = flags.size ?? entry.size;
+  const fault = sizeFault(entry, size);
+  if (fault !== null) {
+    console.error(`--size ${size}: ${fault}`);
+    return 2;
+  }
   const frames = flags.frames ?? defaultFrames(entry, size);
   if (!playable(frames)) {
     console.error(`--size ${size} makes ${frames} frames, not a count a run can play`);

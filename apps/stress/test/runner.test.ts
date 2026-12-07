@@ -1,7 +1,16 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest } from '@stress/digest';
+import { prune } from '@stress/dirs';
 import { parse } from '@stress/flags';
 import { scenarios } from '@stress/registry';
 import { main, run } from '@stress/run';
@@ -56,6 +65,22 @@ test('keeps the newest five runs of a scenario, and any still in flight', async 
   });
   await run({ name: 'idle', size: 1, frames: 2, seed: 8, root, quiet: true });
   expect(idle()).toHaveLength(5);
+});
+
+test('pruning leaves regular files with run-shaped names alone', () => {
+  const root = scratch();
+  const file = join(root, '2026-12-01-000000-idle-s1-1');
+  writeFileSync(file, 'keep');
+  const old = Date.now() / 1000 - 3600;
+  utimesSync(file, old, old);
+  for (let i = 2; i <= 6; i++) {
+    const run = join(root, `2026-12-01-000000-idle-s1-${i}`);
+    mkdirSync(run);
+    utimesSync(run, old + i, old + i);
+  }
+  prune(root, 'idle');
+  expect(readFileSync(file, 'utf8')).toBe('keep');
+  expect(readdirSync(root)).toHaveLength(5);
 });
 
 test('names a run by size and lanes, so variants run at once land apart', async () => {
@@ -118,6 +143,20 @@ test('refuses flags it does not know or cannot read', async () => {
   }
 });
 
+test('refuses a feed size beyond its limit before claiming a run directory', async () => {
+  const root = scratch();
+  await expect(
+    run({ name: 'feed', size: 1e20, frames: 1, seed: 1, root, quiet: true }),
+  ).rejects.toThrow('size must be at most');
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    expect(await main(['feed', '--size', '1e20', '--frames', '1', '--root', root])).toBe(2);
+    expect(readdirSync(root)).toEqual([]);
+  } finally {
+    error.mockRestore();
+  }
+});
+
 test('finds no scenario named for an object property', async () => {
   const err = console.error;
   console.error = () => {};
@@ -131,7 +170,7 @@ test('finds no scenario named for an object property', async () => {
   ).rejects.toThrow(/no scenario/);
 });
 
-test('closes the scenario and flushes its records when a step throws', async () => {
+test('keeps the step error and flushes the records even if cleanup also throws', async () => {
   const root = scratch();
   let closed = 0;
   scenarios.throws = {
@@ -150,6 +189,7 @@ test('closes the scenario and flushes its records when a step throws', async () 
       check: () => [],
       close() {
         closed++;
+        throw new Error('close failed too');
       },
     }),
   };
@@ -166,6 +206,20 @@ test('closes the scenario and flushes its records when a step throws', async () 
     .trim()
     .split('\n');
   expect(lines).toHaveLength(4);
+  expect(readdirSync(join(root, dir as string))).not.toContain('findings.json');
+  expect(digest(join(root, dir as string))).toContain('incomplete capture');
+});
+
+test('distinguishes missing and invalid capture headers from a header-only run', () => {
+  const root = scratch();
+  const path = join(root, 'frames.jsonl');
+  for (const text of ['', '{"f":0}', 'truncated']) {
+    writeFileSync(path, text);
+    expect(() => digest(root)).toThrow(/capture header/);
+  }
+  writeFileSync(path, '{"header":{"name":"idle","frames":10}}\n');
+  expect(digest(root)).toMatch(/records\s+0/);
+  expect(digest(root)).toContain('incomplete capture');
 });
 
 test('digests windows as the maxima and quantiles of window figures', async () => {
@@ -180,6 +234,7 @@ test('digests windows as the maxima and quantiles of window figures', async () =
     quiet: true,
   });
   const text = digest(out);
+  expect(text).not.toContain('incomplete capture');
   expect(text).toMatch(/step max, max of windows/);
   expect(text).toMatch(/step p50, median of windows/);
 });

@@ -27,6 +27,8 @@ interface Item {
 const ITEM = kit<Pose>({ y: sum(), alpha: mul(), shown: max() });
 const FRAME_MS = 1000 / 60;
 const PER_SIZE = 100;
+/** Up to 100,000 simulated arrivals or departures per second. */
+export const MAX_FEED_SIZE = 1000;
 const TARGET = 400;
 const ROWS = 500;
 const ROW_PX = 20;
@@ -48,6 +50,8 @@ const entrance = keys<Item, Pose>(
 );
 
 export const feed: Make = ({ seed, size, lanes }) => {
+  if (!Number.isFinite(size) || size <= 0 || size > MAX_FEED_SIZE)
+    throw new RangeError(`feed size must be positive and at most ${MAX_FEED_SIZE}`);
   const rand: Rng = rng(seed);
   const perFrame = (size * PER_SIZE * FRAME_MS) / 1000;
   const m = mix<Item, Pose>(ITEM, { name: 'feed', lanes });

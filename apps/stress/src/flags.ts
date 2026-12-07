@@ -29,10 +29,10 @@ const RULES: Record<keyof Flags, Rule> = {
   window: count,
   seed: (v) => {
     const n = Number(v);
-    return Number.isInteger(n) && n >= 0 && n <= MAX_SEED ? n : undefined;
+    return v.trim() !== '' && Number.isInteger(n) && n >= 0 && n <= MAX_SEED ? n : undefined;
   },
   lanes: (v) => (v === 'off' ? false : v === 'on' ? true : undefined),
-  root: (v) => v,
+  root: (v) => (v === '' ? undefined : v),
 };
 
 /** Reads `--flag value` pairs; returns the reason for refusing them as a string. */

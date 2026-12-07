@@ -1,7 +1,7 @@
 import type { Entry } from '@stress/scenario';
 import { cues } from '@stress/scenarios/cues/scenario';
 import { deck } from '@stress/scenarios/deck/scenario';
-import { feed } from '@stress/scenarios/feed/scenario';
+import { feed, MAX_FEED_SIZE } from '@stress/scenarios/feed/scenario';
 import { heatmap } from '@stress/scenarios/heatmap/scenario';
 import { idle } from '@stress/scenarios/idle';
 import { kiosk } from '@stress/scenarios/kiosk/scenario';
@@ -11,6 +11,14 @@ import { timeline } from '@stress/scenarios/timeline/scenario';
 /** Frames a run of `entry` at `size` plays when it isn't told how many. */
 export function defaultFrames(entry: Entry, size: number): number {
   return entry.framesFor?.(size) ?? entry.frames;
+}
+
+/** The reason a workload size is refused, or null if it can be made. */
+export function sizeFault(entry: Entry, size: number): string | null {
+  if (!(Number.isFinite(size) && size > 0)) return 'size must be a finite positive number';
+  if (entry.maxSize !== undefined && size > entry.maxSize)
+    return `size must be at most ${entry.maxSize}`;
+  return null;
 }
 
 /** A count of frames a run can step through one at a time. */
@@ -35,6 +43,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
     feed: {
       make: feed,
       size: 1,
+      maxSize: MAX_FEED_SIZE,
       frames: 3600,
       blurb:
         'A live feed: 100 items a second arrive and leave while the list is re-sorted and filtered.',

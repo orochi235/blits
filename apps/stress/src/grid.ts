@@ -33,14 +33,16 @@ export function drawGrid(
     if (v > range.hi) range.hi = v;
   }
   const { lo, hi } = range;
-  const span = hi > lo ? hi - lo : 1;
+  const scale = Number.isFinite(hi - lo) ? 1 : 0.5;
+  const low = lo * scale;
+  const span = hi > lo ? hi * scale - low : 1;
   const { cols, rows } = tiling(n, w, h);
   const cw = w / cols;
   const ch = h / rows;
   for (let i = 0; i < n; i++) {
     const v = values[i] as number;
     if (Number.isFinite(v)) {
-      const g = Math.round(255 * ((v - lo) / span));
+      const g = Math.round(255 * ((v * scale - low) / span));
       ctx.fillStyle = `rgb(${g} ${g} ${g})`;
     } else ctx.fillStyle = INVALID;
     ctx.fillRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
