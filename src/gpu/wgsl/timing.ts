@@ -58,15 +58,15 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
   let offset = i32(q);
   let low = -2147483647i - 1i;
   let high = 2147483647i;
-  var pass = pass_base;
+  var adjusted_pass = pass_base;
   if (offset > 0i && pass_base > high - offset) {
-    pass = high;
+    adjusted_pass = high;
   } else if (offset < 0i && pass_base < low - offset) {
-    pass = low;
+    adjusted_pass = low;
   } else {
-    pass += offset;
+    adjusted_pass += offset;
   }
-  return BlitsClock(true, e, r / duration, pass);
+  return BlitsClock(true, e, r / duration, adjusted_pass);
 }
 `;
 
