@@ -120,9 +120,6 @@ function fake() {
         delete g[key];
       }
     },
-    async reload(tab) {
-      log.push(`reload ${tab}`);
-    },
     loaded(_tab, fn) {
       loaded.add(fn);
       return () => loaded.delete(fn);
@@ -319,5 +316,74 @@ describe('pairing a panel with its tab', () => {
       why: 'sessionStorage is not available',
     });
     expect(f.pages[0]?.closed).toBe(false);
+  });
+
+  it('changes history in the attached document only, and refuses once it is gone', async () => {
+    const f = fake();
+    const panel = new FakePort();
+    pair(f.chrome, panel, 8);
+    await settle();
+    const doc = f.doc;
+    f.doc = 'elsewhere';
+    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
+    await settle();
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'refused', why: `No document with id ${doc}` });
+    expect(f.storage.has(MARK)).toBe(false);
+    expect(f.log).not.toContain('reload 8');
+  });
+
+  it('refuses a history change, and leaves the mark as it was, when the reload fails', async () => {
+    const f = fake();
+    f.storage.set(MARK, '10000');
+    const panel = new FakePort();
+    pair(f.chrome, panel, 8);
+    await settle();
+    const run = f.chrome.run;
+    f.chrome.run = (tab, doc, fn, arg) =>
+      run(
+        tab,
+        doc,
+        (a) => {
+          (globalThis as { location?: unknown }).location = {
+            reload: () => {
+              throw new Error('reload blocked');
+            },
+          };
+          return fn(a);
+        },
+        arg,
+      );
+    panel.deliver(encode({ ctl: 'history', ms: null }));
+    await settle();
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'refused', why: 'reload blocked' });
+    expect(f.storage.get(MARK)).toBe('10000');
+  });
+
+  it('refuses a history change the page gave no answer for, rather than taking it as done', async () => {
+    const f = fake();
+    const panel = new FakePort();
+    pair(f.chrome, panel, 8);
+    await settle();
+    f.chrome.run = async () => undefined as never;
+    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
+    await settle();
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'refused', why: 'the page did not answer' });
+  });
+
+  it('makes one history change of clicks sent before the page reloads', async () => {
+    const f = fake();
+    const panel = new FakePort();
+    pair(f.chrome, panel, 3);
+    await settle();
+    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
+    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
+    await settle();
+    expect(f.log.filter((l) => l === 'reload 3')).toHaveLength(1);
+    f.navigate();
+    f.load();
+    await settle();
+    panel.deliver(encode({ ctl: 'history', ms: null }));
+    await settle();
+    expect(f.log.filter((l) => l === 'reload 3')).toHaveLength(2);
   });
 });

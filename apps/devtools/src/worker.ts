@@ -27,9 +27,6 @@ const real: Chrome = {
     if (result === undefined) throw new Error('the page could not be reached');
     return result.result as never;
   },
-  async reload(tab) {
-    await chrome.tabs.reload(tab);
-  },
   loaded(tab, fn) {
     const on = (id: number, change: { status?: string }) => {
       if (id === tab && change.status === 'complete') fn();

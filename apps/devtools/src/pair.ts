@@ -11,7 +11,6 @@ export interface Chrome {
   connect(tab: number, doc: string, name: string): Port;
   /** Runs `fn(arg)` in the document's page and answers what it returned. */
   run<A, R>(tab: number, doc: string, fn: (arg: A) => R, arg: A): Promise<R>;
-  reload(tab: number): Promise<void>;
   /** Calls `fn` each time the tab finishes loading; returns what stops it. */
   loaded(tab: number, fn: () => void): () => void;
 }
@@ -29,6 +28,31 @@ interface Slot {
   end(token: string): void;
 }
 
+/**
+ * Sets or clears the history mark and reloads, in the page, so both act on the one document;
+ * answers true, or why not, putting the mark back if the reload throws.
+ */
+function mark([key, value]: [string, number | null]): true | string {
+  let was: string | null;
+  try {
+    was = sessionStorage.getItem(key);
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, String(value));
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+  try {
+    location.reload();
+    return true;
+  } catch (e) {
+    try {
+      if (was === null) sessionStorage.removeItem(key);
+      else sessionStorage.setItem(key, was);
+    } catch {}
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
@@ -43,7 +67,10 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
   let closed = false;
   /** Counts attaches, so one a later attach or the panel's closing overtook stands down. */
   let attaching = 0;
+  /** Whether a history change is under way: until the page it reloads attaches, or it fails. */
+  let changing = false;
   const tell = (c: Control) => {
+    changing = false;
     if (!closed) panel.postMessage(encode(c));
   };
   /** Ends the agent `token` started in `doc`, and no other. */
@@ -146,20 +173,16 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
   panel.onMessage.addListener((text) => {
     const m = decode<Partial<Control>>(text);
     if (m.ctl === 'history') {
-      const ms = m.ms === null ? null : (m.ms ?? HISTORY_MS);
+      if (changing) return;
       const at = page?.doc;
       if (at === undefined) return tell({ ctl: 'refused', why: 'the page is not attached' });
+      changing = true;
+      const ms = m.ms === null ? null : (m.ms ?? HISTORY_MS);
       void chrome
-        .run(
-          tab,
-          at,
-          ([mark, value]: [string, number | null]) => {
-            if (value === null) sessionStorage.removeItem(mark);
-            else sessionStorage.setItem(mark, String(value));
-          },
-          [MARK, ms] as [string, number | null],
-        )
-        .then(() => chrome.reload(tab))
+        .run(tab, at, mark, [MARK, ms] as [string, number | null])
+        .then((r) => {
+          if (r !== true) tell({ ctl: 'refused', why: r || 'the page did not answer' });
+        })
         .catch((e) => tell({ ctl: 'refused', why: why(e) }));
       return;
     }
