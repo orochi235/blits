@@ -88,7 +88,7 @@ export function copyVoices<I, O>(
 export function mirror<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
   c.lastPoses = mix.lastPoses;
   c.wantsPose = mix.wantsPose;
-  c.poseHost = mix.poseHost ?? mix;
+  c.poseHost = mix.poseHost;
   c.reducedNow = c.backward ? mix.reduced : mix.reducedNow;
 }
 
