@@ -1,0 +1,916 @@
+{
+ "area": "core.voice.gone.revive",
+ "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+ "files": [
+  "src/engine/voice/gone/departed.ts",
+  "src/engine/voice/gone/lives.ts",
+  "src/engine/voice/gone/revive.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3363484,
+   "minutes": 2.5303,
+   "at": "2026-12-07T17:15:03.359Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.32331039999999994,
+   "minutes": 2.340416666666667,
+   "at": "2026-12-07T17:17:24.315Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.29387440000000004,
+   "minutes": 2.21645,
+   "at": "2026-12-07T17:19:37.964Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Paging a voice loses released motion runs still needed for rewind",
+   "where": "src/engine/voice/gone/revive.ts:132 (packVoice)",
+   "severity": "high",
+   "scenario": "Set a subject's motion, probe it, drop the subject, and retire the described voice without dropping another subject. After the voice is paged, prepare and seek to before the drop. The run is in the old patch's `released` list and has never been written to the store because eviction of released runs happens only on a subsequent release. The revived patch has no run to put back and starts from its defaults.",
+   "size": "design",
+   "cause": "the packed voice omits the motion's retained release history",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Paging loses changes queued for subjects that have never been probed",
+   "where": "src/engine/voice/gone/revive.ts:137 (packVoice)",
+   "severity": "medium",
+   "scenario": "Set a motion subject before its first probe, retire and page the described voice without ever probing that subject, then seek to a frame after the set and before retirement. The queued change allocated a motion run but did not add a key to the voice's probe-record set. The first probe of that subject after the seek starts from the default motion instead of applying the queued set.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "motion runs are enumerated through the voice's record keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Paged voices lose the frame time at which a backdated departure was decided",
+   "where": "src/engine/voice/gone/revive.ts:121 (pageVoice)",
+   "severity": "medium",
+   "scenario": "End a voice at time 100 with a fade whose completion is first decided by a sync at time 150. After paging, seek back into the gap. A store missing the record passes the retained-handle check at time 125 because `Outs` tracks only 100. With the record available, a reconstructed gone voice likewise reports a history reach of 100 instead of 150, so a later expiry pass can page it before the in-memory window passes the deciding frame.",
+   "size": "function",
+   "cause": "paging uses the effective end time for history reach and omits decidedAt",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Repeated paging accumulates finalizer registrations on a retained handle",
+   "where": "src/engine/voice/gone/revive.ts:82 (Outs.add)",
+   "severity": "medium",
+   "scenario": "Hold a described voice's handle, repeatedly prepare and seek before its end, then play until it pages again. Each pass adds a finalizer registration for the same live handle, and reviving removes only the map entry. The registrations accumulate until the host finally releases the handle.",
+   "size": "function",
+   "cause": "finalizer registrations lack an unregister token",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Paging overwrites stretches when their change frames interleave",
+   "where": "src/engine/voice/gone/lives.ts:240 (prune)",
+   "severity": "medium",
+   "scenario": "Schedule motion changes for voice times 100 and 300 in frame A, then schedule one for voice time 200 in frame B. After all three have played, let the history horizon advance past them in one step. The stretches that ended at 100, 200, and 300 are keyed to A, B, and A. A store that keeps one record per frame replaces A's first stretch with its last; a prepared rewind before the first change can no longer recover the original stretch.",
+   "size": "design",
+   "cause": "grouping for a frame only merges adjacent stretches",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D9",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 3,
+   "fix": [
+    "src/engine/voice/gone/lives.ts",
+    "src/values/motion/laws/changes.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Restoring stretches collapses distinct changes made in one frame at one voice time",
+   "where": "src/engine/voice/gone/lives.ts:27 (same)",
+   "severity": "medium",
+   "scenario": "Queue multiple pushes in one frame for the same voice time, then later let all their stretches page out. Restoring before a subsequent change requires those stretches in order, but `ahead` drops all except the first matching time and frame. If the read or rewind must replay the pushes to exclude a later change, it applies fewer pushes than originally ran.",
+   "size": "design",
+   "cause": "stretch deduplication conflates changes sharing a time and frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Paging two releases of one subject in a frame loses its first life",
+   "where": "src/engine/voice/gone/lives.ts:66 (release)",
+   "severity": "medium",
+   "scenario": "With a named motion voice, probe a subject that already has a set value, drop it, then create a fresh run with another set and drop it again before the next sync. When a later release flushes both old entries to the store, they use the same voice, subject, stream and frame key. The second overwrites the first, so a prepared rewind to before those drops puts back the replacement run instead of the original.",
+   "size": "design",
+   "cause": "released records share a frame key but are written individually",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pruning at the inclusive history edge loses the pose read before a late change",
+   "where": "src/engine/voice/gone/lives.ts:207 (outlived)",
+   "severity": "medium",
+   "scenario": "Hold a voice at rate zero, probe it at mix time 100, then queue a set after that probe. At mix time 200 with 100 ms of in-memory history, the old stretch is pruned because the new stretch's time equals the voice horizon and its change was made at the mix horizon. Projecting the still-retained frame at 100 should show the pre-set pose. The run now starts with the set stretch, so that projection cannot exclude it.",
+   "size": "line",
+   "cause": "a change at the earliest retained time is treated as already visible",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D12",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Released motion history treats signed zeros as different subject IDs",
+   "where": "src/engine/voice/gone/lives.ts:150 (runThen)",
+   "severity": "low",
+   "scenario": "Use numeric IDs, set and probe subject `0`, then drop `-0`. The live patch looks up and releases the same slot for either spelling. Projecting a frame before the drop with subject `0` misses the release stamped under `-0` and samples a fresh run. The same mismatch prevents paged stretches from joining that released life.",
+   "size": "function",
+   "cause": "release history uses Object.is while live subject storage treats signed zeros as equal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Paging a retired voice loses step-send counts still held in memory",
+   "where": "src/engine/voice/gone/revive.ts:139 (packVoice)",
+   "severity": "medium",
+   "scenario": "A described stateful voice sends once during a step and later retires without sending again. Its send log is still in mix.sends under the old record and no later send pages it. Seek back from the store to after the send, between snapshots. Restoring the new held record has no send count, so catch-up can emit the already-sent step again.",
+   "size": "function",
+   "cause": "voice snapshot drops record-keyed send history",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D14",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/voice/gone/revive.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "A revived voice uses retirement-time band state for earlier frames",
+   "where": "src/engine/voice/gone/revive.ts:139 (packVoice)",
+   "severity": "medium",
+   "scenario": "Let a described voice change a discrete channel's band during the last part of its life, then retire and page it. Seek to a frame before the switch. The last band marks stayed on held.bandLog and were never sent to the store. The voice payload keeps the final bands but omits that log, so bandsAt cannot restore the earlier band and the fold can pick the wrong side of the transition.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "function",
+   "cause": "current bands packed without their in-memory history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D15",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Departed anchors lose the first or last cued voice when completion order differs",
+   "where": "src/engine/voice/gone/departed.ts:125 (DepartedIndex.hold)",
+   "severity": "medium",
+   "scenario": "Cue three voices named 'a' in order, with durations that make them finish in the order second, first, third. After all leave a mix without history, a 'first' query for 'a' resolves against the second voice because the first cued voice was overwritten as the previous last departure. If the finish order is first, third, second, a 'last' query likewise loses the third voice.",
+   "size": "function",
+   "cause": "retention uses departure order while resolution uses cue IDs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.departed",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Earliest and latest queries lose mark-time extrema after departure",
+   "where": "src/engine/voice/gone/departed.ts:78 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "Three voices named 'a' start at 100, 0, and 200 and finish at 300, 400, and 500 respectively. Once all have left a mix without history, an 'earliest' query for their 'start' returns 100 instead of 0. Giving the middle departure the latest start instead makes 'latest' return the wrong time. The middle voice can also be the only one that defines a queried inner mark.",
+   "size": "design",
+   "cause": "retained departure endpoints ignore individual marks and their times",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.departed",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Combined filters lose matches that are interior to each individual filter",
+   "where": "src/engine/voice/gone/departed.ts:83 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "Run five short voices to completion in cue order with name and tag pairs ('a', 'blue'), ('b', 'red'), ('a', 'red'), ('a', 'blue'), ('b', 'red'), all on the same score and writing the same channel. After they leave a mix without history, an anchor querying name 'a' and tag 'red' waits indefinitely. Its sole match was interior to every index bucket it occupied.",
+   "size": "design",
+   "cause": "independent filter endpoints cannot preserve filter intersections",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.departed",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A nested owner can leave its children's departed scopes behind",
+   "where": "src/engine/voice/gone/departed.ts:58 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "In a mix without history, let a short child finish under a nested owner that still holds a looping child. Then fade out the outer owner so both owners retire in the same pass. When the nested owner is added, the outer owner is already done, so the early return skips cleanup of the nested owner's scope. Repeating this with fresh owners retains the short child's record for each cycle.",
+   "size": "function",
+   "cause": "parent-state guard bypasses cleanup of the departing owner's own scope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.departed",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Dropping owners leaves empty maps for their transient scores",
+   "where": "src/engine/voice/gone/departed.ts:92 (DepartedIndex.dropOwner)",
+   "severity": "medium",
+   "scenario": "Repeat creating an owner and running a short child on a fresh score before dropping the owner. Give each owner the same score and each child its own explicit score. Once the children have left and their owners are dropped, each child's score still occupies a key and an empty map in the departed index. Memory and the work of subsequent owner drops grow with all such scores even though they contain no departed voices.",
+   "size": "function",
+   "cause": "empty score maps are retained after the last owner is removed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.departed",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Explicit score queries lose a child's marks when its owner leaves",
+   "where": "src/engine/voice/gone/departed.ts:87 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "Cue a short child named 'beat' on score 'music' and keep its owner alive with another child. After 'beat' leaves a mix without history, a top-level voice can anchor to its end with `{ after: { score: 'music', name: 'beat' } }`. Fade out the owner and cue the same anchor again. It now waits indefinitely even though an explicit score bypasses the owner restriction and the target's end is already known. The early return at line 59 also skips the record entirely when the owner retires in the same pass as the child.",
+   "size": "design",
+   "cause": "owner-based pruning also removes transport-wide score targets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.departed",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A departed child's frozen mark drifts as its surviving owner's clock advances.",
+   "where": "src/engine/voice/gone/departed.ts:60 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "With no history, let a child under a still-playing owner start at owner time 100 and finish at 150. At mix time 200, change the owner's rate from 1 to 2 and cue a sibling to start 500 ms after the first child's start. The index saved mix time 100 at departure. The anchor converts that saved time using the owner's new clock, where mix time 100 maps to owner time 0, and schedules the sibling at owner time 500 instead of 600. A retained child is evaluated under the current owner clock before the conversion, so its start still maps to 100.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "frozen mix-time marks are converted on a changed owner clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.departed",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D7",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A next anchor can lose its nearest future start after cancellations.",
+   "where": "src/engine/voice/gone/departed.ts:125 (DepartedIndex.hold)",
+   "severity": "low",
+   "scenario": "Cue three same-named clips with starts at 400, 200, and 600 ms. Cancel each before it starts with a zero-length fade, letting the mix prune them in that order before 200 ms. The index snapshots each scheduled start but discards the middle departure. A subsequent `next` query for the name's start at 100 ms picks 400 instead of 200, unlike the same query with the three gone clips still in history.",
+   "size": "design",
+   "cause": "departure endpoints do not preserve future mark candidates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.departed",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D8",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A departed child can lose a mark that becomes the next mark after its owner seeks",
+   "where": "src/engine/voice/gone/departed.ts:183 (DepartedIndex.put)",
+   "severity": "medium",
+   "scenario": "Let several children with the same signature leave under an owner that keeps playing. An intermediate child's mark is already behind mix time when the child is indexed, so the bucket drops the child if its other marks are also interior. Seek the owner back to before those marks and cue a query for the next occurrence of that mark from between the first two. The discarded child can now have the first upcoming occurrence, but only the retained extrema can answer. The departure index promises to read those marks on the owner's current clock.",
+   "size": "design",
+   "cause": "evicting movable marks using their current mix times",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Distinct names and tags can collapse into one departure bucket",
+   "where": "src/engine/voice/gone/departed.ts:260 (keyOf)",
+   "severity": "low",
+   "scenario": "Cue otherwise identical voices with name and tags `(\"a\", [\"b\\u0000c\"])` on several voices and `(\"a\\u0000b\", [\"c\"])` on a middle voice. Both produce the same bucket key. Once all leave, the middle voice can lose all its places to the other signature. A query naming it then finds no departure even though it should. Joining tags with an unescaped separator also conflates a tag containing that separator with two separate tags.",
+   "size": "function",
+   "cause": "unescaped delimiters in the signature key",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/gone/departed.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A live motion patch retains expired released runs until another known subject is dropped",
+   "where": "src/engine/voice/gone/lives.ts:63 (release)",
+   "severity": "medium",
+   "scenario": "Use a long-lived motion voice with a short history window, probe a batch of subjects, drop them, and continue syncing and probing another subject. Every dropped subject and its run stays strongly held after the window passes. Dropping an unknown subject returns before cleanup, and with a store the expired runs are also never paged during that playback.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "release history expires only on another successful release or voice paging",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Paged stretches can be restored into the life before a same-frame drop",
+   "where": "src/engine/voice/gone/lives.ts:209 (restretch)",
+   "severity": "medium",
+   "scenario": "Drop a motion subject, then start a fresh run and schedule a timed set for it before the next sync. After the set lands and the second run's starting stretch is paged, it is keyed by the set's frame, which is also the first release's frame. On loading history, the first released life consumes that frame's stretches and the active life excludes them. A read of the fresh run before its set can no longer recover its starting stretch.",
+   "size": "design",
+   "cause": "frame-only stretch partition across a same-frame release",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/voice/gone/lives.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "Release history grows without advancing mix time during a pause",
+   "where": "src/engine/voice/gone/lives.ts:68 (release)",
+   "severity": "medium",
+   "scenario": "Pause the mix with `rate = 0` and keep syncing on host frames while repeatedly probing and dropping a motion subject. Each release has the same mix timestamp and passes the mix-time reach test forever. The number of saved runs grows even after their frames age out of the documented host-time history window for a pause.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "release expiry compares only mix timestamps",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Paging a retired voice can remove release history from a patch that still plays",
+   "where": "src/engine/voice/gone/revive.ts:129 (pageVoice)",
+   "severity": "medium",
+   "scenario": "Cue one motion patch in two voices and retire the older described voice while the newer one keeps playing. Drop a motion subject shortly before the old voice leaves memory, so the drop is still inside the history window. Paging the old voice flushes the shared patch's releases using the newer voice's owner id and empties the shared array. A seek within memory to before the drop skips loading the store and can no longer restore the released run for the live voice.",
+   "fix": [
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional patch-level flush at voice-level eviction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The missing paged voice check skips an earlier paused frame at the retirement timestamp",
+   "where": "src/engine/voice/gone/revive.ts:106 (Outs.missing)",
+   "severity": "medium",
+   "scenario": "Pause the mix, read a frame while a described voice is live, then retire it in a later frame at the same mix time. Resume and let the voice and frames page out. If the store returns the older frame but omits the voice record, a prepared seek to that frame passes the missing-voice check because the target time equals the retirement time. The seek proceeds without the voice that should still play in the earlier frame.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "function",
+   "cause": "strict mix-time comparison cannot distinguish tied frames",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Pausing an owner can erase a child's future mark from next queries",
+   "where": "src/engine/voice/gone/departed.ts:200 (pass)",
+   "severity": "medium",
+   "scenario": "Keep an owner alive with a looping child, then cue three same-name siblings with future starts at owner times 100, 200 and 300 and cancel them before they start. Pause the owner before 100 and let another voice depart. The three starts now map to infinity, so pass stops retaining them for next and the middle sibling loses its only index entry. Resume and query next start after 100 but before 200. The index returns 300 even though 200 again lies ahead.",
+   "size": "design",
+   "cause": "pruning uses a snapshot of a clock that can resume",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/gone/departed.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A stored voice can still answer anchors after a seek removes its cue",
+   "where": "src/engine/voice/gone/departed.ts:109 (add)",
+   "severity": "medium",
+   "scenario": "Cue a described voice named \"beat\" after the first frame, let it finish and page out, then prepare and seek to before its cue. On a new branch, cue a follower anchored after \"beat\" without recuing \"beat\". The seek parks the rebuilt voice and cuts its store records, but the departure has no frame provenance or rewind path. It still resolves the follower to the discarded future voice's end instead of waiting for a matching cue.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/project.ts",
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "design",
+   "cause": "departed entries survive history cuts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A revived pending voice loses live updates to its start anchor",
+   "where": "src/engine/voice/gone/revive.ts:248 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Cue a described follower whose start follows a target's future end. Let the follower play, retire and page out. Prepare and seek back to a frame where the follower was still pending, then change the target's rate so its end moves. Ordinary cueing sets placing and the anchor follows the target. Revival leaves placing at its constructor default, so the restored follower keeps its old scheduled start.",
+   "size": "line",
+   "cause": "revival omits the start-anchor placement flag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Forgetting a child while its owner is paused permanently moves its start mark",
+   "where": "src/engine/voice/gone/departed.ts:92 (add)",
+   "severity": "medium",
+   "scenario": "Let a child start at owner time 100 and finish, pause its still-live owner at owner time 300, then let the child age out of history while the mix clock continues. The paused owner's clock inversion maps the child's start to the pause instant. The index converts that instant back to owner time 300 and stores it. After the owner resumes, a sibling anchoring to the departed child's start reads owner time 300 instead of 100.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "converting a mark through a paused clock loses its original owner time",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Future-only departures stay resident after their marks pass",
+   "where": "src/engine/voice/gone/departed.ts:199 (DepartedIndex.pass)",
+   "severity": "medium",
+   "scenario": "Fade a burst of same-signature pending voices before their scheduled starts, then keep the mix running without further departures. After the starts pass, the ahead list and the public lookup set still hold the whole burst. Anchor lookups still scan it because `pass` only runs on a new departure.",
+   "fix": [
+    "src/engine/voice/gone/departed.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "function",
+   "cause": "age-based pruning triggered only by insertion",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A revived voice asks for stagger answers it already gave",
+   "where": "src/engine/voice/gone/revive.ts:162 (packVoice)",
+   "severity": "medium",
+   "scenario": "A described voice with no named subjects uses a stagger callback that reads mutable host state. Probe a subject for the first time shortly before the voice retires, then let it page out. Seek to just before that first probe and replay it after the host state changes. The ordinary in-memory seek gives the recorded stagger, but the revived voice asks the callback again because its stagger journal was omitted.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/voice/stagger/staggers.ts"
+   ],
+   "size": "design",
+   "cause": "stagger journal omitted from packed voice",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.voice.gone",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": [],
+  "after": 0
+ },
+ "lines": 934
+}
