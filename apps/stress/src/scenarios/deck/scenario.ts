@@ -102,7 +102,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
         const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
         try {
           fresh.m.seek(cp.start);
-          for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : (delta * j) / n);
+          for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : j * ms);
           readInto(fresh, got);
         } finally {
           fresh.m.close();
