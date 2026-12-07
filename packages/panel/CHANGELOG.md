@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Keep a debug hold when the selected mix closes and another listed mix shares its transport.
+
 - Clear stale voice weights and plan data as soon as a new subject or mix is selected.
 
 - Clear the old clock controls immediately when switching mixes.
