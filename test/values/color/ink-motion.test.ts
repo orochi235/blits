@@ -113,7 +113,8 @@ describe('a tween on ink()', () => {
     m.sync(50);
     const midpoint = m.probe(part).tint;
     const expected = ink().lerp(RED, CYAN, 0.5);
-    midpoint.forEach((value, i) => expect(value).toBeCloseTo(expected[i] as number, 12));
+    for (const [i, value] of midpoint.entries())
+      expect(value).toBeCloseTo(expected[i] as number, 12);
   });
 
   it('keeps the near-neutral four-component endpoints exactly as authored', () => {
@@ -220,7 +221,7 @@ describe('a spring on ink()', () => {
       m.probe(a);
       const release = motion.read(a, 0)?.velocity;
       expect(release).toBeDefined();
-      velocity.forEach((value, i) => expect(release?.[i]).toBeCloseTo(value, 10));
+      for (const [i, value] of velocity.entries()) expect(release?.[i]).toBeCloseTo(value, 10);
     },
   );
 
@@ -284,7 +285,7 @@ describe('a glide on ink()', () => {
       m.sync(0);
       m.probe(a);
       const release = g.read(a, 0)?.velocity;
-      velocity.forEach((value, i) => expect(release?.[i]).toBeCloseTo(value, 10));
+      for (const [i, value] of velocity.entries()) expect(release?.[i]).toBeCloseTo(value, 10);
       m.sync(100);
       return m.probe(a).tint;
     });

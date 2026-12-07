@@ -152,19 +152,14 @@ export function closedLch(
 ): boolean {
   // An easing can probe another hue-space motion before this stretch has read its ends.
   const level = depth++;
-  const {
-    pair: p,
-    rates,
-    rest,
-    xs,
-    vs,
-  } = (scratch[level] ??= {
+  scratch[level] ??= {
     pair: new Float64Array(8),
     rates: new Float64Array(4),
     rest: new Float64Array(4),
     xs: new Float64Array(4),
     vs: new Float64Array(4),
-  });
+  };
+  const { pair: p, rates, rest, xs, vs } = scratch[level];
   try {
     lchPair(x0, x, to, g, p);
     if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v);
