@@ -16,7 +16,7 @@ const stopsOf = (scale: number) => [
   { at: 0, delta: { scale: 1 } },
   { at: 1, delta: { scale } },
 ];
-const patchOf = (scale: number): PatchSource => ({
+const patchOf = (scale: number): Extract<PatchSource, { kind: 'keys' }> => ({
   kind: 'keys',
   period: 400,
   stops: stopsOf(scale),
@@ -252,6 +252,9 @@ describe('editing a blend', () => {
     expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
     const active = blended([member(0), fn]);
     expect(withVoice(active, capture)).toBe(active);
+    const ordinary = { ...fn, role: undefined };
+    const joined = blended([capture, ordinary]);
+    expect(applyEdit(joined, { clip: ordinary.id, kind: 'group', with: capture.id })).toBe(joined);
   });
 
   it('blends a role from its first voice, and unblends it', () => {

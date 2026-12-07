@@ -9,7 +9,7 @@ import {
   type ScoreMark,
 } from '@pg/widgets/ScoreLanes';
 import { answers, findsOnly, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
-import { blendOf, syncBlend } from './blend';
+import { blendOf, introducesBlendFault, syncBlend } from './blend';
 import {
   clipOf,
   enteredAt,
@@ -282,7 +282,8 @@ function startOf(c: Composition, v: Voice, to: number, built: Built | undefined)
 export function applyEdit(c: Composition, edit: ClipEdit, built?: Built): Composition {
   if (edit.kind === 'group') {
     const next = syncBlend(regrouped(c, edit.clip, edit.with), edit.with ?? edit.clip);
-    return waitsOnSelfIn(c, next) ? c : next;
+    const role = next.voices.find((voice) => voice.id === edit.clip)?.role;
+    return introducesBlendFault(c, next, role) || waitsOnSelfIn(c, next) ? c : next;
   }
   let changed = false;
   const voices = c.voices.map((v) => {

@@ -137,7 +137,10 @@ describe('a solo', () => {
       subjects,
       { solos: true, listed: false },
     );
-    expect(b.errors).toMatchObject([{ field: 'cue' }]);
+    expect(b.errors).toMatchObject([
+      { voice: 'b', field: 'hits' },
+      { voice: 'a', field: 'role' },
+    ]);
     expect([...b.handles.keys()]).toEqual(['k']);
     expect(b.solos.get('k')?.voices()).toHaveLength(1);
   });

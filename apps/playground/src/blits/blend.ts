@@ -83,7 +83,7 @@ export function syncBlend(c: Composition, from?: string): Composition {
 }
 
 /** Why this role cannot take a first voice's current-value capture as a shared option. */
-export function blendFromFault(c: Composition, role: string | undefined): string | null {
+function blendFromFault(c: Composition, role: string | undefined): string | null {
   const members = c.voices.filter((voice) => voice.role === role);
   return members[0]?.from === 'current' && members.some((v) => v.patch.kind !== 'keys')
     ? "every blend member needs a keys patch to use from: 'current'"
@@ -112,6 +112,19 @@ function blendMarkFault(c: Composition, role: string | undefined): string | null
 export const blendActivationFault = (c: Composition, role: string | undefined): string | null =>
   blendFromFault(c, role) ?? blendMarkFault(c, role);
 
+/** Whether a blend edit introduces a shared option that one of its patches cannot play. */
+export function introducesBlendFault(
+  before: Composition,
+  next: Composition,
+  role: string | undefined,
+): boolean {
+  if (blendBy(next, role) === undefined) return false;
+  const hadBlend = blendBy(before, role) !== undefined;
+  return [blendFromFault, blendMarkFault].some(
+    (fault) => fault(next, role) !== null && (!hadBlend || fault(before, role) === null),
+  );
+}
+
 /** Role `role` blended by `by`, its voices taking the first one's shared fields; undefined unblends it. */
 export function setBlend(c: Composition, role: string, by: Expr | undefined): Composition {
   if (by !== undefined && blendBy(c, role) === undefined && blendActivationFault(c, role) !== null)
@@ -136,12 +149,7 @@ export function withVoice(c: Composition, next: Voice): Composition {
   const joined = was?.role !== next.role;
   const lead = joined ? placed.voices.find((v) => v.role === next.role && v.id !== next.id) : next;
   const synced = syncBlend(placed, (lead ?? next).id);
-  const blend = blendOf(synced, next);
-  if (
-    blend &&
-    blendFromFault(synced, blend.role) !== null &&
-    blendFromFault(c, blend.role) === null
-  )
-    return c;
+  if (introducesBlendFault(c, synced, next.role)) return c;
+  if (blendBy(synced, next.role) !== undefined && waitsOnSelfIn(c, synced)) return c;
   return synced;
 }
