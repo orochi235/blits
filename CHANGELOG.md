@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `assess` reports a fixed-step voice read back on a mix with `maxDt` as `stepped`, as a seek there
+  does, where it reported `exact` though the cap skipped steps.
 - `assess` marks a channel `held` only where a doubtful voice gave it a value in that read, where it
   marked every channel the voice declares in `writes`.
 - A read back leaves out a subject fade requested after the frame it reads, where reduced motion

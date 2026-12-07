@@ -43,6 +43,14 @@ export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: 
   return out as { [K in keyof O]-?: Doubt };
 }
 
+/**
+ * Whether a voice's steps land the same however its reads fall: a fixed interval, and no `maxDt`,
+ * which drops the steps a long gap would take.
+ */
+export function fixedSteps<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
+  return stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
+}
+
 function doubtOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): Doubt {
   const weight = voice.spec.weight;
   if (held.unknown) return 'held';
@@ -56,7 +64,7 @@ function doubtOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unkno
     if (then === undefined || !reads.every((f) => f in then)) return 'held';
   }
   if (mix.now > (held.from ?? mix.now)) {
-    const fixed = stepOf(mix, voice) !== undefined;
+    const fixed = fixedSteps(mix, voice);
     // A read ahead reads a signal's state at every known event, and one step across a stretch
     // with none in it is as good as any number; a read back steps it from a copy in one go.
     const kept = held.kept !== null && held.kept.size > 0 && !replayed && mix.backward;

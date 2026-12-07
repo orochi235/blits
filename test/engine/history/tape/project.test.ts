@@ -731,3 +731,28 @@ describe('assess', () => {
     expect(m.project(100).assess(a)).toEqual({ x: 'held', gain: 'exact' });
   });
 });
+
+describe('assess under maxDt', () => {
+  it('reports a fixed-step voice read back across a capped gap as stepped', () => {
+    const a = { id: 'a' };
+    const count = patch<Part, Pose, { n: number }>(0, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s) => {
+        s.n++;
+      },
+    });
+    const m = mix<Part, Pose>(K, {
+      name: 'm',
+      stepMs: 10,
+      maxDt: 20,
+      history: { ms: 5000, every: 200 },
+    });
+    m.cue({ patch: count });
+    for (let t = 0; t <= 300; t += 10) {
+      m.sync(t);
+      m.probe(a);
+    }
+    expect(m.project(100).assess(a).x).toBe('stepped');
+  });
+});
