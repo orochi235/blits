@@ -18,12 +18,16 @@ export function Strips(props: ScoreLanesProps) {
   const height = RULER + laneCount(clips, headers) * PITCH;
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
   const svg = useRef<SVGSVGElement>(null);
-  const held = useRef(false);
+  /** The pointer scrubbing, if one is. */
+  const held = useRef<number | null>(null);
   const played = `${useId().replace(/[^\w-]/g, '')}-played`;
   const scrub = (e: PointerEvent) => {
     const box = svg.current?.getBoundingClientRect();
     if (!box) return;
     onScrub(timeAt(scale, ((e.clientX - box.left) / box.width) * WIDTH, duration));
+  };
+  const release = (e: PointerEvent) => {
+    if (held.current === e.pointerId) held.current = null;
   };
   const rows = [
     ...clips.map((c) => ({ id: c.id, lane: c.lane, hue: c.hue, clip: c })),
@@ -38,21 +42,15 @@ export function Strips(props: ScoreLanesProps) {
       role="group"
       aria-label="score"
       onPointerDown={(e) => {
-        if (!primary(e)) return;
+        if (!primary(e) || held.current !== null) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = true;
+        held.current = e.pointerId;
         scrub(e);
       }}
-      onPointerMove={(e) => held.current && scrub(e)}
-      onPointerUp={() => {
-        held.current = false;
-      }}
-      onPointerCancel={() => {
-        held.current = false;
-      }}
-      onLostPointerCapture={() => {
-        held.current = false;
-      }}
+      onPointerMove={(e) => held.current === e.pointerId && scrub(e)}
+      onPointerUp={release}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
     >
       <defs>
         <clipPath id={played}>

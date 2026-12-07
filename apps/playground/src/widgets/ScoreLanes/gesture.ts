@@ -3,11 +3,13 @@ import { dragEdit, groupDrop, type Handle } from './drag';
 import { RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge } from './index';
 
-export type Drag =
+/** A gesture in progress, and the pointer that holds it. */
+export type Drag = { pointerId: number } & (
   | { clip: Clip; handle: Handle; x0: number }
   | { link: { clip: string; edge: Edge }; x: number; y: number }
   | { scrub: true }
-  | { group: string; label: string; x: number; y: number };
+  | { group: string; label: string; x: number; y: number }
+);
 
 export interface GestureOptions {
   svg: RefObject<SVGSVGElement | null>;
@@ -46,35 +48,38 @@ export function useGesture(o: GestureOptions) {
   const capture = (e: PointerEvent) => o.svg.current?.setPointerCapture(e.pointerId);
   const begin = (e: PointerEvent, clip: Clip, handle: Handle) => {
     e.stopPropagation();
-    if (!primary(e)) return;
+    if (!primary(e) || drag) return;
     capture(e);
     o.onSelect(clip.id);
     const p = local(e);
     if (e.altKey && (handle === 'body' || handle === 'end'))
       setDrag({
+        pointerId: e.pointerId,
         link: { clip: clip.id, edge: handle === 'end' ? 'end' : 'start' },
         x: p.x,
         y: p.y,
       });
-    else setDrag({ clip, handle, x0: p.x });
+    else setDrag({ pointerId: e.pointerId, clip, handle, x0: p.x });
   };
   const beginScrub = (e: PointerEvent) => {
     e.stopPropagation();
-    if (!primary(e)) return;
+    if (!primary(e) || drag) return;
     capture(e);
-    setDrag({ scrub: true });
+    setDrag({ pointerId: e.pointerId, scrub: true });
     scrubTo(local(e).x);
   };
   const beginGroup = (e: PointerEvent, clip: Clip) => {
     e.stopPropagation();
-    if (!primary(e)) return;
+    if (!primary(e) || drag) return;
     capture(e);
     o.onSelect(clip.id);
     const p = local(e);
-    setDrag({ group: clip.id, label: clip.label, x: p.x, y: p.y });
+    setDrag({ pointerId: e.pointerId, group: clip.id, label: clip.label, x: p.x, y: p.y });
   };
+  /** Whether `e` comes from a pointer other than the one holding the gesture. */
+  const stray = (e: PointerEvent) => drag !== null && e.pointerId !== drag.pointerId;
   const onMove = (e: PointerEvent) => {
-    if (!drag) return;
+    if (!drag || stray(e)) return;
     const p = local(e);
     if ('scrub' in drag) scrubTo(p.x);
     else if ('link' in drag) setDrag({ ...drag, x: p.x, y: p.y });
@@ -82,6 +87,7 @@ export function useGesture(o: GestureOptions) {
     else setPreview(dragEdit(drag.clip, drag.handle, scale.t(p.x) - scale.t(drag.x0)));
   };
   const onUp = (e: PointerEvent) => {
+    if (stray(e)) return;
     if (drag && 'link' in drag) {
       const p = local(e);
       const lane = laneAt(p.y);
@@ -108,7 +114,8 @@ export function useGesture(o: GestureOptions) {
     } else if (preview) o.onEdit(preview);
     reset();
   };
-  const reset = () => {
+  const reset = (e?: PointerEvent) => {
+    if (e && stray(e)) return;
     setDrag(null);
     setPreview(null);
   };

@@ -117,6 +117,31 @@ describe('ScoreLanes', () => {
     expect(onScrub).not.toHaveBeenCalled();
   });
 
+  it('keeps a gesture to the pointer that began it', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({ clips: [clip({})], onEdit });
+    const body = svg.querySelector('[aria-label^="a,"]') as Element;
+    pointer(body, 'pointerdown', 200);
+    pointer(body, 'pointerdown', 300, { pointerId: 2 });
+    pointer(svg, 'pointermove', 900, { pointerId: 2 });
+    pointer(svg, 'pointerup', 900, { pointerId: 2 });
+    expect(onEdit).not.toHaveBeenCalled();
+    pointer(svg, 'pointermove', 400);
+    pointer(svg, 'pointerup', 400);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onEdit.mock.calls[0]?.[0]).toMatchObject({ kind: 'move' });
+
+    act(() => root?.unmount());
+    const onScrub = vi.fn();
+    const strips = mount({ clips: [clip({})], onScrub, open: false });
+    pointer(strips, 'pointerdown', 500);
+    pointer(strips, 'pointerdown', 700, { pointerId: 2 });
+    pointer(strips, 'pointerup', 700, { pointerId: 2 });
+    pointer(strips, 'pointermove', 300);
+    expect(onScrub).toHaveBeenCalledTimes(2);
+  });
+
   it('draws a track whose samples share a time with no duplicate keys', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mount({
