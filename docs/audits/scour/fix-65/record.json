@@ -1,0 +1,249 @@
+{
+ "run": 65,
+ "area": "quarks",
+ "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:37:43.116Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts",
+      "packages/quarks/src/carry.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/carry.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/drive.ts",
+      "packages/quarks/README.md"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/authored.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/authored.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/quarks/src/source.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 87eec6cdad (guided)",
+     "sha": "87eec6cdad"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 87eec6cdad (guided)",
+     "sha": "87eec6cdad"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed f12764a1d7 (guided)",
+     "sha": "f12764a1d7"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed c42a86ae44 (guided)",
+     "sha": "c42a86ae44"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed c42a86ae44 (guided)",
+     "sha": "c42a86ae44"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed c42a86ae44 (guided)",
+     "sha": "c42a86ae44"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour65-quarks-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 17,
+     "total": 17
+    },
+    "tip": "b9cc33f51ddcfb43e66a50d20d28711ed385eccd"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 9.270666666666667,
+   "guided": true
+  }
+ ]
+}

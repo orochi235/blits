@@ -1,0 +1,413 @@
+{
+ "area": "quarks",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "packages/quarks/src/authored.ts",
+  "packages/quarks/src/carry.ts",
+  "packages/quarks/src/channels.ts",
+  "packages/quarks/src/drive.ts",
+  "packages/quarks/src/index.ts",
+  "packages/quarks/src/source.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2720944,
+   "minutes": 2.13415,
+   "at": "2026-12-07T04:37:31.702Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.20699840000000003,
+   "minutes": 1.7706333333333333,
+   "at": "2026-12-07T04:39:18.819Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.14151640000000001,
+   "minutes": 1.3935666666666666,
+   "at": "2026-12-07T04:40:43.342Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "One subject's speed multiplier can change another system's unchanneled size",
+   "where": "packages/quarks/src/drive.ts:167 (emit), packages/quarks/src/drive.ts:288 (write)",
+   "severity": "medium",
+   "scenario": "Use a kit with speed and without size. Share one ConstantValue between system A's startSpeed and system B's startSize, and give B its own startSpeed generator. With A's speed multiplier at 2, burst first on A and then on B in one write. B's particles are born at twice their authored size because A's generator stays scaled until the whole write ends. Size is supposed to stay authored when its channel is absent.",
+   "size": "function",
+   "cause": "generator restoration is deferred past the next subject's emission",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A burst on a subject attached to two drivers goes to whichever writes first",
+   "where": "packages/quarks/src/drive.ts:262 (write)",
+   "severity": "medium",
+   "scenario": "Attach the same mix subject to two drivers that share a burst tag, placing their systems at different points. Queue a patch burst for the subject before either driver writes. The first driver takes the whole event locally and the second sees nothing. Reversing write order changes which point emits, even though neither the attachments nor the event changed. The shared-tag path needs consistent routing for a subject bound in both places.",
+   "size": "design",
+   "cause": "local delivery skips the other matching attachments",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An empty driver leaves its burst tag registered for the lifetime of the mix",
+   "where": "packages/quarks/src/drive.ts:104 (drainers), packages/quarks/src/drive.ts:219 (detach)",
+   "severity": "low",
+   "scenario": "Reuse one mix while creating and dropping effects with distinct generated burst tags. Each driver adds a tag and a Set immediately, and removing its last subject only removes its bound map from that Set. Even drivers that never attach a subject leave an entry. The live mix retains every historical tag and empty Set as effects come and go.",
+   "size": "function",
+   "cause": "empty tag entries are never removed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A null burst payload aborts the frame and discards valid bursts in the same drain",
+   "where": "packages/quarks/src/drive.ts:258 (write)",
+   "severity": "medium",
+   "scenario": "A patch sends null under the driver's burst tag and another patch sends a valid burst under it. The mix's send payload accepts arbitrary values. The driver drains both, then dereferencing count on null throws before the emission loop runs. The valid event is already removed from the mix and never reaches its attached subject. A payload without a valid count should contribute zero.",
+   "size": "line",
+   "cause": "burst payload validation dereferences the payload before checking its shape",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Dropping an emitter inside its position callback can still spawn particles and leave its generators scaled",
+   "where": "packages/quarks/src/drive.ts:143 (emit), packages/quarks/src/drive.ts:288 (write)",
+   "severity": "medium",
+   "scenario": "An emitter's position callback detects that its owner is gone, calls emitter.drop(), and returns its last position. If it was the only attachment on the system, detach removes the system from the restoration map. The in-progress emit still uses the detached binding, scales its generators and spawns the queued particles. The final restoration misses the removed system, so the scales persist after drop.",
+   "size": "function",
+   "cause": "emit uses the captured binding after calling host code and restoration relies on the current attachment map",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A failed probe can emit a queued burst using an incomplete pose",
+   "where": "packages/quarks/src/drive.ts:247 (write), packages/quarks/src/drive.ts:274 (write)",
+   "severity": "medium",
+   "scenario": "Queue a burst for a subject whose first voice supplies speed and whose later voice throws while the mix folds its size contribution. The driver catches the probe error, consumes the burst anyway, and emits using the partially folded output, with the size contribution missing. The burst should wait for a valid probe or be discarded with the failed subject's frame.",
+   "size": "function",
+   "cause": "probe failure does not exclude the subject from emission",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A behavior that throws after particles are born leaves the emitted map short",
+   "where": "packages/quarks/src/drive.ts:279 (write)",
+   "severity": "medium",
+   "scenario": "Burst several particles and have a behavior throw on the second initialization. Quarks has already added the first particle and can also have added the particle whose initializer throws, as the existing drive test notes. The driver leaves the subject absent from emitted because it only records a count after emit returns normally. Callers inspecting emitted after catching the error see zero for a subject whose particles are alive.",
+   "size": "design",
+   "cause": "emission accounting only runs after a completely successful system.emit",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "packages/quarks/src/drive.ts",
+    "packages/quarks/README.md"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Exact carry receives already-rounded capped frame time",
+   "where": "packages/quarks/src/drive.ts:237 (write)",
+   "severity": "low",
+   "scenario": "Set maxDt to 0.1 ms and a constant rate of 1000 particles per second, then write after each of ten syncs spaced 1 ms apart. Each sync contributes the same cap. Exact arithmetic on ten copies of the binary64 cap reaches a particle on the tenth sync, while the mix's rounded cumulative played value is 0.9999999999999999 ms. Subtracting consecutive cumulative values before adding to Carry cannot recover the lost time, so birth is delayed.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/mix/mixer.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "exact product accumulation starts after time has already been rounded in the cumulative clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A sufficiently large finite rate makes exact carry loop forever",
+   "where": "packages/quarks/src/carry.ts:46 (Carry.take)",
+   "severity": "low",
+   "scenario": "Feed rate 2 ** 53 and a 1000 ms write interval. The product passes drive's finite guard, and the computed whole particle count is 2 ** 53. At that magnitude n + 1 rounds back to n, so the threshold check keeps succeeding while n++ cannot change n. The write should reject or bound an unrepresentable emission request before this loop.",
+   "size": "function",
+   "cause": "the adjustment loop assumes adding one always advances the particle count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A finite product can permanently poison exact carry",
+   "where": "packages/quarks/src/carry.ts:13 (twoProduct)",
+   "severity": "low",
+   "scenario": "A host rate callback briefly returns 1e305 on a 1 ms write, then returns an ordinary rate such as 1000. The product passes the driver's finite check, but SPLIT * rate overflows, so the split produces NaN and both carry components become NaN. Every later valid frame remains poisoned and the emitter never recovers.",
+   "size": "function",
+   "cause": "splitting can overflow even when the original product is finite",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/quarks/src/drive.ts",
+    "packages/quarks/src/carry.ts"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Dropping a source after removing its mix from a transport leaves emitters attached",
+   "where": "packages/quarks/src/source.ts:76 (drop)",
+   "severity": "medium",
+   "scenario": "Put two emitters with no cued voices on one source, remove the mix from its transport, then drop the source. The first emitter detaches, but Binding.drop eventually calls mix.drop(subject), which throws for a removed mix. The source loop stops there and the second emitter remains in both the source and the driver's attachment map. Source teardown should attempt every emitter even when one binding's teardown throws.",
+   "size": "function",
+   "cause": "source-wide teardown stops on the first binding error",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A burst queued during emission can run in the current write",
+   "where": "packages/quarks/src/drive.ts:274 (write)",
+   "severity": "medium",
+   "scenario": "A particle behavior on emitter A calls emitter B's burst method while A is spawning. When B was attached after A, its queued burst is consumed in the same write. When B was attached before A, it waits until the next write. The API promises the next write regardless of attachment order.",
+   "size": "function",
+   "cause": "the emission loop consumes the live burst queue one subject at a time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The write API promises an empty first rate write even though elapsed time can already be owed.",
+   "where": "packages/quarks/src/drive.ts:66 (Driver.write)",
+   "severity": "low",
+   "scenario": "Create the driver, attach a subject at 10 particles per second, advance an already synced mix by 100 ms, and call write for the first time. It emits one particle because played was sampled at creation on line 140. The interface should describe that baseline so callers can predict the first write.",
+   "size": "line",
+   "cause": "stale first-write documentation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Live capture stops checking the world-space prerequisite after attachment.",
+   "where": "packages/quarks/src/authored.ts:35 (capture)",
+   "severity": "low",
+   "scenario": "Attach a world-space system in write capture mode, then turn worldSpace off on the same system in a tuning panel. The next write validates its generators and continues sending world-coordinate positions to a local-space system. A translated emitter can put particles in the wrong place. The live capture path should reject the same unsupported coordinate mode as initial attachment.",
+   "size": "function",
+   "cause": "world-space check limited to construction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A subject's position callback can observe a generator still scaled for the preceding subject.",
+   "where": "packages/quarks/src/drive.ts:142 (emit)",
+   "severity": "medium",
+   "scenario": "Two subjects share a system with authored speed 5. The first emits at speed multiplier 3. The second computes its placement from the system's startSpeed in its at callback, which reads 15 instead of 5 because restoration waits until the entire batch ends.",
+   "size": "function",
+   "cause": "temporary generator values survive past the individual emission",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Speed scaling can also change the particle's start rotation.",
+   "where": "packages/quarks/src/authored.ts:39 (Authored.capture)",
+   "severity": "medium",
+   "scenario": "Give a billboard system the same ConstantValue(1) for startSpeed and startRotation, alongside separate size and life generators. A speed multiplier of 2 mutates that shared generator, so new particles read 2 for their start rotation as well as their speed. The driver's alias check only compares speed, size, and life.",
+   "size": "function",
+   "cause": "alias detection excludes other generator fields consumed at birth",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Drivers reject custom-only kits even when emission uses host rates or explicit bursts.",
+   "where": "packages/quarks/src/drive.ts:112 (drive)",
+   "severity": "medium",
+   "scenario": "Build a mix whose pose is { heat: number } and use attach's own rate or burst to emit. There is no need for any of the driver's pose fields, and the runtime handles their absence, but the generic constraint rejects the pose because it shares no properties with Partial<Emission>.",
+   "size": "function",
+   "cause": "the weak pose constraint requires an overlapping field",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 585
+}
