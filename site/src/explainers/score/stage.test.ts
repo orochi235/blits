@@ -52,7 +52,7 @@ it('reads the voice’s curved lift without crossing the lead baseline', () => {
     duration: 30000,
   });
   try {
-    const frame = p.at(5033);
+    const frame = p.at(5133);
     const syllable = LINES.find(({ name }) => name === 'fa-la 1')?.syllables[0] as Syllable;
     const pose: Pose | undefined = frame.poses[frame.subjects.indexOf(syllable)];
     expect(pose?.lift).toBeGreaterThan(0.9);
