@@ -78,9 +78,9 @@ export function around<I, O>(
   const ease = curve(opts.ease ?? 'linear');
   const shape = (at: number) => clampWeight(ease(at));
   const read = (subject: I): number => {
-    const live = this.places;
-    if (live === null) return 0;
-    const places = reading.back === null ? live : live.backTo(reading.back);
+    const copy = reading.copies?.get(this);
+    const places = copy === undefined ? this.places : copy.places;
+    if (places === null) return 0;
     const i =
       places.cur >= 0 && subject === places.curSubject
         ? places.cur

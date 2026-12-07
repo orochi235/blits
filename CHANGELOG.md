@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projected spatial signals read the positions and drops at the projected frame.
+
 - Spatial weights respect the positions of the mix that created them, clamp easing output to
   the signal range, and handle invalid ball coordinates and shared dependencies consistently.
 - A negative `within` radius excludes every subject on all fold paths.

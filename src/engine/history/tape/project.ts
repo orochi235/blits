@@ -118,13 +118,27 @@ export function projectAll(
         retimed ??= new Map();
         retimed.set(d.change, from + v.elapsedAt(t) - d.elapsed);
       }
+  const byStage = new Map<Transport, Map<object, Mixer<unknown, unknown>>>();
+  if (earlier !== null)
+    for (const [live, stages] of earlier)
+      for (const copy of stages.at) {
+        let stage = byStage.get(copy.transport);
+        if (stage === undefined) {
+          stage = new Map();
+          byStage.set(copy.transport, stage);
+        }
+        stage.set(live, copy);
+      }
   const fold = <I, O>(copy: Mixer<I, O>, subject: I, out?: O): O => {
     const outer = reading.mix;
+    const spatial = reading.copies;
     reading.mix = copy;
+    reading.copies = byStage.get(copy.transport) ?? copies;
     try {
       return copy.fold(subject, out);
     } finally {
       reading.mix = outer;
+      reading.copies = spatial;
     }
   };
   const read = <T>(f: () => T): T => {
