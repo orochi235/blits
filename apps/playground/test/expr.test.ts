@@ -116,3 +116,11 @@ it('returns the fallback when the thrown error’s message getter also throws', 
   expect(made.fn()).toBe(0);
   expect(made.faults).toEqual({ count: 1, first: '[object Error]' });
 });
+
+it('accepts a synchronous function with a throwing constructor getter', () => {
+  const code =
+    'Object.defineProperty(() => 1, "constructor", { get() { throw Error("broken"); } })';
+  const made = compileExpr<() => number>({ code }, scope, 0);
+  if ('error' in made) throw new Error(made.error);
+  expect(made.fn()).toBe(1);
+});

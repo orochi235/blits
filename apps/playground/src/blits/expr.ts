@@ -78,6 +78,11 @@ function syntaxLineOf(code: string): number | null {
   }
 }
 
+const ASYNC: unknown = Object.getPrototypeOf(async () => {});
+// These two prototypes identify generators without reading a user-defined constructor.
+const GENERATOR: unknown = Object.getPrototypeOf(function* () {});
+const ASYNC_GENERATOR: unknown = Object.getPrototypeOf(async function* () {});
+
 /** `code` compiled with `scope`'s names bound; a throw when it runs answers `fallback(...args)`. */
 function compileIn<F extends (...args: never[]) => unknown>(
   code: string,
@@ -94,12 +99,13 @@ function compileIn<F extends (...args: never[]) => unknown>(
   let made: unknown;
   try {
     made = body(...Object.values(scope));
+    if (typeof made !== 'function') return { error: 'must be a function', line: null };
+    const proto: unknown = Object.getPrototypeOf(made);
+    if (proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR)
+      return { error: 'must not be async or a generator', line: null };
   } catch (err) {
     return { error: message(err), line: lineOf(err) };
   }
-  if (typeof made !== 'function') return { error: 'must be a function', line: null };
-  if (made.constructor !== Function)
-    return { error: 'must not be async or a generator', line: null };
   const faults: Faults = { count: 0, first: null };
   if (bare.has(made)) return { fn: made as F, faults };
   const inner = made as (...args: unknown[]) => unknown;
