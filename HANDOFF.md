@@ -70,8 +70,8 @@ answer whichever ones we can".
 - My calls over the ruling agents' proposals: the playground counts as a site demo (it mounts in the
   docs site), so App D21 is `fix` with `settle: false`; the ScoreLanes stories D9 is dismissed rather
   than copying the engine's anchoring into a story.
-- The second ingest (2026-12-06, late) ruled every open defect through `core.history.tape.tape`: 82
-  `fix`, 5 dismissed, and two more questions for Mike in `docs/TODO.md` (`core` D1, `restored` D13).
+- The second ingest (2026-12-06, late) ruled every open defect through `core.lanes.crowd.sample`: 94
+  `fix`, 5 dismissed, and three more questions for Mike in `docs/TODO.md` (`core` D1, `restored` D13, `unpage` D13).
   Overlapping fixes say so in their `why` (long-stagger f32 delays, the `Kernels.known` caches, pack-time
   turn direction, leaving expiry, the `Numbering` reach mask): a fix run should batch each set together.
 - Next: the delve is still filing. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists what arrived

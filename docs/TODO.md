@@ -350,6 +350,11 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
     the moment, so a subject placed later keeps its index and position at a frame where it had none, and
     an `around` voice reading that frame finds it. Rewind `place` too, or are indices host bookkeeping
     that, like the values a host writes, a seek never rewinds?
+  - `core.history.unpage` D13: when the clock pauses at one mix time for several frames and they all page
+    out, a store keeping the documented `load` contract returns only the last, so seeking to the earlier
+    ones always throws. Widen `load` to return every record at that time (stores written to the old
+    wording fall short silently), add a load by frame number (new public API), or document that such
+    frames can't be sought once paged?
 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
