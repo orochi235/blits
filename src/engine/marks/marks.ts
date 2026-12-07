@@ -106,7 +106,7 @@ function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
   return voice.backs !== turnedBack(voice) ? voice.freezesBefore : voice.freezesAfter;
 }
 
-/** When the fade in and any rise finish, counting the time its climb stood still. */
+/** When the fade in finishes, counting the time its climb stood still. */
 export function fullIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number {
   let t = start + fadeMsFor(mix, voice.fade.in ?? 0);
   const stalls = voice.stalls;
@@ -116,8 +116,7 @@ export function fullIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number
       if (a >= t) break;
       t += Math.max(0, (stalls[i + 1] as number) - a);
     }
-  const back = voice.back;
-  return back === null ? t : Math.max(t, back.at + (1 - back.from) * back.over);
+  return t;
 }
 
 /** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */
