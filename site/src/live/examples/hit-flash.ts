@@ -211,7 +211,10 @@ export default demo((d) => {
     // mix, which a seek back puts as it was.
     const autoOn = () => m?.voices('auto').some((v) => v.state !== 'fading') ?? false;
     const autoHits = () => {
-      for (const voice of m?.voices('auto') ?? []) voice.fade({ over: 0 });
+      for (const voice of m?.voices('auto') ?? []) {
+        if (voice.state === 'fading') voice.rise({ over: 0 });
+        voice.fade({ over: 0 });
+      }
       m?.cue({
         patch: rounds,
         subjects: cells,
