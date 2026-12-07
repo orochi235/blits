@@ -55,6 +55,9 @@ Mike, 2026-12-06 evening: "we need to make this project's skulkr areas much smal
 - skulkr: `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`, `chunkBy: 'imports'` (parts named for
   their hub file), `areaId` drops `engine/`/`values/`, `areasPerRound: 16`. skulkr's README
   "Cutting the areas" is the process for any repo, at Mike's ask.
+- Scour rulings (`docs/audits/scour/rulings.jsonl`): every design-sized finding on devtools,
+  fireworks and the playground is ruled but fireworks D14 and D17, which wait on Mike's call on
+  cut handles (`docs/TODO.md`, Companions). The `fix` rulings are queued for a fix run, not run.
 - Nothing here is pushed, in blits or skulkr: `git log --oneline @{u}..HEAD` in each.
 
 ## Traps
