@@ -255,7 +255,6 @@ export class GpuSide<I> {
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
-      this.answers.begin();
       this.dispatch();
     } catch (error) {
       this.frame = Number.NaN;

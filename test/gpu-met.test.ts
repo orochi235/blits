@@ -14,7 +14,7 @@ interface P {
 }
 
 /** A gpu mix with history whose spring, cued at 100 over `cells`, the side has folded at 200. */
-async function folded() {
+async function folded(count = 4) {
   const d = fakeDevice();
   const cells = Array.from({ length: 4 }, (_, x) => ({ x }));
   const m = mix<C, P>(kit<P>({ y: sum() }), {
@@ -26,7 +26,7 @@ async function folded() {
   const s = spring<C, P>('y', { to: (c) => c.x });
   const h = m.cue({ patch: s, subjects: cells });
   const side = gpuOf(m);
-  side.subjects(cells, () => ({}));
+  side.subjects(cells.slice(0, count), () => ({}));
   side.channel('y');
   await side.ready;
   m.sync(200);
@@ -106,12 +106,13 @@ it('does not take a faded-out subject’s clock from an earlier fold', async () 
 });
 
 it('does not meet a dropped or newly registered subject until the next fold', async () => {
-  const { m, side, cells, unheld } = await folded();
-  const a = cells[0] as C;
-  const b = { x: 8 };
+  const { m, side, cells, unheld } = await folded(1);
+  const [a, b] = cells as [C, C];
   m.drop(a);
   side.subjects([a, b], () => ({}));
   expect([unheld(a), unheld(b)]).toEqual([undefined, undefined]);
+  side.channel('y');
+  await side.ready;
   m.sync(216);
   side.channel('y');
   expect([unheld(a), unheld(b)]).toEqual([0, 0]);

@@ -59,7 +59,7 @@ export class Answers<I> {
     });
     this.at = at;
     this.made = new WeakMap();
-    this.begin();
+    this.candidate = new WeakMap();
     this.inOrders = new WeakMap();
   }
 
@@ -70,11 +70,6 @@ export class Answers<I> {
   back(): void {
     this.backs++;
     this.made = new WeakMap();
-    this.begin();
-  }
-
-  /** Starts a dispatch without carrying uncommitted answers from prior attempts. */
-  begin(): void {
     this.candidate = new WeakMap();
   }
 
