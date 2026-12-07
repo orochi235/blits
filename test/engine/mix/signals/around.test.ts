@@ -17,7 +17,7 @@ import {
   sum,
   tween,
 } from '../../../../src/index.js';
-import type { Circle, Easing, Handle, Signal } from '../../../../src/types.js';
+import type { Ball, Circle, Easing, Handle, Signal } from '../../../../src/types.js';
 
 type Dot = { seed: number; x: number; y: number };
 type Pose = { gain: number; color: number | undefined };
@@ -384,7 +384,7 @@ it('visits a shared signal dependency only once', () => {
     a = input((subject, setup) => first(subject, setup), [first, second]);
     b = input((subject, setup) => second(subject, setup), [first, second]);
   }
-  const found: Circle[] = [];
+  const found: Ball[] = [];
   eachBall(a, (ball) => found.push(ball));
   expect(found).toHaveLength(2);
   expect(found).toContain(left);
