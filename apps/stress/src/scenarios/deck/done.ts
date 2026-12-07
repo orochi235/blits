@@ -37,7 +37,7 @@ export function doneWatch<I>(handles: readonly Handle<I>[]) {
       if (standing.has(h.id)) {
         flag(
           `twice${h.id}`,
-          f,
+          frame,
           `voice ${h.id} resolved done a second time without a seek back reviving it`,
         );
       }
