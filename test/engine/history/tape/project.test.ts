@@ -945,22 +945,32 @@ it.each([undefined, 'selected'])('omits doubt from a band-gated channel for role
 
 it('reads a resting fade before a handle seek in a later paused frame', () => {
   const a = { id: 'paused' };
+  const b = { id: 'active' };
+  const paused = patch<Part, Pose>(
+    400,
+    (phase, subject) => ({ x: subject === a ? 10 * phase : 1 }),
+    { writes: ['x'] },
+  );
   const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
   m.sync(0);
   m.sync(100);
   m.rate = 0;
   m.sync(200);
-  const h = m.cue({ patch: wave });
+  const h = m.cue({ patch: paused });
   h.fade({ at: 'rest', deadline: 900 });
   expect(m.probe(a).x).toBe(0);
+  expect(m.probe(b).x).toBe(1);
   m.sync(300);
   h.seek(100);
   expect(m.probe(a).x).toBe(0);
   m.rate = 1;
   m.sync(350);
+  expect(m.now).toBe(150);
   expect(m.probe(a).x).toBe(0);
   m.seek(0);
-  expect(m.project(150).probe(a).x).toBe(0);
+  const projected = m.project(150);
+  expect(projected.probe(b).x).toBe(1);
+  expect(projected.probe(a).x).toBe(0);
 });
 
 it('reads ahead inside the callback for a taped frame', () => {
