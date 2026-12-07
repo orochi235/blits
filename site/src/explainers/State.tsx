@@ -112,9 +112,9 @@ function rails(
   const left = 72;
   const right = w - 64;
   const px = (v: number) => left + ((squash(v) - LO) / (HI - LO)) * (right - left);
-  const rowH = (h - 12) / rows.length;
+  const rowH = h / rows.length;
   rows.forEach((row, i) => {
-    const y = 12 + rowH * (i + 0.55);
+    const y = rowH * (i + 0.55);
     label(ctx, row.name, left - 18, y + 4, ink.soft, 'right');
     ctx.strokeStyle = ink.rule;
     ctx.lineWidth = 2;
@@ -156,7 +156,7 @@ function rails(
       const text = `off the scale: ${row.x.toFixed(1)}`;
       label(ctx, text, mass - off * 18, y - 18, ink.ink, off < 0 ? 'left' : 'right', true);
     }
-    if (row.note) label(ctx, row.note, right, y - 18, ink.soft, 'right');
+    if (row.note) label(ctx, row.note, right, rowH * i + 12, ink.soft, 'right');
   });
 }
 
@@ -190,7 +190,7 @@ export default function State() {
       }
       draw={(ctx, frame, size, ink, c) => {
         const span = awayOf(c);
-        const stage = Math.round(size.h * 0.3);
+        const stage = Math.max(96, Math.round(size.h * 0.3));
         const away = frame.t >= span.from && frame.t < span.to;
         rails(ctx, size.w, stage, ink, frame.poses[0]?.goal ?? 0, [
           { name: 'Steady', color: ink.voice('v1'), x: frame.poses[0]?.x },
