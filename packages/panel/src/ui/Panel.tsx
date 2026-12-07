@@ -28,6 +28,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const find = folded(query);
   const shown = s.subjects.filter((x) => folded(x.label).includes(find));
   const hover = useOutline(source, docked || place.open ? shown : []);
+  const scrub = useScrub(s.hold, s.frontier, source);
+  const { observe } = scrub;
 
   useEffect(() => {
     // Samples and the clock come every frame of the mix; both are drawn at most once a frame here.
@@ -47,6 +49,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     // A new source starts from nothing: what the last one sent, its samples above all, is not its.
     samples.current.reset();
     dispatch({ kind: 'forget' });
+    observe(initial.hold);
     let picked: string | null = null;
     const off = source.subscribe((e) => {
       if (e.kind === 'picked') {
@@ -64,6 +67,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         hold = e.hold;
         if (hold.state !== 'held') frontier = Number.NEGATIVE_INFINITY;
         else if (hold.now > frontier) frontier = hold.now;
+        // Acknowledgments and releases cannot wait behind the ordinary sample batch.
+        if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
         later();
       } else dispatch(e);
     });
@@ -71,11 +76,10 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       off();
       if (queued !== 0) cancelAnimationFrame(queued);
     };
-  }, [source]);
+  }, [source, observe]);
 
   const send = source.send.bind(source);
   const mix = s.mixes.find((m) => m.id === s.mix);
-  const scrub = useScrub(s.hold, s.frontier, source);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
   if (!docked && !place.open)

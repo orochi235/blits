@@ -171,3 +171,42 @@ describe('the scrub bar', () => {
     await act(async () => root.unmount());
   });
 });
+
+it.each([false, true])(
+  'clears an acknowledged=%s seek when the page behind the same source changes',
+  async (acknowledged) => {
+    const { source, emit } = slow();
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { source, docked: true })));
+    try {
+      await act(async () => {
+        emit({
+          kind: 'mixes',
+          mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+        });
+        emit({ kind: 'picked', mix: 1, subject: null });
+        emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 1000, reach: 0, seek: 0 } });
+        await frame();
+      });
+      const scrub = host.querySelector('.bp-scrub') as HTMLInputElement;
+      await act(async () => {
+        slide(scrub, '300', ['input']);
+      });
+      if (acknowledged)
+        await act(async () => {
+          emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 350, reach: 0, seek: 1 } });
+          await frame();
+        });
+      expect(scrub.value).toBe(acknowledged ? '350' : '300');
+      await act(async () => {
+        emit({ kind: 'hold', hold: { state: 'free', rate: 1, now: 0, reach: 0, seek: 0 } });
+        emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 900, reach: 0, seek: 0 } });
+        await frame();
+      });
+      expect(scrub.value).toBe('900');
+    } finally {
+      await act(async () => root.unmount());
+    }
+  },
+);

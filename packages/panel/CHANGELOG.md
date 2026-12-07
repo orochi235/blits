@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The scrubber forgets earlier requests when its page releases the clock or is replaced.
+
 - Switching the mounted panel to a different page clears the old outline without clearing any outline on the new page.
 
 - Subject search matches both forms of lowercase Greek sigma and canonically equivalent accented labels.
