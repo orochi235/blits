@@ -15,6 +15,7 @@ import { type Faults, scopeOf } from './expr';
 import { FRAME } from './frame';
 import { colorAxesOf, kitOf, type Mixed } from './kit';
 import { Pointer, usesAround, xyOf } from './pointer';
+import { soloScored } from './soloScore';
 import type { FieldError } from './spec';
 import type { Subject } from './stage';
 
@@ -84,9 +85,10 @@ export function compile(
       transport: clock,
     });
     if (xy !== null) m.plot(subjects, xy);
-    for (const { name, at, ...opts } of c.announced ?? []) m.announce(name, { at, ...opts });
+    const played = only === null ? c : soloScored(c, only);
+    for (const { name, at, ...opts } of played.announced ?? []) m.announce(name, { at, ...opts });
     const mixScope = { ...scope, around: pointer.aroundIn(m) };
-    return { m, ...cueAll(c, m, { scope: mixScope, kit, only, errors, faults, cued }) };
+    return { m, ...cueAll(played, m, { scope: mixScope, kit, only, errors, faults, cued }) };
   };
   const full = make(null);
   const solos = new Map<string, Mix<Subject, Mixed>>();
