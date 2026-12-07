@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify that hit offsets must fit the pass after remapping.
+
 - Clarify which unresolved placement anchors keep a voice pending.
 
 - Clarify which clock numeric placement uses for top-level and owned voices.

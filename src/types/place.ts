@@ -107,8 +107,8 @@ export interface Marked {
  */
 export interface Hit<E = unknown> {
   /**
-   * Voice ms into each pass. It runs from 0 up to the patch's {@link Patch.duration | `duration`}, or any time from 0 for a
-   * patch with none.
+   * Voice ms into each pass, from 0 up to but excluding the pass length after
+   * {@link VoiceSpec.remap | `remap`}. Without a finite pass, any finite time from 0 is allowed.
    */
   at: number;
   event: E;
