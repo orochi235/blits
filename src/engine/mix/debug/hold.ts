@@ -63,6 +63,18 @@ export function hold(t: Transport): Hold {
     sync.call(t, line);
   };
 
+  const timeKept = (to: number): number => {
+    const reach = reachOf(t, true);
+    if (to >= reach) return to;
+    // A prepared page can still cover the requested time before the in-memory reach.
+    try {
+      seekable(t, to);
+      return to;
+    } catch {
+      return reach;
+    }
+  };
+
   /**
    * Where a host's seek made now goes once it is made: a frame the hold's own seek let go
    * meanwhile is gone, or numbers another, so it is sought by its time instead. A time outside
@@ -73,14 +85,14 @@ export function hold(t: Transport): Hold {
     checkSeek(t, to);
     if (typeof to === 'number') {
       seekable(t, to);
-      return () => Math.max(to, reachOf(t, true));
+      return () => timeKept(to);
     }
     // Its number read now: the host may reuse the object it gave before the hold is freed.
     const frame = { frame: to.frame };
     seekableFrame(t, frame.frame);
     const f = t.frames.numbered(frame.frame);
     if (f === undefined) return () => frame;
-    return () => (t.frames.numbered(f.seq) === f ? frame : Math.max(f.at, reachOf(t, true)));
+    return () => (t.frames.numbered(f.seq) === f ? frame : timeKept(f.at));
   };
 
   const puts: (() => void)[] = [];
