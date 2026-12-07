@@ -1,0 +1,395 @@
+{
+ "run": 26,
+ "area": "apps.playground.blits.score",
+ "commit": "f3477bae6198ef39c819dc6ccf80217a8aeffac7",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 27,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T15:57:58.356Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f3477bae6198ef39c819dc6ccf80217a8aeffac7",
+   "defects": [
+    {
+     "id": "D51",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D53",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D50",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D54",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D49",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/PatchPanel.tsx"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/PatchPanel.tsx"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/PatchPanel.tsx"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/keys.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/KeyEditor.tsx",
+      "apps/playground/src/app/PatchPanel.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/keys.ts",
+      "apps/playground/src/app/PatchPanel.tsx"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/keys.ts",
+      "apps/playground/src/app/PatchPanel.tsx",
+      "apps/playground/src/blits/easing.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/load.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/scoreHeaders.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/scoreHeaders.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/scoreHeaders.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/scoreHeaders.ts",
+      "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/scoreHeaders.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/scoreHeaders.ts"
+     ]
+    },
+    {
+     "id": "D52",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D55",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D56",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D51",
+     "verdict": "fixed",
+     "line": "[D51] (scour): fixed 81b4b77df4 (guided)",
+     "sha": "81b4b77df4"
+    },
+    {
+     "id": "D53",
+     "verdict": "not fixed",
+     "line": "[D53] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D50",
+     "verdict": "fixed",
+     "line": "[D50] (scour): fixed 459241f6c6 (guided)",
+     "sha": "459241f6c6"
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed f4f73ef8dc (guided)",
+     "sha": "f4f73ef8dc"
+    },
+    {
+     "id": "D54",
+     "verdict": "fixed",
+     "line": "[D54] (scour): fixed f63bb1e26a (guided)",
+     "sha": "f63bb1e26a"
+    },
+    {
+     "id": "D49",
+     "verdict": "fixed",
+     "line": "[D49] (scour): fixed 32e866524c (guided)",
+     "sha": "32e866524c"
+    },
+    {
+     "id": "D46",
+     "verdict": "fixed",
+     "line": "[D46] (scour): fixed 9159ab9d1c (guided)",
+     "sha": "9159ab9d1c"
+    },
+    {
+     "id": "D47",
+     "verdict": "fixed",
+     "line": "[D47] (scour): fixed a22ffdaf3c (guided)",
+     "sha": "a22ffdaf3c"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 52845e3b2f (guided)",
+     "sha": "52845e3b2f"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed 95eeda541f (guided)",
+     "sha": "95eeda541f"
+    },
+    {
+     "id": "D43",
+     "verdict": "fixed",
+     "line": "[D43] (scour): fixed 95eeda541f (guided)",
+     "sha": "95eeda541f"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed ece4f1a69d (guided)",
+     "sha": "ece4f1a69d"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 02ded07aec (guided)",
+     "sha": "02ded07aec"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed fc36cf852b (guided)",
+     "sha": "fc36cf852b"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed c85e125119 (guided)",
+     "sha": "c85e125119"
+    },
+    {
+     "id": "D39",
+     "verdict": "not fixed",
+     "line": "[D39] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 6b6888a6e0 (guided)",
+     "sha": "6b6888a6e0"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed c7e7f0c530 (guided)",
+     "sha": "c7e7f0c530"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed c7e7f0c530 (guided)",
+     "sha": "c7e7f0c530"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 57fe1598a0 (guided)",
+     "sha": "57fe1598a0"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed cc72c87d9d (guided)",
+     "sha": "cc72c87d9d"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed f517a57351 (guided)",
+     "sha": "f517a57351"
+    },
+    {
+     "id": "D52",
+     "verdict": "fixed",
+     "line": "[D52] (scour): fixed 81b4b77df4 (guided)",
+     "sha": "81b4b77df4"
+    },
+    {
+     "id": "D48",
+     "verdict": "fixed",
+     "line": "[D48] (scour): fixed 17b9f404e2 (guided)",
+     "sha": "17b9f404e2"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed f4f73ef8dc (guided)",
+     "sha": "f4f73ef8dc"
+    },
+    {
+     "id": "D55",
+     "verdict": "fixed",
+     "line": "[D55] (scour): fixed bb751545a2 (guided)",
+     "sha": "bb751545a2"
+    },
+    {
+     "id": "D56",
+     "verdict": "fixed",
+     "line": "[D56] (scour): fixed d9e4348e6c (guided)",
+     "sha": "d9e4348e6c"
+    }
+   ],
+   "commits": 23,
+   "branch": "scour26-apps.playground.blits.score-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 0,
+     "passed": 42,
+     "total": 42
+    },
+    "tip": "2240fd7a06a403d50f29c191ec28ecbf28eb606b"
+   },
+   "repairs": 0,
+   "costUsd": 8.811232200000006,
+   "minutes": 18.076883333333335,
+   "guided": true
+  }
+ ]
+}
