@@ -443,7 +443,6 @@
  {
   "id": "core.fold.part1",
   "files": [
-   "src/engine/fold/axes.ts",
    "src/engine/fold/blank.ts",
    "src/engine/fold/channels.ts"
   ]
@@ -458,26 +457,27 @@
   "id": "core.fold.part3",
   "files": [
    "src/engine/fold/fold.ts",
-   "src/engine/fold/members.ts",
-   "src/engine/fold/memberspace.ts",
-   "src/engine/fold/role.ts"
-  ]
- },
- {
-  "id": "core.fold.part4",
-  "files": [
-   "src/engine/fold/rolefold.ts",
-   "src/engine/fold/roles.ts",
-   "src/engine/fold/roster.ts",
    "src/engine/fold/stack.ts",
-   "src/engine/fold/vec.ts",
-   "src/engine/fold/vecwide.ts"
+   "src/engine/fold/weigh.ts"
   ]
  },
  {
-  "id": "core.fold.part5",
+  "id": "core.fold.roles",
   "files": [
-   "src/engine/fold/weigh.ts"
+   "src/engine/fold/roles/role.ts",
+   "src/engine/fold/roles/rolefold.ts",
+   "src/engine/fold/roles/roles.ts",
+   "src/engine/fold/roles/roster.ts"
+  ]
+ },
+ {
+  "id": "core.fold.vec",
+  "files": [
+   "src/engine/fold/vec/axes.ts",
+   "src/engine/fold/vec/members.ts",
+   "src/engine/fold/vec/memberspace.ts",
+   "src/engine/fold/vec/vec.ts",
+   "src/engine/fold/vec/vecwide.ts"
   ]
  },
  {
@@ -588,112 +588,122 @@
  {
   "id": "core.history.part1",
   "files": [
-   "src/engine/history/ahead.ts",
-   "src/engine/history/cut.ts",
    "src/engine/history/frames.ts",
-   "src/engine/history/history.ts"
+   "src/engine/history/history.ts",
+   "src/engine/history/pack.ts"
   ]
  },
  {
   "id": "core.history.part2",
   "files": [
-   "src/engine/history/leaps.ts",
-   "src/engine/history/leavings.ts",
-   "src/engine/history/onseek.ts",
-   "src/engine/history/pack.ts",
    "src/engine/history/paging.ts",
-   "src/engine/history/places.ts"
-  ]
- },
- {
-  "id": "core.history.part3",
-  "files": [
-   "src/engine/history/project.ts",
-   "src/engine/history/restored.ts"
-  ]
- },
- {
-  "id": "core.history.part4",
-  "files": [
-   "src/engine/history/seek.ts",
    "src/engine/history/sorted.ts",
-   "src/engine/history/standing.ts",
-   "src/engine/history/store.ts"
-  ]
- },
- {
-  "id": "core.history.part5",
-  "files": [
-   "src/engine/history/tape.ts",
    "src/engine/history/then.ts",
    "src/engine/history/unpage.ts"
   ]
  },
  {
+  "id": "core.history.seek.part1",
+  "files": [
+   "src/engine/history/seek/cut.ts",
+   "src/engine/history/seek/leaps.ts",
+   "src/engine/history/seek/leavings.ts",
+   "src/engine/history/seek/places.ts",
+   "src/engine/history/seek/restored.ts"
+  ]
+ },
+ {
+  "id": "core.history.seek.part2",
+  "files": [
+   "src/engine/history/seek/seek.ts",
+   "src/engine/history/seek/store.ts"
+  ]
+ },
+ {
+  "id": "core.history.tape.part1",
+  "files": [
+   "src/engine/history/tape/ahead.ts",
+   "src/engine/history/tape/onseek.ts",
+   "src/engine/history/tape/project.ts"
+  ]
+ },
+ {
+  "id": "core.history.tape.part2",
+  "files": [
+   "src/engine/history/tape/standing.ts",
+   "src/engine/history/tape/tape.ts"
+  ]
+ },
+ {
+  "id": "core.lanes.crowd.part1",
+  "files": [
+   "src/engine/lanes/crowd/bare.ts",
+   "src/engine/lanes/crowd/crowd.ts",
+   "src/engine/lanes/crowd/placed.ts"
+  ]
+ },
+ {
+  "id": "core.lanes.crowd.part2",
+  "files": [
+   "src/engine/lanes/crowd/rows.ts",
+   "src/engine/lanes/crowd/sample.ts",
+   "src/engine/lanes/crowd/seat.ts"
+  ]
+ },
+ {
+  "id": "core.lanes.keys",
+  "files": [
+   "src/engine/lanes/keys/fill.ts",
+   "src/engine/lanes/keys/keyfill.ts",
+   "src/engine/lanes/keys/keyrows.ts",
+   "src/engine/lanes/keys/moved.ts"
+  ]
+ },
+ {
   "id": "core.lanes.part1",
   "files": [
-   "src/engine/lanes/bare.ts",
-   "src/engine/lanes/bits.ts",
-   "src/engine/lanes/columns.ts",
-   "src/engine/lanes/copyout.ts"
-  ]
- },
- {
-  "id": "core.lanes.part2",
-  "files": [
-   "src/engine/lanes/crowd.ts"
-  ]
- },
- {
-  "id": "core.lanes.part3",
-  "files": [
-   "src/engine/lanes/fill.ts",
-   "src/engine/lanes/gather.ts"
-  ]
- },
- {
-  "id": "core.lanes.part4",
-  "files": [
-   "src/engine/lanes/grow.ts",
-   "src/engine/lanes/keyfill.ts",
-   "src/engine/lanes/keyrows.ts",
    "src/engine/lanes/lane.ts",
    "src/engine/lanes/lanehost.ts"
   ]
  },
  {
-  "id": "core.lanes.part5",
+  "id": "core.lanes.part2",
   "files": [
    "src/engine/lanes/lanes.ts",
-   "src/engine/lanes/lanesubjects.ts",
    "src/engine/lanes/lanevoices.ts",
    "src/engine/lanes/meet.ts"
   ]
  },
  {
-  "id": "core.lanes.part6",
+  "id": "core.lanes.part3",
   "files": [
-   "src/engine/lanes/moved.ts",
    "src/engine/lanes/off.ts",
-   "src/engine/lanes/owed.ts",
-   "src/engine/lanes/placed.ts",
-   "src/engine/lanes/pull.ts"
+   "src/engine/lanes/qualify.ts"
   ]
  },
  {
-  "id": "core.lanes.part7",
+  "id": "core.lanes.pull.part1",
   "files": [
-   "src/engine/lanes/qualify.ts",
-   "src/engine/lanes/rows.ts"
+   "src/engine/lanes/pull/columns.ts",
+   "src/engine/lanes/pull/copyout.ts",
+   "src/engine/lanes/pull/gather.ts"
   ]
  },
  {
-  "id": "core.lanes.part8",
+  "id": "core.lanes.pull.part2",
   "files": [
-   "src/engine/lanes/sample.ts",
-   "src/engine/lanes/seat.ts",
-   "src/engine/lanes/trail.ts",
-   "src/engine/lanes/written.ts"
+   "src/engine/lanes/pull/pull.ts",
+   "src/engine/lanes/pull/trail.ts",
+   "src/engine/lanes/pull/written.ts"
+  ]
+ },
+ {
+  "id": "core.lanes.subjects",
+  "files": [
+   "src/engine/lanes/subjects/bits.ts",
+   "src/engine/lanes/subjects/grow.ts",
+   "src/engine/lanes/subjects/lanesubjects.ts",
+   "src/engine/lanes/subjects/owed.ts"
   ]
  },
  {
@@ -706,89 +716,104 @@
   ]
  },
  {
+  "id": "core.mix.debug",
+  "files": [
+   "src/engine/mix/debug/clone.ts",
+   "src/engine/mix/debug/drivercheck.ts",
+   "src/engine/mix/debug/watch.ts"
+  ]
+ },
+ {
   "id": "core.mix.part1",
   "files": [
-   "src/engine/mix/around.ts",
-   "src/engine/mix/blend.ts",
-   "src/engine/mix/bound.ts",
-   "src/engine/mix/clone.ts",
-   "src/engine/mix/describe.ts"
+   "src/engine/mix/describe.ts",
+   "src/engine/mix/hosts.ts"
   ]
  },
  {
   "id": "core.mix.part2",
   "files": [
-   "src/engine/mix/drivercheck.ts",
-   "src/engine/mix/follow.ts",
-   "src/engine/mix/hosts.ts"
+   "src/engine/mix/mixer.ts"
   ]
  },
  {
   "id": "core.mix.part3",
   "files": [
-   "src/engine/mix/mixer.ts"
-  ]
- },
- {
-  "id": "core.mix.part4",
-  "files": [
    "src/engine/mix/move.ts",
    "src/engine/mix/plot.ts",
-   "src/engine/mix/reading.ts",
-   "src/engine/mix/rests.ts"
+   "src/engine/mix/touch.ts"
   ]
  },
  {
-  "id": "core.mix.part5",
+  "id": "core.mix.signals.part1",
   "files": [
-   "src/engine/mix/signals.ts",
-   "src/engine/mix/touch.ts",
-   "src/engine/mix/watch.ts"
+   "src/engine/mix/signals/around.ts",
+   "src/engine/mix/signals/blend.ts",
+   "src/engine/mix/signals/bound.ts",
+   "src/engine/mix/signals/follow.ts"
+  ]
+ },
+ {
+  "id": "core.mix.signals.part2",
+  "files": [
+   "src/engine/mix/signals/reading.ts",
+   "src/engine/mix/signals/rests.ts",
+   "src/engine/mix/signals/signals.ts"
+  ]
+ },
+ {
+  "id": "core.motion.easing.part1",
+  "files": [
+   "src/values/motion/easing/easing.ts"
+  ]
+ },
+ {
+  "id": "core.motion.easing.part2",
+  "files": [
+   "src/values/motion/easing/penner.ts"
+  ]
+ },
+ {
+  "id": "core.motion.easing.part3",
+  "files": [
+   "src/values/motion/easing/remap.ts",
+   "src/values/motion/easing/tweened.ts",
+   "src/values/motion/easing/velocity.ts",
+   "src/values/motion/easing/wave.ts"
+  ]
+ },
+ {
+  "id": "core.motion.laws.part1",
+  "files": [
+   "src/values/motion/laws/changes.ts",
+   "src/values/motion/laws/closed.ts"
+  ]
+ },
+ {
+  "id": "core.motion.laws.part2",
+  "files": [
+   "src/values/motion/laws/laws.ts",
+   "src/values/motion/laws/solve.ts",
+   "src/values/motion/laws/spaces.ts",
+   "src/values/motion/laws/stretch.ts"
   ]
  },
  {
   "id": "core.motion.part1",
   "files": [
-   "src/values/motion/changes.ts",
-   "src/values/motion/closed.ts"
+   "src/values/motion/motion.ts"
   ]
  },
  {
   "id": "core.motion.part2",
   "files": [
-   "src/values/motion/easing.ts",
-   "src/values/motion/laws.ts",
-   "src/values/motion/motion.ts"
+   "src/values/motion/motions.ts"
   ]
  },
  {
   "id": "core.motion.part3",
   "files": [
-   "src/values/motion/motions.ts"
-  ]
- },
- {
-  "id": "core.motion.part4",
-  "files": [
    "src/values/motion/patch.ts"
-  ]
- },
- {
-  "id": "core.motion.part5",
-  "files": [
-   "src/values/motion/penner.ts"
-  ]
- },
- {
-  "id": "core.motion.part6",
-  "files": [
-   "src/values/motion/remap.ts",
-   "src/values/motion/solve.ts",
-   "src/values/motion/spaces.ts",
-   "src/values/motion/stretch.ts",
-   "src/values/motion/tweened.ts",
-   "src/values/motion/velocity.ts",
-   "src/values/motion/wave.ts"
   ]
  },
  {
@@ -803,39 +828,39 @@
  {
   "id": "core.time.part1",
   "files": [
-   "src/engine/time/book.ts",
    "src/engine/time/clock.ts",
-   "src/engine/time/doze.ts"
+   "src/engine/time/fit.ts"
   ]
  },
  {
   "id": "core.time.part2",
   "files": [
-   "src/engine/time/fit.ts",
    "src/engine/time/now.ts",
    "src/engine/time/origin.ts",
    "src/engine/time/owner.ts",
-   "src/engine/time/pace.ts"
+   "src/engine/time/place.ts"
   ]
  },
  {
   "id": "core.time.part3",
   "files": [
-   "src/engine/time/place.ts",
    "src/engine/time/spans.ts"
   ]
  },
  {
-  "id": "core.time.part4",
+  "id": "core.time.transport.part1",
   "files": [
-   "src/engine/time/stamps.ts",
-   "src/engine/time/ticker.ts"
+   "src/engine/time/transport/book.ts",
+   "src/engine/time/transport/doze.ts",
+   "src/engine/time/transport/pace.ts",
+   "src/engine/time/transport/stamps.ts",
+   "src/engine/time/transport/ticker.ts"
   ]
  },
  {
-  "id": "core.time.part5",
+  "id": "core.time.transport.part2",
   "files": [
-   "src/engine/time/transport.ts"
+   "src/engine/time/transport/transport.ts"
   ]
  },
  {
@@ -880,62 +905,67 @@
   ]
  },
  {
+  "id": "core.voice.gone.part1",
+  "files": [
+   "src/engine/voice/gone/departed.ts",
+   "src/engine/voice/gone/filed.ts",
+   "src/engine/voice/gone/gone.ts"
+  ]
+ },
+ {
+  "id": "core.voice.gone.part2",
+  "files": [
+   "src/engine/voice/gone/lives.ts",
+   "src/engine/voice/gone/revive.ts"
+  ]
+ },
+ {
   "id": "core.voice.part1",
   "files": [
-   "src/engine/voice/asked.ts",
    "src/engine/voice/bind.ts",
-   "src/engine/voice/chain.ts",
    "src/engine/voice/cue.ts",
-   "src/engine/voice/delay.ts",
-   "src/engine/voice/departed.ts",
-   "src/engine/voice/drop.ts"
+   "src/engine/voice/drop.ts",
+   "src/engine/voice/due.ts"
   ]
  },
  {
   "id": "core.voice.part2",
   "files": [
-   "src/engine/voice/due.ts",
-   "src/engine/voice/everyone.ts"
+   "src/engine/voice/fade.ts",
+   "src/engine/voice/handle.ts",
+   "src/engine/voice/replaces.ts",
+   "src/engine/voice/setting.ts"
   ]
  },
  {
   "id": "core.voice.part3",
   "files": [
-   "src/engine/voice/fade.ts",
-   "src/engine/voice/filed.ts",
-   "src/engine/voice/gone.ts"
-  ]
- },
- {
-  "id": "core.voice.part4",
-  "files": [
-   "src/engine/voice/handle.ts",
-   "src/engine/voice/held.ts",
-   "src/engine/voice/lives.ts"
-  ]
- },
- {
-  "id": "core.voice.part5",
-  "files": [
-   "src/engine/voice/record.ts",
-   "src/engine/voice/relink.ts",
-   "src/engine/voice/replaces.ts",
-   "src/engine/voice/revive.ts",
-   "src/engine/voice/setting.ts",
-   "src/engine/voice/staggers.ts"
-  ]
- },
- {
-  "id": "core.voice.part6",
-  "files": [
-   "src/engine/voice/strays.ts",
-   "src/engine/voice/unreached.ts"
-  ]
- },
- {
-  "id": "core.voice.part7",
-  "files": [
    "src/engine/voice/voice.ts"
+  ]
+ },
+ {
+  "id": "core.voice.records.part1",
+  "files": [
+   "src/engine/voice/records/chain.ts",
+   "src/engine/voice/records/everyone.ts",
+   "src/engine/voice/records/held.ts"
+  ]
+ },
+ {
+  "id": "core.voice.records.part2",
+  "files": [
+   "src/engine/voice/records/record.ts",
+   "src/engine/voice/records/relink.ts",
+   "src/engine/voice/records/unreached.ts"
+  ]
+ },
+ {
+  "id": "core.voice.stagger",
+  "files": [
+   "src/engine/voice/stagger/asked.ts",
+   "src/engine/voice/stagger/delay.ts",
+   "src/engine/voice/stagger/staggers.ts",
+   "src/engine/voice/stagger/strays.ts"
   ]
  },
  {
