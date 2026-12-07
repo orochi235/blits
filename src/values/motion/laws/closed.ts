@@ -196,6 +196,11 @@ function solveDrift(y0: number, v0: number, t: number): void {
   solved.dy = v0;
 }
 
+/** A coast ending exactly on an edge cannot enter the bounds from outside. */
+export function backsAtRest(x: number, rest: number, lo?: number, hi?: number): boolean {
+  return (lo !== undefined && x < lo && rest === lo) || (hi !== undefined && x > hi && rest === hi);
+}
+
 /**
  * A glide with bounds, heading for `goal`: the rest point itself where the coast stops inside them,
  * else the edge it springs back to. Which one is read off the stretch, so no stretch carries more
@@ -204,16 +209,25 @@ function solveDrift(y0: number, v0: number, t: number): void {
  * edge and springs back at once; else it coasts until it crosses the edge and springs from there,
  * at the speed it crossed at. The spring is critically damped, its ω₀ the law's `k2`.
  */
-function solveBound(law: Float64Array, x0: number, goal: number, v0: number, t: number): void {
+function solveBound(
+  law: Float64Array,
+  x0: number,
+  goal: number,
+  v0: number,
+  t: number,
+  lo: number | undefined,
+  hi: number | undefined,
+): void {
   const tau = law[2] as number;
   const y0 = x0 - goal;
   const over = x0 + v0 * tau - goal;
-  if (over === 0) {
+  const back = backsAtRest(x0, goal, lo, hi);
+  if (over === 0 && !back) {
     solveGlide(y0, v0);
     return;
   }
   const w0 = law[3] as number;
-  if (y0 * over > 0) {
+  if (back || y0 * over > 0) {
     springBack(w0, y0, v0, t);
     return;
   }
@@ -364,7 +378,16 @@ export function closed(
   prepare(law, dt);
   for (let i = 0; i < n; i++) {
     const goal = to[g + i] as number;
-    if (law[0] === BOUND) solveBound(law, x0[x + i] as number, goal, v0[v + i] as number, dt);
+    if (law[0] === BOUND)
+      solveBound(
+        law,
+        x0[x + i] as number,
+        goal,
+        v0[v + i] as number,
+        dt,
+        edges?.[e + i],
+        edges?.[e + n + i],
+      );
     else if (law[0] === REFLECT) {
       const lo = (edges as ArrayLike<number>)[e + i] as number;
       const hi = (edges as ArrayLike<number>)[e + n + i] as number;

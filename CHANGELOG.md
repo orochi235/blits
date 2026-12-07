@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A bounded glide released outside springs back when its coast would only approach the edge.
+
 - Spring and coast landing estimates stay finite with very large displacements, very small
   settle thresholds, and slow overdamped motion.
 
