@@ -23,7 +23,7 @@ const steady: Subject = { name: 'Probed every frame' };
 const gap: Subject = { name: 'Left unprobed' };
 const DURATION = 6000;
 const AWAY_FROM = 1700;
-/** The longest gap the slider offers, and so the cap at which capping changes nothing. */
+/** The largest finite value either slider offers. */
 const MOST = 3000;
 const STIFFNESS = 150;
 const DAMPING = 8;
@@ -66,7 +66,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
     kit: kit<Pose>({ x: sum() }),
     subjects: () => [steady, gap],
     voices: () => [{ name: 'Spring', color: 'v1', spec: { patch: spring } }],
-    options: () => (c.cap < MOST ? { maxDt: c.cap } : {}),
+    options: () => (Number.isFinite(c.cap) ? { maxDt: c.cap } : {}),
     probing: (t, s) => s !== gap || t < awayOf(c).from || t >= awayOf(c).to,
     record: ({ now, poses }) => [poses[0]?.x ?? 0, poses[1]?.x ?? 0, target(now)],
   };
@@ -211,7 +211,9 @@ export default function State() {
         timeline(ctx, box, ink, {
           duration: DURATION,
           t: frame.t,
-          windows: [{ ...span, text: c.cap < MOST ? `Not probed, maxDt ${c.cap}` : 'Not probed' }],
+          windows: [
+            { ...span, text: Number.isFinite(c.cap) ? `Not probed, maxDt ${c.cap}` : 'Not probed' },
+          ],
         });
         const points = (i: number): [number, number][] =>
           frame.history.map((h) => [h.t, squash(h.values[i] ?? 0)]);
