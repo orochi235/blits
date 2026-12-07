@@ -15,7 +15,7 @@ export interface TimingEdge extends FlowEdge {
   sets?: Slot | 'turn';
 }
 /** How a query node picks: its resolver, and the nodes it picks among, announcements first. */
-export interface Pick {
+export interface QueryPick {
   resolver: NonNullable<Query['resolver']>;
   from: string[];
 }
@@ -23,7 +23,7 @@ export interface Timing extends Flow {
   edges: TimingEdge[];
   boxes: FlowBox[];
   /** By query node id. */
-  picks: Record<string, Pick>;
+  picks: Record<string, QueryPick>;
 }
 
 type Item = Voice | Group;
@@ -66,7 +66,7 @@ const FIXED: Record<Slot, (t: number) => string> = {
 class Builder {
   readonly nodes = new Map<string, FlowNode>();
   readonly edges = new Map<string, TimingEdge>();
-  readonly picks: Record<string, Pick> = {};
+  readonly picks: Record<string, QueryPick> = {};
   private readonly items: readonly Item[];
   constructor(private readonly c: Composition) {
     this.items = [...c.voices, ...(c.groups ?? [])];
