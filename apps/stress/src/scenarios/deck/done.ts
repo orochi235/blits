@@ -18,6 +18,7 @@ export function doneWatch<I>(handles: readonly Handle<I>[]) {
   const found: Finding[] = [];
   let resolutions = 0;
   let renewed = 0;
+  let frame = 0;
 
   function flag(key: string, f: number, what: string): void {
     if (flagged.has(key)) return;
@@ -25,7 +26,7 @@ export function doneWatch<I>(handles: readonly Handle<I>[]) {
     found.push({ kind: 'fail', at: f, what });
   }
 
-  function hook(h: Handle<I>, f: number): Promise<void> {
+  function hook(h: Handle<I>): Promise<void> {
     const p = h.done;
     if (hooked.get(h.id) === p) return p;
     if (hooked.has(h.id)) renewed++;
@@ -47,8 +48,9 @@ export function doneWatch<I>(handles: readonly Handle<I>[]) {
 
   /** Looks at every handle after frame `f`'s sync. */
   function scan(f: number): void {
+    frame = f;
     for (const h of handles) {
-      const p = hook(h, f);
+      const p = hook(h);
       const state = h.state;
       if (state === 'done') {
         const since = doneSince.get(h.id) ?? f;
