@@ -277,6 +277,14 @@ describe('a voice whose leaving a later frame decided', () => {
 });
 
 describe('Outs', () => {
+  it('requires a voice at an earlier paused frame with the same mix timestamp', () => {
+    const outs = new Outs();
+    const handle = {};
+    outs.add(1, 100, 10, handle);
+    expect(outs.missing(100, 9, () => false)).toBe(1);
+    expect(outs.missing(100, 10, () => false)).toBeUndefined();
+    expect(outs.take(1)).toBe(handle);
+  });
   it('registers a handle paged again and again once, and lets it go when taken back', () => {
     const registry = FinalizationRegistry.prototype;
     let held = 0;
@@ -291,10 +299,10 @@ describe('Outs', () => {
       const outs = new Outs();
       const h = {};
       for (let i = 0; i < 5; i++) {
-        outs.add(1, 100, h);
+        outs.add(1, 100, 10, h);
         expect(outs.take(1)).toBe(h);
       }
-      outs.add(1, 100, h);
+      outs.add(1, 100, 10, h);
       expect(held).toBe(1);
     } finally {
       register.mockRestore();
