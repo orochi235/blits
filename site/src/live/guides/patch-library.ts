@@ -116,13 +116,10 @@ export default demo((d) => {
       b.x = r.left + r.width / 2 - cx;
       b.y = r.top + r.height / 2 - cy;
     }
+    const at = pointer;
     const inside =
-      pointer &&
-      pointer.x >= box.left &&
-      pointer.x <= box.right &&
-      pointer.y >= box.top &&
-      pointer.y <= box.bottom;
-    host.pointer = inside ? { x: pointer.x - cx, y: pointer.y - cy } : { x: FAR, y: 0 };
+      at !== null && at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
+    host.pointer = inside ? { x: at.x - cx, y: at.y - cy } : { x: FAR, y: 0 };
     m.touch();
   };
   const resize = new ResizeObserver(measure);
