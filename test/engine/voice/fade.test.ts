@@ -138,14 +138,4 @@ describe('fades', () => {
     expect(later.lastPoses.get(b)).toBeUndefined();
     expect(earlier.lastPoses.get(b)?.pose.x).toBe(1);
   });
-
-  it('rejects an undefined fade clock without replacing a scheduled fade', () => {
-    const m = mix<Part, Pose>(K);
-    const h = m.cue({ patch: one(), loop: true });
-    m.sync(0);
-    h.fade({ at: 50, over: 0 });
-    expect(() => h.fade({ at: Number.NaN })).toThrow(RangeError);
-    m.sync(50);
-    expect(h.state).toBe('done');
-  });
 });

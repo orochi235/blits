@@ -12,6 +12,7 @@ export interface PackedRecord {
   weight: number;
   rested: boolean;
   restedAt: number;
+  rests?: Subject<unknown>['rests'];
   bands: number[] | null;
   state?: unknown;
   stepped: number;
@@ -51,6 +52,7 @@ export function packHeld<I, O>(voice: Voice<I, O>, h: Subject<unknown>): PackedR
     rebuilt: h.rebuilt,
     kept: kept.length === 0 ? null : kept.map(clone),
   };
+  if (h.rests !== undefined) p.rests = h.rests;
   if (h.state !== undefined) p.state = patch.pack ? patch.pack(h.state) : clone(h.state);
   if (h.copied) p.copied = true;
   if (h.metSeq >= 0 && Number.isFinite(h.metSeq)) p.metSeq = h.metSeq;
@@ -82,6 +84,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   h.shown = p.shown;
   h.weight = p.weight;
   h.restedAt = p.restedAt;
+  h.rests = p.rests;
   h.bands = bands;
   h.stepped = p.stepped;
   h.ticks = p.ticks;

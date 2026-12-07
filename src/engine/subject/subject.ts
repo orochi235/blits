@@ -30,6 +30,9 @@ export interface Parting {
   waking?: boolean;
 }
 
+/** A completed spell at rest and the frame that brought the subject back. */
+export type Rest = [restedAt: number, riseAt: number, seq: number, early: boolean];
+
 export interface Parted {
   at: number;
   seq: number;
@@ -103,6 +106,7 @@ export interface Subject<S> {
    * reads to know whether it had by then; NaN while it has not (`isRested`).
    */
   restedAt: number;
+  rests?: Rest[];
   /**
    * Per written channel, whether a rest-less contribution is on: 0 unknown, 1 on, 2 off; null until
    * a rest-less channel asks.

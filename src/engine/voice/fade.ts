@@ -369,7 +369,27 @@ export function beginRise<I, O>(
   voice.outSet = false;
   if (out.rest) {
     if (voice.restedRecords !== null)
-      for (const record of voice.restedRecords) record.restedAt = Number.NaN;
+      for (const record of voice.restedRecords) {
+        if (mix.opts.history !== undefined && !mix.projecting) {
+          const cut = { seq: mix.transport.seq, strict: false };
+          const reach = mix.transport.memoryFrom();
+          const kept =
+            record.rests?.filter(
+              ([, until, seq, early]) => until >= reach && within(cut, seq, early),
+            ) ?? [];
+          const early = beforeRead(mix);
+          const last = kept.at(-1);
+          if (
+            last?.[0] !== record.restedAt ||
+            last[1] !== at ||
+            last[2] !== cut.seq ||
+            last[3] !== early
+          )
+            kept.push([record.restedAt, at, cut.seq, early]);
+          record.rests = kept;
+        }
+        record.restedAt = Number.NaN;
+      }
     voice.restedRecords = null;
     voice.restedCount = 0;
   }

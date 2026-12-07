@@ -296,7 +296,7 @@ export function recall<I, O>(
     snaps === undefined ? undefined : snaps[upTo(snaps, lastIndex(snaps, t, true), cut.seq)];
   if (snap) {
     const h = copyHeld(voice, snap.held);
-    restedBy(h, live.restedAt, t);
+    restedBy(h, live.restedAt, live.rests, t, cut);
     bandsAt(h, live.bandLog, cut.seq);
     // A start still ahead when the copy was kept may have moved before `t`, with no copy between.
     if (c !== undefined && copy !== undefined && !(h.since <= snap.at)) origin(c, copy, h);
@@ -308,7 +308,7 @@ export function recall<I, O>(
   // voice's since.
   const h = freshOf(voice, subject, live.reaches);
   h.delay = live.delay;
-  restedBy(h, live.restedAt, t);
+  restedBy(h, live.restedAt, live.rests, t, cut);
   bandsAt(h, live.bandLog, cut.seq);
   if (c === undefined || copy === undefined) {
     h.since = live.since;

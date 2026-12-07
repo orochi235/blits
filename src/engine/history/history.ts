@@ -135,8 +135,24 @@ function past<T extends { at: number }>(list: readonly T[], reach: number): numb
  * the live one did: a subject may have rested and moved on since, so a probe at `t` would not find
  * it at rest again.
  */
-export function restedBy(h: Subject<unknown>, restedAt: number, t: number): void {
+export function restedBy(
+  h: Subject<unknown>,
+  restedAt: number,
+  rests: Subject<unknown>['rests'],
+  t: number,
+  cut: Cut,
+): void {
+  h.rests = rests;
   h.restedAt = restedAt <= t ? restedAt : Number.NaN;
+  if (!Number.isNaN(h.restedAt) || rests === undefined) return;
+  for (let i = rests.length - 1; i >= 0; i--) {
+    const [at, until, seq, early] = rests[i] as NonNullable<Subject<unknown>['rests']>[number];
+    if (until < t || (until === t && within(cut, seq, early))) break;
+    if (at <= t) {
+      h.restedAt = at;
+      break;
+    }
+  }
 }
 
 /** A copy of the state a voice's patch keeps for a subject. */
@@ -163,6 +179,7 @@ export function copyHeld<I, O>(
     shown: h.shown,
     weight: h.weight,
     restedAt: h.restedAt,
+    rests: h.rests,
     bands: h.bands === null ? null : h.bands.slice(),
     state: h.state === undefined || shared ? h.state : copyState(voice, h.state),
     metSeq: h.metSeq,
@@ -223,6 +240,7 @@ export function copyHeldInto<I, O>(
   into.shown = h.shown;
   into.weight = h.weight;
   into.restedAt = h.restedAt;
+  into.rests = h.rests;
   into.bands = h.bands === null ? null : h.bands.slice();
   into.state = h.state === undefined || shared ? h.state : copyState(voice, h.state);
   into.metSeq = h.metSeq;
