@@ -1,4 +1,5 @@
 import { mix, watched } from '@msb235/blits';
+import type { Voice } from '@pg/blits/composition';
 import { coursesOf } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { KIT } from '@pg/blits/kit';
@@ -113,5 +114,21 @@ describe('coursesOf, when a mix throws', () => {
       pull.mockRestore();
     }
     expect(watched().entries().length).toBe(open);
+  });
+});
+
+const held = (id: string, over: Partial<Voice> = {}) =>
+  voice({
+    id,
+    patch: { kind: 'fn', period: 1000, writes: ['glow'], at: '(p) => ({ glow: p })' },
+    ...over,
+  });
+
+describe('coursesOf, at the edges of the run', () => {
+  it('samples the end of a length that stops partway through a frame', () => {
+    const c = { ...comp([held('late', { start: 1005 })]), length: 1010 };
+    const t = coursesOf(c, subjects, 0, 21).get('late');
+    expect(t?.at.at(-1)).toBe(1010);
+    expect(t?.weights.at(-1)).toBeGreaterThan(0);
   });
 });

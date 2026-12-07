@@ -19,7 +19,7 @@ const NUMBERS: readonly [string, (p: Mixed) => number][] = [
 
 /**
  * Each voice's and group's track over `c`'s whole length, `n` samples spread across it, each on the
- * frame nearest its share of the length and placed where that frame is: its
+ * frame nearest its share of the length, or the length's end, and placed where that is: its
  * weight, the most any subject takes of it, and for a voice, the channel of its own that moves most
  * on `subject` played alone. A voice that moves only its color gets that color instead.
  */
@@ -38,13 +38,14 @@ export function coursesOf(
     const colors = new Map([...solos.keys()].map((id) => [id, [] as string[]]));
     const at: number[] = [];
     const one = subjects[subject] ?? subjects[0];
-    const last = Math.max(0, Math.floor(c.length / FRAME + 1e-9));
+    // A length that ends partway through a frame is sampled at its end, too.
+    const last = Math.max(0, Math.ceil(c.length / FRAME - 1e-9));
     const frameOf = (k: number) => Math.round((k / Math.max(1, n - 1)) * last);
     const columns = Player.columnsFor(subjects.length);
     let k = 0;
     // Every frame is played and pulled as the Player plays it: a handle's weight reads the last pull.
     for (let f = 0; f <= last && k < n; f++) {
-      const host = f * FRAME;
+      const host = Math.min(f * FRAME, c.length);
       transport.sync(host);
       for (const m of [mix, ...solos.values()]) tryPull(m, subjects, columns);
       for (; k < n && frameOf(k) === f; k++) {
