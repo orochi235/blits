@@ -73,8 +73,7 @@ function scene(c: Config): Scene<Swatch, Pose, Config> {
     ledger: { subject: (all) => all[2] as Swatch, channels: ['gain', 'lift', 'color'] },
     attach(m) {
       if (!c.tint) return { close() {} };
-      steerLogo(() => from + (Number.isNaN(m.now) ? 0 : m.now));
-      return { close: () => steerLogo(null) };
+      return { close: steerLogo(() => from + (Number.isNaN(m.now) ? 0 : m.now)) };
     },
   };
 }
