@@ -1,5 +1,6 @@
+import { waitableOf } from '@pg/blits/anchor';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
-import { ancestorsOf, parentOf, rowsOf, treeFault, underSpan, waitableOf } from '@pg/blits/groups';
+import { ancestorsOf, parentOf, rowsOf, treeFault, underSpan } from '@pg/blits/groups';
 import { describe, expect, it } from 'vitest';
 import { comp, group as g, voice as v } from './helpers';
 
@@ -76,7 +77,7 @@ describe('the tree', () => {
 
 describe('waitableOf', () => {
   const patch = { kind: 'keys', period: 100, stops: [] } as unknown as Voice['patch'];
-  it('passes over the asker, its members, and other scores', () => {
+  it('passes over the asker, its members, other scores, and voices outside its group', () => {
     const inner = v({ id: 'a', patch, owner: 'g' });
     const deep = v({ id: 'b', patch, owner: 'h' });
     const other = v({ id: 'c', patch, score: 's2' });
@@ -84,7 +85,14 @@ describe('waitableOf', () => {
     const c = comp([inner, deep, other, free], [g({ id: 'g' }), g({ id: 'h', owner: 'g' })]);
     const top = c.groups?.[0] as Group;
     expect(waitableOf(c, top)?.id).toBe('d');
-    expect(waitableOf(c, inner)?.id).toBe('b');
+    expect(waitableOf(c, inner)).toBeUndefined();
     expect(waitableOf(comp([free]), free)).toBeUndefined();
+  });
+
+  it("offers a sibling in the asker's group before a voice above it", () => {
+    const intro = v({ id: 'intro', patch });
+    const lead = v({ id: 'lead', patch, owner: 'o' });
+    const tail = v({ id: 'tail', patch, owner: 'o' });
+    expect(waitableOf(comp([intro, lead, tail], [g({ id: 'o' })]), lead)?.id).toBe('tail');
   });
 });

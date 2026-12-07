@@ -86,6 +86,13 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
   return false;
 }
 
+/**
+ * The first voice `x` can wait on by a plain name: a sibling on its score, the only voices blits
+ * looks among for a name. Undefined when there is none.
+ */
+export const waitableOf = (c: Composition, x: Item): Voice | undefined =>
+  c.voices.find((v) => v.id !== x.id && answers(x, v));
+
 /** A voice's own five marks, which a mark placed inside it cannot be named. */
 export const MARKS: readonly string[] = ['start', 'in', 'coast', 'out', 'end'] satisfies Mark[];
 const RESOLVERS = ['last', 'first', 'next', 'earliest', 'latest'];
