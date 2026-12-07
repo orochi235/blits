@@ -113,7 +113,7 @@ export function Transport(p: TransportProps) {
         <span className={s.badge} role="status">
           {p.livened
             ? p.seekBy === 'seek'
-              ? 'live changes in force: the next edit drops them; transport.seek replays them'
+              ? 'live changes in force: the next edit drops them; transport.seek replays them within retained history'
               : 'live changes in force: the next edit or scrub back drops them'
             : 'live: changes are temporary'}
         </span>
