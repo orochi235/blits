@@ -190,3 +190,17 @@ it('keeps all departures under a live owner, including during a pause', () => {
     ),
   ).toHaveLength(0);
 });
+
+it('lets future-only departures go as the mix passes their marks', () => {
+  const m = mix<Row, Pose>(K);
+  const index = (m as unknown as { departed: { all: Set<unknown> } }).departed;
+  m.sync(0);
+  for (const start of [100, 200, 300]) {
+    const h = m.cue({ patch: hold(10), loop: false, name: 'future', start });
+    h.fade({ over: 0 });
+    m.sync(m.now + 10);
+  }
+  expect(index.all.size).toBe(3);
+  run(m, 40, 400);
+  expect(index.all.size).toBe(2);
+});

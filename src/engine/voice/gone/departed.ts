@@ -197,7 +197,7 @@ export class DepartedIndex {
   }
 
   /** Lets go of the departures whose every mark the mix has passed, from where only `next` kept them. */
-  private pass(now: number): void {
+  pass(now: number): void {
     for (const b of this.waiting) {
       let n = 0;
       for (const d of b.ahead) {
