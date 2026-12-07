@@ -164,6 +164,15 @@ export default demo((d) => {
   });
 
   function start(device: GpuDevice | null): void {
+    const ctx = device === null ? el.getContext('2d') : null;
+    if (device === null && ctx === null) {
+      const note = document.createElement('p');
+      note.className = 'live-failed';
+      note.textContent =
+        'This demo could not start: the browser could not provide a canvas context.';
+      wrap.replaceWith(note);
+      return;
+    }
     let grid: Grid | undefined;
     // With the GPU, it folds the level and lays it over the map; the grid holds the map's colors,
     // so a new map or a new mix makes it again.
@@ -214,9 +223,8 @@ export default demo((d) => {
     let drawn = -1;
     choose();
     let draw: () => void;
-    if (device !== null) draw = () => grid?.draw();
+    if (ctx === null) draw = () => grid?.draw();
     else {
-      const ctx = el.getContext('2d') as CanvasRenderingContext2D;
       const image = ctx.createImageData(COLS, ROWS);
       const pose: Wipe = {};
       draw = () => {
