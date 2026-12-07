@@ -672,6 +672,7 @@ it('catches a throwing custom ease in a direct pointer weight', () => {
       ...comp([
         voice({
           id: 'w',
+          patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
           weight: { code: 'around(3, { ease: () => { throw Error("curve"); } })' },
         }),
       ]),
@@ -707,7 +708,7 @@ it('reuses equal pointer easings and bounds the number of distinct circles', () 
 it('plots subjects for a pointer weight written with an escaped identifier', () => {
   const patch = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
   const built = compile(
-    comp([voice({ patch, weight: { code: String.raw`\u0061round(3)` } })]),
+    comp([voice({ id: 'w', patch, weight: { code: String.raw`\u0061round(3)` } })]),
     subjects,
     { listed: false },
   );
