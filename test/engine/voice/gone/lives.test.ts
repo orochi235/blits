@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../../../../src/types.js';
-import { spring } from '../../../../src/values/motion/motion.js';
+import { motionOf, spring } from '../../../../src/values/motion/motion.js';
 import { memoryStore } from '../../../store.js';
 
 interface P {
@@ -122,4 +122,21 @@ describe('a motion subject read back within memory', () => {
     }
     expect(m.project(80).probe(0).x).toBe(at80);
   });
+});
+
+it.each([false, true])('expires motion releases on sync while paused=%s', (paused) => {
+  const m = mix<string, P>(K, { history: { ms: 20 } });
+  const patch = spring<string, P>('x', { from: 1, to: 2 });
+  m.sync(0);
+  m.cue({ patch, loop: true });
+  if (paused) m.rate = 0;
+  m.sync(10);
+  m.probe('dropped');
+  m.drop('dropped');
+  expect(motionOf(patch)?.released).toHaveLength(1);
+  for (let t = 20; t <= 500; t += 10) {
+    m.sync(t);
+    m.probe('kept');
+  }
+  expect(motionOf(patch)?.released).toHaveLength(0);
 });
