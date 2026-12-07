@@ -72,6 +72,13 @@ Owner tags:
   (backed out in e4bcfe7b) fails "reads back a mix dropped after the time read, as a seek there puts it
   back" in `test/engine/time/transport/transport.test.ts`, which reads `project(350).of(orbs)` for a mix
   dropped in that frame before anything read it.
+- **[agent] An anchor after a departed owner's child lands later under history** (2026-12-07,
+  found by guided fix 29): `{ after: { score: 'music', name: 'beat' }, by: 1000 }` to a child that
+  ended at 50 after its owner left answers 1050 without history but 1200 with it. The departed
+  tests in `test/engine/voice/gone/` assert only the no-history case.
+- **[agent] Two within-frame change ordinals** (2026-12-07, `core.voice.gone` D10, guided fix 29):
+  `change()` now numbers each change in its frame, per patch, for `same` to compare, because
+  `core.history.unpage` D14's ordinal wasn't on that branch. Fold them into one when both are on `main`.
 - **[maintainer] Does `core.history.tape` D10 happen?** (2026-12-07, guided fix 23): the fixer
   couldn't reproduce it. Rate 0, then a fade at rest, then a handle seek in a second paused frame
   projected the same as live without the ruled stop-at-each-paused-frame change, so it wasn't made.
@@ -415,6 +422,10 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
+- **[agent] A loaded composition that reuses a folded group's id opens that group folded**
+  (2026-12-07, `apps.playground.app.VoicePanel` D6, guided fix 30): f30e75bb drops folds once
+  their group leaves the composition, but not when a new composition arrives with that id still
+  present.
 - **[agent] The combined flow diagram puts a group's parameters on its cluster's one label line**
   (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9): `boxLabelOf` writes "g · owner ·
   rate 2×" because weasel's `DataCluster` takes only a one-line `label`. Drawing the parameters and
