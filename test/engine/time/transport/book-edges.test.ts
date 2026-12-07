@@ -173,3 +173,17 @@ describe('a booking handed over at the outside clock’s now', () => {
     expect(took).toEqual([{ name: 'clunk#0', when: 140, lateBy: 0, canceled: false }]);
   });
 });
+
+describe('a booking come due at its old time', () => {
+  it('is taken again where a rate change since put it after now', () => {
+    const { m, took, sync } = booked({ ahead: 25 });
+    const h = m.cue({ patch: still, loop: false, hits: [{ at: 20, event: 'clunk' }] });
+    sync(0);
+    h.rate = 0.5;
+    sync(20);
+    expect(took).toEqual([
+      { name: 'clunk#0', when: 1020, lateBy: 0, canceled: true },
+      { name: 'clunk#0', when: 1040, lateBy: 0, canceled: false },
+    ]);
+  });
+});

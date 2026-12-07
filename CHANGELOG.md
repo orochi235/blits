@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booked hit or mark whose time came at a sync, but which a rate change since put after that sync,
+  is canceled and booked again at its new time, where the stale booking used to stand and the item
+  was never booked where it now falls.
+- - A `slew` or `lag` that follows at once, or reads an infinite `dt` as under reduced motion,
+  takes its input on a second read at the same mix time, as while the clock is paused, where it
+  kept the value it read first.
 - A booking handed to `take` at the outside clock's now, because the clock had already passed the
   time predicted for it, is treated as played, where a later shift in the smoothed prediction used
   to cancel it and take it a second time.

@@ -213,7 +213,9 @@ export class Book<I, O> implements Booker {
       seen.add(key);
       const b = marked.get(key);
       if (b !== undefined) {
-        if (!ahead(b, now) || this.stands(b, m.timestamp)) continue;
+        if (b.played || this.stands(b, m.timestamp)) continue;
+        // Come due at its old time, it played unless a clock change since put it after now.
+        if (b.time <= now && m.timestamp <= now) continue;
         retract(b);
         marked.delete(key);
       }
@@ -252,9 +254,11 @@ export class Book<I, O> implements Booker {
       const n = hits.length;
       let moved = false;
       for (const [key, b] of t.booked) {
-        if (!ahead(b, now)) continue;
+        if (b.played) continue;
         const time = this.timeOfHit(voice, hits, Math.floor(key / n), key % n, end);
         if (this.stands(b, time)) continue;
+        // Come due at its old time, it played unless a clock change since put it after now.
+        if (b.time <= now && !(time !== undefined && time > now)) continue;
         retract(b);
         t.booked.delete(key);
         moved = true;
