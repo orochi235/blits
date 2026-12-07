@@ -94,9 +94,13 @@ export function noted<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, mix.moving || !mix.looked);
   const reach = mix.now - (mix.opts.history as { ms: number }).ms;
-  prunePaused(log, mix.transport.frames, mix.now);
-  const drop = past(log, reach);
-  if (drop > 0) pageOut(mix, 'controls', voice.id, undefined, log.splice(0, drop), copied, reach);
+  prunePaused(log, mix.transport.frames, mix.now, true);
+  let drop = past(log, reach);
+  while (drop > 0 && log[drop - 1]?.seq === log[drop]?.seq) drop--;
+  if (drop > 0) {
+    pageOut(mix, 'controls', voice.id, undefined, log.slice(0, drop), copied, reach);
+    log.splice(0, drop);
+  }
 }
 
 const copied = <T extends object>(e: T): T => ({ ...e });
@@ -114,12 +118,14 @@ function prunePaused<T extends { at: number; seq: number }>(
   log: T[],
   frames: Frames,
   at: number,
+  wholeFrame = false,
 ): void {
   const first = frames.firstAt(at);
   if (first === undefined) return;
   const start = lastIndex(log, at, false) + 1;
   let end = start;
   while (log[end + 1]?.at === at && (log[end + 1] as T).seq <= first.seq) end++;
+  if (wholeFrame) while (end > start && log[end - 1]?.seq === log[end]?.seq) end--;
   if (end > start) log.splice(start, end - start);
 }
 

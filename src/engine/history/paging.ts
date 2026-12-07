@@ -101,15 +101,40 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
   if (pager === null || out.length === 0) return;
   const name = mix.name ?? '';
   const records: Paged[] = [];
-  for (let i = 0; i < out.length; i++) {
-    const e = out[i] as E;
-    if (i + 1 < out.length && (out[i + 1] as E).seq === e.seq) continue;
-    const r: Paged = { mix: name, stream, at: e.at, seq: e.seq, data: data(e) };
+  for (let from = 0; from < out.length; ) {
+    let end = from + 1;
+    const seq = (out[from] as E).seq;
+    while (end < out.length && (out[end] as E).seq === seq) end++;
+    const e = out[end - 1] as E;
+    const payload = pageValue(stream, out, from, end, data);
+    const r: Paged = { mix: name, stream, at: e.at, seq, data: payload };
     if (voice !== undefined) r.voice = voice;
     if (subject !== undefined) r.subject = subject;
     records.push(r);
+    from = end;
   }
   page(mix.transport, records, reach);
+}
+
+/** A store keeps one record per frame key. Pack the entries that convey separate events together. */
+function pageValue<E>(
+  stream: PagedStream,
+  entries: readonly E[],
+  from: number,
+  end: number,
+  data: (e: E) => unknown,
+): unknown {
+  const last = data(entries[end - 1] as E);
+  if (stream === 'sent' && typeof last === 'number' && last > 0) {
+    for (let i = end - 2; i >= from; i--) if (data(entries[i] as E) === 0) return [0, last];
+  }
+  if (stream === 'controls' && !(last as { sync?: boolean }).sync) {
+    for (let i = end - 2; i >= from; i--) {
+      const early = data(entries[i] as E) as { sync?: boolean };
+      if (early.sync) return [early, last];
+    }
+  }
+  return last;
 }
 
 /** Gives records to the store; memory now reaches back no further than `reach`. */

@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paged history keeps a frame's step rebuild marker and the early and late versions of its voice controls.
+
 - Paged announcements preserve combined name and tag queries and the marks a retained frame
   can still resolve after a rewind. Replaying announcements reads them through the replay's clock.
 - A failed store write leaves transport frames, rate changes, and announcements in memory for retry.

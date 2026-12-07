@@ -214,8 +214,11 @@ function unpageVoice(
   const of = (stream: Paged['stream']) => records.filter((r) => r.stream === stream);
   if (voice.log !== null)
     voice.log = before(
-      of('controls').map((r) => r.data as Controls),
+      of('controls').flatMap((r) =>
+        Array.isArray(r.data) ? (r.data as Controls[]) : [r.data as Controls],
+      ),
       voice.log,
+      (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
     );
   const paged = of('left');
   if (paged.length > 0) {
@@ -302,7 +305,7 @@ function unpageVoice(
 
 /**
  * A record's step counts by frame a store gave back, into `mix.sends` ahead of the frames memory
- * kept and after its mark of the first frame it sent in: one entry per frame, the last given.
+ * kept and after its mark of the first frame it sent in. A frame can rebuild and send again.
  */
 function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): void {
   const log = mix.sends?.get(held) ?? [];
@@ -311,8 +314,9 @@ function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): 
   const back: number[] = [];
   for (const r of records) {
     if (!(r.seq < first)) continue;
-    if (back[back.length - 3] === r.seq) back.length -= 3;
-    back.push(r.seq, r.at, r.data as number);
+    while (back[back.length - 3] === r.seq) back.length -= 3;
+    const counts = Array.isArray(r.data) ? (r.data as number[]) : [r.data as number];
+    for (const n of counts) back.push(r.seq, r.at, n);
   }
   if (back.length === 0) return;
   mix.sends ??= new WeakMap();
@@ -354,12 +358,16 @@ function lives(
  * `loaded`, in the order it was made, ahead of `list`: those older than its first entry, the last
  * of any that share a frame, which is the one a read finds.
  */
-function before<T extends { seq: number }>(loaded: readonly T[], list: T[]): T[] {
+function before<T extends { seq: number }>(
+  loaded: readonly T[],
+  list: T[],
+  same: (a: T, b: T) => boolean = (a, b) => a.seq === b.seq,
+): T[] {
   const first = list[0]?.seq ?? Number.POSITIVE_INFINITY;
   const out: T[] = [];
   for (const e of loaded) {
     if (!(e.seq < first)) continue;
-    if (out.length > 0 && (out[out.length - 1] as T).seq === e.seq) out[out.length - 1] = e;
+    if (out.length > 0 && same(out[out.length - 1] as T, e)) out[out.length - 1] = e;
     else out.push(e);
   }
   return out.length === 0 ? list : [...out, ...list];

@@ -463,6 +463,7 @@ function logSend<I, O>(
   const head = log[0] === -1 ? 3 : 0;
   let cut = head;
   while (log.length - cut > 3 && (log[cut + 4] as number) < reach) cut += 3;
+  while (cut > head && log[cut - 3] === log[cut]) cut -= 3;
   if (cut === head) return;
   if (mix.transport.pager !== null) {
     const out: { seq: number; at: number; n: number }[] = [];
