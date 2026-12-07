@@ -10,9 +10,9 @@ it.each([
     name: 'crossfade',
     show: crossfade,
     choices: ['Switch to pulse', 'Switch to wave'],
-    channel: 'color',
+    tag: undefined,
   },
-  { name: 'retheme', show: retheme, choices: ['Teal', 'Coral', 'Plum'], channel: 'brand' },
+  { name: 'retheme', show: retheme, choices: ['Teal', 'Coral', 'Plum'], tag: 'brand' },
 ])('preserves coverage after rapid choices in $name', ({ name, show, choices, tag }) => {
   const undo = fakeClock();
   const root = document.body.appendChild(document.createElement('section'));
