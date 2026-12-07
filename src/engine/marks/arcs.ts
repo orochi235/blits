@@ -1,18 +1,11 @@
-import type { ArcHandle, ArcSpec, ArcVoice, Handle, VoiceSpec } from '../../types.js';
-import { remapLength } from '../../values/motion/easing/remap.js';
 import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
-import { fadeMsFor, spanOf } from '../time/clock.js';
+import { fadeMsFor } from '../time/clock.js';
 import { ownerReading } from '../time/owner.js';
 import { startAt } from '../time/place.js';
 import { refit } from '../time/spans.js';
-import { checkCue } from '../voice/cue.js';
 import { retire } from '../voice/fade.js';
-import { checkReplaces } from '../voice/replaces.js';
 import type { Voice } from '../voice/voice.js';
-
-/** An arc's parts in the order they play: its enter, its active and its exit. */
-const PARTS = ['enter', 'active', 'exit'] as const;
 
 /** What an arc keeps beside its owner: how long its enter and exit last, which parts it has, its blend. */
 export class Arc {
@@ -103,105 +96,6 @@ export function arcShare<I, O>(
   let total = 0;
   for (const s of segs) if (s !== null) total += rampOf(s[0], s[1], end, blend, t);
   return total > 1 ? own / total : own;
-}
-
-/**
- * How long a part lasts: its longest voice's `duration`, or patch duration times passes, Infinity
- * for a patch with no duration, as a voice's own clock plays it.
- */
-function lengthOf<I, O, H>(part: readonly ArcVoice<I, O, H>[]): number {
-  let most = 0;
-  for (const v of part) {
-    const loop = v.loop;
-    const passes = loop === undefined || loop === false ? 1 : loop === true ? Infinity : loop;
-    const pass = v.remap === undefined ? v.patch.duration : remapLength(v.remap, v.patch.duration);
-    const own = v.duration ?? spanOf(pass, passes);
-    if (!(own >= 0)) throw new RangeError(`blits: an arc's part lasts 0 ms or more, not ${own}`);
-    if (own > most) most = own;
-  }
-  return most;
-}
-
-/** A part's voices; undefined for none, so an empty list is a part the arc lacks. */
-const listOf = <T>(part: T | readonly T[] | undefined): readonly T[] | undefined => {
-  if (part === undefined) return undefined;
-  const list = Array.isArray(part) ? (part as readonly T[]) : [part as T];
-  return list.length === 0 ? undefined : list;
-};
-
-/** Cues an arc: its owner, then each part's voices on its clock. */
-export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I> {
-  if ((spec.rate ?? 1) < 0)
-    throw new Error(
-      'blits: an arc plays its parts forward from its start, so it is not cued backward',
-    );
-  if ((spec as { freeze?: unknown }).freeze !== undefined)
-    throw new Error(
-      'blits: an arc holds each part’s first and last frames itself, so it takes no freeze',
-    );
-  if ((spec as { remap?: unknown }).remap !== undefined)
-    throw new Error(
-      'blits: an arc lays its parts out on its own clock, so it takes no remap; remap a part',
-    );
-  const { enter, active, exit, hold, blend, ...own } = spec;
-  const parts = [listOf(enter), listOf(active), listOf(exit)] as (
-    | readonly ArcVoice<I, O>[]
-    | undefined
-  )[];
-  const lengths = parts.map((p) => (p === undefined ? 0 : lengthOf(p)));
-  for (const p of [0, 2])
-    if (!Number.isFinite(lengths[p]))
-      throw new Error(
-        `blits: an arc's ${PARTS[p]} has to end, so it cannot loop for good or go without a duration`,
-      );
-  const held = hold === 'open' ? Number.POSITIVE_INFINITY : (hold ?? lengths[1] ?? 0);
-  if (!(held >= 0)) throw new RangeError(`blits: an arc holds for 0 ms or more, not ${hold}`);
-  const fade = blend ?? 0;
-  if (!(fade >= 0 && Number.isFinite(fade)))
-    throw new RangeError(`blits: an arc blends over 0 ms or more, not ${blend}`);
-  const arc = new Arc(
-    lengths[0] as number,
-    lengths[2] as number,
-    fade,
-    parts.map((p) => p !== undefined),
-    held,
-  );
-  const starts = [0, arc.enter, arc.enter + held];
-  const children: [VoiceSpec<I, O>, number][] = [];
-  parts.forEach((part, p) => {
-    for (const v of part ?? []) {
-      const { duration: _, ...rest } = v;
-      const child: VoiceSpec<I, O> = {
-        ...(rest as Omit<VoiceSpec<I, O>, 'patch'> & Pick<VoiceSpec<I, O>, 'patch'>),
-        start: starts[p] as number,
-        freeze: 'both',
-      };
-      // The hold, not the patch, says how long the active plays, so it loops unless told otherwise.
-      if (p === 1 && hold !== undefined && v.loop === undefined) child.loop = true;
-      // Every part is checked before any voice is cued, so a refused one leaves no arc behind.
-      checkReplaces(checkCue(mix, child), p === 0);
-      children.push([child, p]);
-    }
-  });
-  // Hushed whole, so an onWake listener reads the arc with its parts, not its owner alone.
-  const transport = mix.transport;
-  transport.hushed++;
-  try {
-    mix.arcing = arc;
-    let handle: Handle<I>;
-    try {
-      handle = mix.owns(own);
-    } finally {
-      mix.arcing = null;
-    }
-    for (const [child, p] of children) {
-      mix.cue({ ...child, owner: handle });
-      (mix.cued[mix.cued.length - 1] as Voice<I, O>).part = p;
-    }
-    return handle as ArcHandle<I>;
-  } finally {
-    transport.unhush();
-  }
 }
 
 /**
