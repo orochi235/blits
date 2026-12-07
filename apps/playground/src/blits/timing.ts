@@ -14,9 +14,16 @@ export interface TimingEdge extends FlowEdge {
   /** What of `to` it sets: one of its marks, or its turn in a span. Unset into a join or a query. */
   sets?: Slot | 'turn';
 }
+/** How a query node picks: its resolver, and the nodes it picks among, announcements first. */
+export interface Pick {
+  resolver: NonNullable<Query['resolver']>;
+  from: string[];
+}
 export interface Timing extends Flow {
   edges: TimingEdge[];
   boxes: FlowBox[];
+  /** By query node id. */
+  picks: Record<string, Pick>;
 }
 
 type Item = Voice | Group;
@@ -59,6 +66,7 @@ const FIXED: Record<Slot, (t: number) => string> = {
 class Builder {
   readonly nodes = new Map<string, FlowNode>();
   readonly edges = new Map<string, TimingEdge>();
+  readonly picks: Record<string, Pick> = {};
   private readonly items: readonly Item[];
   constructor(private readonly c: Composition) {
     this.items = [...c.voices, ...(c.groups ?? [])];
@@ -122,8 +130,9 @@ class Builder {
       label: queryText(query),
       ...(found.length + heard.length === 0 ? { detail: 'no voice yet' } : {}),
     });
-    for (const a of heard) this.edge({ from: this.mark(on, a.name), to: id, mark, dashed: true });
-    for (const x of found) this.edge({ from: nodeOf(x), to: id, mark, dashed: true });
+    const from = [...new Set(heard.map((a) => this.mark(on, a.name))), ...found.map(nodeOf)];
+    for (const f of from) this.edge({ from: f, to: id, mark, dashed: true });
+    this.picks[id] = { resolver: query.resolver ?? 'last', from };
     return id;
   }
 
@@ -252,5 +261,5 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
       });
     }
   }
-  return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], boxes };
+  return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], boxes, picks: b.picks };
 }

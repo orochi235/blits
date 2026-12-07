@@ -313,6 +313,33 @@ describe('lit', () => {
     expect(metAt(cut, 1500, 'voice:a', 'join:x:start')).toBe(false);
   });
 
+  it('meets a query in a join as its resolver picks', () => {
+    const lead = (id: string, period: number) =>
+      voice({
+        id,
+        patch: { kind: 'keys', period, stops: [{ at: 0, delta: { glow: 1 } }] },
+        loop: false,
+        tags: ['lead'],
+      });
+    const by = (resolver: 'latest' | 'earliest' | 'first' | 'last') =>
+      comp([
+        lead('slow', 900),
+        lead('quick', 300),
+        voice({
+          id: 'x',
+          patch: keys,
+          anchor: { start: { all: [{ after: { tag: 'lead', resolver } }] } },
+        }),
+      ]);
+    const met = (resolver: Parameters<typeof by>[0], ms: number) =>
+      metAt(by(resolver), ms, 'query:x:start.0', 'join:x:start');
+    expect(met('latest', 500)).toBe(false);
+    expect(met('latest', 1000)).toBe(true);
+    expect(met('earliest', 500)).toBe(true);
+    expect(met('first', 500)).toBe(false);
+    expect(met('last', 500)).toBe(true);
+  });
+
   it("tones a span's box, and meets each child's turn as it starts", () => {
     expect(tone(2500, 'group:pair')).toBe('waiting');
     expect(tone(3000, 'group:pair')).toBe('playing');

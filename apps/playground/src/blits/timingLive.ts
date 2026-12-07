@@ -14,6 +14,8 @@ export interface Live {
   phaseOf(id: string): Phase | undefined;
   heard: ReadonlySet<string>;
   passed(id: string, mark: MarkName): boolean | undefined;
+  /** The blits handle id, the order a query's `first` and `last` compare; undefined for none. */
+  idOf(id: string): number | undefined;
 }
 
 /** `built`'s full mix as it stands, with `host` the time it was last synced to. */
@@ -28,6 +30,7 @@ export function liveOf(built: Built, host: number): Live {
   const handleOf = (id: string) => built.handles.get(id) ?? built.groupHandles.get(id);
   return {
     phaseOf: (id) => handleOf(id)?.state,
+    idOf: (id) => handleOf(id)?.id,
     heard,
     passed: (id, mark) => {
       const h = handleOf(id);
@@ -64,13 +67,33 @@ export function lit(t: Timing, live: Live): Flow {
   const reached = (node: string, mark: MarkName): boolean | undefined => {
     const n = kind.get(node);
     if (n?.kind === 'mark') return live.heard.has(node);
-    if (n?.kind === 'query') return into(node).some((e) => reached(e.from, mark) === true);
+    if (n?.kind === 'query') return picked(node, mark);
     if (n?.kind === 'join') {
       const each = into(node).map((e) => reached(e.from, e.mark) === true);
       return n.label === 'all' ? each.every(Boolean) : each.some(Boolean);
     }
     const id = itemOf(node);
     return id === undefined ? undefined : live.passed(id, mark);
+  };
+  // As blits' resolvers answer: `latest` once every candidate has passed, `earliest` and `next`
+  // once one has, `first` and `last` once the one cued first or last has.
+  const picked = (node: string, mark: MarkName): boolean => {
+    const p = t.picks[node];
+    if (p === undefined) return false;
+    const ok = (f: string) => reached(f, mark) === true;
+    if (p.resolver === 'latest') return p.from.length > 0 && p.from.every(ok);
+    if (p.resolver === 'earliest' || p.resolver === 'next') return p.from.some(ok);
+    // The host announces before any voice is cued, so an announcement comes first.
+    const ranked = p.from.flatMap((f, i) => {
+      const id = itemOf(f);
+      const order = id === undefined ? i - p.from.length : live.idOf(id);
+      return order === undefined ? [] : [{ f, order }];
+    });
+    if (ranked.length === 0) return false;
+    const pick = ranked.reduce((a, b) =>
+      (p.resolver === 'first' ? b.order < a.order : b.order > a.order) ? b : a,
+    );
+    return ok(pick.f);
   };
   const met = (e: TimingEdge): boolean | undefined => {
     if (e.sets === undefined) return reached(e.from, e.mark);
