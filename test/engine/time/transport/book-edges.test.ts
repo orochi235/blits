@@ -207,3 +207,15 @@ describe('a loop with a fractional last pass', () => {
     ]);
   });
 });
+
+describe('a patch with no end', () => {
+  it('books its hits', () => {
+    const { m, took, sync } = booked();
+    const endless = patch<Part, Pose>(Number.POSITIVE_INFINITY, () => ({ x: 1 }), {
+      writes: ['x'],
+    });
+    m.cue({ patch: endless, hits: [{ at: 50, event: 'tick' }] });
+    sync(0);
+    expect(took.map((t) => [t.name, t.when])).toEqual([['tick#0', 1050]]);
+  });
+});

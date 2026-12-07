@@ -274,10 +274,11 @@ export class Book<I, O> implements Booker {
         continue;
       }
       const d = voice.duration;
-      const last = d > 0 ? Math.min(Math.ceil(voice.passes) - 1, Math.floor(hi / d)) : 0;
-      for (let pass = d > 0 ? Math.max(0, Math.floor(lo / d)) : 0; pass <= last; pass++) {
+      const passed = d > 0 && Number.isFinite(d);
+      const last = passed ? Math.min(Math.ceil(voice.passes) - 1, Math.floor(hi / d)) : 0;
+      for (let pass = passed ? Math.max(0, Math.floor(lo / d)) : 0; pass <= last; pass++) {
         for (let i = 0; i < n; i++) {
-          const e = pass * d + (hits[i] as Hit).at;
+          const e = passStart(pass, d) + (hits[i] as Hit).at;
           // A fractional last pass ends partway, before some of its hits.
           if (!(e > t.seenTo && e <= hi && e < voice.span)) continue;
           const key = pass * n + i;
@@ -316,12 +317,17 @@ export class Book<I, O> implements Booker {
     i: number,
     end: number | undefined,
   ): number | undefined {
-    const e = pass * voice.duration + (hits[i] as Hit).at;
+    const e = passStart(pass, voice.duration) + (hits[i] as Hit).at;
     if (voice.state === 'done' || !(e < voice.span)) return undefined;
     const t = voice.timeAt(e);
     if (!Number.isFinite(t) || (end !== undefined && t >= end)) return undefined;
     return this.host.hostOf(t);
   }
+}
+
+/** Voice ms pass `pass` of a patch `duration` long starts at; 0 for the first, even an endless one. */
+function passStart(pass: number, duration: number): number {
+  return pass === 0 ? 0 : pass * duration;
 }
 
 /** Whether a booking is still to play after host time `now`. */

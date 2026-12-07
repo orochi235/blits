@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker books the hits of a patch whose duration is `Infinity`, where it used to skip them at
+  every sync.
+- - A `gate` switches on an input changed while its mix's clock is paused, where it waited for mix
+  time to move.
+- - `lag` with `floor: 0` keeps the exact curve's tail across a long step, where it could land on
+  its input early.
 - A booker books the hits a fractional last pass of a loop reaches, such as the first hit of the
   second pass of `loop: 1.5`, where it used to skip that pass.
 - - A `slew` or `lag` whose input reads NaN for a while takes its input again once it reads a
