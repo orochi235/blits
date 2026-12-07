@@ -11,7 +11,7 @@ const GRACE = 60;
  */
 export function doneWatch<I>(handles: readonly Handle<I>[]) {
   const hooked = new Map<number, Promise<void>>();
-  const resolved = new Set<Promise<void>>();
+  const resolved = new WeakSet<Promise<void>>();
   const standing = new Set<number>();
   const doneSince = new Map<number, number>();
   const flagged = new Set<string>();
