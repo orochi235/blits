@@ -53,7 +53,8 @@ function* frames(
   sample: (host: number) => void,
 ): Generator<void, void> {
   // A length that ends partway through a frame is sampled at its end, too.
-  const last = Math.max(0, Math.ceil(c.length / FRAME - 1e-9));
+  const whole = Math.floor(c.length / FRAME);
+  const last = whole * FRAME < c.length ? whole + 1 : whole;
   const frameOf = (k: number) => {
     const time = (k / Math.max(1, n - 1)) * c.length;
     const before = Math.min(last, Math.floor(time / FRAME));
