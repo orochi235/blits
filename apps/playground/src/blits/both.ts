@@ -21,12 +21,23 @@ function merged(f: FlowNode, t: FlowNode): FlowNode {
  */
 export function bothOf(flow: Flow, timing: Flow): Flow {
   const byId = new Map(flow.nodes.map((n) => [n.id, n]));
+  const steps = new Map<string, string[]>();
+  for (const n of flow.nodes) {
+    if (n.kind !== 'step') continue;
+    const item = itemOf(flow, n.id);
+    const chain = steps.get(item);
+    if (chain === undefined) steps.set(item, [n.id]);
+    else chain.push(n.id);
+  }
   // A boxed group's node is dropped, so its box carries what the node drew.
   const boxes = (timing.boxes ?? []).map((b) => {
     const n = byId.get(b.id);
     const detail = [n?.detail, b.detail].filter(Boolean).join('\n');
     return {
       ...b,
+      members: b.members.flatMap((id) =>
+        id.startsWith('voice:') ? [id, ...(steps.get(id) ?? [])] : [id],
+      ),
       ...(n?.params?.length ? { params: n.params } : {}),
       ...(detail ? { detail } : {}),
       ...(n?.faulted ? { faulted: true } : {}),
