@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Historical motion projections exclude later backdated changes, apply waiting changes when read,
+  and release IDs only visited in projections.
+
 - History restores preserve packed values across repeated loads and pass an explicitly packed
   `undefined` back to the patch's unpack hook.
 
