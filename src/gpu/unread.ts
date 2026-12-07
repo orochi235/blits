@@ -12,7 +12,7 @@ export const reaches = (reach: Uint32Array | null, row: number): boolean =>
 /**
  * Whether a live read this frame leaves a motion voice's registered subject `row` unsampled, so its
  * changes uncommitted, as `contribution` and a lane do: the voice does not reach it, or its weight
- * there is silent. Each subject's weight is the one the kernel folds it at.
+ * there is silent. The read uses the same precision as a CPU probe.
  */
 export function unreadOf<I>(
   mix: Mixer<I, unknown>,
@@ -20,7 +20,7 @@ export function unreadOf<I>(
   answers: Answers<I>,
   timings: Timings,
   /** The voice's per-subject weight reads, by registration order; null where it has none. */
-  reads: Float32Array | null = null,
+  reads: Float64Array | null = null,
   weigh: Weighs = weighsOf(mix, voice),
 ): (row: number) => boolean {
   const now = mix.now;
