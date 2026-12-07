@@ -23,6 +23,14 @@ Owner tags:
   `hold()` calls `transport.woke()`, not `mix.wake()`, so a page learns it is held only when a sync
   leaves the clock unmoved, and an event due on the first held frame can run early. The explainer
   player's `onWoken` and play-on-wake describe a case that never fires.
+- **[maintainer] Is "drag, then snap back" a supported use of `fling` with a spring?** (2026-12-07,
+  `core.fling` D11): a press can't stop a spring, so a held spring drifts back toward its target
+  while the pointer sits still. Narrow `fling` to glides in its types and docs, retarget a spring to
+  where it's held on press (losing its old target), or document that it keeps pulling?
+- **[maintainer] Under a debugger hold, which time do host timestamps report?** (2026-12-07,
+  `core.mix.debug.tap` D7): `mix.timestamp`, the transport's `timestamp`, and marked or booked host
+  times could report the real last sync (as the docs say; the transport then keeps and translates two
+  clocks) or the frozen time the hold drives (keeps the hold out of history; a doc line on `Hold`).
 - **[maintainer] Should every probe stamp rest, so `atRest` can answer for earlier probes?**
   (2026-12-07, `core.mix.signals.signals` D7, guided fix 18): probes stamp only once `restStamps`
   exists, so a frame's first `atRest` can't answer for a probe made before it. Stamping always costs a
