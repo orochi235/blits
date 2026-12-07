@@ -96,28 +96,29 @@ function compileIn<F extends (...args: never[]) => unknown>(
   };
 }
 
+/** The names compiled code sees, reading `scope`. */
+const namesOf = (scope: Scope) => ({
+  slew,
+  lag,
+  peak,
+  gate,
+  input,
+  share,
+  level: (name: string) => scope.level(name),
+  around: (r: number, opts?: { ease?: Easing }) => {
+    if (scope.around === undefined) throw new Error('around needs a mix');
+    return scope.around(r, opts);
+  },
+});
+
+/** Every name `compileExpr` binds for the code it compiles. */
+export const EXPR_NAMES: ReadonlySet<string> = new Set(Object.keys(namesOf(scopeOf([]))));
+
 export const compileExpr = <F extends (...args: never[]) => unknown>(
   expr: Expr,
   scope: Scope,
   fallback: ReturnType<F>,
-): Compiled<F> =>
-  compileIn<F>(
-    expr.code,
-    {
-      slew,
-      lag,
-      peak,
-      gate,
-      input,
-      share,
-      level: (name: string) => scope.level(name),
-      around: (r: number, opts?: { ease?: Easing }) => {
-        if (scope.around === undefined) throw new Error('around needs a mix');
-        return scope.around(r, opts);
-      },
-    },
-    () => fallback,
-  );
+): Compiled<F> => compileIn<F>(expr.code, namesOf(scope), () => fallback);
 
 /** A span's fit, `(span, kids, plan) => plan`, with blits' `plain` and `layout` in scope. */
 export const compileFit = (code: string): Compiled<Fit> =>

@@ -107,6 +107,10 @@ describe('litDesk', () => {
     const laid = readoutOf('color', { ...pose, color: stack });
     expect(laid.value).toBe('overlay');
     expect(laid.swatch).toMatch(/^oklab\(.* \/ 0\.5\)$/);
+    const empty = [-6, 0, ...new Array(16).fill(0)];
+    expect(readoutOf('color', { ...pose, color: empty })).toEqual({ value: 'none' });
+    const subtracted = [-13, 1, 1, 0, 0, 1, ...new Array(12).fill(0)];
+    expect(readoutOf('color', { ...pose, color: subtracted }).value).toMatch(/^#/);
   });
 });
 

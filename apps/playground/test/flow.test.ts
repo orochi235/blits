@@ -40,7 +40,7 @@ describe('flowOf', () => {
       new Set([
         'level:mix',
         'voice:warm',
-        'expr:warm:weight',
+        'expr:voice:warm:weight',
         'step:voice:warm:weight',
         'voice:cool',
         'step:voice:cool:weight',
@@ -51,9 +51,9 @@ describe('flowOf', () => {
     );
     expect(new Set(edges(crossfade))).toEqual(
       new Set([
-        ['level:mix', 'expr:warm:weight', ''],
+        ['level:mix', 'expr:voice:warm:weight', ''],
         ['voice:warm', 'step:voice:warm:weight', ''],
-        ['expr:warm:weight', 'step:voice:warm:weight', ''],
+        ['expr:voice:warm:weight', 'step:voice:warm:weight', ''],
         ['voice:cool', 'step:voice:cool:weight', ''],
         ['level:mix', 'step:voice:cool:weight', ''],
         ['step:voice:warm:weight', 'ch:color', ''],
@@ -72,9 +72,56 @@ describe('flowOf', () => {
   });
 
   it('makes a signal op a node of its own', () => {
-    expect(node(pointerGlow, 'sig:glow:weight:0')?.label).toBe('slew(riseMs 150, fallMs 900)');
-    expect(edges(pointerGlow)).toContainEqual(['level:mouse', 'sig:glow:weight:0', '']);
-    expect(edges(pointerGlow)).toContainEqual(['sig:glow:weight:0', 'step:voice:glow:weight', '']);
+    expect(node(pointerGlow, 'sig:voice:glow:weight:0')?.label).toBe(
+      'slew(riseMs 150, fallMs 900)',
+    );
+    expect(edges(pointerGlow)).toContainEqual(['level:mouse', 'sig:voice:glow:weight:0', '']);
+    expect(edges(pointerGlow)).toContainEqual([
+      'sig:voice:glow:weight:0',
+      'step:voice:glow:weight',
+      '',
+    ]);
+  });
+
+  it('feeds a signal op from a level read inside an argument it draws as text', () => {
+    const c = comp(
+      [voice({ weight: { code: 'lag(share(level("gain"), 0, 2), { riseMs: 100 })' } })],
+      [{ name: 'gain', value: 1, min: 0, max: 1 }],
+    );
+    expect(edges(c)).toContainEqual(['level:gain', 'sig:voice:v:weight:0', '']);
+  });
+
+  it('keeps the source of a signal op only when it reads nothing local', () => {
+    const sigs = (code: string) =>
+      [...flowOf(comp([voice({ weight: { code } })])).code.keys()].filter((k) =>
+        k.startsWith('sig:voice:'),
+      );
+    expect(sigs('(s) => lag(level("a"), { riseMs: 100 })(s)')).toHaveLength(1);
+    expect(
+      sigs('(() => { const gain = level("a"); return lag(gain, { riseMs: 100 }); })()'),
+    ).toEqual([]);
+  });
+
+  it('keeps a blend weight apart from a voice whose id reads like the blend', () => {
+    const c: Composition = {
+      ...comp([
+        voice({ id: 'blend:cross', weight: { code: '() => 0.25' } }),
+        voice({ id: 'm', role: 'cross' }),
+      ]),
+      blends: { cross: { code: '() => 0.75' } },
+    };
+    const labels = flowOf(c)
+      .nodes.filter((n) => n.kind === 'expr')
+      .map((n) => n.label);
+    expect(labels.sort()).toEqual(['0.25', '0.75']);
+  });
+
+  it('draws a voice whose role is a name every object inherits as unblended', () => {
+    const c: Composition = {
+      ...comp([voice({ role: 'toString' })]),
+      blends: { other: { code: '() => 0.5' } },
+    };
+    expect(flowOf(c).nodes.some((n) => n.id.endsWith(':blend'))).toBe(false);
   });
 
   it('marks a level the composition lacks', () => {
@@ -84,9 +131,9 @@ describe('flowOf', () => {
 
   it('gives an expression with no signal calls a node with no inputs', () => {
     const c = comp([voice({ stagger: { code: '(s) => s.index / 10' } })]);
-    expect(node(c, 'expr:v:stagger')?.label).toBe('s.index / 10');
-    expect(edges(c)).toContainEqual(['expr:v:stagger', 'step:voice:v:stagger', '']);
-    expect(edges(c).filter(([, to]) => to === 'expr:v:stagger')).toEqual([]);
+    expect(node(c, 'expr:voice:v:stagger')?.label).toBe('s.index / 10');
+    expect(edges(c)).toContainEqual(['expr:voice:v:stagger', 'step:voice:v:stagger', '']);
+    expect(edges(c).filter(([, to]) => to === 'expr:voice:v:stagger')).toEqual([]);
   });
 
   it('chains a voice through its stagger, target and weight, in that order', () => {
@@ -105,8 +152,8 @@ describe('flowOf', () => {
     expect(node(c, 'step:voice:v:target')).toMatchObject({ kind: 'step', label: 'target', hue: 0 });
     expect(itemOf(flowOf(c), 'step:voice:v:weight')).toBe('voice:v');
     const param = (from: string) => flowOf(c).edges.find((x) => x.from === from)?.param;
-    expect(param('expr:v:stagger')).toBe(true);
-    expect(flowOf(c).edges.find((x) => x.from === 'expr:v:stagger')?.port).toBe('delay');
+    expect(param('expr:voice:v:stagger')).toBe(true);
+    expect(flowOf(c).edges.find((x) => x.from === 'expr:voice:v:stagger')?.port).toBe('delay');
     expect(node(c, 'step:voice:v:stagger')?.inputs).toEqual(['delay']);
     expect(param('voice:v')).toBeUndefined();
   });
@@ -150,7 +197,21 @@ describe('flowOf', () => {
 
   it('keeps an unparsable expression as one faulted node', () => {
     const c = comp([voice({ weight: { code: 'level("a"' } })]);
-    expect(node(c, 'expr:v:weight')).toMatchObject({ kind: 'expr', faulted: true });
+    expect(node(c, 'expr:voice:v:weight')).toMatchObject({ kind: 'expr', faulted: true });
+  });
+
+  it('reads an expression with a comment after it or parentheses around it', () => {
+    for (const code of ['level("a") // slider', '(level("a"))', '((s) => level("a")(s)) /* x */']) {
+      const c = comp([voice({ weight: { code } })], [{ name: 'a', value: 1, min: 0, max: 1 }]);
+      expect(
+        flowOf(c).nodes.some((n) => n.faulted),
+        code,
+      ).toBe(false);
+      expect(
+        edges(c).some(([from, to]) => from === 'level:a' && to.endsWith(':weight')),
+        code,
+      ).toBe(true);
+    }
   });
 
   it('marks a voice that failed to compile', () => {
@@ -231,7 +292,7 @@ describe('foldOf', () => {
         'voice:cool',
         'step:voice:warm:weight',
         'step:voice:cool:weight',
-        'expr:warm:weight',
+        'expr:voice:warm:weight',
         'level:mix',
         'rest:scale',
       ]),

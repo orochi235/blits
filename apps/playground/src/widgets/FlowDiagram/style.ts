@@ -1,5 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import type { NumberRule } from '@pg/blits/kit';
+import { paramLine } from '@pg/blits/params';
 import { gridHeight, gridUrl, stampUrl } from '@pg/widgets/FoldStamp';
 import type { EdgeStyle, NodeStyle, Row } from '@weasel-js/diagram';
 import type { FlowBox, FlowEdge, FlowKind, FlowNode, FlowPortTone, FlowTone } from './types';
@@ -99,6 +100,13 @@ export function styleOf(n: FlowNode): NodeStyle {
       : STROKE[n.kind];
   return toned({ fill: FILL, text: TEXT, stroke }, n.tone);
 }
+
+/** A box's label: weasel's clusters draw one line of title, so its parameters and detail follow
+ *  its name on that line. */
+export const boxLabelOf = (b: FlowBox) =>
+  [b.label, b.params ? paramLine(b.params) : '', ...(b.detail?.split('\n') ?? [])]
+    .filter(Boolean)
+    .join(' · ');
 
 export function boxStyleOf(b: FlowBox): NodeStyle {
   const fill = 'rgba(123, 167, 199, 0.08)';

@@ -11,7 +11,7 @@ import {
 } from '@weasel-js/diagram';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { edgesOf } from './edges';
-import { boxStyleOf, portColorOf, rowsOf, styleOf } from './style';
+import { boxLabelOf, boxStyleOf, portColorOf, rowsOf, styleOf } from './style';
 import type { Flow, FlowBox, FlowEnd, FlowNode, FlowPortTone } from './types';
 
 // diagramScene sets text in sans-serif and title bars in Oswald; text paints blank in a family
@@ -103,7 +103,7 @@ export function FlowDiagram({
         edges: edges.specs,
         clusters: [...boxes.values()].map((b) => ({
           id: b.id,
-          label: b.label,
+          label: boxLabelOf(b),
           members: b.members,
         })),
       },

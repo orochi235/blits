@@ -1,162 +1,19 @@
 import type { Kit } from '@msb235/blits';
-import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { parseExpressionAt } from 'acorn';
-import { type Composition, type Expr, isExpr, type Level } from './composition';
+import type { Flow } from '@pg/widgets/FlowDiagram/types';
+import { blendBy } from './blend';
+import { type Composition, isExpr } from './composition';
+import { Builder, type SignalFlow, STEPS } from './flowSignals';
 import { CHANNELS, type ChannelName, DEFAULT_RULES, KIT, type Mixed } from './kit';
 import { outlineOf } from './outline';
-import { groupParams, levelParams, voiceParams } from './params';
+import { groupParams, voiceParams } from './params';
 import { subjectsOf } from './stage';
 import { writesOf } from './writes';
 
-const OPS = new Set(['gate', 'lag', 'around', 'peak', 'slew']);
-/** A voice's fields that act on what it plays, in the order they act: when, then who, then how much. */
-const STEPS = ['stagger', 'target', 'weight'] as const;
+export type { SignalFlow };
 
 /** The input a step's parameter plugs into, by the step it sets. */
 const INPUT = { stagger: 'delay', target: 'match', weight: 'amount', blend: 'amount' } as const;
 type Step = keyof typeof INPUT;
-const MAX_LABEL = 28;
-
-type AstNode = { type: string; start: number; end: number; [k: string]: unknown };
-const isAst = (v: unknown): v is AstNode =>
-  typeof v === 'object' && v !== null && typeof (v as AstNode).type === 'string';
-
-const clip = (s: string) => {
-  const flat = s.replace(/\s+/g, ' ').trim();
-  return flat.length > MAX_LABEL ? `${flat.slice(0, MAX_LABEL - 1)}…` : flat;
-};
-const bodyOf = (code: string) => code.replace(/^\s*(\([^)]*\)|\w+)\s*=>\s*/, '');
-
-const calleeOf = (n: AstNode): string | null =>
-  n.type === 'CallExpression' && isAst(n.callee) && n.callee.type === 'Identifier'
-    ? (n.callee.name as string)
-    : null;
-
-function levelNameOf(n: AstNode): string | null {
-  if (calleeOf(n) !== 'level') return null;
-  const [arg] = n.arguments as AstNode[];
-  return arg?.type === 'Literal' && typeof arg.value === 'string' ? arg.value : null;
-}
-
-function argText(n: AstNode, code: string): string {
-  if (n.type !== 'ObjectExpression') return code.slice(n.start, n.end);
-  return (n.properties as AstNode[])
-    .map((p) => {
-      const key = isAst(p.key) ? code.slice(p.key.start, p.key.end) : '';
-      const value = isAst(p.value) ? code.slice(p.value.start, p.value.end) : '';
-      return `${key} ${value}`;
-    })
-    .join(', ');
-}
-
-function parse(code: string): AstNode | null {
-  try {
-    const root = parseExpressionAt(code, 0, { ecmaVersion: 'latest' }) as unknown as AstNode;
-    return code.slice(root.end).trim() === '' ? root : null;
-  } catch {
-    return null;
-  }
-}
-
-/** A flow, with the source of each node that stands for a signal: a level, a signal call, or a whole `weight`. */
-export interface SignalFlow extends Flow {
-  code: ReadonlyMap<string, string>;
-}
-
-class Builder {
-  readonly nodes = new Map<string, FlowNode>();
-  readonly edges = new Map<string, FlowEdge>();
-  readonly code = new Map<string, string>();
-  constructor(private readonly levels: ReadonlyMap<string, Level>) {}
-
-  node(n: FlowNode): string {
-    if (!this.nodes.has(n.id)) this.nodes.set(n.id, n);
-    return n.id;
-  }
-
-  /** An edge; one with a `port` carries a parameter into that named input of `to`. */
-  edge(from: string, to: string, label?: string, port?: string) {
-    const id = `${from}->${to}${label ? `:${label}` : ''}`;
-    if (!this.edges.has(id))
-      this.edges.set(id, {
-        id,
-        from,
-        to,
-        ...(label ? { label } : {}),
-        ...(port ? { param: true, port } : {}),
-      });
-  }
-
-  level(name: string): string {
-    const l = this.levels.get(name);
-    this.code.set(`level:${name}`, `level(${JSON.stringify(name)})`);
-    return this.node({
-      id: `level:${name}`,
-      kind: 'level',
-      label: name,
-      ...(l ? { params: levelParams(l) } : { detail: 'missing: reads 0', faulted: true }),
-    });
-  }
-
-  /** The node a signal call stands for, or null when `n` is not one. */
-  signal(n: AstNode, code: string, path: string): string | null {
-    const name = levelNameOf(n);
-    if (name !== null) return this.level(name);
-    const op = calleeOf(n);
-    if (op === null || !OPS.has(op)) return null;
-    const parts: string[] = [];
-    const inputs: string[] = [];
-    for (const [i, arg] of (n.arguments as AstNode[]).entries()) {
-      const input = this.signal(arg, code, `${path}.${i}`);
-      if (input === null) parts.push(argText(arg, code));
-      else inputs.push(input);
-    }
-    const id = this.node({
-      id: `sig:${path}`,
-      kind: 'signal',
-      label: clip(`${op}(${parts.join(', ')})`),
-    });
-    this.code.set(id, code.slice(n.start, n.end));
-    for (const input of inputs) this.edge(input, id);
-    return id;
-  }
-
-  /** Every outermost signal call under `root`. */
-  inputs(root: AstNode, code: string, path: string): string[] {
-    const found: string[] = [];
-    let k = 0;
-    const walk = (n: AstNode) => {
-      const id = this.signal(n, code, `${path}.${k}`);
-      if (id !== null) {
-        k++;
-        if (!found.includes(id)) found.push(id);
-        return;
-      }
-      for (const v of Object.values(n)) {
-        if (Array.isArray(v)) for (const c of v) isAst(c) && walk(c);
-        else if (isAst(v)) walk(v);
-      }
-    };
-    walk(root);
-    return found;
-  }
-
-  field(v: { id: string }, field: (typeof STEPS)[number], expr: Expr): string {
-    const path = `${v.id}:${field}`;
-    const root = parse(expr.code);
-    const whole = root && this.signal(root, expr.code, `${path}:0`);
-    if (whole) return whole;
-    const id = this.node({
-      id: `expr:${path}`,
-      kind: 'expr',
-      label: clip(bodyOf(expr.code)),
-      ...(root ? {} : { faulted: true }),
-    });
-    if (root && field === 'weight') this.code.set(id, expr.code);
-    if (root) for (const input of this.inputs(root, expr.code, `${path}:e`)) this.edge(input, id);
-    return id;
-  }
-}
 
 /** The signal flow of a composition: what feeds each group and voice, what each voice
  *  writes, and how each channel folds into the pose. Who holds what, what is written and how a
@@ -203,7 +60,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       ...(faulted.has(g.id) ? { faulted: true } : {}),
     });
     const steps: [Step, string][] = isExpr(g.weight)
-      ? [['weight', b.field(g, 'weight', g.weight)]]
+      ? [['weight', b.field(id, 'weight', g.weight)]]
       : [];
     out.set(g.id, chain(id, g.hue, steps));
   }
@@ -215,7 +72,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
   const written = new Set<ChannelName>();
   const writes: [string, ChannelName][] = [];
   for (const v of comp.voices) {
-    const by = v.role === undefined ? undefined : comp.blends?.[v.role];
+    const by = blendBy(comp, v.role);
     const id = b.node({
       id: `voice:${v.id}`,
       kind: 'voice',
@@ -228,9 +85,8 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
     const steps: [Step, string][] = [];
     for (const field of STEPS) {
       const e = v[field];
-      if (field === 'weight' && by)
-        steps.push(['blend', b.field({ id: `blend:${v.role}` }, 'weight', by)]);
-      else if (isExpr(e)) steps.push([field, b.field(v, field, e)]);
+      if (field === 'weight' && by) steps.push(['blend', b.field(`blend:${v.role}`, 'weight', by)]);
+      else if (isExpr(e)) steps.push([field, b.field(id, field, e)]);
     }
     const end = chain(id, v.hue, steps);
     const owner = ownerOf(v);

@@ -52,6 +52,11 @@ describe('bothOf', () => {
     expect(b.edges).toContainEqual(expect.objectContaining({ from: 'level:x', to: 'group:g' }));
   });
 
+  it('gives the box of a boxed group the parameters its dropped flow node drew', () => {
+    const c = comp([voice({ id: 'a', patch: keys, owner: 'g' })], [group({ id: 'g', rate: 2 })]);
+    expect(both(c).boxes?.find((b) => b.id === 'group:g')?.params).toContainEqual(['rate', '2×']);
+  });
+
   it('takes the tone a lit timing gives a voice', () => {
     const c = comp([voice({ id: 'a', patch: keys })]);
     const t = timingOf(c);

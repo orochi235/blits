@@ -1,5 +1,5 @@
 import { hueColor } from '@msb235/blits-panel';
-import { edgeStyleOf, FAULT, rowsOf, styleOf } from '@pg/widgets/FlowDiagram/style';
+import { boxLabelOf, edgeStyleOf, FAULT, rowsOf, styleOf } from '@pg/widgets/FlowDiagram/style';
 import { describe, expect, it } from 'vitest';
 
 describe('FlowDiagram styling', () => {
@@ -14,6 +14,11 @@ describe('FlowDiagram styling', () => {
   it('heads a named node with its label, uppercased, and the aside beside it', () => {
     const [head] = rowsOf({ id: 'voice:a', kind: 'voice', label: 'a', aside: 'keys' });
     expect(head).toMatchObject({ kind: 'header', text: 'A', aside: 'KEYS' });
+  });
+
+  it('follows the name of a box with its parameters and detail', () => {
+    const box = { id: 'g', label: 'g · owner', members: [], params: [['rate', '2×']] as const };
+    expect(boxLabelOf({ ...box, detail: 'x' })).toBe('g · owner · rate 2× · x');
   });
 
   it('draws a timing edge in a color of its own, met or not', () => {

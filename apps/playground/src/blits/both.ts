@@ -20,7 +20,17 @@ function merged(f: FlowNode, t: FlowNode): FlowNode {
  * `timing`, its id prefixed `t:` so it cannot meet a flow edge's.
  */
 export function bothOf(flow: Flow, timing: Flow): Flow {
-  const boxes = timing.boxes ?? [];
+  const byId = new Map(flow.nodes.map((n) => [n.id, n]));
+  // A boxed group's node is dropped, so its box carries what the node drew.
+  const boxes = (timing.boxes ?? []).map((b) => {
+    const n = byId.get(b.id);
+    const detail = [n?.detail, b.detail].filter(Boolean).join('\n');
+    return {
+      ...b,
+      ...(n?.params?.length ? { params: n.params } : {}),
+      ...(detail ? { detail } : {}),
+    };
+  });
   const boxed = new Set(boxes.map((b) => b.id));
   // A boxed group's steps go into its box: what fed them feeds the box.
   const into = new Map<string, string>();
