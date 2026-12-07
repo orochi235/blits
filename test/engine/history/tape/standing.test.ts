@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
+import { transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Handle, Mix } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -218,5 +219,19 @@ describe('project back with no history', () => {
     const steady = mix<Part, Tagged>(TAGGED);
     steady.cue({ patch: says, weight: 0.8 });
     expect(ready(steady).project(50).probe(a)).toEqual({ tag: 'on' });
+  });
+});
+
+describe('project back with no history across a drop', () => {
+  it('throws for a time before a mix left the transport', () => {
+    const t = transport();
+    const kept = mix<Part, Pose>(K, { transport: t, name: 'kept' });
+    const left = mix<Part, Pose>(K, { transport: t, name: 'left' });
+    kept.cue({ patch: wave });
+    left.cue({ patch: wave });
+    for (let at = 0; at <= 200; at += 100) t.sync(at);
+    t.drop(left);
+    t.sync(300);
+    expect(() => t.project(150)).toThrow(/needs a mix made with history/);
   });
 });

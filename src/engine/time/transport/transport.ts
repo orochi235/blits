@@ -189,7 +189,7 @@ export class Transport implements TransportApi {
         const to = stage.mix(m);
         if (to !== undefined) stage.transport(this).drop(to as unknown as Mix<I, O, H>);
       });
-    }
+    } else this.settle();
   }
 
   /** A seek back to frame `seq`: every mix dropped after it is back on, as it stood then. */
