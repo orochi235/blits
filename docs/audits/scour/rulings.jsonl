@@ -877,3 +877,4 @@
 {"area":"core.gpu.answers","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D6","ruling":"fixed","why":"Attribute guided run 87 to its own fix commit after merging main.","in":"e6ff4174e3","date":"2026-12-07T21:52:21.739Z"}
 {"area":"core.gpu.answers","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D13","ruling":"fixed","why":"Attribute guided run 87 to its own fix commit after merging main.","in":"133f0e0ad8","date":"2026-12-07T21:52:22.560Z"}
 {"area":"core.gpu.answers","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D3","ruling":"fixed","why":"Attribute guided run 87 to its own fix commit after merging main.","in":"28b5172936","date":"2026-12-07T21:52:23.392Z"}
+{"area":"core.gpu.answers","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D10","ruling":"fixed","why":"Attribute guided run 87 to its own fix commit after merging main.","in":"668fd9f9b4","date":"2026-12-07T21:52:24.664Z"}
