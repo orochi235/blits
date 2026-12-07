@@ -718,3 +718,25 @@ describe('a read of a numbered frame after a fade in it', () => {
     expect(m.project({ frame }).probe(a).x).toBe(shown);
   });
 });
+
+describe('a read back to before a subject fade', () => {
+  it('leaves out the fade, with reduced motion turned on since', () => {
+    const a = { id: 'a' };
+    let reduced = false;
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 }, reduce: () => reduced });
+    const h = m.cue({ patch: still });
+    m.sync(0);
+    m.sync(100);
+    const frame = m.seq;
+    const shown = m.probe(a).x;
+    m.sync(200);
+    h.fade({ subject: a, over: 1000 });
+    m.probe(a);
+    reduced = true;
+    m.sync(300);
+    m.probe(a);
+    expect(shown).toBe(1);
+    expect(m.project({ frame }).probe(a).x).toBe(shown);
+  });
+});

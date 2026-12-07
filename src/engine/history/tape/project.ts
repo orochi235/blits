@@ -4,7 +4,7 @@ import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
-import { fadesAt } from '../../voice/fade.js';
+import { fadesThen } from '../../voice/fade.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { freshOf, meet, origin, originate } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
@@ -204,10 +204,10 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
         controlsAt(log, cut),
       );
       if (then !== undefined) copy.setting.host = then;
-      // Its own, which a fade the copy plays out writes to.
+      // Its own, which a fade the copy plays out writes to, as they stood at the cut.
       if (v.parts !== null) copy.parts = new Map(v.parts);
       if (v.parted !== null) copy.parted = new Map(v.parted);
-      if (v.left !== null) fadesAt(copy, v.left.after(cut), cut.seq);
+      fadesThen(copy, v.left?.after(cut) ?? [], cut.seq);
       if (copy.parted !== null)
         for (const [subject, p] of copy.parted) {
           // A ramp that has ended since was still running at `t`.

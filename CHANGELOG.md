@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read back leaves out a subject fade requested after the frame it reads, where reduced motion
+  turned on since could drop the subject from a frame that showed it.
 - A read of a numbered frame shows a voice faded out with `over: 0` after that frame was read, where
   it left the voice out.
 - A read of a numbered frame leaves out a voice cued in that frame after it was read, where the
