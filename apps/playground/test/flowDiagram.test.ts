@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import type { FlowDiagram, FlowDiagramProps } from '@pg/widgets/FlowDiagram/FlowDiagram';
+import { FlowDiagram, type FlowDiagramProps } from '@pg/widgets/FlowDiagram/FlowDiagram';
 import { portColorOf } from '@pg/widgets/FlowDiagram/style';
 import { type DiagramViewProps, diagramNodeOf, type Port } from '@weasel-js/diagram';
-import { act, type Suspense, startTransition, useLayoutEffect } from 'react';
+import { act, createElement, Suspense, startTransition, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -46,7 +46,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
 });
 const show = (more: Partial<FlowDiagramProps> = {}) =>
-  act(async () => root.render(<FlowDiagram flow={flow} {...dimensions} {...more} />));
+  act(async () => root.render(createElement(FlowDiagram, { flow, ...dimensions, ...more })));
 
 describe('the flow diagram', () => {
   it('forgets a node’s collapse state when its ID disappears', async () => {
@@ -118,16 +118,18 @@ describe('the flow diagram', () => {
         return null;
       }
       root.render(
-        <Suspense fallback={null}>
-          <FlowDiagram
-            flow={flow}
-            {...dimensions}
-            onConnect={vi.fn()}
-            canConnect={canConnect}
-            {...more}
-          />
-          <Gate />
-        </Suspense>,
+        createElement(
+          Suspense,
+          { fallback: null },
+          createElement(FlowDiagram, {
+            flow,
+            ...dimensions,
+            onConnect: vi.fn(),
+            canConnect,
+            ...more,
+          }),
+          createElement(Gate),
+        ),
       );
     };
     await act(async () => render(false, {}));
