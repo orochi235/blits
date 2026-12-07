@@ -1,17 +1,4 @@
-import {
-  color,
-  kit,
-  mix,
-  mul,
-  oklab,
-  patch,
-  quat,
-  sum,
-  toHex,
-  transport,
-  type Vec,
-  vec,
-} from '@msb235/blits';
+import { color, kit, mix, mul, oklab, patch, quat, sum, transport, vec } from '@msb235/blits';
 import { offer } from '@msb235/blits-panel';
 import {
   AmbientLight,
@@ -32,25 +19,11 @@ import {
 } from 'three';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
-import { createFit } from './three-fit';
+import { redraws } from './redraw';
+import { type Dot, drawThree, type Part, type Pose } from './three-render';
 
 const HEIGHT = 360;
-const BASE = 0x8899aa;
 let pickingOwner: symbol | undefined;
-
-// Meshes as subjects: a part is a mesh, where it rests, and its place in the row.
-interface Part {
-  mesh: Mesh<IcosahedronGeometry | BoxGeometry, MeshStandardMaterial>;
-  home: Vec<3>;
-  index: number;
-}
-
-interface Pose {
-  offset: Vec<3>;
-  turn: Vec<4>;
-  size: number;
-  tint: number[];
-}
 
 const PART = kit<Pose>({
   offset: vec(3, sum()),
@@ -73,12 +46,6 @@ const spin = patch<Part, Pose>(
 
 const warm = oklab(0xff8a3d);
 const glow = patch<Part, Pose>(0, () => ({ tint: warm }), { writes: ['tint'] });
-
-// Instances as subjects: the indices of an InstancedMesh, read with pull.
-interface Dot {
-  offset: Vec<3>;
-  size: number;
-}
 
 const DOT = kit<Dot>({ offset: vec(3, sum()), size: mul() });
 
@@ -104,7 +71,6 @@ export default demo((d) => {
   const camera = new PerspectiveCamera(40, 2, 0.1, 50);
   camera.position.set(0, 2.8, 6.2);
   camera.lookAt(0, 0.2, 0);
-  const fit = createFit(renderer, camera, HEIGHT);
   const sun = new DirectionalLight(0xffffff, 2.4);
   sun.position.set(3, 6, 4);
   scene.add(new AmbientLight(0xffffff, 0.9), sun);
@@ -143,10 +109,6 @@ export default demo((d) => {
   m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150, name: 'bob' });
   m.cue({ patch: spin, loop: true, name: 'spin' });
   f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60, name: 'wave' });
-
-  const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
-  const offset = new Float64Array(instances.length * 3);
-  const size = new Float64Array(instances.length);
 
   // Glow while the pointer is over a part: cue on enter, fade on leave.
   const ray = new Raycaster();
@@ -239,40 +201,25 @@ export default demo((d) => {
 
   d.stops(() => release());
 
+  const draw = drawThree({
+    renderer,
+    scene,
+    camera,
+    meshes: m,
+    dots: f,
+    parts,
+    field,
+    instances,
+    grid,
+    height: HEIGHT,
+  });
+  const redraw = redraws(show, draw);
+  d.stops(redraw.stop);
   d.frame(
     show,
     (now) => {
       show.sync(now);
-
-      for (const part of parts) {
-        m.probe(part, pose);
-        const [x, y, z] = pose.offset;
-        part.mesh.position.set(part.home[0] + x, part.home[1] + y, part.home[2] + z);
-        const [qx, qy, qz, qw] = pose.turn;
-        part.mesh.quaternion.set(qx, qy, qz, qw);
-        part.mesh.scale.setScalar(pose.size);
-        part.mesh.material.color.setHex(toHex(pose.tint, BASE));
-      }
-
-      f.pull(instances, { offset, size });
-      const out = field.instanceMatrix.array;
-      for (const i of instances) {
-        const { x, z } = grid(i);
-        const s = size[i] ?? 1;
-        const o = i * 16;
-        out.fill(0, o, o + 16);
-        out[o] = out[o + 5] = out[o + 10] = s;
-        out[o + 12] = x + (offset[i * 3] ?? 0);
-        out[o + 13] = offset[i * 3 + 1] ?? 0;
-        out[o + 14] = z + (offset[i * 3 + 2] ?? 0);
-        out[o + 15] = 1;
-      }
-      field.instanceMatrix.needsUpdate = true;
-      // The wave moves the instances, so the bounds a pick tests first move with them.
-      field.computeBoundingSphere();
-
-      fit(canvas.clientWidth, devicePixelRatio);
-      renderer.render(scene, camera);
+      draw();
       // After the render, which moves each mesh's world matrix to the pose just drawn.
       hover();
     },

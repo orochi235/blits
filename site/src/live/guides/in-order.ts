@@ -1,6 +1,7 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { redraws } from './redraw';
 
 interface Part {
   el: HTMLElement;
@@ -155,6 +156,8 @@ export default demo((d) => {
     const r = intro.result;
     read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
   };
+
+  d.stops(redraws(m, draw).stop);
 
   // Scrubbing holds the mix by not syncing it, and seeks it; letting go rebases and plays on.
   let held = false;

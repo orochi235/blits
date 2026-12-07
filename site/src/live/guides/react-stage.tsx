@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { frameTime, loop } from '../loop';
+import { redraws } from './redraw';
 
 interface CardPose {
   y: number;
@@ -59,17 +60,22 @@ function StageProvider({
     m.sync(frameTime());
     setMix(m);
     const pose = { y: 0, scale: 1 };
-    const stop = loop(m, root, (now) => {
-      m.sync(now);
+    const draw = () => {
       for (const el of elements) {
         m.probe(el, pose);
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       }
       for (const fn of frames) fn();
       frameFn.current();
+    };
+    const redraw = redraws(m, draw);
+    const stop = loop(m, root, (now) => {
+      m.sync(now);
+      draw();
     });
     return () => {
       stop();
+      redraw.stop();
       m.close();
     };
   }, [elements, frames, root]);
