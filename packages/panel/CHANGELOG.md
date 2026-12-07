@@ -10,6 +10,21 @@ section here.
 
 ### Fixed
 
+- The panel sorts marks by their plotted time while playback runs backward.
+- The panel keeps marks reached by long, slow ramps within the plotted mix-time window.
+- Marks in retained history stay at their original mix times during reverse playback.
+- A failed panel mount removes its host and restores the prior history setting.
+- The panel’s history default remains in use until its last mounted panel is removed.
+- A nonnumeric plot frame cap falls back to the default without disabling time-based eviction.
+- Plot keys distinguish literal dots and brackets in field names from nested vector and affine paths.
+- Plots include numeric fields at any depth in a pose, while skipping circular references.
+- A numeric or color pose field named `__proto__` is included in plot samples.
+- Serving a wire cleans up interrupted subscriptions and repeated refreshes during synchronous snapshots.
+- Closed wire sources ignore new subscriptions, refreshes, and commands.
+- Refreshing a panel clears old plot samples and backfills from the current page.
+- Additional subscribers to a wire source immediately receive the mix and selection state.
+- Wire receivers ignore malformed and non-object messages on shared channels.
+- The wire codec preserves records with dollar-prefixed keys, including literal number-marker records.
 - Keep a debug hold when the selected mix closes and another listed mix shares its transport.
 
 - Clear stale voice weights and plan data as soon as a new subject or mix is selected.

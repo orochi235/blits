@@ -152,14 +152,15 @@ describe('a mix rate below 0', () => {
     expect(m.probe(a)).toEqual(shown.get(1480));
   });
 
-  it('says where a host timestamp falls, and when a mix time comes round', () => {
+  it('maps future host timestamps and prefers retained timestamps for played mix times', () => {
     const m = made();
     played(m, 1000);
     m.rate = -0.5;
     m.sync(1020);
     expect(m.now).toBe(990);
     expect(m.time(1220)).toBe(890);
-    expect(m.when(890)).toBe(1220);
+    expect(m.when(890)).toBe(920);
+    expect(m.time(920)).toBe(890);
     expect(m.when(2000)).toBe(Number.POSITIVE_INFINITY);
   });
 

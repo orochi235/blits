@@ -14,67 +14,136 @@ type Message = { e: Event } | { c: Command } | { hello: true };
 
 /** JSON, keeping the numbers JSON has no word for: NaN and the infinities. */
 export function encode(value: unknown): string {
-  return JSON.stringify(value, (_k, v) =>
-    typeof v === 'number' && !Number.isFinite(v) ? { $n: String(v) } : v,
-  );
+  return JSON.stringify(value, (_k, v: unknown) => {
+    if (typeof v === 'number' && !Number.isFinite(v)) return { $n: String(v) };
+    if (!record(v)) return v;
+    const entries = Object.entries(v);
+    return entries.some(([k]) => k.startsWith('$'))
+      ? Object.fromEntries(entries.map(([k, item]) => [k.startsWith('$') ? `$${k}` : k, item]))
+      : v;
+  });
 }
 
 export function decode<T>(text: string): T {
-  return JSON.parse(text, (_k, v) =>
-    v !== null && typeof v === 'object' && typeof v.$n === 'string' && Object.keys(v).length === 1
-      ? Number(v.$n)
-      : v,
-  ) as T;
+  return JSON.parse(text, (_k, v: unknown) => {
+    if (!record(v)) return v;
+    const entries = Object.entries(v);
+    if (entries.length === 1 && entries[0]?.[0] === '$n') {
+      const marked = v.$n;
+      if (marked === 'NaN' || marked === 'Infinity' || marked === '-Infinity')
+        return Number(marked);
+    }
+    return entries.some(([k]) => k.startsWith('$$'))
+      ? Object.fromEntries(entries.map(([k, item]) => [k.startsWith('$$') ? k.slice(1) : k, item]))
+      : v;
+  }) as T;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function message(text: string): Message | null {
+  try {
+    const value = decode<unknown>(text);
+    return record(value) ? (value as Message) : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
  * The panel's side of a wire: a `Source` whose events come from `serve` on the other end. Asks
  * the other end for the state as it stands on its first subscriber, so nothing sent before the
- * panel was listening is missed.
+ * panel was listening is missed. Additional subscribers get the latest state immediately.
  */
 export function wireSource(wire: Wire): Source & { refresh(): void; close(): void } {
   const fns = new Set<(event: Event) => void>();
+  const latest = new Map<Event['kind'], Event>();
+  let closed = false;
   const stop = wire.listen((text) => {
-    const m = decode<Message>(text);
-    if ('e' in m) for (const fn of [...fns]) fn(m.e);
+    const m = message(text);
+    if (closed || m === null || !('e' in m) || !record(m.e)) return;
+    const event = m.e;
+    if (event.kind !== 'samples') latest.set(event.kind, event);
+    for (const fn of [...fns]) if (fns.has(fn)) fn(event);
   });
+  const refresh = () => {
+    if (closed) return;
+    latest.clear();
+    wire.send(encode({ hello: true }));
+  };
   return {
     subscribe(fn) {
+      if (closed || fns.has(fn)) return () => {};
       fns.add(fn);
-      if (fns.size === 1) wire.send(encode({ hello: true }));
+      try {
+        if (fns.size === 1) refresh();
+        else for (const event of [...latest.values()]) fn(event);
+      } catch (error) {
+        fns.delete(fn);
+        throw error;
+      }
       return () => {
         fns.delete(fn);
       };
     },
     send(command) {
+      if (closed) return;
       wire.send(encode({ c: command }));
     },
     /** Asks the other end for its state again, as after it was replaced by a reload. */
-    refresh() {
-      wire.send(encode({ hello: true }));
-    },
+    refresh,
     close() {
-      stop();
+      if (closed) return;
+      closed = true;
       fns.clear();
+      latest.clear();
+      stop();
     },
   };
 }
 
 /** The page's side of a wire: hands `source`'s events across and its commands back. */
 export function serve(source: Source, wire: Wire): () => void {
-  let off = () => {};
+  let off: (() => void) | undefined;
+  let stop: (() => void) | undefined;
+  let epoch = 0;
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    try {
+      stop?.();
+    } finally {
+      off?.();
+      off = undefined;
+    }
+  };
   const listen = () => {
-    off();
-    off = source.subscribe((e) => wire.send(encode({ e })));
+    const version = ++epoch;
+    const previous = off;
+    off = undefined;
+    try {
+      previous?.();
+      const unsubscribe = source.subscribe((e) => {
+        if (!closed && version === epoch) wire.send(encode({ e }));
+      });
+      if (!closed && version === epoch) off = unsubscribe;
+      else unsubscribe();
+    } catch (error) {
+      close();
+      throw error;
+    }
   };
-  const stop = wire.listen((text) => {
-    const m = decode<Message>(text);
-    if ('hello' in m) listen();
-    else if ('c' in m) source.send(m.c);
+  stop = wire.listen((text) => {
+    if (closed) return;
+    const m = message(text);
+    if (m === null) return;
+    if ('hello' in m && m.hello === true) listen();
+    else if ('c' in m && record(m.c)) source.send(m.c);
   });
-  listen();
-  return () => {
-    stop();
-    off();
-  };
+  if (closed) stop();
+  else if (epoch === 0) listen();
+  return close;
 }

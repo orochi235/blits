@@ -253,16 +253,15 @@ export interface Mix<I, O, H = unknown> {
    */
   readonly ramping: { readonly to: number; readonly left: number } | null;
   /**
-   * The mix time the clock will read at host `timestamp`, by the rate and any ramp in force at the
-   * last sync, so a host can say where a moment ahead falls in mix time, as `trace` takes it.
-   * `rebase` and `seek` are counted as the clock stands; a later rate write or ramp changes the
-   * answer. Meant for timestamps at or after the last sync.
+   * The mix time at host `timestamp`. Past timestamps use the recorded pace where retained;
+   * future timestamps use the rate and ramp in force at the last sync. `rebase` and `seek`
+   * shift the host timestamps with the current clock.
    */
   time(timestamp: number): number;
   /**
    * The host timestamp at which the clock reads mix time `time`, the inverse of
-   * {@link Mix.time | `time`}: the earliest, by the rate and any ramp in force at the last sync,
-   * and Infinity where the clock stops short of it. Meant for times at or after `now`.
+   * {@link Mix.time | `time`}. Before `now` it uses the earliest timestamp in the retained pace;
+   * ahead it follows the current rate and ramp, returning Infinity if the clock stops short.
    */
   when(time: number): number;
   /**

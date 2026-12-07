@@ -52,3 +52,109 @@ describe('the wire', () => {
     source.close();
   });
 });
+
+it('preserves literal marker records and dollar-prefixed keys', () => {
+  const value = [{ $n: 'NaN' }, { $n: '123' }, { $$n: { $n: 'Infinity' } }, Infinity];
+  expect(decode(encode(value))).toEqual(value);
+});
+
+it('ignores non-object envelopes on both ends', () => {
+  const [page, panel] = joined();
+  const source = wireSource(panel);
+  const a = agent();
+  const stop = serve(a, page);
+  try {
+    for (const text of ['null', 'true', '123', '"event"']) {
+      expect(() => page.send(text)).not.toThrow();
+      expect(() => panel.send(text)).not.toThrow();
+    }
+  } finally {
+    stop();
+    a.dispose();
+    source.close();
+  }
+});
+
+it('starts every wire subscriber with the current state, then resets samples on refresh', () => {
+  const [page, panel] = joined();
+  const a = agent();
+  const stop = serve(a, page);
+  const source = wireSource(panel);
+  const initial: Event[] = [];
+  const next: Event[] = [];
+  try {
+    source.subscribe((e) => initial.push(e));
+    source.subscribe((e) => next.push(e));
+    expect(next).toEqual(initial.filter((e) => e.kind !== 'samples'));
+    next.length = 0;
+    source.refresh();
+    expect(next).toContainEqual({ kind: 'samples', reset: true, samples: [] });
+  } finally {
+    source.close();
+    stop();
+    a.dispose();
+  }
+});
+
+it('does not send requests from a closed source', () => {
+  const sent: string[] = [];
+  const source = wireSource({ listen: () => () => {}, send: (text) => sent.push(text) });
+  source.close();
+  source.subscribe(() => {})();
+  source.refresh();
+  source.send({ kind: 'hold', on: true });
+  expect(sent).toEqual([]);
+});
+
+it('releases the old subscription when refresh reenters its synchronous snapshot', () => {
+  const [page, panel] = joined();
+  const source = wireSource(panel);
+  const subscribers = new Set<(event: Event) => void>();
+  let refresh = true;
+  source.subscribe(() => {
+    if (refresh) {
+      refresh = false;
+      source.refresh();
+    }
+  });
+  const stop = serve(
+    {
+      send() {},
+      subscribe(fn) {
+        subscribers.add(fn);
+        fn({ kind: 'mixes', mixes: [] });
+        return () => subscribers.delete(fn);
+      },
+    },
+    page,
+  );
+  try {
+    expect(subscribers.size).toBe(1);
+  } finally {
+    stop();
+    source.close();
+  }
+  expect(subscribers.size).toBe(0);
+});
+
+it('releases the wire listener when the first snapshot send fails', () => {
+  const a = agent();
+  const listeners = new Set<(text: string) => void>();
+  try {
+    expect(() =>
+      serve(a, {
+        send() {
+          throw new Error('disconnected');
+        },
+        listen(fn) {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+      }),
+    ).toThrow('disconnected');
+    expect(listeners.size).toBe(0);
+    expect(() => a.send({ kind: 'circles', on: true })).not.toThrow();
+  } finally {
+    a.dispose();
+  }
+});

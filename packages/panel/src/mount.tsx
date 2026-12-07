@@ -16,9 +16,33 @@ export interface MountOptions extends Omit<AgentOptions, 'ignore'> {
 }
 
 type History = ReturnType<typeof watched>['history'];
-/** The default each panel's history replaced, and the panels taken off since. */
-const under = new WeakMap<object, History>();
-const off = new WeakSet<object>();
+type PanelHistory = { before: History; users: number };
+const defaults = new WeakMap<object, PanelHistory>();
+
+function takeHistory(registry: ReturnType<typeof watched>, requested: number | false | undefined) {
+  if (requested === false) return () => {};
+  const before = registry.history;
+  let history = before;
+  if (requested !== undefined || history === undefined) {
+    history = { ms: requested ?? 10_000, tape: createHistory };
+    defaults.set(history, { before, users: 0 });
+    registry.history = history;
+  }
+  const owned = defaults.get(history);
+  if (owned === undefined) return () => {};
+  owned.users++;
+  return () => {
+    owned.users--;
+    if (owned.users !== 0 || registry.history !== history) return;
+    let back = owned.before;
+    while (back !== undefined) {
+      const previous = defaults.get(back);
+      if (previous === undefined || previous.users > 0) break;
+      back = previous.before;
+    }
+    registry.history = back;
+  };
+}
 
 /**
  * Puts the panel on the page: a pill in a corner that opens into a window over every blits mix
@@ -26,56 +50,61 @@ const off = new WeakSet<object>();
  * Returns what takes it off again, freeing any clock it holds.
  */
 export function mount(opts: MountOptions = {}): () => void {
-  const registry = watched();
-  const before = registry.history;
-  // A default the app or another panel already set stands, unless this one names its own.
-  const ms = opts.history ?? (before === undefined ? 10_000 : false);
-  const ours = ms === false ? undefined : { ms, tape: createHistory };
-  if (ours !== undefined) {
-    registry.history = ours;
-    under.set(ours, before);
-  }
-
-  const host = document.createElement('div');
-  host.setAttribute('data-blits-panel', '');
-  const shadow = host.attachShadow({ mode: 'open' });
-  if ('adoptedStyleSheets' in shadow && typeof CSSStyleSheet.prototype.replaceSync === 'function') {
-    const sheets = [panelStyles].map((text) => {
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(text);
-      return sheet;
-    });
-    shadow.adoptedStyleSheets = sheets;
-  } else
-    for (const text of [panelStyles]) {
-      const style = document.createElement('style');
-      style.textContent = text;
-      shadow.appendChild(style);
+  const cleanup = [takeHistory(watched(), opts.history)];
+  const dispose = () => {
+    const errors: unknown[] = [];
+    for (const clean of cleanup.splice(0).reverse()) {
+      try {
+        clean();
+      } catch (error) {
+        errors.push(error);
+      }
     }
-  const mountPoint = document.createElement('div');
-  shadow.appendChild(mountPoint);
-  document.body.appendChild(host);
-
-  const page = agent({ ...opts, ignore: host });
-  const root = createRoot(mountPoint);
-  root.render(
-    <ThemeProvider selection={{ mode: 'auto' }} className="bp-root">
-      <Panel source={page} />
-    </ThemeProvider>,
-  );
-
-  let gone = false;
-  return () => {
-    if (gone) return;
-    gone = true;
-    root.unmount();
-    page.dispose();
-    host.remove();
-    if (ours === undefined) return;
-    off.add(ours);
-    if (registry.history !== ours) return;
-    let back = before;
-    while (back !== undefined && off.has(back)) back = under.get(back);
-    registry.history = back;
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1) throw new AggregateError(errors, 'panel cleanup failed');
   };
+
+  try {
+    const host = document.createElement('div');
+    cleanup.push(() => host.remove());
+    host.setAttribute('data-blits-panel', '');
+    const shadow = host.attachShadow({ mode: 'open' });
+    if (
+      'adoptedStyleSheets' in shadow &&
+      typeof CSSStyleSheet.prototype.replaceSync === 'function'
+    ) {
+      const sheets = [panelStyles].map((text) => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(text);
+        return sheet;
+      });
+      shadow.adoptedStyleSheets = sheets;
+    } else
+      for (const text of [panelStyles]) {
+        const style = document.createElement('style');
+        style.textContent = text;
+        shadow.appendChild(style);
+      }
+    const mountPoint = document.createElement('div');
+    shadow.appendChild(mountPoint);
+    document.body.appendChild(host);
+
+    const page = agent({ ...opts, ignore: host });
+    cleanup.push(() => page.dispose());
+    const root = createRoot(mountPoint);
+    cleanup.push(() => root.unmount());
+    root.render(
+      <ThemeProvider selection={{ mode: 'auto' }} className="bp-root">
+        <Panel source={page} />
+      </ThemeProvider>,
+    );
+  } catch (error) {
+    try {
+      dispose();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'panel setup and cleanup failed');
+    }
+    throw error;
+  }
+  return dispose;
 }
