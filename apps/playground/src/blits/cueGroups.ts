@@ -237,8 +237,18 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     const by = compileExpr<Signal<Subject>>(blend.by, cx.scope, 0);
     if ('error' in by)
       return report({ voice: first.id, field: 'blend', error: by.error, line: by.line });
+    const selector: Signal<Subject> = input(
+      (subject, setting) => {
+        const value = by.fn(subject, setting);
+        if (Number.isFinite(value)) return value;
+        by.faults.count++;
+        by.faults.first ??= 'blend takes a number';
+        return 0;
+      },
+      [by.fn],
+    );
     try {
-      const handles = cueBlend(m, members, by.fn, blend.role, cx.only);
+      const handles = cueBlend(m, members, selector, blend.role, cx.only);
       out.blendMembers.set(
         blend.role,
         members.map((member) => member.id),
