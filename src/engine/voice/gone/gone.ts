@@ -89,17 +89,22 @@ export function keepGone<I, O>(mix: Mixer<I, O>, keep: (v: Voice<I, O>) => boole
   if (i === list.length) return;
   const kept = list.slice(0, i);
   const out: Voice<I, O>[] = [list[i] as Voice<I, O>];
-  for (i++; i < list.length; i++) {
-    const v = list[i] as Voice<I, O>;
-    (keep(v) ? kept : out).push(v);
+  try {
+    for (i++; i < list.length; i++) {
+      const v = list[i] as Voice<I, O>;
+      (keep(v) ? kept : out).push(v);
+    }
+  } finally {
+    // Where `keep` throws, the voice it threw on and those after it stay; those already out go.
+    for (; i < list.length; i++) kept.push(list[i] as Voice<I, O>);
+    remove(ix, out);
+    forgot(mix, out);
+    mix.gone = kept;
+    scoredCut(mix, list, out);
+    ix.of = kept;
+    ix.count = kept.length;
+    ix.settled = 0;
   }
-  remove(ix, out);
-  forgot(mix, out);
-  mix.gone = kept;
-  scoredCut(mix, list, out);
-  ix.of = kept;
-  ix.count = kept.length;
-  ix.settled = 0;
 }
 
 /**
@@ -134,21 +139,27 @@ export function expireGone<I, O>(
   const out: Voice<I, O>[] = [];
   let w = from;
   let settled = from;
-  for (let i = from; i < end; i++) {
-    const v = list[i] as Voice<I, O>;
-    if (v.reachedTo < reach && (page === undefined || page(mix, v, reach))) out.push(v);
-    else {
-      if (page !== undefined && settled === w && v.reachedTo < reach) settled++;
-      list[w++] = v;
+  let i = from;
+  try {
+    for (; i < end; i++) {
+      const v = list[i] as Voice<I, O>;
+      if (v.reachedTo < reach && (page === undefined || page(mix, v, reach))) out.push(v);
+      else {
+        if (page !== undefined && settled === w && v.reachedTo < reach) settled++;
+        list[w++] = v;
+      }
     }
+  } finally {
+    // Where `page` throws, the voice it threw on and those after it stay; those already out go.
+    for (; i < end; i++) list[w++] = list[i] as Voice<I, O>;
+    ix.settled = settled;
+    if (w < end) {
+      for (let k = end; k < list.length; k++) list[w + k - end] = list[k] as Voice<I, O>;
+      list.length -= end - w;
+    }
+    remove(ix, out);
+    forgot(mix, out);
+    scoredCut(mix, list, out);
+    ix.count = list.length;
   }
-  ix.settled = settled;
-  if (w < end) {
-    for (let i = end; i < list.length; i++) list[w + i - end] = list[i] as Voice<I, O>;
-    list.length -= end - w;
-  }
-  remove(ix, out);
-  forgot(mix, out);
-  scoredCut(mix, list, out);
-  ix.count = list.length;
 }

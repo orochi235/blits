@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A history store whose `page` throws while a mix lets go of gone voices leaves the mix's gone
+  voices whole: each it did not page stays once, where one could be lost and another listed twice.
 - A seek no longer leaves a voice back in play holding every voice that named the same thousand or
   more subjects and is gone, which kept them from being collected.
 - Dropping a numeric or string subject no voice names no longer leaves it held by the mix while

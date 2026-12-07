@@ -60,6 +60,25 @@ describe('expireGone', () => {
   });
 });
 
+describe('a store that throws while paging', () => {
+  const pager = (fails: number) => (_m: unknown, v: { reachedTo: number }) => {
+    if (v.reachedTo === fails) throw new Error('store down');
+    return true;
+  };
+
+  it('leaves the gone list holding each voice it did not page, once', () => {
+    const mix = stub([1, 50, 2, 3]);
+    expect(() => expireGone(mix as never, 10, pager(2))).toThrow('store down');
+    expect(mix.gone.map((v) => v.reachedTo)).toEqual([50, 2, 3]);
+  });
+
+  it('lets go of those it paged before it threw, where a voice will never be reached', () => {
+    const mix = stub([Number.POSITIVE_INFINITY, 1, 2, 3]);
+    expect(() => expireGone(mix as never, 10, pager(2))).toThrow('store down');
+    expect(mix.gone.map((v) => v.reachedTo)).toEqual([Number.POSITIVE_INFINITY, 2, 3]);
+  });
+});
+
 describe('goneIndex', () => {
   it('lets the voices of a list it rebuilds over go of the groups it set aside', () => {
     const list = Array.from({ length: 1024 }, (_, i) => i);
