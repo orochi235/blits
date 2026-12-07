@@ -559,3 +559,40 @@ describe('trace boundaries and fitted segments', () => {
     expect(run.at).toHaveLength(201);
   });
 });
+
+it.each(['keys', 'wave'] as const)(
+  'samples a %s loop with pass indices beyond integer precision',
+  (form) => {
+    const a = { id: 'far pass' };
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch:
+        form === 'keys'
+          ? keys<Part, Pose>(1, [{ at: 0, delta: { x: 1 } }])
+          : wave<Part, Pose>(1, { shape: 'square', depth: { x: 1 } }),
+      loop: true,
+      seek: 2 ** 53,
+    });
+    const run = m.trace(0, 1, { grid: 0.25 }).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect(run.at).toEqual([0, 0.25, 0.5, 0.75, 1]);
+  },
+);
+
+it('lets a retained trace release an object subject', async () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const trace = m.trace(0, 5);
+  const ref = (() => {
+    const subject = { id: 'temporary' };
+    trace.of(subject, 'x');
+    return new WeakRef(subject);
+  })();
+  for (let i = 0; i < 20 && ref.deref() !== undefined; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    globalThis.gc?.();
+  }
+  expect(ref.deref()).toBeUndefined();
+  expect(trace.of({ id: 'later' }, 'x').value).toEqual([0, 0]);
+});
