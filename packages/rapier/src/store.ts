@@ -24,7 +24,7 @@ export function physicsStore(store: HistoryStore): HistoryStore {
     cut: (seq) => store.cut(seq),
     async load(t) {
       const all = await store.load(t);
-      for (const w of worlds) {
+      for (const w of [...worlds]) {
         // A replay to t starts from the world's latest copy at or before it, which needs the frames from there.
         let from = Number.NEGATIVE_INFINITY;
         for (const r of all)
@@ -37,7 +37,9 @@ export function physicsStore(store: HistoryStore): HistoryStore {
           )
             from = r.at;
         if (from === Number.NEGATIVE_INFINITY) from = t;
-        w.restore(from < t ? await store.load(from) : all, from);
+        const records = from < t ? await store.load(from) : all;
+        // A world closed while its records loaded takes none.
+        if (worlds.has(w)) w.restore(records, from);
       }
       return all.filter((r) => !(r.stream === 'host' && r.subject === FRAMES));
     },

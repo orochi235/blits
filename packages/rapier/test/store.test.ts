@@ -190,6 +190,21 @@ describe.each([2, 3] as const)('%iD, with a history store', (dims) => {
     for (let f = 601; f <= frames; f++) got.push(sought.frame(f));
     expect(got).toEqual(want.slice(601));
   });
+  it('replays a seek back past memory through a store already wrapped by physicsStore', async () => {
+    const frames = 1200;
+    const straight = scene(dims);
+    const want = [];
+    for (let f = 0; f <= frames; f++) want.push(straight.frame(f));
+
+    const store = jsonStore();
+    const sought = scene(dims, physicsStore(store));
+    for (let f = 0; f <= frames; f++) sought.frame(f);
+    await sought.seek(frames, 20);
+    const got = [];
+    for (let f = 21; f <= frames; f++) got.push(sought.frame(f));
+    expect(got).toEqual(want.slice(21));
+  });
+
   it('replays a seek forward past what memory reached, after a seek back past memory', async () => {
     const straight = scene(dims);
     const want = [];
@@ -264,4 +279,50 @@ describe.each([2, 3] as const)('%iD, on a transport', (dims) => {
     const s = scene(dims, undefined, true);
     expect(() => s.sim.sync(at(0))).toThrow(/call step/);
   });
+});
+
+/** A ball held at [4, 0] for 200 ms from frame 0, then let fall, as the world has it each frame. */
+function heldThenLet(store?: HistoryStore) {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    name: 'world',
+    history: { ms: 500, every: 250, tape, ...(store ? { store } : {}) },
+  });
+  const ball = sim.body(
+    R2.RigidBodyDesc.dynamic().setTranslation(0, 10),
+    R2.ColliderDesc.ball(0.5),
+  );
+  let shift = 0;
+  return {
+    frame(f: number) {
+      sim.sync(at(f) + shift);
+      if (f === 0) {
+        ball.simulated.weight = 0;
+        ball.cue({
+          patch: patch<object, Pose2>(200, () => ({ position: [4, 0] }), { writes: ['position'] }),
+          role: sim.role,
+        });
+      }
+      const t = (sim.world() as unknown as R2.World).getRigidBody(0).translation();
+      return [t.x, t.y];
+    },
+    async seek(from: number, to: number) {
+      await sim.mix.prepare(at(to));
+      sim.mix.seek(at(to));
+      shift += at(from) - at(to);
+    },
+  };
+}
+
+it('holds a body again on a seek past memory back into an authored voice that had finished', async () => {
+  const straight = heldThenLet();
+  const want = [];
+  for (let f = 0; f <= 100; f++) want.push(straight.frame(f));
+
+  const sought = heldThenLet(jsonStore());
+  for (let f = 0; f <= 200; f++) sought.frame(f);
+  await sought.seek(200, 6);
+  const got = [];
+  for (let f = 7; f <= 100; f++) got.push(sought.frame(f));
+  expect(got).toEqual(want.slice(7));
 });

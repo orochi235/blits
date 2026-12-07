@@ -4,6 +4,53 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- A seek past memory through a store holding hours of frames no longer throws a `RangeError`
+  while it takes the frames back.
+- A physics mix its transport refuses, as it does a second mix under a name already taken, no
+  longer stays subscribed to the transport's store, where every load paged frames into it.
+- A physics mix made alone with a store already wrapped by `physicsStore` replays a seek past
+  memory exactly, where it wrapped the store again and lost the frames it paged.
+- A physics mix closed while its store loads frames for a seek takes none of them in.
+- A closed physics mix on a shared transport stops listening for its seeks, and the calls the
+  transport's tape makes again no longer refill its log. Closing also lets go of its bodies' records.
+- `world()` after a seek to before the physics mix's first step returns undefined, where it
+  returned the world from before the seek, future bodies included.
+- A transport's `onSeek` listener reading `world()` sees the world at the time sought, where it
+  saw the world from before the seek.
+- A body whose collider Rapier refuses to make is taken back out of the world, where it stayed
+  half made with no key to drop it by.
+- Reading the world at projected times, as a debugger does while the mix is paused, keeps at
+  most one Rapier world beside the live one, where each projection's world stayed allocated
+  until the next step.
+- A 3D kinematic `facing` keyed with a quaternion of more or less than unit length turns through
+  the right rotations between keys, where its length skewed the weighting.
+- A voice put in `sim.role` by a tag the mix's `roles` names, or by the deprecated `locus`, holds
+  the body in the world as one cued with `role` does, where only the display moved.
+- A voice cued on a body's `controls` through `sim.mix.cue` pushes the body, as one cued with
+  `drive` does, where the world never read it.
+- A step takes the calls made and the controls read up to its own end. An `impulse`, `drop` or
+  `body` made in the second half of a step's stretch waited a step longer, a step read the
+  controls of an earlier frame that took no step, and an impulse made before the world's first
+  step could apply twice.
+- Under reduced motion the world takes the same steps it does at full motion, where it took one
+  step of infinite length a frame and skipped every `impulse`, `drop` and `body` call.
+- A frame that takes no step, paused at rate 0 or synced at the time just sought, no longer
+  replaces the record of the frame before it at that time: a later seek back replays the step
+  ending there with the push it took, and an authored hold keeps its speed through the pause.
+- A seek to the frame the mix stands on keeps the authored holds due on the next step, where
+  the body went to free simulation for a step and lost the speed of its hold.
+- With a history store, a seek past memory back into an authored voice that had finished holds
+  the body again, where the world had let go of the voice and simulated the body freely.
+- A branch `tape.switchBranch` picks again replays with the pushes, holds and goals its own frames
+  read, where a host call that started another branch threw them away and the frames the tape
+  makes calls in read the other branch's.
+- Replaying a long tape no longer costs each frame time and memory in proportion to the calls
+  still ahead.
+
 ## 0.7.13
 
 ### Changed

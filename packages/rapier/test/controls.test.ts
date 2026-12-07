@@ -27,6 +27,14 @@ it('moves a body by a force on its controls, scaled by the voice weight', () => 
   expect(full.position[1]).toBeCloseTo(0, 6);
 });
 
+it('moves a body by a force a voice cued through the mix puts on its controls', () => {
+  const driven = float((_s, b) => b.drive({ patch: push({ force: [2, 0] }) }));
+  const cued = float((s, b) =>
+    s.mix.cue({ patch: push({ force: [2, 0] }), subjects: [b.controls] }),
+  );
+  expect(cued.position).toEqual(driven.position);
+});
+
 it('pushes nothing from a voice at weight 0', () => {
   const still = float((_s, b) =>
     b.drive({ patch: push({ force: [2, 0], torque: 0.5 }), weight: 0 }),

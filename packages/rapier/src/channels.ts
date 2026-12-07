@@ -54,8 +54,15 @@ export const kinematic2: Kit<Kinematic2> = {
   facing: last({ lerp: angle({ turn: 2 * Math.PI }).lerp }),
 };
 
+const slerp = quat().lerp;
+const unit = (q: Vec<4>): Vec<4> => {
+  const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+};
+
 /** A kinematic 3D body's channels, to spread into a kit beside `channels3`. */
 export const kinematic3: Kit<Kinematic3> = {
   goal: vec(3, last({ lerp: sum().lerp })),
-  facing: last({ lerp: quat().lerp }),
+  // A keyed facing need not be unit length, and slerp weighs its ends by their lengths.
+  facing: last({ lerp: (a: Vec<4>, b: Vec<4>, u: number) => slerp(unit(a), unit(b), u) }),
 };

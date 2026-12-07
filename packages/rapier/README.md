@@ -115,7 +115,8 @@ steps that frame takes all push by what it read, so a force that changes faster 
 rate is sampled at it. A long frame, such as the first after a tab was hidden, catches up every
 step it owes, unless the mix's `maxDt` caps how far a frame steps: two seconds take 120 steps
 without it and 6 under `maxDt: 100`, the rest dropped rather than owed. Call `mix.rebase()` when a
-tab comes back to leave the hidden time out instead. Pass `history` and a `tape` to
+tab comes back to leave the hidden time out instead. Reduced motion (the mix's `reduce`) snaps authored fades, but
+the world keeps its rate: it takes the same steps it would at full motion. Pass `history` and a `tape` to
 seek, or leave `history` out and a debugger's `watched().history` is kept as the mix's. The world lives in the mix as the state of a stateful patch, so blits' history keeps a copy
 every `every` ms and a seek replays from the nearest one. A copy is Rapier's snapshot, kept as
 bytes and rebuilt into a world only when a replay needs it, so history costs memory in proportion

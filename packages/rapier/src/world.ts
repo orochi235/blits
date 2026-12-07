@@ -1,3 +1,4 @@
+import type { Frame } from './frames.js';
 import type { Dims, RapierModule, RapierWorld } from './rapier.js';
 
 /**
@@ -30,7 +31,11 @@ export type Entry = { at: number; seq: number; key: number } & (
 export interface Worlds {
   /** A state holding a new, empty world. */
   create(gravity: unknown): State;
-  /** The state's world, rebuilt from its snapshot where it has none yet. */
+  /**
+   * The state's world, rebuilt from its snapshot where it has none yet. Rebuilding one puts every
+   * other world but `keep`'s live one back into a snapshot, so a projection read again and again
+   * holds no more than one world beside the live one.
+   */
   of(state: State): RapierWorld;
   /** Puts every world but `live`'s back into a snapshot and frees it; a later `of` rebuilds it. */
   keep(live: State | undefined): void;
@@ -41,6 +46,15 @@ export interface Worlds {
 /** Makes a `Worlds` from Rapier's module. */
 export function createWorlds(rapier: RapierModule): Worlds {
   const holding = new Set<State>();
+  let current: State | undefined;
+  const shelve = (s: State) => {
+    if (s.world !== null) {
+      s.bytes = s.world.takeSnapshot();
+      s.world.free();
+      s.world = null;
+    }
+    holding.delete(s);
+  };
   return {
     create(gravity) {
       const world = new rapier.World(gravity as never);
@@ -50,6 +64,7 @@ export function createWorlds(rapier: RapierModule): Worlds {
     },
     of(state) {
       if (state.world === null) {
+        for (const s of holding) if (s !== current) shelve(s);
         state.world = rapier.World.restoreSnapshot(state.bytes as Uint8Array);
         state.bytes = null;
         holding.add(state);
@@ -57,15 +72,11 @@ export function createWorlds(rapier: RapierModule): Worlds {
       return state.world;
     },
     keep(live) {
-      for (const s of holding) {
-        if (s === live || s.world === null) continue;
-        s.bytes = s.world.takeSnapshot();
-        s.world.free();
-        s.world = null;
-        holding.delete(s);
-      }
+      current = live;
+      for (const s of holding) if (s !== live) shelve(s);
     },
     free() {
+      current = undefined;
       for (const s of holding) {
         s.world?.free();
         s.world = null;
@@ -119,7 +130,8 @@ export function insert(log: Entry[], entry: Entry): void {
  * Applies the entries a step from the state's time to `to` passes: those at or after the state's
  * time and before `to`, or every one before `to` on a state never stepped. An entry logged at the
  * time the world last stepped to applies on the step after. Both ends are taken `slack` early: a
- * replayed step's times can differ from the first pass's by rounding.
+ * replayed step's times can differ from the first pass's by rounding. Steps taking the same
+ * `slack` take each entry once.
  */
 export function applyLog(
   state: State,
@@ -137,7 +149,13 @@ export function applyLog(
     if (e.kind === 'add') {
       if (handle !== undefined) continue;
       const body = world.createRigidBody(e.desc as never);
-      for (const c of e.colliders) world.createCollider(c as never, body as never);
+      try {
+        for (const c of e.colliders) world.createCollider(c as never, body as never);
+      } catch (err) {
+        // Half made, the body has no key to be dropped by, and a retry would make another.
+        world.removeRigidBody(body as never);
+        throw err;
+      }
       state.handles.set(e.key, body.handle);
     } else if (handle === undefined) {
     } else if (e.kind === 'drop') {
@@ -147,4 +165,53 @@ export function applyLog(
       world.getRigidBody(handle).applyImpulse(dims.vector(e.v), true);
     }
   }
+}
+
+/**
+ * Steps the world from the state's time to `to`, `ms` long: the entries the step passes first, then
+ * `frame`'s holds, goals and pushes, the pushes taken off again after.
+ */
+export function step(
+  state: State,
+  world: RapierWorld,
+  log: readonly Entry[],
+  frame: Frame | undefined,
+  to: number,
+  ms: number,
+  slack: number,
+  dims: Dims,
+): void {
+  world.timestep = ms / 1000;
+  applyLog(state, world, log, to, slack, dims);
+  const holds = frame?.holds ?? {};
+  for (const k in holds) {
+    const handle = state.handles.get(+k);
+    const h = holds[k];
+    if (handle !== undefined && h !== undefined)
+      dims.place(world.getRigidBody(handle), h.now, h.before, h.dt);
+  }
+  const goals = frame?.goals ?? {};
+  for (const k in goals) {
+    const handle = state.handles.get(+k);
+    const g = goals[k];
+    if (handle !== undefined && g !== undefined) dims.aim(world.getRigidBody(handle), g);
+  }
+  const pushes = frame?.pushes ?? {};
+  const pushed: number[] = [];
+  for (const k in pushes) {
+    const handle = state.handles.get(+k);
+    if (handle === undefined) continue;
+    const v = pushes[k] as number[];
+    const b = world.getRigidBody(handle);
+    b.addForce(dims.vector(v), true);
+    dims.torque(b, dims.n === 2 ? (v[2] ?? 0) : v.slice(3));
+    pushed.push(handle);
+  }
+  world.step();
+  for (const handle of pushed) {
+    const b = world.getRigidBody(handle);
+    b.resetForces(false);
+    b.resetTorques(false);
+  }
+  state.t = to;
 }

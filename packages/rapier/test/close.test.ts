@@ -1,5 +1,5 @@
 import R2 from '@dimforge/rapier2d-compat';
-import { type HistoryStore, kit, type Paged, transport } from '@msb235/blits';
+import { type HistoryStore, kit, mix, type Paged, sum, transport } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { afterEach, expect, it, vi } from 'vitest';
 import { channels2, type Pose2, physics, physicsStore, type RapierModule } from '../src/index.js';
@@ -93,6 +93,64 @@ it("takes a closed world off its transport's store, which pages no frames back i
   // A closed physics on a transport still plays, and steps nothing.
   t.sync(at(61));
   sim.step();
+  await turn();
+  gc();
+  expect(frames.deref()).toBeUndefined();
+});
+
+it('pages no frames into a physics mix its transport refuses', async () => {
+  let data: Record<string, object> | undefined = { pushes: {}, holds: {}, goals: {} };
+  const frames = new WeakRef(data.pushes as object);
+  const store = physicsStore({
+    page() {},
+    cut() {},
+    async load(): Promise<Paged[]> {
+      const r = { mix: 'taken', subject: 'blits-rapier frames', at: 1000, seq: 1 };
+      const records = data === undefined ? [] : [{ ...r, stream: 'host' as const, data }];
+      data = undefined;
+      return records;
+    },
+  });
+  const t = transport({ history: { ms: 10_000, every: 250, tape, store } });
+  mix(kit({ x: sum() }), { transport: t, name: 'taken' });
+  expect(() =>
+    physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, name: 'taken', transport: t }),
+  ).toThrow();
+  await store.load(2000);
+  await turn();
+  gc();
+  expect(frames.deref()).toBeUndefined();
+});
+
+it('pages no frames into a physics mix closed while its store loads them', async () => {
+  let data: Record<string, object> | undefined = { pushes: {}, holds: {}, goals: {} };
+  const frames = new WeakRef(data.pushes as object);
+  let release = () => {};
+  const store = physicsStore({
+    page() {},
+    cut() {},
+    async load(t): Promise<Paged[]> {
+      const r = { mix: 'closing', at: 1000, seq: 1 };
+      // The world's copy at 1000 sends the wrapper back for a second load, from there.
+      if (t > 1000) return [{ ...r, stream: 'snap' as const, subject: 'world', data: {} }];
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const records =
+        data === undefined
+          ? []
+          : [{ ...r, stream: 'host' as const, subject: 'blits-rapier frames', data }];
+      data = undefined;
+      return records;
+    },
+  });
+  const t = transport({ history: { ms: 10_000, every: 250, tape, store } });
+  const sim = physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, name: 'closing', transport: t });
+  const loading = store.load(2000);
+  await turn();
+  sim.close();
+  release();
+  await loading;
   await turn();
   gc();
   expect(frames.deref()).toBeUndefined();
