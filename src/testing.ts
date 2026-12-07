@@ -93,7 +93,9 @@ export function checkPatch<I, O, S = void, H = unknown>(
       return failed;
     }
   };
-  const writes = new Set((patch.writes as readonly PropertyKey[]).map(String));
+  const writes = new Set<PropertyKey>(
+    (patch.writes as readonly PropertyKey[]).map((w) => (typeof w === 'symbol' ? w : String(w))),
+  );
 
   if (opts.kit !== undefined)
     try {
@@ -147,14 +149,17 @@ export function checkPatch<I, O, S = void, H = unknown>(
   };
   const first = read();
   const second = read();
-  if (first !== failed) {
-    const stray = new Set<string>();
-    for (const delta of first)
-      for (const key of Object.keys(delta)) if (!writes.has(key)) stray.add(key);
-    for (const key of stray) note(`at() writes ${key}, which is not in writes`);
-    if (second !== failed && !equal(first, second))
-      note('at() gives a different delta for the same phase, subject and state');
-  }
+  const stray = new Set<PropertyKey>();
+  for (const deltas of [first, second])
+    if (deltas !== failed)
+      for (const delta of deltas)
+        if (typeof delta !== 'object' || delta === null)
+          note(`at() gives ${String(delta)}, not an object of channels`);
+        else
+          for (const key of Reflect.ownKeys(delta as object)) if (!writes.has(key)) stray.add(key);
+  for (const key of stray) note(`at() writes ${String(key)}, which is not in writes`);
+  if (first !== failed && second !== failed && !equal(first, second))
+    note('at() gives a different delta for the same phase, subject and state');
 
   if (patch.step || patch.state) {
     const a = run();

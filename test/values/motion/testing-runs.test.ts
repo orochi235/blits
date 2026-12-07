@@ -81,6 +81,42 @@ describe('checkPatch reads at as a mix would', () => {
   });
 });
 
+describe('checkPatch on what at writes', () => {
+  it('names a stray channel written only in the second run', () => {
+    let reads = 0;
+    const p = patch<Part, Pose & { y: number }>(
+      100,
+      () => (reads++ < 5 ? { x: 1 } : { x: 1, y: 1 }),
+      { writes: ['x'] },
+    );
+    expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+      'at() writes y, which is not in writes',
+      'at() gives a different delta for the same phase, subject and state',
+    ]);
+  });
+
+  it('names a stray symbol channel', () => {
+    const debug = Symbol('debug');
+    const p = patch<Part, Pose>(100, () => ({ x: 1, [debug]: true }) as Partial<Pose>, {
+      writes: ['x'],
+    });
+    expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+      'at() writes Symbol(debug), which is not in writes',
+    ]);
+  });
+
+  it('reports a null delta rather than throwing', () => {
+    const p = patch<Part, Pose>(
+      100,
+      (phase) => (phase === 1 ? (null as unknown as Partial<Pose>) : { x: 1 }),
+      { writes: ['x'] },
+    );
+    expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+      'at() gives null, not an object of channels',
+    ]);
+  });
+});
+
 describe('checkPatch on state', () => {
   it('calls step on its patch, as a mix does', () => {
     const base = patch<Part, Pose, { n: number }>(100, (_p, _s, st) => ({ x: st.state.n }), {

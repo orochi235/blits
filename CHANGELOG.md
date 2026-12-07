@@ -27,6 +27,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   no longer throws.
 - `checkPatch` reads `at` with a timestamp running on from the last step through the pass, where it
   read every phase at timestamp 0, and reads a patch with no duration at phase 0 only, as a mix does.
+- `checkPatch` names a channel outside `writes` that only its second read writes, or that is keyed by
+  a symbol, and reports an `at` that gives `null` or another non-object rather than throwing.
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
 - `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate
