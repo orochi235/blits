@@ -1,6 +1,7 @@
 import { MARKS, placementFault } from './anchor';
 import {
   type Composition,
+  inPass,
   type Level,
   MAX_AHEAD,
   MAX_ANNOUNCED,
@@ -95,9 +96,6 @@ function patch(p: unknown): boolean {
 const fade = (v: unknown) => obj(v) && opt(v.in, num) && opt(v.out, num) && opt(v.ease, isEase);
 const placement = (v: unknown) => placementFault(v) === null;
 const texts = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every(str);
-/** Whether ms `at` falls in a pass `pass` long, as blits checks a hit or a mark; 0 or on without one. */
-const inPass = (at: unknown, pass: number | undefined) =>
-  num(at) && at >= 0 && (pass === undefined || at < pass);
 const hit = (pass?: number) => (v: unknown) => obj(v) && inPass(v.at, pass) && str(v.event);
 const announced = (v: unknown) =>
   obj(v) && str(v.name) && num(v.at) && opt(v.score, str) && opt(v.tags, texts(MAX_TAGS));
