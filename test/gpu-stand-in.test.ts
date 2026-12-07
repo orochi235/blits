@@ -265,6 +265,7 @@ it('keeps a staggered shader on the CPU when its fade curve exceeds the values b
   m.sync(0);
   m.cue({
     patch: fullSizeShader(124),
+    subjects: cells,
     stagger: (c) => c.x * 100,
     fade: { in: 100, ease: 'ease-in' },
   });

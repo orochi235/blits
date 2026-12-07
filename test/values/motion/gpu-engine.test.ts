@@ -378,7 +378,7 @@ it('writes zero for an absent field inherited from Object.prototype', async () =
   m.sync(0);
   m.cue({
     patch: shaderPatch<C, P>(1000, {
-      fields: { constructor: 'f32' },
+      fields: { constructor: 'f32' as const },
       wgsl: 'out.y = subject.constructor;',
       at: () => ({ y: 0 }),
       writes: ['y'],
