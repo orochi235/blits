@@ -79,6 +79,12 @@ Owner tags:
 - **[agent] Two within-frame change ordinals** (2026-12-07, `core.voice.gone` D10, guided fix 29):
   `change()` now numbers each change in its frame, per patch, for `same` to compare, because
   `core.history.unpage` D14's ordinal wasn't on that branch. Fold them into one when both are on `main`.
+- **[maintainer] From when does an untimed change on an unstamped subject count?** (2026-12-07,
+  `core.motion.laws` D16, guided fix 27): the ruling said from the read's own time, but `mix.trace`
+  reads many times and needs one shared time; that fix broke "a tween > plays its stretches exactly"
+  in `packages/tone/test/curves.test.ts` and was backed out (17ffe1e9). Counting from the mix time
+  it was made, as now, breaks a staggered voice, whose voice time differs. Convert `made` into the
+  subject's voice time, or say how a trace stamps a change?
 - **[maintainer] Does `core.history.tape` D10 happen?** (2026-12-07, guided fix 23): the fixer
   couldn't reproduce it. Rate 0, then a fade at rest, then a handle seek in a second paused frame
   projected the same as live without the ruled stop-at-each-paused-frame change, so it wasn't made.
