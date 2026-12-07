@@ -2,6 +2,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
 } from 'react';
 
