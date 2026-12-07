@@ -212,15 +212,7 @@ function ownerEntry(
 ): number | undefined {
   let header: Header | undefined;
   for (const [depth, owner] of ancestorsOf(c, v.id).entries()) {
-    header = headerOf(
-      owner,
-      depth,
-      depth,
-      false,
-      { built, placed },
-      header,
-      underSpan(c, owner.id),
-    );
+    header = headerOf(owner, depth, depth, false, { built, placed }, header);
   }
   return header?.entry ?? header?.start;
 }
