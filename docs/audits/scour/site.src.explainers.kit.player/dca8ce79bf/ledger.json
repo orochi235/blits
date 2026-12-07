@@ -1,0 +1,1108 @@
+{
+ "area": "site.src.explainers.kit.player",
+ "commit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+ "files": [
+  "site/src/explainers/kit/inert.ts",
+  "site/src/explainers/kit/player.ts",
+  "site/src/explainers/kit/players.ts",
+  "site/src/explainers/kit/playhead.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.16206079999999998,
+   "minutes": 2.20435,
+   "at": "2026-12-07T14:32:49.067Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.183066,
+   "minutes": 2.1950166666666666,
+   "at": "2026-12-07T14:35:01.933Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.30970960000000003,
+   "minutes": 2.5016833333333333,
+   "at": "2026-12-07T14:37:33.029Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The explainer player runs on its own clock and computes repeat motion in the frame loop",
+   "where": "site/src/explainers/kit/playhead.ts:81 (Playhead.sync)",
+   "severity": "high",
+   "scenario": "Every running explainer accumulates animation timestamp deltas in the playhead, uses modulo or reflection to compute loop and boomerang positions, and feeds those positions to Player.at. Player.step then synthesizes its own sync timestamp at player.ts:245. CLAUDE.md requires frame sync with the actual timestamp, the mix or transport as the clock, and looping implemented through blits.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/players.ts",
+    "site/src/explainers/Time.tsx"
+   ],
+   "size": "design",
+   "cause": "independent playhead and synthetic host clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Once playback stops when the debugger-held mix has yet to reach the end",
+   "where": "site/src/explainers/kit/playhead.ts:92 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Hold the mix near the end in the debugger while the explainer plays once. The next animation delta can cross the requested end even though seek follows the held mix and returns a frame before the end. The returned ended flag stops playback on that earlier frame.",
+   "size": "function",
+   "cause": "completion uses the requested step instead of the resulting position",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Resuming a loop from an end scrub immediately jumps to the start",
+   "where": "site/src/explainers/kit/playhead.ts:31 (advance)",
+   "severity": "low",
+   "scenario": "Scrub a paused loop to its duration and resume. The first sync has dt=0 and computes duration modulo duration, returning the start frame before any time has passed, despite the documented first sync keeping the current position.",
+   "size": "function",
+   "cause": "modulo wraps the inclusive endpoint on a zero-delta sync",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A debugger branch can permanently skip scene events the player already ran",
+   "where": "site/src/explainers/kit/player.ts:294 (Player.due)",
+   "severity": "medium",
+   "scenario": "Play through a scheduled handle fade, seek the main mix to before the fade in the panel, then make a recorded non-rate edit that cuts off the tape ahead. On replay the tape no longer has the fade, but the frame is still below reached, so due skips the fade and the scene plays without it.",
+   "size": "design",
+   "cause": "event replay eligibility assumes the old tape branch still exists",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An external seek and branch can remove the end mark for the rest of the run",
+   "where": "site/src/explainers/kit/player.ts:263 (Player.step)",
+   "severity": "medium",
+   "scenario": "In a scene with a mid-run event, play past the frame that announces end, seek the main mix in the panel to before the announcement, and make a recorded edit that cuts off the later tape. The player follows the external seek without resetting unmarked, so as it plays back through the announcement frame the missing end mark is never restored.",
+   "size": "function",
+   "cause": "only player-initiated back seeks invalidate the announcement flag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Holding a solo mix in the panel freezes just that voice's ledger readout",
+   "where": "site/src/explainers/kit/player.ts:254 (Player.step)",
+   "severity": "medium",
+   "scenario": "Select one of the listed solo mixes and hold it in the panel while the explainer plays. The solo's sync leaves it held, but the player checks only whether the main clock moved and then probes the stale solo pose. The ledger reports an old contribution alongside the current fold.",
+   "size": "design",
+   "cause": "main and ledger mixes use independent transports",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/players.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Following a debugger into a hidden frame probes subjects and saves a sync that never happened",
+   "where": "site/src/explainers/kit/player.ts:342 (Player.follow)",
+   "severity": "medium",
+   "scenario": "In the hidden-tab explainer, seek the main mix in the debugger to a time inside the hidden interval. The player notices the frame is hidden but still records a clock and sequence for it and probes new poses. The normal hidden-frame path freezes the poses and records no sync, so later scrubbing into the hidden interval can show this debugger-generated pose instead of the last visible one.",
+   "size": "function",
+   "cause": "follow applies visible-frame bookkeeping to hidden frames",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The trace retains every recorded frame beyond its documented limit",
+   "where": "site/src/explainers/kit/player.ts:454 (Player.keep)",
+   "severity": "medium",
+   "scenario": "Advance a recording player through more than ten seconds, for example by following the panel clock forward and continuing to play. Each frame adds a retained values array. The 600-frame slice limits only returned frames, so retention grows with continued forward playback despite Scene.record documenting a 600-frame limit.",
+   "size": "design",
+   "cause": "trace cap applies only to the returned copy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A throwing twin factory leaks the newly created main player",
+   "where": "site/src/explainers/kit/players.ts:35 (usePlayers)",
+   "severity": "low",
+   "scenario": "The main player attaches successfully, then the twin factory throws for the current config. The effect never returns a cleanup, leaving the main mix registered and its scene attachment active after React handles the error.",
+   "size": "function",
+   "cause": "setup acquires the main player before installing failure cleanup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Looping across an unplayed end skips the tail of the scene",
+   "where": "site/src/explainers/kit/playhead.ts:92 (Playhead.sync)",
+   "severity": "medium",
+   "scenario": "Play a 1000 ms loop to 980 ms, then deliver a frame 40 ms later. The only request sent to Player is for 20 ms. It seeks backward without ever playing the frames from 980 ms through the boundary, so a scene event due on the final frame never runs on that lap.",
+   "size": "design",
+   "cause": "repeat calculation retains only the destination of a boundary crossing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Closing a player leaves its mix listeners installed",
+   "where": "site/src/explainers/kit/player.ts:153 (Player.close)",
+   "severity": "low",
+   "scenario": "A scene attachment or another consumer retains the main mix after the player is closed. Its onSeek and onWake subscriptions still capture the closed player and remain callable. The retained mix therefore keeps the player, ledger mixes and recorded trace alive. Mix.close only unregisters the mix from the panel.",
+   "size": "function",
+   "cause": "the player discards the listener unsubscribe functions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A throwing scene setup leaves resources acquired inside the player active",
+   "where": "site/src/explainers/kit/player.ts:145 (Player.constructor)",
+   "severity": "low",
+   "scenario": "A scene's attach has registered a host listener and returned its cleanup, but its events factory throws for the configuration. Construction aborts before a caller can receive the Player and call close. The host listener and any other resources attached by the scene remain active.",
+   "size": "function",
+   "cause": "constructor has no cleanup for partial setup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Ledger mixes advance on independent clocks",
+   "where": "site/src/explainers/kit/player.ts:122 (Player constructor)",
+   "severity": "medium",
+   "scenario": "Open an explainer with a ledger. Its main mix and solo mixes are separately constructed and synced even though they represent the same frame. Holding, stepping, or changing the rate of one through the panel can make its clock disagree with the others. CLAUDE.md requires mixes in one demo to share a transport.",
+   "fix": [
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "design",
+   "cause": "no shared transport",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Player seeks into history the mix has already discarded",
+   "where": "site/src/explainers/kit/player.ts:371 (Player.back)",
+   "severity": "medium",
+   "scenario": "Advance a listed player well beyond its nominal duration, for example by following a forward debugger seek, then scrub to zero. The mix has a finite history window, but Player treats any frame with a saved sequence number as still seekable. It passes the expired sequence to the mix and the seek throws.",
+   "size": "function",
+   "cause": "stale frame sequence bookkeeping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Rewinding an unlisted player throws because it has no tape",
+   "where": "site/src/explainers/kit/player.ts:371 (Player.back)",
+   "severity": "low",
+   "scenario": "Make a Player with listed false and ordinary scene options, call at(500), then at(250). Player records a frame sequence and tries to seek it even though the constructor deliberately omitted the history required by Mix.seek. The public at method promises backward playback without restricting it to listed players.",
+   "size": "design",
+   "cause": "rewind assumes history exists",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Rewinding an entirely hidden run leaves elapsed host time ahead",
+   "where": "site/src/explainers/kit/player.ts:364 (Player.back)",
+   "severity": "medium",
+   "scenario": "Hide a scene until 600 ms. Advance to 400 ms, scrub back to 100 ms before any frame has synced, then advance through 600 ms. Back changes the displayed frame but leaves wall at the old point, so the first sync sees 300 ms more host time than it would on a fresh run. A patch reading the absolute timestamp or a host-time marker gets the wrong time.",
+   "size": "line",
+   "cause": "host clock omitted from pre-sync rewind",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A paused debugger seek can change the pose at the same mix time without redrawing",
+   "where": "site/src/explainers/kit/player.ts:215 (Player.moved)",
+   "severity": "medium",
+   "scenario": "Seek between two recorded frames at rate zero, where mix time is identical but a host write changed a voice's weight between frames. onSeek flags the move but moved returns null based only on the clock delta, leaving the paused explainer on the old pose.",
+   "size": "function",
+   "cause": "move detection compares time alone",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A write to a solo placeholder changes what later events read from it",
+   "where": "site/src/explainers/kit/inert.ts:7 (inert)",
+   "severity": "low",
+   "scenario": "An event writes handles[0].weight while evaluating voice 1's solo mix, where slot 0 is inert. The write changes the shared placeholder, so a later event checking that absent voice's weight can take a different branch, even in another player. A write aimed at an absent voice should have no effect.",
+   "size": "line",
+   "cause": "mutable shared placeholder properties",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A listed end mark can be announced before held events execute",
+   "where": "site/src/explainers/kit/player.ts:263 (Player.step)",
+   "severity": "medium",
+   "scenario": "Hold the mix just before a scene's final event and let the player attempt that frame. The end mark is announced even though the mix stayed put and the event was withheld. If the final event rebases the clock when playback eventually reaches it, the existing mark bypasses replacement even though it was placed before that rebase.",
+   "size": "function",
+   "cause": "end mark committed before frame and events are accepted",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Unlisted sampling mixes briefly appear in the debugger",
+   "where": "site/src/explainers/kit/player.ts:144 (Player constructor)",
+   "severity": "low",
+   "scenario": "Open the debugger while an explainer recalculates its timeline courses. The supposedly unlisted sampling player creates ordinary registered mixes and closes them afterward, so watch subscribers see transient add and gone notifications for the sampling mixes.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts",
+    "src/types/mix.ts"
+   ],
+   "size": "design",
+   "cause": "unregistering after creation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An attachment exception leaves the player suppressing debugger wakes",
+   "where": "site/src/explainers/kit/player.ts:180 (Player.at)",
+   "severity": "low",
+   "scenario": "An attachment's moving callback throws for a play request. A caller catches the error and waits for a debugger wake. The callback ran after own was set and before the try, so the wake is silently treated as the player's own until another at call clears the flag.",
+   "size": "line",
+   "cause": "attachment callback outside the finally guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Scheduling a cut beyond the song's duration suppresses its end marker.",
+   "where": "site/src/explainers/kit/player.ts:147 (Player constructor)",
+   "severity": "medium",
+   "scenario": "In Score, choose a fast tempo and set the cut near the top of its allowed range, which is based on the longest possible song. The cut is beyond this configuration's duration. The player waits until that event's frame to announce end, but playing once or scrubbing to the end never gets there.",
+   "size": "line",
+   "cause": "last event is considered even when it is outside the run",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The first sync under a debugger hold can execute a scene event before it is due.",
+   "where": "site/src/explainers/kit/player.ts:241 (Player.step)",
+   "severity": "medium",
+   "scenario": "Hold the mix just before a Score cut while the explainer is still playing. Acquiring the hold wakes the transport without calling the mix's onWake listener. The next Player step executes the cut before attempting sync, then discovers that the clock did not advance. The voice has already been faded on the held frame.",
+   "size": "function",
+   "cause": "cached hold state is checked before actual clock movement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An exception during attachment cleanup prevents mix teardown.",
+   "where": "site/src/explainers/kit/player.ts:156 (Player.close)",
+   "severity": "low",
+   "scenario": "An attachment close callback throws. Player.close has already set closed and exits before unregistering any mix, so a retry skips teardown. If the failing player is the main one, the hook also never closes the twin.",
+   "fix": [
+    "site/src/explainers/kit/players.ts"
+   ],
+   "size": "function",
+   "cause": "teardown short-circuits at the first exception",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A debugger seek can leave the playhead outside the timeline bounds.",
+   "where": "site/src/explainers/kit/playhead.ts:104 (Playhead.moved)",
+   "severity": "low",
+   "scenario": "Seek the mix past the explainer's duration in the debugger. The returned frame is outside the timeline and moved sets the slider time directly to that value. A seek through Playhead.seek can do the same when it follows a pending debugger seek, even though it clamps the input before calling the player.",
+   "size": "function",
+   "cause": "debugger-derived time bypasses the timeline clamp",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The explainer player advances a separate host clock and replays it in frame-loop math",
+   "where": "site/src/explainers/kit/player.ts:222 (Player.step)",
+   "severity": "medium",
+   "scenario": "Play an explainer normally. The UI accumulates its own elapsed time, and the player converts it to synthetic 60 Hz timestamps with its own wall counter. Pausing, repeating, and bouncing are driven by the UI's time and calls to at(), so the mix is not the demo's clock as required by CLAUDE.md.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "playback is hosted by a synthetic timeline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The player creates unnamed mixes for ledger solos and course sampling",
+   "where": "site/src/explainers/kit/player.ts:105 (Player.constructor)",
+   "severity": "medium",
+   "scenario": "Open a ledger explainer. Its per-voice mixes run the same patches for the ledger but receive name: undefined and are explicitly removed from debugger discovery. The track sampler also builds an unnamed main mix. CLAUDE.md requires each mix to be named so its activity can be inspected.",
+   "size": "function",
+   "cause": "auxiliary mixes deliberately bypass debugger discovery",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Seeking backward leaves future poses on subjects not yet probed",
+   "where": "site/src/explainers/kit/player.ts:327 (Player.read)",
+   "severity": "medium",
+   "scenario": "Have probing return false for a subject until 500 ms. Play to 600 ms, then scrub back to 100 ms. No earlier probe exists, so the backward scan falls through and the frame shows the 600 ms pose where a fresh run would show an empty pose.",
+   "size": "line",
+   "cause": "backward lookup has no reset when no probe exists",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The tab-hide explainer loses its rebase when replayed after a backward scrub",
+   "where": "site/src/explainers/kit/player.ts:207 (Player.step)",
+   "severity": "medium",
+   "scenario": "Play Time's rebased tab-hide example across the hidden interval, seek back before it, and play forward again. The rebase event is gated out by reached. Transport.rebase sets a flag consumed by the next sync and does not record a tape call, so the next visible sync can advance across the hidden gap instead of resuming the held pose.",
+   "size": "design",
+   "cause": "event replay high-water mark survives the discarded tape branch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D6",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A scene event can fire twice at an exact frame boundary",
+   "where": "site/src/explainers/kit/player.ts:209 (Player.step)",
+   "severity": "medium",
+   "scenario": "Schedule a cue at 2 * FRAME. Frame 2 accepts it at its upper bound. Frame 3 starts its interval at 3 * FRAME minus FRAME, which rounds below 2 * FRAME, so it accepts the same event and cues a second voice.",
+   "size": "line",
+   "cause": "adjacent event windows compute their shared boundary differently",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The tab-hide explainer cannot scrub back into an initially hidden interval",
+   "where": "site/src/explainers/kit/player.ts:290 (Player.back)",
+   "severity": "medium",
+   "scenario": "Set Time's “Hide the tab at” to 0, let the run reach its first visible frame, then scrub to 0. The prefix has no synced frame, so lastNow returns undefined and back leaves the later pose and playhead in place. The same request on a fresh player shows the initial hidden frame.",
+   "size": "design",
+   "cause": "rewind requires a synced frame at or before the target",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Trace sampling stops when the debugger speeds up playback",
+   "where": "site/src/explainers/kit/player.ts:241 (Player.step)",
+   "severity": "medium",
+   "scenario": "Set a trace explainer's mix to 2× in the debugger and let the playhead follow it. Each host step moves the mix two grid frames, so step returns through follow. Follow probes the new pose but never calls keep, and the trace stops acquiring samples even as the pose and playhead advance.",
+   "size": "function",
+   "cause": "debugger-follow path skips trace recording",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D10",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Small forward scrubs are reported as normal playback to audio attachments",
+   "where": "site/src/explainers/kit/player.ts:153 (Player.at)",
+   "severity": "medium",
+   "scenario": "While the choir explainer is paused, step the timeline forward one frame. The timeline requests a jump, but Player tells the attachment that playback is active because the target is one to four frames ahead. The choir leaves audio enabled and can book or continue sounding notes during the scrub.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "playback intent inferred from jump distance",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "An explicit scene transport makes the player throw",
+   "where": "site/src/explainers/kit/player.ts:105 (Player.constructor)",
+   "severity": "low",
+   "scenario": "Return a transport from Scene.options for a scene whose mixes should share a clock. On a listed player, the constructor also supplies mix history, which the library rejects for a mix on a transport. On an unlisted player without history, the first frame still calls mix.sync instead of transport.sync, which also throws.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "player forwards transport while assuming every mix owns its clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D12",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "Resuming from a scrub inside a hidden interval shortens the simulated gap",
+   "where": "site/src/explainers/kit/player.ts:307 (Player.back)",
+   "severity": "medium",
+   "scenario": "Run Time's unre-based tab-hide example, seek backward into the middle of the hidden stretch, then play to its end. back seeks the mix to the last visible frame and calls keep for the hidden prefix, but never advances the synthetic host timestamp through that prefix. The next visible sync counts only the remaining portion of the gap, so the fade and sweep resume behind their poses on the first run.",
+   "size": "function",
+   "cause": "rewind reconstructs hidden samples without reconstructing elapsed host time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D15",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A held debugger clock still lets the player fire upcoming scene events",
+   "where": "site/src/explainers/kit/player.ts:207 (Player.step)",
+   "severity": "medium",
+   "scenario": "Use the debugger to pause the mix on the grid frame just before Voice's configured Fade, and leave the explainer playing. step dispatches the Fade against the attempted next frame before calling sync. It only then discovers the mix is still at the previous frame. This runs the event before the playhead reaches its scheduled frame.",
+   "size": "design",
+   "cause": "event dispatch precedes confirmation that the mix advanced",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D16",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The trace retains every recorded sample past its stated limit",
+   "where": "site/src/explainers/kit/player.ts:351 (Player.keep)",
+   "severity": "low",
+   "scenario": "Play a recording scene beyond ten seconds. The returned frame shows the last 600 samples, but the player still holds every earlier sample. Continued forward playback grows the retained history without a bound, contrary to the scene contract.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "history cap applies only to the returned array",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D18",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Debugger jumps can skip pending scene events permanently",
+   "where": "site/src/explainers/kit/player.ts:277 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Set a future Cut line 2 time in Score, then use the debugger to seek beyond it before the player has reached it. Follow moves the frame index straight past the cut. The next step only looks for events inside that next frame's window, and raises reached past the cut, so line 2 never gets its fade on that pass.",
+   "size": "design",
+   "cause": "following an external jump bypasses unrecorded events",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D19",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "External seeks can leave the trace behind the displayed pose",
+   "where": "site/src/explainers/kit/player.ts:283 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Use the debugger to seek forward beyond the samples collected so far in Signal. The player probes at the new time but keeps only the old history. Signal draws its three readouts from the last trace sample, so they report the pre-seek values even though the timeline has moved.",
+   "size": "function",
+   "cause": "follow updates poses without recording the destination",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D20",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "Debugger movement leaves the frame's hidden flag at its old value",
+   "where": "site/src/explainers/kit/player.ts:279 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Pause the Time explainer in its simulated hidden interval, then seek the mix in the debugger to an earlier visible frame. Follow reads poses for the visible destination but returns hidden true from the originating frame, so the canvas still shows the tab as hidden.",
+   "size": "function",
+   "cause": "follow omits destination visibility",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D21",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The end mark is late for a scene that rebases",
+   "where": "site/src/explainers/kit/player.ts:236 (Player.step)",
+   "severity": "medium",
+   "scenario": "In the Time explainer's with-rebase lane, the default hidden interval makes the mix clock omit roughly 2.5 seconds. The end mark was announced on the first frame using the full eight-second run, so when the timeline reaches its end the mix's end mark is still roughly 2.5 seconds away.",
+   "size": "design",
+   "cause": "end timestamp assumes the mix clock takes every host interval",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D22",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "A returned frame's pose changes when the next frame is played",
+   "where": "site/src/explainers/kit/player.ts:192 (Player.frame)",
+   "severity": "medium",
+   "scenario": "Keep the frame returned by at(0), then play at(1000) in a scene with a moving voice. The first frame retains t = 0 but its poses and solo poses are overwritten with later results through the shared arrays.",
+   "size": "function",
+   "cause": "returned frame aliases mutable pose arrays",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D23",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "The mix flashes into the debug registry during an unlisted run",
+   "where": "site/src/explainers/kit/player.ts:123 (Player.constructor)",
+   "severity": "medium",
+   "scenario": "Change controls while watching the registry. The track sampler uses listed false, but its main mix is created before being closed, so a registry subscriber receives add and gone events for a mix promised to be off the list from the start.",
+   "size": "function",
+   "cause": "debugger registration is undone after construction",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D24",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "A scene with a shared transport throws on its first frame",
+   "where": "site/src/explainers/kit/player.ts:232 (Player.step)",
+   "severity": "medium",
+   "scenario": "Return a transport from Scene.options, which accepts MixOptions, then request at(0) for a scene that syncs. The player passes the transport to mix but calls mix.sync, which explicitly throws for a shared transport. The transport owns sync and seek in this configuration.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "forwarded transport option conflicts with mix-level clock calls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D28",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "A debugger jump bypasses the attachment's jump notification.",
+   "where": "site/src/explainers/kit/player.ts:266 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Seek the Score explainer's mix from the debugger while a note is sounding. The sought branch of at and the paused moved path both call follow directly, so the attachment never receives moving(false) for the jump. In Score that notification is the path that hushes sounding voices and disables booking during a jump.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "debugger movement bypasses attachment lifecycle callback",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D29",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "An earlier frame retains live trace arrays that can change after the frame is returned.",
+   "where": "site/src/explainers/kit/player.ts:187 (Player.frame)",
+   "severity": "medium",
+   "scenario": "Save the Frame returned by at(0), then call at(FRAME). The saved frame still reports t = 0 but its poses and alone now refer to the later samples, and its history can include the later time. A caller drawing the saved frame uses inconsistent data.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "published frame arrays are mutated in place",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D30",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A numeric timeline channel disappears when its voice starts late.",
+   "where": "site/src/explainers/kit/player.ts:408 (coursesOver)",
+   "severity": "low",
+   "scenario": "Sample a voice that starts halfway through and writes a numeric channel with no rest, such as last(). Samples before the voice starts are undefined and skipped. Even when the later samples visibly change, the channel is discarded because the row is shorter than the sample grid.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "missing samples invalidate the entire numeric curve",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D31",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Requesting an infinite time hangs the player.",
+   "where": "site/src/explainers/kit/player.ts:156 (Player.at)",
+   "severity": "low",
+   "scenario": "Ask an ordinary visible player for at(Infinity), for example when a caller uses Infinity as an end sentinel. The target is Infinity and the synchronous step loop keeps advancing past the declared duration instead of returning or rejecting the time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "line",
+   "cause": "unvalidated playback target",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.explainers.kit.scene",
+    "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+    "id": "D32",
+    "sightings": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 648
+}
