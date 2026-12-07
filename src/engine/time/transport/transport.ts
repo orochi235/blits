@@ -21,7 +21,7 @@ import {
   retime,
 } from '../clock.js';
 import { pin } from '../place.js';
-import type { Announced } from './announce.js';
+import { type Announced, announce } from './announce.js';
 import { dozing } from './doze.js';
 import { type Drive, driveFloor, driven, drivenWhen, steer } from './drive.js';
 import { Pace } from './pace.js';
