@@ -91,12 +91,30 @@ answer whichever ones we can".
 
 ## Guided fix rounds (2026-12-07)
 
-Runs 3–11 have landed on `main`. Questions and leftovers are in `docs/TODO.md` (Engine, Playground, Site and
-diagrams); dismissals are in `docs/audits/scour/rulings.jsonl`. Still open: `core` D33 (past the 32 cap),
-`kit.scene` D3 (waits on `kit.Explainer` D1, which run 11 fixed only in part: see its TODO question), `kit.scene`
-D24, `core.time.transport.transport` D26 (questions). To run more, follow skulkr's `docs/HANDOFF.md` "How a round
-runs", with `scour fix <area> --dry`'s "ask" ids left out of `--defects`: `scripts/scour-guided/open.sh <area> <scratch dir>` opens a run and
-writes its fixer brief from `brief.md` beside it.
+Runs 3–17 and 20 have landed on `main`. Questions and leftovers are in `docs/TODO.md` (Engine, Playground, Site
+and diagrams); rulings are in `docs/audits/scour/rulings.jsonl`. A third ingest (2026-12-07) ruled every defect
+`scour rule` listed; nothing awaited a ruling after it.
+
+**In flight at handoff:** run 21 (`site.src.live.guides.react-stage`) landing, then runs 18
+(`core.mix.signals.signals`) and 19 (`core.time.transport.book`) as one train. Logs:
+`/private/tmp/claude-501/s/844296674161/scratchpad/land{21,18b,19b}.log`. A failed landing prints `land: not
+started`; `bash <that scratchpad>/fails.sh <run>` prints its failing tests. Once all three are on `main`: open the
+react-stage guide pages with `?panel` (run 21's fixes are mostly untested: WebGL, Rapier, React), then one `onto
+test`.
+
+**Mike's ask, word for word: "pass the baton and do another 10 guided fixes".** Pick the ten areas with the most
+open defects: `node ~/src/skulkr/bin/skulkr.mjs scour ls --json`, summing `fix.batches[].defects` per ledger; skip a
+ledger with `running` set. The ledger can be stale, so a run may open with fewer defects than it showed.
+
+How a round runs here: `scripts/scour-guided/open.sh <area> <scratch dir>` opens a run and writes `brief-N.md`; a
+background general-purpose agent gets only "Read your brief at <path> and do exactly what it says." Three at once.
+On its report: `scour rule` its not-a-defect, duplicate and already-fixed ids; file questions as `[maintainer]`
+entries in `docs/TODO.md` Engine (commit that file alone) and rule them `filed`; then `nohup node $S scour guide
+<area> --land > <scratch>/landN.log 2>&1 &` and open the next area. On a verify failure, SendMessage the fixer
+the failing tests (its worktree is usually gone: tell it to re-add it on the same branch and `npm ci`), then
+`scour guide <area>` and `--land` again. Some areas need the ledger id with its hash suffix
+(`ls ~/.local/state/skulkr/blits/scour/ | grep <area>`). After the last lands, one `onto test`, then update this
+section.
 
 ## Traps
 
