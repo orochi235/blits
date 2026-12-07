@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Calling the function `onSeek` or `onWake` answers a second time no longer takes off
+  another registration of the same listener.
 - A rate written inside `Mix.call` acts as one written outside it: a negative rate on a mix without
   a tape throws, and one on a taped mix drives, where it used to install a running-back pace
   directly.

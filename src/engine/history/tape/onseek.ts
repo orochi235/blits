@@ -7,7 +7,11 @@ import { calling, record } from './tape.js';
 /** Adds `fn` to `fns`, answering the function that takes it off again. */
 export function listen<F>(fns: F[], fn: F): () => void {
   fns.push(fn);
+  let on = true;
   return () => {
+    // Called again, it would take off another registration of the same function.
+    if (!on) return;
+    on = false;
     const i = fns.indexOf(fn);
     if (i >= 0) fns.splice(i, 1);
   };
