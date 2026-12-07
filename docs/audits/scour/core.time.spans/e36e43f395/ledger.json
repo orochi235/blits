@@ -1,0 +1,353 @@
+{
+ "area": "core.time.spans",
+ "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "files": [
+  "src/engine/time/fit.ts",
+  "src/engine/time/spans.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2743048,
+   "minutes": 2.2372,
+   "at": "2026-12-07T04:01:25.009Z",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.15074559999999998,
+   "minutes": 1.5775000000000001,
+   "at": "2026-12-07T04:03:00.170Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.24470799999999998,
+   "minutes": 2.1694500000000003,
+   "at": "2026-12-07T04:05:10.835Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An unbounded speed hint can still leave a feasible span over budget",
+   "where": "src/engine/time/fit.ts:185 (rescale)",
+   "severity": "medium",
+   "scenario": "A 100 ms child with faster: Infinity in a 0.5 ms span can fit at 200×. The search caps the rate at about 100× because that gets within 1 ms of the shortest layout, so the default strong span skips the child on spill.",
+   "size": "function",
+   "cause": "fixed search tolerance becomes a speed limit",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A zero start share propagates NaN from a paused predecessor",
+   "where": "src/engine/time/fit.ts:135 (layout)",
+   "severity": "medium",
+   "scenario": "Cue a positive-duration child at rate 0 and then a normal child in an unbudgeted together span. The first has infinite remaining duration, and multiplying it by the zero share gives NaN. The second gets a NaN start instead of starting alongside it, and the span reports a NaN length.",
+   "size": "function",
+   "cause": "zero share multiplied by infinite duration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/time/spans.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "An indeterminate overrun allowance makes otherwise valid fits fail",
+   "where": "src/engine/time/fit.ts:267 (overrun)",
+   "severity": "low",
+   "scenario": "Give an unbudgeted span fit: overrun({ cap: 1 }) and cue a 100 ms child. The allowance becomes 0 × Infinity, so default spill skips a child that fits without any allowance. The same NaN occurs with overrun({ cap: Infinity }) on a zero-budget span, which should allow the child to overrun just as an omitted cap does.",
+   "size": "line",
+   "cause": "indeterminate product when computing allowance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A nested span can be treated as skipped when it still plays",
+   "where": "src/engine/time/spans.ts:254 (fit)",
+   "severity": "high",
+   "scenario": "In a default 500 ms queue span, cue a nested span of 600 ms with default child priority, then a 100 ms sibling with required priority. Spill sets the nested span's skip bit, so layout gives it zero time and puts the sibling at 0. Applying the plan ignores the nested span's skip bit, so the nested span still occupies 600 ms and the sibling overlaps it.",
+   "fix": [
+    "src/engine/time/fit.ts"
+   ],
+   "size": "design",
+   "cause": "solver and executor disagree on skip eligibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Fitting a pending child erases its initial seek",
+   "where": "src/engine/time/spans.ts:266 (fit)",
+   "severity": "medium",
+   "scenario": "Queue a 1,000 ms voice with seek: 400 after a 200 ms sibling. The constructor sets its initial elapsed time to 400, then the fit resets it to 0 and reserves a full 1,000 ms. The child should start at 400 ms into its patch and use only the remaining 600 ms.",
+   "size": "function",
+   "cause": "pending clocks assumed to start at zero",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Span fitting ignores already observed subject stagger",
+   "where": "src/engine/time/spans.ts:212 (leftOf)",
+   "severity": "medium",
+   "scenario": "Start a 300 ms child in a queue span, probe a subject staggered by 150 ms, then cue a normal sibling at span time 100. The fitter places the sibling at 300 even though the existing child's recorded stagger keeps it playing until 450. The claimed end should include the known delay.",
+   "size": "function",
+   "cause": "nominal duration used in place of the observed end",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Repeated fits retain an unbounded stack of old clocks",
+   "where": "src/engine/time/spans.ts:279 (fit)",
+   "severity": "medium",
+   "scenario": "Keep a required 1,000 ms child with faster: 2 in a 1,000 ms span. After it starts, repeatedly cue and immediately fade a short sibling while the first child still has room to speed up. Each rate-changing fit adds another clock to earlier, even at the same span time, and the fit path bypasses the bound used for handle rate writes.",
+   "size": "function",
+   "cause": "fit replacements bypass earlier-clock trimming",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A child reversed by its own handle can block all later cues in the span",
+   "where": "src/engine/time/spans.ts:83 (ranBackOver)",
+   "severity": "high",
+   "scenario": "Enable history, cue a child in a 1,000 ms span, run forward to 100 ms, then set the child's rate to -1 while the span keeps moving forward. Once the child runs back to its start it is kept quiet with out.back set. A sibling cued at 300 ms is left at its initial infinite start because every fit mistakes that quiet child for evidence that the span itself ran backward.",
+   "size": "function",
+   "cause": "child's backward exit mistaken for owner clock reversal",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A backward-playing child can force spill even when the children fit",
+   "where": "src/engine/time/spans.ts:243 (fit)",
+   "severity": "medium",
+   "scenario": "In a 1,000 ms together span, cue a required 1,200 ms child, reverse it at span time 200, then cue a weak 100 ms sibling at span time 300. The reversed child has only 100 ms left before its start, and both can finish before the budget. The fitter charges it 1,100 ms of forward play and skips the sibling on spill, even though it leaves the reversed child's clock untouched.",
+   "size": "function",
+   "cause": "fit projects a forward end for a reversed clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A zero-budget nested span is never placed",
+   "where": "src/engine/time/spans.ts:359 (lineUp)",
+   "severity": "medium",
+   "scenario": "Cue an empty duration: 0 span inside a live span. It starts pending at Infinity, and its zero length excludes it from every parent fit. Its own budget cannot lapse before it starts, and the pending child keeps the parent occupied. The child should be placed and settle as soon as the queue reaches it.",
+   "size": "function",
+   "cause": "zero-length pending children excluded from placement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A skipped child can stay scheduled well beyond the span budget",
+   "where": "src/engine/time/fit.ts:129 (layout)",
+   "severity": "medium",
+   "scenario": "In a 100 ms span, cue an ordinary weak child with earliest: 500. The default instant spill marks it skipped, but the skip only zeros its duration. It is still placed at 500, so its final frame waits until then and the fit reports a 500 ms reach. The instant spill promises to jump the child to its end at once.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "skip retains normal start constraints",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Refitting a span silently cancels a child's handle rate write",
+   "where": "src/engine/time/spans.ts:259 (fit)",
+   "severity": "medium",
+   "scenario": "In a budgetless together span, play a 1,000 ms child, pause it with handle.rate = 0, and cue a sibling in a later frame. The first child is still live, so the fit reapplies its original cue rate of 1 and it resumes without a handle write.",
+   "size": "function",
+   "cause": "refit uses cue rate as the base after handle controls change",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Instant spill delays a skipped child's jump behind a queued sibling.",
+   "where": "src/engine/time/fit.ts:319 (settle)",
+   "severity": "medium",
+   "scenario": "In a 500 ms queue, cue a required 400 ms voice then a weak 400 ms voice with no floor. Default instant spill marks the second child skipped, but layout still places its zero-length slot at 400 ms after the required child. It waits for that slot to jump to its end instead of jumping at the time of the instant spill.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "instant skip uses the ordinary queued start position",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Cueing before the first sync makes fitting ignore the span's initial seek.",
+   "where": "src/engine/time/spans.ts:158 (clockOf)",
+   "severity": "medium",
+   "scenario": "Before the first sync, cue a 500 ms span with seek: 200 and then a 400 ms child. The fit uses local time 0 and all 500 ms of budget. At sync(0) the span reads 200 and the child is already 200 ms into playback. Cueing the same scene just after sync(0) puts the child at span time 200 and fits it against only 300 ms. The initial seek should apply when placing the child in either case.",
+   "size": "function",
+   "cause": "pre-sync clock fallback discards the configured clock origin",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 753
+}

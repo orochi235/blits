@@ -1,0 +1,223 @@
+{
+ "run": 101,
+ "area": "core.time.spans",
+ "commit": "63348e3614420e89ace804cfdad539d5f3336d13",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T22:52:12.799Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "63348e3614420e89ace804cfdad539d5f3336d13",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/fit.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/fit.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/fit.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 2dfe416d7f (guided)",
+     "sha": "2dfe416d7f"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour101-core.time.spans-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 357,
+     "total": 357
+    },
+    "tip": "c025385464e68339bf1762065b2dff52fb528438"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 17.0416,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T23:00:48.030Z",
+ "relanded": "2026-12-07T23:09:16.676Z"
+}
