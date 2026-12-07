@@ -160,3 +160,16 @@ describe('a take that ends its batch', () => {
     expect(canceled).toEqual(['a']);
   });
 });
+
+describe('a booking handed over at the outside clock’s now', () => {
+  it('is never taken again when the smoothed prediction moves', () => {
+    const { m, clock, took, sync } = booked();
+    m.cue({ patch: still, loop: false, hits: [{ at: 120, event: 'clunk' }] });
+    clock.skew = 0;
+    sync(0);
+    clock.skew = 40;
+    sync(100);
+    sync(110);
+    expect(took).toEqual([{ name: 'clunk#0', when: 140, lateBy: 0, canceled: false }]);
+  });
+});

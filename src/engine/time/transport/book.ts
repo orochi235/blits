@@ -55,6 +55,8 @@ interface Booking {
   /** Outside-clock time it was booked for, before holding it to the clock's now. */
   at: number;
   taken: Taken | undefined;
+  /** Handed over at the outside clock's now, late or as a prediction it had already passed: played. */
+  played: boolean;
 }
 
 /** A voice with hits, as one booker follows it. */
@@ -128,10 +130,11 @@ export class Book<I, O> implements Booker {
       const lateBy = d.time < now ? now - d.time : 0;
       if (lateBy > late) continue;
       const at = this.est + (d.time - now);
-      const booking: Booking = { time: d.time, at, taken: undefined };
+      const played = lateBy > 0 || at <= c;
+      const booking: Booking = { time: d.time, at, taken: undefined, played };
       d.into.set(d.key, booking);
       try {
-        booking.taken = this.opts.take(d.item, lateBy > 0 ? c : Math.max(at, c), lateBy);
+        booking.taken = this.opts.take(d.item, played ? c : at, lateBy);
       } catch (err) {
         throwLater(err);
       }
@@ -151,9 +154,9 @@ export class Book<I, O> implements Booker {
     if (this.canceled) return;
     this.canceled = true;
     this.epoch++;
-    for (const b of this.marked.values()) if (b.time > this.last) retract(b);
+    for (const b of this.marked.values()) if (ahead(b, this.last)) retract(b);
     for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (b.time > this.last) retract(b);
+      for (const b of t.booked.values()) if (ahead(b, this.last)) retract(b);
     this.marked.clear();
     this.tracks.clear();
     this.host.unhook(this);
@@ -167,9 +170,9 @@ export class Book<I, O> implements Booker {
     if (this.canceled) return;
     this.epoch++;
     const last = this.last;
-    for (const b of this.marked.values()) if (b.time > last) retract(b);
+    for (const b of this.marked.values()) if (ahead(b, last)) retract(b);
     for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (b.time > last) retract(b);
+      for (const b of t.booked.values()) if (ahead(b, last)) retract(b);
     this.marked.clear();
     this.tracks.clear();
     const host = this.host;
@@ -210,7 +213,7 @@ export class Book<I, O> implements Booker {
       seen.add(key);
       const b = marked.get(key);
       if (b !== undefined) {
-        if (b.time <= now || this.stands(b, m.timestamp)) continue;
+        if (!ahead(b, now) || this.stands(b, m.timestamp)) continue;
         retract(b);
         marked.delete(key);
       }
@@ -219,7 +222,7 @@ export class Book<I, O> implements Booker {
     }
     for (const [key, b] of marked)
       if (!seen.has(key)) {
-        if (b.time > now) retract(b);
+        if (ahead(b, now)) retract(b);
         marked.delete(key);
       }
   }
@@ -249,7 +252,7 @@ export class Book<I, O> implements Booker {
       const n = hits.length;
       let moved = false;
       for (const [key, b] of t.booked) {
-        if (b.time <= now) continue;
+        if (!ahead(b, now)) continue;
         const time = this.timeOfHit(voice, hits, Math.floor(key / n), key % n, end);
         if (this.stands(b, time)) continue;
         retract(b);
@@ -295,7 +298,7 @@ export class Book<I, O> implements Booker {
     }
     for (const [voice, t] of this.tracks) {
       if (t.met === round) continue;
-      for (const b of t.booked.values()) if (b.time > now) retract(b);
+      for (const b of t.booked.values()) if (ahead(b, now)) retract(b);
       this.tracks.delete(voice);
     }
   }
@@ -313,6 +316,11 @@ export class Book<I, O> implements Booker {
     if (!Number.isFinite(t) || (end !== undefined && t >= end)) return undefined;
     return this.host.hostOf(t);
   }
+}
+
+/** Whether a booking is still to play after host time `now`. */
+function ahead(b: Booking, now: number): boolean {
+  return b.time > now && !b.played;
 }
 
 /** Cancels a booking's take, its throw put off so the scan or teardown under way goes on. */

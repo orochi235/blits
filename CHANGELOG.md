@@ -8,6 +8,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booking handed to `take` at the outside clock's now, because the clock had already passed the
+  time predicted for it, is treated as played, where a later shift in the smoothed prediction used
+  to cancel it and take it a second time.
+- - A `slew` or `lag` with `from` keeps its mix from going `inert` on the frame it first meets   a
+  subject away from its input, where the mix could sleep with that subject stuck at `from`.
 - A `take` that cancels its own booker or seeks the mix has the booking it returns canceled where
   that booking lies ahead, and the sync takes no more of the batch it was handing out, where the
   returned booking used to play after teardown and a seek went on taking items from the timeline it
