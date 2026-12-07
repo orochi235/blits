@@ -111,3 +111,17 @@ describe('dropping a mix', () => {
     expect(woke).toBe(0);
   });
 });
+
+describe("a dropped mix's announced marks", () => {
+  it('leave the list, and a seek back to before the drop finds them again', () => {
+    const t = transport({ history: { ms: 100_000, tape } });
+    const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
+    t.sync(100);
+    a.announce('m');
+    t.sync(116);
+    t.drop(a);
+    expect(t.marks(100, 100)).toEqual([]);
+    t.seek(108);
+    expect(t.marks(100, 100).map((m) => m.name)).toEqual(['m']);
+  });
+});

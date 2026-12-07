@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A transport's `marks` no longer lists a mark announced by a mix since dropped from it; a seek
+  back to before the drop lists it again.
 - Dropping a mix from its transport cancels what its bookers booked ahead, and an input signal it
   was asleep on no longer wakes it.
 - A booker's `take` that drops its own mix from a shared transport no longer makes the next mix's
