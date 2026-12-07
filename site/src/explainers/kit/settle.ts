@@ -86,8 +86,8 @@ export function settled<I, O>(kitOf: Kit<O>, frame: Frame<I, O>, w: number): Fra
   const poses = frame.poses.map((pose) => {
     const out: Record<string, unknown> = {};
     for (const [key, v] of Object.entries(pose as Record<string, unknown>)) {
-      const scale = channels[key]?.scale;
-      out[key] = scale === undefined || v === undefined ? v : scale(v, w);
+      const channel = channels[key];
+      out[key] = channel?.scale === undefined || v === undefined ? v : channel.scale(v, w);
     }
     return out as O;
   });
