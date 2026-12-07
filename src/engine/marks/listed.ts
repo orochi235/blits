@@ -9,7 +9,12 @@ import { hostOf, markOf, voiceMarks } from './marks.js';
 export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
   const out = marksOf(mix, from, to);
   for (const a of announcedMarks(mix.transport, from, to))
-    if (a.score !== undefined || a.slot === mix.slot) out.push(a.listed);
+    if (
+      a.slot === mix.slot ||
+      (a.score !== undefined &&
+        (a.slot < 0 || mix.transport.members.some((m) => m.slot === a.slot)))
+    )
+      out.push(a.listed);
   return sorted(out);
 }
 
