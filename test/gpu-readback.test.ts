@@ -75,6 +75,33 @@ describe('gpu read', () => {
     expect(await lost.side.read('y')).toBeNull();
   });
 
+  it('copies the restored channel after a fold with no GPU outputs', async () => {
+    const { fake, m, side } = await folding();
+    m.sync(16);
+    const before = side.read('y');
+    await fake.settle();
+    const serial = (await before)?.values[0] as number;
+    const cpu = m.cue({
+      patch: patch<C, P>(1000, () => ({ y: 5 }), { writes: ['y'] }),
+      loop: true,
+    });
+    expect(side.channel('y')).toBeNull();
+    cpu.weight = 0;
+    const after = side.read('y');
+    await fake.settle();
+    expect((await after)?.values[0]).toBeGreaterThan(serial);
+  });
+
+  it('does not retain names read without a fold', async () => {
+    const fake = fakeDevice();
+    const m = mix<C, P>(kit<P>({ y: sum(), z: sum() }), { engine: gpu({ device: fake.device }) });
+    const side = gpuOf(m);
+    const readback = (side as unknown as { readback: { wanted: Set<string> } }).readback;
+    for (const name of ['x', 'none', 'y']) expect(await side.read(name)).toBeNull();
+    expect(readback.wanted.size).toBe(0);
+    m.close();
+  });
+
   it('a read alone folds again after each kind of change', async () => {
     const fake = fakeDevice();
     const cells = [{ x: 0 }, { x: 1 }];

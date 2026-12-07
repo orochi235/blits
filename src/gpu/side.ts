@@ -187,11 +187,12 @@ export class GpuSide<I> {
    */
   read(name: string, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.off) return Promise.resolve(null);
-    this.readback.want(name);
+    // Copy this channel at the turn if the last fold had it. Only keep asking for it if
+    // the refresh still folds it.
+    if (this.outputs.has(name)) this.readback.want(name);
     this.refresh();
-    // Wanted again: this frame's turn took the first, and the next frame's copies it.
-    this.readback.want(name);
     if (!this.outputs.has(name)) return Promise.resolve(null);
+    this.readback.want(name);
     return this.readback.read(name, this.mix.frame, this.mix.seq, into);
   }
 
@@ -236,6 +237,7 @@ export class GpuSide<I> {
     this.readback.turn(this.mix.frame, this.mix.seq);
     this.waiting = false;
     this.dispatch();
+    if (this.outputs.size === 0) this.readback.forget();
     this.rested = this.mix.restful();
   }
 

@@ -524,6 +524,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   its staging buffers are busy instead of allocating another buffer for each read.
 - Editing GPU readback values leaves the source for other reads intact. Closing a GPU mix
   resolves undelivered reads with null, even if the staging buffer had already mapped.
+- A GPU channel that temporarily stops folding gets a fresh read when it returns. Reads of
+  unavailable channels no longer build up a queue of names.
 
 ## 1.8.2
 

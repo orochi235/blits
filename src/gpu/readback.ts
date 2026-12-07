@@ -147,6 +147,7 @@ export class Readback<I> {
     if (this.closed) return;
     this.last = f;
     this.copied = new Set();
+    for (const name of this.held.keys()) if (!f.outputs.has(name)) this.unhold(name);
   }
 
   /**
@@ -254,9 +255,10 @@ export class Readback<I> {
     return new Float32Array(length);
   }
 
-  /** Forgets the last fold and the frame's copies (subjects() was called). */
+  /** Forgets the last fold and copies after a relist or a frame with no outputs. */
   forget(): void {
     this.last = null;
+    this.wanted.clear();
     this.copied = new Set();
     for (const name of [...this.held.keys()]) this.unhold(name);
     this.skipped.clear();
