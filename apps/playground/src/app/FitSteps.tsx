@@ -1,5 +1,4 @@
 import { FIT_PRESETS, type FitStep } from '@pg/blits/composition';
-import { fitFaultKey } from '@pg/blits/cueGroups';
 import { sameFit } from '@pg/blits/fit';
 import { CodePane } from '@pg/widgets/CodePane';
 import { Glyph } from '@pg/widgets/Glyph';
@@ -141,7 +140,7 @@ function FitRow({ row }: { row: LeafContext }) {
                       errorLine={error?.line ?? null}
                       onCommit={(code) => put(i, { kind: 'code', code })}
                     />
-                    <FaultLine faults={spec.faultsOf(fitFaultKey(spec.x.id, i))} />
+                    <FaultLine faults={spec.fitFaults?.get(i)} />
                   </>
                 )}
               </li>

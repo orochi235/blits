@@ -19,6 +19,7 @@ export interface Voices {
   /** The members actually cued, in blend stop order, and the faults of their shared signal. */
   blendMembers: Map<string, readonly string[]>;
   blendFaults: Map<string, Faults>;
+  fitFaults: Map<string, ReadonlyMap<number, Faults>>;
 }
 
 export interface CueContext {
@@ -34,9 +35,6 @@ export interface CueContext {
 
 type GroupSpec = SpanSpec<Subject>;
 type Made<S> = { spec: S } | { errors: FieldError[] };
-
-/** Where `faults` keeps code fit step `step` of group `id`'s own count, beside the group's total. */
-export const fitFaultKey = (id: string, step: number) => `${id} span.fit.${step}`;
 
 /** One group's spec, or the errors that kept it from being built; each code fit step's faults by step. */
 function groupSpecOf(
@@ -132,6 +130,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     groupHandles: new Map(),
     blendMembers: new Map(),
     blendFaults: new Map(),
+    fitFaults: new Map(),
   };
   const named = new Map<string, 'voice' | 'group'>();
   const blended = new Set<string>();
@@ -185,7 +184,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     named.set(x.name, 'patch' in x ? 'voice' : 'group');
     if (cx.only !== null) return;
     cx.faults.set(x.id, faultsOf(list));
-    for (const [i, f] of steps) cx.faults.set(fitFaultKey(x.id, i), f);
+    if (steps.size > 0) out.fitFaults.set(x.id, steps);
   };
 
   const cueMembers = (blend: Blend) => {

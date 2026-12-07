@@ -116,6 +116,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           spanned={underSpan(p.comp, group.id)}
           errors={p.player.built.errors}
           faultsOf={(key) => p.player.built.faults.get(key)}
+          fitFaults={p.player.built.fitFaults.get(group.id)}
           result={
             (p.player.built.groupHandles.get(group.id) as SpanHandle<Subject> | undefined)?.result
           }
