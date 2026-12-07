@@ -170,7 +170,7 @@ test('finds no scenario named for an object property', async () => {
   ).rejects.toThrow(/no scenario/);
 });
 
-test('closes the scenario and flushes its records when a step throws', async () => {
+test('keeps the step error and flushes the records even if cleanup also throws', async () => {
   const root = scratch();
   let closed = 0;
   scenarios.throws = {
@@ -189,6 +189,7 @@ test('closes the scenario and flushes its records when a step throws', async () 
       check: () => [],
       close() {
         closed++;
+        throw new Error('close failed too');
       },
     }),
   };
@@ -205,6 +206,7 @@ test('closes the scenario and flushes its records when a step throws', async () 
     .trim()
     .split('\n');
   expect(lines).toHaveLength(4);
+  expect(readdirSync(join(root, dir as string))).not.toContain('findings.json');
 });
 
 test('digests windows as the maxima and quantiles of window figures', async () => {

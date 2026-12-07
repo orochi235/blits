@@ -51,6 +51,7 @@ export async function run(o: RunOptions): Promise<string> {
   const lanes = o.lanes ?? true;
   let s: Scenario | undefined;
   let failed = true;
+  let findings: Finding[];
   try {
     records.write({
       header: {
@@ -71,23 +72,28 @@ export async function run(o: RunOptions): Promise<string> {
     });
     s = entry.make({ seed: o.seed, size: o.size, lanes, frames: o.frames });
     await play(s, o, records, dir);
-    const findings: Finding[] = s.check();
-    writeFileSync(join(dir, 'findings.json'), `${JSON.stringify(findings, null, 2)}\n`);
-    if (!o.quiet) {
-      for (const x of findings) {
-        const label = x.kind === 'fail' && isKnown(x.key) ? `known (${x.key})` : x.kind;
-        console.error(`${label}${x.at === undefined ? '' : ` @${x.at}`}: ${x.what}`);
-      }
-    }
+    findings = s.check();
     failed = false;
   } finally {
     try {
       s?.close();
+    } catch (error) {
+      if (!failed) {
+        failed = true;
+        throw error;
+      }
     } finally {
-      // On a failure, the error that stopped the run outranks one from ending the stream.
+      // Preserve the failure that stopped the run before reporting a stream error.
       await records.end().catch((e: unknown) => {
         if (!failed) throw e;
       });
+    }
+  }
+  writeFileSync(join(dir, 'findings.json'), `${JSON.stringify(findings, null, 2)}\n`);
+  if (!o.quiet) {
+    for (const x of findings) {
+      const label = x.kind === 'fail' && isKnown(x.key) ? `known (${x.key})` : x.kind;
+      console.error(`${label}${x.at === undefined ? '' : ` @${x.at}`}: ${x.what}`);
     }
   }
   return dir;
