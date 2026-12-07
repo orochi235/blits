@@ -225,8 +225,8 @@ export function hostAhead(
  * made to read the recorded one. Answers the host time of the last frame it played, NaN for none.
  * Given `onto` and the stage of its copies, it makes them on those, and the caller puts the tape
  * back. `lands` is a sync's own frame landing what waits with the mix clock standing still, as a
- * rebase's does. With `stops`, it stops short between a frame's calls made before its read and those
- * made after, where a read ahead stops.
+ * rebase's does. A read ahead passes `pausedStop` to stop between early and late calls in a frame,
+ * and between frames at the same mix time when the callback says a read there can settle a fade.
  */
 export function replay(
   transport: Transport,
@@ -234,13 +234,14 @@ export function replay(
   onto: Transport = transport,
   on: Stage = live,
   lands = false,
-  stops = false,
+  pausedStop?: () => boolean,
 ): number {
   const tape = transport.tape;
   // A sync or read a replayed call makes would replay that call again, which the tape still holds.
   if (tape === undefined || walking.has(tape)) return Number.NaN;
   const u = onto.u;
   let last = Number.NaN;
+  let prev: Stamp | undefined;
   let seq = Number.NaN;
   let early = true;
   walking.add(tape);
@@ -250,7 +251,11 @@ export function replay(
       if (k === undefined) return last;
       const s = transport.stamps.of(madeTo(tape), k);
       if (!due(s)) return last;
-      if (stops && !Number.isNaN(seq) && s.seq === seq && early && s.early === false) return last;
+      if (pausedStop !== undefined && prev !== undefined) {
+        if (s.seq === seq ? early && s.early === false : s.at === prev.at && pausedStop())
+          return last;
+      }
+      prev = s;
       early = s.early !== false;
       if (s.seq !== seq) {
         seq = s.seq;

@@ -134,7 +134,7 @@ function nextEvent(transport: Transport, c: Transport, t: number): number {
 
 /**
  * Makes the calls the tape holds up to mix time `to` on a read ahead's copies and moves them
- * there, stopping short where `replay` with `stops` does. Answers whether it stopped short.
+ * there, stopping short where `replay` does. Answers whether it stopped short.
  */
 function playTo(
   transport: Transport,
@@ -159,7 +159,7 @@ function playTo(
       mix: <I, O>(of: Mixer<I, O>) =>
         copies.get(of as unknown as Mixer<unknown, unknown>) as Mixer<I, O> | undefined,
     };
-    const last = replay(transport, due, c, stage, false, true);
+    const last = replay(transport, due, c, stage, false, () => resting(c));
     c.lag = 0;
     // A rate the calls set moves a start pinned to host time now, so the next stop is found there.
     for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
