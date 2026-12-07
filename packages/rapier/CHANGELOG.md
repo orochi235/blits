@@ -23,6 +23,9 @@ section here.
   saw the world from before the seek.
 - A body whose collider Rapier refuses to make is taken back out of the world, where it stayed
   half made with no key to drop it by.
+- Reading the world at projected times, as a debugger does while the mix is paused, keeps at
+  most one Rapier world beside the live one, where each projection's world stayed allocated
+  until the next step.
 
 ## 0.7.13
 

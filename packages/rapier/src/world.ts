@@ -30,7 +30,11 @@ export type Entry = { at: number; seq: number; key: number } & (
 export interface Worlds {
   /** A state holding a new, empty world. */
   create(gravity: unknown): State;
-  /** The state's world, rebuilt from its snapshot where it has none yet. */
+  /**
+   * The state's world, rebuilt from its snapshot where it has none yet. Rebuilding one puts every
+   * other world but `keep`'s live one back into a snapshot, so a projection read again and again
+   * holds no more than one world beside the live one.
+   */
   of(state: State): RapierWorld;
   /** Puts every world but `live`'s back into a snapshot and frees it; a later `of` rebuilds it. */
   keep(live: State | undefined): void;
@@ -41,6 +45,15 @@ export interface Worlds {
 /** Makes a `Worlds` from Rapier's module. */
 export function createWorlds(rapier: RapierModule): Worlds {
   const holding = new Set<State>();
+  let current: State | undefined;
+  const shelve = (s: State) => {
+    if (s.world !== null) {
+      s.bytes = s.world.takeSnapshot();
+      s.world.free();
+      s.world = null;
+    }
+    holding.delete(s);
+  };
   return {
     create(gravity) {
       const world = new rapier.World(gravity as never);
@@ -50,6 +63,7 @@ export function createWorlds(rapier: RapierModule): Worlds {
     },
     of(state) {
       if (state.world === null) {
+        for (const s of holding) if (s !== current) shelve(s);
         state.world = rapier.World.restoreSnapshot(state.bytes as Uint8Array);
         state.bytes = null;
         holding.add(state);
@@ -57,15 +71,11 @@ export function createWorlds(rapier: RapierModule): Worlds {
       return state.world;
     },
     keep(live) {
-      for (const s of holding) {
-        if (s === live || s.world === null) continue;
-        s.bytes = s.world.takeSnapshot();
-        s.world.free();
-        s.world = null;
-        holding.delete(s);
-      }
+      current = live;
+      for (const s of holding) if (s !== live) shelve(s);
     },
     free() {
+      current = undefined;
       for (const s of holding) {
         s.world?.free();
         s.world = null;

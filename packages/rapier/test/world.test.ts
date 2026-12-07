@@ -1,7 +1,7 @@
 import R2 from '@dimforge/rapier2d-compat';
 import { expect, it } from 'vitest';
 import { dimsOf, type RapierWorld } from '../src/rapier.js';
-import { applyLog, type Entry, type State } from '../src/world.js';
+import { applyLog, copy, createWorlds, type Entry, type State } from '../src/world.js';
 
 await R2.init();
 
@@ -29,4 +29,17 @@ it('takes a body back out of the world when one of its colliders fails', () => {
   expect(world.bodies.len()).toBe(0);
   expect(world.colliders.len()).toBe(0);
   expect(state.handles.size).toBe(0);
+});
+
+it('holds no more than one rebuilt world beside the live one, however many copies are read', () => {
+  const worlds = createWorlds(R2 as never);
+  const live = worlds.create({ x: 0, y: -9.81 });
+  worlds.keep(live);
+  const copies = Array.from({ length: 5 }, () => copy(live));
+  for (const c of copies) worlds.of(c);
+  const rebuilt = [live, ...copies].filter((s) => s.world !== null);
+  expect(rebuilt).toEqual([live, copies[4]]);
+  // One let go is rebuilt from its snapshot when read again.
+  expect(worlds.of(copies[0] as State)).toBeDefined();
+  worlds.free();
 });
