@@ -1,3 +1,4 @@
+import { waitsOnSelfIn } from './anchor';
 import type { Composition, Expr, Voice } from './composition';
 import { sameJson } from './same';
 
@@ -99,7 +100,8 @@ export function setBlend(c: Composition, role: string, by: Expr | undefined): Co
     ...(by === undefined ? [] : [[role, by] as const]),
   ]);
   const lead = c.voices.find((v) => v.role === role);
-  return syncBlend({ ...c, blends }, lead?.id);
+  const synced = syncBlend({ ...c, blends }, lead?.id);
+  return by !== undefined && waitsOnSelfIn(c, synced) ? c : synced;
 }
 
 /**

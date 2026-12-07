@@ -200,6 +200,15 @@ describe('editing a blend', () => {
     ]);
   });
 
+  it('refuses joining a blend when the shared anchor would name the joining voice', () => {
+    const sibling = voice({ id: 'b', patch: patchOf(3), loop: false });
+    const lead = member(0, { loop: false, anchor: { start: { after: 'b' } } });
+    const c = blended([lead, sibling]);
+    expect(withVoice(c, { ...sibling, role: 'tone' })).toBe(c);
+    const plain = comp([lead, { ...sibling, role: 'tone' }]);
+    expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
+  });
+
   it('follows a score edit, and drops a blend left with no voices', () => {
     const moved = applyEdit(three(), { clip: 'm2', kind: 'move', start: 250 });
     expect(moved.voices.map((v) => v.start)).toEqual([250, 250, 250]);
