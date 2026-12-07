@@ -108,6 +108,8 @@ function Lanes(props: ScoreLanesProps) {
   const menuRight = labelW - 4 - depths * BRACKET_STEP;
   const hatchMask = `url(#${uid}-hatch)`;
   const played = `url(#${uid}-played)`;
+  const ahead = `url(#${uid}-ahead)`;
+  const playedWidth = scale.x(Math.max(0, Math.min(playhead, duration)));
   const dropLane = g.dropLane;
 
   return (
@@ -145,7 +147,10 @@ function Lanes(props: ScoreLanesProps) {
           <rect width={WIDTH} height={height} fill={`url(#${uid}-stripes)`} />
         </mask>
         <clipPath id={`${uid}-played`}>
-          <rect width={Math.max(0, scale.x(Math.min(playhead, duration)))} height={height} />
+          <rect width={playedWidth} height={height} />
+        </clipPath>
+        <clipPath id={`${uid}-ahead`}>
+          <rect x={playedWidth} width={Math.max(0, WIDTH - playedWidth)} height={height} />
         </clipPath>
       </defs>
       <Ruler
@@ -201,6 +206,7 @@ function Lanes(props: ScoreLanesProps) {
           hatchMask={hatchMask}
           track={props.tracks?.get(raw.id)}
           played={played}
+          ahead={ahead}
           onBegin={g.begin}
           onBeginGroup={g.beginGroup}
           onKeyEdit={keyEdit}
@@ -222,6 +228,7 @@ function Lanes(props: ScoreLanesProps) {
           hatchMask={hatchMask}
           track={props.tracks?.get(h.id)}
           played={played}
+          ahead={ahead}
           onSelect={onSelect}
           onFold={props.onFold}
         />

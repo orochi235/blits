@@ -9,6 +9,8 @@ export interface TrackLayersProps {
   /** The time axis's left edge and width. */
   x: number;
   w: number;
+  /** The time shown by the score, in ms. */
+  duration: number;
   /** The lane's band. */
   band: { y: number; h: number };
   /** Where the weight fills, full at weight 1. */
@@ -17,6 +19,8 @@ export interface TrackLayersProps {
   fallback?: string;
   /** A clip path showing only what the playhead has passed. */
   played: string;
+  /** A clip path showing only what the playhead has not passed. */
+  ahead: string;
 }
 
 /**
@@ -34,36 +38,31 @@ export function TrackLayers(p: TrackLayersProps) {
       },
     [track],
   );
+  const viewWidth =
+    track && track.length > 0 ? (p.duration > 0 ? p.duration : 1) / track.length : 1;
   const layers = (
     <>
       {track?.colors && (
         <rect className={s.trackColors} width={1} height={1} fill={`url(#${grad})`} />
       )}
       {paths && <path className={s.trackArea} d={paths.area} fill={color} />}
-      {paths?.line && <path className={s.trackCurve} d={paths.line} stroke={color} />}
+      {paths?.line && (
+        <path className={s.trackCurve} d={paths.line} stroke={color} strokeLinecap="round" />
+      )}
     </>
   );
-  const box = (className: string | undefined, defs?: boolean) => (
+  const box = (className: string | undefined) => (
     <svg
       className={className}
       x={p.x}
       y={p.box.y}
       width={p.w}
       height={Math.max(0, p.box.h)}
-      viewBox="0 0 1 1"
+      viewBox={`0 0 ${viewWidth} 1`}
+      overflow="hidden"
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      {defs && track?.colors && (
-        <defs>
-          <linearGradient id={grad}>
-            {stops(track.colors, track.at, track.length).map((x, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: stops are positional, and two can share a time
-              <stop key={i} offset={x.at} stopColor={x.color} />
-            ))}
-          </linearGradient>
-        </defs>
-      )}
       {layers}
     </svg>
   );
@@ -78,8 +77,20 @@ export function TrackLayers(p: TrackLayersProps) {
         height={p.band.h}
         fill={color}
       />
-      {box(s.ahead, true)}
-      {outline && <polygon className={s.trackArea} points={p.fallback} fill={color} />}
+      {track?.colors && (
+        <defs>
+          <linearGradient id={grad}>
+            {stops(track.colors, track.at, track.length).map((x, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: stops are positional, and two can share a time
+              <stop key={i} offset={x.at} stopColor={x.color} />
+            ))}
+          </linearGradient>
+        </defs>
+      )}
+      <g clipPath={p.ahead}>
+        {box(s.ahead)}
+        {outline && <polygon className={s.trackArea} points={p.fallback} fill={color} />}
+      </g>
       <g clipPath={p.played} className={s.played}>
         {box(undefined)}
         {outline && <polygon className={s.trackArea} points={p.fallback} fill={color} />}
