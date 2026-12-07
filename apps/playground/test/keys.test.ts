@@ -98,3 +98,22 @@ describe('easing', () => {
     expect(JSON.parse(JSON.stringify(after))).toEqual(after);
   });
 });
+
+describe('stopsOf keeps each stop’s time', () => {
+  it('keeps two stops a hair apart from merging', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { glow: 0 } },
+      { at: 0.5, delta: { glow: 1 } },
+      { at: 0.5000000001, delta: { glow: 0.5 } },
+    ];
+    expect(stopsOf(tracksOf(before, 400), 400, before)).toEqual(before);
+  });
+
+  it('gives back a stop’s authored time where its ms do not divide back exactly', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { glow: 0 } },
+      { at: 0.1, delta: { glow: 1 } },
+    ];
+    expect(stopsOf(tracksOf(before, 300), 300, before)[1]?.at).toBe(0.1);
+  });
+});

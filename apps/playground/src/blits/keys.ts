@@ -44,10 +44,13 @@ export function stopsOf(
 ): Stop[] {
   const byAt = new Map<number, Stop>();
   const refused = new Set<number>();
+  // A key keeps the time of the stop it came from, so float error in ms never moves or merges one.
+  const atOf = (t: number) =>
+    previous.find((p) => p.at * period === t)?.at ?? (period > 0 ? t / period : 0);
   for (const track of tracks) {
     const ch = track.label as ChannelName;
     for (const key of track.keys) {
-      const at = period > 0 ? Math.round((key.t / period) * 1e9) / 1e9 : 0;
+      const at = atOf(key.t);
       const stop = byAt.get(at) ?? { at, delta: {} };
       (stop.delta as Record<string, unknown>)[ch] = key.value;
       const ease = toBlits(key.easing);
