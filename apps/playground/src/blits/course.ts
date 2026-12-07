@@ -99,7 +99,7 @@ export function* weighing(
       (host) => {
         out.at.push(host);
         for (const [id, h] of weighed) {
-          let w = 0;
+          let w = pulled ? 0 : Number.NaN;
           // An owner's weight reads its envelope even before it starts, when it shows nothing.
           if (pulled && h.state !== 'pending')
             for (const s of subjects) w = Math.max(w, drawnWeight(h.weightOf(s)));
