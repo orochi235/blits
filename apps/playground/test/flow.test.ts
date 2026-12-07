@@ -83,12 +83,14 @@ describe('flowOf', () => {
     ]);
   });
 
-  it('feeds a signal op from a level read inside an argument it draws as text', () => {
+  it('exposes a share signal between a level and its lag', () => {
     const c = comp(
       [voice({ weight: { code: 'lag(share(level("gain"), 0, 2), { riseMs: 100 })' } })],
       [{ name: 'gain', value: 1, min: 0, max: 1 }],
     );
-    expect(edges(c)).toContainEqual(['level:gain', 'sig:voice:v:weight:0', '']);
+    expect(edges(c)).toContainEqual(['level:gain', 'sig:voice:v:weight:0.0', '']);
+    expect(edges(c)).toContainEqual(['sig:voice:v:weight:0.0', 'sig:voice:v:weight:0', '']);
+    expect(flowOf(c).code.get('sig:voice:v:weight:0.0')).toBe('share(level("gain"), 0, 2)');
   });
 
   it('keeps the source of a signal op only when it reads nothing local', () => {

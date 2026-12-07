@@ -4,7 +4,7 @@ import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
 import { levelParams } from './params';
 
-const OPS = new Set(['gate', 'lag', 'around', 'peak', 'slew']);
+const OPS = new Set(['gate', 'lag', 'around', 'peak', 'share', 'slew']);
 /** A voice's fields that act on what it plays, in the order they act: when, then who, then how much. */
 export const STEPS = ['stagger', 'target', 'weight'] as const;
 
