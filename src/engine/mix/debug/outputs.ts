@@ -73,7 +73,7 @@ export class Baseline {
 
   push(v: unknown): void {
     if (this.whole === null) {
-      if (Array.isArray(v) && (this.lengths.length === 0 || extends_(this.last, v))) {
+      if (Array.isArray(v) && indexed(v) && (this.lengths.length === 0 || extends_(this.last, v))) {
         this.last = v;
         this.lengths.push(v.length);
         return;
@@ -99,8 +99,19 @@ export class Baseline {
   }
 }
 
+/** Only numeric element keys survive reconstruction with `slice`. */
+function indexed(v: unknown[]): boolean {
+  return Object.keys(v).every((key) => {
+    const i = Number(key);
+    return Number.isInteger(i) && i >= 0 && i < v.length && String(i) === key;
+  });
+}
+
 function extends_(from: unknown[], to: unknown[]): boolean {
   if (to.length < from.length) return false;
-  for (let i = 0; i < from.length; i++) if (!same(from[i], to[i])) return false;
+  for (let i = 0; i < from.length; i++) {
+    const has = Object.hasOwn(from, i);
+    if (has !== Object.hasOwn(to, i) || (has && !same(from[i], to[i]))) return false;
+  }
   return true;
 }
