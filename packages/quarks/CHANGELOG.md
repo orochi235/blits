@@ -60,6 +60,9 @@ section here.
 
 ### Fixed
 
+- Live capture validates world-space placement and rejects shared rotation or tile generators.
+- Dropping a source detaches all its emitters even if one binding fails to tear down.
+
 - Rates above the safe particle-count range throw without corrupting the next frame's carry.
 
 - A subject whose probe or `rate` throws in a `write` loses only its own particles that frame. The
