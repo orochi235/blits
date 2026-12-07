@@ -7,7 +7,7 @@ import { useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
 import type { Clip, Edge, ScoreLanesProps } from './index';
 import { activates, nudge } from './keys';
-import { linkKey, markAt } from './link';
+import { isBuiltIn, linkKey, markAt } from './link';
 import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
@@ -75,6 +75,8 @@ function Lanes(props: ScoreLanesProps) {
     const lane = c ?? h;
     if (!lane) return null;
     const at = mark === undefined ? undefined : markAt(lane, mark);
+    // An unfixed built-in mark meets the edge; a named mark the lane no longer has meets nothing.
+    if (mark !== undefined && at === undefined && !isBuiltIn(mark)) return null;
     const end = c ? shownEnd(c) : (h?.end ?? 0);
     return {
       x: scale.x(at ?? (edge === 'start' ? lane.start : Math.min(end, duration))),

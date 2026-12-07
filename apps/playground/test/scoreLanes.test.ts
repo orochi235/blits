@@ -209,6 +209,17 @@ describe('ScoreLanes', () => {
     expect(link().startsWith('M350 ')).toBe(true);
   });
 
+  it('draws no link to a named mark its clip no longer has', () => {
+    const clips = [clip({}), clip({ id: 'b', label: 'b', lane: 1 })];
+    const to = (mark: string) => ({ clip: 'a', edge: 'end' as const, mark });
+    const from = { clip: 'b', edge: 'start' as const };
+    const svg = mount({ clips, links: [{ from, to: to('peak') }] });
+    expect(svg.querySelector('path[d^="M"]')).toBeNull();
+    act(() => root?.unmount());
+    const unfixed = mount({ clips, links: [{ from, to: to('out') }] });
+    expect(unfixed.querySelector('path[d^="M"]')).not.toBeNull();
+  });
+
   it('draws a track whose samples share a time with no duplicate keys', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mount({

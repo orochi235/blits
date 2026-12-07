@@ -11,3 +11,7 @@ export function markAt(
 ): number | undefined {
   return lane.inner?.find((m) => m.label === name)?.at ?? lane.marks?.[name as keyof BuiltIn];
 }
+
+/** Whether `name` is one of blits' own marks, which a lane leaves out until it knows its time. */
+export const isBuiltIn = (name: string): name is keyof BuiltIn =>
+  name === 'in' || name === 'coast' || name === 'out';
