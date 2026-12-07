@@ -18,17 +18,25 @@
   }
 
   const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-  const input = document.querySelector<HTMLInputElement>('.search input');
-  const out = document.querySelector<HTMLElement>('.search .results');
+  const search = document.querySelector<HTMLElement>('.search');
+  const input = search?.querySelector<HTMLInputElement>('input');
+  const out = search?.querySelector<HTMLElement>('.results');
   let loading: Promise<Pagefind | null> | undefined;
+  let attempt = 0;
+  let revision = 0;
 
   const load = () =>
-    (loading ??= import(/* @vite-ignore */ `${base}pagefind/pagefind.js`)
+    (loading ??= import(/* @vite-ignore */ `${base}pagefind/pagefind.js${attempt ? `?retry=${attempt}` : ''}`)
       .then(async (p: Pagefind) => {
         await p.options({ baseUrl: base });
         return p;
       })
-      .catch(() => null));
+      .catch(() => {
+        // Browsers also cache failed imports by URL. Give the next request a fresh URL.
+        loading = undefined;
+        attempt++;
+        return null;
+      }));
 
   const show = (html: string) => {
     if (!out) return;
@@ -36,35 +44,57 @@
     out.hidden = html === '';
   };
 
+  const dismiss = () => {
+    revision++;
+    show('');
+  };
+  const unavailable = '<p class="note">Search is unavailable. Try again.</p>';
+
   input?.addEventListener('focus', load, { once: true });
   input?.addEventListener('input', async () => {
+    dismiss();
+    const request = revision;
     const q = input.value.trim();
-    if (q === '') return show('');
+    if (q === '') return;
     const pagefind = await load();
-    if (pagefind === null) return show('<p class="note">Search runs on the built site: <code>npm run site:build</code>.</p>');
-    const found = await pagefind.debouncedSearch(q);
-    if (found === null || input.value.trim() !== q) return;
-    const hits = await Promise.all(found.results.slice(0, 8).map((r) => r.data()));
-    show(
-      hits.length === 0
-        ? '<p class="note">Nothing found.</p>'
-        : `<ol>${hits
-            .map((h) => `<li><a href="${h.url}">${h.meta.title ?? h.url}</a><p>${h.excerpt}</p></li>`)
-            .join('')}</ol>`,
-    );
+    if (request !== revision) return;
+    if (pagefind === null) {
+      show(import.meta.env.DEV
+        ? '<p class="note">Search runs on the built site: <code>npm run site:build</code>.</p>'
+        : unavailable);
+      return;
+    }
+    try {
+      const found = await pagefind.debouncedSearch(q);
+      if (found === null || request !== revision) return;
+      const hits = await Promise.all(found.results.slice(0, 8).map((r) => r.data()));
+      if (request !== revision) return;
+      show(
+        hits.length === 0
+          ? '<p class="note">Nothing found.</p>'
+          : `<ol>${hits
+              .map((h) => `<li><a href="${h.url}">${h.meta.title ?? h.url}</a><p>${h.excerpt}</p></li>`)
+              .join('')}</ol>`,
+      );
+    } catch {
+      if (request === revision) show(unavailable);
+    }
   });
-  input?.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
+  search?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !input) return;
+    e.preventDefault();
     input.value = '';
-    show('');
+    dismiss();
+    input.focus();
   });
   document.addEventListener('click', (e) => {
-    if (!(e.target instanceof Node) || !input?.parentElement?.contains(e.target)) show('');
+    if (!(e.target instanceof Node) || !search?.contains(e.target)) dismiss();
   });
 </script>
 
 <style>
   .search {
+    position: relative;
     margin: 0 0 1.25rem;
   }
 
@@ -130,8 +160,11 @@
 
   @media (max-width: 760px) {
     .results {
-      left: 1rem;
-      width: calc(100vw - 2rem);
+      position: absolute;
+      top: calc(100% + 0.25rem);
+      left: 0;
+      box-sizing: border-box;
+      width: 100%;
     }
   }
 </style>

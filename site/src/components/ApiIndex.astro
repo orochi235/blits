@@ -38,12 +38,29 @@ import Badge from './Badge.astro';
     }
     const none = index?.querySelector<HTMLElement>('.api-none');
     if (none) none.hidden = !!index?.querySelector('li:not([hidden])');
+    mark();
+  }
+
+  function reveal(hash: string) {
+    const target = document.getElementById(hash.slice(1));
+    if (!target?.closest('.api-entry[hidden]') || !filter) return undefined;
+    filter.value = '';
+    apply('');
+    return target;
   }
 
   filter?.addEventListener('input', () => apply(filter.value));
+  document.addEventListener('click', (ev) => {
+    if (ev.button !== 0 || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    const link = ev.target instanceof Element ? ev.target.closest('a[href]') : null;
+    const href = link?.getAttribute('href');
+    if (href?.startsWith('#')) reveal(href);
+  });
+  addEventListener('hashchange', () => reveal(location.hash)?.scrollIntoView());
   document.addEventListener('keydown', (ev) => {
-    const typing = ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement;
-    if (ev.key === '/' && !typing) {
+    const typing = ev.target instanceof HTMLInputElement || ev.target instanceof HTMLTextAreaElement
+      || (ev.target instanceof HTMLElement && ev.target.isContentEditable);
+    if (ev.key === '/' && !typing && !ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
       ev.preventDefault();
       filter?.focus();
     } else if (ev.key === 'Escape' && ev.target === filter && filter) {
@@ -97,12 +114,14 @@ import Badge from './Badge.astro';
   let queued = false;
   function mark() {
     queued = false;
-    const top = all.findLast((el) => !el.hidden && el.getBoundingClientRect().top <= 80) ?? all[0];
+    const top = all.findLast((el) => !el.hidden && el.getBoundingClientRect().top <= 80)
+      ?? all.find((el) => !el.hidden);
     const link = top && links.get(top.id);
-    if (!link || link === current) return;
+    if (link === current) return;
     current?.removeAttribute('aria-current');
-    link.setAttribute('aria-current', 'location');
     current = link;
+    if (!link) return;
+    link.setAttribute('aria-current', 'location');
     const box = index?.getBoundingClientRect();
     const at = link.getBoundingClientRect();
     if (index && box && (at.top < box.top || at.bottom > box.bottom)) index.scrollTop += at.top - box.top - box.height / 2;
