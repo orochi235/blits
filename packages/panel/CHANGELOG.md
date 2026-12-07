@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- Serving a wire cleans up interrupted subscriptions and repeated refreshes during synchronous snapshots.
 - Closed wire sources ignore new subscriptions, refreshes, and commands.
 - Refreshing a panel clears old plot samples and backfills from the current page.
 - Additional subscribers to a wire source immediately receive the mix and selection state.

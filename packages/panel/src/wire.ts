@@ -30,7 +30,8 @@ export function decode<T>(text: string): T {
     const entries = Object.entries(v);
     if (entries.length === 1 && entries[0]?.[0] === '$n') {
       const marked = v.$n;
-      if (marked === 'NaN' || marked === 'Infinity' || marked === '-Infinity') return Number(marked);
+      if (marked === 'NaN' || marked === 'Infinity' || marked === '-Infinity')
+        return Number(marked);
     }
     return entries.some(([k]) => k.startsWith('$$'))
       ? Object.fromEntries(entries.map(([k, item]) => [k.startsWith('$$') ? k.slice(1) : k, item]))
@@ -105,20 +106,44 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
 
 /** The page's side of a wire: hands `source`'s events across and its commands back. */
 export function serve(source: Source, wire: Wire): () => void {
-  let off = () => {};
-  const listen = () => {
-    off();
-    off = source.subscribe((e) => wire.send(encode({ e })));
+  let off: (() => void) | undefined;
+  let stop: (() => void) | undefined;
+  let epoch = 0;
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    try {
+      stop?.();
+    } finally {
+      off?.();
+      off = undefined;
+    }
   };
-  const stop = wire.listen((text) => {
+  const listen = () => {
+    const version = ++epoch;
+    const previous = off;
+    off = undefined;
+    try {
+      previous?.();
+      const unsubscribe = source.subscribe((e) => {
+        if (!closed && version === epoch) wire.send(encode({ e }));
+      });
+      if (!closed && version === epoch) off = unsubscribe;
+      else unsubscribe();
+    } catch (error) {
+      close();
+      throw error;
+    }
+  };
+  stop = wire.listen((text) => {
+    if (closed) return;
     const m = message(text);
     if (m === null) return;
     if ('hello' in m && m.hello === true) listen();
     else if ('c' in m && record(m.c)) source.send(m.c);
   });
-  listen();
-  return () => {
-    stop();
-    off();
-  };
+  if (closed) stop();
+  else if (epoch === 0) listen();
+  return close;
 }
