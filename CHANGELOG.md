@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A shared transport's `inert` that answers false no longer leaves the mixes it read before the
+  first busy one asleep, so a cue on one of them starts at the next sync rather than the one
+  after.
 - A rate below 0 set on a mix with no tape while it sleeps throws at once, as it does awake,
   rather than from the next sync. A rate set on a shared transport lands at once unless every mix
   on it sleeps, so a mix the host read as inert no longer holds it back while another still plays.

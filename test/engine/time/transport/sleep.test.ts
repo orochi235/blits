@@ -101,3 +101,18 @@ describe('a rate on a shared transport one of whose mixes sleeps', () => {
     expect(t.now).toBe(100);
   });
 });
+
+describe("a shared transport's inert", () => {
+  it('puts no mix to sleep when it answers false', () => {
+    const t = transport();
+    const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
+    const b = mix<Part, Pose>(KIT, { transport: t, name: 'b' });
+    b.cue({ patch: climb(100), subjects: [part], loop: true });
+    t.sync(100);
+    expect(t.inert).toBe(false);
+    a.cue({ patch: climb(1000), subjects: [part], loop: false });
+    t.sync(116);
+    t.sync(132);
+    expect(a.probe(part).x).toBeCloseTo(0.32, 6);
+  });
+});

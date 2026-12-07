@@ -228,6 +228,8 @@ export class Transport implements TransportApi {
   get inert(): boolean {
     // With no mix, the clock itself: stopped, with nothing changed since the last sync.
     if (this.members.length === 0) return !this.woken && this.rate === 0 && this.ramping === null;
+    // Each mix's own `inert` puts it to sleep, which only a transport answering true may.
+    if (!this.members.every((m) => !m.stirred && m.restful())) return false;
     return this.members.every((m) => m.inert);
   }
 
