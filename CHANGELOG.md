@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Shader table calls accept template constructors, trailing commas, and surrounding comments.
+
 - Offsetting a staggered GPU voice near the integer pass limit no longer wraps its pass index.
 
 - GPU fallback reasons identify channels a failed or still-compiling kernel leaves on the CPU.

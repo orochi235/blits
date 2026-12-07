@@ -122,6 +122,33 @@ describe('shaderPatch', () => {
       expect(read(0, 4)).toBe(0);
     });
 
+    it('accepts template commas and a trailing argument comma in table calls', () => {
+      const t = shaderPatch<C, P, Record<never, never>, 'a'>(0, {
+        tables: { a: { width: 2, height: 1 } },
+        wgsl: 'out.y = table_a(array<f32, 2>(0.0, 1.0)[1], 0.0,);',
+        at: () => ({ y: 0 }),
+        writes: ['y'],
+      });
+      expect(gpuDescriptor(t)?.runner.wgsl).toContain(
+        'blits_table(base + 0u, 2u, 1u, f32(array<f32, 2>(0.0, 1.0)[1]), f32(0.0))',
+      );
+    });
+
+    it('ignores table calls in line and nested block comments', () => {
+      const t = shaderPatch<C, P, Record<never, never>, 'a'>(0, {
+        tables: { a: { width: 2, height: 1 } },
+        wgsl: `// table_a(1, 0
+          /* /* nested */ table_a(1, 0 */
+          out.y = table_a(1 /* comma, right bracket ) */, 0);`,
+        at: () => ({ y: 0 }),
+        writes: ['y'],
+      });
+      expect(gpuDescriptor(t)?.runner.wgsl).not.toContain('table_a(');
+      expect(gpuDescriptor(t)?.runner.wgsl).toContain(
+        'blits_table(base + 0u, 2u, 1u, f32(1), f32(0))',
+      );
+    });
+
     it('puts the contents after the parameters, and rewrites table calls with their place', () => {
       const t = shaderPatch<C, P, { k: number }, 'a' | 'b'>(0, {
         params: { k: 'f32' },

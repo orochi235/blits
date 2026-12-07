@@ -225,7 +225,9 @@ test('blits_clock saturates the pass after applying a subject offset', async (de
     CLOCK_WGSL,
   );
   const passes = new Int32Array(got.buffer, got.byteOffset, got.length);
-  cases.forEach(([, , want], i) => close(passes[i] as number, want, `pass at case ${i}`));
+  cases.forEach(([, , want], i) => {
+    close(passes[i] as number, want, `pass at case ${i}`);
+  });
 });
 
 test('blits_fade_in matches fadeInAt', async (device) => {
