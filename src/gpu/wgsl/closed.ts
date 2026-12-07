@@ -147,7 +147,10 @@ export function closedWgsl(form: number, n: number): { helpers: string[]; body: 
         `  let goal = ${to('a')}; let origin = ${x0('a')};`,
         '  if (share == 0.0) { x[a] = goal; }',
         '  else if (share == 1.0) { x[a] = origin; }',
-        '  else { x[a] = origin * share + goal * (1.0 - share); }',
+        '  else if ((origin < 0.0) != (goal < 0.0)) {',
+        '    let scale = max(abs(origin), abs(goal));',
+        '    x[a] = ((origin / scale) * share + (goal / scale) * (1.0 - share)) * scale;',
+        '  } else { x[a] = goal + (origin - goal) * share; }',
         '}',
       ].join(' '),
     };
