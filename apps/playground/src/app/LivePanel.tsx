@@ -98,9 +98,9 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
           keep: f.boolean(false).label('keep state'),
           go: f
             .action(() =>
-              act(id, (h, _, heard) => {
+              act(id, (h, _, _heard, full) => {
                 const d = h.seek(held.seek.ms, held.seek.keep ? { state: 'keep' } : {});
-                if (heard) setDoubt(d);
+                if (full) setDoubt(d);
               }),
             )
             .label('seek'),

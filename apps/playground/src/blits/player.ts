@@ -298,7 +298,8 @@ export class Player {
    * plays silent beside the soloed one but still keeps time for whatever is anchored to it. `heard`
    * is true for the copies that sound: a voice's in the full mix and its own solo, a group's in
    * every mix, since each solo plays every group at its own weight. A weight belongs only on those;
-   * a group has no patch. The change lasts until the next rebuild: an edit, or a seek back by
+   * a group has no patch. `full` distinguishes the main handle even when a solo is heard.
+   * The change lasts until the next rebuild: an edit, or a seek back by
    * replay. A seek back by `transport.seek` keeps it, as the transport's tape plays it again.
    */
   live(
@@ -307,15 +308,16 @@ export class Player {
       handle: Handle<Subject>,
       patch: Patch<Subject, Mixed, unknown> | undefined,
       heard: boolean,
+      full: boolean,
     ) => void,
   ): void {
     const handle = this.handleOf(id);
     if (!handle) return;
     const group = this.built.groupHandles.has(id);
-    act(handle, this.built.patches.get(id), true);
+    act(handle, this.built.patches.get(id), true, true);
     for (const [solo, cued] of this.built.soloVoices) {
       const h = cued.handles.get(id) ?? cued.groupHandles.get(id);
-      if (h) act(h, cued.patches.get(id), group || solo === id);
+      if (h) act(h, cued.patches.get(id), group || solo === id, false);
     }
     this.isLive = true;
     this.shown();
