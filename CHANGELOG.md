@@ -24,6 +24,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   flagged a frame early.
 - `checkDriver` reports a tape that keeps no old future for `switchBranch` to go back to, which it
   used to pass where the call changed nothing it compared.
+- `checkDriver` shows a `bigint` or cyclic output in the problem it reports, where it used to report
+  that the check itself threw.
 - A hold whose waking the host answers by closing the mix is freed, where it used to throw later
   and leave the transport held.
 - A held mix's `sync` refuses a host time that is not a finite number with the `RangeError` an

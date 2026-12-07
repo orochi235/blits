@@ -117,7 +117,13 @@ function snapshot(v: unknown): unknown {
 
 /** A short rendering of an output, for a problem's sentence. */
 const show = (v: unknown) => {
-  const s = JSON.stringify(v) ?? String(v);
+  let s: string;
+  try {
+    s = JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? `${x}n` : x)) ?? String(v);
+  } catch {
+    // A cycle, or a value that throws when read.
+    s = String(v);
+  }
   return s.length > 80 ? `${s.slice(0, 77)}...` : s;
 };
 

@@ -165,6 +165,20 @@ describe('checkDriver', () => {
     expect(problems).toEqual([expect.stringMatching(/keeps no branch with the call/)]);
   });
 
+  it('shows a bigint output that differs, rather than reporting a throw', () => {
+    const problems = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        return { mix: m, frame() {}, output: () => (opts.transport ? 2n : 1n) };
+      },
+    });
+    expect(problems).toEqual([
+      'on a shared transport it puts out "2n" at frame 0, where "1n" alone',
+    ]);
+  });
+
   it('reports a scene that throws when made for the call check, rather than throwing', () => {
     const scene = kicked(true);
     let made = 0;
