@@ -184,6 +184,12 @@ export class Filed<I, V extends Filer<I>> {
     }
   }
 
+  /** Lets every voice in a group go of it, as the index is set aside for a new one. */
+  release(): void {
+    for (const same of this.groups.values())
+      for (const g of same) for (const v of g.voices) v[this.slot] = null;
+  }
+
   /**
    * Lets go of what `get` noted of a value `subject` no voice is listed under, once the host has
    * dropped it: nothing else would, while any long group lives.

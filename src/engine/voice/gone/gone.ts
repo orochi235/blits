@@ -54,6 +54,7 @@ export function goneIndex<I, O>(mix: Mixer<I, O>): GoneIndex<I, O> {
   const list = mix.gone;
   if (ix.of !== list || ix.count > list.length) {
     ix.general = [];
+    ix.named.release();
     ix.named = new Filed('goneGroup');
     ix.count = 0;
     ix.of = list;
