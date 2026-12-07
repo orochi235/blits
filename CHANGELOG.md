@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed store write while paging departed subjects can be retried without losing later departures.
+
 - Dropping a plotted subject before the first sync frees its index and no longer prevents later drops from expiring.
 
 - Projected drops hide NaN subject keys and preserve position lookups through large batches of drops.

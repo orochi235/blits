@@ -39,13 +39,13 @@ export class Leavings<I> {
     const list = this.list;
     let head = this.head;
     while (head < list.length && !((list[head] as Left<I>).at >= reach)) {
-      const e = list[head++] as Left<I>;
+      const e = list[head] as Left<I>;
       if (out !== null) out(e);
       const own = this.by.get(e.subject) as Left<I>[];
       if (own.length === 1) this.by.delete(e.subject);
       else own.shift();
+      this.head = ++head;
     }
-    this.head = head;
     if (head >= 32 && head * 2 >= list.length) {
       this.list = list.slice(head);
       this.head = 0;
