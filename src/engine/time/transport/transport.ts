@@ -8,7 +8,8 @@ import { hostOf, listedAll, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { move, standStill, waits } from '../../mix/move.js';
+import { move, waits } from '../../mix/move.js';
+import { standStill } from '../../mix/touch.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
   type Clock,

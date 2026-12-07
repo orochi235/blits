@@ -20,6 +20,7 @@ import { begin, reorigin } from '../voice/records/held.js';
 import { unplay } from '../voice/stagger/strays.js';
 import type { Controls, Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
+import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
@@ -28,16 +29,6 @@ let frames = 0;
 /** The next frame among every mix's. */
 export function nextFrame(): number {
   return ++frames;
-}
-
-/**
- * Begins a frame at the mix time the last one read, which asks every weight signal again: what an
- * input reported before it is read in it, as after a move.
- */
-export function standStill<I, O>(mix: Mixer<I, O>): void {
-  mix.frame = nextFrame();
-  mix.lanes?.refill();
-  mix.inputs = reading.inputs;
 }
 
 /** Whether a sync that leaves the mix clock where it was still has something to land. */
@@ -548,6 +539,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   unplay(mix, voice);
   changed(mix, voice);
   delist(mix, voice);
+  if (voice.blend !== null) unjoin(voice);
   return voice.named === null;
 }
 

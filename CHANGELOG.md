@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `mix.blend` lets go of a member once it retires, with its records for every subject, where
+  the members still playing kept it alive; a seek that brings the member back puts it back in.
 - A `mix.blend` whose signal keeps state shares only that state among its members: a patch
   keeping state of its own keeps it per member, where two members playing it shared one, and a
   member whose patch kept state first still takes the signal's over, where it started the signal

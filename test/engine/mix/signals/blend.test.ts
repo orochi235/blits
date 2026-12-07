@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
@@ -121,5 +122,36 @@ describe('a blend whose signal keeps state', () => {
     m.probe(a);
     // Read once a frame from 32 on: 0.1, 0.2, then 0.3 on the second member alone.
     expect(second?.weightOf(a)).toBeCloseTo(0.3, 9);
+  });
+});
+
+describe('a blend after a member retires', () => {
+  it('lets go of the retired member, and takes it back where a seek brings it back', () => {
+    const m = mix<Part, Pose>(K, { name: 'retire', history: { ms: 10_000, tape } });
+    m.sync(0);
+    const [first] = m.blend([holds(0), holds(10)], level<Part>(0.5));
+    const a = { id: 'a' };
+    m.sync(16);
+    m.probe(a);
+    first?.fade({ over: 0 });
+    m.sync(32);
+    m.probe(a);
+    m.sync(48);
+    expect(blendIn(m).members.length).toBe(1);
+    m.seek(16);
+    expect(blendIn(m).members.length).toBe(2);
+    expect(m.probe(a).crawl).toBe(5);
+  });
+
+  it('lets go of the retired member without history', () => {
+    const m = mix<Part, Pose>(K, { name: 'retire-plain' });
+    m.sync(0);
+    const [first] = m.blend([holds(0), holds(10)], level<Part>(0.5));
+    m.sync(16);
+    m.probe({ id: 'a' });
+    first?.fade({ over: 0 });
+    m.sync(32);
+    m.sync(48);
+    expect(blendIn(m).members.length).toBe(1);
   });
 });

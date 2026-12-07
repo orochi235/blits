@@ -62,6 +62,34 @@ export function ownBlends<I, O>(voices: Voice<I, O>[]): void {
   }
 }
 
+/** Takes a retired voice out of its blend, which holds only the members still on the mix. */
+export function unjoin<I, O>(voice: Voice<I, O>): void {
+  const members = (voice.blend as { of: Blend<I, O> }).of.members;
+  const i = members.indexOf(voice);
+  if (i >= 0) members.splice(i, 1);
+}
+
+/**
+ * After a seek, clears every blend's reads and lists as its members the voices back on the mix,
+ * `kept`, in cue order; `gone` are those that left.
+ */
+export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
+  const seen = new Set<Blend<I, O>>();
+  for (const voice of [...kept, ...gone]) {
+    const of = voice.blend?.of;
+    if (of === undefined || seen.has(of)) continue;
+    seen.add(of);
+    of.frame = 0;
+    of.subject = undefined;
+    of.reads = new Store();
+    of.frames = new Float64Array(0);
+    of.inputs = new Float64Array(0);
+    of.values = new Float64Array(0);
+    of.members = [];
+  }
+  for (const voice of kept) voice.blend?.of.members.push(voice);
+}
+
 /** Forgets a dropped subject's reads, the last one's included, so the blend holds it no longer. */
 export function unread<I, O>(of: Blend<I, O>, subject: I): void {
   of.reads.delete(subject);
