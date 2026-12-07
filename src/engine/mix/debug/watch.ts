@@ -141,7 +141,7 @@ export function register(mix: Any): void {
         : { ms: h.ms, tape: transport.tape !== undefined, added: added.has(transport) };
     },
     get reach() {
-      return reachOf(transport, false);
+      return mix.dropped && transport.history === undefined ? mix.now : reachOf(transport, false);
     },
     channels: mix.names as string[],
     kinds: mix.channels.map((c) => c.kind),
