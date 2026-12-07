@@ -14,7 +14,7 @@ import { inBound } from '../mix/signals/bound.js';
 import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
-import { keptEnd, ownerReading } from '../time/origin.js';
+import { keptEnd, originOf, ownerReading } from '../time/origin.js';
 import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
 import { isRested } from '../voice/records/record.js';
@@ -166,7 +166,7 @@ export function contribution<I, O>(
         ? now
         : still === 1
           ? endFor(voice, held.delay + voice.span)
-          : voice.ranBackTo(held.delay, now);
+          : voice.ranBackTo(held.delay, now, held.stepped);
     // Never probed, it may be a record a seek put back, sharing its copy's state until it steps.
     const snaps = held.snaps;
     const sought = Number.isNaN(held.probed) && snaps !== undefined;
@@ -278,6 +278,7 @@ export function keyed<I, O>(
 
 /** The mix time a subject `end` into a voice got past its last pass, where it steps to frozen after. */
 function endFor<I, O>(voice: Voice<I, O>, end: number): number {
+  if (voice.owner !== null) return originOf(voice, end, true);
   const kept = keptEnd(voice, end);
   return Number.isNaN(kept) ? voice.timeAt(end) : kept;
 }

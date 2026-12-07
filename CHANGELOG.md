@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Motion history under an owner retains stretches reached by rewinds. Owner weight signals restore
+  their historical state, and frozen children finish stepping at their clock crossings.
+
 - Retargets use their remapped speed and the last two numeric samples for each channel. A whole
   turn contributes no tangent, and probes before the first sync no longer seed retargets.
 - Poses support channels named `__proto__`.

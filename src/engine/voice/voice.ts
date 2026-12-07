@@ -753,10 +753,11 @@ export class Voice<I, O> {
   /**
    * The mix time its clock last ran back to `elapsed` by `now`, by its controls now or a clock it
    * left since: where a subject `elapsed` into it reached its start. NaN where it has not, and for
-   * a voice an owner holds.
+   * an owned voice where the stepping interval does not contain the crossing.
    */
-  ranBackTo(elapsed: number, now: number): number {
-    if (this.beginless || this.owner !== null) return Number.NaN;
+  ranBackTo(elapsed: number, now: number, from: number): number {
+    if (this.beginless) return Number.NaN;
+    if (this.owner !== null) return ownedRunBack(this, elapsed, from, now);
     if (this.backs) {
       const t = backWith(this, elapsed);
       if (t >= this.anchorNow && t <= now) return t;
