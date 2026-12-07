@@ -1,27 +1,42 @@
-import { mixHex } from '@msb235/blits';
+import { type Kit, mixHex, oklab, toHex } from '@msb235/blits';
 import type { SampledTrack } from '@weasel-js/animator';
 import type { Stop } from './composition';
 import { toBlits, toWeasel } from './easing';
-import { CHANNELS, type ChannelName } from './kit';
+import { CHANNELS, type ChannelName, type Mixed } from './kit';
 
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
-const interpolateOf = (ch: ChannelName) =>
-  ch === 'offset'
-    ? (a: number[], b: number[], u: number) => a.map((x, i) => lerp(x, b[i] ?? x, u))
-    : ch === 'color'
-      ? (a: number, b: number, u: number) => mixHex(a, b, u)
-      : undefined;
+/** How a channel's track samples between keys: a color as `kit`'s color channel travels. */
+function interpolateOf(ch: ChannelName, kit: Kit<Mixed> | undefined) {
+  if (ch === 'offset')
+    return (a: number[], b: number[], u: number) => a.map((x, i) => lerp(x, b[i] ?? x, u));
+  if (ch !== 'color') return undefined;
+  const travel = kit?.color.lerp;
+  return travel
+    ? (a: number, b: number, u: number) => toHex(travel(oklab(a), oklab(b), u))
+    : (a: number, b: number, u: number) => mixHex(a, b, u);
+}
 
 const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
   stops.find((s) => s.delta[ch] !== undefined)?.at ?? 1;
 
-export function tracksOf(stops: readonly Stop[], period: number): SampledTrack<unknown>[] {
+/** What a keys patch's tracks sample by besides their stops. */
+export interface TrackContext {
+  /** The kit the voice plays in, whose color channel a color track travels as. */
+  kit?: Kit<Mixed>;
+}
+
+/** A keys patch's stops as the timeline's tracks, one per channel, in ms. */
+export function tracksOf(
+  stops: readonly Stop[],
+  period: number,
+  cx: TrackContext = {},
+): SampledTrack<unknown>[] {
   const keyed = CHANNELS.filter((ch) => stops.some((s) => s.delta[ch] !== undefined));
   const ordered = [...keyed].sort(
     (a, b) => firstAt(stops, a) - firstAt(stops, b) || CHANNELS.indexOf(a) - CHANNELS.indexOf(b),
   );
   return ordered.map((ch) => {
-    const interpolate = interpolateOf(ch);
+    const interpolate = interpolateOf(ch, cx.kit);
     return {
       kind: 'sampled',
       label: ch,

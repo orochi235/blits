@@ -1,6 +1,8 @@
+import { type Kit, oklab, toHex } from '@msb235/blits';
 import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { stopsOf, tracksOf } from '@pg/blits/keys';
+import { kitOf, type Mixed } from '@pg/blits/kit';
 import { resolveEasing } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 
@@ -172,5 +174,26 @@ describe('keys at one time with different eases', () => {
       { at: 0.5, delta: { scale: 2, opacity: 0 }, ease: 'ease-in' },
     ];
     expect(stopsOf(tracksOf(before, 1000), 1000, before)).toEqual(before);
+  });
+});
+
+describe('a color track', () => {
+  it('samples between keys as the kit’s color channel travels', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { color: 0xff0000 } },
+      { at: 1, delta: { color: 0x0000ff } },
+    ];
+    const mid = (kit: Kit<Mixed>) => {
+      const track = tracksOf(before, 1000, { kit })[0];
+      return (track?.interpolate as (a: number, b: number, u: number) => number)(
+        0xff0000,
+        0x0000ff,
+        0.5,
+      );
+    };
+    const straight = kitOf({ color: { rule: 'replace', type: 'color' } });
+    const round = kitOf({ color: { rule: 'replace', type: 'ink' } });
+    expect(mid(straight)).toBe(toHex(straight.color.lerp(oklab(0xff0000), oklab(0x0000ff), 0.5)));
+    expect(mid(straight)).not.toBe(mid(round));
   });
 });
