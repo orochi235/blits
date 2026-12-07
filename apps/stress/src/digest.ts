@@ -46,7 +46,7 @@ export function digest(dir: string): string {
   const last = recs.at(-1);
   const recorded = (last?.to ?? last?.f ?? -1) + 1;
   if ((!cap && recorded !== frames) || !existsSync(join(dir, 'findings.json')))
-    out.push(`incomplete capture: recorded through frame ${recorded} of ${frames}, counted from 1`);
+    out.push(`incomplete capture: ${recorded} of ${frames} frames recorded`);
   const first = recs[0];
   const of = (k: string) => recs.map((r) => r[k] as number);
   if (first && !('from' in first)) {
