@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker takes late, within its `late`, the hits a voice played before it ended and the marks
+  announced before a sync that came after them, where a stalled frame used to drop both because the
+  mix let go of the voice and the mark before its bookers ran.
 - A rate change on a mix without history keeps the earlier marks of voices still playing, and of
   announced marks, at the host times they fell at, where `marks` used to list them as though the new
   rate had always held.

@@ -322,6 +322,7 @@ export class Transport implements TransportApi {
     for (const m of [...this.members]) {
       const bookers = m.bookers;
       if (bookers !== null && !m.dropped) for (const b of [...bookers]) b.sync();
+      if (m.unbooked.length > 0) m.unbooked = [];
     }
   }
 

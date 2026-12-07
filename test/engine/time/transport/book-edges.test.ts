@@ -245,3 +245,25 @@ describe('a voice whose ramp turns it back', () => {
     expect(hits().map((t) => t.name)).toEqual(['x#0']);
   });
 });
+
+describe('a frame that stalls past an item', () => {
+  it('takes a hit late from a voice that ended in the gap', () => {
+    const { m, hits, sync } = booked({ ahead: 50, late: 150 });
+    const short = patch<Part, Pose>(200, () => ({ x: 1 }), { writes: ['x'] });
+    m.cue({ patch: short, loop: false, hits: [{ at: 150, event: 'clunk' }] });
+    sync(0);
+    sync(210);
+    expect(hits()).toEqual([{ name: 'clunk#0', when: 1210, lateBy: 60, canceled: false }]);
+  });
+
+  it('takes an announced mark late without history', () => {
+    const { m, took, sync } = booked({ ahead: 10, late: 30 });
+    sync(0);
+    m.announce('x', { at: 100 });
+    sync(80);
+    sync(110);
+    expect(took.filter((t) => t.name === 'x')).toEqual([
+      { name: 'x', when: 1110, lateBy: 10, canceled: false },
+    ]);
+  });
+});

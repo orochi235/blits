@@ -37,6 +37,12 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get voices() {
       return mix.cued;
     },
+    get retired() {
+      return mix.unbooked;
+    },
+    unretire: () => {
+      mix.unbooked = [];
+    },
     get timestamp() {
       return mix.last;
     },

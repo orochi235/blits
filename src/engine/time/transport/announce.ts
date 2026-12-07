@@ -84,3 +84,17 @@ export function markedFrom(transport: Transport, now: number): number {
   }
   return from;
 }
+
+/**
+ * The mix time the bookers on `transport` still list announced marks from: `now` less the largest
+ * finite `late` among them, read through its pace.
+ */
+export function bookedFrom(transport: Transport, now: number): number {
+  let late = 0;
+  for (const m of transport.members)
+    if (m.bookers !== null)
+      for (const b of m.bookers) if (Number.isFinite(b.late) && b.late > late) late = b.late;
+  if (late === 0) return now;
+  const u = transport.u - late;
+  return Math.min(now, transport.pace === null ? u : transport.pace.reading(u));
+}
