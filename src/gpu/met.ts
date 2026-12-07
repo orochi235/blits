@@ -20,6 +20,7 @@ export class Met<I> {
   private readonly marks = new WeakMap<Voice<I, unknown>, Mark>();
   /** Registered subjects dropped since a fold, by the count of folds then. */
   private readonly dropped = new Map<I, number>();
+  private readonly joined = new Map<I, number>();
   private folds = 0;
   private readonly hook: NonNullable<Mixer<I, unknown>['unheld']>;
   private readonly drop: NonNullable<Mixer<I, unknown>['unmet']>;
@@ -35,6 +36,8 @@ export class Met<I> {
         return undefined;
       const gone = this.dropped.get(subject);
       if (gone !== undefined && gone >= mark.fold) return undefined;
+      const joined = this.joined.get(subject);
+      if (joined !== undefined && joined >= mark.fold) return undefined;
       const a = answers();
       const i = a.index(subject);
       if (i === undefined) return undefined;
@@ -57,9 +60,16 @@ export class Met<I> {
     for (const v of voices) this.marks.set(v, { fold, cuedSeq: v.cuedSeq });
   }
 
-  /** The subjects were registered again: drops of the old list say nothing of the new. */
-  clear(): void {
-    this.dropped.clear();
+  /** Remembers when a subject joined, retaining drops of subjects still on the list. */
+  relist(was: readonly I[], list: readonly I[]): void {
+    const before = new Set(was);
+    const now = new Set(list);
+    for (const s of before) {
+      if (now.has(s)) continue;
+      this.dropped.delete(s);
+      this.joined.delete(s);
+    }
+    for (const s of now) if (!before.has(s)) this.joined.set(s, this.folds);
   }
 
   close(): void {
@@ -67,5 +77,6 @@ export class Met<I> {
     if (this.mix.unmet === this.drop) this.mix.unmet = null;
     if (this.mix.forgot === this.forgot) this.mix.forgot = null;
     this.dropped.clear();
+    this.joined.clear();
   }
 }

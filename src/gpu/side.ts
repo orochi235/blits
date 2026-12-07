@@ -164,7 +164,7 @@ export class GpuSide<I> {
     this.frame = Number.NaN;
     this.mirrors.clear();
     this.answers.register(this.list);
-    this.met.clear();
+    this.met.relist(was, this.list);
     this.timings.clear();
     this.readback.forget();
     this.why.clear();

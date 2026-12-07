@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Re-registering subjects keeps dropped and newly added subjects unheld until a new fold meets them.
+
 - A faded-out subject no longer takes its motion clock from an earlier GPU fold.
 
 - Voices removed from the GPU fold no longer consume the buffer budget for unrelated channels.
