@@ -1,0 +1,523 @@
+{
+ "area": "apps.playground.blits.timingBuilder",
+ "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+ "files": [
+  "apps/playground/src/blits/anchor.ts",
+  "apps/playground/src/blits/composition.ts",
+  "apps/playground/src/blits/timing.ts",
+  "apps/playground/src/blits/timingBuilder.ts",
+  "apps/playground/src/blits/writes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3545432,
+   "minutes": 2.8524833333333337,
+   "at": "2026-12-07T19:35:16.155Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.28874000000000005,
+   "minutes": 2.37165,
+   "at": "2026-12-07T19:37:39.323Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2706372,
+   "minutes": 2.2655833333333333,
+   "at": "2026-12-07T19:39:55.882Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Compositions accept easing functions that silently vanish on export",
+   "where": "apps/playground/src/blits/composition.ts:66 (Voice)",
+   "severity": "low",
+   "scenario": "Author a typed Composition with `fade: { in: 300, ease: (u) => u * u }`. The live fade uses the function, but file export and share hash encoding omit it and reopening uses the default curve. Group fades and patch easing fields expose the same function-valued type.",
+   "fix": [
+    "apps/playground/src/blits/file.ts",
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/blits/composition.ts"
+   ],
+   "size": "design",
+   "cause": "the composition schema uses an easing type broader than its serialization contract",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D14",
+    "sightings": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Spring and glide patches accept an easing field that playback discards",
+   "where": "apps/playground/src/blits/composition.ts:45 (PatchSource)",
+   "severity": "low",
+   "scenario": "Import a spring with valid options and `ease: \"ease-in\"`. Both the composition type and JSON validation admit the field, but compiling the spring ignores it. The model and loader should enforce the documented restriction of this field to tween patches.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "line",
+   "cause": "the patch variant shares an ease field across three different motion kinds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.composition",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D15",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A plain name query hides a live host mark that takes over from a voice.",
+   "where": "apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)",
+   "severity": "medium",
+   "scenario": "Give a voice named gate a future start, and make a second voice wait with {\"with\":\"gate\"}. Announce gate now from the Events panel → the pending voice can start from the new announcement, which has the later resolver order, while the Timing graph keeps pointing at the future voice.",
+   "fix": [
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "direct-node shortcut excludes live announcements",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An optional cyclic branch blocks an otherwise valid timing wire.",
+   "where": "apps/playground/src/blits/anchor.ts:138 (waitsOnSelf)",
+   "severity": "medium",
+   "scenario": "Let B start with any of A's start or the host's announced beat, then wire A to start with B → the editor rejects the wire even though the beat can place B independently and blits checks an any join for a cycle only when every branch cycles. A time-based query with an independent candidate is rejected for the same reason.",
+   "size": "function",
+   "cause": "graph reachability treats every candidate as mandatory",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A blend cannot be wired to a host mark named after one of its members.",
+   "where": "apps/playground/src/blits/anchor.ts:142 (waitsOnSelf)",
+   "severity": "medium",
+   "scenario": "Wire the host's announced beat to a root blend member named layer, with another member named beat → the shared anchor reaches both members and the checker refuses the edit for the beat member, although blits accepts the announcement as its answer. The same self-name shortcut also ignores tag and writes constraints on the alleged self-match.",
+   "size": "function",
+   "cause": "incomplete self-match and fallback checks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The cycle checker misses a plain owner's dependency on its children.",
+   "where": "apps/playground/src/blits/anchor.ts:158 (waitsOnSelf)",
+   "severity": "medium",
+   "scenario": "Put a child in a plain owner with no out anchor and give the owner and root voice A the same score. Have the child wait on A by explicitly querying that score, then wire A's start to the owner's end → the editor accepts a cycle through the child's out. With the owner and child cued before A, blits rejects A at cue time because the owner's end depends on its children.",
+   "size": "function",
+   "cause": "missing child-out dependencies and owner coast mapping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Moving the selected tag match can leave an anchor waiting on a missing mark.",
+   "where": "apps/playground/src/blits/anchor.ts:88 (losesAnchor)",
+   "severity": "medium",
+   "scenario": "Three root voices carry tag lead, with a peak mark on the first and third only. A fourth voice follows {\"of\":{\"tag\":\"lead\"},\"mark\":\"peak\"}. Move the third voice into an owner → the edit passes because the first still has peak, but the default last query selects the second, which has no peak.",
+   "size": "function",
+   "cause": "target-existence test ignores first and last resolver selection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A zero-period function patch cannot edit hits or marks.",
+   "where": "apps/playground/src/blits/composition.ts:205 (passOf)",
+   "severity": "medium",
+   "scenario": "Set a function patch's period to 0 and edit a hit or named mark at 100 ms → the editor clamps the input to 0, and even 0 fails the pass check. The loader allows this period and the engine treats it as an unbounded pass for hit and mark validation.",
+   "size": "line",
+   "cause": "zero duration treated as an empty bounded pass",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A custom span fit can overlap children while the diagram shows them waiting.",
+   "where": "apps/playground/src/blits/timing.ts:143 (timingOf)",
+   "severity": "low",
+   "scenario": "Leave a queue span's duration unset and give it a custom fit that returns the incoming plan with share set to 0. Give its second child overlap permission → the fitter lays the two children out together, while the graph labels the edge “then” and attributes the second child's turn to the first child's out.",
+   "size": "line",
+   "cause": "overlap detection assumes every fit requires a duration budget",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The wire cycle check uses row order for blend candidates that are cued together.",
+   "where": "apps/playground/src/blits/anchor.ts:133 (waitsOnSelf)",
+   "severity": "medium",
+   "scenario": "Arrange rows B, X, C, A with B and C in a blend, X and C tagged lead, and A waiting on the last lead. Wire A's start to C's start → the cycle checker picks C and refuses. Compilation cues B and C together ahead of X, so A actually picks X and can free the blend.",
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "displayed row order used as cue order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Placement JSON rejects empty-name queries that playback can resolve.",
+   "where": "apps/playground/src/blits/anchor.ts:206 (queryFault)",
+   "severity": "low",
+   "scenario": "Import a composition with a voice whose name is the empty string, then paste {\"start\":{\"with\":\"\"}} into another voice's anchor → the playground rejects the anchor even though the name passes composition validation and the engine matches it by exact equality. An object query with name set to the empty string fails the same way.",
+   "size": "line",
+   "cause": "valid empty selector treated as missing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A cyclic candidate causes the editor to reject a time-based query even when an independent candidate can satisfy it.",
+   "where": "apps/playground/src/blits/anchor.ts:148 (waitsOnSelf)",
+   "severity": "medium",
+   "scenario": "B and C are tagged lead, B waits on A, and C has a fixed start. Give A a start anchor with an earliest query for lead. The editor rejects the anchor because B leads back to A, but the engine can pick C and place both.",
+   "size": "function",
+   "cause": "a single cyclic candidate is treated as decisive for a time-based resolver",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The cycle checker reports a self-reference even when the query filters out the asker.",
+   "where": "apps/playground/src/blits/anchor.ts:141 (waitsOnSelf)",
+   "severity": "low",
+   "scenario": "Give a voice named intro with no lead tag an anchor querying name intro and tag lead, before a matching target exists. The editor reports a self-reference although the asker cannot match and the engine accepts the waiting anchor. The same happens for a writes filter the asker does not satisfy.",
+   "size": "line",
+   "cause": "the direct self-reference check ignores tag and writes predicates",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The timing graph draws a plain name anchor from the first match while playback resolves it to the last.",
+   "where": "apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)",
+   "severity": "medium",
+   "scenario": "Cue two siblings named lead at distinct times and place another voice with lead. The graph draws the edge from the first matching voice while blits uses the later cue id. The fast path also prefers a voice over a same-name group even if the group was cued later.",
+   "size": "function",
+   "cause": "array order substitutes for the last resolver's cue order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Latest queries count inherited object properties as marks.",
+   "where": "apps/playground/src/blits/timingBuilder.ts:127 (Builder.source)",
+   "severity": "low",
+   "scenario": "Two voices are tagged lead. One has an own mark named constructor and the other has a marks object containing only peak. A latest query for constructor resolves from the first voice in blits. The graph never marks the query answer as known because it counts the other voice's inherited constructor as an expected mark.",
+   "size": "line",
+   "cause": "property lookup substitutes for an own-mark check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A queue edge points to the previous child's fade-out when the next child starts at pass exhaustion.",
+   "where": "apps/playground/src/blits/timing.ts:150 (timingOf)",
+   "severity": "medium",
+   "scenario": "Queue two 1000 ms children in a span, with the first child fading out between 300 and 500 ms through an explicit out anchor. The fit lays out the successor from the first child's pass length, at 1000 ms. The graph reports the predecessor's out mark as the source of the turn even though that mark is at 300 ms.",
+   "size": "function",
+   "cause": "the queue diagram substitutes an independently anchored mark for the layout duration",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Wiring an announced mark can silently anchor to a voice with the same name.",
+   "where": "apps/playground/src/blits/anchor.ts:43 (markQueryFor)",
+   "severity": "medium",
+   "scenario": "Make an unscored announcement named beat and a top-level voice also named beat. Drag from the announcement node to a different top-level voice's start. The helper returns the plain name, so the fallback last resolver uses the voice cued after the announcement. The drop succeeds but points to a different source.",
+   "fix": [
+    "apps/playground/src/blits/wire.ts"
+   ],
+   "size": "function",
+   "cause": "the generated mark query does not account for matching later cue ids",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Distinct custom mark anchors can collapse into one join edge",
+   "where": "apps/playground/src/blits/timingBuilder.ts:58 (Builder.edge)",
+   "severity": "low",
+   "scenario": "An all join waits on the same voice's \"peak +100 ms\" mark and on its \"peak\" mark plus a 100 ms offset → both leaves label their edge \"its peak +100 ms\", so the graph drops the second dependency even when it has a different time and determines when the join is met.",
+   "size": "line",
+   "cause": "edge identity uses display text instead of semantic fields",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A large valid query graph can throw while computing its lead",
+   "where": "apps/playground/src/blits/timing.ts:163 (timingOf)",
+   "severity": "low",
+   "scenario": "Paste an all anchor with 3,000 tag-query members into a score with 64 voices, where each query matches the 63 other voices → the parser accepts the shallow join, but timingOf passes over 190,000 positional arguments to Math.max and can throw a RangeError when opening the timing graph.",
+   "size": "line",
+   "cause": "unbounded edge array spread into a function call",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.blits.composition",
+  "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2706368,
+    "minutes": 2.1911,
+    "at": "2026-12-07T01:45:12.144Z",
+    "findings": 15
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2205456,
+    "minutes": 1.5967166666666666,
+    "at": "2026-12-07T01:46:48.765Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.246708,
+    "minutes": 2.2943666666666664,
+    "at": "2026-12-07T01:49:07.435Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.2506364,
+    "minutes": 1.8655166666666667,
+    "at": "2026-12-07T01:51:00.697Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.1917544,
+    "minutes": 1.6451666666666667,
+    "at": "2026-12-07T01:52:40.241Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   }
+  ],
+  "after": 5
+ },
+ "lines": 932
+}
