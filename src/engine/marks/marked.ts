@@ -247,7 +247,9 @@ function walk<I, O>(
     const e = list[i] as Entry<I, O>;
     const t = sinceOffset(mix, e.t);
     if (t > hi) break;
-    if (e.token === e.voice.markToken && t >= lo) out.push({ e, t: t + mix.offset });
+    // A mark the mix clock never reaches has an infinite host time, in no window.
+    if (e.token === e.voice.markToken && t >= lo && t < Number.POSITIVE_INFINITY)
+      out.push({ e, t: t + mix.offset });
   }
 }
 

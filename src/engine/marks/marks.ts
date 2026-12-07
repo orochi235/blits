@@ -142,7 +142,7 @@ function listOne<I, O>(
 ): void {
   const m = markOf(mix, voice, mark);
   const t = m === undefined ? m : hostOf(mix, m) - mix.offset;
-  if (t === undefined || t < lo || t > hi) return;
+  if (t === undefined || t < lo || t > hi || t === Number.POSITIVE_INFINITY) return;
   out.push({
     timestamp: t + mix.offset,
     mark,

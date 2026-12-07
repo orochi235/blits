@@ -172,6 +172,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An arc part's marks stop where the part leaves the arc: `marks` and anchors no longer see a named
   mark, or a `coast`, that the part's patch would reach only after its `duration` on the arc is
   over.
+- `marks` with an upper bound of `Infinity` leaves out a mark the mix clock will never reach, as a
+  paused mix's voice's end, as it does for any finite bound; it used to list it at `Infinity`.
 
 ## 1.8.2
 
