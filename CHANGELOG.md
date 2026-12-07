@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping value-keyed subjects after a rewind releases their restoration entries.
+
 - A rewind releases discarded subject records once no subject needs them to restore its state.
 
 - Deleting a subject in a later projection stage preserves the records that earlier stages would actually read.

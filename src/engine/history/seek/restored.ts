@@ -71,7 +71,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   /** What a record never stamped reads as: the first seek's. */
   private readonly first = this.stamp;
   /**
-   * By subject, the stamp its record was last put back, written or deleted at; none reads as
+   * By subject, the stamp its record was last put back or written at; none reads as
    * `first`. A record that reaches its subject is its own, and holds it as `restored` instead,
    * sparing a write here per subject a seek puts back; one that does not may stand for many.
    */
@@ -206,7 +206,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     // Looked up again, not taken from `own`: a call made while it was put back may have set it.
     if (made === undefined) {
       this.shed(key);
-      if (mark) this.at.set(key, now);
+      this.at.delete(key);
     } else if (made !== own) this.set(key, made);
     else if (!made.reaches) this.at.set(key, now);
     return made;
@@ -230,7 +230,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   override delete(key: I): void {
     this.shed(key);
     this.went.delete(key);
-    this.at.set(key, this.stamp);
+    this.at.delete(key);
   }
 
   /** Lets go of the record held for `key`, stamping it `gone`. */
