@@ -215,7 +215,11 @@ export function shaderPatch<
     writes: spec.writes,
     fields,
   };
-  const make = (p: P, contents: Float32Array[]): ShaderPatch<I, O, P, T> => {
+  const make = (
+    extras: Record<string, unknown>,
+    values: readonly number[],
+    contents: Float32Array[],
+  ): ShaderPatch<I, O, P, T> => {
     const lookups = Object.fromEntries(
       placed.map((t, k) => [
         t.name,
@@ -227,7 +231,12 @@ export function shaderPatch<
         },
       ]),
     );
-    const args = { ...p, ...lookups } as WithTables<P, T, (x: number, y: number) => number>;
+    const scalars = Object.fromEntries(params.map((name, k) => [name, values[k]]));
+    const args = { ...extras, ...scalars, ...lookups } as WithTables<
+      P,
+      T,
+      (x: number, y: number) => number
+    >;
     const patch: ShaderPatch<I, O, P, T> = {
       form: 'fn',
       duration,
@@ -236,9 +245,12 @@ export function shaderPatch<
         spec.at(phase, subject, setting as Setting<void, unknown>, args),
       with(given) {
         const next = given as P & Record<string, number | ArrayLike<number> | undefined>;
-        for (const n of params)
-          if (typeof next[n] !== 'number')
-            throw new Error(`blits: with() needs a number for the parameter ${n}`);
+        const values = params.map((name) => {
+          const value = next[name];
+          if (typeof value !== 'number')
+            throw new Error(`blits: with() needs a number for the parameter ${name}`);
+          return value;
+        });
         const bound = placed.map((t) => {
           const v = next[t.name] as ArrayLike<number> | undefined;
           if (v === undefined || v.length !== t.width * t.height)
@@ -247,19 +259,25 @@ export function shaderPatch<
             );
           return Float32Array.from(v);
         });
-        return make(next, bound);
+        const extras = Object.fromEntries(
+          Object.keys(next)
+            .filter((name) => !params.includes(name) && !declared.some(([table]) => table === name))
+            .map((name) => [name, next[name]]),
+        );
+        return make(extras, values, bound);
       },
     };
     descriptors.set(patch, {
       shader,
       runner,
-      values: params.map((n) => p[n] ?? 0),
+      values,
       tables: contents,
     });
     return patch;
   };
   return make(
-    {} as P,
+    {},
+    params.map(() => 0),
     placed.map((t) => new Float32Array(t.width * t.height)),
   );
 }

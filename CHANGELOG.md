@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A shader patch uses the same scalar parameters in its JS and WGSL paths, including zero
+  defaults and values supplied by getters.
+
 - GPU shader fields can have whitespace around their member access dots.
 
 - A seek back from a history store finds every motion stretch where changes made in two frames

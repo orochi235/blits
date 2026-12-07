@@ -25,6 +25,25 @@ describe('shaderPatch', () => {
     expect(m.probe(c).y).toBe(3);
   });
 
+  it('uses the same zero defaults on the CPU and GPU for unbound parameters', () => {
+    expect(band.at(0, { x: 5 }, undefined as never)).toEqual({ y: 5 });
+    expect(gpuDescriptor(band)?.values).toEqual([0]);
+  });
+
+  it('binds the same parameter value from a prototype getter on the CPU and GPU', () => {
+    let reads = 0;
+    class Parameters {
+      get at() {
+        reads++;
+        return 2;
+      }
+    }
+    const bound = band.with(new Parameters());
+    expect(bound.at(0, { x: 5 }, undefined as never)).toEqual({ y: 3 });
+    expect(gpuDescriptor(bound)?.values).toEqual([2]);
+    expect(reads).toBe(1);
+  });
+
   it('shares one shader between patches made with with', () => {
     const a = band.with({ at: 1 });
     const b = band.with({ at: 2 });
