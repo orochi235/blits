@@ -6,6 +6,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@msb235/blits/testing': fileURLToPath(new URL('./src/testing.ts', import.meta.url)),
+      '@msb235/blits/gpu': fileURLToPath(new URL('./src/gpu.ts', import.meta.url)),
       '@msb235/blits': fileURLToPath(new URL('./src/index.ts', import.meta.url)),
       '@msb235/blits-panel': fileURLToPath(
         new URL('./packages/panel/src/index.ts', import.meta.url),
@@ -17,6 +18,7 @@ export default defineConfig({
       '@stress': fileURLToPath(new URL('./apps/stress/src', import.meta.url)),
       '@pg': fileURLToPath(new URL('./apps/playground/src', import.meta.url)),
       '@brand': fileURLToPath(new URL('./brand', import.meta.url)),
+      bree: fileURLToPath(new URL('./site/vendor/bree/index.ts', import.meta.url)),
     },
   },
   test: {

@@ -66,7 +66,22 @@ export default function run(root: HTMLElement): () => void {
     history: { ms: 10_000, tape: createHistory },
   });
   const frames = ticker();
-  const remove = frames.add(m);
+  // The settle that faded the trip as the window lost focus, and whether it is still under way.
+  let rest: Settling | undefined;
+  let resting = false;
+  // A frame that would carry the settle past its end, as one after a stall does, stops unsynced.
+  const remove = frames.add({
+    sync(t) {
+      if (resting && rest?.ends(t)) {
+        resting = false;
+        frames.stop();
+      } else m.sync(t);
+    },
+    get inert() {
+      return m.inert;
+    },
+    onWake: (fn) => m.onWake(fn),
+  });
 
   let count = 0;
   let state: 'awake' | 'asleep' | 'hidden' | 'paused' = 'awake';
@@ -75,9 +90,6 @@ export default function run(root: HTMLElement): () => void {
   // The page's Pause button.
   let held = isHeld(root);
   let rebase = true;
-  // The settle that faded the trip as the window lost focus, and whether it is still under way.
-  let rest: Settling | undefined;
-  let resting = false;
 
   const show = () => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
@@ -152,7 +164,7 @@ export default function run(root: HTMLElement): () => void {
     if (held) return;
     if (hiding !== 0 || m.inert) stopped();
     else {
-      rest = fadeToRest(() => [m]);
+      rest = fadeToRest(() => [m], frameTime());
       resting = true;
     }
   };

@@ -11,6 +11,7 @@ export function row(root: HTMLElement, n: number): Dot[] {
   root.append(box);
   return Array.from({ length: n }, (_, index) => {
     const el = document.createElement('button');
+    el.type = 'button';
     el.className = 'dot';
     el.ariaLabel = `Dot ${index + 1}`;
     box.append(el);

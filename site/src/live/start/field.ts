@@ -48,9 +48,14 @@ export function field(root: HTMLElement) {
     clear() {
       if (ctx === null) return;
       width = canvas.clientWidth;
-      canvas.width = width * devicePixelRatio;
-      canvas.height = HEIGHT * devicePixelRatio;
-      ctx.scale(devicePixelRatio, devicePixelRatio);
+      const dpr = devicePixelRatio;
+      // Setting a canvas's size resets its bitmap, so it is set only when it changes.
+      const w = Math.floor(width * dpr);
+      const h = Math.floor(HEIGHT * dpr);
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, HEIGHT);
       ctx.fillStyle = getComputedStyle(root).color;
     },
     /** Draws one dot, raised by `lift` and as faint as `alpha`, with radius `size`. */

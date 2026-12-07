@@ -16,18 +16,32 @@ export function playPause(
   clock: { rate: number },
   button: HTMLElement,
 ): () => void {
+  return toggle(d, clock, button).label;
+}
+
+/** `playPause`'s button, and a pause that, like the button's, keeps the speed to play on at. */
+function toggle(d: Pick<Demo, 'on'>, clock: { rate: number }, button: HTMLElement) {
   let shown: boolean | undefined;
+  let speed = clock.rate === 0 ? 1 : clock.rate;
   const label = () => {
     const paused = clock.rate === 0;
     if (paused !== shown) showPlay(button, paused);
     shown = paused;
   };
-  d.on(button, 'click', () => {
-    clock.rate = clock.rate === 0 ? 1 : 0;
+  const pause = () => {
+    if (clock.rate === 0) return;
+    speed = clock.rate;
+    clock.rate = 0;
     label();
+  };
+  d.on(button, 'click', () => {
+    if (clock.rate === 0) {
+      clock.rate = speed;
+      label();
+    } else pause();
   });
   label();
-  return label;
+  return { label, pause };
 }
 
 /**
@@ -44,20 +58,20 @@ export function scrubbed(
   period: number,
   sweeps: () => Iterable<{ readonly elapsed: number; seek(elapsed: number): unknown } | undefined>,
 ): () => number {
-  const label = playPause(d, clock, button);
+  const { label, pause } = toggle(d, clock, button);
   d.on(slider, 'input', () => {
-    if (clock.rate !== 0) {
-      clock.rate = 0;
-      label();
-    }
+    pause();
     const to = Number(slider.value);
     for (const s of sweeps()) s?.seek(to);
   });
   return () => {
     label();
     for (const s of sweeps())
-      if (s !== undefined && Number.isFinite(s.elapsed))
-        return ((s.elapsed % period) + period) % period;
+      if (s !== undefined && Number.isFinite(s.elapsed)) {
+        const at = ((s.elapsed % period) + period) % period;
+        // Paused at the end of a pass, the slider stays at its end rather than its start.
+        return at === 0 && s.elapsed > 0 && clock.rate === 0 ? period : at;
+      }
     return 0;
   };
 }

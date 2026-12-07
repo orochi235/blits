@@ -21,3 +21,21 @@ describe('a live demo whose setup throws', () => {
     quiet.mockRestore();
   });
 });
+
+describe('a live demo stopping', () => {
+  it('runs every undo when one of them throws', () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const undone: string[] = [];
+    const stop = demo((d) => {
+      d.stops(() => undone.push('loop'));
+      d.stops(() => {
+        throw new Error('renderer');
+      });
+      d.stops(() => undone.push('canvas'));
+    })(document.createElement('div'));
+    stop();
+    expect(undone).toEqual(['canvas', 'loop']);
+    expect(quiet).toHaveBeenCalledTimes(1);
+    quiet.mockRestore();
+  });
+});

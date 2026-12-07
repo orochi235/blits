@@ -21,7 +21,8 @@ let shared: Promise<GpuDevice | null> | undefined;
  */
 export function gpuDevice(): Promise<GpuDevice | null> {
   if (new URLSearchParams(location.search).get('engine') === 'cpu') return Promise.resolve(null);
-  shared ??= (async () => {
+  if (shared !== undefined) return shared;
+  const p = (async () => {
     try {
       const adapter = await nav().gpu?.requestAdapter();
       return adapter ? await adapter.requestDevice() : null;
@@ -29,7 +30,14 @@ export function gpuDevice(): Promise<GpuDevice | null> {
       return null;
     }
   })();
-  return shared;
+  shared = p;
+  // A lost device is let go, so the next demo asks for a new one or draws on the CPU.
+  void p.then((device) =>
+    device?.lost.then(() => {
+      if (shared === p) shared = undefined;
+    }),
+  );
+  return p;
 }
 
 /** One channel the grid reads: its name, and how many numbers a cell's value takes. */
@@ -58,7 +66,8 @@ export interface GridSpec<I> {
   bases: ArrayLike<number>;
   /**
    * WGSL setting `shown` (linear sRGB) for cell `i` from `under` (its base, linear sRGB).
-   * `c_<name>(i, a)` reads axis `a` of a channel's value and `c4_<name>(i)` its first four.
+   * `c_<name>(i, a)` reads axis `a` of a channel's value and `c4_<name>(i)` its first four, 0 past
+   * the cell's last.
    */
   body: string;
   /** Fills channels' values for every cell, probed on the CPU. */
@@ -95,6 +104,7 @@ export function gpuGrid<I>(spec: GridSpec<I>): Grid {
   const raw = device as unknown as Raw;
   const ctx = canvas.getContext('webgpu') as unknown as {
     configure(c: unknown): void;
+    unconfigure(): void;
     getCurrentTexture(): { createView(): unknown };
   };
   const format = nav().gpu?.getPreferredCanvasFormat() ?? 'bgra8unorm';
@@ -117,7 +127,7 @@ export function gpuGrid<I>(spec: GridSpec<I>): Grid {
   const decls = channels
     .map(
       (c, k) => `@group(0) @binding(${2 + k}) var<storage, read> ch_${k}: array<f32>;
-fn c_${c.as ?? c.name}(i: u32, a: u32) -> f32 { return ch_${k}[grid.at[${k}].x + i * grid.at[${k}].y + a]; }
+fn c_${c.as ?? c.name}(i: u32, a: u32) -> f32 { if (a >= grid.at[${k}].y) { return 0.0; } return ch_${k}[grid.at[${k}].x + i * grid.at[${k}].y + a]; }
 fn c4_${c.as ?? c.name}(i: u32) -> vec4f { return vec4f(c_${c.as ?? c.name}(i, 0u), c_${c.as ?? c.name}(i, 1u), c_${c.as ?? c.name}(i, 2u), c_${c.as ?? c.name}(i, 3u)); }`,
     )
     .join('\n');
@@ -125,6 +135,7 @@ fn c4_${c.as ?? c.name}(i: u32) -> vec4f { return vec4f(c_${c.as ?? c.name}(i, 0
 struct Grid { size: vec4u, at: array<vec4u, ${Math.max(1, channels.length)}> }
 @group(0) @binding(0) var<uniform> grid: Grid;
 @group(0) @binding(1) var<storage, read> bases: array<vec4f>;
+fn grid_byte(c: vec3f) -> vec3f { return blits_decode(round(blits_encode(blits_clip(c)) * 255.0) / 255.0); }
 ${decls}
 @vertex fn vs(@builtin(vertex_index) v: u32) -> @builtin(position) vec4f {
   let p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
@@ -209,6 +220,7 @@ ${decls}
       device.queue.submit([enc.finish()]);
     },
     destroy() {
+      ctx.unconfigure();
       baseBuf.destroy();
       meta.destroy();
       for (const f of fallbacks) f.buf.destroy();
@@ -230,9 +242,9 @@ export function probed<I>(
   return (wants) => {
     const axes = wants.map((w) => w.out.length / cells.length);
     cells.forEach((c, i) => {
-      m.probe(c, pose);
+      const got = m.probe(c, pose) as Record<string, unknown>;
       wants.forEach(({ name, out }, k) => {
-        const v = pose[name];
+        const v = got[name];
         const n = axes[k] as number;
         if (typeof v === 'number') out[i] = v;
         else
@@ -242,15 +254,24 @@ export function probed<I>(
   };
 }
 
-/** WGSL laying cell `i`'s stack in channel `name` over the color in `v`, in place, as `toHex` does. */
+/** The locals `layStack`'s WGSL declares, which the color it lays over cannot be named. */
+const STACK_LOCALS = ['grid_n', 'grid_t', 'grid_k', 'grid_at'];
+
+/**
+ * WGSL laying cell `i`'s stack in channel `name` over the color in `v`, in place, as `toHex` does:
+ * from a color held in 8-bit sRGB, to one rounded back to it, so chained stages match the CPU's.
+ */
 export function layStack(name: string, v: string): string {
+  if (STACK_LOCALS.includes(v))
+    throw new Error(`layStack: the color cannot be named ${v}, a name its own WGSL declares`);
   return `{
-    let n = u32(c_${name}(i, 1u));
-    let t = c_${name}(i, 0u);
-    for (var k = 0u; k < n; k++) {
-      let at = 2u + 4u * k;
-      ${v} = blits_lay(t, ${v}, vec4f(c_${name}(i, at), c_${name}(i, at + 1u), c_${name}(i, at + 2u), c_${name}(i, at + 3u)));
+    let grid_n = u32(c_${name}(i, 1u));
+    let grid_t = c_${name}(i, 0u);
+    ${v} = grid_byte(${v});
+    for (var grid_k = 0u; grid_k < grid_n; grid_k++) {
+      let grid_at = 2u + 4u * grid_k;
+      ${v} = blits_lay(grid_t, ${v}, vec4f(c_${name}(i, grid_at), c_${name}(i, grid_at + 1u), c_${name}(i, grid_at + 2u), c_${name}(i, grid_at + 3u)));
     }
-    ${v} = blits_clip(${v});
+    ${v} = grid_byte(${v});
   }`;
 }

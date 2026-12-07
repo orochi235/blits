@@ -1,0 +1,176 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SETTLE } from '../explainers/kit/settle-ms';
+import { fakeClock } from './test-clock';
+
+// The sign itself is bree's; a stand-in records what the logo asks of it.
+const rig = vi.hoisted(() => ({
+  signs: [] as {
+    layers: [string, boolean | number][];
+    restarts: number;
+    draws: number;
+    voices: { owner: unknown; state: string; fade: unknown; rise: unknown }[];
+  }[],
+  near: [] as number[],
+}));
+
+vi.mock('bree', async (load) => {
+  const { vi } = await import('vitest');
+  return {
+    ...(await load<object>()),
+    createMarquee(_canvas: HTMLCanvasElement, opts: { ticker: { add(fn: () => void): void } }) {
+      const sign = { layers: [], restarts: 0, draws: 0, voices: [] } as (typeof rig.signs)[number];
+      rig.signs.push(sign);
+      opts.ticker.add(() => sign.draws++);
+      const voice = (spec: { owner?: unknown }) => {
+        const h = {
+          owner: spec.owner,
+          state: 'live',
+          fade: vi.fn(),
+          rise: vi.fn(),
+          weight: 1,
+          elapsed: 0,
+          seek: vi.fn(),
+        };
+        sign.voices.push(h);
+        return h;
+      };
+      return {
+        mix: {
+          now: 0,
+          rebase() {},
+          cue: voice,
+          owns: () => ({}),
+          plot() {},
+          around: () => () => 1,
+          voices: () => sign.voices,
+        },
+        board: { cols: 2, rows: 1, margin: 0, dots: [{ kind: 'dot', x: 0, y: 0 }] },
+        setLayer: (name: string, on: boolean | number) => sign.layers.push([name, on]),
+        setProgram() {},
+        restart: () => sign.restarts++,
+        pass: () => ({ at: 0, scenes: [{ scene: 0, start: 0, ms: 14_000 }] }),
+        destroy() {},
+      };
+    },
+  };
+});
+
+vi.mock('@msb235/blits', async (load) => {
+  const real = await load<typeof import('@msb235/blits')>();
+  return {
+    ...real,
+    level: (...args: Parameters<typeof real.level>) => {
+      const l = real.level(...args);
+      const set = l.set;
+      l.set = (v: number) => {
+        rig.near.push(v);
+        set(v);
+      };
+      return l;
+    },
+  };
+});
+
+const { playLogo } = await import('./logo');
+
+/** `matchMedia` with each query's answer and a way to change it. */
+const media = new Map<string, { matches: boolean; fns: Set<() => void> }>();
+const setMedia = (query: string, matches: boolean) => {
+  const q = media.get(query);
+  if (q === undefined) return;
+  q.matches = matches;
+  for (const fn of q.fns) fn();
+};
+
+let undo = () => {};
+let stop = () => {};
+let link: HTMLAnchorElement;
+beforeEach(() => {
+  undo = fakeClock();
+  rig.signs = [];
+  rig.near = [];
+  media.clear();
+  vi.stubGlobal('matchMedia', (query: string) => {
+    const q = { matches: false, fns: new Set<() => void>() };
+    media.set(query, q);
+    return {
+      get matches() {
+        return q.matches;
+      },
+      addEventListener: (_: string, fn: () => void) => q.fns.add(fn),
+      removeEventListener: (_: string, fn: () => void) => q.fns.delete(fn),
+    };
+  });
+  link = document.body.appendChild(document.createElement('a'));
+  link.href = '/';
+});
+afterEach(() => {
+  stop();
+  vi.unstubAllGlobals();
+  undo();
+});
+
+const last = () => rig.signs.at(-1) as (typeof rig.signs)[number];
+const rainbow = () =>
+  last()
+    .layers.filter(([n]) => n === 'rainbow')
+    .at(-1)?.[1];
+const start = () => {
+  const canvas = link.appendChild(document.createElement('canvas'));
+  stop = playLogo(canvas);
+};
+
+describe('the logo', () => {
+  it('keeps its rainbow while its link has focus and the pointer leaves', () => {
+    start();
+    link.focus();
+    link.dispatchEvent(new Event('pointerenter'));
+    link.dispatchEvent(new Event('pointerleave'));
+    expect(rainbow()).toBe(true);
+  });
+
+  it('runs its rainbow on focus without lighting a halo', () => {
+    start();
+    link.focus();
+    expect(rainbow()).toBe(true);
+    expect(rig.near.at(-1) ?? 0).toBe(0);
+  });
+
+  it('keeps its rainbow through a change of theme while its link has focus', () => {
+    start();
+    link.focus();
+    setMedia('(prefers-color-scheme: dark)', true);
+    expect(rig.signs).toHaveLength(2);
+    expect(rainbow()).toBe(true);
+  });
+
+  it('stands at once when asked for less motion', () => {
+    start();
+    setMedia('(prefers-reduced-motion: reduce)', true);
+    expect(last().restarts).toBe(1);
+  });
+
+  it('draws once when it loads out of focus', () => {
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    start();
+    vi.advanceTimersByTime(100);
+    expect(last().draws).toBe(1);
+  });
+
+  it('settles to rest on blur and rises on focus', () => {
+    start();
+    vi.advanceTimersByTime(100);
+    vi.mocked(document.hasFocus).mockReturnValue(false);
+    window.dispatchEvent(new Event('blur'));
+    const hues = last().voices[0] as {
+      fade: ReturnType<typeof vi.fn>;
+      rise: ReturnType<typeof vi.fn>;
+    };
+    expect(hues.fade).toHaveBeenCalledWith({ over: SETTLE });
+    vi.advanceTimersByTime(1000);
+    vi.mocked(document.hasFocus).mockReturnValue(true);
+    window.dispatchEvent(new Event('focus'));
+    expect(hues.rise).toHaveBeenCalledWith({ over: SETTLE });
+  });
+});

@@ -1,6 +1,6 @@
 import { input, kit, mix, patch, sum } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
-import { loop } from './loop';
+import { frameTime, loop } from './loop';
 import { COLS, type Dot, field, ROWS } from './start/field';
 
 interface DotPose {
@@ -31,6 +31,8 @@ export default function run(root: HTMLElement): () => void {
     name: 'get started: canvas',
     history: { ms: 10_000, tape: createHistory },
   });
+  // Synced to now first, so the ripple starts from the middle on the first frame drawn.
+  m.sync(frameTime());
   // One voice reaches all 480 dots, each delayed by its distance from the middle.
   m.cue({ patch: ripple, loop: true, stagger: (dot) => dot.r * 1200 });
   // A voice's weight can be a signal, read per subject: the swell is as strong as the pointer is near.
