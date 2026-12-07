@@ -1,7 +1,7 @@
 import R2 from '@dimforge/rapier2d-compat';
 import { type HistoryStore, kit } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { channels2, type Pose2, physics } from '../src/index.js';
 import { at } from './scenes.js';
 
@@ -20,13 +20,24 @@ function added(store?: HistoryStore) {
   const refs: WeakRef<object>[] = [];
   const add = () => {
     const desc = R2.RigidBodyDesc.dynamic();
-    refs.push(new WeakRef(desc));
     sim.body(desc, R2.ColliderDesc.ball(0.5)).impulse([1, 0]);
   };
-  add();
-  for (let f = 0; f <= 10; f++) sim.sync(at(f));
-  add();
-  for (let f = 11; f <= 120; f++) sim.sync(at(f));
+  const make = R2.World.prototype.createRigidBody;
+  const create = vi.spyOn(R2.World.prototype, 'createRigidBody').mockImplementation(function (
+    this: R2.World,
+    desc: R2.RigidBodyDesc,
+  ) {
+    refs.push(new WeakRef(desc));
+    return make.call(this, desc);
+  });
+  try {
+    add();
+    for (let f = 0; f <= 10; f++) sim.sync(at(f));
+    add();
+    for (let f = 11; f <= 120; f++) sim.sync(at(f));
+  } finally {
+    create.mockRestore();
+  }
   return { sim, refs };
 }
 
