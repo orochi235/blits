@@ -185,6 +185,6 @@ export function shareKept<I, O>(
       h.kept ??= new Map();
       for (const [owner, state] of entries) if (!h.kept.has(owner)) h.kept.set(owner, state);
     }
-    stateful(this, m);
+    stateful(this, m, subject);
   }
 }
