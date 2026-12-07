@@ -1,8 +1,19 @@
 import type { Bend, BookedHit, Kit, Marked, Mix, NumberChannel, Taken } from '@msb235/blits';
-import { immediate, Noise, Oscillator, PolySynth, Synth, type ToneAudioNode } from 'tone';
+import {
+  dbToGain,
+  gainToDb,
+  immediate,
+  Noise,
+  Oscillator,
+  PolySynth,
+  Synth,
+  type ToneAudioNode,
+} from 'tone';
+import { Attempts } from './attempts.js';
+import { forwardEnd, mixGrid } from './clock-window.js';
 import { hold as holdAt, ramp, set } from './held.js';
 import { lines } from './lines.js';
-import { type Host, type Sound, wire } from './sound.js';
+import { createSound, type Host, type Sound, wire } from './sound.js';
 
 /**
  * How far off a straight line, in audio ms, the mix clock may bend across a write and still be
@@ -69,7 +80,7 @@ export interface Driver<I, O> {
   attach(subject: I, targets: Targets<O>): void;
   /** Unbinds the subject; its targets hold the value they had reached. */
   detach(subject: I): void;
-  /** Writes every attached subject's curves from the last sync to `ahead`. Call it after `mix.sync`. */
+  /** Writes every attached subject's curves from the current audio time. Call it after `mix.sync`. */
   write(): void;
   /**
    * Detaches every subject and cancels what `take` has booked ahead. The driver is done: `write`
@@ -104,17 +115,9 @@ export function drive<I, O, E = unknown>(
   const bound = new Map<I, Bound<O>>();
   let done = false;
 
-  // The booker reads the clock once a sync; `write` takes that reading and the booker's own
-  // mapping of host time onto it, so curves and booked items land on one.
-  let reading = Number.NaN;
-  const clock = (): number => {
-    reading = seconds() * 1000;
-    return reading;
-  };
-
   const take = opts.take;
   const booker = mix.book<E>({
-    clock,
+    clock: () => seconds() * 1000,
     ahead,
     late,
     tag: opts.tag,
@@ -129,11 +132,22 @@ export function drive<I, O, E = unknown>(
     return latest;
   };
 
+  const release = (b: Bound<O>, time: number | undefined, attempts: Attempts): void => {
+    if (time !== undefined)
+      for (const [, target] of b.targets) attempts.run(() => holdAt(target, time));
+    attempts.run(() => b.release?.());
+  };
+
   const host: Host<I, O> = {
     mix,
     kit: opts.kit,
     seconds,
     hold: holdAt,
+    check() {
+      if (done) throw new Error('blits-tone: that driver is cancelled');
+      if (opts.kit === undefined)
+        throw new Error('blits-tone: wire needs a kit, passed to drive as `kit`');
+    },
     hook: (subject, targets, release) => {
       if (done) throw new Error('blits-tone: that driver is cancelled');
       if (bound.has(subject)) throw new Error('blits-tone: that subject is attached already');
@@ -144,16 +158,18 @@ export function drive<I, O, E = unknown>(
 
   return {
     wire: (node) => wire(host, node),
-    synth: (options) => wire(host, new Synth(options)),
-    polySynth: (options) => wire(host, new PolySynth(options)),
-    oscillator: (options) => wire(host, new Oscillator(options)),
-    noise: (options) => wire(host, new Noise(options)),
+    synth: (options) => createSound(host, () => new Synth(options)),
+    polySynth: (options) => createSound(host, () => new PolySynth(options)),
+    oscillator: (options) => createSound(host, () => new Oscillator(options)),
+    noise: (options) => createSound(host, () => new Noise(options)),
 
     attach(subject, targets) {
       if (done) throw new Error('blits-tone: that driver is cancelled');
       if (bound.has(subject)) throw new Error('blits-tone: that subject is attached already');
       bound.set(subject, {
-        targets: (Object.entries(targets) as [keyof O, Target][]).map(([k, t]) => [k, t, null]),
+        targets: (Object.entries(targets) as [keyof O, Target | undefined][]).flatMap(([k, t]) =>
+          t === undefined ? [] : [[k, t, null]],
+        ),
       });
     },
 
@@ -161,40 +177,50 @@ export function drive<I, O, E = unknown>(
       const b = bound.get(subject);
       if (b === undefined) return;
       bound.delete(subject);
-      hold(b, seconds());
-      b.release?.();
+      const attempts = new Attempts();
+      let time: number | undefined;
+      attempts.run(() => {
+        time = seconds();
+      });
+      release(b, time, attempts);
+      attempts.rethrow();
     },
 
     write() {
       const now = mix.now;
       if (done || Number.isNaN(now) || bound.size === 0) return;
-      const read = Number.isNaN(reading) ? seconds() * 1000 : reading;
-      reading = Number.NaN;
       const stamp = mix.timestamp;
       const est = booker.at(stamp);
+      // A driver attached after the latest sync has no host-to-audio mapping yet.
+      if (!Number.isFinite(est)) return;
+      const read = seconds() * 1000;
+      if (!Number.isFinite(read)) return;
 
-      // Audio ms: the estimate may trail the clock, and nothing is scheduled behind the clock.
       let from = Math.max(est, read);
       let held = from / 1000;
       for (const b of bound.values()) held = Math.max(held, hold(b, from / 1000));
       from = held * 1000;
-      const to = Math.max(from, est + ahead);
-
-      // The mix's clock carries its rate and any ramp of it; a paused mix has one point to write.
-      const start = Math.max(now, mix.time(stamp + from - est));
-      const end = Math.max(start, mix.time(stamp + to - est));
+      const time = (audio: number): number => mix.time(stamp + audio - est);
+      const to = forwardEnd(time, from, Math.max(from, est + ahead));
+      const start = Math.max(now, time(from));
+      const end = Math.max(start, time(to));
       const moves = end > start;
-      const trace = moves
-        ? mix.trace(start, end, { grid: (grid * (end - start)) / (to - from), bends: true })
-        : mix.trace(start, start);
       const raw = (t: number): number => est + mix.when(t) - stamp;
       const audio = (t: number): number => (moves ? Math.min(to, Math.max(from, raw(t))) : from);
       // Under a ramp of the rate a line in mix time is a curve on the audio clock.
       const steady =
         !moves || Math.abs(raw((start + end) / 2) - (raw(start) + raw(end)) / 2) < STEADY_MS;
+      const trace = moves
+        ? mix.trace(start, end, {
+            grid: mixGrid(time, from, to, end - start, grid, steady),
+            bends: true,
+          })
+        : mix.trace(start, start);
       for (const [subject, b] of bound)
         for (const [channel, target, move] of b.targets) {
           const run = trace.of(subject, channel as NumberChannel<O>);
+          const decibels = 'units' in target && target.units === 'decibels';
+          const parameter = move ?? ((value: number) => value);
           const bends = run.bends ?? [];
           let next = 0;
           for (let i = 0; i < run.at.length; i++) {
@@ -203,46 +229,61 @@ export function drive<I, O, E = unknown>(
             const t = run.at[i] as number;
             const at = audio(t);
             const t0 = run.at[i - 1] as number;
-            // Two points at one time are a jump: the line arrives at the first, then it steps.
-            if (i > 0 && t === t0) {
-              set(target, move === null ? value : move(value), at / 1000);
+            const v0 = run.value[i - 1] as number;
+            // A jump or the end of a gap applies at this point without moving the earlier audio.
+            if (i > 0 && (t === t0 || !Number.isFinite(v0))) {
+              set(target, parameter(value), at / 1000);
               continue;
             }
             while (next < bends.length && (bends[next] as Bend).index < i - 1) next++;
             const bend = bends[next]?.index === i - 1 ? bends[next] : undefined;
-            const v0 = run.value[i - 1] as number;
-            if (i > 0 && (bend !== undefined || !steady) && Number.isFinite(v0)) {
+            if (i > 0 && (bend !== undefined || !steady || decibels)) {
               const a0 = audio(t0);
               const along = (a: number): number => {
-                const m = steady
-                  ? t0 + ((t - t0) * (a - a0)) / (at - a0)
-                  : mix.time(stamp + a - est);
+                const m = steady ? t0 + ((t - t0) * (a - a0)) / (at - a0) : time(a);
                 const u = Math.min(1, Math.max(0, (m - t0) / (t - t0)));
                 return v0 + (value - v0) * u + (bend === undefined ? 0 : bend.off(u));
               };
-              const size =
-                Math.abs(value - v0) +
-                (bend === undefined
-                  ? 0
-                  : Math.abs(bend.off(0.25)) + Math.abs(bend.off(0.5)) + Math.abs(bend.off(0.75)));
-              lines(along, a0, v0, at, value, size, (v, a) =>
-                ramp(target, move === null ? v : move(v), a / 1000),
-              );
+              if (decibels) {
+                const gain = (a: number): number => dbToGain(parameter(along(a)));
+                const first = gain(a0);
+                const last = gain(at);
+                const mid = gain((a0 + at) / 2);
+                const size = Math.abs(first - mid) + Math.abs(mid - last);
+                lines(gain, a0, first, at, last, size, (v, a) =>
+                  ramp(target, gainToDb(v), a / 1000),
+                );
+              } else {
+                const size =
+                  Math.abs(value - v0) +
+                  (bend === undefined
+                    ? 0
+                    : Math.abs(bend.off(0.25)) +
+                      Math.abs(bend.off(0.5)) +
+                      Math.abs(bend.off(0.75)));
+                lines(along, a0, v0, at, value, size, (v, a) =>
+                  ramp(target, parameter(v), a / 1000),
+                );
+              }
             }
-            ramp(target, move === null ? value : move(value), at / 1000);
+            ramp(target, parameter(value), at / 1000);
           }
         }
     },
 
     cancel() {
+      if (done) return;
       done = true;
-      booker.cancel();
-      const time = seconds();
-      for (const b of bound.values()) {
-        hold(b, time);
-        b.release?.();
-      }
+      const bindings = [...bound.values()];
       bound.clear();
+      const attempts = new Attempts();
+      attempts.run(() => booker.cancel());
+      let time: number | undefined;
+      attempts.run(() => {
+        time = seconds();
+      });
+      for (const b of bindings) release(b, time, attempts);
+      attempts.rethrow();
     },
   };
 }
