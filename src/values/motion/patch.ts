@@ -312,8 +312,7 @@ function readNumber(t: NonNullable<Track['numbers']>, phase: number): number {
   const u = (phase - a) / ((ats[lo] as number) - a);
   const ease = t.eases[lo];
   const eased = ease ? ease(u) : u;
-  const from = values[lo - 1] as number;
-  return from + ((values[lo] as number) - from) * eased;
+  return lerpNumber(values[lo - 1] as number, values[lo] as number, eased);
 }
 
 /** Reads one track at a phase; `base` as `segment` takes it. */
