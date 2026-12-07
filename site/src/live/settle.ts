@@ -29,14 +29,14 @@ export interface Settling {
 }
 
 /**
- * Fades every live voice of `mixes` out over `SETTLE`, for a demo losing focus, timed on the first
+ * Fades every live or frozen voice of `mixes` out over `SETTLE`, for a demo losing focus, timed on the first
  * mix's clock, which last synced at frame time `from`. Frames should keep coming until `ends` or
  * `over` says stop: a voice whose fade ends is done, and cannot rise.
  */
 export function fadeToRest(mixes: () => readonly Settles[], from: number): Settling {
   const list = mixes();
   let faded: Handle<never>[] = list.flatMap((x) =>
-    x.voices().filter((h) => h.owner === undefined && h.state === 'live'),
+    x.voices().filter((h) => h.owner === undefined && (h.state === 'live' || h.state === 'frozen')),
   );
   for (const h of faded) h.fade({ over: SETTLE });
   const clock = list[0];
@@ -57,7 +57,11 @@ export function fadeToRest(mixes: () => readonly Settles[], from: number): Settl
       // One that comes up while settling, as a voice anchored to start then does, settles with the rest.
       for (const x of mixes())
         for (const h of x.voices())
-          if (h.owner === undefined && h.state === 'live' && !faded.includes(h)) {
+          if (
+            h.owner === undefined &&
+            (h.state === 'live' || h.state === 'frozen') &&
+            !faded.includes(h)
+          ) {
             // At least 1 ms: a fade over none retires the voice at once, and it could not rise.
             h.fade({ over: Math.max(1, until - at) });
             faded.push(h);

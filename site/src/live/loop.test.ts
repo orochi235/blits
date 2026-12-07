@@ -106,3 +106,25 @@ describe('loop', () => {
     expect(frames).toBe(0);
   });
 });
+
+it('settles a frozen voice that is still showing its last frame on blur', () => {
+  const subject = { i: 0 };
+  const m = mix<Dot, { x: number }>(DOT, { name: 'frozen settle' });
+  m.sync(0);
+  const h = m.cue({ patch: sweep, subjects: [subject], freeze: 'after' });
+  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  try {
+    step(1100);
+    expect(h.state).toBe('frozen');
+    expect(m.probe(subject).x).toBe(1);
+    blur();
+    step(1250);
+    expect(m.probe(subject).x).toBeLessThan(1);
+    regain();
+    step(1500);
+    expect(m.probe(subject).x).toBeGreaterThan(0);
+  } finally {
+    stop();
+    m.close();
+  }
+});
