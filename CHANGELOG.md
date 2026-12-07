@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek back from a history store finds every motion stretch where changes made in two frames
+  land in time order between each other, where the store could keep only the last of a frame's.
+- A read back to the earliest frame memory keeps shows a motion subject as that frame did, where a
+  change queued after the frame's read could already be in force.
+- A seek back from a history store replays every push or set made to one subject in one frame at
+  one time, where it kept only the first.
 - A motion subject numbered 0 and dropped as `-0`, or the reverse, is one subject to a read or seek
   back across the drop, as it is to play.
 - A voice a history store pages out takes with it what it still kept in memory: subjects it

@@ -153,10 +153,10 @@ export class Motions<I> {
    */
   pagedBy: MotionOwner | null = null;
   /**
-   * By subject, the stretches last paged where a stretch still kept may be in force by the same
-   * frame, which a store keeps one record of: paged again with them. Null until one is.
+   * By subject and frame, the stretches paged where a stretch still kept may be in force by the
+   * same frame, which a store keeps one record of: paged again with them. Null until one is.
    */
-  paged: Map<I, Paging> | null = null;
+  paged: Map<I, Map<number, Paging>> | null = null;
   /** Whether the channel it was cued on holds a number; undefined until it is cued. */
   private holdsNumber: boolean | undefined = undefined;
   private channel = '';

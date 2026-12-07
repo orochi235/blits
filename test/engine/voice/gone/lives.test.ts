@@ -42,6 +42,36 @@ async function back<S extends string | number>(
 }
 
 describe('a motion subject sought back past memory', () => {
+  it('shows its first stretch where changes of two frames interleave in time', async () => {
+    const [shown, played] = await back(
+      'a',
+      (_m, t, h) => {
+        if (t === 16) {
+          h.set('a', 5, 100);
+          h.set('a', 9, 300);
+        }
+        if (t === 32) h.set('a', 7, 200);
+      },
+      80,
+    );
+    expect(shown).toBe(played);
+  });
+
+  it('keeps each push made in one frame at one time', async () => {
+    const [shown, played] = await back(
+      'a',
+      (_m, t, h) => {
+        if (t === 16) {
+          h.push('a', 10);
+          h.push('a', 20);
+        }
+        if (t === 400) h.set('a', 0);
+      },
+      208,
+    );
+    expect(shown).toBe(played);
+  });
+
   it('keeps both lives of a subject dropped twice in one frame', async () => {
     const [shown, played] = await back(
       'a',
@@ -61,6 +91,23 @@ describe('a motion subject sought back past memory', () => {
 });
 
 describe('a motion subject read back within memory', () => {
+  it('shows the pose a still voice had before a change queued after its read', () => {
+    const m = mix<string, P>(K, { history: { ms: 100, tape }, keyOf: (s: string) => s });
+    m.sync(0);
+    const h = m.cue({ patch: spring<string, P>('x', { from: 1, to: 2 }), subjects: ['a'] });
+    let at100 = Number.NaN;
+    for (let t = 10; t <= 200; t += 10) {
+      m.sync(t);
+      if (t === 50) h.rate = 0;
+      const x = m.probe('a').x;
+      if (t === 100) {
+        at100 = x;
+        h.set('a', 8);
+      }
+    }
+    expect(m.project(100).probe('a').x).toBe(at100);
+  });
+
   it('finds a release made under -0 for subject 0', () => {
     const m = mix<number, P>(K, { history: { ms: 10_000, tape } });
     m.sync(0);

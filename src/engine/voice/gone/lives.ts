@@ -26,11 +26,12 @@ const runOf = (r: Run): Run => ({
   pending: r.pending?.map((c) => ({ ...c })),
 });
 
-/** Whether two stretches are one, released at one time by the change made in one frame and moment. */
+/** Whether two stretches are one, released at one time by the same change of one frame and moment. */
 const same = (a: Segment, b: Segment): boolean =>
   a.at === b.at &&
   Object.is(a.change?.seq, b.change?.seq) &&
-  Object.is(a.change?.made, b.change?.made);
+  Object.is(a.change?.made, b.change?.made) &&
+  a.change?.ord === b.change?.ord;
 
 /**
  * `segs`, in time order, ahead of `list`: those no later than its first and not in it already. One
@@ -248,7 +249,12 @@ export function made<I>(this: Motions<I>, c: Change | undefined): { at: number; 
 export function outlived<I>(motions: Motions<I>, at: number, change: Change | undefined): boolean {
   if (!(at <= reading.horizon)) return false;
   const made = change?.made;
-  return made === undefined || !(made > (motions.owner?.since() ?? Number.POSITIVE_INFINITY));
+  // One made at the earliest frame a read asks for came after that frame's read.
+  return (
+    made === undefined ||
+    Number.isNaN(made) ||
+    made < (motions.owner?.since() ?? Number.POSITIVE_INFINITY)
+  );
 }
 
 /** The mix time and frame older stretch `i` was in force by, which a store keys it under. */
@@ -277,30 +283,34 @@ export function prune<I>(this: Motions<I>, s: number): void {
   const subject = this.numbers.subject(s);
   const owner = this.owner ?? this.pagedBy;
   if (owner !== null && subject !== absent) {
-    // A store keeps one record per frame, so it holds every stretch in force by that frame.
-    const out: Paging[] = [];
+    // A store keeps one record per frame, so it holds every stretch in force by that frame, and
+    // changes filed in time order can key stretches by frames out of order.
+    const records = new Map<number, Paging>();
     for (let i = 0; i < n; i++) {
       const by = byFrame(this, s, list, i);
-      const last = out[out.length - 1];
-      if (last?.seq === by.seq) (last.data as Segment[]).push(list[i] as Segment);
-      else out.push({ ...by, data: [list[i]] });
+      const r = records.get(by.seq);
+      if (r === undefined) records.set(by.seq, { ...by, data: [list[i]] });
+      else (r.data as Segment[]).push(list[i] as Segment);
     }
-    const first = out[0] as Paging;
     const before = this.paged?.get(subject);
-    if (before !== undefined) {
-      this.paged?.delete(subject);
-      if (before.seq === first.seq)
-        first.data = [...(before.data as Segment[]), ...(first.data as Segment[])];
-    }
-    // One still kept, or the frame still playing, may yet leave a stretch in force by its frame.
-    const last = out[out.length - 1] as Paging;
-    const next =
-      n < list.length ? byFrame(this, s, list, n).seq : (this.owner?.seq() ?? Number.NaN);
-    if (last.seq === next) {
+    if (before !== undefined)
+      for (const [seq, r] of records) {
+        const was = before.get(seq);
+        if (was !== undefined) r.data = [...(was.data as Segment[]), ...(r.data as Segment[])];
+      }
+    // One still kept, a change still to land, or the frame still playing may yet leave a stretch
+    // in force by its frame.
+    const open = new Set<number>([this.owner?.seq() ?? Number.NaN]);
+    for (let i = n; i < list.length; i++) open.add(byFrame(this, s, list, i).seq);
+    for (const c of this.pending?.[s] ?? []) open.add(c.seq ?? Number.NaN);
+    const still = new Map<number, Paging>();
+    if (before !== undefined) for (const [seq, r] of before) if (open.has(seq)) still.set(seq, r);
+    for (const [seq, r] of records) if (open.has(seq)) still.set(seq, r);
+    if (still.size > 0) {
       this.paged ??= new Map();
-      this.paged.set(subject, last);
-    }
-    owner.page(this.ownerId, 'stretch', subject, out);
+      this.paged.set(subject, still);
+    } else this.paged?.delete(subject);
+    owner.page(this.ownerId, 'stretch', subject, [...records.values()]);
   }
   list.splice(0, n);
   if (list.length === 0) {
