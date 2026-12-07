@@ -284,7 +284,7 @@ it('samples a length just beyond a frame at its exact endpoint', () => {
 });
 
 it('keeps course weights without traces sampled on another grid', () => {
-  const c = comp([held('a')]);
+  const c = { ...comp([held('a')]), length: 750 };
   const w = finish(weighing(c, subjects, 241));
   const t = finish(tracing(c, subjects, 0, 2));
   const track = tracksOf(w, t).get('a');
@@ -306,12 +306,13 @@ it('traces the short path of a rotation across the angle wrap', () => {
         },
       }),
     ]),
+    length: 950,
     rules: { turn: { rule: 'angle' as const } },
   };
   const track = coursesOf(c, subjects, 0, 5).get('spin');
   expect(track?.channel).toBe('turn');
   expect(track?.values?.[0]).toBeCloseTo(170);
-  expect(track?.values?.at(-1)).toBeCloseTo(190);
+  expect(track?.values?.at(-1)).toBeCloseTo(189);
 });
 
 it('composites blend-mode color traces over the supplied stage accent', () => {

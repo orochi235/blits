@@ -314,15 +314,21 @@ it('counts a missing blend selector result as a runtime fault', () => {
   }
 });
 
+const constant = (scale: number, period = 400): Extract<PatchSource, { kind: 'keys' }> => ({
+  kind: 'keys',
+  period,
+  stops: [{ at: 0, delta: { scale } }],
+});
+
 it.each([true, false])(
   'keeps a generated blend separate from the same authored role, lanes %s',
   (lanes) => {
     const c = {
       ...blended(
         [
-          member(0, { patch: patchOf(2) }),
-          member(1, { patch: patchOf(3) }),
-          voice({ id: 'ordinary', role: 'blend:1', patch: patchOf(5) }),
+          member(0, { patch: constant(2) }),
+          member(1, { patch: constant(3) }),
+          voice({ id: 'ordinary', role: 'blend:1', patch: constant(5) }),
         ],
         '() => 0',
       ),
@@ -341,8 +347,8 @@ it.each([true, false])(
 it('plays the same blend share in the full mix and the member solo with different patch periods', () => {
   const c = blended(
     [
-      member(0, { patch: { ...patchOf(2), period: 400 }, loop: true }),
-      member(1, { patch: { ...patchOf(3), period: 800 }, loop: true }),
+      member(0, { patch: constant(2, 400), loop: true }),
+      member(1, { patch: constant(3, 800), loop: true }),
     ],
     '(s, set) => set.timestamp >= 500 && set.pass === 0 && set.state === undefined ? 1 : 0',
   );

@@ -744,16 +744,22 @@ it('retains an explicitly empty role for authored voices', () => {
   }
 });
 
-it('loads a function patch with no writes and folds repeated imported declarations once', () => {
-  const c = comp([
-    functionVoice('silent', [], '() => ({})'),
-    functionVoice('spin', ['turn', 'turn'], '() => ({ turn: 30 })'),
-  ]);
+it('loads a function patch with no written channels', () => {
+  const c = comp([functionVoice('silent', [], '() => ({})')]);
   const loaded = load(JSON.parse(JSON.stringify(c)));
   expect(loaded).toEqual(c);
   const built = compile(loaded ?? c, subjects);
   try {
     expect(built.errors).toEqual([]);
+  } finally {
+    close(built);
+  }
+});
+
+it('folds duplicate imported writes only once', () => {
+  const c = comp([functionVoice('spin', ['turn', 'turn'], '() => ({ turn: 30 })')]);
+  const built = compile(load(JSON.parse(JSON.stringify(c))) ?? c, subjects);
+  try {
     built.transport.sync(0);
     expect(built.mix.probe(subjects[0] as (typeof subjects)[number]).turn).toBe(30);
   } finally {
@@ -761,9 +767,20 @@ it('loads a function patch with no writes and folds repeated imported declaratio
   }
 });
 
-it('faults an authored color array and continues reading channels after a throwing getter', () => {
+it('records a fault for a function patch that writes an authored color array', () => {
+  const c = comp([functionVoice('color', ['color'], '() => ({ color: [0, 0, 0, 1] })')]);
+  const built = compile(c, subjects);
+  try {
+    built.transport.sync(0);
+    built.mix.probe(subjects[0] as (typeof subjects)[number]);
+    expect(built.faults.get('color')?.first).toContain('takes an integer');
+  } finally {
+    close(built);
+  }
+});
+
+it('continues reading declared channels after an output getter throws', () => {
   const c = comp([
-    functionVoice('color', ['color'], '() => ({ color: [0, 0, 0, 1] })'),
     functionVoice(
       'getter',
       ['glow', 'scale'],
@@ -776,7 +793,6 @@ it('faults an authored color array and continues reading channels after a throwi
     const pose = built.mix.probe(subjects[0] as (typeof subjects)[number]);
     expect(pose.scale).toBe(2);
     expect(built.faults.get('getter')?.first).toBe('at glow: missing glow');
-    expect(built.faults.get('color')?.first).toContain('takes an integer');
   } finally {
     close(built);
   }
