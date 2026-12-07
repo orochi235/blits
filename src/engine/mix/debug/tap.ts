@@ -1,4 +1,5 @@
 import type { Handle, Sent, WatchedFrame } from '../../../types.js';
+import { checkHostTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
@@ -38,6 +39,8 @@ export function fit(t: Transport): void {
   if (wants && c.unsync === null) {
     const sync = proto(t).sync as (ts: number) => void;
     c.unsync = swap(t, 'sync', (ts: number) => {
+      // Refused before the frame is handed over, which a sync that throws does not end.
+      checkHostTime(ts);
       // A copy, as a watcher may drop its mix from the transport.
       for (const m of [...t.members]) flush(m);
       const held = c.held;
