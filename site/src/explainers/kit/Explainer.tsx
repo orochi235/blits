@@ -2,10 +2,11 @@ import { ControlPanel, interstellarTheme, resolveConfigSchema } from '@weasel-js
 import { ThemeProvider } from '@weasel-js/theme/react';
 import '@weasel-js/labkit/styles.css';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { coursesOver } from './courses';
 import { useFocused, useReducedMotion, useVisible, useWidth } from './hooks';
 import { type Ink, readInk } from './ink';
 import { Ledger } from './Ledger';
-import { coursesOver, Player } from './player';
+import { Player } from './player';
 import { FRAME, type Frame, type Scene } from './scene';
 import { settled, useSettle } from './settle';
 import { onSpace } from './space';
@@ -119,7 +120,7 @@ function ExplainerBody<I, O, C>({
   }, [page, names?.twin, twin, config, duration]);
   useEffect(() => () => second?.close(), [second]);
   const tracks = useMemo(() => {
-    const courses = coursesOver(built, config, duration);
+    const courses = coursesOver(built, config, duration, `${name}: tracks`);
     const voices = built.voices(config);
     // A scene that cues its voices from events still needs something to scrub along.
     if (voices.length === 0) return [{ name: '', color: '', at: [0, duration], weights: [1, 1] }];
@@ -142,7 +143,7 @@ function ExplainerBody<I, O, C>({
       });
     });
     return [...byTrack.values()];
-  }, [built, config, duration]);
+  }, [built, config, duration, name]);
 
   const [open, setOpen] = useState(() => {
     try {
@@ -194,8 +195,8 @@ function ExplainerBody<I, O, C>({
   // Set by whatever chose the time, never from an effect: a per-frame setState in an effect chains
   // each commit into the next, which React logs under load as "Maximum update depth exceeded".
   const show = useCallback(
-    (to: number) => {
-      const f = player.at(to);
+    (to: number, playing = false) => {
+      const f = player.at(to, playing);
       // The mix was elsewhere, held or moved by a debugger, and the player followed it. The time into
       // the frame stays, or a mix followed every frame (a rate a debugger set) syncs only on some.
       const on = Math.floor(to / FRAME + 1e-6) * FRAME;
@@ -218,7 +219,7 @@ function ExplainerBody<I, O, C>({
       if (repeat !== 'boomerang') way.current = 1;
       let next = at.current + dt * way.current;
       if (next >= duration && repeat === 'once') {
-        show(duration);
+        show(duration, true);
         setPlaying(false);
         return;
       }
@@ -230,7 +231,7 @@ function ExplainerBody<I, O, C>({
         way.current = 1;
         next = Math.min(duration, -next);
       }
-      show(next);
+      show(next, true);
       id = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(id);
@@ -265,13 +266,14 @@ function ExplainerBody<I, O, C>({
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
     const other = second?.at(f.t);
+    const off = built.options?.(config).band?.off;
     draw(
       ctx,
-      settled(built.kit, f, shown),
+      settled(built.kit, f, shown, off),
       size,
       readInk(el),
       config,
-      other && settled(built.kit, other, shown),
+      other && settled(built.kit, other, shown, off),
     );
   }, [frame, second, size, draw, config, built, shown]);
 

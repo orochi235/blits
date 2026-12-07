@@ -26,26 +26,6 @@
   background: color-mix(in srgb, var(--track) 12%, transparent);
 }
 
-.timeline-track[data-color='v1'] {
-  --track: var(--voice-1);
-}
-
-.timeline-track[data-color='v2'] {
-  --track: var(--voice-2);
-}
-
-.timeline-track[data-color='v3'] {
-  --track: var(--voice-3);
-}
-
-.timeline-track[data-color='v4'] {
-  --track: var(--voice-4);
-}
-
-.timeline-track[data-color='v5'] {
-  --track: var(--voice-5);
-}
-
 .timeline-track svg {
   position: absolute;
   inset: 0;

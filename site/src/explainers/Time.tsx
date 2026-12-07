@@ -265,6 +265,7 @@ const hideScene =
             {
               at: hiddenOf(c).to,
               run: (m) => m.rebase(),
+              replays: true,
             },
           ]
         : [],

@@ -109,25 +109,7 @@
   border-radius: 2px;
   margin-right: 0.5rem;
   vertical-align: -0.05rem;
-  background: var(--ink-soft);
-}
-
-.swatch[data-color='v1'] {
-  background: var(--voice-1);
-}
-.swatch[data-color='v2'] {
-  background: var(--voice-2);
-}
-.swatch[data-color='v3'] {
-  background: var(--voice-3);
-}
-
-.swatch[data-color='v4'] {
-  background: var(--voice-4);
-}
-
-.swatch[data-color='v5'] {
-  background: var(--voice-5);
+  background: var(--swatch, var(--ink-soft));
 }
 
 .ledger-toggle {

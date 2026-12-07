@@ -1,5 +1,6 @@
 import { area, curve, spread, stops } from '@pg/widgets/ScoreLanes/track';
 import { type PointerEvent, useEffect, useId, useMemo, useRef } from 'react';
+import { tint } from './ink';
 
 /** How far an arrow key moves the time; Shift moves four times as far. */
 const STEP_MS = 250;
@@ -108,7 +109,7 @@ export function Timeline({
           </>
         );
         return (
-          <div key={tr.name} className="timeline-track" data-color={tr.color}>
+          <div key={tr.name} className="timeline-track" style={tint('--track', tr.color)}>
             <svg
               className="timeline-ahead"
               viewBox="0 0 1 1"

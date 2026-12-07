@@ -1,5 +1,6 @@
-import { kit, type Mix, patch, sum, watched } from '@msb235/blits';
+import { kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
+import { coursesOver } from './courses';
 import { Player } from './player';
 import { FRAME, type Scene } from './scene';
 
@@ -47,7 +48,7 @@ describe('the explainer player', () => {
   });
 
   it('announces nothing for a run nobody watches', () => {
-    const p = new Player(scene, {}, { duration: 1000, listed: false });
+    const p = new Player(scene, {}, { name: 'player-unlisted', duration: 1000, listed: false });
     p.at(1000);
     expect(ends(p)).toEqual([]);
   });
@@ -173,6 +174,277 @@ describe('the explainer player', () => {
     expect(m.now - held).toBeCloseTo(f.t - shown);
     for (let t = f.t; t > 0; t -= FRAME) p.at(t);
     expect(p.at(0).t).toBe(0);
+    p.close();
+  });
+
+  it('runs an event on a frame boundary once', () => {
+    let runs = 0;
+    const counted: Scene<string, Pose, object> = {
+      ...scene,
+      events: () => [{ at: 2 * FRAME, run: () => runs++ }],
+    };
+    const p = new Player(counted, {}, { name: 'player-boundary', duration: 1000 });
+    p.at(5 * FRAME);
+    expect(runs).toBe(1);
+    p.close();
+  });
+
+  it('runs an event a debugger sought past on the next frame played', () => {
+    let runs = 0;
+    const counted: Scene<string, Pose, object> = {
+      ...scene,
+      events: () => [{ at: 300, run: (_, __, solo) => solo === undefined && runs++ }],
+    };
+    const p = new Player(counted, {}, { name: 'player-sought-past', duration: 1000 });
+    const m = mixOf(p);
+    for (let t = 0; t <= 100; t += FRAME) p.at(t);
+    m.seek(m.now + 400);
+    const f = p.at(120);
+    expect(f.t).toBeGreaterThan(300);
+    expect(runs).toBe(0);
+    p.at(f.t + FRAME);
+    expect(runs).toBe(1);
+    p.close();
+  });
+
+  it('rebases again when it plays across a hidden stretch after a seek back before it', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 600,
+      events: () => [{ at: 600, run: (m) => m.rebase(), replays: true }],
+    };
+    const p = new Player(hiding, {}, { name: 'player-rebase-replay', duration: 1000 });
+    const m = mixOf(p);
+    for (let t = 0; t <= 800; t += FRAME) p.at(t);
+    p.at(800);
+    const first = m.now;
+    for (let t = 800; t >= 100; t -= FRAME) p.at(t);
+    for (let t = 100; t <= 800; t += FRAME) p.at(t);
+    expect(p.at(800).t).toBeCloseTo(800, -1);
+    expect(m.now).toBeCloseTo(first, 3);
+    p.close();
+  });
+
+  it('runs no event while a debugger holds the mix, and runs it once let go', () => {
+    const at: number[] = [];
+    const counted: Scene<string, Pose, object> = {
+      ...scene,
+      events: () => [{ at: 300, run: (m) => at.push(m.now) }],
+    };
+    const p = new Player(counted, {}, { name: 'player-held-event', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 12; k++) p.at(k * FRAME);
+    const entry = watched()
+      .entries()
+      .find((e) => e.mix === (m as unknown));
+    const h = (entry as NonNullable<typeof entry>).hold();
+    p.at(13 * FRAME);
+    // Stepped by the debugger to the frame before the event, it is still held there.
+    h.step(5 * FRAME);
+    for (let t = 17 * FRAME; t <= 400; t += FRAME) p.at(t);
+    expect(at).toEqual([]);
+    h.free();
+    for (let t = 300; t <= 600; t += FRAME) p.at(t);
+    expect(at).toHaveLength(1);
+    expect(at[0] as number).toBeGreaterThanOrEqual(300 - FRAME);
+    p.close();
+  });
+
+  it('leaves a frame it returned as it was when it plays on', () => {
+    const traced: Scene<string, Pose, object> = {
+      ...scene,
+      record: ({ poses }) => [poses[0]?.x ?? 0],
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    const p = new Player(traced, {}, { name: 'player-kept-frame', duration: 1000 });
+    const f = p.at(0);
+    const kept = { pose: f.poses[0], alone: f.alone[0], history: f.history.length };
+    p.at(300);
+    expect(f.t).toBe(0);
+    expect(f.poses[0]).toBe(kept.pose);
+    expect(f.alone[0]).toBe(kept.alone);
+    expect(f.history).toHaveLength(kept.history);
+    p.close();
+  });
+
+  it('tells an attachment a step forward the explainer asked for as a jump is one', () => {
+    const heard: boolean[] = [];
+    const attached: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({ moving: (playing) => heard.push(playing), close() {} }),
+    };
+    const p = new Player(attached, {}, { name: 'player-jump', duration: 1000 });
+    p.at(0, true);
+    p.at(FRAME);
+    p.at(2 * FRAME, true);
+    expect(heard).toEqual([true, false, true]);
+    p.close();
+  });
+
+  it("tells an attachment a debugger's seek is a jump", () => {
+    const heard: boolean[] = [];
+    const attached: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({ moving: (playing) => heard.push(playing), close() {} }),
+    };
+    const p = new Player(attached, {}, { name: 'player-sought-jump', duration: 1000 });
+    for (let k = 0; k <= 12; k++) p.at(k * FRAME, true);
+    heard.length = 0;
+    const m = mixOf(p);
+    m.seek(m.now - 100);
+    p.at(13 * FRAME, true);
+    expect(heard).toEqual([false]);
+    heard.length = 0;
+    m.seek(m.now + 100);
+    expect(p.moved()).not.toBeNull();
+    expect(heard).toEqual([false]);
+    p.close();
+  });
+
+  it('ends the trace at the frame a debugger moved the mix to', () => {
+    const traced: Scene<string, Pose, object> = {
+      ...scene,
+      record: ({ poses }) => [poses[0]?.x ?? 0],
+    };
+    const p = new Player(traced, {}, { name: 'player-trace-follow', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 6; k++) p.at(k * FRAME);
+    m.seek(m.now + 200);
+    const f = p.at(7 * FRAME);
+    expect(f.t).toBeGreaterThan(200);
+    expect(f.history.at(-1)).toEqual({ t: f.t, values: [f.poses[0]?.x] });
+    m.rate = 2;
+    let g = f;
+    for (let i = 0; i < 6; i++) g = p.at(g.t + FRAME);
+    expect(g.history.at(-1)).toEqual({ t: g.t, values: [g.poses[0]?.x] });
+    p.close();
+  });
+
+  it('shows the tab visible where a debugger moves the mix out of a hidden stretch', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 400,
+    };
+    const p = new Player(hiding, {}, { name: 'player-hidden-follow', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 18; k++) p.at(k * FRAME);
+    expect(p.at(18 * FRAME).hidden).toBe(true);
+    m.seek(m.now - 100);
+    const f = p.at(18 * FRAME);
+    expect(f.t).toBeLessThan(200);
+    expect(f.hidden).toBe(false);
+    p.close();
+  });
+
+  it('follows a debugger moving the mix while paused on a hidden frame', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 400,
+    };
+    const p = new Player(hiding, {}, { name: 'player-hidden-moved', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 18; k++) p.at(k * FRAME);
+    expect(p.moved()).toBeNull();
+    m.seek(m.now - 100);
+    const f = p.moved();
+    expect(f?.t).toBeLessThan(200);
+    expect(f?.hidden).toBe(false);
+    p.close();
+  });
+
+  it('shows an empty pose for a subject scrubbed back to before it was first probed', () => {
+    const late: Scene<string, Pose, object> = { ...scene, probing: (t) => t >= 500 };
+    const p = new Player(late, {}, { name: 'player-probe-late', duration: 1000 });
+    for (let k = 0; k <= 36; k++) p.at(k * FRAME);
+    expect(p.at(600).poses[0]).toHaveProperty('x');
+    expect(p.at(100).poses[0]).toEqual({});
+    p.close();
+  });
+
+  it('counts the whole hidden stretch where it plays on from a seek back into it', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 600,
+    };
+    const p = new Player(hiding, {}, { name: 'player-hidden-back', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 48; k++) p.at(k * FRAME);
+    const first = m.now;
+    p.at(24 * FRAME);
+    for (let k = 25; k <= 48; k++) expect(p.at(k * FRAME).t).toBeCloseTo(k * FRAME);
+    expect(m.now).toBeCloseTo(first, 3);
+    p.close();
+  });
+
+  it('scrubs back into hidden first frames and plays out of them as it first did', () => {
+    const hiding: Scene<string, Pose, object> = { ...scene, syncing: (t) => t >= 100 };
+    const p = new Player(hiding, {}, { name: 'player-hidden-start', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 18; k++) p.at(k * FRAME);
+    const first = m.now;
+    const f = p.at(0);
+    expect(f.t).toBe(0);
+    expect(f.hidden).toBe(true);
+    expect(f.poses).toEqual([{}]);
+    for (let k = 1; k <= 18; k++) expect(p.at(k * FRAME).t).toBeCloseTo(k * FRAME);
+    expect(m.now).toBeCloseTo(first, 3);
+    p.close();
+  });
+
+  it("draws a voice's channel on its track where the voice starts late", () => {
+    type Late = { x: number };
+    const late: Scene<string, Late, object> = {
+      kit: kit<Late>({ x: last<number>() }),
+      subjects: () => ['s'],
+      voices: () => [
+        {
+          name: 'late',
+          color: 'v1',
+          spec: {
+            patch: patch(500, (p) => ({ x: p }), { writes: ['x'] }),
+            subjects: ['s'],
+            start: 300,
+          },
+        },
+      ],
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    const [course] = coursesOver(late, {}, 1000, 'player-late-course');
+    expect(course?.channel).toBe('x');
+    expect(course?.values).toHaveLength(course?.at.length ?? -1);
+  });
+
+  it("lists each voice's solo mix by name beside the main mix, and takes them off as it closes", () => {
+    const ledgered: Scene<string, Pose, object> = {
+      ...scene,
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    const names = () =>
+      watched()
+        .entries()
+        .map((e) => e.name);
+    const p = new Player(ledgered, {}, { name: 'player-solos', duration: 1000 });
+    expect(names()).toEqual(expect.arrayContaining(['player-solos', 'player-solos: rise alone']));
+    p.close();
+    expect(names()).not.toContain('player-solos: rise alone');
+  });
+
+  it('places the end mark where the run ends on the mix clock, through a rebase and a replay', () => {
+    const rebased: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 600,
+      events: () => [{ at: 600, run: (m) => m.rebase(), replays: true }],
+    };
+    const duration = 1000;
+    const p = new Player(rebased, {}, { name: 'player-end-rebase', duration });
+    const m = mixOf(p);
+    for (let k = 0; k <= 60; k++) p.at(k * FRAME);
+    expect(ends(p)).toHaveLength(1);
+    expect(ends(p)[0]).toBeCloseTo(m.now);
+    for (let k = 60; k >= 6; k--) p.at(k * FRAME);
+    for (let k = 6; k <= 60; k++) p.at(k * FRAME);
+    expect(ends(p)).toHaveLength(1);
+    expect(ends(p)[0]).toBeCloseTo(m.now);
     p.close();
   });
 });

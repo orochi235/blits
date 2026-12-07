@@ -17,6 +17,9 @@ const HELD = {};
 export class Settle {
   readonly mix;
   private readonly move;
+  /** Set where something else, such as a debugger, sought the mix since it last synced. */
+  private sought = false;
+  private own = false;
 
   constructor(name: string, now: number) {
     this.move = tween<object, Shown>('shown', { from: 1, to: 1, ms: SETTLE });
@@ -26,18 +29,55 @@ export class Settle {
     });
     this.mix.sync(now);
     this.mix.cue({ patch: this.move, subjects: [HELD], name: 'shown' });
+    this.mix.onSeek(() => {
+      if (!this.own) this.sought = true;
+    });
   }
 
   /** Heads to rest, or back up, from wherever it stands; the time it stood still is not its own. */
   go(rest: boolean): void {
-    this.mix.rebase();
-    this.move.to(HELD, rest ? 0 : 1);
+    this.own = true;
+    try {
+      this.mix.rebase();
+      this.move.to(HELD, rest ? 0 : 1);
+    } finally {
+      this.own = false;
+    }
   }
 
-  /** How much of the held frame shows at frame time `now`. */
+  /**
+   * How much of the held frame shows at frame time `now`. From where a debugger sought it, it plays
+   * on from there, not counting the time it stood still.
+   */
   at(now: number): number {
+    if (this.sought) {
+      this.sought = false;
+      this.mix.rebase();
+    }
     this.mix.sync(now);
+    return this.shown;
+  }
+
+  /** How much of the held frame shows where the mix stands, without moving it. */
+  get shown(): number {
     return this.mix.probe(HELD).shown;
+  }
+
+  /**
+   * Calls `fn` where something other than this settle moves the mix or sets it going, such as a
+   * debugger's seek. Returns a function that stops listening.
+   */
+  onMoved(fn: () => void): () => void {
+    const seek = this.mix.onSeek(() => {
+      if (!this.own) fn();
+    });
+    const wake = this.mix.onWake(() => {
+      if (!this.own) fn();
+    });
+    return () => {
+      seek();
+      wake();
+    };
   }
 
   /** Where it has nowhere left to go, so nothing need sync it. */
@@ -70,26 +110,45 @@ export function useSettle(name: string, rest: boolean): number {
     const s = settle.current;
     if (s === null) return;
     s.go(rest);
-    let id = requestAnimationFrame(function tick(now) {
+    let id = 0;
+    const tick = (now: number) => {
       setShown(s.at(now));
-      if (!s.still) id = requestAnimationFrame(tick);
+      id = s.still ? 0 : requestAnimationFrame(tick);
+    };
+    const run = () => {
+      if (id === 0) id = requestAnimationFrame(tick);
+    };
+    run();
+    // Idle at rest, it still shows where a debugger seeks the mix, and plays on from there.
+    const stop = s.onMoved(() => {
+      setShown(s.shown);
+      run();
     });
-    return () => cancelAnimationFrame(id);
+    return () => {
+      stop();
+      cancelAnimationFrame(id);
+    };
   }, [name, rest]);
   return shown;
 }
 
-/** `frame` with each pose weighed toward rest by `w`, through each channel's own `scale`. */
-export function settled<I, O>(kitOf: Kit<O>, frame: Frame<I, O>, w: number): Frame<I, O> {
+/**
+ * `frame` with each pose, the solo poses the ledger shows included, weighed toward rest by `w`
+ * through each channel's own `scale`. A channel with no `scale`, such as `last()`, drops out at
+ * `off` or below, as the mix drops it: `off` is the mix's `band.off`, 0 by default.
+ */
+export function settled<I, O>(kitOf: Kit<O>, frame: Frame<I, O>, w: number, off = 0): Frame<I, O> {
   if (w >= 1) return frame;
   const channels = kitOf as Record<string, { scale?(v: unknown, w: number): unknown }>;
-  const poses = frame.poses.map((pose) => {
+  const weigh = (pose: O): O => {
     const out: Record<string, unknown> = {};
     for (const [key, v] of Object.entries(pose as Record<string, unknown>)) {
-      const scale = channels[key]?.scale;
-      out[key] = scale === undefined || v === undefined ? v : scale(v, w);
+      const channel = channels[key];
+      if (v === undefined) out[key] = v;
+      else if (channel?.scale !== undefined) out[key] = channel.scale(v, w);
+      else if (w > off) out[key] = v;
     }
     return out as O;
-  });
-  return { ...frame, poses };
+  };
+  return { ...frame, poses: frame.poses.map(weigh), alone: frame.alone.map(weigh) };
 }
