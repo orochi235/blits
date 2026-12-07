@@ -1,99 +1,12 @@
 import { type ReactNode, useEffect, useReducer, useRef, useState } from 'react';
-import type {
-  Event,
-  HoldInfo,
-  MarkInfo,
-  MixInfo,
-  Source,
-  SubjectInfo,
-  VoiceInfo,
-} from '../protocol.js';
+import type { HoldInfo, MixInfo, Source } from '../protocol.js';
 import { Samples } from '../store.js';
+import { Clock, RateSelect, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
+import { usePlace } from './place.js';
+import { Side } from './Side.js';
+import { initial, reduce } from './state.js';
 import { clockText } from './time.js';
-
-interface State {
-  mixes: MixInfo[];
-  mix: number | null;
-  subject: number | null;
-  subjects: SubjectInfo[];
-  voices: VoiceInfo[];
-  marks: MarkInfo[];
-  hold: HoldInfo;
-  arming: boolean;
-  circles: boolean;
-  /** Bumped as samples arrive, so the plots draw again. */
-  drawn: number;
-}
-
-const initial: State = {
-  mixes: [],
-  mix: null,
-  subject: null,
-  subjects: [],
-  voices: [],
-  marks: [],
-  hold: { state: 'free', rate: 1, now: Number.NaN, reach: Number.NaN },
-  arming: false,
-  circles: false,
-  drawn: 0,
-};
-
-type Action = Event | { kind: 'drawn' };
-
-function reduce(s: State, a: Action): State {
-  switch (a.kind) {
-    case 'mixes':
-      return { ...s, mixes: a.mixes };
-    case 'picked':
-      return { ...s, mix: a.mix, subject: a.subject, subjects: a.mix === s.mix ? s.subjects : [] };
-    case 'subjects':
-      return { ...s, subjects: a.subjects };
-    case 'voices':
-      return { ...s, voices: a.voices };
-    case 'marks':
-      return { ...s, marks: a.marks };
-    case 'hold':
-      return { ...s, hold: a.hold };
-    case 'arming':
-      return { ...s, arming: a.on };
-    case 'circles':
-      return { ...s, circles: a.on };
-    case 'drawn':
-      return { ...s, drawn: s.drawn + 1 };
-    default:
-      // An agent newer than this panel may send kinds it does not know.
-      return s;
-  }
-}
-
-const RATES = [0, 0.1, 0.25, 0.5, 1, 2];
-const STEP_MS = 1000 / 60;
-const PLACE = 'blits-panel:place';
-
-/** Where the window was left, kept per viewer; the corner when nothing was kept. */
-function placed(): { x: number; y: number; open: boolean } {
-  try {
-    const kept = JSON.parse(localStorage.getItem(PLACE) ?? 'null');
-    if (kept && typeof kept.x === 'number' && typeof kept.y === 'number') return kept;
-  } catch {}
-  return { x: 16, y: 16, open: false };
-}
-function keep(p: { x: number; y: number; open: boolean }) {
-  try {
-    localStorage.setItem(PLACE, JSON.stringify(p));
-  } catch {}
-}
-
-/** Keeps at least the panel's corner on screen, so a place kept from a larger window stays reachable. */
-function onScreen(x: number, y: number): { x: number; y: number } {
-  const w = typeof innerWidth === 'number' ? innerWidth : 1024;
-  const h = typeof innerHeight === 'number' ? innerHeight : 768;
-  return {
-    x: Math.min(Math.max(0, x), Math.max(0, w - 120)),
-    y: Math.min(Math.max(0, y), Math.max(0, h - 40)),
-  };
-}
 
 export interface PanelProps {
   source: Source;
@@ -107,10 +20,7 @@ export interface PanelProps {
 export function Panel({ source, docked = false, bar }: PanelProps) {
   const [s, dispatch] = useReducer(reduce, initial);
   const samples = useRef(new Samples());
-  const [place, setPlace] = useState(() => {
-    const p = placed();
-    return { ...p, ...onScreen(p.x, p.y) };
-  });
+  const { place, move, drag } = usePlace();
   const [query, setQuery] = useState('');
   const [hovered, setHovered] = useState<number | null>(null);
   // A row can vanish under the pointer, which then never leaves it: clear its outline here.
@@ -120,11 +30,6 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       source.send({ kind: 'outline', subject: null });
     }
   }, [hovered, s.subjects, source]);
-  const frontier = useRef(Number.NEGATIVE_INFINITY);
-  // Where the scrub bar was put, shown until the page's next clock reading, which can come frames
-  // later: without it the bar snaps back to the reading before the seek.
-  const [sought, setSought] = useState<{ to: number; on: HoldInfo } | null>(null);
-  const scrubAt = sought !== null && sought.on === s.hold ? sought.to : s.hold.now;
 
   useEffect(() => {
     // Samples and the clock come every frame of the mix; both are drawn at most once a frame here.
@@ -157,80 +62,12 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
   const send = source.send.bind(source);
   const mix = s.mixes.find((m) => m.id === s.mix);
-  const held = s.hold.state === 'held';
-  if (held && s.hold.now > frontier.current) frontier.current = s.hold.now;
-  if (!held) frontier.current = Number.NEGATIVE_INFINITY;
-
-  const move = (open: boolean, x = place.x, y = place.y) => {
-    const next = { ...onScreen(x, y), open };
-    setPlace(next);
-    keep(next);
+  const scrub = useScrub(s.hold, send);
+  const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
+  const hover = (id: number | null) => {
+    setHovered(id);
+    send({ kind: 'outline', subject: id });
   };
-
-  const drag = (ev: React.PointerEvent) => {
-    if ((ev.target as Element).closest('button, select, input')) return;
-    const from = { x: ev.clientX - place.x, y: ev.clientY - place.y };
-    const target = ev.currentTarget as HTMLElement;
-    target.setPointerCapture(ev.pointerId);
-    const open = place.open;
-    const onMove = (e: PointerEvent) => move(open, e.clientX - from.x, e.clientY - from.y);
-    const onUp = () => {
-      target.removeEventListener('pointermove', onMove);
-      target.removeEventListener('pointerup', onUp);
-      target.removeEventListener('pointercancel', onUp);
-      target.removeEventListener('lostpointercapture', onUp);
-    };
-    target.addEventListener('pointermove', onMove);
-    target.addEventListener('pointerup', onUp);
-    target.addEventListener('pointercancel', onUp);
-    target.addEventListener('lostpointercapture', onUp);
-  };
-
-  const clock = (
-    <>
-      <button
-        type="button"
-        className={held ? 'bp-on' : ''}
-        disabled={mix === undefined}
-        title={
-          s.hold.state === 'elsewhere'
-            ? 'held elsewhere: try again'
-            : held
-              ? 'free the clock'
-              : 'hold the clock'
-        }
-        onClick={() => send({ kind: 'hold', on: !held })}
-      >
-        {held ? '▶' : '⏸'}
-      </button>
-      <button
-        type="button"
-        disabled={!held}
-        title="step one frame"
-        onClick={() => send({ kind: 'step', ms: STEP_MS })}
-      >
-        ⏭
-      </button>
-      <input
-        type="range"
-        className="bp-scrub"
-        aria-label="scrub"
-        disabled={!held || !(frontier.current > s.hold.reach)}
-        min={held ? s.hold.reach : 0}
-        max={held ? frontier.current : 1}
-        step="any"
-        value={held ? scrubAt : 0}
-        onChange={(e) => {
-          // Every `change` follows an `input` with the same value; by then React may have put the
-          // reading before the seek back in the bar, and seeking to that would undo the seek.
-          if (e.nativeEvent.type === 'change') return;
-          const to = Number(e.currentTarget.value);
-          setSought({ to, on: s.hold });
-          send({ kind: 'seek', to });
-        }}
-      />
-    </>
-  );
 
   if (!docked && !place.open)
     return (
@@ -269,18 +106,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
           ))}
         </select>
         {clock}
-        <select
-          aria-label="rate"
-          disabled={!held}
-          value={s.hold.rate}
-          onChange={(e) => send({ kind: 'rate', rate: Number(e.currentTarget.value) })}
-        >
-          {RATES.map((r) => (
-            <option key={r} value={r}>
-              ×{r}
-            </option>
-          ))}
-        </select>
+        <RateSelect hold={s.hold} send={send} />
         {bar}
         {!docked && (
           <button type="button" title="collapse" onClick={() => move(false)}>
@@ -291,77 +117,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       </div>
       {mix !== undefined && <Notes mix={mix} hold={s.hold} />}
       <div className="bp-body">
-        <div className="bp-side">
-          <div className="bp-row">
-            <button
-              type="button"
-              className={s.arming ? 'bp-on' : ''}
-              disabled={mix === undefined && s.mixes.length === 0}
-              title="pick a subject on the page"
-              onClick={() => send({ kind: 'arm', on: !s.arming })}
-            >
-              ◎ pick
-            </button>
-            <input
-              className="bp-search"
-              placeholder="subjects"
-              aria-label="filter subjects"
-              value={query}
-              onChange={(e) => setQuery(e.currentTarget.value)}
-            />
-          </div>
-          <ul className="bp-list" aria-label="subjects">
-            {shown.map((x) => (
-              <li key={x.id}>
-                <button
-                  type="button"
-                  className={x.id === s.subject ? 'bp-item bp-on' : 'bp-item'}
-                  onClick={() => send({ kind: 'subject', id: x.id })}
-                  onPointerEnter={() => {
-                    setHovered(x.id);
-                    send({ kind: 'outline', subject: x.id });
-                  }}
-                  onPointerLeave={() => {
-                    setHovered(null);
-                    send({ kind: 'outline', subject: null });
-                  }}
-                >
-                  {x.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="bp-row">
-            <h3 className="bp-head">voices</h3>
-            <button
-              type="button"
-              className={s.circles ? 'bp-on' : ''}
-              disabled={!s.circles && !s.voices.some((v) => v.bounded)}
-              title="draw each bounded voice's circle on the page"
-              onClick={() => send({ kind: 'circles', on: !s.circles })}
-            >
-              ◯ circles
-            </button>
-          </div>
-          <ul className="bp-list" aria-label="voices">
-            {s.voices.map((v) => (
-              <li key={v.id} className="bp-voice">
-                <span>
-                  {v.name ?? `#${v.id}`}
-                  {v.bounded && (
-                    <span className="bp-muted" title="bounded to a circle">
-                      {' ◯'}
-                    </span>
-                  )}
-                </span>
-                <span className="bp-muted">{v.state}</span>
-                <span className="bp-num">
-                  {Number.isFinite(v.weight) ? v.weight.toFixed(2) : ''}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <Side s={s} shown={shown} query={query} setQuery={setQuery} hover={hover} send={send} />
         <Plots
           samples={samples.current}
           drawn={s.drawn}

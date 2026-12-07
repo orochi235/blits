@@ -1,0 +1,57 @@
+import type { Event, HoldInfo, MarkInfo, MixInfo, SubjectInfo, VoiceInfo } from '../protocol.js';
+
+/** What the panel knows of the page, from its source's events. */
+export interface State {
+  mixes: MixInfo[];
+  mix: number | null;
+  subject: number | null;
+  subjects: SubjectInfo[];
+  voices: VoiceInfo[];
+  marks: MarkInfo[];
+  hold: HoldInfo;
+  arming: boolean;
+  circles: boolean;
+  /** Bumped as samples arrive, so the plots draw again. */
+  drawn: number;
+}
+
+export const initial: State = {
+  mixes: [],
+  mix: null,
+  subject: null,
+  subjects: [],
+  voices: [],
+  marks: [],
+  hold: { state: 'free', rate: 1, now: Number.NaN, reach: Number.NaN },
+  arming: false,
+  circles: false,
+  drawn: 0,
+};
+
+export type Action = Event | { kind: 'drawn' };
+
+export function reduce(s: State, a: Action): State {
+  switch (a.kind) {
+    case 'mixes':
+      return { ...s, mixes: a.mixes };
+    case 'picked':
+      return { ...s, mix: a.mix, subject: a.subject, subjects: a.mix === s.mix ? s.subjects : [] };
+    case 'subjects':
+      return { ...s, subjects: a.subjects };
+    case 'voices':
+      return { ...s, voices: a.voices };
+    case 'marks':
+      return { ...s, marks: a.marks };
+    case 'hold':
+      return { ...s, hold: a.hold };
+    case 'arming':
+      return { ...s, arming: a.on };
+    case 'circles':
+      return { ...s, circles: a.on };
+    case 'drawn':
+      return { ...s, drawn: s.drawn + 1 };
+    default:
+      // An agent newer than this panel may send kinds it does not know.
+      return s;
+  }
+}
