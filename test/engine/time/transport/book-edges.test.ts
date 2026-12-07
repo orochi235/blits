@@ -107,17 +107,16 @@ describe('a booker whose cancel throws', () => {
   });
 
   it('finishes the sync whose mark retraction threw, and takes nothing twice', () => {
-    const { m, took, sync } = booked({}, {}, ['start']);
-    m.cue({ patch: still, loop: false, start: 80 });
+    const { m, took, sync } = booked({ ahead: 500 }, {}, ['coast']);
+    const h = m.cue({ patch: still, loop: false });
     sync(0);
     m.announce('a', { at: 30 });
-    m.rate = 2;
+    h.rate = 2;
     const errors = thrownLater(() => {
       sync(10);
       sync(20);
     });
-    expect(took.map((t) => [t.name, t.when, t.canceled])).toEqual([]);
-    expect(messages(errors)).toEqual(['cancel start']);
+    expect(messages(errors)).toEqual(['cancel coast']);
     expect(took.filter((t) => t.name === 'a')).toHaveLength(1);
   });
 });

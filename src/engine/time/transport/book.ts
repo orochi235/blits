@@ -157,9 +157,9 @@ export class Book<I, O> implements Booker {
     if (this.canceled) return;
     this.canceled = true;
     this.epoch++;
-    for (const b of this.marked.values()) if (ahead(b, this.last)) retract(b);
+    for (const b of this.marked.values()) if (upcoming(b, this.last)) retract(b);
     for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (ahead(b, this.last)) retract(b);
+      for (const b of t.booked.values()) if (upcoming(b, this.last)) retract(b);
     this.marked.clear();
     this.tracks.clear();
     this.host.unhook(this);
@@ -173,9 +173,9 @@ export class Book<I, O> implements Booker {
     if (this.canceled) return;
     this.epoch++;
     const last = this.last;
-    for (const b of this.marked.values()) if (ahead(b, last)) retract(b);
+    for (const b of this.marked.values()) if (upcoming(b, last)) retract(b);
     for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (ahead(b, last)) retract(b);
+      for (const b of t.booked.values()) if (upcoming(b, last)) retract(b);
     this.marked.clear();
     this.tracks.clear();
     const host = this.host;
@@ -228,7 +228,7 @@ export class Book<I, O> implements Booker {
     }
     for (const [key, b] of marked)
       if (!seen.has(key)) {
-        if (ahead(b, now)) retract(b);
+        if (upcoming(b, now)) retract(b);
         marked.delete(key);
       }
   }
@@ -314,7 +314,7 @@ export class Book<I, O> implements Booker {
     }
     for (const [voice, t] of this.tracks) {
       if (t.met === round) continue;
-      for (const b of t.booked.values()) if (ahead(b, now)) retract(b);
+      for (const b of t.booked.values()) if (upcoming(b, now)) retract(b);
       this.tracks.delete(voice);
     }
   }
@@ -340,7 +340,7 @@ function passStart(pass: number, duration: number): number {
 }
 
 /** Whether a booking is still to play after host time `now`. */
-function ahead(b: Booking, now: number): boolean {
+function upcoming(b: Booking, now: number): boolean {
   return b.time > now && !b.played;
 }
 
