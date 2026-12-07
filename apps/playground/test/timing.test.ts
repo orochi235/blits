@@ -5,7 +5,8 @@ import anchors from '@pg/blits/presets/anchors';
 import marksHits from '@pg/blits/presets/marks-hits';
 import spanFit from '@pg/blits/presets/span-fit';
 import { subjectsOf } from '@pg/blits/stage';
-import { lit, liveOf, timingOf } from '@pg/blits/timing';
+import { timingOf } from '@pg/blits/timing';
+import { lit, liveOf } from '@pg/blits/timingLive';
 import { describe, expect, it } from 'vitest';
 import { comp, group, voice } from './helpers';
 
@@ -40,16 +41,31 @@ describe('timingOf', () => {
     expect(detail('voice:b')).toBe('at 1000 ms · gone by 3000 ms');
   });
 
+  it('says the same of a group, on its node or its box', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, owner: 'held' })],
+      [
+        group({ id: 'bare', anchor: { start: 1000 } }),
+        group({ id: 'held', start: 200, anchor: { end: 3000 } }),
+      ],
+    );
+    const t = timingOf(c);
+    expect(t.nodes.find((n) => n.id === 'group:bare')?.detail).toBe('owner · at 1000 ms');
+    expect(t.boxes.find((b) => b.id === 'group:held')?.label).toBe(
+      'held · owner · at 200 ms · gone by 3000 ms',
+    );
+  });
+
   it('draws a name no voice has as a mark', () => {
     const t = timingOf(marksHits);
-    expect(t.nodes.find((n) => n.id === 'mark:beat')).toMatchObject({
+    expect(t.nodes.find((n) => n.id === 'mark::beat')).toMatchObject({
       kind: 'mark',
       detail: 'announced at 3000 ms',
     });
-    expect(edges(marksHits)).toContainEqual(['mark:beat', 'voice:on-beat', 'start with']);
+    expect(edges(marksHits)).toContainEqual(['mark::beat', 'voice:on-beat', 'start with']);
   });
 
-  it("draws a name only from a sibling on the asker's score, as blits finds it, else a mark", () => {
+  it("draws a name only from a sibling on the asker's score, as blits finds it, else a mark it can hear", () => {
     const c = comp(
       [
         voice({ id: 'b', patch: keys }),
@@ -58,15 +74,24 @@ describe('timingOf', () => {
         voice({ id: 'd', patch: keys, owner: 'g', anchor: { start: { after: { name: 'b' } } } }),
         voice({ id: 'e', patch: keys, owner: 'g', anchor: { start: { after: 'h' } } }),
         voice({ id: 'f', patch: keys, owner: 'g', anchor: { start: { after: 'k' } } }),
+        voice({
+          id: 'm',
+          patch: keys,
+          owner: 'g',
+          anchor: { start: { after: { name: 'z', score: 's' } } },
+        }),
       ],
       [group({ id: 'g' }), group({ id: 'h', score: 's' }), group({ id: 'k' })],
     );
     const from = (to: string) => edges(c).find(([, t]) => t === `voice:${to}`)?.[0];
-    expect(from('a')).toBe('mark:b');
-    expect(from('c')).toBe('mark:b');
-    expect(from('d')).toBe('mark:b');
-    expect(from('e')).toBe('mark:h');
-    expect(from('f')).toBe('mark:k');
+    // A voice a group holds hears the host only through a query naming a score.
+    expect(from('a')).toBe('query:a:start');
+    expect(timingOf(c).nodes.find((n) => n.id === 'query:a:start')?.detail).toBe('no voice yet');
+    expect(from('c')).toBe('mark:s:b');
+    expect(from('d')).toBe('query:d:start');
+    expect(from('e')).toBe('query:e:start');
+    expect(from('f')).toBe('query:f:start');
+    expect(from('m')).toBe('mark:s:z');
     expect(
       edges(
         comp(
@@ -89,11 +114,40 @@ describe('timingOf', () => {
     );
   });
 
+  it('feeds a query from a group it could pick, as blits can', () => {
+    const c = comp(
+      [voice({ id: 'x', patch: keys, anchor: { start: { after: { tag: 'lead' } } } })],
+      [group({ id: 'g', tags: ['lead'] })],
+    );
+    expect(edges(c)).toContainEqual(['group:g', 'query:x:start', '']);
+  });
+
+  it('feeds a query from an announcement it matches, where blits hears the host', () => {
+    const c: Composition = {
+      ...comp(
+        [
+          voice({ id: 'x', patch: keys, anchor: { start: { with: { tag: 'rhythm' } } } }),
+          voice({
+            id: 'y',
+            patch: keys,
+            owner: 'g',
+            anchor: { start: { with: { tag: 'rhythm' } } },
+          }),
+        ],
+        [group({ id: 'g' })],
+      ),
+      announced: [{ name: 'Beat', at: 500, tags: ['rhythm'] }],
+    };
+    expect(edges(c)).toContainEqual(['mark::Beat', 'query:x:start', '']);
+    expect(timingOf(c).nodes.find((n) => n.id === 'query:x:start')).not.toHaveProperty('detail');
+    expect(edges(c).filter(([, to]) => to === 'query:y:start')).toEqual([]);
+  });
+
   it('draws a join as a node its anchors feed', () => {
     expect(edges(anchors)).toEqual(
       expect.arrayContaining([
         ['voice:intro', 'join:both:start', 'after'],
-        ['mark:beat', 'join:both:start', 'with'],
+        ['mark::beat', 'join:both:start', 'with'],
         ['join:both:start', 'voice:both', 'start'],
         ['voice:both', 'group:pair', 'start after'],
         ['group:pair', 'voice:outro', 'start its end +200 ms'],
@@ -117,7 +171,7 @@ describe('timingOf', () => {
   it("chains a queue span's children, and leaves a together span's alone", () => {
     expect(edges(spanFit)).toEqual([
       ['voice:grow', 'voice:spin', 'then'],
-      ['voice:spin', 'voice:flash', 'then'],
+      ['voice:spin', 'voice:flash', 'then · may overlap'],
       ['voice:flash', 'voice:tint', 'then'],
     ]);
     const span = spanFit.groups?.[0];
@@ -127,6 +181,25 @@ describe('timingOf', () => {
       groups: [{ ...span, span: { ...span.span, order: 'together' as const } }],
     };
     expect(edges(together)).toEqual([]);
+  });
+
+  it("draws a child that may overlap under a budget from the last one's start", () => {
+    const c = comp(
+      [
+        voice({ id: 'a', patch: keys, loop: 2, owner: 's' }),
+        voice({ id: 'b', patch: keys, loop: 2, owner: 's', hints: { overlap: true } }),
+      ],
+      [group({ id: 's', kind: 'span', span: { duration: 1500 } })],
+    );
+    expect(timingOf(c).edges).toContainEqual(
+      expect.objectContaining({
+        from: 'voice:a',
+        to: 'voice:b',
+        label: 'then · may overlap',
+        mark: 'start',
+        sets: 'turn',
+      }),
+    );
   });
 });
 
@@ -152,10 +225,10 @@ describe('lit', () => {
 
   it('meets an all only once every anchor in it has passed', () => {
     expect(met(1500, 'voice:intro', 'join:both:start')).toBe(true);
-    expect(met(1500, 'mark:beat', 'join:both:start')).toBe(false);
+    expect(met(1500, 'mark::beat', 'join:both:start')).toBe(false);
     expect(met(1500, 'join:both:start', 'voice:both')).toBe(false);
     expect(tone(1500, 'voice:both')).toBe('waiting');
-    expect(met(2100, 'mark:beat', 'join:both:start')).toBe(true);
+    expect(met(2100, 'mark::beat', 'join:both:start')).toBe(true);
     expect(met(2100, 'join:both:start', 'voice:both')).toBe(true);
   });
 
@@ -180,6 +253,91 @@ describe('lit', () => {
     expect(drop(200)?.label).toBe('its drop');
     expect(drop(200)?.met).toBe(false);
     expect(drop(400)?.met).toBe(true);
+  });
+
+  it('keeps an announcement on each score apart, with its own time', () => {
+    const c: Composition = {
+      ...comp([
+        voice({ id: 'x', patch: keys, score: 'A', anchor: { start: { all: [{ with: 'beat' }] } } }),
+        voice({ id: 'y', patch: keys, score: 'B', anchor: { start: { all: [{ with: 'beat' }] } } }),
+      ]),
+      announced: [
+        { name: 'beat', at: 100, score: 'A' },
+        { name: 'beat', at: 500, score: 'B' },
+      ],
+    };
+    const subs = subjectsOf(c.stage);
+    const p = new Player(() => compile(c, subs), subs, { levels: c.levels });
+    p.seek(300);
+    const t = timingOf(c);
+    expect(t.nodes.find((n) => n.id === 'mark:B:beat')?.detail).toBe('announced at 500 ms on B');
+    const f = lit(t, liveOf(p.built, p.built.transport.timestamp));
+    const met = (from: string) => f.edges.find((e) => e.from === from)?.met;
+    expect(met('mark:A:beat')).toBe(true);
+    expect(met('mark:B:beat')).toBe(false);
+  });
+
+  const litAt = (c: Composition, ms: number) => {
+    const subs = subjectsOf(c.stage);
+    const p = new Player(() => compile(c, subs), subs, { levels: c.levels });
+    p.seek(ms);
+    return lit(timingOf(c), liveOf(p.built, p.built.transport.timestamp));
+  };
+  const metAt = (c: Composition, ms: number, from: string, to: string) =>
+    litAt(c, ms).edges.find((e) => e.from === from && e.to === to)?.met;
+
+  it('meets a voice’s in when its fade in is done, not when it starts', () => {
+    const c: Composition = {
+      ...comp([
+        voice({ id: 'b', patch: keys, fade: { in: 400 }, anchor: { in: { with: 'beat' } } }),
+        voice({ id: 'c', patch: keys, anchor: { start: { all: [{ of: 'b', mark: 'in' }] } } }),
+      ]),
+      announced: [{ name: 'beat', at: 1000 }],
+    };
+    expect(metAt(c, 800, 'mark::beat', 'voice:b')).toBe(false);
+    expect(metAt(c, 800, 'voice:b', 'join:c:start')).toBe(false);
+    expect(metAt(c, 1100, 'mark::beat', 'voice:b')).toBe(true);
+    expect(metAt(c, 1100, 'voice:b', 'join:c:start')).toBe(true);
+  });
+
+  it('meets a coast when the last pass ends, and never for a voice cut before it', () => {
+    const long = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
+    const waits = voice({
+      id: 'x',
+      patch: keys,
+      anchor: { start: { all: [{ of: 'a', mark: 'coast' }] } },
+    });
+    const tail = comp([voice({ id: 'a', patch: keys, loop: false, anchor: { out: 1000 } }), waits]);
+    expect(metAt(tail, 700, 'voice:a', 'join:x:start')).toBe(true);
+    const cut = comp([voice({ id: 'a', patch: long, loop: false, anchor: { out: 200 } }), waits]);
+    expect(metAt(cut, 1500, 'voice:a', 'join:x:start')).toBe(false);
+  });
+
+  it('meets a query in a join as its resolver picks', () => {
+    const lead = (id: string, period: number) =>
+      voice({
+        id,
+        patch: { kind: 'keys', period, stops: [{ at: 0, delta: { glow: 1 } }] },
+        loop: false,
+        tags: ['lead'],
+      });
+    const by = (resolver: 'latest' | 'earliest' | 'first' | 'last') =>
+      comp([
+        lead('slow', 900),
+        lead('quick', 300),
+        voice({
+          id: 'x',
+          patch: keys,
+          anchor: { start: { all: [{ after: { tag: 'lead', resolver } }] } },
+        }),
+      ]);
+    const met = (resolver: Parameters<typeof by>[0], ms: number) =>
+      metAt(by(resolver), ms, 'query:x:start.0', 'join:x:start');
+    expect(met('latest', 500)).toBe(false);
+    expect(met('latest', 1000)).toBe(true);
+    expect(met('earliest', 500)).toBe(true);
+    expect(met('first', 500)).toBe(false);
+    expect(met('last', 500)).toBe(true);
   });
 
   it("tones a span's box, and meets each child's turn as it starts", () => {

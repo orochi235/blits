@@ -102,24 +102,30 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
 }
 
 /**
- * Group `next` in place of the one with its id. A span keeps its settings and an owner has none;
- * a kind switch refits its members, refused where a span would hold an owner. A changed `owner`
- * goes through `joinGroup`'s rules.
+ * Group `next` in place of the one with its id, its new kind and owner judged together as the tree
+ * they make. A span keeps its settings and an owner has none; a kind switch refits its members. A
+ * changed `owner` moves it as `joinGroup` does. Refused (returning `c`) where a span would hold an
+ * owner or run back, or where the move would make a cycle.
  */
 export function setGroup(c: Composition, next: Group): Composition {
   const was = c.groups?.find((x) => x.id === next.id);
   if (!was) return c;
   const g: Group =
     next.kind === 'span' ? { ...next, span: next.span ?? {} } : without(next, 'span');
-  const to = g.owner ?? null;
-  if (to !== (was.owner ?? null)) {
-    const kept: Group = was.owner === undefined ? without(g, 'owner') : { ...g, owner: was.owner };
-    const set = setGroup(c, kept);
-    const moved = set === c ? c : joinGroup(set, g.id, to);
-    return moved === set ? c : moved;
-  }
-  const parent = c.groups?.find((x) => x.id === g.owner);
+  if (g.kind === 'span' && g.rate < 0) return c;
+  const moved = (g.owner ?? null) !== (was.owner ?? null);
+  const parent = g.owner === undefined ? undefined : c.groups?.find((x) => x.id === g.owner);
+  if (moved && g.owner !== undefined && !parent) return c;
   if (g.kind === 'owner' && parent?.kind === 'span') return c;
-  const swapped = { ...c, groups: c.groups?.map((x) => (x.id === g.id ? g : x)) };
-  return g.kind === was.kind ? swapped : (refit(swapped, g.id) ?? c);
+  if (
+    moved &&
+    parent &&
+    (parent.id === g.id || ancestorsOf(c, parent.id).some((x) => x.id === g.id))
+  )
+    return c;
+  const placed = moved ? placedUnder(g, parent) : g;
+  const swapped = { ...c, groups: c.groups?.map((x) => (x.id === g.id ? placed : x)) };
+  const fitted = g.kind === was.kind ? swapped : refit(swapped, g.id);
+  if (fitted === null) return c;
+  return moved ? inCueOrder(fitted) : fitted;
 }

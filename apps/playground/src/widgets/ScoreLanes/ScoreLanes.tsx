@@ -15,6 +15,7 @@ import {
 import { HeaderLane } from './HeaderLane';
 import type { Clip, ClipEdit, Edge, ScoreLanesProps } from './index';
 import { activates, nudge } from './keys';
+import { linkKey, markAt } from './link';
 import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
@@ -151,10 +152,10 @@ function Lanes(props: ScoreLanesProps) {
     const h = c ? undefined : headers.find((x) => x.id === id);
     const lane = c ?? h;
     if (!lane) return null;
-    const inner = mark === undefined ? undefined : lane.inner?.find((m) => m.label === mark);
+    const at = mark === undefined ? undefined : markAt(lane, mark);
     const end = c ? shownEnd(c) : (h?.end ?? 0);
     return {
-      x: scale.x(inner ? inner.at : edge === 'start' ? lane.start : Math.min(end, duration)),
+      x: scale.x(at ?? (edge === 'start' ? lane.start : Math.min(end, duration))),
       y: RULER + lane.lane * laneH + laneH / 2,
     };
   };
@@ -293,7 +294,7 @@ function Lanes(props: ScoreLanesProps) {
         const midY = (a.y + b.y) / 2;
         return (
           <path
-            key={`${l.from.clip}.${l.from.edge}-${l.to.clip}.${l.to.mark ?? l.to.edge}`}
+            key={linkKey(l)}
             className={l.join ? `${s.link} ${l.join === 'all' ? s.linkAll : s.linkAny}` : s.link}
             d={`M${b.x} ${b.y} C ${b.x} ${midY}, ${a.x} ${midY}, ${a.x} ${a.y}`}
           />

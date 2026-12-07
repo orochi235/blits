@@ -1,5 +1,4 @@
-import { PLACEMENTS, parsePlacement } from '@pg/blits/anchor';
-import { waitableOf } from '@pg/blits/groups';
+import { PLACEMENTS, parsePlacement, waitableOf } from '@pg/blits/anchor';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
 import { useState } from 'react';

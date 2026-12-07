@@ -1,10 +1,11 @@
 import type { PatchSource } from '@pg/blits/composition';
 import { deskOf, litDesk, readoutOf } from '@pg/blits/desk';
-import { flowOf, writesOf } from '@pg/blits/flow';
+import { flowOf } from '@pg/blits/flow';
 import type { Mixed } from '@pg/blits/kit';
 import { PRESETS } from '@pg/blits/presets';
 import crossfade from '@pg/blits/presets/crossfade';
 import ownerFade from '@pg/blits/presets/owner-fade';
+import { writesOf } from '@pg/blits/writes';
 import { layoutOf, MIN_PITCH } from '@pg/widgets/MixerDesk/layout';
 import { describe, expect, it } from 'vitest';
 import { comp, group, voice } from './helpers';

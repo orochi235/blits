@@ -77,7 +77,7 @@ describe('clipsOf', () => {
   it('draws anchors as links, from the start or end they place', () => {
     expect(clipsOf(c, subjects).links).toEqual([
       { from: { clip: 'b', edge: 'start' }, to: { clip: 'a', edge: 'end' } },
-      { from: { clip: 'd', edge: 'end' }, to: { clip: 'c', edge: 'start' } },
+      { from: { clip: 'd', edge: 'end' }, to: { clip: 'c', edge: 'start', mark: 'in' } },
     ]);
   });
   it('an anchor naming a missing voice draws no link', () => {
@@ -130,6 +130,23 @@ describe('clipsOf', () => {
       { from: { clip: 'y', edge: 'end' }, to: { clip: 'b', edge: 'end' }, join: 'any' },
     ]);
   });
+  it('links a voice that one path of a join requires as all, in either order', () => {
+    const [x, y] = [{ after: 'a' }, { any: [{ after: 'a' }, { after: 'b' }] }];
+    for (const all of [
+      [x, y],
+      [y, x],
+    ]) {
+      const d = {
+        ...c,
+        voices: [v({ id: 'a' }), v({ id: 'b' }), v({ id: 'z', anchor: { start: { all } } })],
+      };
+      expect(clipsOf(d, subjects).links).toContainEqual({
+        from: { clip: 'z', edge: 'start' },
+        to: { clip: 'a', edge: 'end' },
+        join: 'all',
+      });
+    }
+  });
   it('links an anchor on a group, and one to a group, as it does a voice’s', () => {
     const d = {
       ...c,
@@ -159,8 +176,16 @@ describe('clipsOf', () => {
       ],
     };
     expect(clipsOf(d, subjects).links).toEqual([
-      { from: { clip: 'x', edge: 'start' }, to: { clip: 'a', edge: 'end' }, join: 'any' },
-      { from: { clip: 'x', edge: 'start' }, to: { clip: 'b', edge: 'end' }, join: 'any' },
+      {
+        from: { clip: 'x', edge: 'start' },
+        to: { clip: 'a', edge: 'end', mark: 'coast' },
+        join: 'any',
+      },
+      {
+        from: { clip: 'x', edge: 'start' },
+        to: { clip: 'b', edge: 'end', mark: 'coast' },
+        join: 'any',
+      },
       { from: { clip: 'y', edge: 'start' }, to: { clip: 'a', edge: 'end' }, join: 'any' },
     ]);
   });
@@ -323,6 +348,48 @@ describe('applyEdit', () => {
     );
     expect(at(e, 'e')?.anchor).toEqual({ end: { after: 'b' } });
   });
+  it('a link redrawn onto the edge it already meets rewrites an offset anchor', () => {
+    const link = (anchor: Voice['anchor']) => {
+      const d = { ...c, voices: [v({ id: 'intro' }), v({ id: 'lead', anchor })] };
+      const edit: ClipEdit = {
+        clip: 'lead',
+        kind: 'link',
+        link: { from: { clip: 'lead', edge: 'start' }, to: { clip: 'intro', edge: 'start' } },
+      };
+      return [d, applyEdit(d, edit)] as const;
+    };
+    const [, moved] = link({ start: { before: 'intro', by: 200 } });
+    expect(at(moved, 'lead')?.anchor).toEqual({ start: { with: 'intro' } });
+    const [d, kept] = link({ start: { with: 'intro' } });
+    expect(kept).toBe(d);
+  });
+  it('refuses a link between members of one blend', () => {
+    const d = {
+      ...c,
+      voices: [v({ id: 'p', role: 'r' }), v({ id: 'q', role: 'r' })],
+      blends: { r: { code: '0.5' } },
+    };
+    const edit: ClipEdit = {
+      clip: 'p',
+      kind: 'link',
+      link: { from: { clip: 'p', edge: 'start' }, to: { clip: 'q', edge: 'start' } },
+    };
+    expect(applyEdit(d, edit)).toBe(d);
+  });
+  it('refuses a link that would make two voices wait on each other', () => {
+    const d = {
+      ...c,
+      voices: [v({ id: 'a' }), v({ id: 'b', anchor: { start: { after: 'a' } } }), v({ id: 'x' })],
+    };
+    const link = (edge: 'start' | 'end', to: string): ClipEdit => ({
+      clip: 'a',
+      kind: 'link',
+      link: { from: { clip: 'a', edge }, to: { clip: to, edge: 'end' } },
+    });
+    expect(applyEdit(d, link('start', 'b'))).toBe(d);
+    expect(applyEdit(d, link('end', 'b'))).toBe(d);
+    expect(at(applyEdit(d, link('start', 'x')), 'a')?.anchor).toEqual({ start: { after: 'x' } });
+  });
   it('writes a hatch as freeze, and none removes it', () => {
     expect(at(applyEdit(c, { clip: 'b', kind: 'hatch', hatch: 'both' }), 'b')?.freeze).toBe('both');
     expect(at(applyEdit(c, { clip: 'a', kind: 'hatch', hatch: null }), 'a')).not.toHaveProperty(
@@ -341,6 +408,13 @@ describe('applyEdit', () => {
     );
     expect(at(d, 'b')?.role).toBe('group 2');
     expect(at(d, 'c')?.role).toBe('group 2');
+  });
+  it('a fresh role skips one a saved blend is keyed by', () => {
+    const d = applyEdit(
+      { ...c, blends: { 'group 1': { code: '0.5' } } },
+      { clip: 'b', kind: 'group', with: 'c' },
+    );
+    expect(at(d, 'b')?.role).toBe('group 2');
   });
   it('leaving a group removes the role', () => {
     expect(at(applyEdit(c, { clip: 'a', kind: 'group', with: null }), 'a')).not.toHaveProperty(
@@ -376,9 +450,11 @@ function sameEdits(clip: Clip, all: ReturnType<typeof clipsOf>): ClipEdit[] {
     (o) => o.id !== clip.id && o.group !== undefined && o.group === clip.group,
   );
   if (mate) edits.push({ clip: clip.id, kind: 'group', with: mate.id });
-  // A joined link is drawn, not dragged: dragging one replaces the join with that one anchor.
+  // A joined link, or one meeting a mark, is drawn, not dragged: a drag meets an edge, and
+  // replaces the anchor with one waiting on that edge.
   for (const link of all.links)
-    if (link.from.clip === clip.id && !link.join) edits.push({ clip: clip.id, kind: 'link', link });
+    if (link.from.clip === clip.id && !link.join && !link.to.mark)
+      edits.push({ clip: clip.id, kind: 'link', link });
   return edits;
 }
 

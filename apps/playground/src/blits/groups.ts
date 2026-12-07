@@ -1,4 +1,4 @@
-import type { Composition, Group, Voice } from './composition';
+import type { Composition, Group } from './composition';
 
 export interface Row {
   kind: 'voice' | 'group';
@@ -27,19 +27,9 @@ export function ancestorsOf(c: Composition, id: string): Group[] {
   let g = parentOf(c, id);
   while (g && !out.includes(g)) {
     out.unshift(g);
-    g = g.owner ? groups.get(g.owner) : undefined;
+    g = g.owner !== undefined ? groups.get(g.owner) : undefined;
   }
   return out;
-}
-
-/**
- * The first voice `x` can wait on in an anchor: not `x`, not one of its members, and in its score,
- * as an anchor's plain name resolves. Undefined when there is none.
- */
-export function waitableOf(c: Composition, x: Voice | Group): Voice | undefined {
-  return c.voices.find(
-    (v) => v.id !== x.id && v.score === x.score && !ancestorsOf(c, v.id).some((g) => g.id === x.id),
-  );
 }
 
 /** A cycle in `owner` links, or an unknown `owner` id, as a message; null when the tree is sound. */
@@ -50,7 +40,11 @@ export function treeFault(c: Composition): string | null {
       return `"${x.name}" names an unknown group "${x.owner}"`;
   for (const g of groups.values()) {
     const seen = new Set<string>();
-    for (let at: Group | undefined = g; at; at = at.owner ? groups.get(at.owner) : undefined) {
+    for (
+      let at: Group | undefined = g;
+      at;
+      at = at.owner !== undefined ? groups.get(at.owner) : undefined
+    ) {
       if (seen.has(at.id)) return `group "${g.name}" is in a cycle`;
       seen.add(at.id);
     }

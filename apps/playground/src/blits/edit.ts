@@ -102,8 +102,9 @@ export const groupsFull = (c: Composition) => (c.groups?.length ?? 0) >= MAX_GRO
 export const removeLevel = (levels: readonly Level[], i: number): Level[] =>
   levels.filter((_, k) => k !== i);
 
+/** Whether `name` is non-blank and no level but `i` has it, padding aside. */
 export const nameFree = (levels: readonly Level[], i: number, name: string) =>
-  name !== '' && !levels.some((l, k) => k !== i && l.name === name);
+  name.trim() !== '' && !levels.some((l, k) => k !== i && l.name.trim() === name.trim());
 
 const holdIn = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
@@ -111,9 +112,7 @@ const holdIn = (v: number, min: number, max: number) => Math.min(Math.max(v, min
 export const levelsOk = (levels: readonly Level[]) =>
   levels.every(
     (l, i) =>
-      nameFree(levels, i, l.name.trim()) &&
-      l.min < l.max &&
-      holdIn(l.value, l.min, l.max) === l.value,
+      nameFree(levels, i, l.name) && l.min < l.max && holdIn(l.value, l.min, l.max) === l.value,
   );
 
 /** Level `i` renamed; a blank name or one another level has leaves the levels as they were. */

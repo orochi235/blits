@@ -1,8 +1,25 @@
 import type { Anchor, Mark, MarkName, Query } from '@msb235/blits';
-import type { Clip, ClipEdit, Edge, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
-import { answers, MARKS, waitOn } from './anchor';
+import {
+  type Clip,
+  type ClipEdit,
+  type Edge,
+  type Header,
+  type Link,
+  linkKey,
+  type ScoreMark,
+} from '@pg/widgets/ScoreLanes';
+import { answers, waitOn, waitsOnSelf } from './anchor';
 import { blendOf, syncBlend } from './blend';
-import { clipOf, freezeOf, passesOf, placeFrom, playOf, startsPartway, stopsOf } from './clip';
+import {
+  clipOf,
+  enteredAt,
+  freezeOf,
+  passesOf,
+  placeFrom,
+  playOf,
+  startsPartway,
+  stopsOf,
+} from './clip';
 import type { Built } from './compile';
 import { type Composition, periodOf, type Voice } from './composition';
 import { scopeOf } from './expr';
@@ -14,8 +31,8 @@ import type { Subject } from './stage';
 import { timingOf } from './timing';
 
 const edgeOfMark = (m: MarkName): Edge => (m === 'start' || m === 'in' ? 'start' : 'end');
-/** The mark a link meets in place of an edge: one placed inside the voice. */
-const innerMark = (m: MarkName) => (MARKS.includes(m) ? {} : { mark: m });
+/** The mark a link meets in place of an edge: any but the voice's start and end. */
+const innerMark = (m: MarkName) => (m === 'start' || m === 'end' ? {} : { mark: m });
 
 /** The voice or group name, score, and edge an anchor points at, when it selects by name alone. */
 function targetOf(
@@ -31,7 +48,8 @@ function targetOf(
   // A join waits on several voices, so it points at no one of them; `joinedLinks` draws those.
   else return null;
   const x = typeof q === 'string' ? { name: q } : (q as Query);
-  if (x.name === undefined || x.tag || x.writes || x.resolver) return null;
+  const filtered = x.tag !== undefined || x.writes !== undefined || x.resolver !== undefined;
+  if (x.name === undefined || filtered) return null;
   return {
     name: x.name,
     ...(x.score !== undefined ? { score: x.score } : {}),
@@ -94,7 +112,7 @@ export function clipsOf(
       if (blendOf(c, v)) clip.label += ' · blend';
       if (h && p) placeFrom(clip, v, h, p, above.at(-1)?.start);
       const cut = cutUnder(above);
-      if (cut) clip.cut = cut;
+      if (cut && !(clip.cut && clip.cut.at < cut.at)) clip.cut = cut;
       clips.push(clip);
     }
   }
@@ -120,7 +138,8 @@ export function clipsOf(
 
 /**
  * A link from each voice an `all`, an `any`, or a query anchor could wait on, as the Timing tab
- * resolves them: `all` when every step from the anchor to that voice is an `all`, else `any`.
+ * resolves them: `all` when every step on some path from the anchor to that voice is an `all`,
+ * else `any`.
  */
 function joinedLinks(c: Composition): Link[] {
   const t = timingOf(c);
@@ -139,9 +158,10 @@ function joinedLinks(c: Composition): Link[] {
           edge: edgeOfMark(e.mark),
           ...innerMark(e.mark),
         };
-        const key = `${from.clip}.${from.edge}-${to.clip}.${to.mark ?? to.edge}`;
-        if (to.clip !== from.clip && !out.has(key))
-          out.set(key, { from, to, join: every ? 'all' : 'any' });
+        const link: Link = { from, to, join: every ? 'all' : 'any' };
+        const key = linkKey(link);
+        // A target some path requires is required, whichever path reaches it first.
+        if (to.clip !== from.clip && (every || !out.has(key))) out.set(key, link);
       } else if (e.from.startsWith('join:') || e.from.startsWith('query:'))
         walk(e.from, from, every);
     }
@@ -160,8 +180,9 @@ function joinedLinks(c: Composition): Link[] {
   return [...out.values()];
 }
 
+/** A role no voice holds and no saved blend is keyed by. */
 function freshRole(c: Composition): string {
-  const used = new Set(c.voices.map((v) => v.role));
+  const used = new Set([...c.voices.map((v) => v.role), ...Object.keys(c.blends ?? {})]);
   let n = 1;
   while (used.has(`group ${n}`)) n++;
   return `group ${n}`;
@@ -177,7 +198,7 @@ function edited(
   switch (edit.kind) {
     case 'move': {
       if (underSpan(c, v.id)) return v;
-      const start = startOf(v, edit.start, built);
+      const start = startOf(c, v, edit.start, built);
       return start === v.start ? v : { ...v, start };
     }
     case 'passes': {
@@ -203,17 +224,14 @@ function edited(
       // blits looks for a name only among the asker's siblings on its score.
       if (!to || !answers(v, to)) return v;
       if (edit.link.from.edge === 'start' && underSpan(c, v.id)) return v;
+      // A blend's members share one anchor, so one naming a member would wait on itself.
+      if (to.role === v.role && blendOf(c, v)) return v;
       const [mark, other]: [Mark, Mark] =
         edit.link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
-      const now = targetOf(v.anchor?.[mark] ?? v.anchor?.[other]);
-      if (
-        now?.name === to.name &&
-        now.score === undefined &&
-        now.edge === edit.link.to.edge &&
-        !now.mark
-      )
-        return v;
-      return { ...v, anchor: waitOn(v.anchor, edit.link.from.edge, to.name, edit.link.to.edge) };
+      const anchor = waitOn(v.anchor, edit.link.from.edge, to.name, edit.link.to.edge);
+      const same = JSON.stringify(anchor[mark]) === JSON.stringify(v.anchor?.[mark]);
+      if (same && v.anchor?.[other] === undefined) return v;
+      return waitsOnSelf(c, v, anchor) ? v : { ...v, anchor };
     }
   }
 }
@@ -222,10 +240,14 @@ function edited(
  * The `start` a clip moved to score ms `to` gives voice `v`: the move from where `built` drew it,
  * on the voice's owner's clock.
  */
-function startOf(v: Voice, to: number, built: Built | undefined): number {
+function startOf(c: Composition, v: Voice, to: number, built: Built | undefined): number {
   const h = built?.handles.get(v.id);
-  const drawn = h && built ? placedOf(built).get(v.id)?.start : undefined;
-  if (!h || drawn === undefined) return to;
+  const placed = built && placedOf(built);
+  const start = placed?.get(v.id)?.start;
+  if (!h || !placed || start === undefined) return to;
+  const g = c.groups?.find((x) => x.id === v.owner);
+  const from = g && (placed.get(g.id)?.start ?? g.start);
+  const drawn = enteredAt(v, h, start, from) ?? start;
   return Math.max(0, v.start + (to - drawn) * clockOf(h.owner));
 }
 

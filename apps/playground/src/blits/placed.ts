@@ -1,5 +1,5 @@
 import type { Handle, MarkName } from '@msb235/blits';
-import type { ScoreMark } from '@pg/widgets/ScoreLanes';
+import type { BuiltIn, ScoreMark } from '@pg/widgets/ScoreLanes';
 import type { Built } from './compile';
 import type { Subject } from './stage';
 
@@ -39,6 +39,13 @@ export function innerOf(marks: Record<string, number> | undefined, p: Placed): S
     const at = p[label];
     if (at !== undefined) out.push({ at, label });
   }
+  return out;
+}
+
+/** Where blits put a voice's or group's in, coast and out, those it has fixed. */
+export function builtInOf(p: Placed): BuiltIn {
+  const out: BuiltIn = {};
+  for (const m of ['in', 'coast', 'out'] as const) if (p[m] !== undefined) out[m] = p[m];
   return out;
 }
 

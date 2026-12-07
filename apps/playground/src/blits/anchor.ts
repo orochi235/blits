@@ -1,4 +1,7 @@
-import type { Mark, Placement } from '@msb235/blits';
+import type { Anchor, Mark, Placement, Query } from '@msb235/blits';
+import type { Composition, Group, Voice } from './composition';
+import { rowsOf } from './groups';
+import { writesOf } from './writes';
 
 type Rec = Record<string, unknown>;
 const obj = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -21,6 +24,74 @@ export const answers = (
   x !== asker &&
   x.score === (score ?? asker.score) &&
   (score !== undefined || x.owner === asker.owner);
+
+type Item = Voice | Group;
+/** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
+type Side = 'start' | 'out';
+interface Wait {
+  x: Item;
+  side: Side;
+}
+
+/**
+ * Whether `x` given `placement` would wait on itself, as blits' placement check walks it: each side
+ * waits on the side of every voice or group its anchors pick that fixes the awaited mark, and an
+ * out waits on its own start too.
+ */
+export function waitsOnSelf(c: Composition, x: Item, placement: Placement): boolean {
+  const self: Item = { ...x, anchor: placement };
+  const items = [...c.voices, ...(c.groups ?? [])].map((y) => (y.id === x.id ? self : y));
+  const order = new Map(rowsOf(c).map((r, i) => [r.id, i]));
+  const at = (y: Item) => order.get(y.id) ?? 0;
+  const targets = (asker: Item, a: Anchor): Wait[] => {
+    if ('all' in a) return a.all.flatMap((m) => targets(asker, m));
+    if ('any' in a) return a.any.flatMap((m) => targets(asker, m));
+    const given = 'of' in a ? a.of : 'after' in a ? a.after : 'with' in a ? a.with : a.before;
+    const mark = 'of' in a ? a.mark : 'after' in a ? 'end' : 'start';
+    const q: Query = typeof given === 'string' ? { name: given } : given;
+    const met = items.filter(
+      (y) =>
+        answers(asker, y, q.score) &&
+        (q.name === undefined || y.name === q.name) &&
+        (q.tag === undefined || (y.tags ?? []).includes(q.tag)) &&
+        (q.writes === undefined ||
+          ('patch' in y && (writesOf(y.patch) as string[]).includes(q.writes))),
+    );
+    const resolver = q.resolver ?? 'last';
+    const picked =
+      met.length > 1 && (resolver === 'first' || resolver === 'last')
+        ? [met.reduce((p, y) => ((resolver === 'last' ? at(y) > at(p) : at(y) < at(p)) ? y : p))]
+        : met;
+    const side: Side = mark === 'out' || mark === 'end' ? 'out' : 'start';
+    return picked.map((y) => ({ x: y, side }));
+  };
+  const waitsOf = (y: Item, side: Side): Wait[] => {
+    const a = y.anchor;
+    const by = side === 'start' ? [a?.start, a?.in] : [a?.out, a?.end];
+    const out: Wait[] = side === 'out' ? [{ x: y, side: 'start' }] : [];
+    for (const b of by) if (b !== undefined && typeof b !== 'number') out.push(...targets(y, b));
+    return out;
+  };
+  for (const from of ['start', 'out'] as const) {
+    const seen = { start: new Set<Item>(), out: new Set<Item>() };
+    const stack = waitsOf(self, from);
+    while (stack.length > 0) {
+      const { x: y, side } = stack.pop() as Wait;
+      if (y === self && side === from) return true;
+      if (seen[side].has(y)) continue;
+      seen[side].add(y);
+      stack.push(...waitsOf(y, side));
+    }
+  }
+  return false;
+}
+
+/**
+ * The first voice `x` can wait on by a plain name: a sibling on its score, the only voices blits
+ * looks among for a name. Undefined when there is none.
+ */
+export const waitableOf = (c: Composition, x: Item): Voice | undefined =>
+  c.voices.find((v) => v.id !== x.id && answers(x, v));
 
 /** A voice's own five marks, which a mark placed inside it cannot be named. */
 export const MARKS: readonly string[] = ['start', 'in', 'coast', 'out', 'end'] satisfies Mark[];

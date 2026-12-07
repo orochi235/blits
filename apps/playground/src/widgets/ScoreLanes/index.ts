@@ -22,7 +22,11 @@ export interface Clip {
   ticks?: readonly number[]; // ms into each pass where a notch sits
   stops?: readonly number[]; // the passes its end snaps to, ascending; default every whole number
   inner?: readonly ScoreMark[]; // named times inside it, ms on the score
+  marks?: BuiltIn; // where blits put its in, coast and out
 }
+
+/** A voice's or group's own marks between its start and end, ms on the score; unfixed is absent. */
+export type BuiltIn = Partial<Record<'in' | 'coast' | 'out', number>>;
 
 /** A lane heading the clips and headers below it that sit deeper, up to the next that does not. */
 export interface Header {
@@ -41,6 +45,7 @@ export interface Header {
   folded?: boolean;
   ticks?: number[]; // ms on the score, a notch on its bar at each
   inner?: readonly ScoreMark[]; // named times inside it, ms on the score
+  marks?: BuiltIn; // where blits put its in, coast and out
 }
 /** A named time, drawn down every lane. */
 export interface ScoreMark {
@@ -50,7 +55,10 @@ export interface ScoreMark {
 export type Edge = 'start' | 'end';
 export interface Link {
   from: { clip: string; edge: Edge };
-  /** `mark` names one of the clip's `inner` marks, which the link meets in place of the edge. */
+  /**
+   * `mark` names one of the clip's `inner` marks, or its in, coast or out, which the link meets in
+   * place of the edge where the clip knows its time.
+   */
   to: { clip: string; edge: Edge; mark?: string };
   /** One of several the `from` edge waits on: every one of them (`all`), or one (`any`). */
   join?: 'all' | 'any';
@@ -95,4 +103,5 @@ export interface ScoreLanesProps {
 
 export { hatchOf } from './drag';
 export { MAX_PASSES } from './geometry';
+export { linkKey, markAt } from './link';
 export { ScoreLanes } from './ScoreLanes';

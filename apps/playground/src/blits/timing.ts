@@ -1,12 +1,11 @@
-import type { Anchor, Handle, Mark, MarkName, Query } from '@msb235/blits';
-import type { Flow, FlowBox, FlowEdge, FlowNode, FlowTone } from '@pg/widgets/FlowDiagram/types';
+import type { Anchor, MarkName, Query } from '@msb235/blits';
+import type { Flow, FlowBox, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { answers, placesStart } from './anchor';
-import type { Built } from './compile';
 import type { Composition, Group, Voice } from './composition';
-import { writesOf } from './flow';
 import { rowsOf, treeFault } from './groups';
+import { writesOf } from './writes';
 
-type Slot = 'start' | 'in' | 'out' | 'end';
+export type Slot = 'start' | 'in' | 'out' | 'end';
 const SLOTS: readonly Slot[] = ['start', 'in', 'out', 'end'];
 
 export interface TimingEdge extends FlowEdge {
@@ -15,9 +14,16 @@ export interface TimingEdge extends FlowEdge {
   /** What of `to` it sets: one of its marks, or its turn in a span. Unset into a join or a query. */
   sets?: Slot | 'turn';
 }
+/** How a query node picks: its resolver, and the nodes it picks among, announcements first. */
+export interface QueryPick {
+  resolver: NonNullable<Query['resolver']>;
+  from: string[];
+}
 export interface Timing extends Flow {
   edges: TimingEdge[];
   boxes: FlowBox[];
+  /** By query node id. */
+  picks: Record<string, QueryPick>;
 }
 
 type Item = Voice | Group;
@@ -25,6 +31,10 @@ type Leaf = Exclude<Anchor, { all: unknown } | { any: unknown }>;
 const isVoice = (x: Item): x is Voice => 'patch' in x;
 const nodeOf = (x: Item) => `${isVoice(x) ? 'voice' : 'group'}:${x.id}`;
 const ms = (n: number) => `${n} ms`;
+
+/** The node of the mark the host announces as `name` on `score`. */
+export const markId = (score: string | undefined, name: string) =>
+  `mark:${encodeURIComponent(score ?? '')}:${name}`;
 const moved = (by: number | undefined) => (by ? ` ${by > 0 ? '+' : '−'}${ms(Math.abs(by))}` : '');
 
 /** Whom a one-voice anchor asks, the mark it waits on, and how an edge says so. */
@@ -38,10 +48,10 @@ function leafOf(a: Leaf): { q: string | Query; mark: MarkName; text: string } {
 
 function queryText(q: Query): string {
   const parts: string[] = [];
-  if (q.name) parts.push(`named ${q.name}`);
-  if (q.tag) parts.push(`tagged ${q.tag}`);
-  if (q.writes) parts.push(`writing ${q.writes}`);
-  if (q.score) parts.push(`in ${q.score}`);
+  if (q.name !== undefined) parts.push(`named ${q.name}`);
+  if (q.tag !== undefined) parts.push(`tagged ${q.tag}`);
+  if (q.writes !== undefined) parts.push(`writing ${q.writes}`);
+  if (q.score !== undefined) parts.push(`in ${q.score}`);
   return `${q.resolver ?? 'last'} ${parts.join(', ')}`;
 }
 
@@ -56,6 +66,7 @@ const FIXED: Record<Slot, (t: number) => string> = {
 class Builder {
   readonly nodes = new Map<string, FlowNode>();
   readonly edges = new Map<string, TimingEdge>();
+  readonly picks: Record<string, QueryPick> = {};
   private readonly items: readonly Item[];
   constructor(private readonly c: Composition) {
     this.items = [...c.voices, ...(c.groups ?? [])];
@@ -67,44 +78,61 @@ class Builder {
   }
 
   edge(e: Omit<TimingEdge, 'id'>) {
-    const id = `${e.from}->${e.to}${e.label ? `:${e.label}` : ''}`;
+    const id = JSON.stringify([e.from, e.to, e.label ?? '']);
     if (!this.edges.has(id)) this.edges.set(id, { id, ...e });
   }
 
-  mark(name: string): string {
-    const said = this.c.announced?.find((a) => a.name === name);
+  mark(score: string | undefined, name: string): string {
+    const said = this.c.announced?.find((a) => a.score === score && a.name === name);
+    const on = score === undefined ? '' : ` on ${score}`;
     return this.node({
-      id: `mark:${name}`,
+      id: markId(score, name),
       kind: 'mark',
       label: name,
-      detail: said ? `announced at ${ms(said.at)}` : 'when the host announces it',
+      detail: said ? `announced at ${ms(said.at)}${on}` : `when the host announces it${on}`,
     });
   }
 
-  /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over voices. */
+  /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over them. */
   source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
-    const score = typeof q === 'string' ? undefined : q.score;
-    const plain = typeof q === 'string' || (!q.tag && !q.writes && !q.resolver);
-    const name = typeof q === 'string' ? q : q.name;
+    const query: Query = typeof q === 'string' ? { name: q } : q;
+    const score = query.score;
+    // blits hears the host only for a query naming a score, or an asker no group holds.
+    const hears = query.writes === undefined && (score !== undefined || asker.owner === undefined);
+    const plain =
+      query.tag === undefined && query.writes === undefined && query.resolver === undefined;
+    const name = query.name;
     if (plain && name !== undefined) {
       const x = this.items.find((x) => x.name === name && answers(asker, x, score));
-      return x ? nodeOf(x) : this.mark(name);
+      if (x) return nodeOf(x);
+      if (hears) return this.mark(score ?? asker.score, name);
     }
-    const query = q as Query;
-    const found = this.c.voices.filter(
-      (v) =>
-        answers(asker, v, score) &&
-        (query.name === undefined || v.name === query.name) &&
-        (query.tag === undefined || (v.tags ?? []).includes(query.tag)) &&
-        (query.writes === undefined || (writesOf(v.patch) as string[]).includes(query.writes)),
+    const found = this.items.filter(
+      (x) =>
+        answers(asker, x, score) &&
+        (query.name === undefined || x.name === query.name) &&
+        (query.tag === undefined || (x.tags ?? []).includes(query.tag)) &&
+        (query.writes === undefined ||
+          (isVoice(x) && (writesOf(x.patch) as string[]).includes(query.writes))),
     );
+    const on = score ?? asker.score;
+    const heard = hears
+      ? (this.c.announced ?? []).filter(
+          (a) =>
+            a.score === on &&
+            (query.name === undefined || a.name === query.name) &&
+            (query.tag === undefined || (a.tags ?? []).includes(query.tag)),
+        )
+      : [];
     const id = this.node({
       id: `query:${path}`,
       kind: 'query',
       label: queryText(query),
-      ...(found.length === 0 ? { detail: 'no voice yet' } : {}),
+      ...(found.length + heard.length === 0 ? { detail: 'no voice yet' } : {}),
     });
-    for (const v of found) this.edge({ from: nodeOf(v), to: id, mark, dashed: true });
+    const from = [...new Set(heard.map((a) => this.mark(on, a.name))), ...found.map(nodeOf)];
+    for (const f of from) this.edge({ from: f, to: id, mark, dashed: true });
+    this.picks[id] = { resolver: query.resolver ?? 'last', from };
     return id;
   }
 
@@ -163,22 +191,32 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     }
   }
 
-  const boxes: FlowBox[] = [];
-  for (const g of groups.values()) {
-    const members = kids.get(g.id);
-    const mark = faulted.has(g.id) ? { faulted: true } : {};
-    if (members) boxes.push({ id: nodeOf(g), label: groupText(g), members, hue: g.hue, ...mark });
-    else
-      b.node({ id: nodeOf(g), kind: 'group', label: g.name, detail: g.kind, hue: g.hue, ...mark });
-  }
-  for (const v of c.voices) {
+  // Where a voice or group starts and each fixed time its placement gives.
+  const fixedOf = (x: Item): string[] => {
     const parts: string[] = [];
-    const a = v.anchor ?? {};
-    if (!placesStart(a) && !spanned.has(v.id)) parts.push(FIXED.start(v.start));
+    const a = x.anchor ?? {};
+    if (!placesStart(a) && !spanned.has(x.id)) parts.push(FIXED.start(x.start));
     for (const slot of SLOTS) {
       const at = a[slot];
       if (typeof at === 'number') parts.push(FIXED[slot](at));
     }
+    return parts;
+  };
+  const boxes: FlowBox[] = [];
+  for (const g of groups.values()) {
+    const members = kids.get(g.id);
+    const mark = faulted.has(g.id) ? { faulted: true } : {};
+    const fixed = fixedOf(g);
+    if (members) {
+      const label = [groupText(g), ...fixed].join(' · ');
+      boxes.push({ id: nodeOf(g), label, members, hue: g.hue, ...mark });
+    } else {
+      const detail = [g.kind, ...fixed].join(' · ');
+      b.node({ id: nodeOf(g), kind: 'group', label: g.name, detail, hue: g.hue, ...mark });
+    }
+  }
+  for (const v of c.voices) {
+    const parts = fixedOf(v);
     if (v.role !== undefined) parts.push(`role ${v.role}`);
     b.node({
       id: nodeOf(v),
@@ -198,6 +236,10 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     }
   }
 
+  const byNode = new Map<string, Item>(
+    [...c.voices, ...groups.values()].map((x) => [nodeOf(x), x]),
+  );
+  const hintsOf = (node: string) => byNode.get(node)?.hints;
   for (const g of groups.values()) {
     const order = g.span?.order ?? 'queue';
     const members = kids.get(g.id) ?? [];
@@ -205,113 +247,19 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     const label = order === 'queue' ? 'then' : `${Math.round((g.span?.share ?? 0.5) * 100)}% in`;
     for (const [i, to] of members.entries()) {
       const from = members[i - 1];
-      if (from !== undefined)
-        b.edge({
-          from,
-          to,
-          label,
-          mark: order === 'queue' ? 'end' : 'start',
-          sets: 'turn',
-          dashed: true,
-        });
+      if (from === undefined) continue;
+      // Under a budget, a fit may start a child that allows overlap before the last one ends.
+      const overlaps =
+        order === 'queue' && g.span?.duration !== undefined && hintsOf(to)?.overlap === true;
+      b.edge({
+        from,
+        to,
+        label: overlaps ? 'then · may overlap' : label,
+        mark: order === 'queue' && !overlaps ? 'end' : 'start',
+        sets: 'turn',
+        dashed: true,
+      });
     }
   }
-  return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], boxes };
-}
-
-export type Phase = Handle<unknown>['state'];
-
-/**
- * What a running mix says of a composition: each voice's and group's state by id, the marks
- * announced so far, and whether a voice or group has reached a mark placed inside it.
- */
-export interface Live {
-  phaseOf(id: string): Phase | undefined;
-  heard: ReadonlySet<string>;
-  passed(id: string, mark: string): boolean | undefined;
-}
-
-/** `built`'s full mix as it stands, with `host` the time it was last synced to. */
-export function liveOf(built: Built, host: number): Live {
-  const heard = new Set<string>();
-  const inner = new Set<string>();
-  for (const m of built.mix.marks(Number.NEGATIVE_INFINITY, host)) {
-    if (m.timestamp > host) continue;
-    if (m.voice === undefined && m.name !== undefined) heard.add(m.name);
-    else if (m.voice !== undefined && m.mark !== undefined && !Object.hasOwn(PAST, m.mark))
-      inner.add(`${m.voice}\u0000${m.mark}`);
-  }
-  const handleOf = (id: string) => built.handles.get(id) ?? built.groupHandles.get(id);
-  return {
-    phaseOf: (id) => handleOf(id)?.state,
-    heard,
-    passed: (id, mark) => {
-      const h = handleOf(id);
-      return h === undefined ? undefined : inner.has(`${h.id}\u0000${mark}`);
-    },
-  };
-}
-
-const TONE: Record<Phase, FlowTone> = {
-  pending: 'waiting',
-  live: 'playing',
-  frozen: 'playing',
-  fading: 'playing',
-  done: 'done',
-};
-
-const PAST: Record<Mark, readonly Phase[]> = {
-  start: ['live', 'frozen', 'fading', 'done'],
-  in: ['live', 'frozen', 'fading', 'done'],
-  coast: ['frozen', 'fading', 'done'],
-  out: ['fading', 'done'],
-  end: ['done'],
-};
-
-/**
- * `t` as the mix stands: each voice and group toned by its state, and each edge met or not. An
- * edge that sets a mark is met when its voice has passed that mark, which is exact; one into a
- * join or a query is met when its source's state says the awaited mark is behind it.
- */
-export function lit(t: Timing, live: Live): Flow {
-  const phase = (node: string) =>
-    node.startsWith('voice:') || node.startsWith('group:')
-      ? live.phaseOf(node.slice(node.indexOf(':') + 1))
-      : undefined;
-  const kind = new Map(t.nodes.map((n) => [n.id, n]));
-  const into = (node: string) => t.edges.filter((e) => e.to === node);
-  const reached = (node: string, mark: MarkName): boolean | undefined => {
-    const n = kind.get(node);
-    if (n?.kind === 'mark') return live.heard.has(n.label);
-    if (n?.kind === 'query') return into(node).some((e) => reached(e.from, mark) === true);
-    if (n?.kind === 'join') {
-      const each = into(node).map((e) => reached(e.from, e.mark) === true);
-      return n.label === 'all' ? each.every(Boolean) : each.some(Boolean);
-    }
-    if (!Object.hasOwn(PAST, mark))
-      return node.startsWith('voice:') || node.startsWith('group:')
-        ? live.passed(node.slice(node.indexOf(':') + 1), mark)
-        : undefined;
-    const p = phase(node);
-    return p === undefined ? undefined : PAST[mark as Mark].includes(p);
-  };
-  const met = (e: TimingEdge): boolean | undefined => {
-    if (e.sets === undefined) return reached(e.from, e.mark);
-    const p = phase(e.to);
-    if (p === undefined) return undefined;
-    return PAST[e.sets === 'turn' || e.sets === 'in' ? 'start' : e.sets].includes(p);
-  };
-  const toned = <T extends { id: string }>(x: T): T => {
-    const p = phase(x.id);
-    return p === undefined ? x : { ...x, tone: TONE[p] };
-  };
-  return {
-    nodes: t.nodes.map(toned),
-    boxes: t.boxes.map(toned),
-    edges: t.edges.map((edge) => {
-      const { mark: _mark, sets: _sets, ...e } = edge;
-      const m = met(edge);
-      return m === undefined ? e : { ...e, met: m };
-    }),
-  };
+  return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], boxes, picks: b.picks };
 }

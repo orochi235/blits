@@ -1,6 +1,7 @@
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { groupsFull } from '@pg/blits/edit';
 import { addGroup, deleteGroup, joinGroup, setGroup } from '@pg/blits/groupEdits';
+import { without } from '@pg/blits/keyed';
 import { load } from '@pg/blits/load';
 import { describe, expect, it } from 'vitest';
 import { comp, group, voice } from './helpers';
@@ -181,5 +182,18 @@ describe('setGroup', () => {
     expect(setGroup(c, { ...g(c, 'o'), owner: 'o' })).toBe(c);
     expect(setGroup(c, { ...g(c, 'o'), id: 'nobody' })).toBe(c);
     loads(d);
+  });
+
+  it('judges a move and a kind switch made together by the tree they make', () => {
+    const c = comp([vv('a', { owner: 'k' })], [span('s'), span('k', { owner: 's' })]);
+    const d = setGroup(c, { ...without(g(c, 'k'), 'owner'), kind: 'owner' });
+    expect(g(d, 'k')).toMatchObject({ kind: 'owner' });
+    expect(g(d, 'k')).not.toHaveProperty('owner');
+    loads(d);
+  });
+
+  it('refuses a span that runs back', () => {
+    const c = comp([vv('a', { owner: 'o' })], [group({ id: 'o', rate: -1 })]);
+    expect(setGroup(c, { ...g(c, 'o'), kind: 'span' })).toBe(c);
   });
 });

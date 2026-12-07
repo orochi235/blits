@@ -1,6 +1,7 @@
 import type { Composition } from '@pg/blits/composition';
 import type { Player } from '@pg/blits/player';
-import { lit, liveOf, timingOf } from '@pg/blits/timing';
+import { timingOf } from '@pg/blits/timing';
+import { lit, liveOf } from '@pg/blits/timingLive';
 import { FlowDiagram } from '@pg/widgets/FlowDiagram';
 import { useMemo, useRef } from 'react';
 import s from './FlowPanel.module.css';

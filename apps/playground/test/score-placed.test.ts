@@ -1,6 +1,7 @@
 import { compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
+import { markAt } from '@pg/widgets/ScoreLanes';
 import { describe, expect, it } from 'vitest';
 import { comp, group, subjects, voice } from './helpers';
 
@@ -98,5 +99,42 @@ describe('a group that ends', () => {
     const free = comp([looped('a', 'o')], [group({ id: 'o' })]);
     const clips = clipsOf(free, subjects, { built: compile(free, subjects) }).clips;
     expect(clips[0]?.cut).toBeUndefined();
+  });
+});
+
+describe('a voice whose end is anchored', () => {
+  const long = (over: Partial<Voice> = {}) =>
+    voice({
+      id: 'a',
+      patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+      loop: false,
+      anchor: { end: 300 },
+      ...over,
+    });
+
+  it('is cut where blits ends it, keeping its pass', () => {
+    const { clip } = drawn(comp([long()]));
+    expect(clip('a')).toMatchObject({ pass: 1000, cut: { at: 300, fade: 0 } });
+  });
+  it('keeps its own cut where it comes before its group’s', () => {
+    const { clip } = drawn(
+      comp([long({ owner: 'o' })], [group({ id: 'o', anchor: { end: 800 } })]),
+    );
+    expect(clip('a')?.cut?.at).toBe(300);
+  });
+});
+
+describe('a link to a voice’s in, coast, or out', () => {
+  it('meets the time blits put that mark at', () => {
+    const c = comp([
+      once('a', { fade: { in: 100, out: 200 } }),
+      once('b', { anchor: { start: { of: 'a', mark: 'coast' } } }),
+      once('d', { anchor: { in: { of: 'a', mark: 'in' } } }),
+    ]);
+    const score = clipsOf(c, subjects, { built: compile(c, subjects) });
+    const a = score.clips.find((x) => x.id === 'a');
+    expect(score.links.map((l) => l.to.mark)).toEqual(['coast', 'in']);
+    expect(a && markAt(a, 'coast')).toBe(400);
+    expect(a && markAt(a, 'in')).toBe(100);
   });
 });
