@@ -2,7 +2,16 @@ import { hueColor } from '@msb235/blits-panel';
 import { type KeyboardEvent, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
 import { dragEdit, type Handle, stepEnd } from './drag';
-import { blockEnd, groupBrackets, laneCount, RULER, scaleOf, shownEnd, WIDTH } from './geometry';
+import {
+  blockEnd,
+  groupBrackets,
+  labelWidthOf,
+  laneCount,
+  RULER,
+  scaleOf,
+  shownEnd,
+  WIDTH,
+} from './geometry';
 import { useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
 import type { Clip, Edge, ScoreLanesProps } from './index';
@@ -23,7 +32,7 @@ export function ScoreLanes(props: ScoreLanesProps) {
 function Lanes(props: ScoreLanesProps) {
   const { clips, links, duration, playhead, selected, onSelect, onEdit, onScrub } = props;
   const laneH = props.laneHeight ?? 36;
-  const labelW = props.labelWidth ?? 140;
+  const labelW = labelWidthOf(props.labelWidth);
   const headers = props.headers ?? [];
   const lanes = laneCount(clips, headers);
   const height = RULER + lanes * laneH;

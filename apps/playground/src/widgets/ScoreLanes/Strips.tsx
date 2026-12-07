@@ -1,6 +1,6 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type PointerEvent, useId, useMemo, useRef } from 'react';
-import { clipPolygon, laneCount, RULER, scaleOf, timeAt, WIDTH } from './geometry';
+import { clipPolygon, labelWidthOf, laneCount, RULER, scaleOf, timeAt, WIDTH } from './geometry';
 import { primary } from './gesture';
 import type { ScoreLanesProps } from './index';
 import { Ruler } from './Ruler';
@@ -14,7 +14,7 @@ const PITCH = STRIP + 2;
 export function Strips(props: ScoreLanesProps) {
   const { clips, duration, playhead, onScrub } = props;
   const headers = props.headers ?? [];
-  const labelW = props.labelWidth ?? 140;
+  const labelW = labelWidthOf(props.labelWidth);
   const height = RULER + laneCount(clips, headers) * PITCH;
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
   const svg = useRef<SVGSVGElement>(null);

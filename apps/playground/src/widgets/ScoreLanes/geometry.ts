@@ -10,6 +10,13 @@ export const INDENT = 12;
 /** Most passes a clip shows dividers for, and most its end handle snaps to. */
 export const MAX_PASSES = 200;
 
+/** Least room, in score units, the label column leaves the time axis. */
+const MIN_SPAN = 100;
+
+/** The label column's width: `labelWidth`, default 140, leaving the time axis at least `MIN_SPAN`. */
+export const labelWidthOf = (labelWidth: number | undefined): number =>
+  Math.min(WIDTH - MIN_SPAN, Math.max(0, labelWidth ?? 140));
+
 export interface Scale {
   x(t: number): number;
   t(x: number): number;
@@ -34,7 +41,7 @@ const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 
 /** The ruler's labeled times, ms: whole seconds, as many as fit `span` units without overprinting. */
 export function rulerTicks(duration: number, span: number): number[] {
-  const perSecond = (span / Math.max(1, duration)) * 1000;
+  const perSecond = (Math.max(1, span) / Math.max(1, duration)) * 1000;
   const step =
     (TICK_STEPS.find((n) => n * perSecond >= TICK_ROOM) ??
       Math.ceil(TICK_ROOM / perSecond / 3600) * 3600) * 1000;
