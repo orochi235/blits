@@ -1,11 +1,11 @@
-import type { Asked } from '../asked.js';
-import { headOf } from '../chain.js';
-import { staggerMet } from '../delay.js';
-import type { Mixer } from '../mixer.js';
-import type { Named } from '../named.js';
-import { Store } from '../store.js';
-import { unreached } from '../unreached.js';
-import type { Voice } from '../voice.js';
+import { Store } from '../engine/history/store.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import type { Named } from '../engine/subject/named.js';
+import type { Asked } from '../engine/voice/asked.js';
+import { headOf } from '../engine/voice/chain.js';
+import { staggerMet } from '../engine/voice/delay.js';
+import { unreached } from '../engine/voice/unreached.js';
+import type { Voice } from '../engine/voice/voice.js';
 
 /** A voice's `stagger` and `target` answers for the registered subjects, in registration order. */
 export interface Answer {

@@ -1,9 +1,9 @@
 import { expect } from 'vitest';
-import { kit, sum, vec } from '../src/channels.js';
-import { mix } from '../src/mixer.js';
-import { tween } from '../src/motion.js';
-import { patch } from '../src/patch.js';
+import { kit, sum, vec } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../src/types.js';
+import { tween } from '../src/values/motion/motion.js';
+import { patch } from '../src/values/motion/patch.js';
 
 export interface Pose {
   x: number;

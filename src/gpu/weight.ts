@@ -1,8 +1,8 @@
-import type { Mixer } from '../mixer.js';
-import { ownersWeight } from '../owner.js';
-import { heard, subjectFree } from '../signals.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { heard, subjectFree } from '../engine/mix/signals.js';
+import { ownersWeight } from '../engine/time/owner.js';
+import type { Voice } from '../engine/voice/voice.js';
 import type { Signal } from '../types.js';
-import type { Voice } from '../voice.js';
 
 /**
  * Whether a signal reads the same for every subject, so the gpu side reads it once: only where

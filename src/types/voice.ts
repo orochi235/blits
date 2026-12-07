@@ -1,4 +1,4 @@
-import type { Fit, Order, Strength } from '../fit.js';
+import type { Fit, Order, Strength } from '../engine/time/fit.js';
 import type { Described } from './history.js';
 import type { Doubt } from './mix.js';
 import type { Motion, Value } from './motion.js';

@@ -1,6 +1,6 @@
-import { silent, weighed } from '../clock.js';
-import type { Mixer } from '../mixer.js';
-import type { Voice } from '../voice.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { silent, weighed } from '../engine/time/clock.js';
+import type { Voice } from '../engine/voice/voice.js';
 import { type Answers, varies } from './answers.js';
 import type { Timings } from './timings.js';
 import { type Weighs, weighsOf } from './weight.js';

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { kit, sum, vec } from '../src/channels.js';
+import { kit, sum, vec } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import { fling, type PointerLike, type PointerTarget, track } from '../src/fling.js';
-import { mix } from '../src/mixer.js';
-import { glide } from '../src/motion.js';
+import { glide } from '../src/values/motion/motion.js';
 
 describe('track', () => {
   it('reads a steady pointer at its speed, in units per second', () => {

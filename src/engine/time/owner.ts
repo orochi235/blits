@@ -1,0 +1,212 @@
+import { arcShare } from '../marks/arcs.js';
+import { shownFrom } from '../voice/held.js';
+import { backWith, clampWeight, elapsedWith, timeWith, voiceEnvelope } from './clock.js';
+import { ownerReading, startedAt } from './origin.js';
+
+export { ownerReading };
+
+import type { Patch } from '../../types.js';
+import { ownTimeFor } from '../../values/motion/remap.js';
+import type { Voice } from '../voice/voice.js';
+
+/** What an owner is cued with in place of a patch: it writes nothing, so no fold ever meets it. */
+export const ownerPatch: Patch<unknown, unknown, unknown> = Object.freeze({
+  form: 'fn',
+  duration: 0,
+  writes: [],
+  at: () => ({}),
+});
+
+/** What an owner keeps of the voices it holds. */
+export class Holding<V> {
+  /** Its children still in the mix, in cue order. */
+  children: V[] = [];
+  /** How many it has held, and how many of those finished their passes. */
+  kids = 0;
+  played = 0;
+  /**
+   * When the children that left coast, as pairs of the frame one left in and the latest coast so
+   * far, mix time: a pair only where the latest grew, so a seek back cuts it to a prefix.
+   */
+  coasts: number[] = [];
+  /** The frame the first child to leave before its passes ended left in; Infinity for none. */
+  cutSeq = Number.POSITIVE_INFINITY;
+
+  /** The latest coast of a child that left; -Infinity for none. */
+  get coast(): number {
+    const n = this.coasts.length;
+    return n === 0 ? Number.NEGATIVE_INFINITY : (this.coasts[n - 1] as number);
+  }
+
+  /** A child left in frame `seq`, coasting at `coast`, or before its passes ended for undefined. */
+  left(coast: number | undefined, seq: number): void {
+    if (coast === undefined) {
+      if (seq < this.cutSeq) this.cutSeq = seq;
+    } else if (coast > this.coast) this.coasts.push(seq, coast);
+  }
+
+  /** Forgets the children that left after frame `seq`, for a seek or read back to it. */
+  back(seq: number): void {
+    const c = this.coasts;
+    while (c.length > 0 && (c[c.length - 2] as number) > seq) c.length -= 2;
+    if (this.cutSeq > seq) this.cutSeq = Number.POSITIVE_INFINITY;
+  }
+}
+
+/** What a voice an owner holds reads at mix time `now`: -Infinity before the owner starts. */
+export function ownedElapsed<I, O>(voice: Voice<I, O>, owner: Voice<I, O>, now: number): number {
+  const t = ownerReading(owner, now);
+  return t === Number.NEGATIVE_INFINITY ? t : elapsedWith(voice, t);
+}
+
+/** The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. */
+export function mixTime<I, O>(owner: Voice<I, O>, t: number): number {
+  const own = ownTimeFor(owner, t);
+  const up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
+  return owner.owner === null ? up : mixTime(owner.owner, up);
+}
+
+/** Whether an odd number of the owners above a voice run back, which turns its clock around. */
+export function turnedBack<I, O>(voice: Voice<I, O>): boolean {
+  let back = false;
+  for (let o = voice.owner; o !== null; o = o.owner) if (o.backs) back = !back;
+  return back;
+}
+
+/** Takes a child into its owner. */
+export function adopt<I, O>(owner: Voice<I, O>, child: Voice<I, O>): void {
+  const h = owner.holding as Holding<Voice<I, O>>;
+  h.children.push(child);
+  h.kids++;
+}
+
+/**
+ * A child left at mix time `now`: its owner, where that was its last child still playing and it
+ * should leave too.
+ */
+export function orphan<I, O>(child: Voice<I, O>, now: number): Voice<I, O> | null {
+  const owner = child.owner as Voice<I, O>;
+  const h = owner.holding as Holding<Voice<I, O>>;
+  const i = h.children.indexOf(child);
+  if (i >= 0) h.children.splice(i, 1);
+  return !plays(owner, now) && owner.state !== 'done' ? owner : null;
+}
+
+/** Whether an owner holds a child at mix time `now` that is not kept quiet past its passes. */
+export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
+  for (const child of (owner.holding as Holding<Voice<I, O>>).children)
+    if (!child.quietAt(now)) return true;
+  return false;
+}
+
+/**
+ * A child finished its passes: a plain owner has played once every child it held so far has. A
+ * span settles where its fit ends instead, since its budget can still take a late child.
+ */
+export function childPlayed<I, O>(owner: Voice<I, O>, at: number, seq: number): void {
+  const h = owner.holding as Holding<Voice<I, O>>;
+  if (++h.played === h.kids && owner.fitting === null) owner.play(true, at, seq);
+}
+
+/** Every voice an owner holds, its children's children included. */
+export function descendants<I, O>(owner: Voice<I, O>, visit: (v: Voice<I, O>) => void): void {
+  for (const child of (owner.holding as Holding<Voice<I, O>>).children) {
+    visit(child);
+    if (child.holding !== null) descendants(child, visit);
+  }
+}
+
+/** Whether any owner above a voice reads a signal for its weight, which lanes cannot fill. */
+export function signalled<I, O>(voice: Voice<I, O>): boolean {
+  for (let o = voice.owner; o !== null; o = o.owner)
+    if (typeof o.spec.weight === 'function') return true;
+  return false;
+}
+
+/** Whether any owner above a voice weighs it by input from outside the clock. */
+export function heldByInput<I, O>(voice: Voice<I, O>): boolean {
+  for (let o = voice.owner; o !== null; o = o.owner) {
+    const w = o.spec.weight;
+    if (typeof w === 'function' && w.input) return true;
+  }
+  return false;
+}
+
+/**
+ * What one owner multiplies into its children's weight for a subject at mix time `now`: its weight,
+ * times its signal's read by `base` where it has one, times its own fade, held to 0..1. Its fade in counts from when it
+ * started, or from when it first showed where it freezes before.
+ */
+export function ownWeight<I, O>(
+  owner: Voice<I, O>,
+  now: number,
+  reduced: boolean,
+  base: (owner: Voice<I, O>) => number,
+): number {
+  const b = typeof owner.spec.weight === 'function' ? base(owner) * owner.weight : owner.weight;
+  return clampWeight(b * voiceEnvelope(owner, reduced, now, shownFrom(owner, startedAt(owner))));
+}
+
+/** What every owner above a voice multiplies into its weight. */
+export function ownersWeight<I, O>(
+  voice: Voice<I, O>,
+  now: number,
+  reduced: boolean,
+  base: (owner: Voice<I, O>) => number,
+): number {
+  let w = 1;
+  let child = voice;
+  for (let o = voice.owner; o !== null; child = o, o = o.owner) {
+    w *= ownWeight(o, now, reduced, base);
+    if (o.arc !== null) w *= arcShare(o, child, now, reduced);
+  }
+  return w;
+}
+
+/**
+ * Points a projection's copies at each other's owners, each owner holding only copies; for a read
+ * back to frame `seq`, as its children that had left by then left it.
+ */
+export function rewire<I, O>(copies: readonly Voice<I, O>[], seq?: number): void {
+  const byId = new Map<number, Voice<I, O>>();
+  for (const v of copies) {
+    byId.set(v.id, v);
+    if (v.holding !== null) {
+      const h = new Holding<Voice<I, O>>();
+      h.kids = v.holding.kids;
+      h.played = v.holding.played;
+      h.coasts = v.holding.coasts.slice();
+      h.cutSeq = v.holding.cutSeq;
+      if (seq !== undefined) h.back(seq);
+      v.holding = h;
+    }
+  }
+  for (const v of copies) {
+    const o = v.owner === null ? undefined : byId.get(v.owner.id);
+    if (o === undefined) continue;
+    v.owner = o;
+    (o.holding as Holding<Voice<I, O>>).children.push(v);
+  }
+}
+
+/**
+ * Whether a pending voice starts with its owner's clock at `t`: at its very start only on a clock
+ * not running back, where it would leave as it starts, as one passed between frames never starts.
+ */
+export function starts<I, O>(voice: Voice<I, O>, t: number, now: number): boolean {
+  return (
+    t > voice.start ||
+    (t === voice.start && (voice.owner === null || heading(voice.owner, now) >= 0))
+  );
+}
+
+/**
+ * Which way a voice's clock is running at mix time `now`, through every owner above it: above 0
+ * forward, below 0 back, 0 standing still.
+ */
+export function heading<I, O>(voice: Voice<I, O>, now: number): number {
+  let way = 1;
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
+    way *= Math.sign(v.rateAt(v.owner === null ? now : ownerReading(v.owner, now)));
+  return way;
+}

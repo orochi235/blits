@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import { kit, max, mul, sum } from '../src/channels.js';
+import { kit, max, mul, sum } from '../src/engine/fold/channels.js';
 import type { Mix, Run } from '../src/types.js';
 
 export interface Pose {

@@ -23,9 +23,9 @@ compute every subject's folded pose.
 | `gpu+rb` | `gpu`, plus a copy into a `MAP_READ` buffer and `mapAsync`, until the pose is in a JS `Float32Array` | weasel |
 | `gpu+rb2` | `gpu+rb` double-buffered: submit frame f, return frame f−1's pose | weasel, one frame late |
 
-`dense` and the shader use blits' own fold rules (`src/channels.ts`: mul folds `1 + (v − 1)·w`, max
+`dense` and the shader use blits' own fold rules (`src/engine/fold/channels.ts`: mul folds `1 + (v − 1)·w`, max
 folds `v·w` against the pose, sum adds `v·w`), its weight clamp, fade envelope and cubic-bezier
-solver (`src/easing.ts`). Before each (N, V), every variant is compared against the mix for 32
+solver (`src/values/motion/easing.ts`). Before each (N, V), every variant is compared against the mix for 32
 subjects at seven times from mid-fade to 12 s in; the line printed is the max absolute error.
 
 ## How to run
@@ -107,7 +107,7 @@ voice reading each node's endpoints, and a voice per node named with `subjects: 
 |---|---|---|
 | `mixer` | `patch(60 s, fn)` easing (i, −i) to (i + 500, 300 − i) by weasel's `easeOut` | blits' `spring`, weasel's undamped settings, `settle: 0` |
 | `dense fn` | the same closure, called per subject inside the loop, returning `{ pos: [x, y] }` | — |
-| `dense native` | the tween written into the loop over `Float64Array`s | the underdamped closed form from `src/motion.ts`, position and velocity per subject |
+| `dense native` | the tween written into the loop over `Float64Array`s | the underdamped closed form from `src/values/motion/motion.ts`, position and velocity per subject |
 
 In dense, one voice is one start and weight for every subject; a voice per node is N voices, each
 with its own start, period, weight and endpoints, looping over voices and writing through a subject

@@ -1,6 +1,6 @@
-import { clampWeight, envelope } from '../clock.js';
-import type { Mixer } from '../mixer.js';
-import type { Voice } from '../voice.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { clampWeight, envelope } from '../engine/time/clock.js';
+import type { Voice } from '../engine/voice/voice.js';
 import { Col, passBits } from './columns.js';
 import type { Slot } from './table.js';
 import type { Weighs } from './weight.js';

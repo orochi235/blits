@@ -95,7 +95,7 @@ DevTools extension's are in their READMEs.
   re-measured 2026-11-21). Profiles, GC traces, pretenuring flags and record layout were all ruled
   out (`bench/README.md`, "Tried and backed out"); no lead is left.
 - **A change made on a sleeping mix starts at the next frame, as a cue does** (2026-12-02).
-  `src/doze.ts` does it per voice; the mix's own `rate` and `ramp` wait on the transport
+  `src/engine/time/doze.ts` does it per voice; the mix's own `rate` and `ramp` wait on the transport
   (`dozedRamp`) and are made right after the next sync.
 
 ## Releases

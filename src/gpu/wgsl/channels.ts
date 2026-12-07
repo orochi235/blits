@@ -1,7 +1,7 @@
-import { blendRuleOf } from '../../blend-modes.js';
-import { numericOf } from '../../channels.js';
-import { extremeOf } from '../../extremes.js';
+import { numericOf } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
+import { blendRuleOf } from '../../values/color/blend-modes.js';
+import { extremeOf } from '../../values/color/extremes.js';
 import { LERP_LCH_WGSL } from './lch.js';
 import { literal } from './literal.js';
 

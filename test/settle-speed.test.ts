@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { affine } from '../src/affine.js';
-import { kit, sum, vec } from '../src/channels.js';
-import { mix } from '../src/mixer.js';
-import { glide, spring } from '../src/motion.js';
+import { kit, sum, vec } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
+import { affine } from '../src/values/geometry/affine.js';
+import { glide, spring } from '../src/values/motion/motion.js';
 import { rng } from './fuzz/rng.js';
 
 interface Pose {

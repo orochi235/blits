@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
+import type { Voice } from '../src/engine/voice/voice.js';
 import { Answers } from '../src/gpu/answers.js';
 import { codesOf, eligibility, within } from '../src/gpu/eligible.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { Timings } from '../src/gpu/timings.js';
 import { perSubject } from '../src/gpu/weight.js';
 import { angle, input, keys, kit, mix, patch, quat, sum, tween, vec } from '../src/index.js';
-import type { Mixer } from '../src/mixer.js';
-import type { Voice } from '../src/voice.js';
 import { type C, cells, elig, K, type P, wave } from './gpu-fixtures.js';
 
 describe('gpu eligibility', () => {

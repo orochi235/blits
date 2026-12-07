@@ -1,4 +1,4 @@
-import type { Voice } from '../voice.js';
+import type { Voice } from '../engine/voice/voice.js';
 import type { Built } from './compile.js';
 import type { Runner } from './runner.js';
 

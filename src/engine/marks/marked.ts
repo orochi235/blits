@@ -1,0 +1,247 @@
+import type { MarkName } from '../../types.js';
+import type { Mixer } from '../mix/mixer.js';
+import type { Listed } from '../time/book.js';
+import { none, type Voice } from '../voice/voice.js';
+import { hostOf, markOf, voiceMarks } from './marks.js';
+
+/** One mark as the index keeps it: where it falls on the mix clock, and whose it is. */
+interface Entry<I, O> {
+  /** Mix time. */
+  t: number;
+  voice: Voice<I, O>;
+  mark: MarkName;
+  /** Its place among its voice's marks, as `marks` lists those at one time. */
+  rank: number;
+  /** Its voice's `markToken` when it was worked out; any other means stale. */
+  token: number;
+}
+
+function byTime<I, O>(a: Entry<I, O>, b: Entry<I, O>): number {
+  return a.t - b.t || a.voice.id - b.voice.id || a.rank - b.rank;
+}
+
+/**
+ * Every mark of every voice in a mix, `cued` and `gone`, by the mix time it falls at, so a window
+ * of host time is answered by a search and a walk over what lies in it, not a visit to every voice.
+ *
+ * A voice is worked out again when something touches it: `schedule`, a visit from the due queue, a
+ * retire, a cue, a leave. Those are where a voice's times move, so an entry no touch has made stale
+ * is still right. It keeps nothing until the first query, and drops back to a full rebuild where
+ * touches pile up unread, so a mix nobody asks pays only a flag check per touch.
+ */
+export class MarkIndex<I, O> {
+  /** Whether anything has asked; until then touches are not kept. */
+  private on = false;
+  /** Rebuild from the voice lists at the next query. */
+  private all = true;
+  /** The voices touched since the last query. */
+  private dirty: Voice<I, O>[] = [];
+  /** Entries sorted by time, voice and rank, stale ones among them. */
+  private base: Entry<I, O>[] = [];
+  /** Entries worked out since `base` was last built, sorted the same way. */
+  private fresh: Entry<I, O>[] = [];
+  /** How many entries in `base` and `fresh` have gone stale. */
+  private stale = 0;
+  /** Stamps the voices in the mix as of the last rebuild; a voice holding another is not. */
+  private epoch = 0;
+  /** `mix.reduced` at the last rebuild, which every fade-in mark depends on. */
+  private reduced = false;
+
+  /** A voice's times may have moved. */
+  touch(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+    if (!this.on || this.all || voice.markDirty) return;
+    voice.markDirty = true;
+    this.dirty.push(voice);
+    // Unread touches pile up past the voices there are: start over at the next query.
+    if (this.dirty.length > 64 + 2 * (mix.cued.length + mix.gone.length)) this.reset();
+  }
+
+  /** A voice joined `cued` or `gone`. */
+  add(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+    voice.marksIn = this.epoch;
+    this.touch(mix, voice);
+  }
+
+  /** A voice left both lists for good. */
+  drop(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+    voice.marksIn = -1;
+    this.touch(mix, voice);
+  }
+
+  /** Something every voice's times hang on changed: rebuild at the next query. */
+  reset(): void {
+    for (const v of this.dirty) v.markDirty = false;
+    this.dirty.length = 0;
+    this.all = true;
+  }
+
+  /**
+   * Every mark whose host time `hostOf` puts between `lo` and `hi` past the mix's offset, as
+   * `listOne` judges it, onto `out`, ordered by timestamp, voice and rank. False where the mix
+   * clock can run back, which leaves the host time of a mark no function of its mix time that a
+   * search can use; the caller then visits every voice.
+   */
+  query(mix: Mixer<I, O>, lo: number, hi: number, out: Listed[]): boolean {
+    if (mix.pace !== null && !mix.pace.forward()) return false;
+    this.flush(mix);
+    const hits: Hit<I, O>[] = [];
+    walk(mix, this.base, lo, hi, hits);
+    walk(mix, this.fresh, lo, hi, hits);
+    if (hits.length > 1) hits.sort(byStamp);
+    for (const { e, t } of hits) {
+      const voice = e.voice;
+      out.push({
+        timestamp: t,
+        mark: e.mark,
+        voice: voice.id,
+        score: voice.spec.score,
+        name: voice.spec.name,
+        tags: voice.spec.tags ?? none,
+        track: voice.spec.track,
+        mix: mix.name,
+        order: voice.id,
+      });
+    }
+    return true;
+  }
+
+  private flush(mix: Mixer<I, O>): void {
+    if (!this.on) {
+      this.on = true;
+      this.all = true;
+    }
+    if (mix.reduced !== this.reduced) {
+      this.reduced = mix.reduced;
+      this.reset();
+    }
+    if (this.all) {
+      this.rebuild(mix);
+      return;
+    }
+    if (this.dirty.length === 0) return;
+    const added: Entry<I, O>[] = [];
+    for (const voice of this.dirty) {
+      voice.markDirty = false;
+      this.stale += voice.markCount;
+      voice.markToken++;
+      voice.markCount = 0;
+      if (voice.marksIn === this.epoch) entriesOf(mix, voice, added);
+    }
+    this.dirty.length = 0;
+    const live = this.base.length + this.fresh.length - this.stale;
+    if (this.stale + this.fresh.length + added.length > 32 + live) {
+      // Mostly stale or new: one sort over what is current.
+      const all = added;
+      for (const e of this.base) if (e.token === e.voice.markToken) all.push(e);
+      for (const e of this.fresh) if (e.token === e.voice.markToken) all.push(e);
+      this.base = all.sort(byTime);
+      this.fresh = [];
+      this.stale = 0;
+      return;
+    }
+    if (added.length === 0) return;
+    const fresh = this.fresh;
+    // A few go in at their places; stale entries stay until the next sort counts them out.
+    if (added.length <= FEW) for (const e of added) fresh.splice(placeOf(fresh, e), 0, e);
+    else {
+      for (const e of added) fresh.push(e);
+      fresh.sort(byTime);
+    }
+  }
+
+  private rebuild(mix: Mixer<I, O>): void {
+    this.all = false;
+    this.epoch++;
+    const all: Entry<I, O>[] = [];
+    for (const list of [mix.cued, mix.gone])
+      for (const voice of list) {
+        voice.marksIn = this.epoch;
+        voice.markDirty = false;
+        voice.markToken++;
+        voice.markCount = 0;
+        entriesOf(mix, voice, all);
+      }
+    this.base = all.sort(byTime);
+    this.fresh = [];
+    this.stale = 0;
+  }
+}
+
+/** The most entries one query puts into `fresh` one at a time, rather than by a sort. */
+const FEW = 16;
+
+/** Where `e` goes in `list`, sorted by `byTime`. */
+function placeOf<I, O>(list: readonly Entry<I, O>[], e: Entry<I, O>): number {
+  let a = 0;
+  let b = list.length;
+  while (a < b) {
+    const mid = (a + b) >>> 1;
+    if (byTime(list[mid] as Entry<I, O>, e) <= 0) a = mid + 1;
+    else b = mid;
+  }
+  return a;
+}
+
+/** Every mark a voice has fixed, as entries current at its token. */
+function entriesOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, out: Entry<I, O>[]): void {
+  let rank = 0;
+  for (const mark of voiceMarks) one(mix, voice, mark, rank++, out);
+  const inner = voice.spec.marks;
+  if (inner !== undefined)
+    for (const mark of Object.keys(inner)) one(mix, voice, mark, rank++, out);
+}
+
+function one<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  mark: MarkName,
+  rank: number,
+  out: Entry<I, O>[],
+): void {
+  const t = markOf(mix, voice, mark);
+  if (t === undefined || Number.isNaN(t)) return;
+  out.push({ t, voice, mark, rank, token: voice.markToken });
+  voice.markCount++;
+}
+
+/** Host time past the offset, as `listOne` works it out. */
+function sinceOffset<I, O>(mix: Mixer<I, O>, t: number): number {
+  return hostOf(mix, t) - mix.offset;
+}
+
+/** An entry in a window, with its host timestamp. */
+interface Hit<I, O> {
+  e: Entry<I, O>;
+  t: number;
+}
+
+/**
+ * The current entries of `list` whose host time lies in `lo` to `hi`, onto `out`. Host time does
+ * not fall as mix time rises, so the first is found by a search and the walk stops past `hi`.
+ */
+function walk<I, O>(
+  mix: Mixer<I, O>,
+  list: readonly Entry<I, O>[],
+  lo: number,
+  hi: number,
+  out: Hit<I, O>[],
+): void {
+  let a = 0;
+  let b = list.length;
+  while (a < b) {
+    const mid = (a + b) >>> 1;
+    if (sinceOffset(mix, (list[mid] as Entry<I, O>).t) < lo) a = mid + 1;
+    else b = mid;
+  }
+  for (let i = a; i < list.length; i++) {
+    const e = list[i] as Entry<I, O>;
+    const t = sinceOffset(mix, e.t);
+    if (t > hi) break;
+    if (e.token === e.voice.markToken && t >= lo) out.push({ e, t: t + mix.offset });
+  }
+}
+
+/** Timestamp, then voice, then the voice's own order of its marks: `marks`'s order. */
+function byStamp<I, O>(a: Hit<I, O>, b: Hit<I, O>): number {
+  return a.t - b.t || a.e.voice.id - b.e.voice.id || a.e.rank - b.e.rank;
+}

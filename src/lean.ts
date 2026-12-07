@@ -1,4 +1,4 @@
-import { made } from './mixer.js';
+import { made } from './engine/mix/mixer.js';
 import type { Engine, Kit, Mix, MixOptions } from './types.js';
 
 export * from './index.js';

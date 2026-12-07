@@ -1,4 +1,4 @@
-// Writes src/penner.ts: each of Penner's curves as easing data `curve` carries on the CPU and the
+// Writes src/values/motion/penner.ts: each of Penner's curves as easing data `curve` carries on the CPU and the
 // GPU. A CSS cubic-bezier where the best one strays at most BEZIER_TOL from the function, otherwise
 // `linear()` points placed until no stretch strays more than LINEAR_TOL.
 // Run: node scripts/penner/fit.mjs
@@ -179,7 +179,7 @@ ${Object.keys(penner)
   .map((n) => `  | '${n}'`)
   .join('\n')};
 `;
-const target = new URL('../../src/penner.ts', import.meta.url);
+const target = new URL('../../src/values/motion/penner.ts', import.meta.url);
 writeFileSync(target, src);
 execFileSync('npx', ['biome', 'format', '--write', target.pathname], { stdio: 'ignore' });
 for (const [i, r] of rows.entries())

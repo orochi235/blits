@@ -78,7 +78,7 @@ export function model(s: Show) {
 
   /**
    * A fade from `a` to `z` at `u`, leaving at the speed the fixture had over the last two frames
-   * read (src/patch.ts `read`); one that stood still, or had no two frames on record, runs straight.
+   * read (src/values/motion/patch.ts `read`); one that stood still, or had no two frames on record, runs straight.
    */
   const fade = (a: number, z: number, u: number, slope: number | undefined, ms: number) => {
     if (u >= 1) return z;

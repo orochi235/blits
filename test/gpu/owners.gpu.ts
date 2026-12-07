@@ -1,7 +1,7 @@
+import type { Voice } from '../../src/engine/voice/voice.js';
 import { gpu, gpuOf, mixerOf } from '../../src/gpu/engine.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { level, mix, mixer } from '../../src/index.js';
-import type { Voice } from '../../src/voice.js';
 import {
   agree,
   type C,

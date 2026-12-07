@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { kit, last, max, mul, sum, vec } from '../src/channels.js';
-import { mixHex } from '../src/color.js';
-import { mix } from '../src/mixer.js';
-import { patch } from '../src/patch.js';
+import { kit, last, max, mul, sum, vec } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import type { Mix } from '../src/types.js';
+import { mixHex } from '../src/values/color/color.js';
+import { patch } from '../src/values/motion/patch.js';
 
 interface Pose {
   gain: number;

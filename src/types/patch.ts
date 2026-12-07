@@ -1,5 +1,5 @@
-import type { PennerName } from '../penner.js';
-import type { WaveOptions } from '../wave.js';
+import type { PennerName } from '../values/motion/penner.js';
+import type { WaveOptions } from '../values/motion/wave.js';
 import type { Kit } from './channel.js';
 import type { Value } from './motion.js';
 

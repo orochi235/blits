@@ -1,0 +1,296 @@
+import { describe, expect, it } from 'vitest';
+import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import {
+  leave,
+  leftCount,
+  MOST,
+  originOf,
+  type Past,
+  pastAt,
+} from '../../../src/engine/time/origin.js';
+import type { Voice } from '../../../src/engine/voice/voice.js';
+import type { Handle, Mix, MixOptions, VoiceSpec } from '../../../src/types.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+  gain: number;
+}
+const K = kit<Pose>({ x: sum(), gain: mul() });
+interface Part {
+  id: string;
+  at?: number;
+}
+const a: Part = { id: 'a' };
+
+const fall = keys<Part, Pose>(300, [
+  { at: 0, delta: { gain: 1 } },
+  { at: 1, delta: { gain: 0.2 } },
+]);
+// Integrates toward 50 by explicit Euler, so its value depends on how it is stepped.
+const drift = () =>
+  patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += (50 - s.x) * Math.min(1, dt / 200);
+    },
+  });
+
+type Call = (m: Mix<Part, Pose>, h: Handle<Part>) => void;
+
+/**
+ * Cues `spec` at 0, makes each call at its time, and probes `subject` at `frames` only; the pose at
+ * `end`.
+ */
+function at(
+  spec: () => VoiceSpec<Part, Pose>,
+  calls: Record<number, Call>,
+  frames: number[],
+  end: number,
+  subject: Part = a,
+  opts: MixOptions = {},
+): Pose {
+  const m = mix<Part, Pose>(K, opts);
+  m.sync(0);
+  const h = m.cue(spec());
+  const times = [...new Set([...frames, ...Object.keys(calls).map(Number), end])].sort(
+    (x, y) => x - y,
+  );
+  let pose: Pose = {} as Pose;
+  for (const t of times) {
+    if (t > 0) m.sync(t);
+    calls[t]?.(m, h);
+    if (frames.includes(t) || t === end) pose = { ...m.probe(subject) };
+  }
+  return pose;
+}
+
+const dense = (to: number) => Array.from({ length: to / 10 + 1 }, (_, i) => i * 10);
+
+describe("a subject's origin does not depend on when the host first probes it", () => {
+  it('a rate change before the first probe leaves the fade-in where it began', () => {
+    const spec = () => ({ patch: fall, start: 0, fade: { in: 100 } });
+    const calls = { 50: (_m: Mix<Part, Pose>, h: Handle<Part>) => (h.rate = 4) };
+    const probed = at(spec, calls, dense(60), 60);
+    const late = at(spec, calls, [], 60);
+    expect(late.gain).toBeCloseTo(probed.gain, 9);
+    // Faded in from 0: 60% of the way at 60 ms.
+    expect(probed.gain).toBeCloseTo(1 - 0.6 * (1 - (1 - (0.8 * (50 + 10 * 4)) / 300)), 9);
+  });
+
+  it('a ramp before the first probe leaves the fade-in where it began', () => {
+    const spec = () => ({ patch: fall, start: 0, fade: { in: 100 } });
+    const calls = { 30: (_m: Mix<Part, Pose>, h: Handle<Part>) => h.ramp(3, 40) };
+    const probed = at(spec, calls, dense(80), 80);
+    const late = at(spec, calls, [], 80);
+    expect(late.gain).toBeCloseTo(probed.gain, 9);
+  });
+
+  it('a stateful voice met late steps from its origin', () => {
+    const spec = () => ({ patch: drift(), start: 0, rate: 0.5 });
+    const calls = { 64: (_m: Mix<Part, Pose>, h: Handle<Part>) => (h.rate = 3) };
+    const opts = { stepMs: 4 };
+    const probed = at(spec, calls, dense(120), 120, a, opts);
+    const late = at(spec, calls, [120], 120, a, opts);
+    expect(probed.x).toBeGreaterThan(0);
+    expect(late.x).toBeCloseTo(probed.x, 9);
+  });
+
+  it('a rate change before a staggered subject starts moves its start, probed or not', () => {
+    const spec = () => ({
+      patch: fall,
+      start: 0,
+      loop: true,
+      fade: { in: 100 },
+      stagger: (p: Part) => p.at ?? 0,
+    });
+    const b: Part = { id: 'b', at: 200 };
+    const calls = { 100: (_m: Mix<Part, Pose>, h: Handle<Part>) => (h.rate = 2) };
+    // The clock reads 100 at 100 ms and 200 at 150: b fades in from 150, half way by 200.
+    const probed = at(spec, calls, dense(200), 200, b);
+    const late = at(spec, calls, [], 200, b);
+    expect(late.gain).toBeCloseTo(probed.gain, 9);
+    expect(probed.gain).toBeCloseTo(1 - 0.5 * (0.8 * (100 / 300)), 9);
+  });
+
+  it('a handle seek before the first probe leaves the fade-in where it began', () => {
+    const spec = () => ({ patch: fall, start: 0, fade: { in: 100 } });
+    const calls = { 40: (_m: Mix<Part, Pose>, h: Handle<Part>) => void h.seek(150) };
+    const probed = at(spec, calls, dense(60), 60);
+    const late = at(spec, calls, [], 60);
+    expect(late.gain).toBeCloseTo(probed.gain, 9);
+  });
+
+  for (const lanes of [true, false])
+    it(`a handle seek in the frame of the cue leaves the fade-in where it began, probed before it or not${lanes ? '' : ', without lanes'}`, () => {
+      const run = (before: boolean) => {
+        const m = mix<Part, Pose>(K, { lanes });
+        m.sync(0);
+        const h = m.cue({ patch: fall, start: 0, fade: { in: 100 } });
+        if (before) m.probe(a);
+        h.seek(150);
+        m.sync(60);
+        return m.probe(a).gain;
+      };
+      // 210 ms into the fall is 0.44, faded in by 0.6.
+      expect(run(true)).toBeCloseTo(1 - 0.6 * (1 - 0.44), 9);
+      expect(run(false)).toBeCloseTo(run(true), 9);
+    });
+
+  it('a stateful voice seeked before its first probe is rebuilt from where the seek puts it', () => {
+    const spec = () => ({ patch: drift(), start: 0 });
+    const calls = { 40: (_m: Mix<Part, Pose>, h: Handle<Part>) => void h.seek(150) };
+    const opts = { stepMs: 4 };
+    const probed = at(spec, calls, dense(80), 80, a, opts);
+    const late = at(spec, calls, [80], 80, a, opts);
+    expect(late.x).toBeCloseTo(probed.x, 9);
+  });
+
+  for (const lanes of [true, false]) {
+    it(`a subject only a handle seek brings a voice at rate 0 to fades in from the seek, probed or not${lanes ? '' : ', without lanes'}`, () => {
+      const spec = () => ({
+        patch: fall,
+        rate: 0,
+        fade: { in: 100 },
+        stagger: (p: Part) => p.at ?? 0,
+      });
+      const b: Part = { id: 'b', at: 80 };
+      // Any handle write past where its clock would have read 80 at rate 1, then the seek.
+      const calls = {
+        120: (_m: Mix<Part, Pose>, h: Handle<Part>) => {
+          h.weight = 1;
+        },
+        150: (_m: Mix<Part, Pose>, h: Handle<Part>) => void h.seek(200),
+      };
+      const probed = at(spec, calls, dense(200), 200, b, { lanes });
+      const late = at(spec, calls, [], 200, b, { lanes });
+      // 120 ms into the fall is 0.68, faded in half way from the seek.
+      expect(probed.gain).toBeCloseTo(1 - 0.5 * (1 - 0.68), 9);
+      expect(late.gain).toBeCloseTo(probed.gain, 9);
+    });
+
+    it(`a stateful subject sent back before its start steps afresh from where a later clock reaches it${lanes ? '' : ', without lanes'}`, () => {
+      const spec = (): VoiceSpec<Part, Pose> => ({
+        patch: drift(),
+        stagger: (p: Part) => p.at ?? 0,
+        subjects: [b],
+        freeze: 'before',
+      });
+      const b: Part = { id: 'b', at: 30 };
+      const calls = {
+        80: (_m: Mix<Part, Pose>, h: Handle<Part>) => {
+          h.seek(1);
+          h.rate = -1;
+        },
+        112: (_m: Mix<Part, Pose>, h: Handle<Part>) => h.ramp(0.5, 0),
+      };
+      const opts = { stepMs: 4, lanes };
+      const probed = at(spec, calls, dense(250), 256, b, opts);
+      const late = at(spec, calls, [256], 256, b, opts);
+      // Its clock reads 30 again at 234: five steps since.
+      expect(probed.x).toBeCloseTo(50 * (1 - 0.98 ** 5), 9);
+      expect(late.x).toBeCloseTo(probed.x, 9);
+    });
+  }
+
+  it('project ahead steps a stateful voice whose anchored start falls inside the window', () => {
+    const run = () => {
+      const m = mix<Part, Pose>(K, { stepMs: 4 });
+      m.sync(0);
+      const h = m.cue({ patch: fall, loop: true, name: 'lead' });
+      m.cue({
+        patch: drift(),
+        rate: 2,
+        freeze: 'before',
+        fade: { in: 120 },
+        anchor: { start: { after: 'lead', by: -20 } },
+      });
+      m.probe(a);
+      m.sync(100);
+      h.fade({ over: 200 });
+      m.probe(a);
+      return m;
+    };
+    // The lead is out at 300, so the drift starts at 280.
+    const ahead = run().project(320).probe(a).x;
+    const m = run();
+    for (let t = 116; t <= 320; t += 16) {
+      m.sync(t);
+      m.probe(a);
+    }
+    m.sync(320);
+    expect(m.probe(a).x).toBeGreaterThan(0);
+    expect(ahead).toBeCloseTo(m.probe(a).x, 9);
+  });
+});
+
+describe('past clocks', () => {
+  it('keep the latest once there are more than MOST, so a late origin reads its own clock', () => {
+    const voice = {
+      clocks: null,
+      holding: null,
+      spec: { stagger: {} },
+      anchorNow: 0,
+      anchorElapsed: 0,
+      rate: 1,
+      ramp: null,
+      rebuilds: 0,
+      beginless: false,
+      start: 0,
+      owner: null,
+    } as unknown as Voice<unknown, unknown>;
+    // A rate written every 10 ms, alternating 1 and 2, as a slider through the handle would.
+    for (let k = 0; k < MOST + 100; k++) {
+      const at = 10 * (k + 1);
+      leave(voice, at);
+      voice.anchorElapsed += 10 * voice.rate;
+      voice.anchorNow = at;
+      voice.rate = k % 2 === 0 ? 2 : 1;
+    }
+    // Clock k reads 10 * k * 1.5 at its start, so halfway through clock 300 is mix time 3005.
+    const k = MOST + 44;
+    const e = 15 * k + 5 * (k % 2 === 0 ? 1 : 2);
+    expect(originOf(voice, e, false)).toBeCloseTo(10 * k + 5, 9);
+    expect(voice.clocks?.length).toBeLessThanOrEqual(MOST);
+  });
+
+  it('count every clock let go, so a voice paged with its count reads all its clocks back', () => {
+    const voice = {
+      clocks: null,
+      holding: null,
+      spec: { stagger: {} },
+      anchorNow: 0,
+      anchorElapsed: 0,
+      rate: 1,
+      ramp: null,
+      rebuilds: 0,
+      beginless: false,
+      start: 0,
+      owner: null,
+    } as unknown as Voice<unknown, unknown>;
+    for (let k = 0; k < MOST + 10; k++) leave(voice, 10 * (k + 1));
+    const clocks = voice.clocks as Past[];
+    expect(clocks.length).toBeLessThan(MOST + 10);
+    expect(leftCount(clocks)).toBe(MOST + 10);
+    // revive takes the clocks back as they stood at the count paged with them.
+    expect(pastAt(clocks, leftCount(clocks))).toBe(clocks);
+  });
+
+  it('count clocks from a store written before their count was kept by where they sit', () => {
+    const clock = {
+      anchorNow: 0,
+      anchorElapsed: 0,
+      rate: 1,
+      ramp: null,
+      until: 10,
+      rebuilds: 0,
+      sought: false,
+    };
+    const old: Past[] = [clock, { ...clock, until: 20 }, { ...clock, until: 30 }];
+    expect(leftCount(old)).toBe(3);
+    expect(pastAt(old, 3)).toBe(old);
+    expect(pastAt(old, 2)).toEqual(old.slice(0, 2));
+  });
+});

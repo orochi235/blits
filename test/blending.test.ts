@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { kit, last, max, mul, sum, vec } from '../src/channels.js';
-import { mixHex } from '../src/color.js';
-import { mix } from '../src/mixer.js';
-import { spring, tween } from '../src/motion.js';
-import { keys, patch } from '../src/patch.js';
-import { level, share } from '../src/signals.js';
+import { kit, last, max, mul, sum, vec } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
+import { level, share } from '../src/engine/mix/signals.js';
 import type { MixOptions, Setting } from '../src/types.js';
+import { mixHex } from '../src/values/color/color.js';
+import { spring, tween } from '../src/values/motion/motion.js';
+import { keys, patch } from '../src/values/motion/patch.js';
 
 interface Pose {
   gain: number;

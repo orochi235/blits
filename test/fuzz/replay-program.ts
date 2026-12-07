@@ -1,9 +1,9 @@
 // Seek-replay fuzz programs: random host calls over a few hundred ms, from a seed.
-import { kit, last, mul, sum, vec } from '../../src/channels.js';
-import { glide, spring, tween } from '../../src/motion.js';
-import { keys, patch } from '../../src/patch.js';
-import { angle } from '../../src/rotation.js';
+import { kit, last, mul, sum, vec } from '../../src/engine/fold/channels.js';
 import type { Patch, Remap } from '../../src/types.js';
+import { angle } from '../../src/values/geometry/rotation.js';
+import { glide, spring, tween } from '../../src/values/motion/motion.js';
+import { keys, patch } from '../../src/values/motion/patch.js';
 import { rng } from './rng.js';
 
 export interface Pose {

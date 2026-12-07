@@ -1,5 +1,5 @@
 // Robert Penner's easing curves as functions, with the usual constants: the source the named
-// curves in src/penner.ts are fit to, and what test/penner.test.ts checks them against.
+// curves in src/values/motion/penner.ts are fit to, and what test/values/motion/penner.test.ts checks them against.
 
 const C1 = 1.70158;
 const C2 = C1 * 1.525;

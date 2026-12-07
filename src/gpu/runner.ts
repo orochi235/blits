@@ -1,4 +1,4 @@
-import type { Motions } from '../motions.js';
+import type { Motions } from '../values/motion/motions.js';
 import { keysPack } from './runners/keys-pack.js';
 import { motionPack } from './runners/motion.js';
 import { wavePack } from './runners/wave.js';

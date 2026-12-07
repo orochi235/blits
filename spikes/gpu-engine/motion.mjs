@@ -180,7 +180,7 @@ export function denseTween(c, n, shape, form) {
 }
 
 /**
- * blits' spring (src/motion.ts), underdamped branch, in typed arrays. Each subject (or voice) holds
+ * blits' spring (src/values/motion/motion.ts), underdamped branch, in typed arrays. Each subject (or voice) holds
  * the stretch it is on: released at segAt (voice ms) from x0 moving at v0 toward to, per axis. With
  * no retarget these never change; a retarget would evaluate here and rewrite them.
  */

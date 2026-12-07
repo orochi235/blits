@@ -1,8 +1,8 @@
 // Splits a frame into sync, the fill (the first probe) and the other reads, for N tween voices of
 // one subject each or, with `shared`, one tween voice over N subjects. `node bench/split.mjs 10000 shared`
-import { kit, sum, vec } from '../dist/channels.js';
-import { mix } from '../dist/mixer.js';
-import { tween } from '../dist/motion.js';
+import { kit, sum, vec } from '../dist/engine/fold/channels.js';
+import { mix } from '../dist/engine/mix/mixer.js';
+import { tween } from '../dist/values/motion/motion.js';
 
 const N = Number(process.argv[2] ?? 10000);
 const shared = process.argv[3] === 'shared';

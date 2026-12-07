@@ -3,14 +3,14 @@
 // N subjects, K of them leaving and K entering each frame. Three ways the engine has of moving a
 // subject on or off a voice:
 //   part  one glow voice. A subject leaves by `handle.fade({ subject, over: 0 })` and enters by
-//         `unpart`, which is NOT public: it is reached here through dist/fade.js, and through the
+//         `unpart`, which is NOT public: it is reached here through dist/engine/voice/fade.js, and through the
 //         package only by a motion patch's `to` or `push`. A spike, for the internal relink alone.
 //   drop  one glow voice whose `target` answers by the window. `mix.drop(subject)` forgets a
 //         subject crossing either way, so every voice meets it afresh and `target` is asked again.
 //   own   a glow voice for each subject in reach, cued as it enters and faded as it leaves.
 //   stale nothing enters or leaves: K subjects in reach have their chains marked stale each
 //         frame, as a voice naming them marks them when it comes or goes (`changed` in
-//         src/chain.ts, by its `unlink`), so each links again to the records it had. Not public
+//         src/engine/voice/chain.ts, by its `unlink`), so each links again to the records it had. Not public
 //         either; it says how much of a row's cost is a relink happening at all.
 // `own:0:0` is the voice under the glow alone, which bench/frame.mjs's `glowbase` is too.
 // Rows are named `<way>:<K>[:<W>]`; `<way>/<K>` takes its turns apart, K entering on one frame and
@@ -22,9 +22,9 @@
 // Every row ends by checking that the glow weighs exactly the subjects in its window.
 import { PerformanceObserver } from 'node:perf_hooks';
 import { getHeapStatistics } from 'node:v8';
-import { unlink } from '../dist/chain.js';
-import { unpart } from '../dist/fade.js';
-import { VoiceHandle } from '../dist/handle.js';
+import { unlink } from '../dist/engine/voice/chain.js';
+import { unpart } from '../dist/engine/voice/fade.js';
+import { VoiceHandle } from '../dist/engine/voice/handle.js';
 import { kit, last, max, mix, mixHex, mul, patch, sum, vec } from '../dist/index.js';
 
 const K = kit({ gain: mul(), dark: max(), position: vec(3, sum()), color: last({ lerp: mixHex }) });

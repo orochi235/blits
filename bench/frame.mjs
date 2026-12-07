@@ -364,12 +364,12 @@ const frames = Number(process.env.FRAMES ?? 300);
 const windowed = Number(process.env.WINDOW ?? 0);
 // SHARE_FRAMES=<n> has a voice over every subject share one record for n frames, where the build can.
 if (process.env.SHARE_FRAMES !== undefined) {
-  const everyone = await import('../dist/everyone.js');
+  const everyone = await import('../dist/engine/voice/everyone.js');
   everyone.setShareFrames?.(Number(process.env.SHARE_FRAMES));
 }
 // CALLS_OFF=0 runs a crowd of fn voices on lanes where nothing else would lane its channels.
 if (process.env.CALLS_OFF !== undefined) {
-  const qualify = await import('../dist/qualify.js');
+  const qualify = await import('../dist/engine/lanes/qualify.js');
   qualify.setCallsOff?.(process.env.CALLS_OFF !== '0');
 }
 // UNWATCHED=1 has a debugger watch and hold each row's mix, then let it go, before the row cues.

@@ -7,8 +7,8 @@
 // only the build's own line, for bench/ab.sh (`AB_BENCH=bench/sparse.mjs`).
 // Rows `sparse-<kind>-<mode>@<share>`. OUT=<file> appends one JSON line a row and round.
 import { appendFileSync } from 'node:fs';
+import { SPARSE } from '../dist/engine/lanes/lane.js';
 import { keys, kit, mix, patch, spring, sum, tween, vec } from '../dist/index.js';
-import { SPARSE } from '../dist/lane.js';
 
 const [kind = 'tween', nArg = '10000', roundsArg = '3', ...shareArgs] = process.argv.slice(2);
 const N = Number(nArg);

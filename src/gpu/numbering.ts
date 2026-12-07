@@ -1,6 +1,6 @@
-import type { Motions } from '../motions.js';
-import { absent } from '../numbers.js';
-import type { Segment } from '../stretch.js';
+import { absent } from '../engine/subject/numbers.js';
+import type { Motions } from '../values/motion/motions.js';
+import type { Segment } from '../values/motion/stretch.js';
 
 /** A run the patch has not made: a subject's first stretch, and its flags. */
 export interface Unmet {

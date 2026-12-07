@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { kit, sum } from '../src/channels.js';
-import { mix } from '../src/mixer.js';
-import { patch } from '../src/patch.js';
+import { kit, sum } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import type { Handle } from '../src/types.js';
+import { patch } from '../src/values/motion/patch.js';
 
 interface Pose {
   x: number;

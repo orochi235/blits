@@ -1,0 +1,468 @@
+import { childTimeFor } from '../../values/motion/remap.js';
+import { scoreTouched } from '../marks/scored.js';
+import { clone } from '../mix/clone.js';
+import type { Mixer } from '../mix/mixer.js';
+import type { BandMark, Snap, Subject } from '../subject/subject.js';
+import { elapsedWith } from '../time/clock.js';
+import { nowSoFar } from '../time/now.js';
+import { schedule } from '../voice/due.js';
+import type { WholeRecord } from '../voice/record.js';
+import { type Controls, none, type Voice } from '../voice/voice.js';
+import { type Cut, within } from './cut.js';
+import { Leavings } from './leavings.js';
+import { packHeld } from './pack.js';
+import { pageOut } from './paging.js';
+import { last } from './sorted.js';
+
+/**
+ * The last entry of a list kept in the order it was made that falls inside `cut`, an entry made
+ * before its frame was read counting as `early`.
+ */
+export function lastWithin<T extends { seq: number; sync?: boolean }>(
+  list: readonly T[],
+  cut: Cut,
+): T | undefined {
+  let lo = 0;
+  let hi = list.length - 1;
+  let found: T | undefined;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const e = list[mid] as T;
+    if (within(cut, e.seq, e.sync)) {
+      found = e;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return found;
+}
+
+/** A voice's controls as they stood by frame `cut`: the first it had where none is that early. */
+export function controlsAt(log: readonly Controls[], cut: Cut): Controls {
+  return lastWithin(log, cut) ?? (log[0] as Controls);
+}
+
+/** Deep equality over plain data, for telling whether a host field changed. */
+export function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka)
+    if (!same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+  return true;
+}
+
+/** A voice's elapsed at an earlier mix time, by the controls it had then. */
+export function elapsedThen<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number): number {
+  const log = voice.log;
+  const c = log === null ? undefined : last(log, t, true);
+  return elapsedWith(c ?? voice, voice.owner === null ? t : ownerThen(mix, voice.owner, t));
+}
+
+/** What an owner's clock read at an earlier mix time; apart, so `elapsedThen` stays small. */
+function ownerThen<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>, t: number): number {
+  return childTimeFor(owner, elapsedThen(mix, owner, t));
+}
+
+/** Records a change to a voice's controls under `history`, and lets go of what it no longer reaches. */
+export function noted<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  scoreTouched(mix, voice, true);
+  mix.stir();
+  schedule(mix, voice);
+  const log = voice.log;
+  if (log === null) return;
+  voice.note(nowSoFar(mix), mix.transport.seq, mix.moving || !mix.looked);
+  const reach = mix.now - (mix.opts.history as { ms: number }).ms;
+  const drop = past(log, reach);
+  if (drop > 0) pageOut(mix, 'controls', voice.id, undefined, log.splice(0, drop), copied, reach);
+}
+
+const copied = <T extends object>(e: T): T => ({ ...e });
+
+const nothing: readonly never[] = Object.freeze([]);
+
+/** Takes off the front of a list kept by time what a read back to `reach` no longer needs. */
+function older<T extends { at: number }>(list: T[], reach: number): readonly T[] {
+  const n = past(list, reach);
+  return n === 0 ? nothing : list.splice(0, n);
+}
+
+/** How many entries at the front of a list kept by time a read back to `reach` no longer needs. */
+function past<T extends { at: number }>(list: readonly T[], reach: number): number {
+  let n = 0;
+  while (n + 1 < list.length && (list[n + 1] as T).at <= reach) n++;
+  return n;
+}
+
+/**
+ * Whether a record put back or read back for mix time `t` had rested by then, from `restedAt`, when
+ * the live one did: a subject may have rested and moved on since, so a probe at `t` would not find
+ * it at rest again.
+ */
+export function restedBy(h: Subject<unknown>, restedAt: number, t: number): void {
+  h.restedAt = restedAt <= t ? restedAt : Number.NaN;
+}
+
+/** A copy of the state a voice's patch keeps for a subject. */
+export function copyState<I, O>(voice: Voice<I, O>, state: unknown): unknown {
+  const patch = voice.patch;
+  return patch.clone ? patch.clone(state) : clone(state);
+}
+
+/**
+ * A copy of a subject's record that shares nothing a read could change; with `shared`, its state is
+ * the record's own, for a copy that takes one of its own before it steps.
+ */
+export function copyHeld<I, O>(
+  voice: Voice<I, O>,
+  h: Subject<unknown>,
+  shared = false,
+): Subject<unknown> {
+  const kept = keptOf(h);
+  // Every field in `record`'s order, written out: a spread with fields after it costs a third more.
+  return unread({
+    reaches: h.reaches,
+    delay: h.delay,
+    since: h.since,
+    shown: h.shown,
+    weight: h.weight,
+    restedAt: h.restedAt,
+    bands: h.bands === null ? null : h.bands.slice(),
+    state: h.state === undefined || shared ? h.state : copyState(voice, h.state),
+    metSeq: h.metSeq,
+    stepped: h.stepped,
+    ticks: h.ticks,
+    probed: h.probed,
+    delta: h.delta,
+    phase: h.phase,
+    seeks: h.seeks,
+    rebuilt: h.rebuilt,
+    copied: h.copied,
+    base: h.base === undefined ? undefined : clone(h.base),
+    slope: h.slope === undefined ? undefined : clone(h.slope),
+    ends: undefined,
+    kept,
+    unkept: h.unkept?.map(clone),
+    snaps: h.snaps,
+    bandLog: h.bandLog,
+    from: h.from,
+    unknown: h.unknown,
+    inputs: h.inputs,
+    replay: h.replay,
+    voice: h.voice,
+    next: h.next,
+    version: h.version,
+    roles: h.roles,
+    probeRow: -1,
+    probeEpoch: -1,
+    slot: h.slot,
+    run: h.run,
+    freed: h.freed,
+    // In no store, so stamped by none: a store trusts its stamp to say a record is still its own.
+    restored: null,
+  } satisfies WholeRecord);
+}
+
+/** A copy of what a record keeps through `setting.keep`. */
+function keptOf(h: Subject<unknown>): Map<object, unknown> | null {
+  if (h.kept === null) return null;
+  const kept = new Map<object, unknown>();
+  for (const [owner, value] of h.kept) kept.set(owner, clone(value));
+  return kept;
+}
+
+/**
+ * As `copyHeld`, written over `into`, a record nothing else holds, so a copy made in its place
+ * leaves nothing new to collect. test/engine/history/history.test.ts holds this to `copyHeld` field by field.
+ */
+export function copyHeldInto<I, O>(
+  voice: Voice<I, O>,
+  h: Subject<unknown>,
+  into: Subject<unknown>,
+  shared = false,
+): Subject<unknown> {
+  into.reaches = h.reaches;
+  into.delay = h.delay;
+  into.since = h.since;
+  into.shown = h.shown;
+  into.weight = h.weight;
+  into.restedAt = h.restedAt;
+  into.bands = h.bands === null ? null : h.bands.slice();
+  into.state = h.state === undefined || shared ? h.state : copyState(voice, h.state);
+  into.metSeq = h.metSeq;
+  into.stepped = h.stepped;
+  into.ticks = h.ticks;
+  into.rebuilt = h.rebuilt;
+  into.copied = h.copied;
+  into.base = h.base === undefined ? undefined : clone(h.base);
+  into.slope = h.slope === undefined ? undefined : clone(h.slope);
+  into.ends = undefined;
+  into.kept = keptOf(h);
+  into.unkept = h.unkept?.map(clone);
+  into.bandLog = h.bandLog;
+  into.from = h.from;
+  into.unknown = h.unknown;
+  into.replay = h.replay;
+  into.voice = h.voice;
+  into.probeRow = -1;
+  into.probeEpoch = -1;
+  into.slot = h.slot;
+  into.run = h.run;
+  into.freed = h.freed;
+  into.restored = null;
+  // `probed`, `delta`, `phase`, `seeks`, `snaps`, `inputs`, `next`, `version` and `roles` as
+  // `unread` leaves them.
+  return unread(into);
+}
+
+/**
+ * Lets go of what a record holds from its last probe and its place in a chain, as a copy of it
+ * starts: a seek puts back a record nothing else holds this way, in place of a copy.
+ */
+export function unread(h: Subject<unknown>): Subject<unknown> {
+  h.probed = Number.NaN;
+  h.delta = null;
+  h.phase = 0;
+  h.seeks = 0;
+  h.snaps = undefined;
+  h.inputs = undefined;
+  h.next = null;
+  h.version = Number.NaN;
+  h.roles = null;
+  return h;
+}
+
+/** Under `history` with `inputs`, copies the host fields any voice reads, once a frame, when they changed. */
+export function recordHost<I, O>(mix: Mixer<I, O>, now: number): void {
+  const log = mix.hostLog;
+  const prev = log[log.length - 1];
+  const seq = mix.transport.seq;
+  if (prev !== undefined && prev.seq === seq) return;
+  const host = mix.opts.host as Record<string, unknown>;
+  const fields: Record<string, unknown> = {};
+  for (const v of mix.cued)
+    for (const f of v.patch.reads ?? none) if (!(f in fields)) fields[f] = clone(host[f]);
+  if (prev !== undefined && same(prev.fields, fields)) return;
+  log.push({ at: now, seq, fields });
+  const reach = now - (mix.opts.history as { ms: number }).ms;
+  pageOut(mix, 'host', undefined, undefined, older(log, reach), (e) => e.fields, reach);
+}
+
+/** Under `history` with `inputs`, keeps what an input signal read, each time it changes. */
+export function recordInput<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  value: number,
+): void {
+  const history = mix.opts.history;
+  if (!history?.inputs || mix.projecting) return;
+  const inputs = held.inputs ?? [];
+  held.inputs = inputs;
+  const prev = inputs[inputs.length - 1];
+  if (prev !== undefined && (prev.value === value || prev.at === mix.now)) {
+    if (prev.at === mix.now) {
+      prev.value = value;
+      prev.seq = mix.transport.seq;
+    }
+    return;
+  }
+  inputs.push({ at: mix.now, seq: mix.transport.seq, value });
+  const reach = mix.now - history.ms;
+  const out = older(inputs, reach);
+  if (out.length > 0)
+    pageOut(mix, 'input', voice.id, mix.keys?.key(subject), out, (e) => e.value, reach);
+}
+
+/**
+ * Under `history`, keeps a record's band state as this frame leaves it, once it has changed: its
+ * own, and with `role`, its role's, for a role's first member; without, the role's as last kept.
+ */
+export function recordBands<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+  role?: Uint8Array | null,
+): void {
+  const history = mix.opts.history;
+  if (history === undefined || mix.projecting) return;
+  const log = held.bandLog ?? [];
+  held.bandLog = log;
+  const prev = log[log.length - 1];
+  const bands = held.bands === null ? null : held.bands.slice();
+  const kept = role === undefined ? (prev?.role ?? null) : role === null ? null : role.slice();
+  const seq = mix.transport.seq;
+  if (prev !== undefined && prev.seq === seq) {
+    prev.bands = bands;
+    prev.role = kept;
+    return;
+  }
+  log.push({ at: mix.now, seq, bands, role: kept });
+  const reach = mix.now - history.ms;
+  const out = older(log, reach);
+  if (out.length > 0)
+    pageOut(
+      mix,
+      'band',
+      (held.voice as Voice<I, O>).id,
+      mix.keys?.key(subject),
+      out,
+      (e) => [e.bands && Array.from(e.bands), e.role && Array.from(e.role)],
+      reach,
+    );
+}
+
+/** The role band state a role's first member last kept, under `history`; undefined for none. */
+export function roleKept(held: Subject<unknown>): Uint8Array | null | undefined {
+  const log = held.bandLog;
+  return log === undefined ? undefined : log[log.length - 1]?.role;
+}
+
+/**
+ * Puts a record's band state back as its log had it at the end of frame `seq`, with the log cut
+ * there; a record with no log keeps what it has.
+ */
+export function bandsAt(h: Subject<unknown>, log: Subject<unknown>['bandLog'], seq: number): void {
+  if (log === undefined) return;
+  let n = log.length;
+  while (n > 0 && (log[n - 1] as BandMark).seq > seq) n--;
+  const mark = log[n - 1];
+  h.bands = mark?.bands ? mark.bands.slice() : null;
+  h.bandLog = n === 0 ? undefined : log.slice(0, n);
+}
+
+/** How far apart, in mix ms, a record's copies are kept. */
+export function apart(history: { readonly every?: number }): number {
+  return history.every ?? 200;
+}
+
+/**
+ * A copy of a record to keep now, written over a spare the latest seek back cut, or one just let go
+ * of, where it has one.
+ */
+function snapOf<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  held: Subject<unknown>,
+  gone: Snap<unknown> | undefined,
+): Snap<unknown> {
+  const spare = voice.spares?.pop() ?? gone;
+  if (spare === undefined)
+    return { at: mix.now, seq: mix.transport.seq, held: copyHeld(voice, held) };
+  spare.at = mix.now;
+  spare.seq = mix.transport.seq;
+  copyHeldInto(voice, held, spare.held);
+  return spare;
+}
+
+/** Under `history`, keeps a copy of a stateful voice's record for this subject every so often. */
+export function remember<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown>,
+): void {
+  const history = mix.opts.history;
+  if (!history || mix.projecting) return;
+  if (held.metSeq === Number.POSITIVE_INFINITY) held.metSeq = mix.transport.seq;
+  if (
+    voice.patch.step === undefined &&
+    (held.kept === null || held.kept.size === 0) &&
+    held.base === undefined
+  )
+    return;
+  const snaps = held.snaps ?? [];
+  held.snaps = snaps;
+  const prev = snaps[snaps.length - 1];
+  if (prev !== undefined && mix.now - prev.at < apart(history)) return;
+  // What falls out is the same before the push as after it, since the copy pushed is newer.
+  const reach = mix.now - history.ms;
+  const n = past(snaps, reach);
+  let gone: Snap<unknown> | undefined;
+  if (n > 0) {
+    if (mix.transport.pager !== null)
+      pageOut(
+        mix,
+        'snap',
+        voice.id,
+        mix.keys?.key(subject),
+        snaps.slice(0, n),
+        (e) => packHeld(voice, e.held),
+        reach,
+      );
+    gone = reusable(snaps, n);
+    // `shift` moves the list's start where `splice` copies what it keeps and allocates what it cuts.
+    if (n === 1) snaps.shift();
+    else snaps.splice(0, n);
+  }
+  snaps.push(snapOf(mix, voice, held, gone));
+}
+
+/** The first of a list's first `n` copies no other record's list holds, made ready to be written over. */
+function reusable(snaps: readonly Snap<unknown>[], n: number): Snap<unknown> | undefined {
+  for (let i = 0; i < n; i++) {
+    const snap = snaps[i] as Snap<unknown>;
+    if (snap.shared) continue;
+    snap.ahead = undefined;
+    return snap;
+  }
+  return undefined;
+}
+
+/**
+ * Under history, keeps the record a subject had when it left a voice, faded out of it or dropped,
+ * for a seek or a read back to before then; without history, keeps nothing.
+ */
+export function leave<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held: Subject<unknown> | undefined,
+): void {
+  const history = mix.opts.history;
+  if (history === undefined) return;
+  voice.staggers?.leave(subject, mix.now, mix.transport.seq, mix.transport.memoryFrom());
+  if (held === undefined) return;
+  const reach = mix.now - history.ms;
+  const left = voice.left ?? new Leavings<I>();
+  voice.left = left;
+  const keys = mix.keys;
+  left.expire(
+    reach,
+    keys === null
+      ? null
+      : (e) =>
+          pageOut(
+            mix,
+            'left',
+            voice.id,
+            keys.key(e.subject),
+            [e],
+            (x) => [packHeld(voice, x.held), x.sync, x.ramp, x.parted],
+            reach,
+          ),
+  );
+  left.push({
+    subject,
+    at: nowSoFar(mix),
+    seq: mix.transport.seq,
+    sync: mix.syncing || !mix.looked,
+    held,
+    ramp: voice.parts?.get(subject) ?? null,
+    parted: voice.parted?.get(subject) ?? null,
+  });
+}
+
+/**
+ * The mix time a motion patch keeps a released subject from, how far back, the frame, and whether
+ * the release came before anything read it, under history.
+ */
+export function releasing<I, O>(
+  mix: Mixer<I, O>,
+): [at?: number, reach?: number, seq?: number, early?: boolean] {
+  const history = mix.opts.history;
+  if (history === undefined || Number.isNaN(mix.now)) return [];
+  return [mix.now, mix.now - history.ms, mix.transport.seq, mix.syncing || !mix.looked];
+}

@@ -1,5 +1,5 @@
 // 128 px stamps for the fold rules: the output against what the fold holds so far, one translucent curve
-// per voice value, overlaid. The merges mirror blits' (src/channels.ts, src/extremes.ts) at weight 1.
+// per voice value, overlaid. The merges mirror blits' (src/engine/fold/channels.ts, src/values/color/extremes.ts) at weight 1.
 import { writeFileSync } from 'node:fs';
 
 const S = 128, PAD = 10, STEPS = 96;

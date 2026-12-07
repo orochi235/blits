@@ -1,6 +1,6 @@
 /**
  * The package version, for a fact whose shape follows the code too closely to version by hand:
- * copies of different releases keep apart. `test/copies.test.ts` holds it to `package.json`.
+ * copies of different releases keep apart. `test/values/motion/copies.test.ts` holds it to `package.json`.
  */
 export const release = '1.8.2';
 

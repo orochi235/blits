@@ -1,4 +1,5 @@
 import { createHistory } from '@weasel-js/history';
+import type { Voice } from '../../src/engine/voice/voice.js';
 import { gpu, gpuOf, mixerOf } from '../../src/gpu/engine.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import {
@@ -10,7 +11,6 @@ import {
   type Signal,
   type Handle as VoiceHandle,
 } from '../../src/index.js';
-import type { Voice } from '../../src/voice.js';
 import { close, closeNear, nudge, readBack } from './harness.js';
 
 /** The staggered agreement tests' subjects, and the voices and scripts played over them. */

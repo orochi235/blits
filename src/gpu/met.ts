@@ -1,5 +1,5 @@
-import type { Mixer } from '../mixer.js';
-import type { Voice } from '../voice.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import type { Voice } from '../engine/voice/voice.js';
 import { type Answers, varies } from './answers.js';
 import { reaches } from './unread.js';
 

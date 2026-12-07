@@ -1,9 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, last, sum } from '../src/channels.js';
-import { color, oklab } from '../src/color.js';
-import { mix } from '../src/mixer.js';
-import { keys, patch } from '../src/patch.js';
+import { kit, last, sum } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
+import { color, oklab } from '../src/values/color/color.js';
+import { keys, patch } from '../src/values/motion/patch.js';
 import { memoryStore } from './store.js';
 
 interface Pose {

@@ -1,6 +1,6 @@
-import { CURVE_WIDTH, curveData } from '../../easing.js';
-import { builtOf } from '../../patch.js';
 import type { Patch } from '../../types.js';
+import { CURVE_WIDTH, curveData } from '../../values/motion/easing.js';
+import { builtOf } from '../../values/motion/patch.js';
 import { type ChannelLookup, EASING_FUNCTION, type Packed } from '../runner.js';
 import type { ChannelCode } from '../wgsl/channels.js';
 import { keysRunner, widthOf } from './keys.js';

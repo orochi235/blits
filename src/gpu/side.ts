@@ -1,6 +1,6 @@
-import type { Mixer } from '../mixer.js';
-import { reading } from '../reading.js';
-import type { Voice } from '../voice.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { reading } from '../engine/mix/reading.js';
+import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
 import { overBinding, overTable } from './bounds.js';
 import { Buffers } from './buffers.js';

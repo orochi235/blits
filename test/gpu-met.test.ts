@@ -1,9 +1,9 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
+import type { Voice } from '../src/engine/voice/voice.js';
 import { gpu, gpuOf, mixerOf } from '../src/gpu/engine.js';
 import { kit, mix, spring, sum } from '../src/index.js';
-import type { Mixer } from '../src/mixer.js';
-import type { Voice } from '../src/voice.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {

@@ -1,0 +1,346 @@
+import { type Motions, RunField } from '../../values/motion/motions.js';
+import { RunFlag } from '../../values/motion/stretch.js';
+import { between, left, progress } from '../../values/motion/tweened.js';
+import { foldAxes, foldNumber } from '../fold/channels.js';
+import { reading } from '../mix/reading.js';
+import { absent } from '../subject/numbers.js';
+import type { Subject } from '../subject/subject.js';
+import { clampWeight, passAt, same, weighed } from '../time/clock.js';
+import { Sampled, unbareLane } from './bare.js';
+import { Arg, keepProbed, type Lane, type Laned, Per, type Positions, Row } from './lane.js';
+import type { Lanes } from './lanes.js';
+import { owableAlone } from './meet.js';
+
+/**
+ * A motion voice's fill: what `one` and `move` do for each subject, in one loop for the common
+ * case, a subject not yet probed this frame with nothing pending, and through `move` for the rest.
+ */
+export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motions<I>): void {
+  const voice = lane.voice;
+  const data = lane.data;
+  const per = lanes.per;
+  const list = lane.list;
+  const records = lane.records;
+  const ch = lane.chans[0] as Laned;
+  const fills = lanes.fills;
+  const from = lanes.frameProbes;
+  const lately = lanes.lately;
+  const seeks = voice.seeks;
+  const elapsedNow = voice.elapsedAt(lanes.now);
+  const flat = lane.flat;
+  const parts = voice.parts !== null;
+  const signal = typeof voice.spec.weight === 'function';
+  // On a frame's first fill no probe has read a subject yet, so none needs `move` for that.
+  const probed = lanes.probes !== from;
+  const whole = clampWeight(voice.weight);
+  const arg = lanes.arg;
+  const n = run.n;
+  const op = ch.op;
+  // `foldNumber`'s sum written out, its op asked once a fill rather than once an axis.
+  const sum = op === 'sum';
+  if (n > 0) lane.room(list.length, n);
+  const samples = lane.samples;
+  const landed = lane.landed;
+  const xs = run.xs;
+  // A tween in a space is no straight line between its ends: `sampleBare` reads it in its space.
+  const ease = run.space !== null ? undefined : run.ease;
+  // A tween whose stretches tell the lane before they change keeps no sample: see `unbareLane`.
+  if (run.watcher === null) {
+    run.watcher = lanes;
+    run.watchId = voice.id;
+  }
+  const own = ease !== undefined && !signal && run.watcher === lanes && run.watchId === voice.id;
+  const folds = n === ch.axes && ch.plain;
+  // The weight a voice with a fade and no subject ramps gives every subject at one fade: worked
+  // out again for a zero, whose sign a hit by `===` would not keep.
+  let fadeOf = Number.NaN;
+  let baseOf = Number.NaN;
+  let faded = 0;
+  for (let p = 0; p < list.length; p++) {
+    // Its signal just made kept state: no further call this fill, the general path makes them.
+    if (signal && voice.keeping) return;
+    const slot = list[p] as number;
+    const o = p * Row.STRIDE;
+    const q = slot * Per.SLOT;
+    keepProbed(data, o, per, q, fills);
+    if (lately >= 0 && lanes.unread(slot)) {
+      unbareLane(lane, p);
+      continue;
+    }
+    const delay = data[o + Row.DELAY] as number;
+    const elapsed = elapsedNow - delay;
+    if (!(elapsed >= 0)) {
+      unbareLane(lane, p);
+      data[o + Row.WEIGHT] = 0;
+      continue;
+    }
+    if (!flat) {
+      const since = data[o + Row.SINCE] as number;
+      if (!lane.weighed || !same(since, lane.weighedSince)) {
+        lane.fade = lanes.host.envelope(voice, since);
+        lane.weighed = true;
+        lane.weighedSince = since;
+      }
+    }
+    let w: number;
+    if (signal) {
+      arg[Arg.ELAPSED] = elapsed;
+      arg[Arg.PASS] = passAt(elapsed, voice.duration, voice.passes);
+      arg[Arg.FADE] = lane.fade;
+      const rec = records[p] as Subject<unknown>;
+      if (!lanes.signalled(voice, slot, rec)) {
+        data[o + Row.WEIGHT] = 0;
+        continue;
+      }
+      // As a keys lane's: this read is where the next one's dt counts from, and a probe reads again,
+      // unless one at this time already read it, whose value `move` keeps as the general path does.
+      if (rec.delta === null || rec.probed !== lanes.now || rec.seeks !== seeks) {
+        rec.probed = lanes.now;
+        rec.seeks = seeks;
+        rec.delta = null;
+      }
+      w = arg[Arg.WEIGHT] as number;
+    } else if (parts) w = weighed(voice.weight, lane.fade, lanes.parting(voice, slot));
+    else if (flat) w = whole;
+    else {
+      const fade = lane.fade;
+      const base = voice.weight;
+      if (fade !== fadeOf || base !== baseOf || fade === 0 || base === 0) {
+        fadeOf = fade;
+        baseOf = base;
+        faded = weighed(base, fade, 1);
+      }
+      w = faded;
+    }
+    data[o + Row.WEIGHT] = w;
+    if (data[o + Row.MET] === 0) {
+      if (Number.isNaN((records[p] as Subject<unknown>).probed)) {
+        unbareLane(lane, p);
+        lanes.late.push(slot);
+        continue;
+      }
+      data[o + Row.MET] = 1;
+    }
+    const ms = data[o + Row.MSLOT] as number;
+    // `bareAt` and `scalar` written out: V8 leaves them and `base` out of line here.
+    let b = -1;
+    let scalar = false;
+    if (ms >= 0) {
+      b = run.origin + ms * run.stride;
+      const f = run.runs[b + RunField.FLAGS] as number;
+      if ((f & (RunFlag.PENDING | RunFlag.OLDER)) !== 0) b = -1;
+      scalar = (f & RunFlag.SCALAR) !== 0;
+    }
+    if (
+      b < 0 ||
+      (probed &&
+        ((per[q + Per.LANE_PROBE] as number) > from ||
+          (per[q + Per.GENERAL_PROBE] as number) > from))
+    ) {
+      arg[Arg.ELAPSED] = elapsed;
+      arg[Arg.DELAY] = delay;
+      arg[Arg.WEIGHT] = w;
+      move(lanes, lane, run, p, slot, records[p] as Subject<unknown>);
+      continue;
+    }
+    const runs = run.runs;
+    if (own && folds && scalar === ch.scalar) {
+      if (data[o + Row.SAMPLED] !== Sampled.BARE) {
+        data[o + Row.SAMPLED] = Sampled.BARE;
+        lane.deltas[p] = null;
+        landed[p] = Number.POSITIVE_INFINITY;
+      }
+      if (w <= 0) continue;
+      const values = ch.values;
+      const base = slot * n;
+      const x = b + RunField.X0;
+      const g = x + 2 * n;
+      // A bare position's stretch tells the lane before it changes, and a sample's progress rounds
+      // monotonically in voice time, so one seen landed folds its `to` as it is at any later time.
+      if (elapsed >= (landed[p] as number)) {
+        if (sum)
+          for (let a = 0; a < n; a++)
+            values[base + a] = (values[base + a] as number) + (runs[g + a] as number) * w;
+        else
+          for (let a = 0; a < n; a++)
+            values[base + a] = foldNumber(op, values[base + a] as number, runs[g + a] as number, w);
+        continue;
+      }
+      const u = progress(elapsed, runs[b + RunField.AT] as number, runs[b + RunField.MS] as number);
+      const share = left(ease, u);
+      if (u >= 1) landed[p] = elapsed;
+      if (sum) {
+        for (let a = 0; a < n; a++)
+          values[base + a] =
+            (values[base + a] as number) +
+            between(runs[x + a] as number, runs[g + a] as number, share) * w;
+        continue;
+      }
+      for (let a = 0; a < n; a++)
+        values[base + a] = foldNumber(
+          op,
+          values[base + a] as number,
+          between(runs[x + a] as number, runs[g + a] as number, share),
+          w,
+        );
+      continue;
+    }
+    if (ease !== undefined) {
+      // A tween's closed form, read straight from its run: release time, length, `x0`, `to`.
+      const share = left(
+        ease,
+        progress(elapsed, runs[b + RunField.AT] as number, runs[b + RunField.MS] as number),
+      );
+      const x = b + RunField.X0;
+      const g = x + 2 * n;
+      for (let a = 0; a < n; a++)
+        xs[a] = between(runs[x + a] as number, runs[g + a] as number, share);
+    } else run.sampleBare(ms, elapsed, xs, run.vs);
+    for (let a = 0; a < n; a++) samples[p * n + a] = xs[a] as number;
+    if (lane.deltas[p] !== null) lane.deltas[p] = null;
+    data[o + Row.SAMPLED] = fills;
+    data[o + Row.SEEKS] = seeks;
+    if (w <= 0) continue;
+    if (folds && scalar === ch.scalar) {
+      const values = ch.values;
+      const base = slot * n;
+      foldAxes(op, values, base, xs, 0, n, w);
+    } else if (ch.turns !== null && n === ch.axes && lanes.into === null) {
+      arg[Arg.WEIGHT] = w;
+      lanes.foldRun(ch, slot, xs);
+    } else {
+      arg[Arg.WEIGHT] = w;
+      lanes.foldInto(ch, slot, run.value(ms, xs));
+    }
+  }
+  if (own) {
+    lane.bareFill = fills;
+    lane.bareElapsed = elapsedNow;
+    lane.bareSeeks = seeks;
+  }
+}
+
+/**
+ * A motion voice's value for a subject, sampled from the patch's state as its `at` would, but only
+ * where that sample changes nothing: one with a change to stamp, commit or let go of goes to the
+ * general path, which samples it if and when a probe asks, as it would with no lanes. Without
+ * history, a subject the pull under way reads for certain commits its timed due changes here, as
+ * that read would at the same voice time (2026-11-21). A probe this frame already read keeps the
+ * value it read, as the general path's record would. The subject's voice time, delay and weight
+ * are in `Arg`.
+ */
+export function move<I, O>(
+  lanes: Lanes<I, O>,
+  lane: Positions<I, O>,
+  run: Motions<I>,
+  p: number,
+  slot: number,
+  held: Subject<unknown>,
+): void {
+  const elapsed = lanes.arg[Arg.ELAPSED] as number;
+  const delay = lanes.arg[Arg.DELAY] as number;
+  const w = lanes.arg[Arg.WEIGHT] as number;
+  const voice = lane.voiceAt(p);
+  const data = lane.data;
+  const o = p * Row.STRIDE;
+  const ch = lane.chans[0] as Laned;
+  settle(lanes, lane, p, slot, held);
+  // The general path never samples a voice at weight 0, so the motion neither numbers the subject
+  // nor runs on for it, and `inert` reads the same.
+  if (!(w > 0)) return;
+  const delta = held.delta;
+  if (
+    delta === null ||
+    held.probed !== lanes.now ||
+    held.seeks !== voice.seeks ||
+    !lanes.probedThisFrame(slot)
+  ) {
+    let ms = data[o + Row.MSLOT] as number;
+    if (ms < 0) {
+      const subject = lanes.subjectAt(slot);
+      if (subject === absent) return;
+      // A probe at weight 0 met the subject without starting the motion: only a read starts it.
+      if (
+        run.known(subject) === undefined &&
+        !lanes.probedThisFrame(slot) &&
+        !(lanes.pulling !== 0 && lanes.readBy[slot] === lanes.pulling)
+      ) {
+        lanes.late.push(slot);
+        return;
+      }
+      ms = run.slot(subject);
+      data[o + Row.MSLOT] = ms;
+      lane.numbered(p, ms);
+    }
+    if (lanes.keeps) lanes.host.horizon(voice, delay);
+    else reading.horizon = Number.POSITIVE_INFINITY;
+    if (
+      !run.quiet(ms, elapsed) &&
+      !(
+        lanes.pulling !== 0 &&
+        lanes.readBy[slot] === lanes.pulling &&
+        !lanes.keeps &&
+        run.settles(ms)
+      )
+    ) {
+      // Only this voice waits for the general path where it can fold there last: the subject's
+      // other voices still read the lanes.
+      const own = lanes.byId.get(voice.id);
+      if (own === lane && lanes.filling && !lanes.owes(slot) && owableAlone(lanes, own))
+        lanes.owed.owe(slot, own.alone, 1);
+      else lanes.late.push(slot);
+      return;
+    }
+    run.sample(ms, elapsed, run.xs, run.vs);
+    // Kept as numbers, not a delta: one is built only if a probe this frame asks for it.
+    const n = run.n;
+    lane.keep(p, run.xs, n);
+    lane.deltas[p] = null;
+    data[o + Row.SAMPLED] = lanes.fills;
+    data[o + Row.SEEKS] = voice.seeks;
+    if (w <= 0) return;
+    // A sample of other axes than the channel's folds as the general path folds it.
+    if (n === ch.axes && run.scalar(ms) === ch.scalar) lanes.foldRun(ch, slot, run.xs);
+    else lanes.foldInto(ch, slot, run.value(ms, run.xs));
+    return;
+  }
+  lane.deltas[p] = delta;
+  data[o + Row.SAMPLED] = lanes.fills;
+  data[o + Row.SEEKS] = voice.seeks;
+  if (w > 0) lanes.foldInto(ch, slot, delta[ch.name]);
+}
+
+/** The delta a motion voice's last sample for position `p` made, built from `samples`. */
+function sampled<I, O>(lane: Positions<I, O>, p: number): Record<string, unknown> {
+  const run = lane.motionAt(p) as Motions<I>;
+  lane.kept(p, run.xs);
+  const ms = lane.data[p * Row.STRIDE + Row.MSLOT] as number;
+  const delta = { [(lane.chans[0] as Laned).name]: run.value(ms, run.xs) };
+  lane.deltas[p] = delta;
+  return delta;
+}
+
+/**
+ * A probe this frame read a motion voice's value for the subject from an earlier fill: write onto
+ * its record what the general path's sample would have, so a later read this frame reuses it.
+ */
+export function settle<I, O>(
+  lanes: Lanes<I, O>,
+  lane: Positions<I, O>,
+  p: number,
+  slot: number,
+  held: Subject<unknown>,
+): void {
+  lane.fix(p);
+  const o = p * Row.STRIDE;
+  if (
+    // A signal's fill stamps `probed` with no delta: that read is not settled.
+    (held.probed === lanes.now && held.seeks === lane.data[o + Row.SEEKS] && held.delta !== null) ||
+    !((lanes.per[slot * Per.SLOT + Per.LANE_PROBE] as number) > lanes.frameProbes) ||
+    lane.data[o + Row.SAMPLED] !== lanes.per[slot * Per.SLOT + Per.LANE_FILL]
+  )
+    return;
+  held.delta = lane.deltas[p] ?? sampled(lane, p);
+  held.probed = lanes.now;
+  held.seeks = lane.data[o + Row.SEEKS] as number;
+}

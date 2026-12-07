@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Lanes } from '../src/lanes.js';
-import { glide } from '../src/motion.js';
+import type { Lanes } from '../src/engine/lanes/lanes.js';
 import type { Handle, Mix } from '../src/types.js';
+import { glide } from '../src/values/motion/motion.js';
 import {
   agree as agreeWith,
   frames,

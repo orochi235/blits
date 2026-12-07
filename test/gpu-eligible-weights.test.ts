@@ -1,5 +1,7 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
+import type { Voice } from '../src/engine/voice/voice.js';
 import { Answers } from '../src/gpu/answers.js';
 import type { Eligibility } from '../src/gpu/eligible.js';
 import { mixerOf } from '../src/gpu/engine.js';
@@ -7,8 +9,6 @@ import { Reads } from '../src/gpu/reads.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { SENDS, setReads } from '../src/gpu/weight.js';
 import { level, type Mix, mix, slew } from '../src/index.js';
-import type { Mixer } from '../src/mixer.js';
-import type { Voice } from '../src/voice.js';
 import { type C, cells, elig, K, type P, wave } from './gpu-fixtures.js';
 
 /** Asserts `e` keeps `y` on the CPU for this one reason. */

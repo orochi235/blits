@@ -1,5 +1,5 @@
-import { Lanes } from '../lanes.js';
-import { Mixer, made } from '../mixer.js';
+import { Lanes } from '../engine/lanes/lanes.js';
+import { Mixer, made } from '../engine/mix/mixer.js';
 import type { Engine, Kit, Mix, MixOptions } from '../types.js';
 import { GpuSide } from './side.js';
 import type { GpuDevice } from './webgpu.js';

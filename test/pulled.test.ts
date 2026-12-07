@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { mix } from '../src/mixer.js';
-import { patch } from '../src/patch.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../src/types.js';
+import { patch } from '../src/values/motion/patch.js';
 import { agree, frames, hum, K, type Part, type Pose, slide } from './ways.js';
 
 const pulse = () => patch<Part, Pose>(200, (ph) => ({ x: ph }), { writes: ['x'] });

@@ -1,0 +1,305 @@
+import type { Booker, BookOptions, Channel, Doubt, Handle, OffLane } from '../../types.js';
+import { remapped } from '../../values/motion/remap.js';
+import { readOf } from '../../values/motion/velocity.js';
+import { numericOf } from '../fold/channels.js';
+import { noted, recordBands, remember } from '../history/history.js';
+import { leap } from '../history/leaps.js';
+import { record, taping } from '../history/tape.js';
+import { Arg } from '../lanes/lane.js';
+import type { LaneHost, Lanes } from '../lanes/lanes.js';
+import { release } from '../marks/arcs.js';
+import { hostOf, listed, markOf, readingAt } from '../marks/marks.js';
+import { absent } from '../subject/numbers.js';
+import type { Subject } from '../subject/subject.js';
+import { Book, type BookHost } from '../time/book.js';
+import { stepOf } from '../time/clock.js';
+import { doze, dozes } from '../time/doze.js';
+import { descendants, ownerReading, ownWeight, signalled } from '../time/owner.js';
+import { localNow } from '../time/place.js';
+import { slotOf } from '../voice/chain.js';
+import { schedule } from '../voice/due.js';
+import { beginRise, fadeVoice } from '../voice/fade.js';
+import { goneIndex } from '../voice/gone.js';
+import { type HandleHost, VoiceHandle } from '../voice/handle.js';
+import { begin, patchKeeps, reorigin, voiceKeeps } from '../voice/held.js';
+import { cuedById } from '../voice/strays.js';
+import { unreach } from '../voice/unreached.js';
+import type { Voice } from '../voice/voice.js';
+import type { Mixer } from './mixer.js';
+import { nextFrame } from './move.js';
+import { reading } from './reading.js';
+import { landed, landsIn } from './rests.js';
+import { heard } from './signals.js';
+
+export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Booker {
+  if (mix.projecting) throw new Error('blits: a projection books nothing');
+  const host: BookHost<I, O> = {
+    get voices() {
+      return mix.cued;
+    },
+    get timestamp() {
+      return mix.last;
+    },
+    get now() {
+      return mix.now;
+    },
+    hostOf: (t) => hostOf(mix, t),
+    readingAt: (timestamp) => readingAt(mix, timestamp - mix.offset),
+    endOf: (voice) => markOf(mix, voice, 'end'),
+    marks: (from, to) => listed(mix, from, to),
+    unhook: (b) => {
+      const left = (mix.bookers ?? []).filter((x) => x !== b);
+      mix.bookers = left.length === 0 ? null : left;
+    },
+  };
+  const b = new Book(host, opts);
+  mix.bookers = [...(mix.bookers ?? []), b];
+  return b;
+}
+
+export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
+  return {
+    get voices() {
+      return mix.cued;
+    },
+    channels: mix.channels,
+    names: mix.names,
+    clock: mix,
+    unfit: (voice) => unfit(mix, voice),
+    meet: (voice, subject, head, slot) => {
+      for (let held = head; held !== null; held = held.next) if (held.voice === voice) return held;
+      return mix.held(voice, subject, slot);
+    },
+    forgot: (slot) => {
+      mix.places?.forgot(slot);
+      // Only a voice over every subject keeps bits, and one gone may still be read back.
+      for (const voice of mix.general) {
+        unreach(voice, slot, false);
+        if (voice.sighted !== null) mix.share?.unsight(voice, slot);
+      }
+      for (const voice of goneIndex(mix).general) unreach(voice, slot, false);
+    },
+    passes: (was, w) => mix.passes(was, w),
+    banded: (held, slot) => {
+      if (mix.opts.history === undefined || mix.projecting) return;
+      const subject = (mix.lanes as Lanes<I, O>).subjectAt(slot);
+      if (subject !== absent) recordBands(mix, subject, held);
+    },
+    naming: (subject) => (mix.naming === 0 ? undefined : mix.named.get(subject)),
+    slotOf: (subject) => slotOf(mix, subject),
+    envelope: (voice, since) =>
+      voice.owner === null
+        ? mix.envelope(voice, mix.now, since)
+        : mix.envelope(voice, mix.now, since) * mix.ownedBy(voice, undefined as I),
+    parting: (voice, subject) => mix.parting(voice, subject, mix.now),
+    ready: (voice, subject, held) => {
+      const arg = (mix.lanes as Lanes<I, O>).arg;
+      mix.primeLaned(voice, held, arg);
+      voice.setting.weight = arg[Arg.WEIGHT] as number;
+      mix.sending.voice = voice;
+      mix.sending.subject = subject;
+    },
+    signal: (voice, subject, held, slot) => {
+      const arg = (mix.lanes as Lanes<I, O>).arg;
+      // A blend member after the first takes the read already made, with no setting to fill.
+      const read = voice.blend === null ? Number.NaN : mix.laneRead(voice, slot);
+      if (!Number.isNaN(read)) {
+        arg[Arg.WEIGHT] = read * voice.weight;
+        return;
+      }
+      mix.primeLaned(voice, held, arg);
+      const kept = reading.kept;
+      const base = mix.base(voice, subject, mix.now, held, slot);
+      if (reading.kept !== kept && !voice.keeping) stateful(mix, voice);
+      arg[Arg.WEIGHT] = base * voice.weight;
+    },
+    horizon: (voice, delay) => {
+      if (voice.motion !== undefined) reading.horizon = mix.horizonFor(voice, delay, mix.now);
+    },
+    keeps: mix.opts.history !== undefined,
+    after: (voice, subject, held) => remember(mix, voice, subject, held),
+    kept: (voice) => stateful(mix, voice),
+  };
+}
+
+/**
+ * Whether a laned voice belongs in a crowd: one naming a single subject, which shares nothing
+ * across subjects for a lane to save. A motion voice writes one channel; a keys or fn voice may
+ * write several, and joins the crowd of voices writing those same channels.
+ */
+export function crowdable<I, O>(v: Voice<I, O>): boolean {
+  return (
+    v.named !== null &&
+    v.named.size === 1 &&
+    v.spec.role === undefined &&
+    (v.slots.length === 1 || v.motion === undefined)
+  );
+}
+
+/**
+ * Why a voice's patch and spec cannot run on a lane, its channels aside; undefined where they
+ * can. A voice whose patch has kept state on a record through `setting.keep` is stateful from
+ * then on, and leaves its lane; one that starts keeping partway through may advance that state
+ * once for one subject probed the frame before it starts and not on that frame, which declaring
+ * `state` avoids.
+ */
+export function unfit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OffLane | undefined {
+  const spec = voice.spec;
+  const patch = voice.patch;
+  if (voice.keeping) return 'state';
+  // A lane reads a clock that runs straight; a remap bends it, here or in an owner above.
+  if (remapped(voice)) return 'remap';
+  // Waiting to start, a voice shows the frame it will start on, which no fill reads its clock for.
+  if ((voice.freezesBefore || voice.state === 'fading') && voice.unstarted(mix.now)) return 'wait';
+  // A fill takes a time before 0 as before a subject's start, which no time is for this voice.
+  if (voice.beginless || voice.out?.back === true) return 'back';
+  // A fill weighs a voice's owners once for every subject, which a signal on one would not be.
+  if (voice.owner !== null && signalled(voice)) return 'owner';
+  // What can change between two probes without `Lanes.current` hearing of it keeps a voice off:
+  // an input signal that does not report its changes, one that history records per probe, and a
+  // host field.
+  const w = spec.weight;
+  if (typeof w === 'function' && w.input && (mix.opts.history?.inputs || !heard(w))) return 'input';
+  if (patch.reads !== undefined && patch.reads.length > 0) return 'reads';
+  // A role on lanes gathers keys and fn members; a motion member keeps it on the general path.
+  if (spec.role !== undefined && voice.motion !== undefined) return 'role';
+  if (spec.from === 'current') return 'from';
+  // A lane folds every axis of a channel at one weight.
+  if (voice.axes !== null) return 'axes';
+  // A rest-less channel's band is read on the record `one` folds; crowds, motions and roles fold elsewhere.
+  if (
+    (voice.motion !== undefined || spec.role !== undefined || crowdable(voice)) &&
+    voice.slots.some((s) => numericOf(mix.channels[s] as Channel<unknown>)?.op === 'last')
+  )
+    return 'last';
+  if (voice.out?.rest) return 'rest';
+  if (patchKeeps(patch)) return 'state';
+  if (voice.built?.tracks.some((t, i) => t.lerp !== undefined && t.lerp !== voice.lerps[i]))
+    return 'lerp';
+  return undefined;
+}
+
+const RANK = { exact: 0, stepped: 1, held: 2 } as const;
+
+/** How sure a seek leaves a voice's state: kept is held; rebuilt is exact only on a fixed step. */
+function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean): Doubt {
+  const patch = voice.patch;
+  if (!voiceKeeps(voice)) return 'exact';
+  if (!rebuild) return 'held';
+  const weight = voice.spec.weight;
+  if (
+    (patch.reads !== undefined && patch.reads.length > 0) ||
+    (typeof weight === 'function' && weight.input)
+  )
+    return 'held';
+  if (voice.keeping) return 'stepped';
+  if (patch.step === undefined) return 'exact';
+  const fixed = stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
+  return fixed ? 'exact' : 'stepped';
+}
+
+/** A voice's patch kept state on a record: it is stateful from now on. */
+export function stateful<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  if (voice.keeping) return;
+  voice.keeping = true;
+  // The call that kept state was for the subject last sent to, whose record the state is on.
+  if (voice.sharing) mix.share?.unshare(mix, voice, true, mix.sending.subject as I);
+  mix.lanes?.invalidate();
+}
+
+export function handle<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Handle<I> {
+  mix.handles ??= handleHost(mix);
+  return new VoiceHandle(voice, mix.handles);
+}
+
+function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
+  return {
+    mixNow: () => mix.now,
+    nowFor: (voice) => {
+      if (Number.isNaN(mix.now)) return voice.start;
+      const local = localNow(mix, voice);
+      return Number.isFinite(local) ? local : voice.start;
+    },
+    anchored: (voice, at) => {
+      if (!dozes(mix)) return;
+      voice.dozedAt = at;
+      voice.dozedSeq = mix.transport.seq;
+    },
+    settled: (voice) => {
+      if (!Number.isNaN(voice.dozedAt)) doze(mix, voice);
+    },
+    changed: (voice) => {
+      mix.frame = nextFrame();
+      reorigin(mix, voice, mix.now);
+      if (voice.holding !== null) descendants(voice, (v) => reorigin(mix, v, mix.now));
+      noted(mix, voice);
+      mix.lanes?.refill();
+    },
+    // A delta read before an owner's seek, or a hit booked, is not taken as standing after it.
+    sought: (voice, rebuild, ahead) => {
+      if (ahead && voice.holding !== null && !mix.projecting) {
+        mix.leapt ??= new Set();
+        if (!mix.leapt.has(voice) && mix.opts.history !== undefined) leap(mix, voice);
+        mix.leapt.add(voice);
+      }
+      if (rebuild) voice.rebuilds++;
+      let doubt = seekDoubt(mix, voice, rebuild);
+      if (voice.holding !== null)
+        descendants(voice, (v) => {
+          v.seeks++;
+          if (rebuild) v.rebuilds++;
+          const d = seekDoubt(mix, v, rebuild);
+          if (RANK[d] > RANK[doubt]) doubt = d;
+          // A part the seek took its owner to starts now, as a voice cued at its start does,
+          // where it would wait for a frame that moves the clock; a read back finds it started.
+          const owner = v.owner as Voice<I, O>;
+          if (
+            v.state === 'pending' &&
+            !Number.isNaN(mix.now) &&
+            owner.fitting === null &&
+            ownerReading(owner, mix.now) >= v.start
+          )
+            begin(mix, v, mix.now);
+          schedule(mix, v);
+        });
+      return doubt;
+    },
+    fade: (voice, opts) => fadeVoice(mix, voice, opts),
+    rise: (voice, opts) => beginRise(mix, voice, opts ?? {}),
+    release: (voice) => release(mix, voice),
+    weightOf: (voice, subject) => {
+      if (voice.state === 'done') return 0;
+      if (voice.holding !== null)
+        return ownWeight(voice, mix.now, mix.reducedNow, (o) => mix.ownerBase(o, subject));
+      const slot = mix.lanes === null ? -1 : slotOf(mix, subject);
+      if (voice.laned && mix.lanes !== null) {
+        const w = mix.lanes.weightOf(voice.id, slot);
+        if (w !== undefined) return w;
+      }
+      const held = voice.sharing
+        ? undefined
+        : (voice.subjects.get(subject) as Subject<unknown> | undefined);
+      // A voice that stopped sharing makes a subject's record at its next read, from what it kept.
+      if (held !== undefined) return held.weight;
+      return mix.share === null ? 0 : mix.share.weightAt(voice, slot);
+    },
+    landed: (voice) => landed(mix, voice, mix.now),
+    landsIn: (voice) => landsIn(mix, voice, mix.now),
+    read: (voice, subject, at) => readOf(mix, voice, subject, voice.patch.writes[0] as never, at),
+    taping: () => taping(mix),
+    attached: () => mix.attached(),
+    record: (h, label, again) =>
+      record(mix, label, (stage) => {
+        const to = stage.mix(mix);
+        if (to === mix) {
+          // A voice cued inside `Mix.call` is made again, under its id, as the call plays again.
+          const v = VoiceHandle.voiceOf(h);
+          const now = v === null ? undefined : cuedById(mix, h.id);
+          again(now === undefined || now === v ? h : (handle(mix, now) as VoiceHandle<I, O>));
+        } else if (to !== undefined) {
+          const voice = cuedById(to, h.id);
+          if (voice !== undefined) again(handle(to, voice) as VoiceHandle<I, O>);
+        }
+      }),
+  };
+}

@@ -65,7 +65,7 @@ Owner tags:
   whether this stays a stated limit of the fuzz.
 - **[agent] A seek back within memory may miss an announced mark a later one displaced as an end**
   (2026-11-23, reasoned, not reproduced): with a store, memory keeps only the ends of the marks it
-  has paged (`endMarks` in `src/paging.ts`) and lets go of one once another takes its place. A mark
+  has paged (`endMarks` in `src/engine/history/paging.ts`) and lets go of one once another takes its place. A mark
   announced already behind memory displaces one at the next sync, so a seek back within memory to
   before it was announced finds neither, and an anchor cued after that seek picks wrongly. One
   route: raise the transport's `floor` to the displacing mark's frame, so such a seek loads.
@@ -80,7 +80,7 @@ Owner tags:
   record back before its start, `inert` reads true about 12 ms after the delay runs out, though no
   probe has read the subject since; the record still showed `since` 100 and `probed` 1600. It
   behaves the same on main before the 2026-11-23 inert fix. Decide what `inert` should say there,
-  then test it beside "goes inert past the stagger" in `test/motion-edges.test.ts`.
+  then test it beside "goes inert past the stagger" in `test/values/motion/motion-edges.test.ts`.
 - **[maintainer] A probe of one role's blend alone** (2026-11-23), for rapier's hand-back: a held
   body is placed at its whole shown pose, so voices outside `sim.role` count twice once physics
   takes it back (`packages/rapier/README.md` says so, and a test pins it). Placing it at the role's
@@ -106,24 +106,24 @@ Owner tags:
 - **[maintainer] A staggered subject that finished its passes: does it show its last frame while
   its voice waits for the others?** Forward it does (staggers 0 and 200 on a 100 ms pass show the
   first subject's last frame from 100 to 300); backward the mirror case shows nothing ("waits for a
-  subject staggered ahead of it" in `test/backward.test.ts`). Either hold both ways, or show
+  subject staggered ahead of it" in `test/values/motion/backward.test.ts`). Either hold both ways, or show
   nothing both ways, which would snap each subject of a staggered entrance back as it finishes.
 - **[waiting] Deprecated names stay until a major release made for other reasons** (no 2.0.0 for
   them alone, 2026-11-21). Removing any of them breaks callers, so each waits past its "one release"
   for the next major. What goes then:
   - `plot(subjects, xy, cell)`, `cell` as a third argument: the overload in `src/types/mix.ts`, the
-    warning in `src/plot.ts` (a number there throws instead), its test in `test/plot-axes.test.ts`,
+    warning in `src/engine/mix/plot.ts` (a number there throws instead), its test in `test/plot-axes.test.ts`,
     the line in `docs/schema.html`, and `{ cell }` in `bench/frame.mjs`, `bench/recaddr.mjs` and
     `bench/plotleak.mjs`.
   - `locus` on a voice and `loci` on a mix, renamed `role` and `roles` in 0.15.0: the fields in
-    `src/types/voice.ts` and `src/types/mix.ts`, the translation and warnings in `src/cue.ts`, the
+    `src/types/voice.ts` and `src/types/mix.ts`, the translation and warnings in `src/engine/voice/cue.ts`, the
     tests and fuzz ops that still cue with them (`grep -rn 'locus\|loci' test`), and the site's
     `locus` redirect page and glossary entry.
   - `color({ lerp })`, deprecated since `ink()` took over its `'oklch'` path (`'oklab'` is plain
-    `color()`): `ColorOptions` and the warning in `src/color.ts`, and its tests in
-    `test/color.test.ts`.
+    `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
+    `test/values/color/color.test.ts`.
 - **[maintainer] A ticker has no single teardown** (filed 2026-11-15 from automated review).
-  `ticker()` (`src/ticker.ts`) gives a remover per `add`, `after` and `hold`, and `stop()` only
+  `ticker()` (`src/engine/time/ticker.ts`) gives a remover per `add`, `after` and `hold`, and `stop()` only
   cancels the waiting frame: every mix's `onWake` subscription stays, so a mix waking restarts the
   loop. A component that unmounts has to collect every remover itself. And `add` of a mix already
   held shares the one registration, so either caller's remover takes it away from both. Wanted: an
@@ -150,10 +150,10 @@ Owner tags:
     NaN rather than refusing at cue; `glide` takes bounds with min above max.
   - A pending voice cued backward and then given `rate = 1` keeps `anchorElapsed` at its end and
     `beginless` as fixed at cue, so it may end at once; the docs do not say which is meant.
-  - `unpackHeld` (`src/pack.ts`) puts a packed record's `kept` array and `state` into the live
+  - `unpackHeld` (`src/engine/history/pack.ts`) puts a packed record's `kept` array and `state` into the live
     record uncopied, and `setting.keep` empties `unkept` with `shift()`, so two revives from one
     descriptor object may share the first's changes.
-  - The `Along` store (`src/store.ts`) may lose a delete once a later copy sets that key again, so
+  - The `Along` store (`src/engine/history/store.ts`) may lose a delete once a later copy sets that key again, so
     an earlier copy asked afterwards rebuilds the record from the live mix.
 
 ## Speed
@@ -173,7 +173,7 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   about 2%, less than one build's run-to-run spread on this row (7–11 ms). Reopen only if a new
   run reads it above 3% again.
 - **[agent] A host probing into its own object under `retargets: true`** keeps two poses a
-  subject in `Probes` (`src/trail.ts`), costing a 10,000-subject probe frame 8–22%, about 14 ns a
+  subject in `Probes` (`src/engine/lanes/trail.ts`), costing a 10,000-subject probe frame 8–22%, about 14 ns a
   probe: `keys` 1.033 against 1.172 ms, `tweens` 0.608 against 0.745 (measured: teitou, 7 rounds,
   `RETARGETS=1`, `bench/runs/2026-11-21-probes-retargets-after.txt`; 18–57% before the per-kit
   noter). What is left is finding the row and turning its halves over; no hot spot (inferred).
@@ -291,7 +291,7 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   every subject after the gap missing the position `pull` remembered it at and read alone (inferred
   from `readAll`, not profiled since). A shuffled list reads 0.24 against 0.18 (measured); a free
   number cannot fix it, which needs numbers swapped between live subjects. Under history, roles or
-  a bound `src/renumber.ts` still declines; extending it there needs tests proving each store it
+  a bound `src/engine/subject/renumber.ts` still declines; extending it there needs tests proving each store it
   would carry.
 - **[agent] Running back past a voice's end costs `own` and `keys` 1–3%** (`4a6cc4e`, accepted
   under the tuning bound, 2026-10-17).

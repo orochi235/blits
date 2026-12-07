@@ -1,9 +1,9 @@
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import { Answers } from '../src/gpu/answers.js';
 import { eligibility } from '../src/gpu/eligible.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { kit, type Mix, sum } from '../src/index.js';
-import type { Mixer } from '../src/mixer.js';
 
 /** The gpu table and eligibility tests' subjects, kit and patch. */
 export interface C {

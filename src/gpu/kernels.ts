@@ -1,4 +1,4 @@
-import type { Voice } from '../voice.js';
+import type { Voice } from '../engine/voice/voice.js';
 import { type Built, compile } from './compile.js';
 import { hostRunner } from './hosted.js';
 import { type ChannelLookup, packOf, type Runner } from './runner.js';

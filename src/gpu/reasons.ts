@@ -1,4 +1,4 @@
-import type { Voice } from '../voice.js';
+import type { Voice } from '../engine/voice/voice.js';
 import { warnOnce } from '../warn.js';
 
 /**

@@ -1,7 +1,7 @@
 import { Col } from '../columns.js';
 
 /** A voice's timing bits in its table row. */
-// biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package; see `Row` in src/lane.ts
+// biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package; see `Row` in src/engine/lanes/lane.ts
 export const enum Flag {
   SHOWS = 1,
   BEGINLESS = 2,
@@ -20,7 +20,7 @@ export const NONE = 0xffffffff;
 
 /**
  * `blits_clock(raw, flags, start, span, duration, pass_base, last_pass)`: a subject's clock as
- * `Voice.before`, `Voice.shownAt` and `phaseOf`/`passAt` in `src/contribution.ts` read it, with
+ * `Voice.before`, `Voice.shownAt` and `phaseOf`/`passAt` in `src/engine/fold/contribution.ts` read it, with
  * every time less B, the start of the voice's pass: `start` is -B, `span` is span - B (read only
  * under `FINITE`), `pass_base` is B / duration, `last_pass` is passes - 1. Needs nothing in scope.
  */

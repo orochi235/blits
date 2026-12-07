@@ -1,11 +1,11 @@
-import { fadeInAt, passAt, phaseOf } from '../../src/clock.js';
-import { CURVE_WIDTH, type Curve, curve, curveData } from '../../src/easing.js';
+import { fadeInAt, passAt, phaseOf } from '../../src/engine/time/clock.js';
+import { Voice } from '../../src/engine/voice/voice.js';
 import { passBits } from '../../src/gpu/columns.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
 import { CLOCK_WGSL, FADE_WGSL, Flag, NONE } from '../../src/gpu/wgsl/timing.js';
 import type { Easing } from '../../src/index.js';
-import { Voice } from '../../src/voice.js';
+import { CURVE_WIDTH, type Curve, curve, curveData } from '../../src/values/motion/easing.js';
 import { close, closeNear, closeNearAll, nudge, readBack, test } from './harness.js';
 
 /** Runs `call` (a WGSL expression of `ins[IN * i ..]`, giving `OUT` f32s) once per input row. */

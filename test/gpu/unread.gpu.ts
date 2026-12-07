@@ -1,8 +1,8 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { kit, mix, mixer, spring, sum } from '../../src/index.js';
-import { motionOf } from '../../src/motion.js';
-import type { Motions } from '../../src/motions.js';
+import { motionOf } from '../../src/values/motion/motion.js';
+import type { Motions } from '../../src/values/motion/motions.js';
 import { close, readBack, test } from './harness.js';
 
 interface C {

@@ -1,0 +1,285 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import type { Handle } from '../../../src/types.js';
+import { glide, spring, tween } from '../../../src/values/motion/motion.js';
+import { keys } from '../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+  y: number;
+  p: number[];
+}
+const K = kit<Pose>({ x: sum(), y: sum(), p: vec(2, sum()) });
+interface Part {
+  id: string;
+}
+
+const flung = (velocity: number) =>
+  spring<Part, Pose>('x', { from: 0, to: 100, velocity, stiffness: 120, damping: 8 });
+
+/** Syncs to `t` and reads each subject, as a host's frame does. */
+const frame = (m: { sync(t: number): void; probe(s: Part): unknown }, t: number, ...at: Part[]) => {
+  m.sync(t);
+  for (const s of at) m.probe(s);
+};
+
+/** The velocity a handle's spring has on `a` at voice time `at`, or at the latest frame. */
+const speed = (h: Handle<Part>, a: Part, at?: number) => h.read(a, at)?.velocity as number;
+
+describe('replaces', () => {
+  it('starts on each subject at the velocity of the voice it replaces, which leaves at the cue', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 16, a);
+    frame(m, 32, a);
+    const had = speed(old, a);
+    expect(Math.abs(had)).toBeGreaterThan(1);
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      tags: ['k'],
+      replaces: 'k',
+    });
+    expect(old.state).toBe('done');
+    frame(m, 48, a);
+    expect(speed(next, a, 0)).toBeCloseTo(had, 9);
+  });
+
+  it('sums the velocities of every voice it replaces, added to its own', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const one = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    const two = m.cue({ patch: flung(-150), subjects: [a], tags: ['k'] });
+    const other = m.cue({ patch: flung(90), subjects: [a], tags: ['j'] });
+    frame(m, 0, a);
+    frame(m, 20, a);
+    const had = speed(one, a) + speed(two, a);
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0, velocity: 7 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    expect([one.state, two.state, other.state]).toEqual(['done', 'done', 'live']);
+    frame(m, 36, a);
+    expect(speed(next, a, 0)).toBeCloseTo(had + 7, 9);
+  });
+
+  it('adds a vec channel axis by axis', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const fling = (v: number[]) =>
+      spring<Part, Pose, number[]>('p', { from: [0, 0], to: [50, -50], velocity: v });
+    const one = m.cue({ patch: fling([300, 10]), subjects: [a], tags: ['k'] });
+    const two = m.cue({ patch: fling([-20, 200]), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 16, a);
+    const v1 = one.read(a)?.velocity as number[];
+    const v2 = two.read(a)?.velocity as number[];
+    const next = m.cue({
+      patch: spring<Part, Pose, number[]>('p', { from: [0, 0], to: [0, 0] }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    frame(m, 32, a);
+    const got = next.read(a, 0)?.velocity as number[];
+    expect(got[0]).toBeCloseTo((v1[0] as number) + (v2[0] as number), 9);
+    expect(got[1]).toBeCloseTo((v1[1] as number) + (v2[1] as number), 9);
+  });
+
+  it('takes a glide, which carries on at the speed it took', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const old = m.cue({ patch: flung(500), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 16, a);
+    const had = speed(old, a);
+    const next = m.cue({
+      patch: glide<Part, Pose>('x', { from: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    frame(m, 32, a);
+    expect(speed(next, a, 0)).toBeCloseTo(had, 9);
+  });
+
+  it('takes out a tagged voice that is no motion, or writes another channel, and adds nothing for it', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const ramp = keys<Part, Pose>(
+      1000,
+      [
+        { at: 0, delta: { x: 0 } },
+        { at: 1, delta: { x: 100 } },
+      ],
+      { ease: 'linear' },
+    );
+    const keyed = m.cue({ patch: ramp, subjects: [a], tags: ['k'] });
+    const sideways = m.cue({
+      patch: spring<Part, Pose>('y', { from: 0, to: 100, velocity: 300 }),
+      subjects: [a],
+      tags: ['k'],
+    });
+    frame(m, 0, a);
+    frame(m, 16, a);
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    expect([keyed.state, sideways.state]).toEqual(['done', 'done']);
+    frame(m, 32, a);
+    expect(speed(next, a, 0)).toBe(0);
+  });
+
+  it('takes only its own subjects out of a voice reaching others, which plays on for them', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const old = m.cue({ patch: flung(400), subjects: [a, b], tags: ['k'] });
+    frame(m, 0, a, b);
+    frame(m, 16, a, b);
+    const had = speed(old, a);
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    expect(old.state).toBe('live');
+    frame(m, 32, a, b);
+    expect(speed(next, a, 0)).toBeCloseTo(had, 9);
+    expect(old.weightOf(a)).toBe(0);
+    m.probe(b);
+    expect(old.weightOf(b)).toBe(1);
+    expect(m.probe(a).x).toBe(next.read(a)?.value);
+  });
+
+  it('holds a staggered subject back at the velocity read at the cue, the replaced voice gone at once', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 16, a);
+    const had = speed(old, a);
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      stagger: () => 50,
+      replaces: 'k',
+    });
+    expect(old.state).toBe('done');
+    frame(m, 40, a);
+    expect(speed(next, a)).toBeUndefined();
+    frame(m, 100, a);
+    expect(speed(next, a, 0)).toBeCloseTo(had, 9);
+  });
+
+  it('plays the same after a seek back before its cue and forward again', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const a = { id: 'a' };
+    m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    for (const t of [0, 16, 32]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      tags: ['k'],
+      replaces: 'k',
+    });
+    for (const t of [48, 64, 80]) {
+      m.sync(t);
+      m.probe(a);
+    }
+    const played = m.probe(a).x;
+    m.seek(16);
+    expect(m.voices('k')).toHaveLength(1);
+    expect(m.project(80).probe(a).x).toBe(played);
+    m.seek(80);
+    expect(m.probe(a).x).toBe(played);
+    expect(m.voices('k')).toHaveLength(1);
+  });
+
+  it('cued before the first sync, takes the voices out at the velocity they start at', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    expect(old.state).toBe('done');
+    frame(m, 0, a);
+    expect(speed(next, a, 0)).toBeCloseTo(400, 9);
+  });
+
+  it('cued in the moment a voice is, before any frame plays it, takes the velocity it starts at', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const first = m.cue({ patch: flung(300), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    frame(m, 32, a);
+    const had = speed(first, a);
+    const second = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 50, velocity: 40 }),
+      subjects: [a],
+      tags: ['k'],
+      replaces: 'k',
+    });
+    const third = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    expect([first.state, second.state]).toEqual(['done', 'done']);
+    frame(m, 48, a);
+    expect(speed(third, a, 0)).toBeCloseTo(had + 40, 9);
+  });
+
+  it('takes nothing from a voice cued in the same moment whose stagger has not reached the subject', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    m.cue({ patch: flung(300), subjects: [a], tags: ['k'], stagger: () => 50 });
+    const next = m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 0 }),
+      subjects: [a],
+      replaces: 'k',
+    });
+    frame(m, 0, a);
+    expect(speed(next, a, 0)).toBe(0);
+  });
+
+  it('refuses a patch that starts at no velocity, a voice naming no subjects, one starting later, and a blend', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    frame(m, 0, a);
+    const still = spring<Part, Pose>('x', { from: 0, to: 0 });
+    expect(() =>
+      m.cue({
+        patch: tween<Part, Pose>('x', { from: 0, to: 1, ms: 100 }),
+        subjects: [a],
+        replaces: 'k',
+      }),
+    ).toThrow(/spring or a glide/);
+    expect(() =>
+      m.cue({
+        patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 0 } }]),
+        subjects: [a],
+        replaces: 'k',
+      }),
+    ).toThrow(/spring or a glide/);
+    expect(() => m.cue({ patch: still, replaces: 'k' })).toThrow(/names its subjects/);
+    expect(() => m.cue({ patch: still, subjects: [a], start: 500, replaces: 'k' })).toThrow(
+      /starts at its cue/,
+    );
+    expect(() => m.blend([still], () => 0, { subjects: [a], replaces: 'k' })).toThrow(/blend/);
+    const met = spring<Part, Pose>('x', { from: 0, to: 0 });
+    met.push(a, 10, 0);
+    expect(() => m.cue({ patch: met, subjects: [a], replaces: 'k' })).toThrow(/afresh/);
+  });
+});

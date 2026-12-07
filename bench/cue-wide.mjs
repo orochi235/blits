@@ -11,8 +11,8 @@
 // and profiles that frame rather than the cue.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
+import { Named } from '../dist/engine/subject/named.js';
 import { keys, kit, mix, sum } from '../dist/index.js';
-import { Named } from '../dist/named.js';
 
 const N = Number(process.argv[2] ?? 1e6);
 const repeats = Number(process.argv[3] ?? 30);

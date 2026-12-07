@@ -1,9 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, sum } from '../src/channels.js';
-import { mix } from '../src/mixer.js';
-import { patch } from '../src/patch.js';
+import { kit, sum } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../src/types.js';
+import { patch } from '../src/values/motion/patch.js';
 import { a, clock, K, type Part, type Pose, ramp, x } from './owner-fixtures.js';
 
 describe.each([true, false])('an owner cued partway or backward, lanes %s', (lanes) => {

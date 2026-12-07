@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { kit, mul, numericOf, sum, vec } from '../src/channels.js';
-import { restsAt } from '../src/fold.js';
+import { kit, mul, numericOf, sum, vec } from '../src/engine/fold/channels.js';
+import { restsAt } from '../src/engine/fold/fold.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import { codeFor } from '../src/gpu/wgsl/channels.js';
-import { mix } from '../src/mixer.js';
-import { glide, spring, tween } from '../src/motion.js';
-import { keys, patch } from '../src/patch.js';
-import { angle, quat } from '../src/rotation.js';
-import { shortWay } from '../src/turns.js';
 import type { Channel, Mix } from '../src/types.js';
+import { angle, quat } from '../src/values/geometry/rotation.js';
+import { shortWay } from '../src/values/geometry/turns.js';
+import { glide, spring, tween } from '../src/values/motion/motion.js';
+import { keys, patch } from '../src/values/motion/patch.js';
 
 interface Part {
   id: number;

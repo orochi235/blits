@@ -1,7 +1,7 @@
-import { shownFrom } from '../held.js';
-import type { Mixer } from '../mixer.js';
-import { startedAt } from '../origin.js';
-import type { Voice } from '../voice.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { startedAt } from '../engine/time/origin.js';
+import { shownFrom } from '../engine/voice/held.js';
+import type { Voice } from '../engine/voice/voice.js';
 
 /** A voice's `sinceOf` and `shownOf` at one moment, its start worked out once for all its delays. */
 export class Origins {

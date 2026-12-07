@@ -1,0 +1,443 @@
+import type { FadeOptions } from '../../types/voice.js';
+import type { Motions } from '../../values/motion/motions.js';
+import { leave, noted, releasing } from '../history/history.js';
+import { markOf } from '../marks/marks.js';
+import { scoreTouched } from '../marks/scored.js';
+import type { Mixer } from '../mix/mixer.js';
+import type { Left, Parted, Parting, Subject } from '../subject/subject.js';
+import { clampWeight, envelope, fadeInAt, fadeMsFor, rampTime, stalled } from '../time/clock.js';
+import { doze, dozes } from '../time/doze.js';
+import { nowFor, nowSoFar } from '../time/now.js';
+import { startedAt } from '../time/origin.js';
+import { type Holding, mixTime, orphan, ownerReading, plays, turnedBack } from '../time/owner.js';
+import { lingers, refit } from '../time/spans.js';
+import { changed, headOf, slotOf, unlink } from './chain.js';
+import { schedule } from './due.js';
+import { begin, unkey, unmeet } from './held.js';
+import { isRested } from './record.js';
+import { unreach } from './unreached.js';
+import type { Ramp, Voice } from './voice.js';
+
+/** Fades a voice, or one subject out of it, as `Handle.fade` takes its options. */
+export function fadeVoice<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  opts: FadeOptions<I> | undefined,
+): void {
+  if (voice.holding !== null && opts !== undefined && ('subject' in opts || opts.at === 'rest'))
+    throw new Error('blits: an owner fades as a whole, not by subject or at rest');
+  if (opts?.over !== undefined) rampTime(opts.over);
+  if (opts !== undefined && 'subject' in opts)
+    fadeSubject(mix, voice, opts.subject as I, opts.over);
+  else if (typeof opts?.at === 'number') fadeAt(mix, voice, opts.at, opts.over);
+  else beginFade(mix, voice, (opts ?? {}) as { over?: number; at?: 'rest'; deadline?: number });
+}
+
+/** Starts one subject's ramp out of a voice, or takes it out at once for a ramp of 0. */
+export function fadeSubject<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  over?: number,
+): void {
+  if (voice.state === 'done' || voice.parted?.has(subject) || voice.parts?.has(subject)) return;
+  mix.share?.unshare(mix, voice);
+  mix.stir();
+  const ms = fadeMsFor(mix, over ?? voice.fade.out ?? 0);
+  const at = nowFor(mix, voice);
+  if (ms === 0) {
+    part(mix, voice, subject, at);
+    return;
+  }
+  voice.parts ??= new Map();
+  voice.parts.set(subject, { at, over: ms, seq: mix.transport.seq, waking: dozes(mix) });
+  mix.parters.add(voice);
+  schedule(mix, voice);
+  mix.lanes?.refill();
+  doze(mix, voice);
+}
+
+/**
+ * What a subject's own ramp out of a voice leaves of its weight this frame. It also holds the
+ * voice's fade in where the ramp began, as a fade out of the whole voice does, so it is a ratio to
+ * the fade in the voice's envelope gives.
+ */
+export function parting<I, O>(
+  this: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  now: number,
+): number {
+  const r = voice.parts?.get(subject);
+  if (r === undefined) return 1;
+  const reduced = this.reducedNow;
+  const w = envelope(0, { at: r.at, over: r.over, rest: false }, voice.ease, reduced, now, 0);
+  const fadeIn = voice.fade.in ?? 0;
+  const since = voice.subjects.get(subject)?.shown;
+  if (!(fadeIn > 0) || reduced || since === undefined || !(r.at < now)) return w;
+  const out = voice.out;
+  const climbing = fadeInAt(fadeIn, out, voice.ease, now, since, voice.stalls);
+  if (!(climbing > 0)) return w;
+  return w * (fadeInAt(fadeIn, out, voice.ease, now, since, voice.stalls, r.at) / climbing);
+}
+
+/**
+ * Takes a subject out of one voice for good, as of mix time `at`: the voice forgets its record,
+ * its lane position and a motion patch's state for it, and reaches it no more.
+ */
+export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at: number): void {
+  const ramp = voice.parts?.get(subject);
+  voice.parts?.delete(subject);
+  if (voice.parts?.size === 0) voice.parts = null;
+  voice.parted ??= new Map();
+  voice.parted.set(subject, { at, seq: mix.transport.seq, ramp });
+  mix.parters.add(voice);
+  letGo(mix, voice, subject);
+  const motion = voice.motion;
+  if (motion !== undefined && asks(mix, motion, voice)) motion.release(subject, ...releasing(mix));
+}
+
+/** Brings a subject faded out of a voice back, to be met afresh on its next probe. */
+export function unpart<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
+  if (voice.parted?.has(subject) !== true) return;
+  // `letGo` keeps the subject's own record for a read back; without one, keep the voice's.
+  if (voice.subjects.get(subject) === undefined) leaveVoice(mix, voice, subject);
+  // Left with its parting still on, which a seek back to before this puts back.
+  letGo(mix, voice, subject);
+  voice.parted.delete(subject);
+  if (voice.parted.size === 0) voice.parted = null;
+  if (!mix.projecting) mix.forgot?.(voice, subject);
+  const slot = slotOf(mix, subject);
+  if (slot >= 0) mix.lanes?.rejoin(slot);
+}
+
+/**
+ * Keeps, under history, the record a subject leaves a voice with as it is let go of: for one faded
+ * out before the voice met it, a record saying it is not reached.
+ */
+export function leaveVoice<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  subject: I,
+  held = voice.subjects.get(subject) as Subject<unknown> | undefined,
+): void {
+  if (held !== undefined || voice.parted?.has(subject) !== true) leave(mix, voice, subject, held);
+  else leave(mix, voice, subject, voice.unreached ?? mix.unreachedOf(voice, mix.now));
+}
+
+/**
+ * Puts back into a voice's fades, or a copy's, those of the subjects that left it after frame `seq`
+ * as they stood then: `leave` keeps them, since a drop or a subject brought back forgets them.
+ */
+export function fadesAt<I>(
+  fades: { parts: Map<I, Parting> | null; parted: Map<I, Parted> | null },
+  left: readonly Left<I>[],
+  seq: number,
+): void {
+  for (const e of left) {
+    const parted = e.parted;
+    if (parted !== null && parted.seq <= seq) {
+      fades.parted ??= new Map();
+      fades.parted.set(e.subject, parted);
+      continue;
+    }
+    const ramp = e.ramp ?? parted?.ramp;
+    if (ramp === undefined || ramp === null || ramp.seq > seq) continue;
+    fades.parts ??= new Map();
+    fades.parts.set(e.subject, ramp);
+  }
+}
+
+/** Deletes a voice's record of a subject, and takes it out of the voice's counts of records. */
+export function unrecord<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unknown>): void {
+  voice.subjects.delete(subject);
+  if (held.reaches) voice.seen--;
+  if (isRested(held)) voice.restedCount--;
+  if (voice.holder === held) voice.holder = null;
+}
+
+/**
+ * Puts a voice's own fades back as they stood at the end of frame `seq`: those begun after it are
+ * taken out, a ramp then still running is put back where its subject has left since, and so are
+ * the fades of the subjects in `left`, as `fadesAt` puts them.
+ */
+export function fadesThen<I, O>(voice: Voice<I, O>, left: readonly Left<I>[], seq: number): void {
+  if (voice.parts !== null) {
+    for (const [subject, r] of voice.parts) if (r.seq > seq) voice.parts.delete(subject);
+    if (voice.parts.size === 0) voice.parts = null;
+  }
+  if (voice.parted !== null) {
+    for (const [subject, p] of voice.parted) {
+      if (p.seq <= seq) continue;
+      voice.parted.delete(subject);
+      if (p.ramp === undefined || p.ramp.seq > seq) continue;
+      voice.parts ??= new Map();
+      voice.parts.set(subject, p.ramp);
+    }
+    if (voice.parted.size === 0) voice.parted = null;
+  }
+  fadesAt(voice, left, seq);
+}
+
+/** Drops a voice's record of a subject and relinks the subject's chain without it. */
+function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
+  const head = headOf(mix, subject);
+  if (head !== undefined && head.slot >= 0) {
+    unreach(voice, head.slot, false);
+    // What the voice kept for the subject while it shared one record, which `weightOf` reads.
+    mix.share?.unsight(voice, head.slot);
+  }
+  const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
+  if (held !== undefined) {
+    leave(mix, voice, subject, held);
+    unrecord(voice, subject, held);
+    unkey(mix, voice, subject);
+  }
+  unmeet(mix, voice, subject);
+  if (head === undefined) return;
+  unlink(mix, head);
+  if (voice.laned && head.slot >= 0) mix.lanes?.part(voice.id, head.slot);
+  mix.lanes?.refill();
+}
+
+export function beginFade<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  opts: {
+    over?: number;
+    at?: 'rest';
+    deadline?: number;
+    back?: boolean;
+    opening?: boolean;
+    stays?: boolean;
+  },
+  at?: number,
+): void {
+  if (voice.state === 'done' || voice.state === 'fading') return;
+  // One an owner keeps quiet past its passes under history is done as far as a fade goes: without
+  // history it would have left, and fading it would bring back its last frame.
+  if (voice.quietAt(nowFor(mix, voice))) return;
+  const over = fadeMsFor(mix, opts.over ?? voice.fade.out ?? 0);
+  // A voice is linked into its subjects' chains once it plays, and a fading one plays.
+  const waiting = voice.state === 'pending';
+  if (waiting) changed(mix, voice);
+  // A fade at rest marks each subject's record as it comes to rest, at its next read: one already
+  // read this frame is read again, as after `touch`.
+  if (opts.at === 'rest') {
+    mix.share?.unshare(mix, voice);
+    voice.seeks++;
+  }
+  voice.state = 'fading';
+  voice.out = {
+    from: 1,
+    at: at ?? nowFor(mix, voice),
+    over,
+    rest: opts.at === 'rest',
+    deadline: opts.deadline,
+  };
+  if (at === undefined && dozes(mix)) voice.out.waking = true;
+  if (opts.back) voice.out.back = true;
+  if (opts.opening) voice.out.opening = true;
+  if (opts.stays) voice.out.stays = true;
+  noted(mix, voice);
+  // A fade at rest, from a voice's start, or of a voice yet to start takes it off its lane.
+  if (opts.at === 'rest' || opts.back || waiting) mix.lanes?.invalidate();
+  else mix.lanes?.refill();
+  if (voice.out.waking) doze(mix, voice);
+  if (over === 0 && opts.at !== 'rest') {
+    if (opts.stays) stay(mix, voice, voice.out.at);
+    else retire(mix, voice, voice.out.at);
+  }
+}
+
+/**
+ * Keeps a voice faded at the end of its passes with its owner, live and quiet, rather than letting
+ * it leave; the owner, where it holds no child still playing, leaves at `at`, or stays quiet in
+ * turn where an owner holds it.
+ */
+export function stay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
+  voice.state = 'live';
+  mix.lanes?.refill();
+  const owner = voice.owner as Voice<I, O>;
+  if (owner.state === 'done') return;
+  const now = nowSoFar(mix);
+  if (plays(owner, now) || lingers(owner, at)) {
+    if (owner.fitting !== null && !voice.skipped) refit(mix, owner, at);
+  } else release(mix, owner, at);
+}
+
+/**
+ * Lets an owner holding no child still playing leave at `at`; under history one an owner holds
+ * stays with it instead, quiet while its children are.
+ */
+export function release<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>, at: number): void {
+  if (owner.owner !== null && owner.state === 'live' && mix.holdsQuiet) {
+    closed(mix, owner);
+    beginFade(mix, owner, { over: 0, stays: true }, at);
+  } else retire(mix, owner, at);
+}
+
+/**
+ * A span takes no more children: it has played, at its coast, where every child it held played
+ * and it has one. Before this a late child could still join its budget and be cut short. One that
+ * `leaves` before its coast settles as it leaves.
+ */
+function closed<I, O>(
+  mix: Mixer<I, O>,
+  owner: Voice<I, O>,
+  leaves = Number.POSITIVE_INFINITY,
+): void {
+  const h = owner.holding;
+  if (h === null || owner.fitting === null || h.kids === 0 || h.played !== h.kids) return;
+  const coast = markOf(mix, owner, 'coast');
+  const at = coast === undefined ? leaves : Math.min(coast, leaves);
+  if (Number.isFinite(at)) owner.play(true, at, mix.transport.seq);
+}
+
+/**
+ * Turns a fading voice around: it climbs back from where its fade out had got to, up the same
+ * curve, at the whole curve per `over` ms. A fade waiting for rest is taken back at once. A voice
+ * not fading is left as it is.
+ */
+export function beginRise<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  opts: { over?: number },
+): void {
+  if (opts.over !== undefined) rampTime(opts.over);
+  const out = voice.out;
+  if (voice.state !== 'fading' && voice.outSet) {
+    // A fade set ahead and not begun is taken back, and the weight never moved.
+    voice.outAt = Number.POSITIVE_INFINITY;
+    voice.outOver = Number.NaN;
+    voice.outSet = false;
+    noted(mix, voice);
+    return;
+  }
+  if (voice.state !== 'fading' || out === null) return;
+  const at = nowFor(mix, voice);
+  const over = fadeMsFor(mix, opts.over ?? voice.fade.in ?? voice.fade.out ?? 0);
+  const left = out.rest || out.over === 0 ? 1 : 1 - (at - out.at) / out.over;
+  const from = clampWeight(left);
+  // A voice faded before its start waits for it again, as a seek back finds it.
+  const waiting =
+    Number.isNaN(mix.now) ||
+    (voice.owner === null ? at : ownerReading(voice.owner, at)) < voice.start;
+  voice.out = null;
+  voice.outAt = Number.POSITIVE_INFINITY;
+  voice.state = waiting ? 'pending' : 'live';
+  if (waiting) voice.begunSeq = Number.POSITIVE_INFINITY;
+  voice.back = over > 0 && from < 1 ? { from, at, over, waking: dozes(mix) } : null;
+  // Its fade in stood still from where the fade out began, and climbs on from where it stood.
+  const fadeIn = voice.fade.in ?? 0;
+  if (fadeIn > 0 && !out.rest && out.at < at) {
+    // A subject ramping out reads its fade in as of its ramp's start.
+    let by = at;
+    if (voice.parts !== null) for (const r of voice.parts.values()) if (r.at < by) by = r.at;
+    voice.stalls = stalled(voice.stalls, out.at, at, fadeIn, by);
+  }
+  if (waiting) changed(mix, voice);
+  // One faded before its start and raised after it begins now, as it would have unfaded.
+  else if (voice.begunSeq === Number.POSITIVE_INFINITY) begin(mix, voice, mix.now);
+  noted(mix, voice);
+  if (waiting) mix.lanes?.invalidate();
+  else mix.lanes?.refill();
+  if (voice.back?.waking) doze(mix, voice);
+}
+
+/**
+ * Fades a voice out from mix time `at`: ahead, it plays untouched until then and begins its fade
+ * exactly there; at or behind now, the fade began then and is partway.
+ */
+export function fadeAt<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  at: number,
+  over: number | undefined,
+): void {
+  if (voice.state === 'done' || voice.state === 'fading') return;
+  const now = nowFor(mix, voice);
+  if (at <= now) {
+    // Not before it started; one yet to start fades from `at`, as from now.
+    const from = voice.state === 'pending' ? at : Math.max(startedAt(voice), at);
+    beginFade(mix, voice, { over }, from);
+    mix.stir();
+    return;
+  }
+  voice.outAt = at;
+  voice.outOver = over ?? Number.NaN;
+  voice.outSet = true;
+  noted(mix, voice);
+}
+
+/**
+ * Brings back a voice kept quiet past its passes, its clock back in them by mix time `now`: it
+ * climbs from nothing over the fade it left over, from when its clock reached them.
+ */
+export function rouse<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number): void {
+  const out = voice.out as Ramp;
+  const at = Math.max(out.at + out.over, cameBack(voice, now));
+  const over = fadeMsFor(mix, out.over);
+  voice.out = null;
+  voice.back = over > 0 ? { from: 0, at, over } : null;
+  noted(mix, voice);
+  mix.lanes?.refill();
+}
+
+/**
+ * The mix time by `now` its clock came back into its passes: where it ran in across the edge it
+ * runs from, or, already in them there, at its anchor, where a seek or a rate change put it.
+ */
+function cameBack<I, O>(voice: Voice<I, O>, now: number): number {
+  const back = voice.backs !== (voice.owner !== null && turnedBack(voice));
+  const ran = voice.reaches(back ? voice.span + voice.latest : voice.soonest);
+  const anchor = voice.owner === null ? voice.anchorNow : mixTime(voice.owner, voice.anchorNow);
+  return Math.min(now, Math.max(ran, anchor));
+}
+
+/** Whether a motion patch still asks this voice of this mix for its time. */
+function asks<I, O>(mix: Mixer<I, O>, motion: Motions<I>, voice: Voice<I, O>): boolean {
+  return motion.owner === mix.owner && motion.ownerId === voice.id;
+}
+
+/** What a child leaving tells its owner of when the owner coasts. */
+function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
+  const h = (child.owner as Voice<I, O>).holding as Holding<Voice<I, O>>;
+  h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq);
+}
+
+/** Removes a voice, recording that it left at `at`, default now. */
+export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number): void {
+  if (voice.holding === null) mix.lanes?.touch(voice);
+  const motion = voice.motion;
+  if (motion !== undefined && asks(mix, motion, voice)) motion.owner = null;
+  voice.state = 'done';
+  scoreTouched(mix, voice);
+  // The record its setting last wrote to, which a retired voice no longer calls for.
+  voice.keepOn = null;
+  mix.retired.push(voice);
+  mix.markIx.touch(mix, voice);
+  const now = nowSoFar(mix);
+  voice.doneAt = at ?? now;
+  voice.decidedAt = now;
+  voice.doneSeq = mix.transport.seq;
+  // The frames up to this one showed it, though its fade ended before: it leaves the list now.
+  mix.transport.settle();
+  closed(mix, voice, voice.doneAt);
+  voice.play(false, voice.doneAt, voice.doneSeq);
+  voice.resolve();
+  // An owner takes what it holds with it, and leaves with its last child.
+  if (voice.holding !== null)
+    for (const child of [...voice.holding.children])
+      if (child.state !== 'done') retire(mix, child, voice.doneAt);
+  if (voice.owner !== null) {
+    const span = voice.owner;
+    leaving(mix, voice);
+    const owner = orphan(voice, now);
+    if (owner !== null && !lingers(owner, voice.doneAt)) retire(mix, owner, voice.doneAt);
+    // A child the fit skipped had no time in it, so the rest of the fit stands: fitting again
+    // between siblings skipped together would play the ones still to leave.
+    else if (span.fitting !== null && span.state !== 'done' && !voice.skipped)
+      refit(mix, span, voice.doneAt);
+  }
+}

@@ -1,4 +1,4 @@
-import { wavePlanOf } from '../../wave.js';
+import { wavePlanOf } from '../../values/motion/wave.js';
 import { cachedRunner, type Packed, type Runner } from '../runner.js';
 
 const SHAPES = { sine: 0, triangle: 1, saw: 2, square: 3 };

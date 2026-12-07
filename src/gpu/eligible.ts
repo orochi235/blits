@@ -1,8 +1,8 @@
-import { curveData } from '../easing.js';
-import type { Mixer } from '../mixer.js';
-import { reading } from '../reading.js';
-import { remapped } from '../remap.js';
-import type { Voice } from '../voice.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { reading } from '../engine/mix/reading.js';
+import type { Voice } from '../engine/voice/voice.js';
+import { curveData } from '../values/motion/easing.js';
+import { remapped } from '../values/motion/remap.js';
 import { type Answers, varies } from './answers.js';
 import { overRoom } from './bounds.js';
 import { IDENT } from './kernel.js';

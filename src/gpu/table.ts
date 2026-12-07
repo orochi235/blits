@@ -1,6 +1,6 @@
-import { passAt, phaseAt, phaseBefore, weighed } from '../clock.js';
-import type { Mixer } from '../mixer.js';
-import type { Voice } from '../voice.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { passAt, phaseAt, phaseBefore, weighed } from '../engine/time/clock.js';
+import type { Voice } from '../engine/voice/voice.js';
 import { Col, passBits, ROW } from './columns.js';
 import { rowClock } from './row-clock.js';
 import type { TimingSlot } from './timings.js';

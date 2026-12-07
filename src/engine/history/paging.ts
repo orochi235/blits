@@ -1,0 +1,208 @@
+import type { HistoryStore, Paged, PagedStream } from '../../types.js';
+import type { Mixer } from '../mix/mixer.js';
+import type { Announced, Transport } from '../time/transport.js';
+
+/**
+ * A `seek` or `project` reached past memory into records `prepare` had not loaded. Thrown before
+ * anything moves, so a restore is never partial: `await prepare(at)` and ask again.
+ *
+ * @category mix
+ */
+export class HistoryMiss extends Error {
+  constructor(
+    /** The mix whose records were missing, by `name`. */
+    readonly mix: string,
+    readonly stream: string,
+    /** The mix time asked for. */
+    readonly at: number,
+  ) {
+    super(
+      `blits: ${at} reaches past memory into ${stream} records of ${mix === '' ? 'the mix' : mix} that were not loaded; await prepare(${at}) first`,
+    );
+    this.name = 'HistoryMiss';
+  }
+}
+
+/** A transport's history store: what left memory, and what `prepare` loaded back. */
+export class Pager {
+  /**
+   * What the last `prepare` loaded at mix time `now`, and every record paged since, until a seek or
+   * read takes it, or memory's length of mix time passes.
+   */
+  loaded: { t: number; now: number; records: Paged[] } | null = null;
+  /** The latest record paged, which a miss names. */
+  last: { mix: string; stream: PagedStream } | null = null;
+  /** Announced marks paged but kept in memory, each the end of what some query could pick. */
+  readonly marks = new WeakSet<Announced>();
+
+  constructor(readonly store: HistoryStore) {}
+}
+
+/** A subject's key in history records; undefined for the unit subject. */
+export type Key = string | number | undefined;
+
+/**
+ * Object subjects by key, for a mix with a store, held weakly: a subject the host has let go of
+ * can never be probed again, so nothing it kept is put back.
+ */
+export class Keys {
+  private readonly refs = new Map<string | number, WeakRef<object>>();
+  private readonly gone = new FinalizationRegistry<string | number>((key) => {
+    const ref = this.refs.get(key);
+    if (ref !== undefined && ref.deref() === undefined) this.refs.delete(key);
+  });
+
+  constructor(private readonly of: ((subject: never) => string | number) | undefined) {}
+
+  /** The key a subject is paged under; throws for an object subject without `keyOf`. */
+  key(subject: unknown): Key {
+    if (subject === undefined || typeof subject === 'string' || typeof subject === 'number')
+      return subject;
+    const of = this.of;
+    if (of === undefined || typeof subject !== 'object' || subject === null)
+      throw new Error(
+        'blits: a mix whose history has a store pages its subjects by key; give it keyOf for subjects that are not strings or numbers',
+      );
+    const key = of(subject as never);
+    if (this.refs.get(key)?.deref() !== subject) {
+      this.refs.set(key, new WeakRef(subject));
+      this.gone.register(subject, key);
+    }
+    return key;
+  }
+
+  /** The subject a key stands for: an object the mix met under it, else the key itself. */
+  subject(key: Key): unknown {
+    if (key === undefined) return undefined;
+    return this.refs.get(key)?.deref() ?? key;
+  }
+}
+
+/**
+ * Hands records leaving memory to the store, the last of any made in one frame, which is the one a
+ * read finds. `reach` is how far back memory still reaches.
+ */
+export function pageOut<I, O, E extends { at: number; seq: number }>(
+  mix: Mixer<I, O>,
+  stream: PagedStream,
+  voice: number | undefined,
+  subject: Key,
+  out: readonly E[],
+  data: (e: E) => unknown,
+  reach: number,
+): void {
+  const pager = mix.transport.pager;
+  if (pager === null || out.length === 0) return;
+  const name = mix.name ?? '';
+  const records: Paged[] = [];
+  for (let i = 0; i < out.length; i++) {
+    const e = out[i] as E;
+    if (i + 1 < out.length && (out[i + 1] as E).seq === e.seq) continue;
+    const r: Paged = { mix: name, stream, at: e.at, seq: e.seq, data: data(e) };
+    if (voice !== undefined) r.voice = voice;
+    if (subject !== undefined) r.subject = subject;
+    records.push(r);
+  }
+  page(mix.transport, records, reach);
+}
+
+/** Gives records to the store; memory now reaches back no further than `reach`. */
+export function page(transport: Transport, records: Paged[], reach: number): void {
+  const pager = transport.pager as Pager;
+  pager.store.page(records);
+  const loaded = pager.loaded;
+  if (loaded !== null) {
+    // Left unread for longer than memory reaches, it is let go: the store still has it all.
+    if (transport.now - loaded.now > (transport.history?.ms ?? 0)) pager.loaded = null;
+    else loaded.records.push(...records);
+  }
+  const last = records[records.length - 1] as Paged;
+  pager.last = { mix: last.mix, stream: last.stream };
+  if (reach > transport.floor) transport.floor = reach;
+}
+
+/**
+ * With a store, hands it what the transport itself keeps from before memory's reach: announced
+ * marks, changes of its rate, and frames, the last at or before the reach staying.
+ */
+export function pageTransport(transport: Transport): void {
+  const history = transport.history;
+  const pager = transport.pager;
+  if (history === undefined || pager === null) return;
+  const reach = transport.now - history.ms;
+  const records: Paged[] = [];
+  transport.frames.shed(reach, (f) =>
+    records.push({ mix: '', stream: 'frame', at: f.at, seq: f.seq, data: { u: f.u, k: f.k } }),
+  );
+  const pace = transport.pace;
+  const timeOf = (a: Announced) => a.t ?? (pace === null ? a.at : pace.reading(a.at));
+  if (transport.announced.some((a) => !pager.marks.has(a) && timeOf(a) < reach)) {
+    // An anchor cued later still picks among marks behind memory, and only an end can answer it.
+    const ends = endMarks(transport.announced, timeOf);
+    const kept: Announced[] = [];
+    for (const a of transport.announced) {
+      const t = timeOf(a);
+      if (!(t < reach)) {
+        kept.push(a);
+        continue;
+      }
+      // The clocks it is read through are shed below.
+      a.t = t;
+      if (!pager.marks.has(a))
+        records.push({
+          mix: '',
+          stream: 'mark',
+          subject: a.order,
+          at: t,
+          seq: a.seq,
+          data: a,
+        });
+      if (ends.has(a)) {
+        pager.marks.add(a);
+        kept.push(a);
+      }
+    }
+    transport.announced = kept;
+  }
+  if (pace !== null)
+    for (const c of pace.shed(reach))
+      records.push({ mix: '', stream: 'pace', at: c.anchorElapsed, seq: c.seq, data: c });
+  if (records.length > 0) page(transport, records, reach);
+}
+
+/**
+ * The marks some query could pick: for every name and tag, and for none, within one score (or one
+ * mix's unnamed score), the first and last announced and the earliest and latest in time.
+ */
+function endMarks(marks: readonly Announced[], timeOf: (a: Announced) => number): Set<Announced> {
+  const ends = new Map<string, Announced[]>();
+  const take = (key: string, a: Announced) => {
+    const e = ends.get(key);
+    if (e === undefined) {
+      ends.set(key, [a, a, a, a]);
+      return;
+    }
+    const t = timeOf(a);
+    if (a.order < (e[0] as Announced).order) e[0] = a;
+    if (a.order > (e[1] as Announced).order) e[1] = a;
+    if (t < timeOf(e[2] as Announced)) e[2] = a;
+    if (t > timeOf(e[3] as Announced)) e[3] = a;
+  };
+  for (const a of marks) {
+    const scope = a.score === undefined ? `#${a.slot}` : `:${a.score}`;
+    take(scope, a);
+    take(`${scope}\0n${a.name}`, a);
+    for (const tag of a.tags) take(`${scope}\0t${tag}`, a);
+  }
+  const out = new Set<Announced>();
+  for (const e of ends.values()) for (const a of e) out.add(a);
+  return out;
+}
+
+/** Loads what a seek or read to `t` needs where it reaches past memory. */
+export async function prepare(transport: Transport, t: number): Promise<void> {
+  const pager = transport.pager;
+  if (pager === null || transport.reaches(t)) return;
+  const records = await pager.store.load(t);
+  pager.loaded = { t, now: transport.now, records: [...records] };
+}

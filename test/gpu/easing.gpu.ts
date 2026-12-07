@@ -1,6 +1,6 @@
-import { type Curve, curve, curveData } from '../../src/easing.js';
 import { EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
 import type { Easing } from '../../src/index.js';
+import { type Curve, curve, curveData } from '../../src/values/motion/easing.js';
 import { close, closeNear, readBack, test } from './harness.js';
 
 const US = [...Array.from({ length: 1025 }, (_, i) => i / 1024), 0, 1, -0.1, 1.1].map(Math.fround);

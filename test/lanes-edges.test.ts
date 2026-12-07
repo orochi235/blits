@@ -1,8 +1,8 @@
 import { expect, test, vi } from 'vitest';
-import { kit, mul, sum } from '../src/channels.js';
-import { mix } from '../src/mixer.js';
-import { patch } from '../src/patch.js';
+import { kit, mul, sum } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import type { Channel } from '../src/types.js';
+import { patch } from '../src/values/motion/patch.js';
 
 interface P {
   id: number;

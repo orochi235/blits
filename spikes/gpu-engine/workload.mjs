@@ -6,7 +6,7 @@ export const CHANNELS = 5; // gain, dark, position x/y/z, in that order in every
 
 const K = kit({ gain: mul(), dark: max(), position: vec(3, sum()) });
 
-// The CSS named curves as blits defines them in src/easing.ts.
+// The CSS named curves as blits defines them in src/values/motion/easing.ts.
 const NAMED = {
   ease: [0.25, 0.1, 0.25, 1],
   'ease-in': [0.42, 0, 1, 1],
@@ -101,7 +101,7 @@ export function flat(pose, into, at = 0) {
 
 // ---- variant 2: dense CPU ----
 
-/** blits' cubic-bezier solve, src/easing.ts, unrolled onto plain coefficients. */
+/** blits' cubic-bezier solve, src/values/motion/easing.ts, unrolled onto plain coefficients. */
 export function bezierAt(x1, y1, x2, y2, u) {
   if (u <= 0) return 0;
   if (u >= 1) return 1;

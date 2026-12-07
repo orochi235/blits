@@ -1,6 +1,6 @@
-import { clone } from './clone.js';
-import { fitsKit } from './cue.js';
-import { same } from './history.js';
+import { same } from './engine/history/history.js';
+import { clone } from './engine/mix/clone.js';
+import { fitsKit } from './engine/voice/cue.js';
 import type { Kit, Patch, Setting } from './types.js';
 
 export {
@@ -8,7 +8,7 @@ export {
   type DriverMixOptions,
   type DriverRun,
   type DriverScene,
-} from './drivercheck.js';
+} from './engine/mix/drivercheck.js';
 
 /**
  * A `Setting` for calling a patch's `at` or `step` outside a mix: `keep` holds per owner as a mix's

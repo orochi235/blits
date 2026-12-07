@@ -12,9 +12,10 @@ export default {
     maxFiles: 10,
     minFiles: 4,
     maxLines: 1000,
-    // `packages/tone/src` → `tone`; `apps/stress/src/x` → `apps.stress.x`; `src/gpu` → `gpu`.
+    // `packages/tone/src` → `tone`; `apps/stress/src/x` → `apps.stress.x`; `src/engine/lanes` → `core.lanes`.
     areaId: (dir) =>
       dir
+        .replace(/^src\/(engine|values)(\/|$)/, 'src$2')
         .replace(/^src(\/|$)/, 'core$1')
         .replace(/^packages\/([^/]+)\/src/, '$1')
         .replace(/^apps\/([^/]+)\/src/, 'apps.$1')

@@ -1,0 +1,548 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
+import { HistoryMiss } from '../../../src/engine/history/paging.js';
+import { slew } from '../../../src/engine/mix/follow.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import { level } from '../../../src/engine/mix/signals.js';
+import { transport } from '../../../src/engine/time/transport.js';
+import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
+import { glide, spring } from '../../../src/values/motion/motion.js';
+import { keys, patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
+
+interface P {
+  x: number;
+}
+const K = kit<P>({ x: sum() });
+const ramp = (ms: number) => patch<string, P>(ms, (ph) => ({ x: ph * 100 }), { writes: ['x'] });
+
+describe('history without a store', () => {
+  it('refuses a seek back past what an earlier seek let go', () => {
+    const m = mix<string, P>(K, { history: { ms: 500, tape } });
+    for (let t = 0; t <= 2000; t += 100) {
+      m.sync(t);
+      if (t === 300) m.cue({ patch: ramp(1000), subjects: ['a'], loop: false });
+    }
+    m.seek(1600);
+    // 1200 is within 500 of 1600, but the run let go of it at 1500, when it stood at 2000.
+    expect(() => m.seek(1200)).toThrow(/older/);
+    expect(() => m.project(1200)).toThrow(/older/);
+    expect(m.now).toBe(1600);
+  });
+});
+
+interface Pose {
+  x: number;
+  gain: number;
+}
+const KP = kit<Pose>({ x: sum(), gain: mul() });
+interface Part {
+  id: string;
+}
+const a = { id: 'a' };
+const b = { id: 'b' };
+const probes = (m: Mix<Part, Pose>) => [a, b].map((s) => ({ ...m.probe(s) }));
+
+const wave = patch<Part, Pose>(400, (phase) => ({ x: Math.sin(phase * 2 * Math.PI) * 10 }), {
+  writes: ['x'],
+});
+const fall = keys<Part, Pose>(300, [
+  { at: 0, delta: { gain: 1 } },
+  { at: 1, delta: { gain: 0.2 } },
+]);
+// Integrates toward 50 by explicit Euler, so its value depends on how it is stepped.
+const drift = () =>
+  patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += (50 - s.x) * Math.min(1, dt / 200);
+    },
+    pack: (s) => ({ ...s }),
+    unpack: (d) => ({ ...(d as { x: number }) }),
+  });
+
+const every = (from: number, to: number, step: number) => {
+  const out: number[] = [];
+  for (let t = from; t <= to + 1e-9; t += step) out.push(Math.round(t * 1000) / 1000);
+  return out;
+};
+
+type Scene = (m: Mix<Part, Pose>, t: number, h: Record<string, Handle<Part>>) => void;
+
+const busy: Scene = (m, t, h) => {
+  if (t === 0) {
+    h.wave = m.cue({ patch: wave, fade: { in: 100, out: 150 } });
+    h.drift = m.cue({ patch: drift(), weight: slew(() => 1, { riseMs: 300 }) });
+    h.fall = m.cue({ patch: fall, start: 200, loop: 2, fade: { out: 60 } });
+  }
+  if (t === 240) (h.wave as { rate: number }).rate = 2;
+  if (t === 320) (h.drift as { weight: number }).weight = 0.5;
+  if (t === 400) h.wave?.fade();
+  if (t === 480) h.drift?.seek(100);
+  if (t === 560) h.late = m.cue({ patch: wave, weight: 0.5 });
+  if (t === 640) m.drop(b);
+};
+
+const paged = (store = memoryStore(), extra: Partial<MixOptions> = {}): MixOptions => ({
+  history: { ms: 100, every: 50, tape, store },
+  stepMs: 4,
+  keyOf: (p: Part) => p.id,
+  ...extra,
+});
+
+function play(scene: Scene, frames: number[], opts: MixOptions) {
+  const m = mix<Part, Pose>(KP, opts);
+  const h: Record<string, Handle<Part>> = {};
+  const poses = new Map<number, Pose[]>();
+  for (const t of frames) {
+    m.sync(t);
+    scene(m, t, h);
+    poses.set(t, probes(m));
+  }
+  return { m, h, poses };
+}
+
+/** Seeks back to `t`, which the run shows, and plays on, each frame equal to what the run showed. */
+function replays(run: ReturnType<typeof play>, frames: number[], t: number) {
+  run.m.seek(t);
+  expect(probes(run.m)).toEqual(run.poses.get(t));
+  const last = frames[frames.length - 1] as number;
+  for (const f of frames.filter((f) => f > t)) {
+    run.m.sync(last + (f - t));
+    expect(probes(run.m)).toEqual(run.poses.get(f));
+  }
+}
+
+/** A voice over every subject, met by a new subject each frame and the one before dropped. */
+function churn(opts: MixOptions, frames: number, spec: { stagger?: (p: Part) => number } = {}) {
+  const m = mix<Part, Pose>(KP, opts);
+  m.sync(0);
+  m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    loop: true,
+    ...spec,
+  });
+  let last: Part | null = null;
+  for (let i = 0; i < frames; i++) {
+    m.sync((i + 1) * 16);
+    const s = { id: `s${i}` };
+    m.probe(s);
+    if (last !== null) m.drop(last);
+    last = s;
+  }
+  return (m as unknown as { cued: { keyed: Set<unknown> | null; staggers: { size: number } }[] })
+    .cued[0];
+}
+
+describe('history with a store', () => {
+  for (const lanes of [true, false])
+    it(`keeps no key for a subject dropped${lanes ? '' : ', without lanes'}`, () => {
+      const voice = churn(paged(memoryStore(), { lanes }), 2000);
+      expect(voice?.keyed?.size ?? 0).toBeLessThan(10);
+    });
+
+  for (const lanes of [true, false])
+    it(`keeps stagger answers only as long as memory${lanes ? '' : ', without lanes'}`, () => {
+      const voice = churn(paged(memoryStore(), { lanes }), 2000, { stagger: () => 0 });
+      expect(voice?.staggers.size).toBeLessThan(40);
+    });
+
+  it('replays a stagger past memory, asked again, as the live mix played it', async () => {
+    const frames = every(0, 1200, 16);
+    const later = (p: Part) => (p.id === 'a' ? 0 : 150);
+    const scene: Scene = (m, t) => {
+      if (t === 0) m.cue({ patch: wave, loop: true, stagger: later, fade: { in: 100 } });
+      if (t === 304) m.drop(b);
+      if (t === 608) m.drop(a);
+    };
+    for (const t of [96, 400, 656]) {
+      const run = play(scene, frames, paged());
+      await run.m.prepare(t);
+      replays(run, frames, t);
+    }
+  });
+
+  for (const lanes of [true, false])
+    it(`pages a subject's fade out with the drop that forgot it${lanes ? '' : ', without lanes'}`, async () => {
+      const flat = patch<Part, Pose>(1000, () => ({ x: 8 }), { writes: ['x'] });
+      const scene: Scene = (m, t, h) => {
+        if (t === 0) h.flat = m.cue({ patch: flat, loop: true });
+        if (t === 96) h.flat?.fade({ subject: a, over: 160 });
+        if (t === 176) m.drop(a);
+      };
+      const frames = every(0, 600, 16);
+      const store = memoryStore();
+      const run = play(scene, frames, paged(store, { lanes }));
+      await run.m.prepare(144);
+      replays(run, frames, 144);
+    });
+
+  for (const lanes of [true, false])
+    it(`seeks back past memory exactly once prepared${lanes ? '' : ', without lanes'}`, async () => {
+      const frames = every(0, 1200, 16);
+      for (const t of [208, 400, 496, 592, 656]) {
+        const store = memoryStore();
+        const run = play(busy, frames, paged(store, { lanes }));
+        expect(store.held.size).toBeGreaterThan(0);
+        await run.m.prepare(t);
+        replays(run, frames, t);
+      }
+    });
+
+  it('pages its rate changes, marks and frames, and brings them back for a seek past memory', async () => {
+    // Rate 0 holds mix time at 256 from 256 to 336, where a cue waits on a mark announced then.
+    const scene: Scene = (m, t, h) => {
+      if (t === 0) busy(m, t, h);
+      if (t === 128) m.rate = 2;
+      if (t === 192) m.rate = 1;
+      if (t === 256) m.rate = 0;
+      if (t === 288) {
+        m.announce('beat', { at: 300 });
+        h.on = m.cue({ patch: fall, name: 'on', anchor: { start: { with: 'beat' } } });
+      }
+      if (t === 336) m.rate = 1;
+    };
+    const frames = every(0, 1600, 16);
+    const store = memoryStore();
+    const run = play(scene, frames, paged(store));
+    const streams = new Set([...store.held.values()].map((p) => p.stream));
+    expect(
+      [...streams].filter((s) => s === 'pace' || s === 'mark' || s === 'frame').sort(),
+    ).toEqual(['frame', 'mark', 'pace']);
+    const t = run.m as unknown as { transport: { frames: unknown[]; announced: unknown[] } };
+    expect(t.transport.frames.length).toBeLessThan(16);
+    // Paged, and kept too while it is the only mark a later anchor could pick.
+    expect(t.transport.announced).toHaveLength(1);
+    for (const f of [192, 288, 320, 352]) {
+      const again = play(scene, frames, paged());
+      const mixT = new Map<number, number>();
+      const probe = mix<Part, Pose>(KP, paged());
+      const hs: Record<string, Handle<Part>> = {};
+      for (const g of frames) {
+        probe.sync(g);
+        scene(probe, g, hs);
+        mixT.set(g, probe.now);
+      }
+      const at = mixT.get(f) as number;
+      // Rate 0 held mix time from 256 to 336: a seek there lands on the last of those frames.
+      const landing = Math.max(...frames.filter((g) => mixT.get(g) === at));
+      await again.m.prepare(at);
+      again.m.seek(at);
+      expect(probes(again.m)).toEqual(again.poses.get(landing));
+      for (const g of frames.filter((g) => g > landing)) {
+        again.m.sync(1600 + (g - landing));
+        expect(probes(again.m)).toEqual(again.poses.get(g));
+      }
+    }
+  });
+
+  it('keeps the calls made before a ramp up from rate 0 once memory pages that rate out', async () => {
+    const scene: Scene = (m, t) => {
+      if (t === 128) {
+        m.cue({ patch: fall });
+        m.rate = 0;
+      }
+      if (t === 160) m.ramp(2, 100);
+    };
+    const frames = every(0, 600, 16);
+    const run = play(scene, frames, paged());
+    await run.m.prepare(32);
+    replays(run, frames, 32);
+  });
+
+  for (const lanes of [true, false])
+    it(`starts a cue anchored on a mark paged out as it would with every mark in memory${lanes ? '' : ', without lanes'}`, () => {
+      const run = (store: boolean) => {
+        const m = mix<string, P>(K, {
+          lanes,
+          history: store ? { ms: 150, every: 50, tape, store: memoryStore() } : { ms: 1e9, tape },
+        });
+        let h: Handle<string> | undefined;
+        const xs: number[] = [];
+        for (let t = 0; t <= 800; t += 16) {
+          m.sync(t);
+          if (t % 96 === 0 && t <= 384) m.announce(t === 96 ? 'first' : 'beat', { at: t + 10 });
+          if (t === 464)
+            h = m.cue({ patch: ramp(600), anchor: { start: { with: 'beat', by: 40 } } });
+          if (t === 480) m.cue({ patch: ramp(600), anchor: { start: { with: 'first' } } });
+          xs.push(m.probe('a').x);
+        }
+        const held = (m as unknown as { transport: { announced: unknown[] } }).transport.announced;
+        return { xs, state: h?.state, held: held.length };
+      };
+      const all = run(false);
+      const paged = run(true);
+      expect(all.state).toBe('live');
+      expect(paged.xs).toEqual(all.xs);
+      // Of the five beats behind memory, the first and last stay, and the one named `first`.
+      expect(paged.held).toBe(3);
+    });
+
+  it('throws HistoryMiss before anything moves when nothing was prepared', () => {
+    const frames = every(0, 1200, 16);
+    const run = play(busy, frames, paged());
+    const before = probes(run.m);
+    let miss: unknown;
+    try {
+      run.m.seek(208);
+    } catch (e) {
+      miss = e;
+    }
+    expect(miss).toBeInstanceOf(HistoryMiss);
+    expect((miss as HistoryMiss).at).toBe(208);
+    expect((miss as HistoryMiss).mix).toBe('');
+    expect(run.m.now).toBe(1200);
+    expect(probes(run.m)).toEqual(before);
+    expect(() => run.m.project(208)).toThrow(HistoryMiss);
+  });
+
+  it('reads back past memory once prepared', async () => {
+    const frames = every(0, 1200, 16);
+    const run = play(busy, frames, paged());
+    await run.m.prepare(400);
+    const p = run.m.project(496);
+    expect([a, b].map((s) => ({ ...p.probe(s) }))).toEqual(run.poses.get(496));
+    expect(run.m.now).toBe(1200);
+  });
+
+  it('loads nothing for a time memory still holds', async () => {
+    const store = memoryStore();
+    const run = play(busy, every(0, 1200, 16), paged(store));
+    await run.m.prepare(1150);
+    expect(store.loads).toBe(0);
+    run.m.seek(1150);
+  });
+
+  it('forgets the future a seek back leaves, so a later seek reads the one played since', async () => {
+    const frames = every(0, 1200, 16);
+    const run = play(busy, frames, paged());
+    await run.m.prepare(400);
+    run.m.seek(400);
+    // A different future from 528, where the tape's calls before it play again: no drop, and a
+    // voice of its own.
+    const other = mix<Part, Pose>(KP, paged());
+    const h: Record<string, Handle<Part>> = {};
+    const again = new Map<number, Pose[]>();
+    for (const t of frames) {
+      other.sync(t);
+      if (t < 528) busy(other, t, h);
+      if (t === 528) other.cue({ patch: fall, weight: 0.3 });
+      again.set(t, probes(other));
+    }
+    for (const f of frames.filter((f) => f > 400)) {
+      run.m.sync(1200 + (f - 400));
+      if (f === 528) run.m.cue({ patch: fall, weight: 0.3 });
+      expect(probes(run.m)).toEqual(again.get(f));
+    }
+    await run.m.prepare(704);
+    run.m.seek(704);
+    expect(probes(run.m)).toEqual(again.get(704));
+  });
+
+  it('tells the store of a seek back within memory, which can hold a record made after it', () => {
+    const store = memoryStore();
+    const m = mix<string, P>(K, { history: { ms: 100, every: 50, tape, store } });
+    for (let t = 0; t <= 1200; t += 16) {
+      m.sync(t);
+      // Older than memory reaches the moment it is made, so it pages at the next sync.
+      if (t === 1152) m.announce('beat', { at: 900 });
+    }
+    const marks = () => [...store.held.values()].filter((r) => r.stream === 'mark');
+    expect(marks()).toHaveLength(1);
+    m.seek(1136);
+    expect(marks()).toEqual([]);
+  });
+
+  it('needs keyOf for a subject that is not a string or number', () => {
+    const m = mix<Part, Pose>(KP, { history: { ms: 100, tape, store: memoryStore() } });
+    m.sync(0);
+    m.cue({ patch: wave });
+    expect(() => m.probe(a)).toThrow(/keyOf/);
+    const ids = mix<string, Pose>(KP, { history: { ms: 100, tape, store: memoryStore() } });
+    ids.sync(0);
+    ids.cue({ patch: wave as unknown as Patch<string, Pose, unknown> });
+    ids.probe('a');
+  });
+
+  it('refuses at cue a stateful patch with no pack and unpack', () => {
+    const m = mix<Part, Pose>(KP, paged());
+    const bare = patch<Part, Pose, { x: number }>(0, (_p, _s, st) => ({ x: st.state.x }), {
+      writes: ['x'],
+      state: () => ({ x: 0 }),
+      step: () => {},
+    });
+    expect(() => m.cue({ patch: bare })).toThrow(/pack/);
+    const plain = mix<Part, Pose>(KP, { history: { ms: 100, tape } });
+    plain.cue({ patch: bare });
+  });
+
+  it('names every mix on a transport with a store, once', () => {
+    const t = transport({ history: { ms: 100, tape, store: memoryStore() } });
+    expect(() => mix(K, { transport: t })).toThrow(/name/);
+    mix(K, { transport: t, name: 'one' });
+    expect(() => mix(K, { transport: t, name: 'one' })).toThrow(/one/);
+  });
+
+  it('pages a motion patch’s stretches and released runs, and plays them back exactly', async () => {
+    const frames = every(0, 1200, 16);
+    for (const t of [80, 208, 400, 656]) {
+      const s = spring<Part, Pose>('x', { from: 0, to: 100 });
+      const scene: Scene = (m, at) => {
+        if (at === 0) m.cue({ patch: s });
+        if (at === 96) s.to(a, 20, 500);
+        if (at === 304) s.to(a, -40);
+        if (at === 400) s.push(b, 300);
+        if (at === 496) s.to(a, 70);
+        if (at === 640) m.drop(b);
+        if (at === 800) s.to(b, 10);
+        if (at === 1008) m.drop(b);
+      };
+      const store = memoryStore();
+      const run = play(scene, frames, paged(store));
+      const streams = new Set([...store.held.values()].map((p) => p.stream));
+      expect(streams).toContain('stretch');
+      expect(streams).toContain('released');
+      await run.m.prepare(t);
+      replays(run, frames, t);
+    }
+  });
+
+  for (const lanes of [true, false])
+    it(`pages a dropped subject's motion run after its voice ended, so a seek back keeps its set${lanes ? '' : ', without lanes'}`, async () => {
+      const m = mix<string, P>(K, {
+        lanes,
+        history: { ms: 150, every: 50, tape, store: memoryStore() },
+        stepMs: 4,
+        keyOf: (s: string) => s,
+      });
+      let h: Handle<string> | undefined;
+      let at40 = 0;
+      for (let t = 0; t < 600; t += 20) {
+        m.sync(t);
+        if (t === 0) h = m.cue({ patch: glide<string, P>('x', { from: 0, velocity: 100 }) });
+        if (t === 20) h?.set('a', 5);
+        if (t === 200) m.drop('a');
+        // Its voice ends, so the motion patch has no voice asking it when `b`'s drop pages `a`'s run.
+        if (t === 380) m.mute({ over: 0 });
+        if (t === 520) m.drop('b');
+        if (t === 40) at40 = m.probe('a').x;
+        m.probe('a');
+        m.probe('b');
+      }
+      await m.prepare(40);
+      expect(m.project(40).probe('a').x).toBe(at40);
+      await m.prepare(40);
+      m.seek(40);
+      expect(m.probe('a').x).toBe(at40);
+    });
+
+  // Two sets in one frame leave two stretches in force by it, and under a voice clock at rate 0 a
+  // set releases its stretch at the very time the one before it was.
+  for (const lanes of [true, false])
+    for (const how of ['two sets in one frame', 'a set at rate 0'] as const)
+      it(`seeks back past memory to before a motion set, after ${how}${lanes ? '' : ', without lanes'}`, async () => {
+        const m = mix<string, P>(K, {
+          lanes,
+          history: { ms: 150, every: 50, tape, store: memoryStore() },
+          stepMs: 4,
+          keyOf: (s: string) => s,
+        });
+        let h: Handle<string> | undefined;
+        const seen: number[] = [];
+        const seqs: number[] = [];
+        for (let t = 0; t <= 480; t += 32) {
+          m.sync(t);
+          if (t === 0)
+            h = m.cue({
+              patch: spring<string, P>('x', { from: 1, to: 2 }),
+              subjects: ['a'],
+              ...(how === 'a set at rate 0' ? { rate: 0 } : {}),
+            });
+          if (t === 96) {
+            h?.set('a', 8);
+            if (how === 'two sets in one frame') h?.set('a', 5);
+          }
+          seen.push(m.probe('a').x);
+          seqs.push(m.seq);
+        }
+        await m.prepare(64);
+        m.seek({ frame: seqs[2] as number });
+        expect(m.probe('a').x).toBe(seen[2]);
+      });
+
+  for (const lanes of [true, false])
+    it(`sends again, after a seek past memory, what a record steps after the moment stamped before it${lanes ? '' : ', without lanes'}`, async () => {
+      // Sends at each 50 ms of steps. Run back past its start and turned forward at half speed, its
+      // steps stamp behind the mix clock, so some stamped before the moment are sent after it.
+      const sender = patch<string, P, { n: number }>(400, () => ({}), {
+        writes: [],
+        state: () => ({ n: 0 }),
+        step: (st, dt, _s, setting) => {
+          const before = Math.floor(st.n / 50);
+          st.n += dt;
+          if (Math.floor(st.n / 50) !== before) setting.send(Math.floor(st.n / 50));
+        },
+        pack: (st) => st,
+        unpack: (st) => st as { n: number },
+      });
+      const m = mix<string, P>(K, {
+        lanes,
+        history: { ms: 150, every: 50, tape, store: memoryStore() },
+        stepMs: 8,
+        keyOf: (s: string) => s,
+      });
+      let h: Handle<string> | undefined;
+      const frame = (host: number, t: number) => {
+        m.sync(host);
+        if (host === t && t === 0)
+          h = m.cue({ patch: sender, subjects: ['a'], seek: 130, rate: -1, stagger: () => 80 });
+        if (host === t && t === 48) h?.ramp(0.5, 100);
+        if (host === t && t === 320 && h) h.rate = -1;
+        if (host === t && t === 400 && h) h.rate = 1;
+        m.probe('a');
+        return m.drain().map((e) => `${e.timestamp}:${e.event}`);
+      };
+      const ts = Array.from({ length: 60 }, (_, i) => i * 16);
+      const sent = ts.map((t) => frame(t, t));
+      const k = 26;
+      await m.prepare(ts[k] as number);
+      m.seek(ts[k] as number);
+      m.probe('a');
+      m.drain();
+      const again = ts.slice(k + 1).map((t, i) => frame(960 + 16 * i, t));
+      expect(again).toEqual(sent.slice(k + 1));
+    });
+
+  it('reads input signals and host fields back past memory as they were', async () => {
+    const host = { pointer: { x: 0 } };
+    const follow = patch<Part, Pose>(
+      0,
+      (_p, _s, st) => ({ gain: 1 + (st.host as typeof host).pointer.x }),
+      { writes: ['gain'], reads: ['pointer'] },
+    );
+    const knob = level<Part>(0.2);
+    const m = mix<Part, Pose>(KP, {
+      ...paged(),
+      host,
+      history: { ms: 100, inputs: true, tape, store: memoryStore() },
+    });
+    m.cue({ patch: wave, weight: slew(knob, { riseMs: 100, fallMs: 100 }) });
+    m.cue({ patch: follow });
+    const seen = new Map<number, Pose>();
+    for (const t of every(0, 1000, 20)) {
+      host.pointer.x = t < 300 ? t / 100 : 3;
+      m.sync(t);
+      if (t === 200) knob.set(0.9);
+      if (t === 600) knob.set(0.4);
+      seen.set(t, { ...m.probe(a) });
+    }
+    await m.prepare(100);
+    for (const t of [100, 220, 260, 640]) {
+      const p = m.project(t);
+      expect({ ...p.probe(a) }).toEqual(seen.get(t));
+      expect(p.assess(a)).toEqual({ x: 'exact', gain: 'exact' });
+    }
+  });
+});

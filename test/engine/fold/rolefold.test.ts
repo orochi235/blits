@@ -1,0 +1,173 @@
+import { describe, expect, it } from 'vitest';
+import { kit, last, max, mul, sum, vec } from '../../../src/engine/fold/channels.js';
+import { role } from '../../../src/engine/fold/rolefold.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import type { Channel } from '../../../src/types.js';
+import { angle, quat } from '../../../src/values/geometry/rotation.js';
+import { patch } from '../../../src/values/motion/patch.js';
+
+interface Member {
+  value: number[];
+  weight: number;
+  /** A weight per axis, multiplied into `weight`. */
+  axes?: number[];
+}
+
+/** What a mix shows for one subject with each member a voice in one role, at `lanes`. */
+function mixed(channel: Channel<unknown>, members: Member[], lanes: boolean): number[] {
+  const m = mix<number, { v: unknown }>(kit<{ v: unknown }>({ v: channel as never }), { lanes });
+  m.sync(0);
+  const scalar = typeof channel.rest === 'number';
+  for (const mem of members)
+    m.cue({
+      patch: patch<number, { v: unknown }>(0, () => ({ v: scalar ? mem.value[0] : mem.value }), {
+        writes: ['v'],
+      }),
+      subjects: [0],
+      role: 'r',
+      freeze: 'after',
+      weight: mem.weight,
+      ...(mem.axes && { axes: { v: mem.axes } }),
+    });
+  m.sync(16);
+  const v = m.probe(0).v;
+  return scalar ? [v as number] : (v as number[]);
+}
+
+/** The same members through `role`, laid out axis by axis. */
+function folded(channel: Channel<number> | Channel<number[]>, members: Member[]): number[] {
+  const f = role(channel);
+  const k = members.length;
+  const values = new Float64Array(f.axes * k);
+  const weights = new Float64Array(f.axes * k);
+  members.forEach((mem, i) => {
+    for (let a = 0; a < f.axes; a++) {
+      values[a * k + i] = mem.value[a] as number;
+      weights[a * k + i] = mem.weight * (mem.axes?.[a] ?? 1);
+    }
+  });
+  const out = new Float64Array(f.axes);
+  f(values, weights, k, out, 0);
+  return Array.from(out);
+}
+
+const cases: [string, () => Channel<number> | Channel<number[]>, Member[]][] = [
+  ['one sum member under 1', () => sum(), [{ value: [4], weight: 0.6 }]],
+  [
+    'sum members past 1',
+    () => sum(),
+    [
+      { value: [4], weight: 0.6 },
+      { value: [10], weight: 0.9 },
+    ],
+  ],
+  [
+    'sum members under 1',
+    () => sum(),
+    [
+      { value: [4], weight: 0.2 },
+      { value: [-2], weight: 0.3 },
+    ],
+  ],
+  [
+    'mul',
+    () => mul(),
+    [
+      { value: [2], weight: 0.5 },
+      { value: [3], weight: 0.25 },
+    ],
+  ],
+  [
+    'max',
+    () => max(),
+    [
+      { value: [2], weight: 0.5 },
+      { value: [6], weight: 0.25 },
+    ],
+  ],
+  [
+    'angle past half a turn',
+    () => angle({ turn: 360 }),
+    [
+      { value: [170], weight: 0.5 },
+      { value: [-170], weight: 0.5 },
+    ],
+  ],
+  [
+    'angle under 1',
+    () => angle({ turn: 360 }),
+    [
+      { value: [350], weight: 0.3 },
+      { value: [20], weight: 0.2 },
+    ],
+  ],
+  [
+    'vec with an angle axis',
+    () => vec([sum(), sum(), angle({ turn: 2 * Math.PI })]),
+    [
+      { value: [1, 2, 3], weight: 0.7 },
+      { value: [5, -1, -3], weight: 0.6 },
+      { value: [0, 0, 0.5], weight: 0.1 },
+    ],
+  ],
+  [
+    'vec members covering some axes',
+    () => vec([sum(), sum(), sum()]),
+    [
+      { value: [1, 2, 3], weight: 0.8, axes: [1, 0, 1] },
+      { value: [5, 6, 7], weight: 0.6, axes: [0, 1, 1] },
+    ],
+  ],
+  [
+    'vec angle axis covered by one member',
+    () => vec([sum(), angle({ turn: 360 })]),
+    [
+      { value: [2, 300], weight: 0.5, axes: [1, 0] },
+      { value: [4, 40], weight: 0.9 },
+    ],
+  ],
+  [
+    'quat',
+    () => quat() as unknown as Channel<number[]>,
+    [
+      { value: [0, Math.sin(0.4), 0, Math.cos(0.4)], weight: 0.7 },
+      { value: [Math.sin(0.9), 0, 0, Math.cos(0.9)], weight: 0.6 },
+      { value: [0, 0, Math.sin(-0.3), Math.cos(-0.3)], weight: 0.2 },
+    ],
+  ],
+  [
+    'quat under 1',
+    () => quat() as unknown as Channel<number[]>,
+    [
+      { value: [0, Math.sin(0.4), 0, Math.cos(0.4)], weight: 0.3 },
+      { value: [Math.sin(0.9), 0, 0, Math.cos(0.9)], weight: 0.25 },
+    ],
+  ],
+];
+
+describe('role', () => {
+  for (const [name, make, members] of cases)
+    for (const lanes of [true, false])
+      it(`gives what a mix gives: ${name}, lanes ${lanes}`, () => {
+        const want = mixed(make() as Channel<unknown>, members, lanes);
+        const got = folded(make(), members);
+        expect(got.length).toBe(want.length);
+        for (let a = 0; a < want.length; a++) expect(got[a]).toBeCloseTo(want[a] as number, 9);
+      });
+
+  it('leaves an axis no member weighs at the rest, and reports the weight taken', () => {
+    const f = role(vec([mul(), mul()]) as Channel<number[]>);
+    const out = new Float64Array(2);
+    const taken = new Float64Array(2);
+    f([3, 9, 0, 0], [0.5, 0.75, 0, 0], 2, out, 0, taken, 0);
+    expect(Array.from(taken)).toEqual([1.25, 0]);
+    expect(out[0]).toBeCloseTo(3 + (9 - 3) * (0.75 / 1.25), 12);
+    expect(out[1]).toBe(1);
+  });
+
+  it('refuses a channel with a band', () => {
+    expect(() => role(last() as unknown as Channel<number>)).toThrow(
+      /role takes a channel with no band/,
+    );
+  });
+});

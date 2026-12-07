@@ -1,5 +1,7 @@
 import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
+import type { Voice } from '../src/engine/voice/voice.js';
 import { Answers } from '../src/gpu/answers.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { Regions } from '../src/gpu/region.js';
@@ -9,8 +11,6 @@ import { unreadOf } from '../src/gpu/unread.js';
 import { weighsOf } from '../src/gpu/weight.js';
 import { Flag, NONE } from '../src/gpu/wgsl/timing.js';
 import { level, mix } from '../src/index.js';
-import type { Mixer } from '../src/mixer.js';
-import type { Voice } from '../src/voice.js';
 import { type C, cells, elig, K, type P, wave } from './gpu-fixtures.js';
 
 /** `voiceTable` with each voice's weights read as the gpu side reads them. */

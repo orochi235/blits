@@ -1,4 +1,4 @@
-import type { Mixer } from '../mixer.js';
+import type { Mixer } from '../engine/mix/mixer.js';
 import { errorOnce, production, warnOnce } from '../warn.js';
 import type { Kernel } from './kernel.js';
 import { mapCopy, staging } from './readback.js';

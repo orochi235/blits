@@ -1,4 +1,4 @@
-import { axes, type Moving, type Value } from './motion.js';
+import { axes, type Moving, type Value } from './values/motion/motion.js';
 
 /**
  * A pointer's recent path, for the velocity it is let go at.

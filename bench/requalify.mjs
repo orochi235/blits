@@ -13,8 +13,8 @@
 //   forms: quiet general direct unnamed within atrest-quiet atrest-named
 // OUT=<file> appends one JSON line a form and round.
 import { appendFileSync } from 'node:fs';
+import { requalify } from '../dist/engine/lanes/qualify.js';
 import { kit, mix, mul, patch, sum, tween, vec } from '../dist/index.js';
-import { requalify } from '../dist/qualify.js';
 
 const N = Number(process.argv[2] ?? 10000);
 const rounds = Number(process.argv[3] ?? 5);

@@ -1,9 +1,9 @@
 // Clock-law fuzz: random host calls on a transport, with frame lengths and rates that reach down to
 // denormals, checked against laws the clock keeps whatever came before.
 import { createHistory as tape } from '@weasel-js/history';
-import { kit } from '../../src/channels.js';
-import { mix } from '../../src/mixer.js';
-import { transport } from '../../src/transport.js';
+import { kit } from '../../src/engine/fold/channels.js';
+import { mix } from '../../src/engine/mix/mixer.js';
+import { transport } from '../../src/engine/time/transport.js';
 import type { Transport } from '../../src/types.js';
 import { rng } from './rng.js';
 

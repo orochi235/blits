@@ -1,0 +1,331 @@
+import { shared } from '../../shared.js';
+import type { Channel, Kit } from '../../types.js';
+
+/** The band a mix switches a rest-less channel's contribution across where its options name none. */
+export const STOCK_BAND = { on: Number.MIN_VALUE, off: 0 } as const;
+
+/** The stock numeric channels' `lerp`, which `vec` applies per axis and lanes call directly. */
+export const lerpNumber = (a: number, b: number, u: number) => a + (b - a) * u;
+
+/**
+ * Writes `lerp(a, b, u)` into `out` and returns it, or returns a new array where `out` is absent or
+ * the wrong length. The caller must own `out`: nothing else may hold it.
+ */
+export type LerpInto = (out: unknown[] | undefined, a: unknown, b: unknown, u: number) => unknown[];
+
+const inPlace = shared<object, LerpInto>('lerp-into@1');
+
+/**
+ * The in-place form of a stock array channel's `lerp`. Keyed by the channel rather than its `lerp`,
+ * since only the stock fold and merge are known to copy the array rather than keep it.
+ */
+export function lerpInto(channel: Channel<unknown>): LerpInto | undefined {
+  return inPlace.get(channel);
+}
+
+/**
+ * A stock `'own'` channel's `fold` made on the numbers a lane holds for a subject from `base`, with
+ * the same arithmetic, so the lane copies none of them out and back.
+ */
+export type FoldAt = (values: Float64Array, base: number, v: unknown, w: number) => void;
+
+const atFolds = shared<object, FoldAt>('fold-at@1');
+
+/** Gives a stock `'own'` channel the in-place form of its `fold`; see `FoldAt`. */
+export function foldsAt(channel: Channel<unknown>, fold: FoldAt): void {
+  atFolds.set(channel, fold);
+}
+
+/** A channel's in-place `fold`, if it has one. */
+export function foldAtOf(channel: Channel<unknown>): FoldAt | undefined {
+  return atFolds.get(channel);
+}
+
+/** Gives a stock array channel made outside this module, as `quat` is, the in-place form of its `lerp`. */
+export function lerpsInPlace(channel: Channel<unknown>, into: LerpInto): void {
+  inPlace.set(channel, into);
+}
+
+/**
+ * What a lane needs of a stock numeric channel beyond the channel: its arithmetic by name, its axes.
+ * `'last'` has no rest: the last contribution to pass the band replaces, and a weight only gates it.
+ * `'own'` folds its axes as one value, through the channel's own `fold`.
+ */
+export interface Numeric {
+  op: 'sum' | 'mul' | 'max' | 'last' | 'own';
+  axes: number;
+  /** An angle's full turn: each value is taken the short way round before it folds. */
+  turn?: number;
+  /**
+   * An `'own'` channel whose fold is this plain arithmetic, its lerp alone its own: a lane folds
+   * it as the op and lerps it through the channel. A copy that predates it folds it as `'own'`.
+   */
+  folds?: 'sum';
+  /**
+   * An `'own'` channel that folds as a sum of each contribution widened to its axes by this, as
+   * `ink` widens a color with its chroma. A copy that predates it folds it as `'own'`.
+   */
+  widens?: Widen;
+  /** A value and its negation are one value, as a quaternion's are: its rest is either sign. */
+  signless?: boolean;
+  /**
+   * A `'sum'` array channel some of whose axes are angles: by axis, the angle's full turn, or 0 for
+   * an axis that adds straight. Each angle axis is taken the short way round before it folds.
+   */
+  turns?: readonly number[];
+}
+
+/** A contribution's numbers widened to its channel's axes, into `out` or an array of its own. */
+export type Widen = (v: ArrayLike<number>, out: number[]) => ArrayLike<number>;
+
+/** The stock channels' arithmetic: their `merge` and `scale` are these, and `foldNumber` writes it out. */
+const add = (a: number, b: number): number => a + b;
+export const times = (v: number, w: number): number => v * w;
+const product = (a: number, b: number): number => a * b;
+const toward = (v: number, w: number): number => 1 + (v - 1) * w;
+const larger = (a: number, b: number): number => (a > b ? a : b);
+
+const numerics = shared<object, Numeric>('numeric@1');
+
+/**
+ * The stock arithmetic of a channel `sum`, `mul`, `max` or `vec` made, or `vouch` was given, keyed
+ * by the object itself, so a custom channel that claims a stock `kind` is not trusted with a lane.
+ */
+export function numericOf(channel: Channel<unknown>): Numeric | undefined {
+  return numerics.get(channel);
+}
+
+const intoFolds = shared<object, true>('folds-into@1');
+
+/**
+ * Marks a stock array channel whose `fold` writes into the array it is given and returns it, and
+ * whose fold keeps no array a patch hands it, so a fold may reuse the array a host's `out` holds.
+ */
+export function foldsInto(channel: Channel<unknown>): void {
+  intoFolds.set(channel, true);
+}
+
+/** Whether a fold may write a channel's rest into the array `out` holds for it, not a new copy. */
+export function reusesHeld(channel: Channel<unknown>): boolean {
+  return inPlace.has(channel) || intoFolds.has(channel);
+}
+
+const kept = shared<object, true>('lerp-keeps-ends@1');
+
+/**
+ * Marks a stock lerp that gives back the stops as written at 0 and 1. Any other lerp's ends are
+ * read from it, as an angle's far stop lies the short way round.
+ */
+export function keepsEnds(lerp: object): void {
+  kept.set(lerp, true);
+}
+
+/** Whether a lerp's ends are the stops it is given; see `keepsEnds`. */
+export const endsKept = (lerp: object): boolean => kept.has(lerp);
+
+keepsEnds(lerpNumber);
+
+/** Vouches for a stock channel made outside this module, as `color` makes its own. */
+export function vouch(channel: Channel<unknown>, numeric: Numeric): void {
+  numerics.set(channel, numeric);
+}
+
+const widths = shared<object, number>('width@1');
+
+/** Records how many numbers a rest-less array channel holds a subject, which its rest cannot say. */
+export function widen(channel: Channel<unknown>, axes: number): void {
+  widths.set(channel, axes);
+}
+
+/** How many numbers a channel holds a subject: its rest's length, a recorded width, or one. */
+export function axesOf(channel: Channel<unknown>): number {
+  const rest = channel.rest;
+  return Array.isArray(rest) ? rest.length : (widths.get(channel) ?? 1);
+}
+
+/**
+ * `merge(acc, scale(v, w))` for a stock numeric channel, in exactly its arithmetic. Not for an
+ * `'own'` channel, and an angle's `v` is taken the short way round first.
+ */
+export function foldNumber(op: Numeric['op'], acc: number, v: number, w: number): number {
+  // Written out rather than through `add`/`times`: callers inline it then, 3–18% a keys or motion
+  // fill (bench/runs/2026-11-21-fold-sites.txt). channels.test.ts holds it to `merge`/`scale`.
+  if (op === 'sum') return acc + v * w;
+  if (op === 'mul') return acc * (1 + (v - 1) * w);
+  if (op === 'max') {
+    const s = v * w;
+    return acc > s ? acc : s;
+  }
+  // A double on every branch: where `v` arrives untyped, a branch returning it as it came makes V8
+  // box each other branch's result to merge them, 16 bytes a fold (bench/allocs.mjs, 2026-10-20).
+  return +v;
+}
+
+/**
+ * `foldNumber` over `n` axes, folding `from[fromAt + a]` into `into[at + a]`, its op asked once
+ * rather than once an axis.
+ */
+export function foldAxes(
+  op: Numeric['op'],
+  into: Float64Array,
+  at: number,
+  from: Float64Array,
+  fromAt: number,
+  n: number,
+  w: number,
+): void {
+  if (op === 'sum')
+    for (let a = 0; a < n; a++)
+      into[at + a] = add(into[at + a] as number, times(from[fromAt + a] as number, w));
+  else
+    for (let a = 0; a < n; a++)
+      into[at + a] = foldNumber(op, into[at + a] as number, from[fromAt + a] as number, w);
+}
+
+/** The arithmetic `foldNumber` can apply for a channel in place of its `scale` and `merge`, if any. */
+export function scalarOp(channel: Channel<unknown>): 'sum' | 'mul' | 'max' | undefined {
+  const n = numericOf(channel);
+  if (n === undefined || n.axes !== 1 || n.turn !== undefined || channel.fold !== undefined)
+    return undefined;
+  if (typeof channel.rest !== 'number') return undefined;
+  return n.op === 'sum' || n.op === 'mul' || n.op === 'max' ? n.op : undefined;
+}
+
+/**
+ * What a stock numeric channel takes.
+ *
+ * @category channel
+ */
+export interface NumberOptions {
+  /** The range the value means anything in; the mix clamps to it. */
+  bounds?: readonly [min: number, max: number];
+}
+
+/** Bounds change how a value folds at its edges, so they are part of the kind. */
+export const kindOf = (name: string, bounds?: readonly [number, number]) =>
+  bounds === undefined ? name : `${name}[${bounds[0]}, ${bounds[1]}]`;
+
+function numberChannel(
+  op: 'sum' | 'mul' | 'max',
+  rest: number,
+  merge: (a: number, b: number) => number,
+  scale: (v: number, w: number) => number,
+  opts: NumberOptions | undefined,
+): Channel<number> {
+  const channel: Channel<number> = {
+    kind: kindOf(op, opts?.bounds),
+    bounds: opts?.bounds,
+    rest,
+    merge,
+    scale,
+    lerp: lerpNumber,
+  };
+  numerics.set(channel, { op, axes: 1 });
+  return channel;
+}
+
+/**
+ * A number whose contributions add, resting at 0.
+ *
+ * A weight scales a contribution toward 0, so two voices each moving `x` by 10 at half weight move it
+ * 10 in all. For positions, offsets, and anything else where two effects should add up.
+ *
+ * @category channel
+ */
+export function sum(opts?: NumberOptions): Channel<number> {
+  return numberChannel('sum', 0, add, times, opts);
+}
+
+/**
+ * A number whose contributions multiply, resting at 1.
+ *
+ * A weight fades a contribution toward 1 rather than 0, so 0.5 at half weight multiplies by 0.75, and
+ * at weight 0 it leaves the value alone. For scale, opacity, volume, and other factors.
+ *
+ * @category channel
+ */
+export function mul(opts?: NumberOptions): Channel<number> {
+  return numberChannel('mul', 1, product, toward, opts);
+}
+
+/**
+ * A number where the largest contribution wins, resting at 0.
+ *
+ * A weight scales a contribution toward 0 before the comparison, so a fading voice gives way once
+ * another's value passes its scaled one. For a highlight or glow that several effects may ask for,
+where the strongest should show and two should not add.
+ *
+ * @category channel
+ */
+export function max(opts?: NumberOptions): Channel<number> {
+  return numberChannel('max', 0, larger, times, opts);
+}
+
+/**
+ * What `last` takes.
+ *
+ * @category channel
+ */
+export interface LastOptions<V> {
+  /** How to interpolate between two values. Default: step at the midpoint. */
+  lerp?: (a: V, b: V, u: number) => V;
+}
+
+/**
+ * A channel for a value with no arithmetic, such as a string or a choice: of the voices writing
+ * it, the last cued wins. With no rest to fade toward, a weight can only switch a voice's value on
+ * or off, at a point the mix's options set. Between two values it steps at the halfway point; pass
+ * `lerp` where the values can be blended.
+ *
+ * @category channel
+ */
+export function last<V>(opts?: LastOptions<V>): Channel<V> {
+  if (opts?.lerp !== undefined) return { kind: undefined, merge: (_a, b) => b, lerp: opts.lerp };
+  const lerp = (a: V, b: V, u: number) => (u < 0.5 ? a : b);
+  keepsEnds(lerp);
+  return { kind: 'last', merge: (_a, b) => b, lerp };
+}
+
+/**
+ * `n` copies of `v` in an array the engine stores as doubles from the start, so a copy of it, and
+ * every fraction written into that copy, keeps one element kind: a pose's arrays then look alike to
+ * every fold, whichever path made them.
+ */
+export function doubles(n: number, v: number): number[] {
+  if (n === 0) return [];
+  const a = [0.5];
+  for (let i = 1; i < n; i++) a.push(0.5);
+  for (let i = 0; i < n; i++) a[i] = v;
+  return a;
+}
+
+/**
+ * A tuple of `N` numbers, as `NumberTuple<3>` is `[number, number, number]`. `T` is the tuple built
+ * so far; leave it out.
+ *
+ * @category channel
+ */
+export type NumberTuple<N extends number, T extends number[] = []> = T['length'] extends N
+  ? T
+  : NumberTuple<N, [...T, number]>;
+
+/**
+ * `N` numbers, as a tuple where `N` is a literal. `Vec<3>` is `[number, number, number]`, and a
+ * `Vec` is `number[]` where `N` is only known to be a number.
+ *
+ * @category channel
+ */
+export type Vec<N extends number> = number extends N ? number[] : NumberTuple<N>;
+
+export { axisAt, isVec, type VecOf, vec } from './vec.js';
+
+/**
+ * Makes a kit: names each value a subject has and gives each its channel, as
+ * `kit<Pose>({ x: sum(), scale: mul() })`. The kit is the object passed in, unchanged; the call
+ * only checks it against the pose type `O`.
+ *
+ * @category channel
+ */
+export function kit<O>(channels: Kit<O>): Kit<O> {
+  return channels;
+}

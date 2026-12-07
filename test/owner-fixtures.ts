@@ -1,6 +1,6 @@
-import { kit, sum } from '../src/channels.js';
-import { keys, patch } from '../src/patch.js';
+import { kit, sum } from '../src/engine/fold/channels.js';
 import type { Mix } from '../src/types.js';
+import { keys, patch } from '../src/values/motion/patch.js';
 export interface Pose {
   x: number;
   y: number;

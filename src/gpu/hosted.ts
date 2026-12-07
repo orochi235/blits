@@ -1,6 +1,6 @@
-import { passAt, phaseAt, phaseBefore } from '../clock.js';
-import type { Mixer } from '../mixer.js';
-import { checkWrites, type Voice } from '../voice.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { passAt, phaseAt, phaseBefore } from '../engine/time/clock.js';
+import { checkWrites, type Voice } from '../engine/voice/voice.js';
 import { type Answers, varies } from './answers.js';
 import { type Laid, lay } from './lay.js';
 import { type ChannelLookup, cachedRunner, type Runner } from './runner.js';

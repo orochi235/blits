@@ -1,7 +1,7 @@
-import { passAt } from '../clock.js';
-import type { Mixer } from '../mixer.js';
+import type { Mixer } from '../engine/mix/mixer.js';
+import { passAt } from '../engine/time/clock.js';
+import type { Voice } from '../engine/voice/voice.js';
 import type { Signal } from '../types.js';
-import type { Voice } from '../voice.js';
 import { type Answers, varies } from './answers.js';
 import { type Laid, lay } from './lay.js';
 import { elapsedOf } from './table.js';

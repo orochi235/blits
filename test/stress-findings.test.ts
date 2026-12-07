@@ -1,14 +1,14 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, test } from 'vitest';
-import { kit, max, sum } from '../src/channels.js';
-import { condense } from '../src/fit.js';
-import { VoiceHandle } from '../src/handle.js';
-import { mix } from '../src/mixer.js';
-import { tween } from '../src/motion.js';
-import { MOST } from '../src/origin.js';
-import { keys } from '../src/patch.js';
+import { kit, max, sum } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
+import { condense } from '../src/engine/time/fit.js';
+import { MOST } from '../src/engine/time/origin.js';
+import { VoiceHandle } from '../src/engine/voice/handle.js';
+import type { Earlier, Voice } from '../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions } from '../src/types.js';
-import type { Earlier, Voice } from '../src/voice.js';
+import { tween } from '../src/values/motion/motion.js';
+import { keys } from '../src/values/motion/patch.js';
 import { memoryStore } from './store.js';
 
 // What the stress demos in apps/stress found. Each `test.fails` asserts the documented behavior and

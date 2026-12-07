@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { kit, last, max, mul, numericOf, sum } from '../src/channels.js';
-import { color, css, ink, mixHex, oklab, toHex } from '../src/color.js';
-import { mix } from '../src/mixer.js';
-import { keys, patch } from '../src/patch.js';
+import { kit, last, max, mul, numericOf, sum } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
+import { color, css, ink, mixHex, oklab, toHex } from '../src/values/color/color.js';
+import { keys, patch } from '../src/values/motion/patch.js';
 
 interface Pose {
   tint: number[];

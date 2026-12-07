@@ -1,0 +1,307 @@
+import type {
+  Doubt,
+  FadeOptions,
+  FitResult,
+  Handle,
+  RiseOptions,
+  SeekOptions,
+} from '../../types.js';
+import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
+import { rampTime, retime } from '../time/clock.js';
+import { leave } from '../time/origin.js';
+import { rewriting } from '../time/spans.js';
+import type { Voice } from './voice.js';
+
+/** What a voice's handle asks of the mix that cued it: one per mix, shared by every handle. */
+export interface HandleHost<I, O> {
+  /** The mix clock, or its owner's for a voice one holds; the voice's start before either reads. */
+  nowFor(voice: Voice<I, O>): number;
+  /** The mix clock; NaN before the first sync. */
+  mixNow(): number;
+  /** A handle write changed the voice: reschedule it, and refill the lanes. */
+  changed(voice: Voice<I, O>): void;
+  /**
+   * The voice's clock jumped: for an owner, so did every clock it holds. With `rebuild`, their
+   * state is made again for where they now are. How sure that leaves it.
+   */
+  sought(voice: Voice<I, O>, rebuild: boolean, ahead: boolean): Doubt;
+  fade(voice: Voice<I, O>, opts: FadeOptions<I> | undefined): void;
+  rise(voice: Voice<I, O>, opts: RiseOptions | undefined): void;
+  release(voice: Voice<I, O>): void;
+  weightOf(voice: Voice<I, O>, subject: I): number;
+  /** Whether every subject the voice's motion reaches sits where it heads at the latest frame. */
+  landed(voice: Voice<I, O>): boolean;
+  /** The fewest ms of voice time after the latest frame before `landed` can turn true. */
+  landsIn(voice: Voice<I, O>): number;
+  /** Where `subject` is on the voice's first channel and how fast it moves, at voice ms `at` or the latest frame. */
+  read(voice: Voice<I, O>, subject: I, at: number | undefined): Motion<Value> | undefined;
+  /**
+   * Records a write the host made through `h`, which `again` makes once more where a seek replays
+   * it, on the handle it is given: `h`, or a read ahead's handle on its copy of the voice.
+   */
+  record(h: VoiceHandle<I, O>, label: string, again: (h: VoiceHandle<I, O>) => void): void;
+  /** Whether `record` keeps a write made now, so a handle can skip making one it would drop. */
+  taping(): boolean;
+  /** A voice's clock was anchored at its local time `at` by a rate change or a seek. */
+  anchored(voice: Voice<I, O>, at: number): void;
+  /** Counts what `anchored` marked, once the change is whole. */
+  settled(voice: Voice<I, O>): void;
+  /** Throws for a voice of a mix taken off its transport, which takes no more writes. */
+  attached(): void;
+}
+
+/** Refuses a voice rate no clock can run at. */
+export function finiteRate(rate: number): void {
+  if (!Number.isFinite(rate))
+    throw new RangeError(`blits: a voice's rate is a finite number, not ${rate}`);
+}
+
+/** Refuses a voice weight that is no number: NaN would fold into every channel the voice writes. */
+export function plainWeight(weight: number): void {
+  if (Number.isNaN(weight)) throw new RangeError('blits: a voice’s weight is a number, not NaN');
+}
+
+/** What a handle answers for a voice a history store paged out, which left long ago. */
+export interface Gone {
+  weight: number;
+  played: boolean;
+}
+
+/**
+ * A voice's handle: the host's only way to control a voice once cued. A voice a history store
+ * pages out is let go of here too, so the handle answers as a gone voice's does, and a seek that
+ * revives it puts the revived voice behind the same handle.
+ */
+export class VoiceHandle<I, O> implements Handle<I> {
+  readonly id: number;
+  #voice: Voice<I, O> | null;
+  #gone: Gone | null = null;
+  readonly #host: HandleHost<I, O>;
+
+  constructor(voice: Voice<I, O>, host: HandleHost<I, O>) {
+    this.id = voice.id;
+    this.#voice = voice;
+    this.#host = host;
+  }
+
+  /** The voice behind a handle; null while a history store holds it. */
+  static voiceOf<I, O>(h: VoiceHandle<I, O>): Voice<I, O> | null {
+    return h.#voice;
+  }
+
+  /** Lets go of a voice a history store paged out. */
+  static page<I, O>(h: VoiceHandle<I, O>, gone: Gone): void {
+    h.#voice = null;
+    h.#gone = gone;
+  }
+
+  /** Puts a voice revived from a history store behind the handle it had. */
+  static rehome<I, O>(h: VoiceHandle<I, O>, voice: Voice<I, O>): void {
+    h.#voice = voice;
+    h.#gone = null;
+  }
+
+  get state(): Handle<I>['state'] {
+    return this.#voice?.state ?? 'done';
+  }
+
+  get owner(): Handle<I> | undefined {
+    return this.#voice?.owner?.handle ?? undefined;
+  }
+
+  get played(): Promise<boolean> {
+    return this.#voice?.played ?? Promise.resolve(this.#gone?.played ?? false);
+  }
+
+  get done(): Promise<void> {
+    return this.#voice?.done ?? Promise.resolve();
+  }
+
+  /** How a span's children were last fitted; undefined for any voice but a span. */
+  get result(): FitResult | undefined {
+    return this.#voice?.fitting?.report;
+  }
+
+  get weight(): number {
+    return this.#voice?.weight ?? this.#gone?.weight ?? 0;
+  }
+
+  /**
+   * The voice a write reaches: none once it has left, while a history store holds it, or while a
+   * seek back to before its cue has it waiting. It had left, or was yet to be cued, when the host
+   * made the write, as on replay, so the write changes nothing and the tape does not take it.
+   */
+  get #cued(): Voice<I, O> | null {
+    const voice = this.#voice;
+    return voice === null || voice.parked || voice.state === 'done' ? null : voice;
+  }
+
+  set weight(w: number) {
+    plainWeight(w);
+    this.#host.attached();
+    const voice = this.#cued;
+    if (voice === null) return;
+    voice.written = true;
+    voice.weight = w;
+    this.#host.changed(voice);
+    if (this.#host.taping())
+      this.#host.record(this, 'weight', (h) => {
+        h.weight = w;
+      });
+  }
+
+  get elapsed(): number {
+    const voice = this.#cued;
+    if (voice === null || voice.state === 'done') return Number.NaN;
+    const now = this.#host.mixNow();
+    return Number.isNaN(now) ? voice.anchorElapsed : voice.rawAt(now, 0);
+  }
+
+  get rate(): number {
+    const voice = this.#voice;
+    return voice === null ? 0 : voice.rateAt(this.#host.nowFor(voice));
+  }
+
+  set rate(r: number) {
+    this.ramp(r, 0);
+  }
+
+  ramp(r: number, over: number): void {
+    finiteRate(r);
+    rampTime(over);
+    this.#host.attached();
+    const voice = this.#cued;
+    if (voice === null) return;
+    voice.written = true;
+    if (voice.state === 'pending') {
+      // Its clock is anchored at its start, wherever that comes, and its rate is taken from there.
+      const from = voice.ramp === null ? voice.rate : voice.ramp.from;
+      voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
+      voice.rate = r;
+    } else if (voice.ramp === null && voice.rate === r) {
+      // Its clock runs on unchanged, and only a change it would take again going forward goes.
+      voice.later = null;
+    } else {
+      const now = this.#host.nowFor(voice);
+      // An owner running back over the write takes the clock from before it, as a fit's change.
+      // Writes at one moment keep only the clock from before the first.
+      if (voice.owner !== null && voice.anchorNow !== now) rewriting(voice);
+      leave(voice, now);
+      retime(voice, now, r, over);
+      this.#host.anchored(voice, now);
+    }
+    this.#host.changed(voice);
+    this.#host.settled(voice);
+    if (this.#host.taping()) this.#host.record(this, 'rate', (h) => h.ramp(r, over));
+  }
+
+  seek(elapsed: number, opts?: SeekOptions): Doubt {
+    if (!Number.isFinite(elapsed))
+      throw new RangeError(`blits: a voice seeks to a finite time, not ${elapsed}`);
+    this.#host.attached();
+    const voice = this.#cued;
+    if (voice === null) return 'exact';
+    voice.written = true;
+    // A pending voice's clock is anchored at its start, so it starts there on time.
+    let ahead = false;
+    if (voice.state !== 'pending') {
+      const u = this.#host.nowFor(voice);
+      leave(voice, u, true, opts?.state === 'keep');
+      voice.rebase(u);
+      this.#host.anchored(voice, u);
+      ahead = elapsed > voice.anchorElapsed;
+    }
+    voice.anchorElapsed = elapsed;
+    voice.seeks++;
+    const doubt = this.#host.sought(voice, opts?.state !== 'keep', ahead);
+    this.#host.changed(voice);
+    this.#host.settled(voice);
+    if (this.#host.taping()) this.#host.record(this, 'seek', (h) => h.seek(elapsed, opts));
+    return doubt;
+  }
+
+  fade(opts?: FadeOptions<I>): void {
+    this.#host.attached();
+    const voice = this.#cued;
+    if (voice === null) return;
+    voice.written = true;
+    this.#host.fade(voice, opts);
+    if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.fade(opts));
+  }
+
+  rise(opts?: RiseOptions): void {
+    this.#host.attached();
+    const voice = this.#cued;
+    if (voice === null) return;
+    voice.written = true;
+    this.#host.rise(voice, opts);
+    if (this.#host.taping()) this.#host.record(this, 'rise', (h) => h.rise(opts));
+  }
+
+  release(): void {
+    this.#host.attached();
+    const voice = this.#cued;
+    if (voice === null) return;
+    voice.written = true;
+    this.#host.release(voice);
+    if (this.#host.taping()) this.#host.record(this, 'release', (h) => h.release());
+  }
+
+  get landed(): boolean {
+    const voice = this.#voice;
+    return voice !== null && this.#host.landed(voice);
+  }
+
+  get landsIn(): number {
+    const voice = this.#voice;
+    return voice === null ? Number.POSITIVE_INFINITY : this.#host.landsIn(voice);
+  }
+
+  weightOf(subject: I): number {
+    const voice = this.#voice;
+    return voice === null ? 0 : this.#host.weightOf(voice, subject);
+  }
+
+  // The patch records each of these itself, so a seek plays them again without the handle. A done
+  // voice's patch has no mix to record to, and a seek back that brings it back would apply the call.
+  to(subject: I, target: Value, at?: number): void {
+    this.#host.attached();
+    const voice = this.#voice;
+    if (voice !== null && voice.state !== 'done')
+      moves(voice.patch, 'to', 'a spring or a tween').to(subject, target, at);
+  }
+
+  push(subject: I, velocity: Value, at?: number): void {
+    this.#host.attached();
+    const voice = this.#voice;
+    if (voice !== null && voice.state !== 'done')
+      moves(voice.patch, 'push', 'a spring or a glide').push(subject, velocity, at);
+  }
+
+  set(subject: I, value: Value, at?: number): void {
+    this.#host.attached();
+    const voice = this.#voice;
+    if (voice !== null && voice.state !== 'done')
+      moves(voice.patch, 'set', 'a motion patch').set(subject, value, at);
+  }
+
+  read(subject: I, at?: number): Motion<Value> | undefined {
+    const voice = this.#voice;
+    return voice === null ? undefined : this.#host.read(voice, subject, at);
+  }
+}
+
+/** What a motion patch may be asked through its voice's handle; each kind has `read`, `set`, and one or both of the rest. */
+interface Moves<I> {
+  to(subject: I, target: Value, at?: number): void;
+  push(subject: I, velocity: Value, at?: number): void;
+  set(subject: I, value: Value, at?: number): void;
+  read(subject: I, at?: number): Motion<Value> | undefined;
+}
+
+/** A voice's patch as a motion that takes `verb`, or a throw naming the kinds that do. */
+function moves<I>(patch: object, verb: 'to' | 'push' | 'set', kinds: string): Moves<I> {
+  if (motionOf(patch) === undefined || typeof (patch as Partial<Moves<I>>)[verb] !== 'function')
+    throw new Error(`blits: ${verb} needs a voice playing ${kinds}`);
+  return patch as Moves<I>;
+}

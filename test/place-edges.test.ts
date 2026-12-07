@@ -1,8 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, test } from 'vitest';
-import { kit, sum } from '../src/channels.js';
-import { mix } from '../src/mixer.js';
-import { keys } from '../src/patch.js';
+import { kit, sum } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
+import { keys } from '../src/values/motion/patch.js';
 
 interface Pose {
   x: number;

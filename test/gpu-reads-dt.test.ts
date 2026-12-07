@@ -1,12 +1,12 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
+import type { Voice } from '../src/engine/voice/voice.js';
 import { Answers } from '../src/gpu/answers.js';
 import { mixerOf } from '../src/gpu/engine.js';
 import { Reads } from '../src/gpu/reads.js';
 import { type MixOptions, mix, type VoiceSpec } from '../src/index.js';
-import type { Mixer } from '../src/mixer.js';
 import type { Signal } from '../src/types.js';
-import type { Voice } from '../src/voice.js';
 import { type C, K, type P, wave } from './gpu-fixtures.js';
 
 const FOUR: C[] = [{ x: 0 }, { x: 1 }, { x: 2 }, { x: 3 }];

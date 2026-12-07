@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { kit, last, sum, vec } from '../src/channels.js';
-import { mix } from '../src/mixer.js';
-import { keys } from '../src/patch.js';
+import { kit, last, sum, vec } from '../src/engine/fold/channels.js';
+import { mix } from '../src/engine/mix/mixer.js';
 import type { Channel, Mix } from '../src/types.js';
+import { keys } from '../src/values/motion/patch.js';
 
 interface Pose {
   p: number[];
