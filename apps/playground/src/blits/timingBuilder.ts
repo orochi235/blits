@@ -56,7 +56,7 @@ export class Builder {
   }
 
   edge(e: Omit<TimingEdge, 'id'>) {
-    const id = JSON.stringify([e.from, e.to, e.label ?? '']);
+    const id = JSON.stringify([e.from, e.to, e.mark, e.sets, e.by, e.label ?? '']);
     if (!this.edges.has(id)) this.edges.set(id, { id, ...e });
   }
 
@@ -125,7 +125,7 @@ export class Builder {
       ...found.map(nodeOf),
     ];
     for (const f of from) this.edge({ from: f, to: id, mark, dashed: true });
-    const lacking = found.filter((x) => !FIVE.has(mark) && x.marks?.[mark] === undefined);
+    const lacking = found.filter((x) => !FIVE.has(mark) && !Object.hasOwn(x.marks ?? {}, mark));
     this.picks[id] = {
       resolver: query.resolver ?? 'last',
       from,
