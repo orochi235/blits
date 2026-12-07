@@ -1,0 +1,572 @@
+{
+ "area": "apps.playground.blits.player",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/blits/follow.ts",
+  "apps/playground/src/blits/player.ts",
+  "apps/playground/src/blits/readBack.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.33570279999999997,
+   "minutes": 2.5429333333333335,
+   "at": "2026-12-07T01:53:27.595Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.31931160000000003,
+   "minutes": 2.4089333333333336,
+   "at": "2026-12-07T01:55:52.987Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.19380999999999998,
+   "minutes": 1.6327666666666667,
+   "at": "2026-12-07T01:57:31.614Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.27811400000000003,
+   "minutes": 2.3164666666666665,
+   "at": "2026-12-07T01:59:52.850Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.23617040000000003,
+   "minutes": 2.2248666666666668,
+   "at": "2026-12-07T02:02:07.264Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Changing a level while playback is paused leaves the stage and plots stale",
+   "where": "apps/playground/src/blits/player.ts:347 (setLevel)",
+   "severity": "medium",
+   "scenario": "Pause with a level-driven voice visible and a subject picked, then drag its level slider. The setter updates the level but only the app rerenders. The stage still reads the old columns and plots still read the old snapshot. Refresh the displayed pose and sample immediately, as a pointer move does.",
+   "size": "function",
+   "cause": "level setter does not refresh the displayed frame",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A failed pull can replace only part of the last good frame",
+   "where": "apps/playground/src/blits/player.ts:46 (tryPull)",
+   "severity": "medium",
+   "scenario": "A custom function patch returns valid poses for the first subjects, then returns an object with a throwing channel getter for a later subject. The library writes each earlier subject directly into the destination during pull, so the error path leaves a mix of current and old poses. The previous complete frame should remain visible.",
+   "size": "function",
+   "cause": "pull writes directly into published columns",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An invalid backward seek rebuilds the player and reports success",
+   "where": "apps/playground/src/blits/player.ts:194 (seek)",
+   "severity": "low",
+   "scenario": "At 500 ms, call seek(-1) or seek(NaN). The native seek rejects the time, but the fallback replaces the build and cannot reach that target. The call returns true, resets the displayed clock to 0, and drops live changes. The documented failure should return false and preserve the current frame.",
+   "size": "function",
+   "cause": "replay fallback accepts invalid targets",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Rebuild after a native backward seek can jump the playhead forward",
+   "where": "apps/playground/src/blits/player.ts:466 (seekBack)",
+   "severity": "high",
+   "scenario": "Sync at host times 100, 200, and 300 ms at rate 1, seek back to mix time 150, then sync at host time 316. Playback lands at 166. The seek cut the log after host 100 and did not record the host 300 anchor. On a rebuild, replay seeks to 150 after host 100, then runs the full 216 ms to host 316 and lands at 366 instead of 166.",
+   "size": "design",
+   "cause": "backward seek truncates the host clock anchor",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Rebuild loses a rate change that the native tape replayed",
+   "where": "apps/playground/src/blits/player.ts:493 (cutOps)",
+   "severity": "medium",
+   "scenario": "Play to 300, set rate 2, play to 600, seek back to 200 with native seek, then seek forward to 400. The transport tape restores rate 2 on the forward seek. The player's log permanently dropped the rate write on the backward seek, so a subsequent rebuild stays at rate 1.",
+   "size": "design",
+   "cause": "player truncates future rate writes still retained by the transport tape",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Seeking forward during a speed ramp makes the next lap ramp too slowly",
+   "where": "apps/playground/src/blits/player.ts:477 (ramping)",
+   "severity": "medium",
+   "scenario": "Ramp from 1 to 3 over 1000 ms, then scrub ahead by 500 ms of mix time before the ramp finishes. The default transport seek plays at the current rate and uses up part of the ramp. If playback then loops while the ramp is active, the player subtracts only sync gaps and starts the next lap with too much ramp time left.",
+   "size": "function",
+   "cause": "player reconstructs ramp progress from syncs and omits time consumed by seeks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A frame after a host stall can mistake a debug hold for ordinary playback",
+   "where": "apps/playground/src/blits/player.ts:377 (apply)",
+   "severity": "medium",
+   "scenario": "The debug panel holds the transport at the score end while looping is enabled, then the tab has a frame gap over 250 ms. The player queues a rebase, the debugger keeps the clock still, and both tests for external movement now see equality. The caller starts a lap while the debugger still owns the clock, shifting plot history and queuing a seek and rate write that take effect when the hold is released.",
+   "fix": [
+    "apps/playground/src/blits/follow.ts"
+   ],
+   "size": "design",
+   "cause": "clock comparisons cannot distinguish a debug hold from a player rebase",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Immediate live controls leave a paused stage showing its old pose",
+   "where": "apps/playground/src/blits/player.ts:297 (live)",
+   "severity": "medium",
+   "scenario": "Pause playback and use the live panel to seek a visible voice to another phase. The callback changes the voice and the caller rerenders, but the stage columns and picked-subject plots are only refreshed by a later frame read. The same stale frame occurs after an immediate full-mix mute through liveMix. The paused frame should show the immediate edit.",
+   "size": "function",
+   "cause": "live actions skip reading and publishing the changed pose",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Picking a subject bypasses the frame reader's error handling",
+   "where": "apps/playground/src/blits/player.ts:547 (record)",
+   "severity": "medium",
+   "scenario": "A custom function patch returns an object with a channel getter that throws for the picked subject. The user's function returns successfully, but evaluating the getter during pose normalization throws outside the expression wrapper. The player's pull catches the error, then the picked-subject probe retries it without a catch, escaping the frame callback and stopping playback.",
+   "size": "function",
+   "cause": "pose sampling has an unguarded probe path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The read-back panel can throw before displaying a captured read error",
+   "where": "apps/playground/src/blits/readBack.ts:44 (restOf)",
+   "severity": "low",
+   "scenario": "A picked subject's custom function patch produces a throwing channel getter after an edit invalidates its prior pose. Read-back and trace can capture read failures, but the same panel calls restOf, which may fold the pose in atRest and let the exception escape rendering. Report an unavailable rest reading while allowing the other results to render.",
+   "fix": [
+    "apps/playground/src/app/ReadBack.tsx"
+   ],
+   "size": "function",
+   "cause": "rest query evaluates the pose without an error boundary",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A held score accumulates replay operations if its frame callback is throttled",
+   "where": "apps/playground/src/blits/player.ts:415 (popHeld)",
+   "severity": "low",
+   "scenario": "Set speed to zero while playback's animation frame loop remains running, and let the browser deliver frames more than 250 ms apart. Each frame appends a rebase before its stationary sync. The rebase prevents popHeld from seeing the preceding sync, so the replay log grows by two operations per frame while the score stays at the same time. Both memory and the next rebuild's work grow with the time spent held.",
+   "size": "function",
+   "cause": "rebases interrupt held-frame compaction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A large trace-ahead value can block the playground on every frame",
+   "where": "apps/playground/src/blits/readBack.ts:29 (traceAhead)",
+   "severity": "medium",
+   "scenario": "With a custom animated channel that needs grid sampling, enter 1000000 ms in Trace ahead. The library's default 5 ms grid permits around 200000 projected poses, retained in maps until the trace completes. The read-back panel requests the trace synchronously again on each playback render, making the UI difficult to use or to recover through the same control.",
+   "fix": [
+    "apps/playground/src/app/ReadBack.tsx"
+   ],
+   "size": "function",
+   "cause": "user-controlled trace horizon has no interactive sampling budget",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A backward panel seek makes subsequent rebuilds discard the latest playback branch.",
+   "where": "apps/playground/src/blits/player.ts:505 (replay)",
+   "severity": "medium",
+   "scenario": "Play to 1000 ms, seek to 500 ms in the panel, resume to 600 ms and edit the composition. The recorded operations include the original ascent past 600 followed by the panel landing at 500 and the new ascent. Rebuild truncates at the first operation past 600, losing the landing and the entire newer branch. The rebuilt composition should replay the host actions that led to the current frame.",
+   "size": "design",
+   "cause": "replay assumes recorded mix times are monotonic",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An unrelated solo failure suppresses the full mix's error.",
+   "where": "apps/playground/src/blits/player.ts:450 (pull)",
+   "severity": "low",
+   "scenario": "A solo throws one error and the full mix throws a different one, for example from a weight function that fails only when the other voices are audible. The errors list shows the solo failure and hides the reason the full stage failed. Distinct failures should each be reported.",
+   "size": "function",
+   "cause": "full-mix error suppression checks only whether any solo failed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A sync after a stall can make a still-held panel clock trigger a loop.",
+   "where": "apps/playground/src/blits/follow.ts:16 (movedElsewhere)",
+   "severity": "medium",
+   "scenario": "Hold the panel at the end of a looping score and let a frame establish that the player is following. Return after an animation gap over 250 ms. The player predicts a stationary clock because it requested a rebase, and both deltas tested here are zero. It clears following and the playback callback calls lap on the still-held transport, queueing score seeks and rate changes for panel release.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "src/types/transport.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "delta comparison cannot distinguish a debug hold from an expected stationary frame",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A panel hold drops the last advancing frame from the replay log.",
+   "where": "apps/playground/src/blits/player.ts:414 (popHeld)",
+   "severity": "medium",
+   "scenario": "Advance normally from 480 to 500 ms and engage a zero-speed panel hold. The first held frame at 500 removes the real 500 ms sync and replaces it with a land operation. A rebuild rebases at 480 and seeks to 500 instead of replaying the advancing frame. A stateful patch that needs the original frame step or a mark that was booked during that sync can replay differently.",
+   "size": "function",
+   "cause": "held-frame deduplication treats an advancing sync and a stationary frame as interchangeable",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Player teardown leaves its booker and pending bookings attached.",
+   "where": "apps/playground/src/blits/player.ts:163 (list)",
+   "severity": "low",
+   "scenario": "Unmount a player with an upcoming mark already booked. list(false) unregisters the mixes from the debug panel, but it does not cancel the booker or the pending bookings. If a caller still holds the old player or transport, the booker remains installed and the outgoing player's event log can still be updated.",
+   "fix": [
+    "apps/playground/src/blits/events.ts"
+   ],
+   "size": "function",
+   "cause": "teardown only unregisters debug entries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The player's operation log grows on every moving frame.",
+   "where": "apps/playground/src/blits/player.ts:409 (Player.apply)",
+   "severity": "medium",
+   "scenario": "Play continuously while the debug panel moves the score past its normal loop boundary. Every distinct frame is retained even after the transport history and plot windows have expired. Rebuilding walks the retained log as well as growing it without a bound.",
+   "size": "design",
+   "cause": "per-frame replay log has no retention limit for advancing clocks",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A loop can cancel a ramp set in the debug panel.",
+   "where": "apps/playground/src/blits/player.ts:212 (Player.lap)",
+   "severity": "medium",
+   "scenario": "Set a transport ramp in the debug panel and let the score wrap while it is underway. The lap writes the current instantaneous rate, then reinstates only a ramp found in the player's own operations. A panel ramp is absent there, so the score continues at a constant speed or resumes toward an obsolete target. The transport already exposes the active ramp and its time remaining.",
+   "size": "function",
+   "cause": "duplicate host-time ramp tracking ignores transport-authored changes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Scrubbing during a debug hold truncates the replay log before the seek takes effect.",
+   "where": "apps/playground/src/blits/player.ts:466 (Player.seekBack)",
+   "severity": "medium",
+   "scenario": "Hold the playground transport in the debug panel at 800 ms and scrub the playground to 300 ms with transport.seek selected. The hold queues the request until release, so transport.now is still 800. The player immediately cuts its operation log after 300 and records the queued seek as if it completed at 800. The next rebuild can no longer replay the missing 300–800 ms frames, although they were still the run shown at the time of the cut.",
+   "size": "function",
+   "cause": "successful return from a deferred seek is treated as a completed seek",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Score looping runs in the animation frame callback.",
+   "where": "apps/playground/src/blits/player.ts:208 (lap)",
+   "severity": "low",
+   "scenario": "Play any looping score through its end. The animation frame callback calculates a wrapped time and calls lap, which manually seeks and reapplies the rate, instead of expressing the loop through blits. CLAUDE.md requires demos to express looping through the library and limits frame callbacks to sync, probe, and draw.",
+   "fix": [
+    "apps/playground/src/app/usePlayback.ts"
+   ],
+   "size": "design",
+   "cause": "score looping is orchestrated via frame-loop arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Rebuild can throw after the debugger holds the initial frame.",
+   "where": "apps/playground/src/blits/player.ts:418 (Player.popHeld)",
+   "severity": "medium",
+   "scenario": "Hold the transport at score time 0 in the panel before its next animation frame. That frame records a landing at 0 and removes the only sync at host time 0. Editing the score rebuilds from that landing. Its rebase has no earlier sync to preserve, so its first sync starts the new transport at the later host timestamp, and the landing's unguarded seek to 0 throws because that predates the new transport.",
+   "size": "function",
+   "cause": "held-frame compaction drops the initial sync",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 623
+}
