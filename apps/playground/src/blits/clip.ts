@@ -2,27 +2,35 @@ import type { Handle } from '@msb235/blits';
 import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
 import { clipEnd } from '@pg/widgets/ScoreLanes/geometry';
 import { periodOf, type Voice } from './composition';
-import { compileExpr, type Scope } from './expr';
+import type { Scope } from './expr';
 import { builtInOf, clockOf, innerOf, type Placed } from './placed';
 import type { Subject } from './stage';
+import { delaysIn } from './stagger';
 
-/** When the first subject starts after the voice's start, and how long until the last does. */
+/**
+ * When the first subject the voice reaches starts, score ms after the voice's start at `clock`
+ * voice ms per score ms, and how long until the last does. A subject starts once the voice's own
+ * time reaches its delay: at once where it already has at the cue, as every delay up to where a
+ * voice running back starts from has, and never where a voice running back starts short of it.
+ */
 function spreadOf(
   v: Voice,
   subjects: readonly Subject[],
   scope: Scope,
+  clock: number,
 ): { at: number; ms: number } {
   const none = { at: 0, ms: 0 };
-  if (!v.stagger) return none;
-  const r = compileExpr<(s: Subject) => number>(v.stagger, scope, 0);
-  if ('error' in r) return none;
+  const delays = delaysIn(v, subjects, scope);
+  if (delays === null) return none;
+  const from = v.seek ?? (clock < 0 ? (periodOf(v.patch) ?? 0) * passesOf(v) : 0);
   let first = Number.POSITIVE_INFINITY;
   let last = Number.NEGATIVE_INFINITY;
-  for (const s of subjects) {
-    const d = Number(r.fn(s));
-    if (!Number.isFinite(d)) continue;
-    first = Math.min(first, d);
-    last = Math.max(last, d);
+  for (const d of delays) {
+    if (Number.isNaN(d)) continue;
+    const at = d <= from ? 0 : clock > 0 ? (d - from) / clock : Number.NaN;
+    if (Number.isNaN(at)) continue;
+    first = Math.min(first, at);
+    last = Math.max(last, at);
   }
   return Number.isFinite(first) ? { at: first, ms: last - first } : none;
 }
@@ -89,7 +97,7 @@ export function clipOf(
   clock: number,
 ): Clip {
   const freeze = freezeOf(v);
-  const spread = spreadOf(v, subjects, scope);
+  const spread = spreadOf(v, subjects, scope, clock);
   const k = clock !== 0 ? Math.abs(clock) : 1;
   const clip: Clip = {
     id: v.id,
@@ -100,12 +108,12 @@ export function clipOf(
     ...playOf(periodOf(v.patch) ?? 0, clock, passesOf(v), v.seek),
     fadeIn: v.fade.in ?? 0,
     fadeOut: v.fade.out ?? 0,
-    spread: spread.ms / k,
+    spread: spread.ms,
     freezeBefore: freeze === 'before' || freeze === 'both',
     freezeAfter: freeze === 'after' || freeze === 'both',
     locked: v.anchor?.start !== undefined || v.anchor?.in !== undefined,
   };
-  if (spread.at !== 0) clip.spreadAt = spread.at / k;
+  if (spread.at !== 0) clip.spreadAt = spread.at;
   if (startsPartway(v) && clip.pass > 0) clip.stops = stopsOf(v).map((s) => s.passes);
   if (v.role !== undefined) clip.group = v.role;
   // blits books no hit of a voice running backward.

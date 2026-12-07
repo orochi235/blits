@@ -12,7 +12,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import type { Composition, MixSettings } from './composition';
 import { cueAll, type Voices } from './cueGroups';
 import { AHEAD } from './events';
-import { type Faults, scopeOf } from './expr';
+import { type Faults, type Scope, scopeOf } from './expr';
 import { FRAME } from './frame';
 import { colorAxesOf, kitOf, type Mixed } from './kit';
 import { Pointer, usesAround, xyOf } from './pointer';
@@ -40,6 +40,8 @@ export interface Built {
   colorAxes: number;
   /** The stage's pointer, which every `around` circle in every mix follows. */
   pointer: Pointer;
+  /** What the full mix's expressions read: the levels, and its `around`. */
+  scope: Scope;
 }
 
 /** History kept past the composition's length, ms, so a seek to its end never falls short. */
@@ -89,7 +91,11 @@ export function compile(
     const own = only === null ? c : soloScoresOf(c, only);
     for (const { name, at, ...opts } of own.announced ?? []) m.announce(name, { at, ...opts });
     const mixScope = { ...scope, around: pointer.aroundIn(m) };
-    return { m, ...cueAll(own, m, { scope: mixScope, kit, only, errors, faults, cued }) };
+    return {
+      m,
+      scope: mixScope,
+      ...cueAll(own, m, { scope: mixScope, kit, only, errors, faults, cued }),
+    };
   };
   const full = make(null);
   const solos = new Map<string, Mix<Subject, Mixed>>();
@@ -115,6 +121,7 @@ export function compile(
     ahead: c.book?.ahead ?? AHEAD,
     colorAxes: colorAxesOf(kit.color.rest),
     pointer,
+    scope: full.scope,
   };
   if (opts.listed === false) close(built);
   return built;

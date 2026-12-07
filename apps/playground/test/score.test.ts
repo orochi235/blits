@@ -70,6 +70,39 @@ describe('clipsOf', () => {
       { from: { clip: 'x', edge: 'start' }, to: { clip: 'y', edge: 'end' } },
     ]);
   });
+  it('a spread covers only the subjects the target reaches', () => {
+    const x = v({
+      id: 'x',
+      target: { code: '(s) => s.col === 0' },
+      stagger: { code: '(s) => s.col * 100' },
+    });
+    expect(clipsOf({ ...c, voices: [x] }, subjects).clips[0]?.spread).toBe(0);
+  });
+  it('a spread starts where the voice starts from: a seek reaches some delays at the cue', () => {
+    const fwd = v({ id: 'x', seek: 200, stagger: { code: '(s) => (s.col ? 300 : 100)' } });
+    const clip = clipsOf({ ...c, voices: [fwd] }, subjects).clips[0];
+    expect(clip?.spread).toBe(100);
+    expect(clip).not.toHaveProperty('spreadAt');
+  });
+  it('a voice running back starts every delay it has already reached at the cue', () => {
+    const back = v({
+      id: 'x',
+      rate: -1,
+      loop: false,
+      stagger: { code: '(s) => (s.col ? 100 : 0)' },
+    });
+    expect(clipsOf({ ...c, voices: [back] }, subjects).clips[0]?.spread).toBe(0);
+  });
+  it('a stagger answering what is not a number spreads as the mix runs it, from 0', () => {
+    const x = v({ id: 'x', stagger: { code: '(s) => (s.col ? Symbol() : 100)' } });
+    expect(clipsOf({ ...c, voices: [x] }, subjects).clips[0]).toMatchObject({ spread: 100 });
+  });
+  it('a stagger reading around spreads as the player reads it, with the pointer centered', () => {
+    const code = '(() => { const near = around(3); return (s) => 100 * near(s); })()';
+    const d = { ...c, voices: [v({ id: 'x', stagger: { code } })] };
+    const clip = clipsOf(d, subjects, { built: compile(d, subjects, { listed: false }) }).clips[0];
+    expect(clip?.spread).toBeGreaterThan(0);
+  });
   it('a stagger that fails to compile spreads nothing', () => {
     const d = { ...c, voices: [v({ id: 'x', stagger: { code: '(s) =>' } })] };
     expect(clipsOf(d, subjects).clips[0]?.spread).toBe(0);

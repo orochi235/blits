@@ -1,8 +1,11 @@
 import type { Flow, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import type { Composition } from './composition';
-import { compileExpr, scopeOf } from './expr';
+import { compile } from './compile';
+import type { Composition, Expr } from './composition';
+import { type Scope, scopeOf } from './expr';
 import { itemOf } from './flow';
-import { type Subject, subjectsOf } from './stage';
+import { usesAround } from './pointer';
+import { subjectsOf } from './stage';
+import { delaysIn } from './stagger';
 import { drawnWeight } from './weight';
 
 /** How finely a stamp follows its weight: a stamp is redrawn only when this much has changed. */
@@ -39,16 +42,26 @@ export interface Grid {
   values: readonly number[];
 }
 
-/** What `stagger` gives each subject of `comp`'s stage, ms, as the mix runs it: a subject it throws
- *  on gets 0, and a result that is not a number NaN. Null when the expression does not compile. */
-export function delaysOf(comp: Composition, code: string): Grid | null {
-  const compiled = compileExpr<(s: Subject) => number>({ code }, scopeOf(comp.levels), 0);
-  if ('error' in compiled) return null;
+/**
+ * A scope to read `comp`'s expressions ahead of play: its levels, and an `around` that reads as the
+ * player's mix does, over the stage's positions with the pointer at its center.
+ */
+export function previewScopeOf(comp: Composition): Scope {
+  if (!usesAround(comp)) return scopeOf(comp.levels);
+  return compile(comp, subjectsOf(comp.stage), { listed: false, name: 'flow delays' }).scope;
+}
+
+/** What `stagger` gives each subject of `comp`'s stage, ms, as `delaysIn` reads it for a voice
+ *  with that stagger and `target`. Null when either does not compile. */
+export function delaysOf(
+  comp: Composition,
+  code: string,
+  opts: { scope?: Scope; target?: Expr } = {},
+): Grid | null {
   const subjects = subjectsOf(comp.stage);
-  const values = subjects.map((s) => {
-    const d = Number(compiled.fn(s));
-    return Number.isFinite(d) ? d : Number.NaN;
-  });
+  const voice = { stagger: { code }, ...(opts.target ? { target: opts.target } : {}) };
+  const values = delaysIn(voice, subjects, opts.scope ?? scopeOf(comp.levels));
+  if (values === null) return null;
   const cols = comp.stage.kind === 'dots' ? comp.stage.cols : subjects.length;
   const rows = comp.stage.kind === 'dots' ? comp.stage.rows : 1;
   return { cols, rows, values };
@@ -58,13 +71,14 @@ const ms = (n: number) => `${Math.round(n)} ms`;
 
 /** `flow` with each voice's stagger step drawn as its stage, every subject shaded by its delay,
  *  and the delays' spread as a parameter beside it. */
-export function stampDelays(flow: Flow, comp: Composition): Flow {
+export function stampDelays(flow: Flow, comp: Composition, scope = scopeOf(comp.levels)): Flow {
   const voices = new Map(comp.voices.map((v) => [`step:voice:${v.id}:stagger`, v]));
   let moved = false;
   const nodes = flow.nodes.map((n): FlowNode => {
-    const code = voices.get(n.id)?.stagger?.code;
+    const v = voices.get(n.id);
+    const code = v?.stagger?.code;
     if (code === undefined) return n;
-    const grid = delaysOf(comp, code);
+    const grid = delaysOf(comp, code, { scope, ...(v?.target ? { target: v.target } : {}) });
     if (grid === null) return n;
     const known = grid.values.filter(Number.isFinite);
     const spread: [string, string][] = known.length

@@ -83,7 +83,7 @@ export function clipsOf(
   subjects: readonly Subject[],
   opts: ScoreOptions = {},
 ): Score {
-  const scope = scopeOf(c.levels);
+  const scope = opts.built?.scope ?? scopeOf(c.levels);
   const o: Laying = opts.built ? { built: opts.built, placed: placedOf(opts.built) } : {};
   const voices = new Map(c.voices.map((v) => [v.id, v]));
   const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
