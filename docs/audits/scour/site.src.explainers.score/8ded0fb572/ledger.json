@@ -1,0 +1,385 @@
+{
+ "area": "site.src.explainers.score",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "site/src/explainers/score/sing.ts",
+  "site/src/explainers/score/song.ts",
+  "site/src/explainers/score/stage.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21394760000000002,
+   "minutes": 1.7489333333333332,
+   "at": "2026-12-07T04:53:30.527Z",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.18854120000000002,
+   "minutes": 1.7285333333333333,
+   "at": "2026-12-07T04:55:14.820Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.10713400000000001,
+   "minutes": 1.1784166666666667,
+   "at": "2026-12-07T04:56:26.377Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Pausing the score leaves scheduled notes playing",
+   "where": "site/src/explainers/score/sing.ts:257 (choir)",
+   "severity": "medium",
+   "scenario": "Press Pause while an organ chord is held or just before the next syllable. The explainer stops calling the player, so the jump-only moving callback never hushes the chord or stops the already booked syllable from starting on the audio clock. Pausing should stop the source voices and prevent pending onsets until playback resumes.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "playback controls never signal the audio attachment",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Cutting a line leaves its already sounding syllable at full duration",
+   "where": "site/src/explainers/score/sing.ts:246 (choir)",
+   "severity": "medium",
+   "scenario": "At 160 BPM with zero lag, cut line 2 at 8350 ms during its opening 1.5-beat syllable. The line fades over 120 ms and its answer advances. The booker has already dropped the current hit's cancellation handle, so the synth completes its original sustain and release over the answer instead of following the cut.",
+   "size": "design",
+   "cause": "hit cancellation covers future onsets only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Score.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A short forward scrub books and plays sound",
+   "where": "site/src/explainers/score/sing.ts:244 (choir)",
+   "severity": "medium",
+   "scenario": "With Sound on and playback paused, drag the timeline forward in increments under about 67 ms. The player treats jumps of up to four frames as playback, so the choir schedules any new hit entering its 150 ms window. Scrubbing should produce a silent frame.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "playback inferred from distance rather than transport action",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The bridge loses its written chromatic note",
+   "where": "site/src/explainers/score/song.ts:235 (notesOf)",
+   "severity": "medium",
+   "scenario": "Select D major and play the second syllable of the bridge's fa-la. Its tune step is 3 with alter 1, so it should sound G♯. notesOf plays G because it converts the steps without applying the melody's alteration.",
+   "size": "line",
+   "cause": "melody alteration omitted from MIDI conversion",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Resuming after a forward seek can skip the next syllable",
+   "where": "site/src/explainers/score/sing.ts:245 (choir)",
+   "severity": "medium",
+   "scenario": "With Sound on, seek forward several seconds and land about 50 ms before a syllable, then press Play. During the seek, the attached booker scans 150 ms ahead and records the syllable as seen even though take returns without launching it. Resuming leaves the existing booking and scan cursor in place, so the syllable lights silently.",
+   "size": "design",
+   "cause": "the booker consumes lookahead while playback is disabled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Turning Sound off leaves the choir's echo and reverb audible",
+   "where": "site/src/explainers/score/sing.ts:262 (choir)",
+   "severity": "low",
+   "scenario": "Turn Sound off just after a loud chord. Closing the attachment cancels future notes and stops source voices, but the shared choir bus remains at gain 0.8 with its feedback delay and six-second reverb still fed to the output. Previously played notes remain audible through those effects after the option is off.",
+   "size": "function",
+   "cause": "sound toggle stops sources without muting the effects output",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Song duration omits the fades counted by the placement anchors",
+   "where": "site/src/explainers/score/song.ts:245 (songMs)",
+   "severity": "medium",
+   "scenario": "Play an uncut score. Every successive sung line waits for its predecessor's end mark, which includes the 120 ms fade, and the final voice also fades for 120 ms. The duration calculation budgets nine patches and no fades, so the timeline reaches its end with only 420 ms after the final voice ends instead of the specified 1500 ms tail. With an early cut the same calculation also keeps the original uncut duration even though the final end moves earlier.",
+   "size": "design",
+   "cause": "duration independently sums nominal beats instead of using placed ends",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The chord under a cut line obscures the answer's chords",
+   "where": "site/src/explainers/score/song.ts:265 (voices)",
+   "severity": "medium",
+   "scenario": "Keep Chords on and cut line 2 during its opening syllable. Its answer and the answer's chord line move early, while chords 2 is anchored only at the lead start and holds an eight-beat organ chord over the answer. The stage picks that older live chord line, hiding the new chord changes during the overlap. The cut should bring the accompaniment change forward with the answer.",
+   "size": "design",
+   "cause": "accompaniment follows the line start but has no end dependency",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/score/sing.ts",
+    "site/src/explainers/score/stage.ts",
+    "site/src/explainers/Score.tsx"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The stage computes the ball's animation in the draw loop",
+   "where": "site/src/explainers/score/stage.ts:94 (stage)",
+   "severity": "medium",
+   "scenario": "During a syllable, the ball's horizontal interpolation and sinusoidal lift are calculated in the canvas renderer from hop. CLAUDE.md requires the motion to be supplied by blits voices, leaving the renderer to draw their output.",
+   "fix": [
+    "site/src/explainers/score/song.ts"
+   ],
+   "size": "design",
+   "cause": "ball trajectory is implemented outside the patch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Narrow stages clip the lyrics",
+   "where": "site/src/explainers/score/stage.ts:72 (stage)",
+   "severity": "medium",
+   "scenario": "Open the page on a device where the canvas is 320 CSS pixels wide. Lyrics start at x=96 in fixed 22 px type, so the last lead line, “And I'll throw food in- to your trash pit.”, runs past the frame and canvas edge. The text and its bouncing marker should remain visible within the stage.",
+   "size": "function",
+   "cause": "fixed layout ignores the available width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The first two answers sing a fourth where the arrangement calls for a third.",
+   "where": "site/src/explainers/score/song.ts:67 (A_FA_LA)",
+   "severity": "low",
+   "scenario": "In D major the seventh syllable of each of the first two answers sings D with G. The arrangement calls for a diatonic third above, which is F♯.",
+   "size": "line",
+   "cause": "harmony step 3 paired with tune step 0",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Slightly late hits are discarded during forward playback.",
+   "where": "site/src/explainers/score/sing.ts:245 (choir)",
+   "severity": "medium",
+   "scenario": "Attach the choir to a forward-running score and first sync 10 ms after a syllable starts. The fresh booker offers that syllable within the configured 30 ms grace period, but choir drops it, so the lit syllable has no note.",
+   "size": "line",
+   "cause": "callback rejects the entire configured late window",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "On narrow canvases the chorus ball crosses the lead lyrics.",
+   "where": "site/src/explainers/score/stage.ts:94 (stage)",
+   "severity": "low",
+   "scenario": "At a 375 px canvas width and the score's 0.36 aspect ratio, the lead and chorus baselines are about 38 px apart. The chorus ball rises 30 to 52 px above its baseline, so during the first hop it passes through the lead text band and can cover the next lead line displayed there.",
+   "size": "function",
+   "cause": "fixed hop height exceeds responsive row clearance",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Chord labels use the wrong enharmonic spelling for the selected key",
+   "where": "site/src/explainers/score/song.ts:217 (chordName)",
+   "severity": "low",
+   "scenario": "Select C♯ major → its dominant chord is labeled A♭ instead of G♯, so the displayed root does not match the chord's scale degree in the selected key.",
+   "size": "function",
+   "cause": "pitch-class lookup discards scale spelling",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Returning with saved sound enabled leaves the audio engine locked",
+   "where": "site/src/explainers/score/sing.ts:49 (primeOn)",
+   "severity": "medium",
+   "scenario": "Enable Sound, reload, then press Play or use a keyboard shortcut → the saved setting enables the audio attachment, but its unlock attempt happens outside the user gesture and the listener ignores the Play click and every key. On an autoplay-restricted browser the score can stay silent until Sound is toggled off and on.",
+   "size": "function",
+   "cause": "unlock listener handles only Sound checkbox clicks",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 661
+}
