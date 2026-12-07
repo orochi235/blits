@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 
@@ -18,5 +19,18 @@ describe('a mark announced on a transport with no mix', () => {
     t.sync(140);
     const held = (t as unknown as { announced: { name: string }[] }).announced;
     expect(held.map((a) => a.name)).toEqual(['kept']);
+  });
+});
+
+describe('a transport with no mix, playing its tape again', () => {
+  it('stands at the frame a replay began at the sync', () => {
+    const t = transport({ history: { ms: 100_000, tape } });
+    t.sync(0);
+    t.sync(100);
+    t.announce('m', { score: 's' });
+    t.sync(200);
+    t.seek(0);
+    t.sync(300);
+    expect(t.now).toBe(100);
   });
 });

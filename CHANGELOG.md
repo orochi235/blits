@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A transport with no mix whose sync plays a recorded call again at that sync's own time now reads
+  that time, where its clock stayed behind.
 - `when` on a mix running back answers Infinity for a time behind the earliest one history
   reaches, where the run back stops, rather than a timestamp it never reads that time at.
 - A mix running back at a rate below 0 that lands exactly on the earliest time history reaches
