@@ -48,6 +48,7 @@ export function App() {
     const p = new Player(build, subjects, {
       levels: compRef.current.levels,
       from: last.current,
+      length: compRef.current.length,
       listed: false,
     });
     compiled.current = compRef.current;
@@ -92,7 +93,7 @@ export function App() {
 
   // Every edit recompiles and replays to the playhead.
   useEffect(() => {
-    if (compiled.current !== comp) player.rebuild(comp.levels);
+    if (compiled.current !== comp) player.rebuild(comp.levels, comp.length);
     compiled.current = comp;
     tick();
   }, [comp, player, tick]);

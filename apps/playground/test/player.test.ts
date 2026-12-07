@@ -314,6 +314,18 @@ describe('Player', () => {
     expect(next.events.tag).toBe('lead');
   });
 
+  it('clamps the playhead to the new length on a rebuild or stage replacement', () => {
+    let comp = c;
+    const build = () => compile(comp, subjects);
+    const p = new Player(build, subjects, { levels: comp.levels });
+    p.seek(750);
+    comp = { ...comp, length: 500 };
+    const next = new Player(build, subjects, { levels: comp.levels, from: p, length: comp.length });
+    p.rebuild(comp.levels, comp.length);
+    expect(p.t).toBe(500);
+    expect(next.t).toBe(500);
+  });
+
   it('rebuild keeps the playhead and the pose', () => {
     const p = player();
     p.seek(500);

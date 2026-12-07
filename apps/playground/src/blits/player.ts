@@ -132,7 +132,7 @@ export class Player {
      * its host did, and its booker tag. `listed: false` keeps its mixes off the debug panel until
      * `list(true)`, for a player made during a render, which React may throw away.
      */
-    init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean },
+    init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean; length?: number },
   ) {
     this.isListed = init?.listed ?? true;
     this.columns = Player.columnsFor(subjects.length);
@@ -147,7 +147,7 @@ export class Player {
     }
     if (init) this.author(init.levels);
     this.built = this.fresh();
-    if (from) this.replay(from.ops, from.t, from.lastHost);
+    if (from) this.replay(from.ops, Math.min(from.t, init?.length ?? Infinity), from.lastHost);
     else this.apply({ kind: 'sync', at: 0 });
     this.emit();
   }
@@ -248,9 +248,9 @@ export class Player {
    * levels, a slider move is dropped when its level is gone or the composition's own value for it
    * changed, so an edit takes effect.
    */
-  rebuild(levels?: readonly Level[]): void {
+  rebuild(levels?: readonly Level[], length = Infinity): void {
     if (levels) this.author(levels);
-    this.replay(this.ops, this.built.transport.now);
+    this.replay(this.ops, Math.min(this.built.transport.now, length));
     this.emit();
   }
 
