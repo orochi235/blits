@@ -47,6 +47,7 @@ export default demo((d) => {
     round += 1;
     const h = m.cue({
       patch: reveal,
+      subjects: letters,
       name: `pass ${round}`,
       stagger: (letter) => letter.index * 40,
       freeze: 'after',
