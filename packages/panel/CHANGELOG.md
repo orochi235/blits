@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- `ChannelPlot` draws a value with no finite neighbor as a dot, so a channel with a single sample,
+  as when a subject is picked while its mix is held, shows its value instead of an empty plot.
 - `ChannelPlot` gives a channel with huge values, such as one that stays at `1e20` or spans
   `-1e308` to `1e308`, a finite y-axis with room above and below its line, rather than a flat or
   infinite one.

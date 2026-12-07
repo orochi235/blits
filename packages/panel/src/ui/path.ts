@@ -61,15 +61,21 @@ export function pathOf(
   y: (v: number) => number,
 ): string {
   let d = '';
-  let pen = false;
+  // Points in the current stroke; one alone gets a zero-length segment, which a round cap draws as a dot.
+  let run = 0;
+  const lift = () => {
+    if (run === 1) d += 'h0';
+    run = 0;
+  };
   times.forEach((t, i) => {
     const v = values[i];
     if (v === undefined || !Number.isFinite(v)) {
-      pen = false;
+      lift();
       return;
     }
-    d += `${pen ? 'L' : 'M'}${Math.round(x(t) * 100) / 100} ${Math.round(y(v) * 100) / 100}`;
-    pen = true;
+    d += `${run > 0 ? 'L' : 'M'}${Math.round(x(t) * 100) / 100} ${Math.round(y(v) * 100) / 100}`;
+    run++;
   });
+  lift();
   return d;
 }
