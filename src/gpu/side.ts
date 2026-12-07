@@ -9,6 +9,7 @@ import { Hosted, hostable } from './hosted.js';
 import { MAX_ROLES } from './kernel.js';
 import { type Choice, Kernels, runnersOf } from './kernels.js';
 import { Met } from './met.js';
+import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { Mirrors } from './mirrors.js';
 import { prepare, roomOf } from './prepare.js';
 import { type GpuRead, Readback } from './readback.js';
@@ -85,7 +86,10 @@ export class GpuSide<I> {
     this.readback = new Readback(device);
     // Before `reads` follows a seek back, as it reads the answers made again.
     const answering = mix.onSeek((s) => {
-      if (s.back) this.answers.back();
+      if (s.back) {
+        this.answers.detach();
+        this.answers.back();
+      }
     });
     const reading = this.reads.follow(mix, () => this.answers);
     const delayed = (voice: Voice<I, unknown>) => this.timings.stage(device, voice);
@@ -136,6 +140,7 @@ export class GpuSide<I> {
     this.fieldsOf = () => ({});
     this.hosted.clear();
     this.regions.clear();
+    this.answers.detach();
     this.answers = new Answers(this.mix);
     this.mirrors.clear();
     this.timings.close();
@@ -250,6 +255,7 @@ export class GpuSide<I> {
     try {
       this.readback.turn(this.mix.frame, this.mix.seq);
       this.waiting = false;
+      this.answers.begin();
       this.dispatch();
     } catch (error) {
       this.frame = Number.NaN;
@@ -389,7 +395,9 @@ export class GpuSide<I> {
     }
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
-    this.met.mark(voices);
+    const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
+    for (const voice of folded) this.answers.install(voice);
+    this.met.mark(folded);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
   }

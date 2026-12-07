@@ -34,6 +34,8 @@ export class Answers<I> {
   private list: readonly I[] = [];
   private at = new Map<I, number>();
   private made = new WeakMap<Voice<I, unknown>, Answer>();
+  private candidate = new WeakMap<Voice<I, unknown>, Answer>();
+  private readonly installed = new WeakSet<Asked<I>>();
   /** Per named list, or the list of the group filing it, whether it is `list` in order. */
   private inOrders = new WeakMap<readonly unknown[], boolean>();
   /** Per voice over no named list, each subject answered: its delay where reached, else null. */
@@ -57,6 +59,7 @@ export class Answers<I> {
     });
     this.at = at;
     this.made = new WeakMap();
+    this.begin();
     this.inOrders = new WeakMap();
   }
 
@@ -67,26 +70,65 @@ export class Answers<I> {
   back(): void {
     this.backs++;
     this.made = new WeakMap();
+    this.begin();
+  }
+
+  /** Starts a dispatch without carrying uncommitted answers from prior attempts. */
+  begin(): void {
+    this.candidate = new WeakMap();
   }
 
   /** Forgets `voice`'s answer for `subject`, so its next `of` asks for it afresh. */
   forget(voice: Voice<I, unknown>, subject: I): void {
-    const known = this.known.get(voice);
-    if (known === undefined || known.get(subject) === undefined) return;
-    known.delete(subject);
+    this.known.get(voice)?.delete(subject);
     this.made.delete(voice);
+    this.candidate.delete(voice);
+    this.unhook(voice);
   }
 
-  /** The voice's answers for the registered list, made once per voice per `register`. */
+  private unhook(voice: Voice<I, unknown>): void {
+    if (voice.asked !== null && this.installed.has(voice.asked)) voice.asked = null;
+  }
+
+  /** Removes the CPU hooks this side owns when its device can no longer fold. */
+  detach(): void {
+    for (const v of this.mix.cued) this.unhook(v);
+    for (const v of this.mix.gone) this.unhook(v);
+  }
+
+  /** Looks up answers without making the voice meet the subjects. */
   of(voice: Voice<I, unknown>): Answer {
-    const had = this.made.get(voice);
+    const had = this.made.get(voice) ?? this.candidate.get(voice);
     if (had !== undefined) return had;
     const answer = this.answer(voice);
-    this.made.set(voice, answer);
-    const { stagger, target } = voice.spec;
-    if (voice.named === null && (stagger !== undefined || target !== undefined))
-      voice.asked = askedOf(this.at, answer);
+    this.candidate.set(voice, answer);
     return answer;
+  }
+
+  /** Saves the answers and installs the CPU hook only once the GPU has actually folded. */
+  install(voice: Voice<I, unknown>): void {
+    if (this.made.has(voice)) return;
+    const answer = this.of(voice);
+    this.made.set(voice, answer);
+    if (voice.named !== null || !varies(voice as Voice<unknown, unknown>)) return;
+    let known = this.known.get(voice);
+    if (known === undefined) {
+      known = new Store();
+      this.known.set(voice, known);
+    }
+    const sought = (this.madeAt.get(voice) ?? this.backs) < this.backs;
+    this.madeAt.set(voice, this.backs);
+    for (let i = 0; i < this.list.length; i++) {
+      const s = this.list[i] as I;
+      const delay = reached(answer.reach, i) ? (answer.delays?.[i] ?? 0) : null;
+      if (delay !== null && answer.delays !== null &&
+          (sought || known.get(s) === undefined) && !voice.subjects.get(s)?.reaches)
+        staggerMet(this.mix, voice, s, staggerOf, delay);
+      known.set(s, delay);
+    }
+    const hook = askedOf(this.at, answer);
+    this.installed.add(hook);
+    voice.asked = hook;
   }
 
   /**
@@ -117,18 +159,13 @@ export class Answers<I> {
     const bits = new Uint32Array((n + 31) >>> 5);
     let all = true;
     let finite = true;
-    let known = this.known.get(voice);
-    if (named === null && known === undefined) {
-      known = new Store();
-      this.known.set(voice, known);
-    }
-    const sought = voice.staggers !== null && (this.madeAt.get(voice) ?? this.backs) < this.backs;
-    this.madeAt.set(voice, this.backs);
+    const known = this.known.get(voice);
+    const sought = (this.madeAt.get(voice) ?? this.backs) < this.backs;
     for (let i = 0; i < n; i++) {
       const s = list[i] as I;
       let delay: number | null;
       if (named !== null) delay = named.has(s) ? (named.delayOf(s) ?? 0) : null;
-      else delay = this.unnamed(voice, s, known as Store<I, number | null>, sought);
+      else delay = this.unnamed(voice, s, known?.get(s), sought);
       if (delay === null) {
         all = false;
         continue;
@@ -142,39 +179,23 @@ export class Answers<I> {
     return { delays, reach: all ? null : bits, finite };
   }
 
-  /**
-   * A subject's answer for a voice over no named list, its delay where `target` reaches it and
-   * null where not: from what the voice already holds, else asked, and kept either way. After a
-   * seek back (`sought`), a delay held is met again, as the voice's kept answers give it.
-   */
+  /** A restored CPU record takes precedence over a GPU answer from a later frame. */
   private unnamed(
     voice: Voice<I, unknown>,
     s: I,
-    known: Store<I, number | null>,
+    had: number | null | undefined,
     sought: boolean,
   ): number | null {
-    const k = known.get(s);
-    if (k === null || (k !== undefined && !sought)) return k;
-    if (k !== undefined) {
-      const held = voice.subjects.get(s);
-      const met = held?.reaches ? held.delay : staggerMet(this.mix, voice, s, staggerOf, k);
-      known.set(s, met);
-      return met;
-    }
-    // A subject faded out is held unreached, which says nothing of what `target` answered.
+    if (!sought && had !== undefined) return had;
     const parted = voice.parted?.has(s) === true;
     const held = voice.subjects.get(s);
-    let answer: number | null;
-    if (held !== undefined && (held.reaches || !parted)) answer = held.reaches ? held.delay : null;
-    else if (!parted && unreached(voice, headOf(this.mix, s)?.slot ?? -1)) answer = null;
-    else {
-      const { target, stagger } = voice.spec;
-      const reaches = target ? target(s) : true;
-      answer = !reaches ? null : stagger ? staggerMet(this.mix, voice, s, staggerOf) : 0;
-    }
-    known.set(s, answer);
-    return answer;
+    if (held !== undefined && (held.reaches || !parted)) return held.reaches ? held.delay : null;
+    if (!parted && unreached(voice, headOf(this.mix, s)?.slot ?? -1)) return null;
+    if (had === null || (had === undefined && voice.spec.target?.(s) === false)) return null;
+    if (voice.spec.stagger === undefined) return 0;
+    return voice.staggers?.next(s) ?? had ?? staggerOf(voice, s);
   }
+
 }
 
 /** The voice's `stagger` asked, never a gpu side's table, which may still hold an answer let go. */
@@ -196,19 +217,20 @@ function whole(named: Named<unknown>): Answer {
   return { delays: ordered, reach: null, finite };
 }
 
+const reached = (reach: Uint32Array | null, i: number): boolean =>
+  reach === null || (((reach[i >>> 5] as number) >>> (i & 31)) & 1) === 1;
+
 /** The hook reading `answer` through `at`, the index its arrays were made by. */
 function askedOf<I>(at: Map<I, number>, answer: Answer): Asked<I> {
   const { delays, reach } = answer;
-  const reached = (i: number) =>
-    reach === null || (((reach[i >>> 5] as number) >>> (i & 31)) & 1) === 1;
   return {
     delay(subject) {
       const i = at.get(subject);
-      return delays === null || i === undefined || !reached(i) ? undefined : delays[i];
+      return delays === null || i === undefined || !reached(reach, i) ? undefined : delays[i];
     },
     reaches(subject) {
       const i = at.get(subject);
-      return i === undefined ? undefined : reached(i);
+      return i === undefined ? undefined : reached(reach, i);
     },
   };
 }

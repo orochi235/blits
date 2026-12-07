@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
+
 - Tiny positive signal weights commit motion changes consistently with a CPU probe, even when the shader rounds them to zero.
 
 - A backward seek no longer uses GPU subject meetings or drops from frames after the seek target.
