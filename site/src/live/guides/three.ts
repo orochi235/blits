@@ -31,6 +31,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { demo } from '../demo';
+import { frameTime } from '../loop';
 import { createFit } from './three-fit';
 
 const HEIGHT = 360;
@@ -134,12 +135,12 @@ export default demo((d) => {
   const show = transport({ history: { ...d.history(), every: 250 } });
 
   const m = mix<Part, Pose>(PART, d.options('meshes', { transport: show }));
-  m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150, name: 'bob' });
-  m.cue({ patch: spin, loop: true, name: 'spin' });
-
   const instances = Array.from({ length: field.count }, (_, i) => i);
   const f = mix<number, Dot>(DOT, d.options('field', { transport: show }));
   d.closes(m, f);
+  show.sync(frameTime());
+  m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150, name: 'bob' });
+  m.cue({ patch: spin, loop: true, name: 'spin' });
   f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60, name: 'wave' });
 
   const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
