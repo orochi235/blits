@@ -13,6 +13,7 @@ import { wavePlanOf } from '../../values/motion/easing/wave.js';
 import { spaceOf } from '../../values/motion/laws/spaces.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { warnOnce } from '../../warn.js';
+import { checkFoldCopy } from '../fold/blank.js';
 import { enlist } from '../fold/roles/roster.js';
 import { turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteCue } from '../history/seek/cut.js';
@@ -20,7 +21,6 @@ import { insertById } from '../history/sorted.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { checkMarks } from '../marks/marks.js';
 import { scoredAdd } from '../marks/scored.js';
-import { copyable } from '../mix/debug/clone.js';
 import { handle } from '../mix/hosts.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Blend, blendOf } from '../mix/signals/blend.js';
@@ -161,10 +161,7 @@ export function fitsKit<I, O, S, H>(patch: Patch<I, O, S, H>, kit: Kit<O>): void
     const rest = here.rest;
     if (rest !== undefined && here.scale === undefined)
       throw new TypeError(`blits: channel ${String(channel)} has a rest but no scale`);
-    if (here.fold && !here.copy && typeof rest === 'object' && rest !== null && !copyable(rest))
-      throw new Error(
-        `blits: channel ${String(channel)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,
-      );
+    checkFoldCopy(here, channel);
     if (wanted && wanted !== here && (wanted.kind === undefined || wanted.kind !== here.kind))
       throw new Error(
         `blits: channel ${String(channel)} is ${here.kind ?? 'a custom channel'} in this kit, but the patch was written for ${wanted.kind ?? 'a custom channel'}`,

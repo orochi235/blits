@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Standalone folds reject an in-place channel whose class-instance rest cannot be copied.
+
 - Rest checks compare copied plain objects and cyclic arrays without mistaking them for activity.
 
 - An unchanged infinite numeric rest reports as at rest.
