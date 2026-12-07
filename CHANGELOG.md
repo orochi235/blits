@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Probing a watched mix into an object with a property that throws when read no longer throws: the
+  watcher's copy leaves that property out.
 - A read a watcher makes while handed a frame lands in the next frame it hands over, where the read
   that handed the frame over used to overwrite it; and the subjects a mix lists as recently read
   keep the frame before's when a sync hands over a frame without moving to the next.
