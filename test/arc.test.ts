@@ -2,44 +2,9 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import type { ArcHandle, Mix, MixOptions } from '../src/types.js';
+import type { ArcHandle } from '../src/types.js';
 import { keys, patch } from '../src/values/motion/patch.js';
-
-interface Pose {
-  a: number;
-  b: number;
-  c: number;
-}
-const K = kit<Pose>({ a: sum(), b: sum(), c: sum() });
-interface Row {
-  id: string;
-}
-type M = Mix<Row, Pose>;
-const r = { id: 'r' };
-
-/** Writes 1 to one channel, so a probe of it reads that part's weight. */
-const part = (ch: keyof Pose, ms: number) =>
-  patch<Row, Pose>(ms, () => ({ [ch]: 1 }) as Partial<Pose>, { writes: [ch] });
-
-const at = (m: M, t: number) => {
-  m.sync(t);
-  const p = m.probe(r);
-  return [p.a, p.b, p.c].map((v) => Math.round(v * 1000) / 1000);
-};
-
-const marksOf = (m: M, name: string) =>
-  Object.fromEntries(
-    m
-      .marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)
-      .filter((e) => e.name === name)
-      .map((e) => [e.mark, Math.round(e.timestamp * 1000) / 1000]),
-  );
-
-const make = (opts: MixOptions = {}) => {
-  const m = mix<Row, Pose>(K, opts);
-  m.sync(0);
-  return m;
-};
+import { at, make, marksOf, type Pose, part, type Row, r } from './arc-fixtures.js';
 
 describe('arcs', () => {
   it('hands over enter, active and exit in order, and leaves at the end of its exit', async () => {

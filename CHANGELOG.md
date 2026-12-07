@@ -142,6 +142,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `vec` with a member wider than one axis, such as a `quat`, folds on a lane in place, each plain
   axis by its own arithmetic: keys over 10,000 such vecs read in 0.52 ms a frame on teitou, from
   1.06, and a spring each in 2.29, from 2.84, with the same values.
+- An arc given an empty list for a part treats it as a part it lacks, so the part before plays on,
+  where the empty part used to take the arc's weight and play nothing.
 
 ## 1.8.2
 

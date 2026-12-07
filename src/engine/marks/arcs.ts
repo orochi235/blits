@@ -102,8 +102,12 @@ function lengthOf<I, O, H>(part: readonly ArcVoice<I, O, H>[]): number {
   return most;
 }
 
-const listOf = <T>(part: T | readonly T[] | undefined): readonly T[] | undefined =>
-  part === undefined ? undefined : Array.isArray(part) ? part : [part as T];
+/** A part's voices; undefined for none, so an empty list is a part the arc lacks. */
+const listOf = <T>(part: T | readonly T[] | undefined): readonly T[] | undefined => {
+  if (part === undefined) return undefined;
+  const list = Array.isArray(part) ? (part as readonly T[]) : [part as T];
+  return list.length === 0 ? undefined : list;
+};
 
 /** Cues an arc: its owner, then each part's voices on its clock. */
 export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I> {
