@@ -170,7 +170,7 @@ export function markOf<I, O>(
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
-  if (mark === 'in') return start + fadeMsFor(mix, voice.fade.in ?? 0);
+  if (mark === 'in') return inOf(mix, voice, start);
   if (mark === 'coast') return coastOf(mix, voice, start);
   if (mark !== 'out' && mark !== 'end') return insideOf(mix, voice, start, mark);
   const out = voice.out;
@@ -212,6 +212,20 @@ export function markOf<I, O>(
  */
 export function outrunsFade<I, O>(voice: Voice<I, O>): boolean {
   return !voice.freezesAfter && !voice.freezesBefore && voice.endsAt() < voice.outAt;
+}
+
+/** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */
+function inOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number | undefined {
+  const t = start + fadeMsFor(mix, voice.fade.in ?? 0);
+  const cut =
+    voice.out !== null
+      ? voice.out.at
+      : voice.state === 'done'
+        ? voice.doneAt
+        : Number.isFinite(voice.outAt) && !outrunsFade(voice)
+          ? voice.outAt
+          : Number.POSITIVE_INFINITY;
+  return cut < t ? undefined : t;
 }
 
 /** Voice ms within which a mark placed inside a voice counts as reached where the voice starts. */

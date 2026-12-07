@@ -273,6 +273,14 @@ describe('marks a fade moves', () => {
     h.fade({ at: 300 });
     expect(own(m, h)).toMatchObject({ coast: 100, out: 100, end: 100 });
   });
+
+  it('lists no in for a voice set to fade out before its fade in is over', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = m.cue({ patch: still, fade: { in: 100 } });
+    h.fade({ at: 25, over: 0 });
+    expect(own(m, h)).toEqual({ start: 0, out: 25, end: 25 });
+  });
 });
 
 describe('marks an owner reads from its children', () => {

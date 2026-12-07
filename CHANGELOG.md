@@ -183,6 +183,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A voice that freezes neither way and runs out before a fade set for later gives its own end as its
   `out` and `end` marks, where it used to give the fade's, though it leaves at its end and the fade
   never begins.
+- A voice set to fade out before its fade in is over lists no `in` mark, where it used to list one
+  at the end of the fade in, which it never reaches.
 
 ## 1.8.2
 
