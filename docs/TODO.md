@@ -23,6 +23,10 @@ Owner tags:
   `hold()` calls `transport.woke()`, not `mix.wake()`, so a page learns it is held only when a sync
   leaves the clock unmoved, and an event due on the first held frame can run early. The explainer
   player's `onWoken` and play-on-wake describe a case that never fires.
+- **[agent] A debug snapshot of an exotic pose still runs its getters twice** (2026-12-07,
+  `core.mix.debug` D22, guided fix 7): the debug clone copies plain, `Date` and typed-array values
+  itself, but a pose holding a `Map`, `Set`, class instance or nesting past two levels still goes to
+  `structuredClone(v)`, which reads every getter again.
 
 - **[maintainer] A span with `freeze: 'after'` never resolves its `played`** (2026-12-07, found by
   guided fix 4): each child's `played` resolves true, the span's stays pending. Bug, or does a frozen
