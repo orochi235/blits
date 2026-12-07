@@ -139,7 +139,10 @@ describe('a blend', () => {
 
   it('errors on its signal, and on a member whose spec strays', () => {
     const bad = compile(blended([member(0), member(1)], '(s) => ('), subjects);
-    expect(bad.errors.map((e) => [e.voice, e.field])).toEqual([['m0', 'blend']]);
+    expect(bad.errors.map((e) => [e.voice, e.field])).toEqual([
+      ['m0', 'blend'],
+      ['m1', 'blend'],
+    ]);
     expect(bad.handles.size).toBe(0);
     expect(bad.blendMembers.has('tone')).toBe(false);
     const stray = compile(blended([member(0), member(1, { rate: 2 })]), subjects);
@@ -364,4 +367,9 @@ it('plays the same blend share in the full mix and the member solo with differen
   } finally {
     close(built);
   }
+});
+
+it('refuses to enable a blend whose shared anchor would make a member wait on itself', () => {
+  const c = comp([member(0, { anchor: { start: { after: 'm1' } } }), member(1, { loop: false })]);
+  expect(setBlend(c, 'tone', { code: '0.5' })).toBe(c);
 });

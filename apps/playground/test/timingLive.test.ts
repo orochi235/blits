@@ -206,3 +206,25 @@ it.each([false, true])(
     expect(metAt(c, 1400, 'join:reply:start.0', 'join:reply:start')).toBe(true);
   },
 );
+
+it('resolves a latest query even when a backward candidate never reaches its mark', () => {
+  const c = comp([
+    voice({ id: 'forward', patch: keys, tags: ['peak'], marks: { peak: 100 } }),
+    voice({
+      id: 'backward',
+      patch: keys,
+      tags: ['peak'],
+      marks: { peak: 100 },
+      rate: -1,
+      seek: 0,
+      loop: false,
+    }),
+    voice({
+      id: 'reply',
+      patch: keys,
+      anchor: { start: { all: [{ of: { tag: 'peak', resolver: 'latest' }, mark: 'peak' }] } },
+    }),
+  ]);
+  expect(metAt(c, 99, 'query:reply:start.0', 'join:reply:start')).toBe(false);
+  expect(metAt(c, 100, 'query:reply:start.0', 'join:reply:start')).toBe(true);
+});

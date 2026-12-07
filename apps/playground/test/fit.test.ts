@@ -149,3 +149,8 @@ it('leaves the original fit plan intact when an in-place edit makes it invalid',
   expect(plan.rate).toEqual([1]);
   expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
 });
+
+it('compiles a fit pipeline longer than a function argument list', () => {
+  const steps = new Array<FitStep>(200_000).fill({ kind: 'condense' });
+  expect(fitOf(steps, compileFit)).toBeTypeOf('function');
+});
