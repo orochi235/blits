@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { FileButtons } from '@pg/app/FileButtons';
+import { useComposition } from '@pg/app/useComposition';
 import { toFile } from '@pg/blits/file';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -12,6 +13,7 @@ afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
   document.body.innerHTML = '';
+  localStorage.clear();
 });
 
 function buttons() {
@@ -51,4 +53,30 @@ it('reports a file that could not be read', async () => {
     'could not read unavailable.json',
   );
   expect(onOpen).not.toHaveBeenCalled();
+});
+
+it('undoes a file open back to the visible draft', async () => {
+  const start = comp([]);
+  const state: { current?: ReturnType<typeof useComposition> } = {};
+  function Workspace() {
+    const workspace = useComposition(start);
+    state.current = workspace;
+    return createElement(FileButtons, { comp: workspace.comp, onOpen: workspace.open });
+  }
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  act(() => root?.render(createElement(Workspace)));
+  act(() => state.current?.drafts.draft({ ...start, title: 'draft' }));
+  const input = document.querySelector('input[type=file]');
+  if (!input) throw new Error('missing file input');
+  Object.defineProperty(input, 'files', {
+    value: [{ name: 'opened.json', text: async () => toFile({ ...start, title: 'opened' }) }],
+  });
+  await act(async () => {
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  expect(state.current?.comp.title).toBe('opened');
+  act(() => state.current?.history.undo());
+  expect(state.current?.comp.title).toBe('draft');
+  act(() => state.current?.history.undo());
+  expect(state.current?.comp.title).toBe(start.title);
 });
