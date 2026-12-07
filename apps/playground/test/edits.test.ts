@@ -99,3 +99,16 @@ describe('createEdits', () => {
     off();
   });
 });
+
+it('clears the draft’s undo baseline while retaining the displayed value', () => {
+  const { e } = track(1);
+  e.set(2);
+  e.draft(3);
+  e.source.clear();
+  expect(e.canUndo()).toBe(false);
+  e.undo();
+  expect(e.now()).toBe(3);
+  e.set(4);
+  e.undo();
+  expect(e.now()).toBe(3);
+});
