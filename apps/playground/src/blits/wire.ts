@@ -1,5 +1,5 @@
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { answers, markQueryFor, waitOn } from './anchor';
+import { findsOnly, markQueryFor, waitOn } from './anchor';
 import { blendOf, setBlend, withVoice } from './blend';
 import { type Composition, type Group, isExpr, type Voice } from './composition';
 import { setGroup } from './groupEdits';
@@ -73,9 +73,10 @@ function placed(
   const item = itemOf(c, node);
   const name = 'mark' in from ? from.mark : from.name;
   if (!item || item.name === name || (slot === 'start' && underSpan(c, id))) return c;
-  // blits looks for a name only among the asker's siblings on its score, and for the host's mark
-  // only on that score, or under a query naming the mark's.
-  const q = 'mark' in from ? markQueryFor(item, name, from.score) : answers(item, from) && name;
+  // blits looks for a name only among the asker's siblings on its score, where another sharing it
+  // may answer instead, and for the host's mark only there or under a query naming its score.
+  const q =
+    'mark' in from ? markQueryFor(item, name, from.score) : findsOnly(c, item, from) && name;
   if (!q) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (JSON.stringify(anchor) === JSON.stringify(item.anchor)) return c;

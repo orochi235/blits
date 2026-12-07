@@ -47,6 +47,17 @@ export function markQueryFor(
 }
 
 type Item = Voice | Group;
+
+/**
+ * Whether a name query of `asker`'s finds `x` and nothing else: no other voice or group it could
+ * pick shares `x`'s name, so no resolver can land on another.
+ */
+export const findsOnly = (c: Composition, asker: Item, x: Item): boolean =>
+  answers(asker, x) &&
+  ![...c.voices, ...(c.groups ?? [])].some(
+    (y) => y.id !== x.id && y.id !== asker.id && y.name === x.name && answers(asker, y),
+  );
+
 /** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
 type Side = 'start' | 'out';
 interface Wait {

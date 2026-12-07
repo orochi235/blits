@@ -8,7 +8,7 @@ import {
   linkKey,
   type ScoreMark,
 } from '@pg/widgets/ScoreLanes';
-import { answers, waitOn, waitsOnSelf } from './anchor';
+import { answers, findsOnly, waitOn, waitsOnSelf } from './anchor';
 import { blendOf, syncBlend } from './blend';
 import {
   clipOf,
@@ -221,8 +221,9 @@ function edited(
       return edit.hatch === null ? without(v, 'freeze') : { ...v, freeze: edit.hatch };
     case 'link': {
       const to = c.voices.find((x) => x.id === edit.link.to.clip);
-      // blits looks for a name only among the asker's siblings on its score.
-      if (!to || !answers(v, to)) return v;
+      // blits looks for a name only among the asker's siblings on its score, where another voice
+      // sharing it may answer instead.
+      if (!to || !findsOnly(c, v, to)) return v;
       if (edit.link.from.edge === 'start' && underSpan(c, v.id)) return v;
       // A blend's members share one anchor, so one naming a member would wait on itself.
       if (to.role === v.role && blendOf(c, v)) return v;

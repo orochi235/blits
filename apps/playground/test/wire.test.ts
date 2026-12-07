@@ -117,6 +117,16 @@ describe('wired', () => {
     expect(wired(c, codes, end(markId(undefined, 'beat'), 's'), end('voice:o', 'w'))).toBe(null);
   });
 
+  it('refuses a wire blits could resolve to another voice of the same name', () => {
+    const c = {
+      ...base,
+      voices: [...base.voices, voice({ id: 'a2', name: 'a', patch: keys })],
+    };
+    const codes = flowOf(c).code;
+    expect(wired(c, codes, end('voice:a', 'e'), end('voice:b', 'w'))).toBe(null);
+    expect(wired(c, codes, end('voice:a2', 'e'), end('voice:b', 'w'))).toBe(null);
+  });
+
   it('refuses to anchor a voice to one outside its group, which blits never finds', () => {
     expect(wired(base, code, end('voice:a', 'e'), end('voice:k', 'e'))).toBe(null);
     expect(wired(base, code, end('group:s', 'e'), end('voice:a', 'w'))).not.toBe(null);
