@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- A docked panel in a narrow pane gives its sidebar at most 40% of the width, so the plots stay in
+  view rather than being pushed past the pane's edge.
 - The panel's top bar wraps its controls onto another line when the window is too narrow for them,
   and caps the mix menu's width, so a long mix name no longer pushes the collapse button out of
   the window.

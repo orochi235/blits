@@ -112,7 +112,9 @@
 }
 
 .bp-side {
+  box-sizing: border-box;
   width: 200px;
+  max-width: 40%;
   flex: none;
   display: flex;
   flex-direction: column;
