@@ -52,7 +52,7 @@ const AWAY_FROM = 1500;
 const catching = f.schema({
   away: f
     .number(2200)
-    .range(100, CATCH - AWAY_FROM)
+    .range(100, CATCH - AWAY_FROM - 300)
     .step(100)
     .suffix('ms')
     .label('B unprobed for'),
