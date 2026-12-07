@@ -120,6 +120,7 @@ export function* tracing(
   subjects: readonly Subject[],
   subject = 0,
   n = SAMPLES,
+  backdrop = DEFAULT_PALETTE.base,
 ): Generator<void, Traced> {
   const built = compile(c, subjects, { solos: true, listed: false, name: 'score tracks' });
   try {
@@ -135,7 +136,7 @@ export function* tracing(
     if (one === undefined) return out;
     const colorRule = c.rules?.color?.rule;
     const hasBlend = colorRule !== undefined && colorRule !== 'replace' && colorRule !== 'average';
-    const base = Number.parseInt(DEFAULT_PALETTE.base.slice(1), 16);
+    const base = Number.parseInt(backdrop.slice(1), 16);
     const colorOf = (color: number[] | undefined) => {
       if (color === undefined) return CLEAR;
       if (!hasBlend) return css(color);

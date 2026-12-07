@@ -103,7 +103,8 @@ export function App() {
 
   const { clips, links, headers, marks, built, fold } = useScore(comp, subjects);
   const [tracksOpen, toggleTracks] = useTracksOpen();
-  const tracks = useCourses(comp, subjects, shown ?? 0, tracksOpen);
+  const [accent, setAccent] = useState<string>();
+  const tracks = useCourses(comp, subjects, shown ?? 0, tracksOpen, accent);
   const scrub = (t: number) => {
     player.seek(Math.min(Math.max(t, 0), comp.length));
     tick();
@@ -239,6 +240,7 @@ export function App() {
                 frame={frame}
                 picked={shown}
                 onPick={setPicked}
+                onAccent={setAccent}
                 onPoint={(x, y) => {
                   player.point(x, y);
                   tick();
