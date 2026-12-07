@@ -50,12 +50,14 @@ const intro = m.span({
   anchor: { start: { with: 'title' } },
   freeze: 'after',
 });
-for (const line of lines) m.cue({ patch: typeIn, owner: intro, subjects: [line], faster: 3 });
+const typed = lines.map(
+  (line) => m.cue({ patch: typeIn, owner: intro, subjects: [line], faster: 3 }).played,
+);
 
 // Against a moment only the host knows.
 m.cue({ patch: shine, subjects: [badge], anchor: { start: { with: 'loaded' } } });
 fetch('/data.json').then(() => m.announce('loaded'));
 
-// When it has finished: its last pass played, since a frozen voice stays on.
+// When it has finished: each last pass played, since a frozen voice stays on.
 if (await title.played) heading.dataset.shown = '';
-await intro.played;
+await Promise.all(typed);
