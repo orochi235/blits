@@ -144,7 +144,8 @@ describe('gpu read', () => {
     m.sync(50);
     void side.read('y');
     m.cue({ patch: wave, subjects: cells, loop: true });
-    void side.read('y');
+    // Leave the second fold uncopied until the next frame's turn.
+    expect(side.channel('y')).not.toBeNull();
     expect(fake.log.filter((l) => l === 'dispatch')).toHaveLength(2);
     m.sync(66);
     const from = fake.log.length;

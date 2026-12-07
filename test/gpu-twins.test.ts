@@ -60,12 +60,15 @@ describe('twin checks', () => {
     d.refuse();
     await d.settle();
     m.sync(32);
-    side.channel('y');
+    const retry = side.read('y');
     expect(d.made('twins')).toBe(2);
     await d.settle();
+    await retry;
     m.sync(48);
-    side.channel('y');
+    const next = side.read('y');
     expect(d.made('twins')).toBe(2);
+    await d.settle();
+    await next;
     m.close();
   });
 
