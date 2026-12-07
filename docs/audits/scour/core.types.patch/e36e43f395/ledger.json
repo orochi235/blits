@@ -1,0 +1,501 @@
+{
+ "area": "core.types.patch",
+ "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "files": [
+  "src/types/motion.ts",
+  "src/types/patch.ts",
+  "src/types/watch.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.29384879999999997,
+   "minutes": 2.1441666666666666,
+   "at": "2026-12-07T04:06:42.131Z",
+   "findings": 14
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2619224,
+   "minutes": 1.8407166666666666,
+   "at": "2026-12-07T04:08:33.262Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3073652,
+   "minutes": 2.34005,
+   "at": "2026-12-07T04:10:54.446Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Retargeting docs omit the deferred timestamp after the host sleeps",
+   "where": "src/types/motion.ts:175 (Spring.to), src/types/motion.ts:200 (Tween.to)",
+   "severity": "medium",
+   "scenario": "A host probes a settled subject, reads mix.inert as true, then retargets without passing at after a long idle period. Both docs say the change starts at the latest frame, but the retarget takes effect on the next sync, just like push and set.",
+   "size": "line",
+   "cause": "duplicated default-time contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "src/types/motion.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "The speed-only settling contract omits the restriction on structured channels",
+   "where": "src/types/motion.ts:79 (MotionOptions.settleOn)",
+   "severity": "medium",
+   "scenario": "A host opts into speed-only settling on an unbounded affine glide or a zero-stiffness quaternion spring. These satisfy the documented coast conditions, but cue throws when Motions.cuedOn sees a space and a speed-only coast.",
+   "size": "line",
+   "cause": "cue-time restriction missing from option contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/types/motion.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Tween.set promises to preserve a velocity it recomputes",
+   "where": "src/types/motion.ts:52 (Moving.set, inherited by Tween)",
+   "severity": "medium",
+   "scenario": "A linear 1000 ms tween goes from 0 to 10. At 500 ms call set(subject, 8, 500) and read at 500 ms. The remaining two units form a new 1000 ms stretch at 2 units per second, whereas the inherited setter contract promises to preserve the incoming 10 units per second.",
+   "size": "line",
+   "cause": "spring and glide setter contract inherited by tween",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/types/motion.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Setting.elapsed describes voice time even when a remap supplies patch time",
+   "where": "src/types/patch.ts:72 (Setting.elapsed)",
+   "severity": "medium",
+   "scenario": "Remap a 1000 ms function patch to play over 2000 ms and read at 1000 ms of voice time through a linear map. The fold primes elapsed with the mapped source time, 500 ms, so patch code using the documented elapsed to time voice-relative events sees them at the wrong time.",
+   "size": "line",
+   "cause": "remapped source clock omitted from elapsed contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The documented fixed-step rule omits per-voice overrides and reduced motion",
+   "where": "src/types/patch.ts:226 (Patch.step)",
+   "severity": "medium",
+   "scenario": "Set mix stepMs to 10 and cue a voice with stepMs: 0. After a 25 ms gap the patch steps once with the frame gap instead of once per whole 10 ms interval. Conversely a voice can request fixed steps even when its mix does not. Under reduced motion stepOf also disables fixed stepping.",
+   "size": "line",
+   "cause": "mix default described as the effective step interval",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The patch kit contract omits identity matching for unnamed channels",
+   "where": "src/types/patch.ts:203 (Patch.kit)",
+   "severity": "low",
+   "scenario": "Publish a patch and construct the receiving mix with a separate instance of the same custom channel implementation, both leaving kind undefined. Cue throws even though the kind and arithmetic match, because fitsKit requires the identical channel object when the expected kind is absent.",
+   "size": "line",
+   "cause": "custom channel identity rule missing from kit contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The watched subject list retains old subjects across frames with no reads",
+   "where": "src/types/watch.ts:69 (Watched.subjects)",
+   "severity": "medium",
+   "scenario": "With a watcher active, probe an unnamed subject and sync three more frames without probing or pulling it. subjects() still includes the subject. The debugger rotates seen and was only in frameOf when a later observation is recorded, while sync only flushes the pending observation.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "watched subject sets age on observation instead of sync",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Registry notifications also report mixes explicitly closed by the host",
+   "where": "src/types/watch.ts:26 (RegistryChange)",
+   "severity": "low",
+   "scenario": "Keep a strong reference to a mix, subscribe to the registry, then call mix.close(). The registry emits gone immediately via unregister even though the mix has not been collected. A debugger relying on the documented collection-only meaning misclassifies the notification.",
+   "size": "line",
+   "cause": "explicit unregistration omitted from gone contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Hold.step can throw for a paused mix",
+   "where": "src/types/watch.ts:182 (Hold.step)",
+   "severity": "medium",
+   "scenario": "Sync a mix, set its own rate to zero, then take a hold and call step(16). With the transport on its ordinary forward clock, hostAhead cannot find a host time at which the mix advances and step throws, though the signature's contract promises to play the requested mix-time increment.",
+   "size": "line",
+   "cause": "stepping prerequisite omitted from hold contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/types/watch.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Weight signals receive a zero setting.weight before their own weight is evaluated",
+   "where": "src/types/patch.ts:78 (Setting.weight)",
+   "severity": "medium",
+   "scenario": "Cue a voice with a signal that reads setting.weight to apply a threshold to the current frame's weight. Both prime and primeLaned initialize the field to zero, and the fold assigns the evaluated weight after calling the signal. The field therefore does not have the documented post-fade, post-signal meaning during a signal call.",
+   "size": "line",
+   "cause": "patch-specific weight semantics documented on the shared signal setting",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Fixed-step timestamps advance per interval while setting.elapsed stays at the sample time",
+   "where": "src/types/patch.ts:72 (Setting.elapsed)",
+   "severity": "medium",
+   "scenario": "Sample a 1× voice at 30 ms after missing two 10 ms steps. A step callback integrating against elapsed sees 30 for the callbacks timestamped 10, 20 and 30. The fold primes elapsed once per sample and rewrites timestamp and dt for each step, so the two clocks in the setting describe different instants.",
+   "size": "line",
+   "cause": "sample-time elapsed omitted from fixed-step setting contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Changing a copied wave's channels leaves the patch's declared writes stale",
+   "where": "src/types/patch.ts:241 (Patch.wave)",
+   "severity": "medium",
+   "scenario": "Spread a wave authored for x and replace its wave options with options for y, as the field's copy contract permits. Wave at takes y from the replacement options, but the copied patch retains writes: ['x'] from construction, so the mix drops y.",
+   "size": "line",
+   "cause": "copy contract omits metadata derived from wave channels",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/types/patch.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A duration-zero patch can observe nonzero pass numbers after remapping",
+   "where": "src/types/patch.ts:194 (Patch.duration)",
+   "severity": "medium",
+   "scenario": "Cue a duration-zero function patch with loop: true and remap: { window: [0, 100], length: 100 }. At 150 ms of voice time its phase is 0, but setting.pass is 1. The voice uses the remap length for passes and the patch duration for source phase, contrary to the promise that both stay zero.",
+   "size": "line",
+   "cause": "effective voice duration omitted from zero-duration contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Zero weight does not suppress events from at while fading to rest",
+   "where": "src/types/patch.ts:99 (Setting.send)",
+   "severity": "medium",
+   "scenario": "Give a function patch a signal weight of zero and request a fade to rest while its delta is still away from rest. The fold calls at to check that delta despite the zero weight. If at calls send, the event reaches drain, even though the send documentation says there will be no event at weight zero.",
+   "size": "line",
+   "cause": "fade-to-rest exception omitted from send contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A hold does not defer seek on a mix attached to a shared transport.",
+   "where": "src/types/watch.ts:163 (Hold)",
+   "severity": "low",
+   "scenario": "Attach a mix to a shared transport, call its watched entry's hold(), then call the mix's seek. The hold wrapper calls the original Mix.seek immediately, which throws because seeking a shared clock must go through the transport. The blanket claim that the listed mix calls wait for free implies this seek is queued.",
+   "fix": [
+    "src/types/watch.ts"
+   ],
+   "size": "line",
+   "cause": "hold contract omits shared transport ownership",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Setting.elapsed can be negative on a forward finite voice.",
+   "where": "src/types/patch.ts:72 (Setting.elapsed)",
+   "severity": "medium",
+   "scenario": "Cue a forward function patch with a remap window of [-100, 100] and sample the start of the pass. The patch receives elapsed = -100 from the remapped source time, despite the type documentation reserving negative elapsed for backward voices with no end. A patch that uses the documented sign test to detect backward playback misclassifies this cue.",
+   "fix": [
+    "src/types/patch.ts"
+   ],
+   "size": "line",
+   "cause": "elapsed documentation describes voice time without accounting for remapped source time",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Watching removes pull's capacity bound for iterable subjects.",
+   "where": "src/types/watch.ts:62 (Watched.watch)",
+   "severity": "medium",
+   "scenario": "Pull from a generator into a column with room for one subject. Unwatched, pull stops after the second yield and throws its capacity error. Watched, the wrapper exhausts the generator before calling pull, so a very large generator is needlessly materialized and an unbounded generator never reaches the capacity error. This violates watch's documented transparency.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "watcher eagerly spreads the iterable before capacity validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Reduced motion can produce a Setting.dt greater than the documented maxDt bound.",
+   "where": "src/types/patch.ts:66 (Setting.dt)",
+   "severity": "medium",
+   "scenario": "A patch author relies on maxDt: 16 to bound setting.dt before integrating or iterating → in reduced motion, capped returns Infinity before considering maxDt, so a loop bounded by dt can hang. The docs mention both behaviors but should state which takes precedence when both are enabled.",
+   "size": "line",
+   "cause": "cap documented without precedence",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Debugger reads can reach behind now without recorded history.",
+   "where": "src/types/watch.ts:81 (Watched.read)",
+   "severity": "low",
+   "scenario": "A debugger reads a stateless, clock-driven keyframe voice at time 50 after syncing to 100, with no history and no intervening changes → read delegates to project, which supports this case. The docs and reach's description tell the debugger that no such read is possible, so a caller using them to gate inspection hides available samples.",
+   "size": "line",
+   "cause": "projection fallback omitted from debugger contract",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "One debugger subscriber can erase another subscriber's frame data.",
+   "where": "src/types/watch.ts:130 (WatchedFrame.probed)",
+   "severity": "medium",
+   "scenario": "The first watcher takes the newest probe with frame.probed.pop(), which the public mutable array permits → flush gives the same frame to the second watcher, which now receives a frame missing that probe. The callback should expose a read-only record or receive its own snapshot.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "mutable callback payload shared across subscribers",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A held debugger frame reports synthetic host time.",
+   "where": "src/types/watch.ts:128 (WatchedFrame.timestamp)",
+   "severity": "low",
+   "scenario": "A debugger holds a mix at rate 0 after sync(100), and the host calls sync(200) before probing → the hold syncs the transport at its synthetic line of 100, and the watcher reports timestamp 100 rather than the documented host timestamp of 200. Consumers correlating held frames with host events need the actual timestamp or a contract that identifies this value as the synthetic clock.",
+   "size": "line",
+   "cause": "synthetic held clock described as raw host time",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 690
+}
