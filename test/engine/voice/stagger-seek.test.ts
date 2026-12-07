@@ -6,6 +6,7 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import { delayAhead, delayOf } from '../../../src/engine/voice/stagger/delay.js';
 import { Staggers } from '../../../src/engine/voice/stagger/staggers.js';
+import { unplay } from '../../../src/engine/voice/stagger/strays.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
 import { tween } from '../../../src/values/motion/motion.js';
@@ -275,4 +276,68 @@ it('moves a shared motion clock to the surviving voice as soon as its owner reti
   latest.fade({ over: 0 });
   expect(older.motion?.ownerId).toBe(older.id);
   expect(older.motion?.owner).not.toBeNull();
+});
+
+it('replays a revival with its own delay before replaying a later drop', () => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  let delay = 0;
+  m.sync(0);
+  const handle = m.cue({ patch: motion, stagger: () => delay });
+  const v = voiceOf(handle);
+  m.sync(40);
+  m.probe(a);
+  handle.fade({ subject: a, over: 0 });
+  m.sync(60);
+  const parted = m.now;
+  m.sync(100);
+  delay = 20;
+  motion.to(a, 30);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+  m.sync(140);
+  m.drop(a);
+  delay = 40;
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(40);
+
+  m.seek(parted);
+  m.sync(180);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+  m.sync(220);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(40);
+});
+
+it('removes every stray subject entry once a shared motion has stopped playing', () => {
+  const m = mix<Part, Pose>(K) as unknown as Mixer<Part, Pose>;
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const first = m.cue({ patch: motion, subjects: [a] });
+  const second = m.cue({ patch: motion, subjects: [b] });
+  first.fade({ over: 0 });
+  m.sync(40);
+  expect(m.strays.get(a)).toEqual([voiceOf(second).motion]);
+  second.fade({ over: 0 });
+  m.sync(80);
+  expect(m.strays.get(a)).toBeUndefined();
+});
+
+it('removes a broad stray after seeking behind all its shared motion cues', () => {
+  const m = mix<Part, Pose>(K, kept(100)) as unknown as Mixer<Part, Pose>;
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  m.sync(20);
+  const first = m.cue({ patch: motion });
+  const second = m.cue({ patch: motion });
+  m.sync(40);
+  first.fade({ over: 0 });
+  const patch = voiceOf(second).motion;
+  if (patch === undefined) throw new Error('expected a motion patch');
+  // Simulate an outgoing voice that has left the active list. A short rewind may still reach its cue.
+  unplay(m, voiceOf(first));
+  expect(m.strayAll.has(patch)).toBe(true);
+  m.seek(0);
+  expect(m.strayAll.has(patch)).toBe(false);
 });
