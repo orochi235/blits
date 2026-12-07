@@ -117,3 +117,10 @@ describe('compileFit', () => {
     expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
   });
 });
+
+it('falls back when a custom fit returns a throwing plan getter', () => {
+  const c = compileFit('(_s, _k, plan) => ({ ...plan, get rate() { throw Error("bad rate"); } })');
+  if ('error' in c) throw new Error(c.error);
+  expect(c.fn(SPAN, [KID], PLAN)).toBe(PLAN);
+  expect(c.faults).toEqual({ count: 1, first: 'bad rate' });
+});

@@ -170,18 +170,19 @@ function levelsReadBy(code: string, scope: Scope): readonly object[] {
   return levels.length > 0 ? levels : [SOME_LEVEL];
 }
 
-/** A plan with the fields blits reads off what a fit returns. */
-const isPlan = (x: unknown): x is ReturnType<Fit> => {
-  const p = x as Partial<ReturnType<Fit>> | null;
-  return (
-    typeof p === 'object' &&
-    p !== null &&
-    Array.isArray(p.rate) &&
-    Array.isArray(p.skip) &&
-    typeof p.share === 'number' &&
-    typeof p.allow === 'number'
-  );
-};
+/** Snapshot the fields so fit consumers never need to read a user-defined getter again. */
+function fitPlanOf(x: unknown): ReturnType<Fit> | null {
+  if (typeof x !== 'object' || x === null) return null;
+  const { rate, skip, share, allow } = x as Partial<ReturnType<Fit>>;
+  if (
+    !Array.isArray(rate) ||
+    !Array.isArray(skip) ||
+    typeof share !== 'number' ||
+    typeof allow !== 'number'
+  )
+    return null;
+  return { rate: Array.from(rate), skip: Array.from(skip), share, allow };
+}
 
 /**
  * A span's fit, `(span, kids, plan) => plan`, with blits' `plain` and `layout` in scope. One that
@@ -191,11 +192,17 @@ export function compileFit(code: string): Compiled<Fit> {
   const r = compileIn<Fit>(code, { plain, layout }, (_span, _kids, plan) => plan);
   if ('error' in r) return r;
   const fit: Fit = (span, kids, plan) => {
-    const out: unknown = r.fn(span, kids, plan);
-    if (isPlan(out)) return out;
-    r.faults.count++;
-    r.faults.first ??= 'a fit returns a plan';
-    return plan;
+    try {
+      const out: unknown = r.fn(span, kids, plan);
+      if (out === plan) return plan;
+      const valid = fitPlanOf(out);
+      if (valid !== null) return valid;
+      throw new TypeError('a fit returns a plan');
+    } catch (err) {
+      r.faults.count++;
+      r.faults.first ??= message(err);
+      return plan;
+    }
   };
   return { fn: fit, faults: r.faults };
 }
