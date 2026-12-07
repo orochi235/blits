@@ -1,0 +1,860 @@
+{
+ "area": "core.mix.debug",
+ "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+ "files": [
+  "src/engine/mix/debug/clone.ts",
+  "src/engine/mix/debug/drivercheck.ts",
+  "src/engine/mix/debug/watch.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.26498679999999997,
+   "minutes": 2.5768,
+   "at": "2026-12-07T03:33:40.270Z",
+   "findings": 25
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.29704719999999996,
+   "minutes": 3.14925,
+   "at": "2026-12-07T03:36:50.072Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 30
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1730036,
+   "minutes": 2.167316666666667,
+   "at": "2026-12-07T03:39:02.143Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 20
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The clone fast path materializes hidden array elements",
+   "where": "src/engine/mix/debug/clone.ts:39 (copied)",
+   "severity": "low",
+   "scenario": "Clone an array whose index 0 is an own nonenumerable property → the copy exposes that value as an enumerable element, where structuredClone leaves a hole. If the array also has an enumerable named property, the key-count shortcut can silently drop it.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "index presence and total key count substitute for checking own enumerable indices",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A throwing clone getter leaves its object graph in the global scratch array",
+   "where": "src/engine/mix/debug/clone.ts:12 (clone)",
+   "severity": "medium",
+   "scenario": "An enumerable pose getter throws during the fast copy → clone exits before clearing met. The failed graph stays strongly reachable until a subsequent successful traversal, and repeatedly cloning distinct throwing objects grows the retained array.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "shared scratch cleanup is outside a finally block",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A getter that reenters clone can break alias preservation",
+   "where": "src/engine/mix/debug/clone.ts:12 (clone)",
+   "severity": "low",
+   "scenario": "Clone an object with properties a and b pointing to the same child and an enumerable getter between them that calls clone(0) → the inner invocation clears the outer visited set, so the result has two child copies where structuredClone retains one shared child.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "nested invocations share and clear one visited set",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Copying a Node Buffer leaves the original bytes aliased",
+   "where": "src/engine/mix/debug/clone.ts:80 (viewCopy)",
+   "severity": "medium",
+   "scenario": "Use a Buffer as an array-view value copied before a custom fold, then write a byte through the copy → Buffer.slice() returns a view of the original storage, so the fold changes its input.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "a virtual slice call is assumed to allocate independent storage",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A DataView from another realm throws when copied",
+   "where": "src/engine/mix/debug/clone.ts:78 (viewCopy)",
+   "severity": "low",
+   "scenario": "Pass a DataView created inside an iframe to arrayCopy → ArrayBuffer.isView recognizes it, but instanceof DataView fails and the code calls its nonexistent slice method.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "realm-local DataView classification",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Driver comparisons lose prior frames when output is reused in place",
+   "where": "src/engine/mix/debug/drivercheck.ts:127 (checkDriver)",
+   "severity": "medium",
+   "scenario": "Have output() return the driver's reusable plain pose object while frame() changes its x property → all baseline entries end up containing the final pose, so an identical shared run is flagged on its first frame. The paused baseline and the baseline with a taped call also retain mutable references.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "baselines retain output references instead of frame snapshots",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The pause check accepts a one-time output change on entering pause",
+   "where": "src/engine/mix/debug/drivercheck.ts:156 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A driver advances or emits one extra tick on the first paused callback and then stays still → the check adopts that extra tick as its baseline and passes even though the paused mix put out something new.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "pause baseline is taken after the first paused frame",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A non-restoring driver can escape the seek check before a later throw",
+   "where": "src/engine/mix/debug/drivercheck.ts:192 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A driver with cumulative irreversible output differs on its first callback after seeking back, then throws on its next callback → comparison stops at the permitted mismatch, the mismatch is discarded, and the throw is never reached.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "early exit for equality checks is reused when divergence is allowed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Driver construction can escape the diagnostic result during the optional-call check",
+   "where": "src/engine/mix/debug/drivercheck.ts:260 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "A restoring scene succeeds on earlier constructions but throws when this extra run is made, for example after exhausting a finite pool of driver instances → checkDriver throws instead of returning a problem as it does for other construction failures.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "line",
+   "cause": "optional-call detection constructs an extra scene outside the catch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A short driver check misreports ordinary history warmup as a leak",
+   "where": "src/engine/mix/debug/drivercheck.ts:209 (checkDriver)",
+   "severity": "medium",
+   "scenario": "Use frames: 16 and a size() reporting one record per frame in a bounded one-second window → the two samples are 17 and 49 records, both within the warmup window, and the check flags growth even though retention levels off after a second.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "the first size sample is tied to frames instead of the retention window",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Watching pull consumes an oversized iterator beyond the normal stopping point",
+   "where": "src/engine/mix/debug/watch.ts:295 (tap)",
+   "severity": "high",
+   "scenario": "Pass a generator of a large or unbounded subject stream to pull with a ten-subject column → ordinary pull closes the iterator after eleven values and throws a capacity error. Watching spreads the whole iterator before pull can validate capacity, so it can hang, exhaust memory, or run extra generator side effects.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "watcher eagerly materializes an iterable that pull normally consumes with a bound",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A throwing registry subscriber interrupts mix construction and notification",
+   "where": "src/engine/mix/debug/watch.ts:151 (register)",
+   "severity": "medium",
+   "scenario": "The first debugger listener throws on an add event → constructing a mix throws after inserting it in the registry, and later subscribers miss the add. The same unguarded fanout also skips subsequent gone subscribers on close or collection.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "registry listeners run without per-listener exception isolation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Subjects read while watched remain listed after arbitrarily many idle frames",
+   "where": "src/engine/mix/debug/watch.ts:357 (frameOf)",
+   "severity": "medium",
+   "scenario": "Probe an otherwise unnamed subject once, then keep syncing without probing or pulling → subjects() keeps reporting and strongly retaining that subject after it has been absent for more than two frames, until enough new read frames happen or watching stops.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "subject-set rotation runs on reads instead of frame advances",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A watcher that unsubscribes from its callback can make a host probe throw",
+   "where": "src/engine/mix/debug/watch.ts:291 (tap)",
+   "severity": "medium",
+   "scenario": "Probe while watched, seek to a different frame without a host sync, then probe again. If the sole subscriber unsubscribes while frameOf flushes the earlier frame, untap deletes the tap → the outer probe dereferences taps.get(mix).seen and throws after the real probe succeeded. Pull has the same stale lookup.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "a tap is looked up again after callbacks can remove it",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Watching a large drain can throw after the messages have been removed",
+   "where": "src/engine/mix/debug/watch.ts:305 (tap)",
+   "severity": "medium",
+   "scenario": "Batch enough queued messages to exceed the runtime's maximum argument count and call drain while watched → the drain has already removed them when push(...out) throws, so the host never receives the drained batch.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "one function argument per drained message",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "An invalid held sync timestamp is swallowed or poisons later syncs",
+   "where": "src/engine/mix/debug/watch.ts:498 (hold)",
+   "severity": "medium",
+   "scenario": "After a finite sync, hold the mix at rate 0 and call sync(NaN) → the wrapper forwards the unchanged finite line and never rejects the invalid host timestamp. Calling sync(Infinity) instead makes line NaN through Infinity times zero, throws, and loses the prior line so the next valid sync starts from the wrong host time.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "host timestamps are used for hold arithmetic before finite-value validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Queued seeks on a hold defer errors the caller would normally receive immediately",
+   "where": "src/engine/mix/debug/watch.ts:443 (hold)",
+   "severity": "medium",
+   "scenario": "Sync a mix without history, hold it, then call the host's mix.seek(mix.now + 100) inside try/catch → pin accepts the forward time and queues it, and the missing-history error surfaces from free as a microtask exception instead of being caught by the host.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "queued seek validation checks target reach but omits seek prerequisites",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "An old unsubscribe can stop a later watch using the same callback",
+   "where": "src/engine/mix/debug/watch.ts:336 (stopper)",
+   "severity": "medium",
+   "scenario": "Subscribe with fn, unsubscribe, subscribe again with fn, then invoke the old cleanup again → it resolves the current tap and deletes the newer subscription, which stops receiving frames.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "unsubscribe identifies a callback rather than its subscription",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A queued frame seek can change target after it was validated",
+   "where": "src/engine/mix/debug/watch.ts:453 (hold)",
+   "severity": "low",
+   "scenario": "Pass a mutable { frame: n } selector to a held mix, then reuse it by assigning another frame number before free. If the original frame remains in memory, the queued operation reads the new number and seeks somewhere other than the validated target. An immediate seek consumes the original number before the object is reused.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "deferred frame target captures the caller's mutable object",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "One noncloneable channel makes watched poses alias otherwise copyable values",
+   "where": "src/engine/mix/debug/watch.ts:389 (copy)",
+   "severity": "medium",
+   "scenario": "Probe into a pose with an array-valued channel and an enumerable function property, then mutate the returned array before the watcher receives the frame → clone throws on the function and the fallback shallow-spreads the pose, so the recorded array reflects the later mutation.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "function",
+   "cause": "clone failure downgrades the entire pose to a shallow copy",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Driver seek checks assume that mix time always advances at host rate one",
+   "where": "src/engine/mix/debug/drivercheck.ts:77 (run)",
+   "severity": "medium",
+   "scenario": "Have a restoring scene run at a steady rate of 2. A rewind of 180 host frames subtracts only 2880 ms of mix time when those frames covered 5760 ms → the checker resumes at the wrong scene position and flags correct output.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "seek target is inferred from host frame spacing instead of recorded mix time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The clone fallback can evaluate a stateful getter twice and change its result",
+   "where": "src/engine/mix/debug/clone.ts:15 (clone)",
+   "severity": "medium",
+   "scenario": "Clone a plain object with an enumerable getter that increments and returns a counter, followed by a Date property → the fast path reads the getter, then rejects the Date and restarts with structuredClone. The copy contains 2 and the getter ran twice, where structuredClone alone would give 1.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "speculative value reads occur before deciding to restart with structuredClone",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The taped-call check compares frame work on opposite sides of the call",
+   "where": "src/engine/mix/debug/drivercheck.ts:265 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "Have a driver call set a latch and have frame() copy that latch to the output. The baseline runs frame before the call, so the latch first appears in the next output. During replay sync makes the call before frame, so the latch appears one output earlier and a correctly replayed call is reported as broken.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "baseline injects the host call after frame work but the replay injects it before frame work",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Bigint output turns a comparison failure into a misleading throw diagnostic",
+   "where": "src/engine/mix/debug/drivercheck.ts:100 (show)",
+   "severity": "low",
+   "scenario": "Return 1n in the standalone run and 2n in the shared run → same finds a mismatch, but formatting it calls JSON.stringify on the bigint and reports that shared execution threw instead of giving the differing frame and values.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "diagnostic formatting assumes every comparable value is JSON-serializable",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A retained freed hold keeps all queued clock calls",
+   "where": "src/engine/mix/debug/watch.ts:568 (hold)",
+   "severity": "low",
+   "scenario": "Queue many clock calls while a hold is active, free it, and keep its handle to inspect now or call free again → the handle keeps the queue and the closures for every already-executed call reachable.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "free drains the queue without releasing its entries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An infinite frame count hangs the checker.",
+   "where": "src/engine/mix/debug/drivercheck.ts:120 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A caller sets frames to Infinity, for example by dividing a target duration by a zero interval when building the scene. The initial playback loop never terminates and keeps appending to its output array.",
+   "size": "line",
+   "cause": "frame count accepted without a finite bound",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
+  },
+  {
+   "id": "D27",
+   "claim": "A retained debugger entry can reinstall hooks after its mix closes.",
+   "where": "src/engine/mix/debug/watch.ts:147 (register)",
+   "severity": "medium",
+   "scenario": "Retain a Watched entry across mix.close(), then use it to attach a watcher or take a hold. Those operations still install hooks, and another close exits at the missing registry reference without removing the new hooks or freeing the hold.",
+   "size": "function",
+   "cause": "retained entry can mutate state after unregister becomes a no-op",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A watcher in another loaded copy can replace the transport's active hold.",
+   "where": "src/engine/mix/debug/watch.ts:221 (ctlOf)",
+   "severity": "medium",
+   "scenario": "Two loaded copies create mixes on one transport. Take a hold through the first copy's entry, then watch the second mix through its entry. The second copy installs a sync wrapper around the prototype with its own empty hold state. Host sync now advances the clock despite the first handle's rate of zero, and out-of-order cleanup can restore an obsolete wrapper.",
+   "size": "design",
+   "cause": "transport hook ownership is private to each copy despite the shared registry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The fast clone accepts proxies that native structured cloning rejects.",
+   "where": "src/engine/mix/debug/clone.ts:49 (copied)",
+   "severity": "low",
+   "scenario": "Clone a shallow reactive state object implemented as a Proxy around a plain object. The fast path returns a plain snapshot of its exposed properties, whereas structuredClone rejects the proxy. The result also depends on shape: nesting the same proxy past the fast-path depth makes it throw.",
+   "size": "design",
+   "cause": "plain-prototype test also accepts proxies",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The checker can seek outside the history it configured.",
+   "where": "src/engine/mix/debug/drivercheck.ts:61 (run)",
+   "severity": "low",
+   "scenario": "Set frames to 6000 for a normal rate-one scene. The first seek goes back 4500 frames, or 72000 ms, but the checker gave the scene only 60000 ms of history. It reports a seek failure even when the driver restores correctly within its available history.",
+   "size": "function",
+   "cause": "fixed history duration paired with a configurable playback duration",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The branch check can pass without switching to an old branch.",
+   "where": "src/engine/mix/debug/drivercheck.ts:301 (seeksAgain)",
+   "severity": "low",
+   "scenario": "A tape stores calls but loses the old future when a new branch is made. If the optional call has no effect on the reported output through the end of the check, the final comparison reports success even though branches() found no old future and switchBranch was never called.",
+   "size": "line",
+   "cause": "missing old branch treated as a successful comparison setup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A watcher can miss another mix's frame when it drops a transport member.",
+   "where": "src/engine/mix/debug/watch.ts:239 (fit)",
+   "severity": "low",
+   "scenario": "Watch and probe two mixes on the same transport. When the first watcher receives its frame at the next sync, it drops its own mix. The membership array shifts and the loop skips the second mix's pending frame. A later read may deliver it late, but a host that stops reading or syncing can miss it.",
+   "size": "line",
+   "cause": "iterates the live member array across user callbacks",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Closing the last listed mix during the hold wake can strand the transport",
+   "where": "src/engine/mix/debug/watch.ts:508 (hold)",
+   "severity": "medium",
+   "scenario": "A transport onWake callback closes its last listed mix when hold() wakes it → unregister tries to free the hold before its handle is initialized. The resulting ReferenceError is deferred by woke(), leaving the transport held after the mix was unlisted.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "synchronous wake is dispatched before publishing the initialized hold handle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A watched pull loses the column named __proto__",
+   "where": "src/engine/mix/debug/watch.ts:298 (tap)",
+   "severity": "low",
+   "scenario": "Pull an own enumerable column named __proto__ from a kit with that channel → the host's column is written but its watched copy is assigned as the prototype of the snapshot's columns object and disappears from own keys.",
+   "fix": [
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "line",
+   "cause": "arbitrary channel names are assigned onto an object with the legacy prototype setter",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 1000
+}
