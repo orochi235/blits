@@ -1,5 +1,6 @@
 import type { Channel, Kit } from '../../types.js';
 import { copy, first } from '../mix/debug/clone.js';
+import { ownProto } from './blank.js';
 import { STOCK_BAND } from './channels.js';
 import { bound, merged } from './fold.js';
 
@@ -20,6 +21,7 @@ export function fold<O>(
   const pose: Record<string, unknown> = {};
   const names = Object.keys(kit as object);
   for (const key of names) {
+    if (key === '__proto__' && !Object.hasOwn(pose, key)) ownProto(pose);
     const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
     const rest = channel.rest;
     pose[key] = rest === undefined ? undefined : channel.copy ? channel.copy(rest) : copy(rest);

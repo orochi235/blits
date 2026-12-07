@@ -1,7 +1,7 @@
 import type { Channel, Patch, Signal } from '../../types.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
-import { childSpeed, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
+import { childSpeed, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
 import { type Built, readKeys } from '../../values/motion/patch.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
 import { pageOut } from '../history/paging.js';
@@ -14,7 +14,7 @@ import { inBound } from '../mix/signals/bound.js';
 import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
-import { keptEnd, ownerReading } from '../time/origin.js';
+import { keptEnd, originOf, ownerReading } from '../time/origin.js';
 import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
 import { isRested } from '../voice/records/record.js';
@@ -88,9 +88,12 @@ export function contribution<I, O>(
   const outside = outsideBound(this, voice, subject, held);
   const recorded =
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
-  if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current')
-    return null;
   if (voice.out?.rest && isRested(held)) return null;
+  if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current') {
+    if (voice.out?.rest && !this.stop) return settleAtRest(voice, held, now);
+    this.w = 0;
+    return voice.spec.role === undefined ? null : NOTHING;
+  }
   // A seek rebuilt it, or sent it back before its start: it starts afresh, whatever state it kept,
   // and waits for its start where that is still ahead.
   if (
@@ -159,7 +162,7 @@ export function contribution<I, O>(
         ? now
         : still === 1
           ? endFor(voice, held.delay + voice.span)
-          : voice.ranBackTo(held.delay, now);
+          : voice.ranBackTo(held.delay, now, held.stepped);
     // Never probed, it may be a record a seek put back, sharing its copy's state until it steps.
     const snaps = held.snaps;
     const sought = Number.isNaN(held.probed) && snaps !== undefined;
@@ -218,19 +221,23 @@ export function contribution<I, O>(
   if (history !== undefined) remember(this, voice, subject, held);
   if (reading.kept !== keptBefore && !voice.keeping) stateful(this, voice, subject);
   if (delta === null) {
+    if (outside && voice.out?.rest && !this.stop) return settleAtRest(voice, held, now);
     if (!member) return null;
     this.w = weight;
     return NOTHING;
   }
 
-  if (voice.out?.rest && !this.stop && this.isRest(delta)) {
-    held.weight = 0;
-    held.restedAt = now;
-    voice.restedCount++;
-    return null;
-  }
+  if (voice.out?.rest && !this.stop && this.isRest(delta, voice.patch.writes))
+    return settleAtRest(voice, held, now);
   this.w = weight;
   return delta;
+}
+
+function settleAtRest<I, O>(voice: Voice<I, O>, held: Subject<unknown>, now: number): null {
+  held.weight = 0;
+  held.restedAt = now;
+  voice.restedCount++;
+  return null;
 }
 
 /** Reads a keys voice's stops at `held.phase` into the subject's delta, through the voice's scratch. */
@@ -271,6 +278,7 @@ export function keyed<I, O>(
 
 /** The mix time a subject `end` into a voice got past its last pass, where it steps to frozen after. */
 function endFor<I, O>(voice: Voice<I, O>, end: number): number {
+  if (voice.owner !== null) return originOf(voice, end, true);
   const kept = keptEnd(voice, end);
   return Number.isNaN(kept) ? voice.timeAt(end) : kept;
 }
@@ -303,7 +311,13 @@ function ahead<I, O>(
   if (from === undefined || got === undefined || got.put !== held) return;
   got.put = null;
   const reads = voice.patch.reads;
-  if (mix.opts.maxDt !== undefined || (reads !== undefined && reads.length > 0)) return;
+  if (
+    mix.opts.maxDt !== undefined ||
+    voice.keeping ||
+    held.kept !== null ||
+    (reads !== undefined && reads.length > 0)
+  )
+    return;
   // Stepped, rebuilt or placed anew since it was put back, its steps are no longer the copy's.
   const was = from.held;
   if (held.ticks !== was.ticks || held.since !== got.since || held.rebuilt !== was.rebuilt) return;
@@ -371,6 +385,10 @@ export function tick<I, O>(
   const now = this.now;
   const setting = voice.setting;
   const frameDt = setting.dt;
+  const frameElapsed = setting.elapsed;
+  const framePass = setting.pass;
+  const duration = voice.duration;
+  const remap = voice.remap;
   let n = held.ticks;
   const due = dueBy(held, tick, to);
   const cap = this.opts.maxDt;
@@ -391,6 +409,11 @@ export function tick<I, O>(
   try {
     for (n++; n <= due; n++) {
       setting.timestamp = held.since + n * tick;
+      const raw = voice.elapsedAt(setting.timestamp) - held.delay;
+      const elapsed = voice.shownAt(raw);
+      setting.elapsed =
+        remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, duration, voice.passes));
+      setting.pass = passAt(elapsed, duration, voice.passes);
       if (counted) this.heldTo = n <= sent ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
       const before = this.sent.length;
       step(held.state as never, tick, subject, setting as never);
@@ -402,6 +425,8 @@ export function tick<I, O>(
     held.stepped = held.since + held.ticks * tick;
     setting.timestamp = now;
     setting.dt = frameDt;
+    setting.elapsed = frameElapsed;
+    setting.pass = framePass;
     this.heldTo = this.sentTo;
   }
 }
@@ -512,15 +537,8 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sample[] {
   if (host.pullTrail !== null)
     for (const f of host.pullTrail.frames(subject)) all.push({ ...f, whole: false });
   const one: Sample[] = [];
-  for (const s of all) if (!one.some((o) => o.at === s.at)) one.push(s);
+  for (const s of all) if (Number.isFinite(s.at) && !one.some((o) => o.at === s.at)) one.push(s);
   return one.sort((a, b) => b.at - a.at);
-}
-
-/** The subject's last two frames on record, latest first; undefined with fewer than two. */
-function lastTwo<I, O>(mix: Mixer<I, O>, subject: I): [Sample, Sample] | undefined {
-  const [latest, earlier] = samplesOf(mix, subject);
-  if (latest === undefined || earlier === undefined) return undefined;
-  return [latest, earlier];
 }
 
 /** How many ms a voice's clock runs in a mix ms at mix time `now`, through its owners' clocks. */
@@ -565,23 +583,33 @@ export function slopeFor<I, O>(
   subject: I,
   at: number,
 ): Record<string, unknown> | undefined {
-  const two = lastTwo(this, subject);
-  if (two === undefined) return undefined;
-  const speed = clockSpeed(voice, at);
+  const samples = samplesOf(this, subject);
+  if (samples.length < 2) return undefined;
+  const remap = voice.remap;
+  const duration = voice.duration;
+  const raw = voice.rawAt(at, voice.subjects.get(subject)?.delay ?? 0);
+  const phase = phaseOf(voice.shownAt(raw), duration, voice.passes);
+  const speed =
+    clockSpeed(voice, at) *
+    (remap === null ? 1 : duration > 0 ? remapSlope(remap, phase) / duration : 0);
   if (!(speed > 0 && speed < Number.POSITIVE_INFINITY)) return undefined;
-  const [latest, earlier] = two;
-  const dt = (latest.at - earlier.at) * speed;
-  const now = latest.pose;
-  const before = earlier.pose;
   const slope: Record<string, unknown> = {};
   let moving = false;
   for (const key of voice.patch.writes as Key<O>[]) {
-    const a = before[key];
-    const b = now[key];
+    const readings = samples.filter((s) => {
+      const value = s.pose[key];
+      return typeof value === 'number' || Array.isArray(value);
+    });
+    const [latest, earlier] = readings;
+    if (latest === undefined || earlier === undefined) continue;
+    const dt = (latest.at - earlier.at) * speed;
+    const a = earlier.pose[key];
+    const b = latest.pose[key];
     if (typeof a === 'number' && typeof b === 'number') {
-      if (still(a, b)) continue;
       const turn = numericOf(this.kit[key] as Channel<unknown>)?.turn;
-      slope[key] = (turn === undefined ? b - a : shortWay(b - a, turn)) / dt;
+      const d = turn === undefined ? b - a : shortWay(b - a, turn);
+      if (still(a, a + d)) continue;
+      slope[key] = d / dt;
       moving = true;
     } else if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
       const ch = this.kit[key] as Channel<unknown>;
@@ -606,8 +634,12 @@ export function slopeFor<I, O>(
   return moving ? slope : undefined;
 }
 
-export function isRest<I, O>(this: Mixer<I, O>, delta: Record<string, unknown>): boolean {
-  for (const key of Object.keys(delta) as Key<O>[]) {
+export function isRest<I, O>(
+  this: Mixer<I, O>,
+  delta: Record<string, unknown>,
+  writes: readonly (keyof O)[],
+): boolean {
+  for (const key of writes as readonly Key<O>[]) {
     const value = delta[key];
     if (value !== undefined && !restsAt(this.kit[key] as Channel<unknown>, value)) return false;
   }
@@ -649,6 +681,7 @@ export function read<I, O>(
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
   if (dry) {
+    if (voice.out?.rest && isRested(held)) return null;
     if (held.reaches && held.probed === now && held.delta && held.seeks === voice.seeks) {
       const setting = voice.setting;
       // The setting the probe that read the delta had, but for `dt`: a dry read advances nothing.

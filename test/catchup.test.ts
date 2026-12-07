@@ -140,3 +140,60 @@ describe("catchUp: 'fresh'", () => {
     expect(() => m.cue({ patch: drift('x'), catchUp: 'soon' as 'fresh' })).toThrow(/catchUp/);
   });
 });
+
+it('sets each fixed step’s own elapsed time and pass during a catch-up', () => {
+  const run = (frames: number[]) => {
+    const m = mix<Part, Pose>(K, { stepMs: 25 });
+    const ticks: [number, number, number][] = [];
+    m.cue({
+      patch: patch<Part, Pose, object>(100, () => ({}), {
+        writes: [],
+        state: () => ({}),
+        step: (_state, _dt, _subject, s) => ticks.push([s.timestamp, s.elapsed, s.pass]),
+      }),
+      loop: true,
+    });
+    for (const frame of frames) {
+      m.sync(frame);
+      m.probe(watched);
+    }
+    return ticks;
+  };
+  expect(run([0, 125])).toEqual(run([0, 25, 50, 75, 100, 125]));
+  expect(run([0, 125])).toEqual([
+    [25, 25, 0],
+    [50, 50, 0],
+    [75, 75, 0],
+    [100, 100, 1],
+    [125, 125, 1],
+  ]);
+});
+
+it('replays kept state along with declared state after a fixed-step seek', () => {
+  const m = mix<Part, Pose>(K, { stepMs: 10, history: { ms: 1000, every: 50, tape } });
+  const owner = {};
+  m.cue({
+    patch: patch<Part, Pose, { count: number }>(
+      0,
+      (_phase, _subject, s) => ({
+        x: s.state.count,
+        y: s.keep(owner, () => ({ count: 0 })).count,
+      }),
+      {
+        writes: ['x', 'y'],
+        state: () => ({ count: 0 }),
+        step: (state, _dt, _subject, s) => {
+          state.count++;
+          s.keep(owner, () => ({ count: 0 })).count++;
+        },
+      },
+    ),
+  });
+  for (let t = 0; t <= 100; t += 10) {
+    m.sync(t);
+    m.probe(watched);
+  }
+  m.seek(50);
+  m.sync(160);
+  expect(m.probe(watched)).toEqual({ x: 11, y: 11 });
+});

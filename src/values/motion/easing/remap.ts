@@ -1,6 +1,6 @@
 import { passesOf, phaseOf } from '../../../engine/time/clock.js';
 import type { Remap } from '../../../types.js';
-import { type Curve, curve, curveData } from './easing.js';
+import { type Curve, curve, curveData, stepsOf } from './easing.js';
 import { forwardCurve } from './monotone.js';
 
 /** A `Remap` checked and filled in: its window's ends, a pass's length, and its curve, null for straight. */
@@ -68,6 +68,17 @@ function sampledForward(ease: Curve): boolean {
 /** The source time a remap reads `u` of the way through a pass. */
 export function sourceOf(r: Remapped, u: number): number {
   return r.from + (r.curve === null ? u : r.curve(u)) * (r.to - r.from);
+}
+
+/** How fast a remap's source time runs against its own phase `u`, in source ms per pass. */
+export function remapSlope(remap: Remapped, u: number): number {
+  const span = remap.to - remap.from;
+  const curve = remap.curve;
+  if (curve === null) return span;
+  if (stepsOf(curve) !== undefined) return 0;
+  const a = Math.max(0, u - 1e-6);
+  const b = Math.min(1, u + 1e-6);
+  return ((curve(b) - curve(a)) / (b - a)) * span;
 }
 
 /** A patch's phase at source time `s`, held to its one pass: 0 for a patch with no duration. */

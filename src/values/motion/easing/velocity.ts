@@ -8,11 +8,7 @@ import type { Motion, Value } from '../../../types/motion.js';
 import type { Channel, Setting } from '../../../types.js';
 import { angularAt, rateAt } from '../../geometry/spin.js';
 import { axes, motionOf } from '../motion.js';
-import { stepsOf } from './easing.js';
-import { sourceOf, sourcePhase } from './remap.js';
-
-/** How far a remap's curve is stepped to take its slope. */
-const H = 1e-6;
+import { remapSlope, sourceOf, sourcePhase } from './remap.js';
 
 /**
  * Where `subject` is on `channel` and how fast it moves, as `voice`'s patch gives it at voice ms
@@ -130,17 +126,6 @@ function fnRead<I, O>(
 
 const isValue = (v: unknown): v is Value =>
   typeof v === 'number' || (Array.isArray(v) && v.every((x) => typeof x === 'number'));
-
-/** How fast a remap's source time runs against its own phase `u`, in source ms per pass. */
-function remapSlope(remap: NonNullable<Voice<unknown, unknown>['remap']>, u: number): number {
-  const span = remap.to - remap.from;
-  const curve = remap.curve;
-  if (curve === null) return span;
-  if (stepsOf(curve) !== undefined) return 0;
-  const a = Math.max(0, u - H);
-  const b = Math.min(1, u + H);
-  return ((curve(b) - curve(a)) / (b - a)) * span;
-}
 
 /**
  * The velocity the voices cued before `below` carrying `tag` lend `subject` on `channel` at the

@@ -8,6 +8,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
+import { ownProto } from './blank.js';
 import { foldNumber, isVec, numericOf } from './channels.js';
 import { foldAxesApart } from './vec/axes.js';
 import { restsIn } from './vec/members.js';
@@ -298,6 +299,7 @@ export function foldWith<I, O>(
     const channel = this.channels[i] as Channel<unknown>;
     const rest = channel.rest;
     const key = this.names[i] as string;
+    if (key === '__proto__' && !Object.hasOwn(pose, key)) ownProto(pose);
     // Never `delete`: it drops a reused out object into dictionary mode for good.
     if (rest === undefined) {
       if (pose[key] !== undefined) pose[key] = undefined;

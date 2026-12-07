@@ -164,6 +164,25 @@ export function ownerReading<I, O>(owner: Voice<I, O>, now: number): number {
   return t >= owner.start ? childTimeFor(owner, elapsedWith(owner, t)) : Number.NEGATIVE_INFINITY;
 }
 
+/** Finds the mix-time crossing on a clock that ran through an owner's clock. */
+export function ownedRunBack<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  from: number,
+  now: number,
+): number {
+  if (!(from < now && voice.elapsedAt(from) >= elapsed && voice.elapsedAt(now) <= elapsed))
+    return Number.NaN;
+  let lo = from;
+  let hi = now;
+  for (;;) {
+    const mid = lo + (hi - lo) / 2;
+    if (!(mid > lo && mid < hi)) return hi;
+    if (voice.elapsedAt(mid) > elapsed) lo = mid;
+    else hi = mid;
+  }
+}
+
 /** The mix time a voice started, or will by its owners' controls now: where its clock read 0. */
 export function startedAt<I, O>(voice: Voice<I, O>): number {
   const owner = voice.owner;

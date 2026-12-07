@@ -14,6 +14,19 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Motion history under an owner retains stretches reached by rewinds. Owner weight signals restore
+  their historical state, and frozen children finish stepping at their clock crossings.
+
+- Retargets use their remapped speed and the last two numeric samples for each channel. A whole
+  turn contributes no tangent, and probes before the first sync no longer seed retargets.
+- Poses support channels named `__proto__`.
+
+- A bounded voice keeps its role's position at weight zero and can settle once its subjects leave
+  the bound. Rest checks ignore unknown channels, omit settled role members, and stay consistent
+  until the frame or inputs change.
+- Fixed steps read their own elapsed time and pass. Seek catch-up preserves state held through
+  `setting.keep`, and nested reads preserve the outer patch's event attribution.
+
 - Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
 - Spatial queries exclude nonfinite positions on every axis, even after a move or in an unbounded ball.
 - Grid queries and rings include points accepted at rounded distance boundaries.

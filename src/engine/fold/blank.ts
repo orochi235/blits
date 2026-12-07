@@ -24,11 +24,23 @@ export function blanks<O>(
     starts.push(rest);
     copies.push(channel.copy ?? copy);
   }
+  const proto = keys.indexOf('__proto__');
   function Pose(this: Record<string, unknown>): void {
+    if (proto >= 0) ownProto(this);
     for (let i = 0; i < keys.length; i++)
       this[keys[i] as string] = (copies[i] as (value: unknown) => unknown)(starts[i]);
   }
   Pose.prototype = Object.prototype;
   const P = Pose as unknown as new () => O;
   return () => new P();
+}
+
+/** Makes a prototype-named channel a data field on a normal pose. */
+export function ownProto(pose: Record<string, unknown>): void {
+  Object.defineProperty(pose, '__proto__', {
+    value: undefined,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
 }
