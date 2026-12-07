@@ -277,6 +277,42 @@ describe('lit', () => {
     expect(met('mark:B:beat')).toBe(false);
   });
 
+  const litAt = (c: Composition, ms: number) => {
+    const subs = subjectsOf(c.stage);
+    const p = new Player(() => compile(c, subs), subs, { levels: c.levels });
+    p.seek(ms);
+    return lit(timingOf(c), liveOf(p.built, p.built.transport.timestamp));
+  };
+  const metAt = (c: Composition, ms: number, from: string, to: string) =>
+    litAt(c, ms).edges.find((e) => e.from === from && e.to === to)?.met;
+
+  it('meets a voice’s in when its fade in is done, not when it starts', () => {
+    const c: Composition = {
+      ...comp([
+        voice({ id: 'b', patch: keys, fade: { in: 400 }, anchor: { in: { with: 'beat' } } }),
+        voice({ id: 'c', patch: keys, anchor: { start: { all: [{ of: 'b', mark: 'in' }] } } }),
+      ]),
+      announced: [{ name: 'beat', at: 1000 }],
+    };
+    expect(metAt(c, 800, 'mark::beat', 'voice:b')).toBe(false);
+    expect(metAt(c, 800, 'voice:b', 'join:c:start')).toBe(false);
+    expect(metAt(c, 1100, 'mark::beat', 'voice:b')).toBe(true);
+    expect(metAt(c, 1100, 'voice:b', 'join:c:start')).toBe(true);
+  });
+
+  it('meets a coast when the last pass ends, and never for a voice cut before it', () => {
+    const long = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
+    const waits = voice({
+      id: 'x',
+      patch: keys,
+      anchor: { start: { all: [{ of: 'a', mark: 'coast' }] } },
+    });
+    const tail = comp([voice({ id: 'a', patch: keys, loop: false, anchor: { out: 1000 } }), waits]);
+    expect(metAt(tail, 700, 'voice:a', 'join:x:start')).toBe(true);
+    const cut = comp([voice({ id: 'a', patch: long, loop: false, anchor: { out: 200 } }), waits]);
+    expect(metAt(cut, 1500, 'voice:a', 'join:x:start')).toBe(false);
+  });
+
   it("tones a span's box, and meets each child's turn as it starts", () => {
     expect(tone(2500, 'group:pair')).toBe('waiting');
     expect(tone(3000, 'group:pair')).toBe('playing');
