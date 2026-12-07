@@ -54,7 +54,7 @@ export default demo((d) => {
   const idleButton = button('Stop idle');
   const panelButton = button('Open the debug panel');
   const read = document.createElement('p');
-  read.className = 'rig-read';
+  read.className = 'rig-read debug-read';
   wrap.append(stage, controls, read);
   root.append(wrap);
 
@@ -125,7 +125,7 @@ export default demo((d) => {
   });
 
   // The site mounts the panel at page load for `?panel`, before any mix is made, so it can scrub.
-  const panelOn = () => document.querySelector('[data-blits-panel]') !== null;
+  const panelOn = () => document.body.querySelector(':scope > [data-blits-panel=""]') !== null;
   const showPanel = () => {
     const on = panelOn();
     panelButton.disabled = on;
@@ -138,8 +138,9 @@ export default demo((d) => {
     location.assign(url);
   });
   showPanel();
-  const panelCheck = setTimeout(showPanel, 1000);
-  d.stops(() => clearTimeout(panelCheck));
+  const panelCheck = new MutationObserver(showPanel);
+  panelCheck.observe(document.body, { childList: true });
+  d.stops(() => panelCheck.disconnect());
 
   const pose = m.pose();
   d.frame(m, (now) => {
