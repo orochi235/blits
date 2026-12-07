@@ -1,6 +1,7 @@
 import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
+import { originOf } from '../time/origin.js';
 import { ownerReading } from '../time/owner.js';
 import { startAt, startOf } from '../time/place.js';
 import { refit } from '../time/spans.js';
@@ -202,11 +203,11 @@ export function arcMark<I, O>(
   mark: 'in' | 'coast' | 'out' | 'end',
 ): number | undefined {
   const arc = voice.arc as Arc;
-  const at = (t: number) => {
-    const u = voice.timeAt(t);
+  const at = (t: number, reached = false) => {
+    const u = reached ? originOf(voice, t, true) : voice.timeAt(t);
     return Number.isFinite(u) ? Math.max(start, u) : undefined;
   };
-  const coast = at(arc.enter + voice.hold);
+  const coast = at(arc.enter + voice.hold, voice.out?.arcPart === 2);
   const done = voice.state === 'done' ? voice.doneAt : Number.POSITIVE_INFINITY;
   const out = voice.out;
   const cut = out !== null ? out.at : Number.isFinite(voice.outAt) ? voice.outAt : undefined;

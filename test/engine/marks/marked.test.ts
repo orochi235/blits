@@ -246,3 +246,32 @@ describe('marks from the index', () => {
     }
   });
 });
+
+it('refreshes a pending owner’s child as soon as the owner’s anchor resolves', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ anchor: { start: { after: 'ready' } } });
+  const child = m.cue({ owner, patch: still });
+  const start = () =>
+    m.marks(0, 1000).find((k) => k.voice === child.id && k.mark === 'start')?.timestamp;
+  expect(start()).toBeUndefined();
+  m.announce('ready', { at: 300 });
+  m.cue({ patch: still, anchor: { start: { after: 'ready' } } });
+  expect(start()).toBe(300);
+});
+
+it('refreshes gone child marks when an owner that still plays is retimed', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, start: 10, patch: still });
+  m.cue({ owner, patch: still, loop: true });
+  m.sync(100);
+  child.fade({ over: 0 });
+  m.sync(200);
+  const start = () =>
+    m.marks(0, 1000).find((k) => k.voice === child.id && k.mark === 'start')?.timestamp;
+  expect(start()).toBe(10);
+  owner.rate = 2;
+  expect(start()).toBe(105);
+});

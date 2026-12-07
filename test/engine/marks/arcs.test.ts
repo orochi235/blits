@@ -177,6 +177,7 @@ it('leaves a fading exit in place when the arc clock pauses', () => {
   at(m, 130);
   h.rate = 0;
   expect(at(m, 150)).toEqual([0, 0, 0.7]);
+  expect(marksOf(m, 'arc').coast).toBe(100);
 });
 
 it('restores a blended enter after reduced motion ends', () => {

@@ -161,7 +161,7 @@ function insideOf<I, O>(
   else if (at < from - REACHED) return undefined;
   if (pass >= voice.passes) return undefined;
   const elapsed = pass === 0 ? at : pass * d + at;
-  const t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, false);
+  const t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;
