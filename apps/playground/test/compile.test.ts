@@ -4,6 +4,7 @@ import type { PatchSource, Voice } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, kitOf, type Mixed } from '@pg/blits/kit';
 import { placedOf } from '@pg/blits/placed';
+import { Pointer } from '@pg/blits/pointer';
 import { mixedStop } from '@pg/blits/spec';
 import { describe, expect, it } from 'vitest';
 import { comp, same, subjects, voice } from './helpers';
@@ -683,4 +684,11 @@ it('catches a throwing custom ease in a direct pointer weight', () => {
   built.transport.sync(0);
   expect(built.mix.probe(subjects[0] as never).glow).toBe(0);
   expect(built.faults.get('w')?.first).toBe('curve');
+});
+
+it('does not track a circle for an easing that fails to build', () => {
+  const pointer = new Pointer(0, 0);
+  const read = pointer.aroundIn(mix(KIT));
+  for (let i = 0; i < 3; i++) expect(() => read(3, { ease: 'smooth' as never })).toThrow();
+  expect(pointer.circles).toHaveLength(0);
 });

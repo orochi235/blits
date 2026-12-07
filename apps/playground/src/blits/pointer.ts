@@ -38,14 +38,14 @@ export class Pointer {
     return (r, opts = {}) => {
       if (!(r > 0)) throw new RangeError(`around takes a radius above 0, not ${r}`);
       const byEase = made.get(r) ?? new Map<Easing | undefined, Signal<Subject>>();
-      made.set(r, byEase);
       const known = byEase.get(opts.ease);
       if (known) return known;
       const circle = { x: this.x, y: this.y, r };
-      this.circles.push(circle);
       const signal = m.around(circle, opts);
       if (typeof opts.ease !== 'function') bare.add(signal);
+      this.circles.push(circle);
       byEase.set(opts.ease, signal);
+      made.set(r, byEase);
       return signal;
     };
   }
