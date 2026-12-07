@@ -8,7 +8,15 @@ import { release } from '../voice/fade.js';
 import { begin, reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
 import { backWith, elapsedWith, passesOf, retime, spanOf, timeWith } from './clock.js';
-import { type Claim, defaultFit, type Fit, layout, type SpanClaim, settle } from './fit.js';
+import {
+  type Claim,
+  defaultFit,
+  type Fit,
+  layout,
+  plannedLength,
+  type SpanClaim,
+  settle,
+} from './fit.js';
 import { leave, MOST } from './origin.js';
 import { type Holding, ownerReading, plays, starts } from './owner.js';
 import { resolve } from './resolve.js';
@@ -124,11 +132,12 @@ export function replacing<I, O>(c: Voice<I, O>, skipped = c.skipped): void {
   c.later = null;
   // An owner that runs back before the oldest kept clock runs the child on that one.
   let n = 0;
-  for (let e = c.earlier; e !== null && n <= MOST; e = e.prev) n++;
+  for (let e: Earlier | null = c.earlier; e !== null && n <= MOST; e = e.prev) n++;
   if (n <= MOST) return;
   // Down to half, so the copy comes once every MOST / 2 writes, not on each.
   const kept: Earlier[] = [];
-  for (let e = c.earlier; kept.length < MOST / 2; e = (e as Earlier).prev) kept.push(e as Earlier);
+  for (let e: Earlier | null = c.earlier; kept.length < MOST / 2; e = (e as Earlier).prev)
+    kept.push(e as Earlier);
   let out: Earlier | null = null;
   for (let i = kept.length - 1; i >= 0; i--) out = { ...(kept[i] as Earlier), prev: out };
   c.earlier = out;
@@ -295,7 +304,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number): void {
           ? Math.max(0, floor)
           : 0
         : (at[i] as number);
-    const duration = skipped || k.natural === 0 ? 0 : k.natural / (plan.rate[i] as number);
+    const duration = plannedLength(k, plan, i);
     length = Math.max(length, time + duration);
     if (playing && goingBack(c)) return;
     const rate = c.rateWritten ? c.rate : (c.spec.rate ?? 1) * (plan.rate[i] as number);
