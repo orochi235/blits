@@ -410,6 +410,11 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## gpu engine
 
+- **[maintainer] What should `gpuOf` return after its mix closes?** (2026-12-07,
+  `core.gpu.webgpu` D19, guided fix 61): the public test requires a fresh lookup to throw.
+  A side obtained before close remains readable and resolves to `null`. Confirm whether to
+  document the throw on lookup or keep the closed side available through `gpuOf`.
+
 - **[agent] A channel a new stock kind or a staggered shader patch writes is null while its
   kernel compiles.** A compiled kernel stands in for everything else (`src/gpu/stand-in.ts`), and a
   shader patch playing at one time for every subject folds from its `at`; a staggered one would need
