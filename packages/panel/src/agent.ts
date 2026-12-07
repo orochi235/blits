@@ -60,6 +60,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let hold: Hold | null = null;
   /** The highest `seq` of the seeks handled. */
   let sought = 0;
+  let seekAck: NonNullable<HoldInfo['seekAck']> | null = null;
   let lastList = '';
   let voicesAt = Number.NEGATIVE_INFINITY;
   let lastMarks = '';
@@ -101,10 +102,24 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const holdInfo = (): HoldInfo => {
     if (hold !== null)
-      return { state: 'held', rate: hold.rate, now: hold.now, reach: hold.reach, seek: sought };
+      return {
+        state: 'held',
+        rate: hold.rate,
+        now: hold.now,
+        reach: hold.reach,
+        seek: sought,
+        seekAck,
+      };
     const entry = current();
     const now = entry?.mix.now ?? Number.NaN;
-    return { state: entry?.held ? 'elsewhere' : 'free', rate: 1, now, reach: now, seek: sought };
+    return {
+      state: entry?.held ? 'elsewhere' : 'free',
+      rate: 1,
+      now,
+      reach: now,
+      seek: sought,
+      seekAck,
+    };
   };
   const sendHold = () => emit({ kind: 'hold', hold: holdInfo() });
 
@@ -300,10 +315,12 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         sendHold();
         return;
       case 'seek':
-        if (c.seq !== undefined && c.seq > sought) sought = c.seq;
         try {
           hold?.seek(c.to);
         } catch {}
+        if (c.seq !== undefined && c.seq > sought) sought = c.seq;
+        seekAck =
+          c.viewer !== undefined && c.seq !== undefined ? { viewer: c.viewer, seq: c.seq } : null;
         sendHold();
         return;
       case 'arm':

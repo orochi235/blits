@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Concurrent panels keep their pending scrubs until the agent acknowledges their own request. Wire peers may include a viewer identifier and echo it in seekAck.
+
 - The scrubber forgets earlier requests when its page releases the clock or is replaced.
 
 - Switching the mounted panel to a different page clears the old outline without clearing any outline on the new page.

@@ -21,17 +21,24 @@ export function useScrub(hold: HoldInfo, frontier: number, source: Source): Scru
   const [sought, setSought] = useState<Pending | null>(null);
   const pending = useRef<Pending | null>(null);
   const seq = useRef(0);
+  const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
   const observe = useCallback(
     (reading: HoldInfo) => {
       const seek = pending.current;
       if (seek === null) return false;
-      const answered = reading.seek === undefined ? seek.on !== reading : reading.seek >= seek.seq;
+      const ack = reading.seekAck;
+      const answered =
+        ack === undefined
+          ? reading.seek === undefined
+            ? seek.on !== reading
+            : reading.seek >= seek.seq
+          : ack !== null && ack.viewer === viewer && ack.seq >= seek.seq;
       if (seek.source === source && reading.state === 'held' && !answered) return false;
       pending.current = null;
       setSought(null);
       return true;
     },
-    [source],
+    [source, viewer],
   );
   return {
     frontier,
@@ -43,7 +50,7 @@ export function useScrub(hold: HoldInfo, frontier: number, source: Source): Scru
       const request = { to, seq: next, on: hold, source };
       pending.current = request;
       setSought(request);
-      source.send({ kind: 'seek', to, seq: next });
+      source.send({ kind: 'seek', to, seq: next, viewer });
     },
   };
 }
