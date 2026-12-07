@@ -143,7 +143,7 @@ function shapeOf<I, O>(
   }
 
   if (duration > 0 && built !== null) {
-    const first = Math.max(0, Math.floor(e0 / duration));
+    const first = Math.max(voice.beginless ? -Infinity : 0, Math.floor(e0 / duration));
     const last = Math.min(Math.ceil(voice.passes) - 1, Math.floor(own(to) / duration));
     let stops = 0;
     for (const track of built.tracks) stops += track.all.length + 1;
@@ -181,7 +181,7 @@ function shapeOf<I, O>(
 
   if (duration > 0 && waved !== undefined) {
     const { shape, cycles, start } = waved;
-    const first = Math.max(0, Math.floor(e0 / duration));
+    const first = Math.max(voice.beginless ? -Infinity : 0, Math.floor(e0 / duration));
     const last = Math.min(Math.ceil(voice.passes) - 1, Math.floor(own(to) / duration));
     if ((last - first + 1) * (4 * Math.abs(cycles) + 3) > MOST) return false;
     const lo = Math.min(start, start + cycles);
