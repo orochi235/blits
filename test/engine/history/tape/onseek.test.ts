@@ -155,6 +155,22 @@ describe('call', () => {
     expect(d.ats()).toEqual([[300, 1]]);
   });
 
+  it('replays a call made in a rebased frame at the mix time it was made at', () => {
+    const d = driven();
+    const seen: number[] = [];
+    d.m.sync(100);
+    d.m.rebase();
+    d.m.sync(5000);
+    d.m.call('drv', () => seen.push(d.m.now));
+    d.m.sync(5050);
+    expect(d.m.now).toBe(150);
+    d.m.seek(0);
+    d.m.sync(5150);
+    d.m.sync(5250);
+    expect(seen).toEqual([100, 100]);
+    expect(d.m.now).toBe(200);
+  });
+
   it('plays a call that syncs its own mix once, made again after a seek back', () => {
     const d = driven();
     let host = 0;

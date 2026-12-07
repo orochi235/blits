@@ -236,17 +236,19 @@ export function replay(
         last = at;
         onto.u = at;
         let now = onto.pace === null ? at : onto.pace.reading(at);
+        const stepped = s.jump || s.held === true;
         if (
-          (off || s.jump || transport.drive !== null) &&
+          (off || stepped || transport.drive !== null) &&
           now !== s.at &&
           s.at > Number.NEGATIVE_INFINITY
         ) {
-          // A jump on the recorded run held the clock, any ramp with it, for a step before it landed.
-          onto.fix(s.at, s.jump && !off && transport.drive === null ? from : at);
+          // A jump or a rebase on the recorded run held the clock, any ramp with it, for a step
+          // before the frame.
+          onto.fix(s.at, stepped && !off && transport.drive === null ? from : at);
           now = s.at;
         }
-        // The jump moved host time on a held step past the host's own clock; so does its replay.
-        if (s.jump) onto.lag += step;
+        // A jump or a rebase moved host time a held step past the host's clock; so does its replay.
+        if (stepped) onto.lag += step;
         begin(onto, at, now, lands && at === u);
       }
       transport.replaying = true;

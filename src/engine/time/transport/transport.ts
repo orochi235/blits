@@ -360,6 +360,7 @@ export class Transport implements TransportApi {
       if (this.tape !== undefined && !this.projecting) {
         u = this.u + held(this.u);
         this.paced().hold(this.u, u, this.seq + 1);
+        this.stamps.hold(this.seq + 1);
       }
       this.offset = timestamp - u;
     }

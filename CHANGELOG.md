@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A call made in the frame a `rebase` resumed on replays after a seek back at the mix time it was
+  made at, and the clock keeps the step the rebase held, where both read a held step later.
 - `assess` reports a fixed-step voice read back on a mix with `maxDt` as `stepped`, as a seek there
   does, where it reported `exact` though the cap skipped steps.
 - `assess` marks a channel `held` only where a doubtful voice gave it a value in that read, where it
