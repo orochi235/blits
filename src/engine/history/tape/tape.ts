@@ -99,6 +99,14 @@ export function taping(on: Recorder): boolean {
   return !calling.has((on as { transport?: Transport }).transport ?? (on as unknown as Transport));
 }
 
+/** Discards stagger answers that belong to the future that a host call will replace. */
+export function forkStaggers(on: Recorder): void {
+  if (!taping(on)) return;
+  const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
+  if (muteHeldTape.get(t)?.() || replayingTape(t) || nextStamp(t) === undefined) return;
+  for (const mix of t.members) for (const journal of mix.staggerJournals) journal.fork();
+}
+
 /**
  * Records a host call, which `again` makes once more when the mix plays past it after a seek, or
  * when a read ahead does, on the stage it is given. `jump` marks a seek's jump, which replays as one.
@@ -113,6 +121,7 @@ export function record(
   if (tape === undefined || !taping(on)) return;
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   if (muteHeldTape.get(t)?.()) return;
+  forkStaggers(on);
   const slept = on.members === undefined ? (on as unknown as Mixer<unknown, unknown>) : null;
   if (slept !== null && dozing(slept)) {
     slept.woke ??= { at: Number.NaN };

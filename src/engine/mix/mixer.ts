@@ -114,6 +114,8 @@ import { aims, chain, linkable, relink } from '../voice/records/chain.js';
 import type { Share } from '../voice/records/everyone.js';
 import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
 import { Steps } from '../voice/records/relink.js';
+import type { Staggers } from '../voice/stagger/staggers.js';
+import type { StraySubjects } from '../voice/stagger/stray-subjects.js';
 import { none, type Voice } from '../voice/voice.js';
 import { gave, historyFor, register, unregister } from './debug/watch.js';
 import { describe } from './describe.js';
@@ -367,6 +369,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    * left while another plays on. How many live voices play each motion patch says which.
    */
   readonly strays = new Store<I, Motions<I>[]>();
+  readonly staggerJournals = new Set<Staggers<I>>();
+  readonly straySubjects = new Map<Motions<I>, StraySubjects<I>>();
   readonly strayAll = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();
   /** How many voices in the list carry `subjects`. */
