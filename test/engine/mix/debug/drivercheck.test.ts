@@ -272,6 +272,30 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('seeks a scene that starts paused back to each frame by its number', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: true,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          if (opts.transport) opts.transport.rate = 0;
+          else m.rate = 0;
+          const log: number[] = [];
+          m.onSeek((s) => {
+            if (s.back) log.splice(0, log.length, ...log.filter((seq) => seq <= s.frame));
+          });
+          return {
+            mix: m,
+            frame() {},
+            output: () => log.length,
+            call: () => m.call('latch', () => log.push(m.seq)),
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it('catches a tape that keeps no old future to switch back to', () => {
     const forgetful: TapeMaker = (adapter, opts) => {
       const h = tape(adapter as never, opts as never);

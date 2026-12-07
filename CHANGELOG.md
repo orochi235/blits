@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` seeks back to a frame by its number, so a scene whose checked frames share one mix
+  time, as a paused one's do, lands on the frame it compares against rather than the last at that
+  time.
 - `checkDriver` counts what a driver keeps once three seconds of mix time have played, not three
   seconds of frames, so a bounded driver at a slow rate is no longer reported as growing, and plays
   at least as many frames again before counting a second time, so a short scene keeping an entry

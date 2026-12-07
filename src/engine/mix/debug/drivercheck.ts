@@ -68,8 +68,10 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
     t === undefined ? { name: 'driver', history } : { name: 'driver', history, transport: t },
   );
   let shift = 0;
-  /** The mix time each frame played at, where a seek back to it lands, whatever the mix's rate. */
+  /** The mix time each frame played at, where a seek on to it lands, whatever the mix's rate. */
   const times: number[] = [];
+  /** The number of each frame, where a seek back to it lands, among frames at one mix time too. */
+  const seqs: number[] = [];
   return {
     r,
     times,
@@ -79,14 +81,16 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
       if (t === undefined) r.mix.sync(now);
       else t.sync(now);
       times[f] = t === undefined ? r.mix.now : t.now;
+      seqs[f] = t === undefined ? r.mix.seq : t.seq;
       call?.();
       r.frame();
       return snapshot(r.output());
     },
     seek(from: number, to: number) {
-      const time = times[to] as number;
-      if (t === undefined) r.mix.seek(time);
-      else t.seek(time);
+      // On, a frame played before a seek back is gone, so it is sought by its time.
+      const where = to < from ? { frame: seqs[to] as number } : (times[to] as number);
+      if (t === undefined) r.mix.seek(where);
+      else t.seek(where);
       shift += at(from) - at(to);
     },
     get tape() {
@@ -128,9 +132,11 @@ export function checkDriver(scene: DriverScene): string[] {
   const half = Math.floor(frames / 2);
 
   let want: Baseline;
-  let ms = HISTORY;
+  // History keeps frames for its span of host time, which the seeks back and on stretch past the
+  // span a run plays.
+  let ms = Math.max(HISTORY, 4 * frames * FRAME);
   try {
-    let alone = run(scene, false, HISTORY);
+    let alone = run(scene, false, ms);
     want = new Baseline();
     for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
     // Twice the mix time the run spans, so every seek back lands within history at any rate.
