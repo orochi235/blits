@@ -1,7 +1,7 @@
 import { Begin, Per } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { markBounds } from '../off.js';
-import { type Column, clampRun } from './pull.js';
+import { type Column, clampRun } from './layout.js';
 
 /**
  * For a `pull` of a list it read last time in the same order, with no voice off lanes but those
@@ -196,13 +196,16 @@ function grown(a: Int32Array<ArrayBuffer>, size: number): Int32Array<ArrayBuffer
 export function flush<I, O>(lanes: Lanes<I, O>): void {
   const runs = lanes.queued;
   const columns = lanes.queuedFor;
-  if (runs === 0 || columns === null) return;
+  const from = lanes.queueFrom;
   lanes.queued = 0;
+  lanes.queuedFor = null;
+  lanes.queueFrom = null;
+  if (runs === 0 || columns === null || from === null) return;
   for (let k = 0; k < columns.length; k++) {
     const c = columns[k] as Column;
     const ch = lanes.bySlot[c.slot];
     if (ch === undefined) rests(lanes, c, runs);
-    else copies(lanes, c, ch.values, runs);
+    else copies(lanes, c, ch.values, runs, from);
     if (c.bounds !== undefined)
       for (let r = 0; r < runs; r++)
         clampRun(
@@ -244,13 +247,18 @@ function rests<I, O>(lanes: Lanes<I, O>, c: Column, runs: number): void {
 const VIEWED = 256;
 
 /** Copies a laned channel's values for every queued run into its rows, a block or row by row. */
-function copies<I, O>(lanes: Lanes<I, O>, c: Column, values: Float64Array, runs: number): void {
+function copies<I, O>(
+  lanes: Lanes<I, O>,
+  c: Column,
+  values: Float64Array,
+  runs: number,
+  from: Int32Array,
+): void {
   const slots = lanes.queueSlots;
   const rows = lanes.queueRows;
   const counts = lanes.queueCounts;
   const out = c.out;
   const axes = c.axes;
-  const from = lanes.queueFrom as Int32Array;
   for (let r = 0; r < runs; r++) {
     const first = slots[r] as number;
     if (first < 0) {

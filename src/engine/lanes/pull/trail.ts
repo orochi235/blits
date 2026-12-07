@@ -2,7 +2,7 @@ import type { Channel } from '../../../types.js';
 import { axesOf } from '../../fold/channels.js';
 import { copy } from '../../mix/debug/clone.js';
 import type { Subject } from '../../subject/subject.js';
-import type { Column } from './pull.js';
+import type { Column } from './layout.js';
 import { written } from './written.js';
 
 /** One `pull`'s subjects and the numbers it wrote for them, column by column. */

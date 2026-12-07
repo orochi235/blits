@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
-import type { Column } from '../../../../src/engine/lanes/pull/pull.js';
+import type { Column } from '../../../../src/engine/lanes/pull/layout.js';
 import { Probes, Trail } from '../../../../src/engine/lanes/pull/trail.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { Subject } from '../../../../src/engine/subject/subject.js';
@@ -105,6 +105,7 @@ function column(key: string, values: number[], axes = 1): Column {
     slot: 0,
     axes,
     out: new Float64Array(values),
+    array: axes > 1,
     rest: new Float64Array(axes),
     bounds: undefined,
   };

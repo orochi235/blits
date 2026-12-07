@@ -1,5 +1,4 @@
-import type { Channel, Columns } from '../../../types.js';
-import { axesOf } from '../../fold/channels.js';
+import type { Columns } from '../../../types.js';
 import type { Values } from '../../fold/fold.js';
 import { laneOwnerWeights } from '../../fold/weigh.js';
 import { copy } from '../../mix/debug/clone.js';
@@ -7,33 +6,11 @@ import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
+import { type Column, columnsOf } from './layout.js';
 import { Probes, Trail } from './trail.js';
 
 /** What `pull` remembers at a position it has read no subject at. */
 const UNREAD: unknown = Symbol('unread');
-
-/** One channel `pull` writes: where in the kit, how many numbers a subject, and its rest. */
-export interface Column {
-  key: string;
-  slot: number;
-  axes: number;
-  out: Float64Array;
-  /** The rest, clamped, or NaN for a channel with none. */
-  rest: Float64Array;
-  bounds: readonly [number, number] | undefined;
-}
-
-export function clampRun(
-  out: Float64Array,
-  at: number,
-  n: number,
-  [lo, hi]: readonly [number, number],
-): void {
-  for (let i = at; i < at + n; i++) {
-    const x = out[i] as number;
-    out[i] = x < lo ? lo : x > hi ? hi : x;
-  }
-}
 
 /** Writes a folded pose's value into subject `n`'s places in a column. */
 function writeValue(c: Column, v: unknown, n: number): void {
@@ -288,40 +265,6 @@ function readAll<I, O>(
     for (const c of columns) writeValue(c, pose[c.key], n);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }
-}
-
-/**
- * The kit slot, width, rest and bounds of every channel `pull` was handed an array for: one record
- * a channel for the mix's life, pointed at the array this call was handed.
- */
-function columnsOf<I, O>(mix: Mixer<I, O>, into: Columns<O>): Column[] {
-  const columns: Column[] = [];
-  mix.pullColumns ??= new Map();
-  const known = mix.pullColumns;
-  for (const key of Object.keys(into)) {
-    const out = (into as Record<string, Float64Array | undefined>)[key];
-    if (out === undefined) continue;
-    const had = known.get(key);
-    if (had !== undefined) {
-      had.out = out;
-      columns.push(had);
-      continue;
-    }
-    const slot = mix.slotOf.get(key);
-    if (slot === undefined) throw new Error(`blits: pull was handed ${key}, which the kit lacks`);
-    const channel = mix.channels[slot] as Channel<unknown>;
-    const rest = channel.rest;
-    const axes = axesOf(channel);
-    const bounds = channel.bounds as readonly [number, number] | undefined;
-    const at = new Float64Array(axes).fill(Number.NaN);
-    if (typeof rest === 'number') at[0] = rest;
-    else if (Array.isArray(rest)) at.set(rest as number[]);
-    if (bounds !== undefined) clampRun(at, 0, axes, bounds);
-    const column = { key, slot, axes, out, rest: at, bounds };
-    known.set(key, column);
-    columns.push(column);
-  }
-  return columns;
 }
 
 /** Forgets the array `pull` last read, whose heads a seek has made stale. */
