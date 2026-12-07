@@ -160,10 +160,13 @@ export function refusalOf(
 /** Why blits would refuse `out` as a glide's `bounds`: a min and a max the channel takes. */
 function boundsRefusalOf(channel: ChannelName, kit: Kit<Mixed>): (out: unknown) => string | null {
   const one = refusalOf(channel, 'to', kit);
-  return (out) =>
-    Array.isArray(out) && out.length === 2 && Array.from(out).every((x) => one(x) === null)
-      ? null
-      : 'takes a [min, max] pair of values the channel takes';
+  return (out) => {
+    if (!Array.isArray(out) || out.length !== 2 || one(out[0]) !== null || one(out[1]) !== null)
+      return 'takes a [min, max] pair of values the channel takes';
+    const [min, max] = out;
+    const ordered = Array.isArray(min) ? min.every((x, i) => x <= max[i]) : min <= max;
+    return ordered ? null : 'takes a minimum no greater than its maximum on every axis';
+  };
 }
 
 /** What a motion option gives a subject its expression throws on: a value the channel can take. */

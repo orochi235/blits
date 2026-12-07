@@ -88,6 +88,24 @@ describe("a glide's bounds", () => {
     expect(p.built.handles.has('a')).toBe(true);
   });
 
+  it('refuses reversed bounds on any axis', () => {
+    expect(glider([2, 0]).built.errors).toMatchObject([{ voice: 'a', field: 'opts.bounds' }]);
+    const p = playerOf(
+      motion({
+        kind: 'glide',
+        channel: 'offset',
+        opts: {
+          from: [0, 0],
+          bounds: [
+            [0, 10],
+            [10, 0],
+          ],
+        },
+      }),
+    );
+    expect(p.built.errors).toMatchObject([{ voice: 'a', field: 'opts.bounds' }]);
+  });
+
   it('refuses a single number', () => {
     expect(glider(2).built.errors).toMatchObject([{ voice: 'a', field: 'opts.bounds' }]);
   });
