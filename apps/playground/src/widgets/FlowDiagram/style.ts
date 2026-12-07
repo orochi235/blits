@@ -2,7 +2,14 @@ import { hueColor } from '@msb235/blits-panel';
 import type { NumberRule } from '@pg/blits/kit';
 import { paramLine } from '@pg/blits/params';
 import { gridHeight, gridUrl, stampUrl } from '@pg/widgets/FoldStamp';
-import type { EdgeStyle, NodeStyle, Row } from '@weasel-js/diagram';
+import {
+  DEFAULT_PORTS,
+  type EdgeStyle,
+  type LayoutDirection,
+  type NodeStyle,
+  type PortSpec,
+  type Row,
+} from '@weasel-js/diagram';
 import type { FlowBox, FlowEdge, FlowKind, FlowNode, FlowPortTone, FlowTone } from './types';
 
 export const FAULT = '#e5484d';
@@ -65,7 +72,7 @@ const stampRow = (rule: NumberRule, weight = 1) =>
 export const inputPortId = (name: string) => `input:${name}`;
 
 /** A named node's name in its title bar over each line of the detail; any other's label first. */
-export function rowsOf(n: FlowNode): Row[] {
+export function rowsOf(n: FlowNode, showInputRows = true): Row[] {
   const params = (n.params ?? []).map(([label, value]): Row => ({ kind: 'field', label, value }));
   const lines = (n.detail ? n.detail.split('\n') : []).map(
     (text): Row => ({ kind: 'label', text }),
@@ -74,15 +81,44 @@ export function rowsOf(n: FlowNode): Row[] {
     ...(n.stamp === undefined ? [] : [stampRow(n.stamp, n.stampWeight)]),
     ...(n.grid === undefined ? [] : [gridRow(n.grid)]),
   ];
-  const inputs: Row[] = n.inputs?.length
-    ? [{ kind: 'ports', left: n.inputs.map((id) => ({ id: inputPortId(id), label: id })) }]
-    : [];
+  const inputs: Row[] =
+    showInputRows && n.inputs?.length
+      ? [{ kind: 'ports', left: n.inputs.map((id) => ({ id: inputPortId(id), label: id })) }]
+      : [];
   const detail = [...inputs, ...stamp, ...params, ...lines];
   if (!NAMED.has(n.kind)) return [{ kind: 'label', text: n.label }, ...detail];
   const aside = n.aside === undefined ? {} : { aside: n.aside.toUpperCase() };
   return [
     { kind: 'header', text: n.label.toUpperCase(), style: HEADER_FACE, pad: 3, ...aside },
     ...detail,
+  ];
+}
+
+/**
+ * Keep named ports separate from the flow axis. Expanded vertical cards already place them next to
+ * their rows; horizontal cards and folded headers put them directly on the perimeter.
+ */
+export function nodePorts(
+  n: FlowNode,
+  direction: LayoutDirection,
+  folded: boolean,
+): PortSpec[] | undefined {
+  const north = direction === 'left' || direction === 'right';
+  if (!n.inputs?.length || (!north && !folded)) return undefined;
+  const count = n.inputs.length;
+  return [
+    ...DEFAULT_PORTS,
+    ...n.inputs.map((name, i) => {
+      // Avoid the compass midpoint, even when a node has only one named input.
+      const t = (i + 1) / (count + 2);
+      const along = t < 0.5 ? t : (i + 2) / (count + 2);
+      return {
+        id: inputPortId(name),
+        at: north ? { u: along, v: 0 } : { u: 0, v: along },
+        normal: north ? { x: 0, y: -1 } : { x: -1, y: 0 },
+        ...(north && !folded ? { label: name } : {}),
+      };
+    }),
   ];
 }
 

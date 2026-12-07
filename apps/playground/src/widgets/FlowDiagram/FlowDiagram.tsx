@@ -11,7 +11,7 @@ import {
 } from '@weasel-js/diagram';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { edgesOf } from './edges';
-import { boxLabelOf, boxStyleOf, portColorOf, rowsOf, styleOf } from './style';
+import { boxLabelOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
 import type { Flow, FlowBox, FlowEnd, FlowNode, FlowPortTone } from './types';
 
 // diagramScene sets text in sans-serif and title bars in Oswald; text paints blank in a family
@@ -97,12 +97,15 @@ export function FlowDiagram({
         nodes: flow.nodes.map((n) => {
           const at = positions?.get(n.id) ?? (hold ? stood.current.get(n.id) : undefined);
           const labels = portLabel && labelsOf(n.id, portLabel);
+          const folded = collapsed.has(n.id);
+          const ports = nodePorts(n, direction, folded);
           return {
             id: n.id,
-            rows: rowsOf(n),
+            rows: rowsOf(n, ports === undefined),
+            ...(ports ? { ports } : {}),
             ...(labels ? { portLabels: labels } : {}),
             ...(at ? { at, pinned: true } : {}),
-            ...(collapsed.has(n.id) ? { collapsed: true } : {}),
+            ...(folded ? { collapsed: true } : {}),
           };
         }),
         edges: edges.specs,
