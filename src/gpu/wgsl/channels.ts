@@ -109,11 +109,16 @@ const SHORT_WAY = `fn blits_short_way(d: f32, turn: f32) -> f32 {
   return s;
 }`;
 
+function angleDivisor(turn: number): string {
+  if (Math.fround(turn) === 0) throw new RangeError(`a turn of ${turn}, which rounds to zero in f32`);
+  return literal(turn);
+}
+
 function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
   const n = numericOf(channel);
   const plain = typeof channel.rest === 'number';
   if (n !== undefined && n.turn !== undefined && n.op === 'sum' && n.axes === 1 && plain) {
-    const t = literal(n.turn);
+    const t = angleDivisor(n.turn);
     return {
       axes: 1,
       rest: [0],
@@ -127,7 +132,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     const t0 = n.turns[0] as number;
     if (!(t0 > 0) || n.turns.some((t) => t !== t0) || !Array.isArray(channel.rest))
       return undefined;
-    const t = literal(t0);
+    const t = angleDivisor(t0);
     return {
       axes: n.axes,
       rest: (channel.rest as number[]).slice(),
