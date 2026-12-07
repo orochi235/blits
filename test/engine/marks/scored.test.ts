@@ -56,3 +56,15 @@ describe('a score anchor across mixes', () => {
     );
   });
 });
+
+it('omits a dropped sibling’s score announcements', () => {
+  const t = transport();
+  const a = mix<Row, Pose>(K, { transport: t, name: 'a' });
+  const b = mix<Row, Pose>(K, { transport: t, name: 'b' });
+  t.sync(0);
+  a.announce('beat', { score: 'S', at: 400 });
+  expect(b.marks(400, 400).map(({ name }) => name)).toEqual(['beat']);
+  t.drop(a);
+  expect(b.marks(400, 400)).toEqual([]);
+  expect(t.marks(400, 400)).toEqual([]);
+});
