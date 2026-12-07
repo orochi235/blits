@@ -48,7 +48,9 @@ export function physicsStore(store: HistoryStore): HistoryStore {
         (r) =>
           !(
             r.stream === 'host' &&
-            (r.subject === FRAMES || r.subject === HOLDS || r.subject?.startsWith(BRANCH))
+            (r.subject === FRAMES ||
+              r.subject === HOLDS ||
+              (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)))
           ),
       );
     },

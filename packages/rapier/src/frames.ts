@@ -63,7 +63,7 @@ export class FrameLog implements Pages {
     for (const r of records) {
       if (r.mix !== this.name || r.stream !== 'host') continue;
       if (r.subject === HOLDS) this.hold(r.seq, r.at, r.data as Holds);
-      else if (r.subject?.startsWith(BRANCH)) {
+      else if (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)) {
         const key = r.subject.slice(BRANCH.length);
         if (!this.aside.has(key)) this.aside.set(key, { from: r.at, frames: r.data as Frame[] });
       }
