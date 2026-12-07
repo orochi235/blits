@@ -73,7 +73,7 @@ export default demo((d) => {
           new Promise<number>((resolve, reject) => {
             const send = () => (fails ? reject(new Error('the server said no')) : resolve(m.now));
             m.cue({
-              patch: patch<Light, LightPose>(wait, () => ({}), { writes: [] }),
+              patch: patch<Light, LightPose>(wait + 1, () => ({}), { writes: [] }),
               subjects: [],
               tags: ['reply'],
               name: `${name} reply`,
