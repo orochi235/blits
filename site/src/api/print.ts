@@ -75,6 +75,47 @@ export function type(t: Type | undefined): Tok[] {
       ];
     case 'query':
       return [tok('kw', 'typeof'), p(' '), ...type(t.target as Type)];
+    case 'conditional':
+      return [
+        ...type(t.checkType),
+        p(' '),
+        tok('kw', 'extends'),
+        p(' '),
+        ...type(t.extendsType),
+        p(' ? '),
+        ...type(t.trueType),
+        p(' : '),
+        ...type(t.falseType),
+      ];
+    case 'inferred':
+      return [
+        tok('kw', 'infer'),
+        p(' '),
+        tok('type', t.name ?? '?'),
+        ...(t.constraint ? [p(' '), tok('kw', 'extends'), p(' '), ...type(t.constraint)] : []),
+      ];
+    case 'rest':
+      return [p('...'), ...type(t.elementType)];
+    case 'optional':
+      return [...type(t.elementType), p('?')];
+    case 'templateLiteral': {
+      const raw = (s: string) => s.replace(/[`\\]|\$\{/g, '\\$&');
+      return [
+        tok('lit', `\`${raw(t.head ?? '')}`),
+        ...(t.tail ?? []).flatMap(([at, s]) => [
+          tok('lit', '${'),
+          ...type(at),
+          tok('lit', `}${raw(s)}`),
+        ]),
+        tok('lit', '`'),
+      ];
+    }
+    case 'predicate':
+      return [
+        ...(t.asserts ? [tok('kw', 'asserts'), p(' ')] : []),
+        tok('param', t.name ?? ''),
+        ...(t.targetType ? [p(' '), tok('kw', 'is'), p(' '), ...type(t.targetType)] : []),
+      ];
     default:
       return [tok('type', t.name ?? t.type)];
   }

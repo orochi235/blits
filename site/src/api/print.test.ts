@@ -40,4 +40,31 @@ describe('type', () => {
     };
     expect(text(t)).toBe('{ [K in keyof O as K]: V }');
   });
+
+  it('prints a conditional type with its infer patterns and tuple spreads', () => {
+    // VecOf<T>: T extends [infer H, ...infer R] ? [...H, ...VecOf<R>] : []
+    const t: Type = {
+      type: 'conditional',
+      checkType: ref('T'),
+      extendsType: {
+        type: 'tuple',
+        elements: [
+          { type: 'inferred', name: 'H' },
+          { type: 'rest', elementType: { type: 'inferred', name: 'R' } },
+        ],
+      },
+      trueType: {
+        type: 'tuple',
+        elements: [
+          { type: 'rest', elementType: ref('H') },
+          {
+            type: 'rest',
+            elementType: { type: 'reference', name: 'VecOf', typeArguments: [ref('R')] },
+          },
+        ],
+      },
+      falseType: { type: 'tuple', elements: [] },
+    };
+    expect(text(t)).toBe('T extends [infer H, ...infer R] ? [...H, ...VecOf<R>] : []');
+  });
 });

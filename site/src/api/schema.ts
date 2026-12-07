@@ -32,6 +32,16 @@ export interface Type {
   readonlyModifier?: string;
   optionalModifier?: string;
   nameType?: Type;
+  checkType?: Type;
+  extendsType?: Type;
+  trueType?: Type;
+  falseType?: Type;
+  /** An `infer` name's constraint. */
+  constraint?: Type;
+  head?: string;
+  tail?: [Type, string][];
+  asserts?: boolean;
+  targetType?: Type;
 }
 export interface TypeParam {
   name: string;
