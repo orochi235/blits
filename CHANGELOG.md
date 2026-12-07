@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker books the hits a fractional last pass of a loop reaches, such as the first hit of the
+  second pass of `loop: 1.5`, where it used to skip that pass.
+- - A `slew` or `lag` whose input reads NaN for a while takes its input again once it reads a
+  number, where it stayed NaN for good.
 - A booked hit or mark whose time came at a sync, but which a rate change since put after that sync,
   is canceled and booked again at its new time, where the stale booking used to stand and the item
   was never booked where it now falls.

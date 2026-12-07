@@ -187,3 +187,23 @@ describe('a booking come due at its old time', () => {
     ]);
   });
 });
+
+describe('a loop with a fractional last pass', () => {
+  it('books the hits that pass reaches, and none past its end', () => {
+    const { m, took, sync } = booked();
+    m.cue({
+      patch: still,
+      loop: 1.5,
+      hits: [
+        { at: 100, event: 'tick' },
+        { at: 300, event: 'tock' },
+      ],
+    });
+    for (let t = 0; t <= 800; t += 16) sync(t);
+    expect(took.map((t) => [t.name, t.when])).toEqual([
+      ['tick#0', 1100],
+      ['tock#0', 1300],
+      ['tick#1', 1500],
+    ]);
+  });
+});
