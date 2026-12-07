@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Motion velocity and trace comparisons distinguish a change to infinity from repeated identical values.
 - Reordering opposite angles within a role keeps the same blend direction.
 - Angle channels preserve the remainder of large finite angles and angles using tiny turns.
 - Closing a GPU mix releases its registered subjects and per-frame host allocations.
