@@ -361,8 +361,6 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   detail as rows under it needs a cluster-rows feature in weasel first.
 - **[maintainer] Scour questions on the playground and the engine, waiting on rulings** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
-  - `apps.playground.blits.compile` D18: a read-only score build lists itself in the debug panel. Should
-    `MixOptions` gain a public option to stay off it (the playground calls it `listed`), and named what?
   - `apps.playground.blits.player` D21: blits can't loop a whole score (an owner throws on `loop`; a
     transport has no loop). Should a transport get a loop, retiring `Player.lap`, or is a host seek plus a
     rate write the accepted way, which dismisses this?
