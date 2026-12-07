@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Player } from './player';
 import { Playhead } from './playhead';
+import { releaseAll } from './release';
 import type { Scene } from './scene';
 
 /** The players an explainer runs for one config, with the scenes and config they were made from. */
@@ -32,13 +33,21 @@ export function usePlayers<I, O, C>(
   const { main: mainName, twin: twinName } = names;
   useEffect(() => {
     const main = new Player(scene, config, { name: mainName, duration });
-    const twinScene = twin?.(config) ?? null;
-    const other = twinScene && new Player(twinScene, config, { name: twinName, duration });
-    setMade({ main, head: new Playhead(main, duration), twin: other, scene, twinScene, config });
-    return () => {
-      main.close();
-      other?.close();
-    };
+    const close = [() => main.close()];
+    try {
+      const twinScene = twin?.(config) ?? null;
+      const other = twinScene && new Player(twinScene, config, { name: twinName, duration });
+      if (other) close.push(() => other.close());
+      setMade({ main, head: new Playhead(main, duration), twin: other, scene, twinScene, config });
+    } catch (error) {
+      try {
+        releaseAll(close);
+      } catch (cleanupError) {
+        throw new AggregateError([error, cleanupError], 'explainer setup and cleanup failed');
+      }
+      throw error;
+    }
+    return () => releaseAll(close);
   }, [scene, config, duration, mainName, twinName, twin]);
   return made;
 }

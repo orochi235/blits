@@ -38,6 +38,50 @@ describe('the explainer player', () => {
     expect(inert.rate).toBe(1);
   });
 
+  it('releases the attachment and unlists its mix when setup fails', () => {
+    let closed = 0;
+    const broken: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({ close: () => closed++ }),
+      events: () => {
+        throw new Error('event setup failed');
+      },
+    };
+    const name = 'broken-player';
+    expect(() => new Player(broken, {}, { name, duration: 1000 })).toThrow('event setup failed');
+    expect(closed).toBe(1);
+    expect(
+      watched()
+        .entries()
+        .some((entry) => entry.name === name),
+    ).toBe(false);
+  });
+
+  it('unlists mixes and removes player listeners even if the attachment fails to close', () => {
+    const broken: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({
+        close() {
+          throw new Error('attachment cleanup failed');
+        },
+      }),
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    const name = 'broken-close';
+    const p = new Player(broken, {}, { name, duration: 1000 });
+    p.at(0);
+    let wakes = 0;
+    p.onWoken(() => wakes++);
+    expect(() => p.close()).toThrow('attachment cleanup failed');
+    expect(
+      watched()
+        .entries()
+        .some((entry) => entry.name?.startsWith(name)),
+    ).toBe(false);
+    mixOf(p).rate = 0;
+    expect(wakes).toBe(0);
+  });
+
   it('announces where the run ends once, and keeps it there through a replay', () => {
     const duration = 1000;
     const p = new Player(scene, {}, { name: 'player-end', duration });

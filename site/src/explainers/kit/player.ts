@@ -2,6 +2,7 @@ import type { Handle, Mix } from '@msb235/blits';
 import { mix } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { inert } from './inert';
+import { releaseAll } from './release';
 import {
   type Attached,
   FRAME,
@@ -94,6 +95,7 @@ export class Player<I, O, C> {
   /** Set until the mix is seen to hold the `end` mark, and again by a seek back that may lose it. */
   private unmarked: boolean;
   private readonly attached: Attached | null;
+  private readonly cleanup: (() => void)[] = [];
 
   constructor(
     private readonly scene: Scene<I, O, C>,
@@ -120,29 +122,44 @@ export class Player<I, O, C> {
     this.subjects = scene.subjects(config);
     const play = (voices: VoiceDef<I, O>[], name: string): Played<I, O> => {
       const m = mix<I, O>(scene.kit, { ...options, name });
+      this.cleanup.push(() => m.close());
       return { mix: m, handles: voices.map((v) => m.cue({ name: v.name, ...v.spec })), seqs: [] };
     };
-    this.main = play(this.voices, opts.name);
-    this.attached = listed ? (scene.attach?.(this.main.mix, config) ?? null) : null;
-    this.solos = scene.ledger
-      ? this.voices.map((v) => play([v], `${opts.name}: ${v.name} alone`))
-      : [];
-    for (const p of [this.main, ...this.solos])
-      p.mix.onSeek((s) => {
-        if (p === this.main && !this.own) {
-          this.sought = true;
-          this.stalled = false;
-        }
-        // A seek back lets go of every later frame, so their numbers name nothing now.
-        if (!s.back) return;
-        const i = p.seqs.findIndex((seq) => seq > s.frame);
-        if (i >= 0) p.seqs.length = i;
-      });
-    this.main.mix.onWake(() => {
-      if (!this.own) this.held = true;
-    });
-    if (!listed) for (const p of [this.main, ...this.solos]) p.mix.close();
-    this.events = [...(scene.events?.(config) ?? [])].sort((a, b) => a.at - b.at);
+    try {
+      this.main = play(this.voices, opts.name);
+      this.attached = listed ? (scene.attach?.(this.main.mix, config) ?? null) : null;
+      if (this.attached) this.cleanup.push(() => this.attached?.close());
+      this.solos = scene.ledger
+        ? this.voices.map((v) => play([v], `${opts.name}: ${v.name} alone`))
+        : [];
+      for (const p of [this.main, ...this.solos])
+        this.cleanup.push(
+          p.mix.onSeek((s) => {
+            if (p === this.main && !this.own) {
+              this.sought = true;
+              this.stalled = false;
+            }
+            // A seek back lets go of every later frame, so their numbers name nothing now.
+            if (!s.back) return;
+            const i = p.seqs.findIndex((seq) => seq > s.frame);
+            if (i >= 0) p.seqs.length = i;
+          }),
+        );
+      this.cleanup.push(
+        this.main.mix.onWake(() => {
+          if (!this.own) this.held = true;
+        }),
+      );
+      if (!listed) for (const p of [this.main, ...this.solos]) p.mix.close();
+      this.events = [...(scene.events?.(config) ?? [])].sort((a, b) => a.at - b.at);
+    } catch (error) {
+      try {
+        this.close();
+      } catch (cleanupError) {
+        throw new AggregateError([error, cleanupError], 'explainer setup and cleanup failed');
+      }
+      throw error;
+    }
     const lastAt = this.events[this.events.length - 1]?.at ?? 0;
     this.endFrame = Math.max(0, Math.ceil(lastAt / FRAME - 1e-6));
     this.poses = this.subjects.map(() => ({}) as O);
@@ -153,8 +170,7 @@ export class Player<I, O, C> {
   close(): void {
     if (this.closed) return;
     this.closed = true;
-    this.attached?.close();
-    for (const p of [this.main, ...this.solos]) p.mix.close();
+    releaseAll(this.cleanup.splice(0).reverse());
   }
 
   /**
@@ -199,9 +215,16 @@ export class Player<I, O, C> {
    * or setting it going, while the explainer is paused. Returns a function that stops listening.
    */
   onWoken(fn: () => void): () => void {
-    return this.main.mix.onWake(() => {
+    if (this.closed) return () => {};
+    const off = this.main.mix.onWake(() => {
       if (!this.own) fn();
     });
+    this.cleanup.push(off);
+    return () => {
+      const i = this.cleanup.indexOf(off);
+      if (i >= 0) this.cleanup.splice(i, 1);
+      off();
+    };
   }
 
   /**
