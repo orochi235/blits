@@ -12,15 +12,23 @@ export interface Blend<I, O> {
   by: Signal<I>;
   stops: number;
   members: Voice<I, O>[];
-  /** The general path's last read: its frame, its subject, and the value. */
+  /** The general path's last read: its frame, `reading.inputs` then, its subject, and the value. */
   frame: number;
+  heard: number;
   subject: I | undefined;
   value: number;
   /** The general path's read of each subject, for one probed again after another in its frame. */
-  reads: Store<I, { frame: number; value: number }>;
-  /** Lanes' reads by subject number: the frame each is from, and the value. */
+  reads: Store<I, Read>;
+  /** Lanes' reads by subject number: the frame each is from, `reading.inputs` then, and the value. */
   frames: Float64Array;
+  inputs: Float64Array;
   values: Float64Array;
+}
+
+interface Read {
+  frame: number;
+  heard: number;
+  value: number;
 }
 
 export function blendOf<I, O>(by: Signal<I>, stops: number): Blend<I, O> {
@@ -29,10 +37,12 @@ export function blendOf<I, O>(by: Signal<I>, stops: number): Blend<I, O> {
     stops,
     members: [],
     frame: 0,
+    heard: 0,
     subject: undefined,
     value: 0,
     reads: new Store(),
     frames: new Float64Array(0),
+    inputs: new Float64Array(0),
     values: new Float64Array(0),
   };
 }
@@ -70,18 +80,24 @@ export function blended<I, O>(
 ): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   const frame = this.frame;
-  let cell: { frame: number; value: number } | undefined;
+  // A read stands for its frame until an input reports a change, as a lane fill's does.
+  const heard = reading.inputs;
+  let cell: Read | undefined;
   if (slot < 0) {
-    if (of.frame === frame && of.subject === subject) return shareOf(of.value, i, of.stops);
+    if (of.frame === frame && of.heard === heard && of.subject === subject)
+      return shareOf(of.value, i, of.stops);
     cell = of.reads.get(subject);
-    if (cell?.frame === frame) return shareOf(cell.value, i, of.stops);
+    if (cell?.frame === frame && cell.heard === heard) return shareOf(cell.value, i, of.stops);
   } else if (slot >= of.frames.length) {
     const size = Math.max(slot + 1, of.frames.length * 2, 64);
     const frames = new Float64Array(size);
+    const inputs = new Float64Array(size);
     const values = new Float64Array(size);
     frames.set(of.frames);
+    inputs.set(of.inputs);
     values.set(of.values);
     of.frames = frames;
+    of.inputs = inputs;
     of.values = values;
   }
   const kept = reading.kept;
@@ -89,15 +105,18 @@ export function blended<I, O>(
   if (reading.kept !== kept && !this.projecting) this.shareKept(of, voice, subject, held);
   if (slot < 0) {
     of.frame = frame;
+    of.heard = heard;
     of.subject = subject;
     of.value = k;
-    if (cell === undefined) of.reads.set(subject, { frame, value: k });
+    if (cell === undefined) of.reads.set(subject, { frame, heard, value: k });
     else {
       cell.frame = frame;
+      cell.heard = heard;
       cell.value = k;
     }
   } else {
     of.frames[slot] = frame;
+    of.inputs[slot] = heard;
     of.values[slot] = k;
   }
   return shareOf(k, i, of.stops);
@@ -109,7 +128,10 @@ export const UNREAD = -1;
 /** A blend member's share of the read lanes made of its signal for subject `slot` this frame; `UNREAD` for none. */
 export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: number): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
-  return slot < of.frames.length && of.frames[slot] === this.frame
+  // An input reported since the read refills the lanes, which take it afresh.
+  return slot < of.frames.length &&
+    of.frames[slot] === this.frame &&
+    of.inputs[slot] === reading.inputs
     ? shareOf(of.values[slot] as number, i, of.stops)
     : UNREAD;
 }

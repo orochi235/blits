@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `mix.blend` probed again after its signal's input reports a change in the same frame reads
+  the input afresh, lanes on or off, where it kept the shares it read first.
 - A projection probed from inside another projection's read leaves the outer read's context as
   it found it, where the outer read went on as a live one and could commit motion state.
 - `scale` with a `curve` holds 0 at and below `from` and 1 at and above `to`, and keeps NaN, where

@@ -54,3 +54,20 @@ describe('a blend on lanes', () => {
     expect(calls(Number.NaN)).toBe(calls(0.5));
   });
 });
+
+describe('a blend whose level is set between two probes of one frame', () => {
+  for (const lanes of [true, false])
+    it(`reads the level afresh, as a voice weighted by it alone does (lanes ${lanes})`, () => {
+      const m = mix<Part, Pose>(K, { name: 'set', lanes });
+      const k = level<Part>(0);
+      m.sync(0);
+      m.blend([holds(0), holds(10)], k);
+      const a = { id: 'a' };
+      m.sync(16);
+      expect(m.probe(a).crawl).toBe(0);
+      m.sync(32);
+      expect(m.probe(a).crawl).toBe(0);
+      k.set(1);
+      expect(m.probe(a).crawl).toBe(10);
+    });
+});
