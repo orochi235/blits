@@ -1,11 +1,19 @@
 import { hexOf } from '@pg/blits/color';
+import type { Ease } from '@pg/blits/easing';
 import type { ChannelName } from '@pg/blits/kit';
-import { EasingPicker, type KeyEditorCtx, PropertyControl, PropertyRow } from '@weasel-js/ui';
+import { type KeyEditorCtx, PropertyControl, PropertyRow } from '@weasel-js/ui';
 import { useBurst } from './drafting';
+import { EaseField } from './EaseField';
 import m from './PatchLive.module.css';
 
 /** The selected key's value as inputs shaped to its channel, and the curve into it. */
-export function KeyEditor({ key: k, track, commit, setEasing }: KeyEditorCtx) {
+export function KeyEditor({
+  editor: { key: k, track, commit },
+  curve,
+}: {
+  editor: KeyEditorCtx;
+  curve?: { value: Ease | undefined; inherit: string; onChange(value: Ease | undefined): void };
+}) {
   const ch = track.label as ChannelName;
   const set = (value: unknown) => commit({ ...k, value });
   const num = (value: number, on: (n: number) => void, name: string) => (
@@ -35,17 +43,11 @@ export function KeyEditor({ key: k, track, commit, setEasing }: KeyEditorCtx) {
           )}
         </div>
       </PropertyRow>
-      <PropertyRow group label="curve in">
-        <span className={m.curve}>
-          {/* The picker's linear is undefined, which a stop reads as following the patch's ease. */}
-          <EasingPicker value={k.easing} onChange={(e) => setEasing(e ?? 'linear')} />
-        </span>
-      </PropertyRow>
+      {curve && <EaseField label="curve in" {...curve} />}
     </div>
   );
 }
 
-// Weasel calls `KeyEditor` as a function, behind an early return, so the hook lives a component down.
 function KeyNumber({ value, on, name }: { value: number; on: (n: number) => void; name: string }) {
   const burst = useBurst();
   return (

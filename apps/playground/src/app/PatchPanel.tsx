@@ -9,7 +9,7 @@ import {
   type Voice,
 } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
-import { stopsOf, tracksOf } from '@pg/blits/keys';
+import { stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
 import type { FieldError } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
@@ -21,7 +21,7 @@ import s from './App.module.css';
 import { ChannelTiming } from './ChannelTiming';
 import { docOf } from './docs';
 import { useBurst, useDraft } from './drafting';
-import { EaseField } from './EaseField';
+import { EaseField, easeName } from './EaseField';
 import { KeyEditor } from './KeyEditor';
 import m from './PatchLive.module.css';
 import { ExprRow, Row } from './SpecFields';
@@ -200,7 +200,6 @@ export function PatchPanel({
   onSeek,
 }: PatchPanelProps) {
   const p = v.patch;
-  const [timelineFault, setTimelineFault] = useState<string | null>(null);
   const [mode, setMode] = useState<'dope' | 'graph'>('dope');
   const schema = useMemo(schemaOf, []);
   const set = (patch: PatchSource) => onChange({ ...v, patch });
@@ -283,23 +282,39 @@ export function PatchPanel({
           mode={mode}
           onModeChange={setMode}
           onSeek={(t) => onSeek?.(t)}
-          renderKeyEditor={KeyEditor}
-          onChange={(tracks) => {
-            try {
-              const stops = stopsOf(
-                tracks as SampledTrack<unknown>[],
-                p.period,
-                p.stops,
-                p.delayBy,
-              );
-              set({ ...p, stops });
-              setTimelineFault(null);
-            } catch (error) {
-              setTimelineFault(error instanceof Error ? error.message : String(error));
-            }
+          renderKeyEditor={(editor) => {
+            const stop = stopOfKey(editor.key.easing);
+            const channel = editor.track.label as ChannelName;
+            const own = p.easeBy?.[channel];
+            return (
+              <KeyEditor
+                editor={editor}
+                curve={
+                  stop && {
+                    value: stop.ease,
+                    inherit:
+                      own === undefined
+                        ? `patch (${easeName(p.ease)})`
+                        : `${channel} (${easeName(own)})`,
+                    onChange: (ease) =>
+                      set({
+                        ...p,
+                        stops: p.stops.map((entry) =>
+                          entry === stop ? withKey(entry, 'ease', ease) : entry,
+                        ),
+                      }),
+                  }
+                }
+              />
+            );
           }}
+          onChange={(next) =>
+            set({
+              ...p,
+              stops: stopsOf(next as SampledTrack<unknown>[], p.period, p.delayBy),
+            })
+          }
         />
-        {timelineFault && <p role="alert">{timelineFault}</p>}
       </div>
     );
     renderers['keys.ease'] = () => (

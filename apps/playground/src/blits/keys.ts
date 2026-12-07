@@ -2,7 +2,7 @@ import { curve, type Kit, mixHex, oklab, toHex } from '@msb235/blits';
 import type { SampledTrack } from '@weasel-js/animator';
 import type { EasingSpec } from '@weasel-js/core';
 import type { Stop } from './composition';
-import { type Ease, toBlits, toWeasel } from './easing';
+import type { Ease } from './easing';
 import { CHANNELS, type ChannelName, type Mixed } from './kit';
 
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -36,25 +36,11 @@ export interface TrackContext {
   delayBy?: Delays;
 }
 
-/** The curves `tracksOf` gave keys that follow the patch's ease, which `stopsOf` leaves unset. */
-const inherits = new WeakSet<object>();
+/** The timeline carries the curve with a key when the key moves or changes value. */
+const sources = new WeakMap<(t: number) => number, { stop: Stop; index: number }>();
 
-/** How the timeline shows an ease a key follows, as a curve of its own `stopsOf` knows. */
-function inherited(e: Ease): EasingSpec | undefined {
-  if (e === 'linear') return undefined;
-  const shown = toWeasel(e);
-  const own =
-    typeof shown === 'object'
-      ? { bezier: shown.bezier }
-      : typeof shown === 'function'
-        ? shown
-        : (
-            (c) => (u: number) =>
-              c(u)
-          )(curve(e));
-  inherits.add(own);
-  return own;
-}
+export const stopOfKey = (easing: EasingSpec | undefined): Stop | undefined =>
+  typeof easing === 'function' ? sources.get(easing)?.stop : undefined;
 
 /** A keys patch's stops as the timeline's tracks, one per channel, in ms. */
 export function tracksOf(
@@ -72,88 +58,55 @@ export function tracksOf(
     return {
       kind: 'sampled',
       label: ch,
-      keys: stops
-        .filter((s) => s.delta[ch] !== undefined)
-        .map((s) => {
-          const follows = cx.easeBy?.[ch] ?? cx.ease;
-          const easing =
-            s.ease !== undefined
-              ? toWeasel(s.ease)
-              : follows === undefined
-                ? undefined
-                : inherited(follows);
-          return {
-            t: timeOf(s.at, period, delay),
-            value: s.delta[ch],
-            ...(easing ? { easing } : {}),
-          };
-        }),
+      keys: stops.flatMap((stop, index) => {
+        if (stop.delta[ch] === undefined) return [];
+        const read = curve(stop.ease ?? cx.easeBy?.[ch] ?? cx.ease ?? 'linear');
+        const easing = (u: number) => read(u);
+        sources.set(easing, { stop, index });
+        return [{ t: timeOf(stop.at, period, delay), value: stop.delta[ch], easing }];
+      }),
       ...(interpolate ? { interpolate: interpolate as never } : {}),
       onTick: () => {},
     };
   });
 }
 
-/**
- * The stops `tracks` hold. A key keeps the time of the stop in `previous` it came from. One that
- * follows the patch's ease, or has an ease blits cannot hold as data, a function of your own, has none.
- */
+/** The tracks edit time and values. A key keeps its authored stop's curve when moved. */
 export function stopsOf(
   tracks: readonly SampledTrack<unknown>[],
   period: number,
-  previous: readonly Stop[] = [],
   delayBy: Delays = {},
 ): Stop[] {
-  const same = (a: Ease | undefined, b: Ease | undefined) =>
-    JSON.stringify(a) === JSON.stringify(b);
-  const changes = new Map<Stop, Ease | undefined>();
-  const authored = tracks.map((track) => {
+  const byAt = new Map<number, { source: Stop | undefined; index: number; stop: Stop }[]>();
+  for (const track of tracks) {
     const ch = track.label as ChannelName;
     const delay = delayBy[ch] ?? 0;
-    const old = previous.filter((stop) => stop.delta[ch] !== undefined);
-    const keys = track.keys.map((key, i) => {
-      const ordinal = old.length === track.keys.length ? old[i] : undefined;
-      const dated =
-        ordinal && timeOf(ordinal.at, period, delay) === key.t
-          ? ordinal
-          : old.find((stop) => timeOf(stop.at, period, delay) === key.t);
+    for (const key of track.keys) {
+      const origin = typeof key.easing === 'function' ? sources.get(key.easing) : undefined;
+      const prior = origin?.stop;
       const at =
-        dated?.at ??
-        (period === 0 || delay >= period
-          ? Number(period > 0 && key.t >= period)
-          : Math.max(0, Math.min(1, (key.t - delay) / (period - delay))));
-      const ease =
-        key.easing !== undefined && typeof key.easing !== 'string' && inherits.has(key.easing)
-          ? undefined
-          : (toBlits(key.easing) ?? undefined);
-      if (dated && !same(ease, toBlits(toWeasel(dated.ease)) ?? undefined)) {
-        if (changes.has(dated) && !same(ease, changes.get(dated))) {
-          throw new Error('Keys that share a stop must use the same easing.');
-        }
-        changes.set(dated, ease);
-      }
-      return { at, ease, dated, value: key.value };
-    });
-    return { ch, keys };
-  });
-
-  const byAt = new Map<number, Stop[]>();
-  for (const { ch, keys } of authored) {
-    const lastAt = new Map<number, number>();
-    for (const { at, ease: ownEase, dated, value } of keys) {
-      const ease = dated && changes.has(dated) ? changes.get(dated) : ownEase;
-      const stops = byAt.get(at) ?? [];
-      const after = lastAt.get(at) ?? -1;
-      const found = stops.findIndex(
-        (stop, index) => index > after && stop.delta[ch] === undefined && same(stop.ease, ease),
+        prior !== undefined && timeOf(prior.at, period, delay) === key.t
+          ? prior.at
+          : period === 0 || delay >= period
+            ? Number(period > 0 && key.t >= period)
+            : Math.max(0, Math.min(1, (key.t - delay) / (period - delay)));
+      const entries = byAt.get(at) ?? [];
+      let entry = entries.find(
+        ({ source, stop }) => source === prior && stop.delta[ch] === undefined,
       );
-      const index = found < 0 ? stops.length : found;
-      const stop = stops[index] ?? { at, delta: {}, ...(ease === undefined ? {} : { ease }) };
-      (stop.delta as Record<string, unknown>)[ch] = value;
-      stops[index] = stop;
-      lastAt.set(at, index);
-      byAt.set(at, stops);
+      if (entry === undefined) {
+        entry = {
+          source: prior,
+          index: origin?.index ?? Infinity,
+          stop: { at, delta: {}, ...(prior?.ease !== undefined ? { ease: prior.ease } : {}) },
+        };
+        entries.push(entry);
+        byAt.set(at, entries);
+      }
+      (entry.stop.delta as Record<string, unknown>)[ch] = key.value;
     }
   }
-  return [...byAt.values()].flat().sort((a, b) => a.at - b.at);
+  return [...byAt.entries()]
+    .sort(([a], [b]) => a - b)
+    .flatMap(([, entries]) => entries.sort((a, b) => a.index - b.index).map(({ stop }) => stop));
 }
