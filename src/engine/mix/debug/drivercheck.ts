@@ -57,26 +57,34 @@ export interface DriverScene {
 const FRAME = 16;
 const at = (f: number) => 1000 + f * FRAME;
 
+/** The least history a run keeps: more where the scene's run spans more mix time than half this. */
+const HISTORY = 60_000;
+
 /** A run of the scene, alone or on a transport, frame `f` at host time `at(f) + shift`. */
-function run(scene: DriverScene, shared: boolean, ms = 60_000) {
+function run(scene: DriverScene, shared: boolean, ms: number) {
   const history: HistoryOptions = { ms, tape: scene.tape };
   const t = shared ? makeTransport({ history }) : undefined;
   const r = scene.make(
     t === undefined ? { name: 'driver', history } : { name: 'driver', history, transport: t },
   );
   let shift = 0;
+  /** The mix time each frame played at, where a seek back to it lands, whatever the mix's rate. */
+  const times: number[] = [];
   return {
     r,
+    times,
     frame(f: number) {
       const now = at(f) + shift;
       if (t === undefined) r.mix.sync(now);
       else t.sync(now);
+      times[f] = t === undefined ? r.mix.now : t.now;
       r.frame();
       return snapshot(r.output());
     },
     seek(from: number, to: number) {
-      if (t === undefined) r.mix.seek(r.mix.now - (at(from) - at(to)));
-      else t.seek(t.now - (at(from) - at(to)));
+      const time = times[to] as number;
+      if (t === undefined) r.mix.seek(time);
+      else t.seek(time);
       shift += at(from) - at(to);
     },
     get tape() {
@@ -131,10 +139,14 @@ export function checkDriver(scene: DriverScene): string[] {
   const half = Math.floor(frames / 2);
 
   let want: unknown[];
+  let ms = HISTORY;
   try {
-    const alone = run(scene, false);
+    const alone = run(scene, false, HISTORY);
     want = [];
     for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
+    // Twice the mix time the run spans, so every seek back lands within history at any rate.
+    const span = (alone.times[frames] as number) - (alone.times[0] as number);
+    if (span * 2 > ms) ms = span * 2;
   } catch (e) {
     return [`threw playing alone: ${describe(e)}`];
   }
@@ -148,7 +160,7 @@ export function checkDriver(scene: DriverScene): string[] {
   };
 
   try {
-    const shared = run(scene, true);
+    const shared = run(scene, true, ms);
     const off = first(
       (f) => shared.frame(f),
       0,
@@ -160,7 +172,7 @@ export function checkDriver(scene: DriverScene): string[] {
   }
 
   try {
-    const paused = run(scene, false);
+    const paused = run(scene, false, ms);
     for (let f = 0; f <= half; f++) paused.frame(f);
     paused.rate = 0;
     const still = paused.frame(half + 1);
@@ -178,7 +190,7 @@ export function checkDriver(scene: DriverScene): string[] {
   }
 
   try {
-    const hidden = run(scene, false);
+    const hidden = run(scene, false, ms);
     for (let f = 0; f <= half; f++) hidden.frame(f);
     hidden.skip(5000);
     hidden.rebase();
@@ -195,7 +207,7 @@ export function checkDriver(scene: DriverScene): string[] {
   }
 
   try {
-    const sought = run(scene, false);
+    const sought = run(scene, false, ms);
     for (let f = 0; f <= frames; f++) sought.frame(f);
     const back = Math.floor(frames / 4);
     sought.seek(frames, back);
@@ -210,7 +222,7 @@ export function checkDriver(scene: DriverScene): string[] {
     problems.push(`threw across a seek: ${describe(e)}`);
   }
 
-  if (scene.restores) problems.push(...seeksAgain(scene, frames, want, first));
+  if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, first));
 
   try {
     // A second of history, so what is kept for history's reach stops growing within the run.
@@ -241,14 +253,20 @@ type First = (
  * What a driver whose output follows the mix gets wrong across seeks beyond one seek back: two
  * seeks with no frame between, and, where the scene makes one, a call of its own on the tape.
  */
-function seeksAgain(scene: DriverScene, frames: number, want: unknown[], first: First): string[] {
+function seeksAgain(
+  scene: DriverScene,
+  ms: number,
+  frames: number,
+  want: unknown[],
+  first: First,
+): string[] {
   const problems: string[] = [];
   const eighth = Math.floor(frames / 8);
   const quarter = Math.floor(frames / 4);
   const half = Math.floor(frames / 2);
   const on = half + quarter;
   try {
-    const sought = run(scene, false);
+    const sought = run(scene, false, ms);
     for (let f = 0; f <= frames; f++) sought.frame(f);
     sought.seek(frames, quarter);
     for (let f = quarter + 1; f <= half; f++) sought.frame(f);
@@ -267,9 +285,9 @@ function seeksAgain(scene: DriverScene, frames: number, want: unknown[], first: 
     problems.push(`threw across two seeks with no frame between: ${describe(e)}`);
   }
 
-  if (run(scene, false).r.call === undefined) return problems;
+  if (run(scene, false, ms).r.call === undefined) return problems;
   try {
-    const called = run(scene, false);
+    const called = run(scene, false, ms);
     const wantCalled: unknown[] = [];
     // A replay makes the call in the sync of its frame, so that frame's output is read after it.
     const play = (r: ReturnType<typeof run>, f: number) => {
@@ -279,7 +297,7 @@ function seeksAgain(scene: DriverScene, frames: number, want: unknown[], first: 
       return snapshot(r.r.output());
     };
     for (let f = 0; f <= frames; f++) wantCalled.push(play(called, f));
-    const sought = run(scene, false);
+    const sought = run(scene, false, ms);
     for (let f = 0; f <= frames; f++) play(sought, f);
     sought.seek(frames, quarter);
     let off = first(

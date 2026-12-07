@@ -77,6 +77,23 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('passes a restoring driver whose mix runs at rate 2, or plays past a minute', () => {
+    const doubled = {
+      tape,
+      restores: true,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        if (opts.transport) opts.transport.rate = 2;
+        else m.rate = 2;
+        const dot = {};
+        m.cue({ patch: ramp, subjects: [dot], loop: true });
+        return { mix: m, frame() {}, output: () => m.probe(dot).x };
+      },
+    };
+    expect(checkDriver(doubled)).toEqual([]);
+    expect(checkDriver({ ...doubled, frames: 2400 })).toEqual([]);
+  });
+
   it('passes a driver putting its own calls on the tape, and catches one keeping them apart', () => {
     expect(checkDriver(kicked(true))).toEqual([]);
     const problems = checkDriver(kicked(false));

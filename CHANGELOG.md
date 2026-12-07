@@ -10,6 +10,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
+- `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate
+  other than 1 is no longer flagged for landing where its rate took it, and keeps history for as long
+  as the run plays, so a `frames` count past a minute no longer seeks out of reach.
 - A hold whose waking the host answers by closing the mix is freed, where it used to throw later
   and leave the transport held.
 - A held mix's `sync` refuses a host time that is not a finite number with the `RangeError` an
