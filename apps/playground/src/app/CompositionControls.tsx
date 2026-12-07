@@ -1,4 +1,4 @@
-import { type Composition, type Level, MAX_LEVELS, MAX_TEXT } from '@pg/blits/composition';
+import { type Composition, type Level, MAX_LEVELS } from '@pg/blits/composition';
 import {
   addLevel,
   lettersOf,
@@ -139,7 +139,6 @@ export function StageControls({ comp, onChange }: CompProps) {
           name="stage text"
           kind="string"
           value={stage.text}
-          maxLength={MAX_TEXT}
           onChange={(t: string) => set(lettersOf(t))}
         />
       )}
@@ -218,9 +217,14 @@ export function LevelsPanel({ comp, onChange }: CompProps) {
   const act = useLatest((i: number | null) =>
     set(i === null ? addLevel(levels) : removeLevel(levels, i)),
   );
-  const names = levels.map((l) => l.name);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: rebuilt when a name or the count changes
-  const schema = useMemo(() => levelsSchema(names, act), [names.join('\n')]);
+  const schema = useMemo(
+    () =>
+      levelsSchema(
+        levels.map((l) => l.name),
+        act,
+      ),
+    [levels, act],
+  );
   const config: Record<string, unknown> = { full: levels.length >= MAX_LEVELS };
   levels.forEach((l, i) => {
     config[levelKey(i)] = { name: l.name, value: l.value, min: l.min, max: l.max };
