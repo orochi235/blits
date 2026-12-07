@@ -45,6 +45,8 @@ export function passAt(elapsed: number, duration: number, passes: number, edge =
   if (!(duration > 0) || duration === Number.POSITIVE_INFINITY) return 0;
   if (over(elapsed, duration, passes)) return Math.ceil(passes) - 1;
   let pass = Math.floor(elapsed / duration);
+  // A pass too short for the quotient to stay in the double range: the largest double stands for it.
+  if (pass === Number.POSITIVE_INFINITY) return Number.MAX_VALUE;
   if (pass * duration > elapsed) pass -= 1;
   else if ((pass + 1) * duration <= elapsed) pass += 1;
   return edge && pass > 0 && elapsed === pass * duration ? pass - 1 : pass;
@@ -60,6 +62,7 @@ export function phaseAt(elapsed: number, duration: number, passes: number, edge 
   if (!(duration > 0) || duration === Number.POSITIVE_INFINITY) return 0;
   const pass = passAt(elapsed, duration, passes, edge);
   if (over(elapsed, duration, passes)) return passes - pass;
+  if (pass === Number.MAX_VALUE) return 0;
   if (edge && (pass + 1) * duration - elapsed <= 4 * Number.EPSILON * Math.abs(elapsed)) return 1;
   const u = (elapsed - pass * duration) / duration;
   return u < 0 ? 0 : u > 1 ? 1 : u;
