@@ -286,7 +286,8 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
         from,
         to,
         label: overlaps ? 'then · may overlap' : label,
-        mark: order === 'queue' && !overlaps ? 'end' : 'start',
+        // A fit lays a queue out by pass length, so the next child starts as the last fades out.
+        mark: order === 'queue' && !overlaps ? 'out' : 'start',
         sets: 'turn',
         dashed: true,
       });
