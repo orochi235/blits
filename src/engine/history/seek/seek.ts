@@ -255,8 +255,8 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
       if (h.reaches) voice.seen++;
       if (isRested(h)) voice.restedCount++;
       if (!(h.since <= restored.top)) {
-        voice.early ??= [];
-        voice.early.push(h);
+        voice.early ??= new Set();
+        voice.early.add(h);
       }
       return h;
     });

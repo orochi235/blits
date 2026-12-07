@@ -121,12 +121,13 @@ export function weighAt<I, O>(voice: Voice<I, O>, slot: number, w: number, cap: 
   weights[slot] = w;
 }
 
-/** Where a subject's two numbers sit in `stamps`: the `now` and the `seeks` of its last read. */
+/** Where a subject's timing numbers sit in `stamps`. */
 // biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package
 const enum Stamp {
-  SIZE = 2,
+  SIZE = 3,
   PROBED = 0,
   SEEKS = 1,
+  STEPPED = 2,
 }
 
 /**
@@ -141,7 +142,7 @@ export function open<I, O>(voice: Voice<I, O>, rec: Subject<unknown>, slot: numb
   const o = slot * Stamp.SIZE;
   // A subject never read counts its `dt` from the voice's origin, not another subject's last call.
   rec.stepped = rec.since;
-  if (stamps === null || o >= stamps.length) {
+  if (stamps === null || slot < 0 || o >= stamps.length) {
     rec.probed = Number.NaN;
     rec.seeks = 0;
     rec.delta = null;
@@ -150,6 +151,7 @@ export function open<I, O>(voice: Voice<I, O>, rec: Subject<unknown>, slot: numb
   const at = stamps[o + Stamp.PROBED] as number;
   rec.probed = at;
   rec.seeks = stamps[o + Stamp.SEEKS] as number;
+  if (!Number.isNaN(at)) rec.stepped = stamps[o + Stamp.STEPPED] as number;
   // A subject never read holds no delta, and its place in `deltas` may never have been written.
   rec.delta = Number.isNaN(at)
     ? null
@@ -174,6 +176,7 @@ export function shut<I, O>(
   }
   stamps[o + Stamp.PROBED] = rec.probed;
   stamps[o + Stamp.SEEKS] = rec.seeks;
+  stamps[o + Stamp.STEPPED] = rec.stepped;
   (voice.deltas as Subject<unknown>['delta'][])[slot] = rec.delta;
 }
 
@@ -191,11 +194,7 @@ export function restamp<I, O>(voice: Voice<I, O>, slot: number): void {
  * moves along, and `from` is left as `unsight` leaves it.
  */
 export function resight<I, O>(voice: Voice<I, O>, from: number, to: number, cap: number): void {
-  if (sighted(voice, from)) {
-    const seen = voice.seen;
-    sight(voice, to, cap);
-    voice.seen = seen;
-  }
+  if (sighted(voice, from)) sight(voice, to, cap);
   const w = weightAt(voice, from);
   if (w !== 0 || (voice.weights !== null && to < voice.weights.length)) weighAt(voice, to, w, cap);
   let stamps = voice.stamps;
@@ -208,6 +207,7 @@ export function resight<I, O>(voice: Voice<I, O>, from: number, to: number, cap:
     }
     stamps[t + Stamp.PROBED] = stamps[o + Stamp.PROBED] as number;
     stamps[t + Stamp.SEEKS] = stamps[o + Stamp.SEEKS] as number;
+    stamps[t + Stamp.STEPPED] = stamps[o + Stamp.STEPPED] as number;
     const deltas = voice.deltas as Subject<unknown>['delta'][];
     deltas[to] = deltas[from] ?? null;
   }
@@ -216,7 +216,10 @@ export function resight<I, O>(voice: Voice<I, O>, from: number, to: number, cap:
 
 /** A subject's number was let go of: the next subject to take it is one the voice has not seen. */
 export function unsight<I, O>(voice: Voice<I, O>, slot: number): void {
-  clearBit(voice.sighted, slot);
+  if (sighted(voice, slot)) {
+    clearBit(voice.sighted, slot);
+    voice.seen--;
+  }
   const weights = voice.weights;
   if (weights !== null && slot < weights.length) weights[slot] = 0;
   const stamps = voice.stamps;
@@ -246,9 +249,9 @@ export function unshare<I, O>(
   const at = mix.sharers.indexOf(voice);
   if (at >= 0) mix.sharers.splice(at, 1);
   const slot = kept ? slotOf(mix, keeper as I) : -1;
-  // A projection numbers no subject, so its copy's record is the keeper's without being asked.
-  if (all !== null && kept && (mix.projecting || sighted(voice, slot))) {
+  if (all !== null && kept) {
     if (slot >= 0) unsight(voice, slot);
+    voice.seen++;
     voice.subjects.set(keeper as I, all);
   } else if (voice.holder === all) voice.holder = null;
   mix.lanes?.rerecord(voice.id, (subject, s) => mix.held(voice, subject, s));

@@ -8,7 +8,7 @@ import { originOf, startedAt } from '../../time/origin.js';
 import { schedule } from '../due.js';
 import { delayOf } from '../stagger/delay.js';
 import type { Voice } from '../voice.js';
-import { changed } from './chain.js';
+import { aimsAt, changed } from './chain.js';
 import type { Share } from './everyone.js';
 import { wholeRecord } from './record.js';
 import { unreach, unreached } from './unreached.js';
@@ -93,13 +93,19 @@ export function held<I, O>(
     | undefined;
   if (held !== undefined) return held;
   const now = this.now;
-  const reaches = this.aims(voice, subject);
+  const reaches = aimsAt(voice, subject, now);
   if (!reaches) {
     // Nothing is kept for a subject the voice does not reach, so one record stands for them all:
     // a voice per subject reached by `target` held one per subject it was asked about. Where lanes
     // number the subject, a bit by its number says so, where a map entry each grew with voices
     // times subjects.
     const none = voice.unreached ?? this.unreachedOf(voice, now);
+    // History needs to distinguish a rejected sighting from a subject yet to be met at a cut.
+    if (this.opts.history !== undefined) {
+      const rejected = { ...none, metSeq: this.transport.seq };
+      voice.subjects.set(subject, rejected);
+      return rejected;
+    }
     if (slot >= 0 && voice.named === null) unreach(voice, slot, true);
     else voice.subjects.set(subject, none);
     return none;
@@ -121,10 +127,10 @@ export function held<I, O>(
   voice.subjects.set(subject, held);
   waits(voice, subject, held, now);
   voice.made++;
-  // A subject a voice saw while it shared one record was counted then.
+  // Transfer any earlier shared sighting to the real record.
   if (voice.sighted !== null && this.share?.sighted(voice, slot))
     this.share.inherit(voice, held, slot);
-  else voice.seen++;
+  voice.seen++;
   // A voice already fading out at its end keeps that end, so a seek back replays it unread.
   if (delay > voice.latest && !leaving(voice, now)) {
     voice.latest = delay;
@@ -285,21 +291,20 @@ export function waits<I, O>(
     voice.met.add(subject);
   }
   const early = voice.early;
+  if (early?.has(held)) return;
   // Prunes at each doubling, so records whose origin has passed are not kept to the voice's end.
-  if (early !== null && early.length >= 64 && (early.length & (early.length - 1)) === 0)
+  if (early !== null && early.size >= 64 && (early.size & (early.size - 1)) === 0)
     unearly(voice, now);
-  if (voice.early === null) voice.early = [held];
-  else voice.early.push(held);
+  voice.early ??= new Set();
+  voice.early.add(held);
 }
 
 /** Lets go of the listed records whose origin has passed by `now`. */
 export function unearly<I, O>(voice: Voice<I, O>, now: number): void {
   const early = voice.early;
   if (early === null) return;
-  let kept = 0;
-  for (const h of early) if (stillEarly(h, now)) early[kept++] = h;
-  early.length = kept;
-  if (kept === 0) voice.early = null;
+  for (const h of early) if (!stillEarly(h, now)) early.delete(h);
+  if (early.size === 0) voice.early = null;
 }
 
 /**
@@ -338,12 +343,10 @@ export function reorigin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number
   mix.reorigined?.(voice, now);
   const early = voice.early;
   if (early === null) return;
-  let kept = 0;
   for (const held of early) {
     origin(mix, voice, held);
-    if (stillEarly(held, now)) early[kept++] = held;
+    if (!stillEarly(held, now)) early.delete(held);
   }
-  early.length = kept;
-  if (kept === 0) voice.early = null;
+  if (early.size === 0) voice.early = null;
   mix.lanes?.reshown(voice.id);
 }
