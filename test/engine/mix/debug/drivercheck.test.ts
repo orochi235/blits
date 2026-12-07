@@ -117,6 +117,19 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('reports a scene that throws when made for the call check, rather than throwing', () => {
+    const scene = kicked(true);
+    let made = 0;
+    const problems = checkDriver({
+      ...scene,
+      make(opts: DriverMixOptions) {
+        if (++made > 6) throw new Error('out of drivers');
+        return scene.make(opts);
+      },
+    });
+    expect(problems).toEqual(['threw across a seek past its call: out of drivers']);
+  });
+
   it('plays a driver that does not restore on past a seek back, to a throw', () => {
     const problems = checkDriver({
       tape,

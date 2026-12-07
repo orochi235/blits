@@ -292,9 +292,9 @@ function seeksAgain(
     problems.push(`threw across two seeks with no frame between: ${describe(e)}`);
   }
 
-  if (run(scene, false, ms).r.call === undefined) return problems;
   try {
     const called = run(scene, false, ms);
+    if (called.r.call === undefined) return problems;
     const wantCalled: unknown[] = [];
     // A replay makes the call in the sync of its frame, so that frame's output is read after it.
     const play = (r: ReturnType<typeof run>, f: number) => {

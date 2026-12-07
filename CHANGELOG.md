@@ -17,6 +17,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   the first frame that differs is reported.
 - `checkDriver` counts what a driver keeps only once three seconds have played, so a short run's
   `frames` no longer reads history filling up as a leak.
+- `checkDriver` reports a scene that throws when made for its taped-call check, as it does for its
+  other checks, rather than throwing, and makes one scene fewer.
 - A hold whose waking the host answers by closing the mix is freed, where it used to throw later
   and leave the transport held.
 - A held mix's `sync` refuses a host time that is not a finite number with the `RangeError` an
