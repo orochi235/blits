@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Multiplicative channels preserve small nonzero factors at full weight.
+
 - Numeric interpolation returns the exact endpoints and stays finite between finite stops even when their difference overflows.
 
 - The playground can wire timing links across owners on a named score, and a host announcement can break a timing cycle. Invalid group weights record a fault and fold as zero. A blend selector that fails to compile marks every omitted member.

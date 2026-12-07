@@ -89,7 +89,7 @@ export type Widen = (v: ArrayLike<number>, out: number[]) => ArrayLike<number>;
 const add = (a: number, b: number): number => a + b;
 export const times = (v: number, w: number): number => v * w;
 const product = (a: number, b: number): number => a * b;
-const toward = (v: number, w: number): number => 1 + (v - 1) * w;
+const toward = (v: number, w: number): number => (w === 1 ? v : 1 + (v - 1) * w);
 const larger = (a: number, b: number): number => (a > b ? a : b);
 
 const numerics = shared<object, Numeric>('numeric@1');
@@ -158,7 +158,7 @@ export function foldNumber(op: Numeric['op'], acc: number, v: number, w: number)
   // Written out rather than through `add`/`times`: callers inline it then, 3–18% a keys or motion
   // fill (bench/runs/2026-11-21-fold-sites.txt). channels.test.ts holds it to `merge`/`scale`.
   if (op === 'sum') return acc + v * w;
-  if (op === 'mul') return acc * (1 + (v - 1) * w);
+  if (op === 'mul') return acc * (w === 1 ? v : 1 + (v - 1) * w);
   if (op === 'max') {
     const s = v * w;
     return acc > s ? acc : s;
