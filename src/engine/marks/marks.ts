@@ -102,17 +102,28 @@ function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
   return voice.backs !== turnedBack(voice) ? voice.freezesBefore : voice.freezesAfter;
 }
 
+/** When the fade in and any rise finish, counting the time its climb stood still. */
+export function fullIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number {
+  let t = start + fadeMsFor(mix, voice.fade.in ?? 0);
+  const stalls = voice.stalls;
+  if (t > start && stalls !== null)
+    for (let i = 0; i < stalls.length; i += 2) {
+      const a = Math.max(start, stalls[i] as number);
+      if (a >= t) break;
+      t += Math.max(0, (stalls[i + 1] as number) - a);
+    }
+  const back = voice.back;
+  return back === null ? t : Math.max(t, back.at + (1 - back.from) * back.over);
+}
+
 /** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */
 function inOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number | undefined {
-  const t = start + fadeMsFor(mix, voice.fade.in ?? 0);
-  const cut =
-    voice.out !== null
-      ? voice.out.at
-      : voice.state === 'done'
-        ? voice.doneAt
-        : Number.isFinite(voice.outAt) && !outrunsFade(voice)
-          ? voice.outAt
-          : Number.POSITIVE_INFINITY;
+  const t = fullIn(mix, voice, start);
+  const cut = Math.min(
+    voice.out?.at ?? markOf(mix, voice, 'out') ?? Infinity,
+    voice.state === 'done' ? voice.doneAt : Infinity,
+    partEnd(mix, voice),
+  );
   return cut < t ? undefined : t;
 }
 

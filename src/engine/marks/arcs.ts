@@ -6,6 +6,7 @@ import { startAt } from '../time/place.js';
 import { refit } from '../time/spans.js';
 import { retire } from '../voice/fade.js';
 import type { Voice } from '../voice/voice.js';
+import { fullIn } from './marks.js';
 
 /** What an arc keeps beside its owner: how long its enter and exit last, which parts it has, its blend. */
 export class Arc {
@@ -206,19 +207,23 @@ export function arcMark<I, O>(
     const u = voice.timeAt(t);
     return Number.isFinite(u) ? Math.max(start, u) : undefined;
   };
-  if (mark === 'in') {
-    const t = at(arc.enter);
-    return t === undefined ? t : Math.max(t, start + fadeMsFor(mix, voice.fade.in ?? 0));
-  }
   const coast = at(arc.enter + voice.hold);
-  // Faded, or set to fade, before its hold ended: it left with no exit.
+  const done = voice.state === 'done' ? voice.doneAt : Number.POSITIVE_INFINITY;
   const out = voice.out;
   const cut = out !== null ? out.at : Number.isFinite(voice.outAt) ? voice.outAt : undefined;
   const cutShort = cut !== undefined && fadePart(voice, cut) < 2;
-  if (mark === 'coast') return cutShort ? undefined : coast;
+  if (mark === 'in') {
+    const entered = at(arc.enter);
+    if (entered === undefined) return undefined;
+    const t = Math.max(entered, fullIn(mix, voice, start));
+    const end = at(arcEnd(voice)) ?? Infinity;
+    return t <= Math.min(cut ?? Infinity, done, end) ? t : undefined;
+  }
+  const reachedCoast = coast !== undefined && coast <= done ? coast : undefined;
+  if (mark === 'coast') return cutShort ? undefined : reachedCoast;
   if (mark === 'out') {
-    if (cutShort) return cut;
-    return voice.state === 'done' && coast === undefined ? voice.doneAt : coast;
+    if (cutShort) return cut <= done ? cut : undefined;
+    return reachedCoast;
   }
   if (voice.state === 'done') return voice.doneAt;
   const natural = at(arcEnd(voice));
