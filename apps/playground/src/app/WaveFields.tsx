@@ -22,7 +22,13 @@ export function waveNodes() {
   return f
     .group({
       shape: f.enum<WaveShape>('sine', SHAPES).label('shape').describe(doc('shape')),
-      cycles: f.number(1).label('cycles').describe(doc('cycles')).range(0, 1000).input().step(1),
+      cycles: f
+        .number(1)
+        .label('cycles')
+        .describe(doc('cycles'))
+        .range(-1000, 1000)
+        .input()
+        .step(1),
       phase: f.number(0).label('phase').describe(doc('phase')).step(0.05),
       depth: f
         .group(Object.fromEntries(SWINGS.map((ch) => [ch, f.custom<null>('depth', null)])))
@@ -39,7 +45,7 @@ export const waveConfig = (p: Wave) => ({ shape: p.shape, cycles: p.cycles, phas
 export function writtenWave(p: Wave, path: string, value: unknown): Wave {
   const n = Number.isFinite(value) ? (value as number) : undefined;
   if (path === 'shape') return { ...p, shape: value as WaveShape };
-  if (path === 'cycles') return n === undefined || n < 0 ? p : { ...p, cycles: n };
+  if (path === 'cycles') return n === undefined ? p : { ...p, cycles: n };
   if (path === 'phase') return n === undefined ? p : { ...p, phase: n };
   return p;
 }

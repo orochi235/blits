@@ -17,7 +17,8 @@ const patch: Voice['patch'] = {
 const at = (t: number, a: Partial<Voice>, groups?: Parameters<typeof comp>[1]) => {
   const b = compile(comp([voice({ id: 'a', patch, ...a })], groups), subjects, { listed: false });
   b.transport.sync(t);
-  return phaseOf(b.handles.get('a')?.elapsed, 1000, a.rate ?? 1);
+  const handle = b.handles.get('a');
+  return phaseOf(handle?.elapsed, 1000, handle?.rate ?? 1, a.loop ?? true);
 };
 
 describe("the keys timeline's playhead", () => {
@@ -39,6 +40,31 @@ describe("the keys timeline's playhead", () => {
 
   it("runs on its owner's clock", () => {
     expect(at(2500, { owner: 'g' }, [group({ id: 'g', start: 2250 })])).toBeCloseTo(250);
+  });
+
+  it('holds the last phase when the clock advances beyond a frozen voice', () => {
+    expect(at(1250, { loop: false, freeze: 'after' })).toBe(1000);
+    expect(at(2200, { loop: false, freeze: 'after' })).toBe(1000);
+  });
+
+  it('holds a two-pass voice at its last key when the handle is done', () => {
+    expect(at(2200, { loop: 2 })).toBe(1000);
+  });
+
+  it('starts a pending backward one-shot from its last key', () => {
+    expect(at(100, { start: 500, rate: -1, loop: false })).toBe(1000);
+  });
+
+  it('holds the front of a one-shot finished after a live reversal', () => {
+    const b = compile(comp([voice({ id: 'a', patch, loop: false })]), subjects, { listed: false });
+    b.transport.sync(0);
+    b.transport.sync(500);
+    const h = b.handles.get('a');
+    if (!h) throw new Error('missing voice');
+    h.rate = -1;
+    b.transport.sync(1200);
+    expect(h.state).toBe('done');
+    expect(phaseOf(h.elapsed, 1000, h.rate, false)).toBe(0);
   });
 
   it('is 0 for a voice that is not cued', () => {

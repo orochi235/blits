@@ -1,4 +1,4 @@
-import type { Kit } from '@msb235/blits';
+import { type Kit, passesOf, phaseAt } from '@msb235/blits';
 import {
   type Expr,
   isMotion,
@@ -9,7 +9,7 @@ import {
   type Voice,
 } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
-import { stopsOf, tracksOf } from '@pg/blits/keys';
+import { seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
 import type { FieldError } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
@@ -21,7 +21,7 @@ import s from './App.module.css';
 import { ChannelTiming } from './ChannelTiming';
 import { docOf } from './docs';
 import { useBurst, useDraft } from './drafting';
-import { EaseField } from './EaseField';
+import { EaseField, easeName } from './EaseField';
 import { KeyEditor } from './KeyEditor';
 import m from './PatchLive.module.css';
 import { ExprRow, Row } from './SpecFields';
@@ -57,10 +57,20 @@ export function wholeErrors(mine: readonly FieldError[], p: PatchSource): FieldE
  * follows its seek, owner, span placement, loop count and direction. A voice done (NaN) rests at
  * the end it played to.
  */
-export function phaseOf(elapsed: number | undefined, period: number, rate: number): number {
+export function phaseOf(
+  elapsed: number | undefined,
+  period: number,
+  rate: number,
+  loop?: Voice['loop'],
+): number {
   if (!(period > 0) || elapsed === undefined) return 0;
-  if (Number.isNaN(elapsed)) return rate < 0 ? 0 : period;
-  return ((elapsed % period) + period) % period;
+  const passes = passesOf(loop);
+  if (Number.isNaN(elapsed))
+    return rate < 0 ? 0 : period * (Number.isFinite(passes) ? passes % 1 || 1 : 1);
+  return (
+    period *
+    phaseAt(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, period, passes, rate < 0)
+  );
 }
 
 function blank(kind: Kind): PatchSource {
@@ -112,21 +122,16 @@ const isKind = (kind: Kind) => ({ path: 'kind', is: kind });
 /** Every patch kind's rows; a kind's own show only while it is picked. */
 function schemaOf() {
   const custom = (kind: string) => f.custom<null>(kind, null);
+  const period = (min: number) =>
+    f.number(1000).label('period').range(min, 1e9).input().step(10).suffix('ms');
   return resolveConfigSchema(
     f.schema({
       kind: f
         .enum<Kind>('keys', KINDS)
         .label('kind')
         .describe('Switching starts a blank patch of that kind.'),
-      period: f
-        .number(1000)
-        .label('period')
-
-        .range(1, 1e9)
-        .input()
-        .step(10)
-        .suffix('ms')
-        .showIf({ not: MOTION }),
+      period: period(1).showIf({ not: { path: 'kind', in: [...MOTIONS, 'fn'] } }),
+      fnPeriod: period(0).showIf(isKind('fn')),
       channel: f.enum<ChannelName>('offset', CHANNELS).label('channel').showIf(MOTION),
       keys: f
         .group({
@@ -180,12 +185,22 @@ export interface PatchPanelProps {
   errors: FieldError[];
   /** The voice's clock, its handle's `elapsed`; undefined when it is not cued. */
   elapsed: number | undefined;
+  rate?: number;
+  onSeek?(phase: number): void;
   onChange(v: Voice): void;
 }
 
-export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPanelProps) {
+export function PatchPanel({
+  voice: v,
+  kit,
+  errors,
+  elapsed,
+  rate = v.rate,
+  onChange,
+  onSeek,
+}: PatchPanelProps) {
   const p = v.patch;
-  const [timelineFault, setTimelineFault] = useState<string | null>(null);
+  const [selectedKey, setSelectedKey] = useState<{ channel: string; index: number } | null>(null);
   const [mode, setMode] = useState<'dope' | 'graph'>('dope');
   const schema = useMemo(schemaOf, []);
   const set = (patch: PatchSource) => onChange({ ...v, patch });
@@ -194,11 +209,12 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
   const err = (field: string) => mine.find((e) => e.field === field);
   const whole = wholeErrors(mine, p);
   const period = periodOf(p) ?? 0;
-  const phase = phaseOf(elapsed, period, v.rate);
+  const phase = phaseOf(elapsed, period, rate, v.loop);
 
   const config = {
     kind: p.kind,
     period: isMotion(p) ? 1000 : p.period,
+    fnPeriod: p.kind === 'fn' ? p.period : 1000,
     channel: isMotion(p) ? p.channel : 'offset',
     fn: {
       writes: Object.fromEntries(
@@ -211,8 +227,10 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
   const setConfig = (path: string, value: unknown) => {
     const [head, ...rest] = path.split('.');
     if (path === 'kind') return set(blank(value as Kind));
-    if (path === 'period' && !isMotion(p)) {
-      if (Number.isFinite(value) && (value as number) >= 0) set({ ...p, period: value as number });
+    if ((path === 'period' || path === 'fnPeriod') && !isMotion(p)) {
+      const min = p.kind === 'fn' ? 0 : 1;
+      if (Number.isFinite(value) && (value as number) >= min)
+        set({ ...p, period: value as number });
       return;
     }
     if (path === 'channel' && isMotion(p)) return set({ ...p, channel: value as ChannelName });
@@ -256,6 +274,7 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
       easeBy: p.easeBy,
       delayBy: p.delayBy,
     });
+    const selectedTrack = tracks.findIndex((track) => track.label === selectedKey?.channel);
     renderers['keys.timeline'] = () => (
       <div className={m.timeline} style={{ '--tracks': tracks.length } as CSSProperties}>
         <Timeline
@@ -264,25 +283,56 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
           playhead={phase}
           mode={mode}
           onModeChange={setMode}
-          transport={false}
-          onSeek={() => {}}
-          renderKeyEditor={KeyEditor}
-          onChange={(tracks) => {
-            try {
-              const stops = stopsOf(
-                tracks as SampledTrack<unknown>[],
-                p.period,
-                p.stops,
-                p.delayBy,
-              );
-              set({ ...p, stops });
-              setTimelineFault(null);
-            } catch (error) {
-              setTimelineFault(error instanceof Error ? error.message : String(error));
-            }
+          selection={
+            selectedKey && selectedTrack >= 0
+              ? {
+                  trackPath: [selectedTrack],
+                  keyIndex: selectedKey.index,
+                }
+              : null
+          }
+          onSelectionChange={(next) => {
+            const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
+            setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
           }}
+          onSeek={(t) => onSeek?.(t)}
+          renderKeyEditor={(editor) => {
+            const stop = stopOfKey(editor.key.easing);
+            const channel = editor.track.label as ChannelName;
+            const own = p.easeBy?.[channel];
+            return (
+              <KeyEditor
+                editor={editor}
+                curve={
+                  stop && {
+                    value: stop.ease,
+                    inherit:
+                      own === undefined
+                        ? `patch (${easeName(p.ease)})`
+                        : `${channel} (${easeName(own)})`,
+                    onChange: (ease) =>
+                      set({
+                        ...p,
+                        stops: p.stops.map((entry) =>
+                          entry === stop ? withKey(entry, 'ease', ease) : entry,
+                        ),
+                      }),
+                  }
+                }
+              />
+            );
+          }}
+          onChange={(next) =>
+            set({
+              ...p,
+              stops: stopsOf(
+                seedEmptyTracks(next as SampledTrack<unknown>[], tracks, kit),
+                p.period,
+                p.delayBy,
+              ),
+            })
+          }
         />
-        {timelineFault && <p role="alert">{timelineFault}</p>}
       </div>
     );
     renderers['keys.ease'] = () => (
@@ -324,7 +374,12 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
       );
     if (p.kind === 'tween')
       renderers['tween.ease'] = () => (
-        <EaseField label="ease" value={p.ease} onChange={(ease) => set(withKey(p, 'ease', ease))} />
+        <EaseField
+          label="ease"
+          value={p.ease}
+          defaultEase="ease"
+          onChange={(ease) => set(withKey(p, 'ease', ease))}
+        />
       );
   }
 

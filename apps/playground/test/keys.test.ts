@@ -1,7 +1,7 @@
 import { curve, type Kit, oklab, toHex } from '@msb235/blits';
 import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
-import { stopsOf, tracksOf } from '@pg/blits/keys';
+import { seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { kitOf, type Mixed } from '@pg/blits/kit';
 import { sampleTrack } from '@weasel-js/animator';
 import { resolveEasing } from '@weasel-js/core';
@@ -16,7 +16,14 @@ const stops = [
 describe('tracksOf / stopsOf', () => {
   it('splits stops into one track per channel, in ms', () => {
     const tracks = tracksOf(stops, 400);
-    expect(tracks.map((t) => t.label)).toEqual(['offset', 'scale']);
+    expect(tracks.map((t) => t.label)).toEqual([
+      'offset',
+      'scale',
+      'turn',
+      'color',
+      'opacity',
+      'glow',
+    ]);
     expect(tracks[0]?.keys.map((k) => k.t)).toEqual([0, 400]);
     expect(tracks[1]?.keys.map((k) => k.t)).toEqual([0, 200, 400]);
   });
@@ -37,7 +44,7 @@ describe('stopsOf keeps eases weasel cannot express', () => {
       { at: 0, delta: { scale: 1 } },
       { at: 1, delta: { scale: 2 }, ease },
     ];
-    return stopsOf(tracksOf(before, 400), 400, before);
+    return stopsOf(tracksOf(before, 400), 400);
   };
 
   it('steps', () => {
@@ -52,15 +59,15 @@ describe('stopsOf keeps eases weasel cannot express', () => {
     expect(round('linear')[1]?.ease).toBe('linear');
   });
 
-  it('an ease the user set on the track wins over the previous one', () => {
+  it('keeps explicit linear when the user edits only a track value', () => {
     const before: Stop[] = [
       { at: 0, delta: { scale: 1 } },
       { at: 1, delta: { scale: 2 }, ease: 'linear' },
     ];
-    const tracks = tracksOf(before, 400);
+    const tracks = tracksOf(before, 400, { ease: 'ease-in' });
     const key = tracks[0]?.keys[1];
-    if (key) key.easing = { bezier: [0, 0, 1, 1] };
-    expect(stopsOf(tracks, 400, before)[1]?.ease).toEqual({ bezier: [0, 0, 1, 1] });
+    if (key) key.value = 3;
+    expect(stopsOf(tracks, 400)[1]).toEqual({ at: 1, delta: { scale: 3 }, ease: 'linear' });
   });
 });
 
@@ -96,7 +103,7 @@ describe('easing', () => {
     const tracks = tracksOf(before, 400);
     const key = tracks[0]?.keys[1];
     if (key) key.easing = resolveEasing('easeOutBounce');
-    const after = stopsOf(tracks, 400, before);
+    const after = stopsOf(tracks, 400);
     expect(after[1]).not.toHaveProperty('ease');
     expect(JSON.parse(JSON.stringify(after))).toEqual(after);
   });
@@ -109,7 +116,7 @@ describe('stopsOf keeps each stop’s time', () => {
       { at: 0.5, delta: { glow: 1 } },
       { at: 0.5000000001, delta: { glow: 0.5 } },
     ];
-    expect(stopsOf(tracksOf(before, 400), 400, before)).toEqual(before);
+    expect(stopsOf(tracksOf(before, 400), 400)).toEqual(before);
   });
 
   it('gives back a stop’s authored time where its ms do not divide back exactly', () => {
@@ -117,20 +124,7 @@ describe('stopsOf keeps each stop’s time', () => {
       { at: 0, delta: { glow: 0 } },
       { at: 0.1, delta: { glow: 1 } },
     ];
-    expect(stopsOf(tracksOf(before, 300), 300, before)[1]?.at).toBe(0.1);
-  });
-});
-
-describe('a key set to linear', () => {
-  it('keeps linear as its own ease, over the patch’s', () => {
-    const before: Stop[] = [
-      { at: 0, delta: { scale: 1 } },
-      { at: 1, delta: { scale: 2 }, ease: 'ease-out' },
-    ];
-    const tracks = tracksOf(before, 400);
-    const key = tracks[0]?.keys[1];
-    if (key) key.easing = 'linear';
-    expect(stopsOf(tracks, 400, before)[1]?.ease).toBe('linear');
+    expect(stopsOf(tracksOf(before, 300), 300)[1]?.at).toBe(0.1);
   });
 });
 
@@ -144,7 +138,7 @@ describe('a moved key', () => {
     const tracks = tracksOf(before, 1000);
     const key = tracks[0]?.keys[1];
     if (key) key.t = 550;
-    const after = stopsOf(tracks, 1000, before);
+    const after = stopsOf(tracks, 1000);
     expect(after.map((x) => [x.at, x.ease])).toEqual([
       [0, undefined],
       [0.55, { steps: 4 }],
@@ -154,31 +148,14 @@ describe('a moved key', () => {
 });
 
 describe('keys at one time with different eases', () => {
-  it('take the edited ease when only one key’s ease changes', () => {
-    const before: Stop[] = [
-      { at: 0, delta: { scale: 1, opacity: 1 } },
-      { at: 0.5, delta: { scale: 2, opacity: 0 } },
-    ];
-    const tracks = tracksOf(before, 1000);
-    const scale = tracks.find((t) => t.label === 'scale')?.keys[1];
-    if (scale) scale.easing = 'easeInQuad';
-    expect(stopsOf(tracks, 1000, before)).toEqual([
-      { at: 0, delta: { scale: 1, opacity: 1 } },
-      { at: 0.5, delta: { scale: 2, opacity: 0 }, ease: 'easeInQuad' },
+  it('ties keys on different tracks to the same authored stop even with different delays', () => {
+    const shared: Stop = { at: 0.5, delta: { scale: 2, opacity: 0 }, ease: { steps: 4 } };
+    const tracks = tracksOf([shared], 1000, { delayBy: { scale: 200 } });
+    expect(tracks.slice(0, 2).map((track) => track.keys[0]?.t)).toEqual([600, 500]);
+    expect(tracks.slice(0, 2).map((track) => stopOfKey(track.keys[0]?.easing))).toEqual([
+      shared,
+      shared,
     ]);
-  });
-
-  it('reject conflicting edits to one shared stop', () => {
-    const before: Stop[] = [
-      { at: 0, delta: { scale: 1, opacity: 1 } },
-      { at: 0.5, delta: { scale: 2, opacity: 0 } },
-    ];
-    const tracks = tracksOf(before, 1000);
-    const scale = tracks.find((track) => track.label === 'scale')?.keys[1];
-    const opacity = tracks.find((track) => track.label === 'opacity')?.keys[1];
-    if (scale) scale.easing = 'easeInQuad';
-    if (opacity) opacity.easing = 'easeOutQuad';
-    expect(() => stopsOf(tracks, 1000, before)).toThrow('must use the same easing');
   });
 
   it('share a stop where they share an ease', () => {
@@ -186,7 +163,7 @@ describe('keys at one time with different eases', () => {
       { at: 0, delta: { scale: 1, opacity: 1 } },
       { at: 0.5, delta: { scale: 2, opacity: 0 }, ease: 'ease-in' },
     ];
-    expect(stopsOf(tracksOf(before, 1000), 1000, before)).toEqual(before);
+    expect(stopsOf(tracksOf(before, 1000), 1000)).toEqual(before);
   });
 });
 
@@ -226,7 +203,7 @@ describe('a key with no ease of its own', () => {
   });
 
   it('still follows it once saved', () => {
-    expect(stopsOf(tracksOf(before, 1000, cx), 1000, before)).toEqual(before);
+    expect(stopsOf(tracksOf(before, 1000, cx), 1000)).toEqual(before);
   });
 });
 
@@ -248,7 +225,7 @@ it('keeps coincident keys in order even when their eases differ', () => {
     { at: 0.5, delta: { scale: 4 } },
     { at: 1, delta: { scale: 5 } },
   ];
-  expect(stopsOf(tracksOf(before, 1000), 1000, before)).toEqual(before);
+  expect(stopsOf(tracksOf(before, 1000), 1000)).toEqual(before);
 });
 
 it('samples the held value before a channel delay and saves keys in authored phase', () => {
@@ -263,5 +240,18 @@ it('samples the held value before a channel delay and saves keys in authored pha
   expect(track.keys.map(({ t }) => t)).toEqual([400, 1000]);
   expect(sampleTrack(track, 200)).toBe(1);
   expect(sampleTrack(track, 700)).toBe(1.5);
-  expect(stopsOf(tracks, 1000, before, delayBy)).toEqual(before);
+  expect(stopsOf(tracks, 1000, delayBy)).toEqual(before);
+});
+
+it('seeds newly keyed lanes with the kit rest when the timeline inserts zero', () => {
+  const kit = kitOf();
+  const before = tracksOf([], 1000, { kit });
+  const edited = before.map((track) =>
+    track.label === 'offset' || track.label === 'scale'
+      ? { ...track, keys: [{ t: 500, value: 0 }] }
+      : track,
+  );
+  expect(stopsOf(seedEmptyTracks(edited, before, kit), 1000)).toEqual([
+    { at: 0.5, delta: { offset: [0, 0], scale: 1 } },
+  ]);
 });

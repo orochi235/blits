@@ -1,4 +1,5 @@
 import { parsed } from '@pg/app/PatchPanel';
+import { writtenWave } from '@pg/app/WaveFields';
 import { describe, expect, it } from 'vitest';
 
 describe("a motion option's text", () => {
@@ -13,4 +14,16 @@ describe("a motion option's text", () => {
     expect(parsed('[0, 1e400]')).toEqual({ code: '[0, 1e400]' });
     expect(JSON.parse(JSON.stringify(parsed('1e999')))).toEqual({ code: '1e999' });
   });
+});
+
+it('writes negative wave cycles', () => {
+  const wave = {
+    kind: 'wave',
+    period: 1000,
+    shape: 'sine',
+    cycles: 1,
+    phase: 0,
+    depth: {},
+  } as const;
+  expect(writtenWave(wave, 'cycles', -2).cycles).toBe(-2);
 });

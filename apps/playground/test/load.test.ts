@@ -24,6 +24,12 @@ describe('load', () => {
     expect(load(copy())).toEqual(DEFAULT);
   });
 
+  it('loads an aperiodic function patch', () => {
+    const patch = { kind: 'fn', period: 0, writes: ['glow'], at: '() => ({ glow: 1 })' };
+    expect(load(withVoice({ patch }))?.voices[0]?.patch).toEqual(patch);
+    expect(load(withVoice({ patch: { ...patch, period: -1 } }))).toBeNull();
+  });
+
   it('accepts every patch kind and the optional voice fields', () => {
     const kinds = [
       { kind: 'fn', period: 500, writes: ['glow'], at: '(p) => ({ glow: p })', state: '(s) => 0' },
@@ -253,14 +259,14 @@ describe('load', () => {
     for (const c of bad) expect(load(c), JSON.stringify(c).slice(0, 200)).toBeNull();
   });
 
-  it('refuses a period of zero or less', () => {
+  it('refuses negative periods and zero on keys or waves', () => {
     const patches = [
       { kind: 'fn', writes: ['glow'], at: '(p) => ({ glow: p })' },
       { kind: 'keys', stops: [] },
       { kind: 'wave', shape: 'sine', cycles: 1, phase: 0, depth: { glow: 1 } },
     ];
     for (const p of patches)
-      for (const period of [0, -100])
+      for (const period of p.kind === 'fn' ? [-100] : [0, -100])
         expect(load(withVoice({ patch: { ...p, period } })), `${p.kind} ${period}`).toBeNull();
   });
 });
