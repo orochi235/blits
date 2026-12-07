@@ -28,6 +28,8 @@ export function hold(t: Transport): Hold {
   const sync = p.sync as Transport['sync'];
   const seekT = p.seek as Transport['seek'];
   const queue: (() => void)[] = [];
+  const pending = t.takeDozedRamp();
+  if (pending !== null) queue.push(() => ramp.call(t, pending.rate, pending.over));
   let rate = 0;
   let quiet = false;
   let freed = false;
