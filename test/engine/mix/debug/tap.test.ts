@@ -3,8 +3,10 @@ import { runInNewContext } from 'node:vm';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { recentReads } from '../../../../src/engine/mix/debug/tap.js';
+
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Mix, Watched, WatchedFrame } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
@@ -40,6 +42,8 @@ describe('watching', () => {
     t.sync(32);
     expect(frames).toHaveLength(1);
     expect(frames[0]?.probed.map((p) => p.subject)).toEqual([a]);
+    expect(recentReads(m as Mixer<Part, Pose> as never)).toEqual([]);
+
     stop();
     m.close();
   });
@@ -264,5 +268,35 @@ it('does not deliver the same frame again after a watcher probes reentrantly', (
   m.sync(100);
   m.sync(200);
   expect(read).toEqual([0]);
+  m.close();
+});
+
+it('hands over the pending watched frame when the host seeks directly', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const read: number[] = [];
+  const off = entryOf(m).watch((f) => read.push(f.now));
+  m.sync(0);
+  m.sync(100);
+  m.probe(a);
+  m.seek(50);
+  off();
+  expect(read).toEqual([100]);
+  m.close();
+});
+
+it('forgets recently watched subjects from a frame a held seek discards', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  const e = entryOf(m);
+  const off = e.watch(() => {});
+  m.sync(0);
+  m.sync(50);
+  m.sync(100);
+  m.probe(a);
+  expect(e.subjects()).toContain(a);
+  const hold = e.hold();
+  hold.seek(50);
+  expect(e.subjects()).not.toContain(a);
+  hold.free();
+  off();
   m.close();
 });
