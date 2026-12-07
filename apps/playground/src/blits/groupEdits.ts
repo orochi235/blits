@@ -12,6 +12,7 @@ type Member = Voice | Group;
 function placedUnder<T extends Member>(x: T, parent: Group | undefined): T {
   let out = withKey<Member, 'owner'>(x, 'owner', parent?.id);
   if (parent?.kind === 'span') {
+    if (out.rate < 0) out = { ...out, rate: -out.rate };
     if ('loop' in out && out.loop === true && !isMotion(out.patch)) out = { ...out, loop: 1 };
     const anchor = out.anchor && without(without(out.anchor, 'start'), 'in');
     out = withKey(

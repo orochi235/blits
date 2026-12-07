@@ -90,6 +90,13 @@ describe('joinGroup', () => {
     loads(d);
   });
 
+  it('fits a reverse child at the same speed in the forward direction', () => {
+    const c = comp([vv('a', { rate: -2 })], [span('s'), group({ id: 'o' })]);
+    expect(vo(joinGroup(c, 'a', 's'), 'a')?.rate).toBe(2);
+    const owned = joinGroup(c, 'a', 'o');
+    expect(vo(setGroup(owned, { ...g(owned, 'o'), kind: 'span' }), 'a')?.rate).toBe(2);
+  });
+
   it('leaving a span drops the hints', () => {
     const c = comp(
       [vv('a', { owner: 's', hints: { faster: 2 } })],
