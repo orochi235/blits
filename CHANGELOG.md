@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Span children keep their initial seek. Timed whole-voice fades work with an explicit undefined
+  subject, and function patch reads skip excluded or uninitialized subjects.
+
 - History revivers accept host-typed voice specs. Owner handles and span specs reject unsupported
   fade and remap options at compile time.
 

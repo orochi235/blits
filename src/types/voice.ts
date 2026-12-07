@@ -621,8 +621,10 @@ export interface Handle<I = unknown> {
    * patch's own `read`, or a function patch with a {@link Patch.velocity | `velocity`}, where it is
    * `at`'s value and that velocity on the first channel the patch writes, in units per second of
    * voice time (0 while frozen), the patch asked with the subject's state as of its latest step.
-   * Undefined for any other voice, and wherever the patch's `read` is: before the voice meets the
-   * subject, inside its stagger, and once it is gone.
+   * A current-frame read needs the subject to have been met and started. An explicit time can
+   * read a stateless function patch before its first probe if the voice reaches the subject.
+   * Returns undefined after a function voice is gone, for excluded subjects, and for a motion
+   * patch wherever its own `read` does.
    */
   read(subject: I, at?: number): Motion<Value> | undefined;
   /**
