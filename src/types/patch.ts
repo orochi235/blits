@@ -101,8 +101,8 @@ export interface Setting<S = void, H = unknown> {
    * host drains it, and never calls back. Meant for {@link Patch.step | `step`}, where under `stepMs` the timestamp is
    * the interval the event happened in rather than the frame that sampled it. Sent from a stateless
    * patch's {@link Patch.at | `at`} while it runs on a lane, it goes out for every subject the lane fills, probed that
-   * frame or not: each probed that frame or the last; {@link Patch.at | `at`} is not asked for a subject at weight 0,
-   * so nothing is sent from it there.
+   * that frame or the last. At weight 0, the mix skips {@link Patch.at | `at`} unless the voice
+   * is fading to rest. In that case `at` can still send an event.
    */
   send(event: unknown): void;
 }
