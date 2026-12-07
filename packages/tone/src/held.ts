@@ -16,11 +16,14 @@ const sent = new WeakMap<Target, number[]>();
  */
 export function hold(target: Target, time: number): number {
   let at = time;
-  for (const t of sent.get(target) ?? [])
-    if (Math.abs(t - time) < NEAR) {
-      at = t;
-      break;
-    }
+  let distance = NEAR;
+  for (const t of sent.get(target) ?? []) {
+    const near = Math.abs(t - time);
+    if (near >= distance) continue;
+    at = t;
+    distance = near;
+    if (near === 0) break;
+  }
   target.cancelAndHoldAtTime(at);
   sent.set(target, [at]);
   return at;

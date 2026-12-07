@@ -1,4 +1,4 @@
-import { type Mix, tween } from '@msb235/blits';
+import { keys, kit, type Mix, mix, sum, tween } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { drive, Tone } from './audio.js';
 import { offBy, onsets, render, sampleAt, worst } from './render.js';
@@ -137,4 +137,27 @@ describe('a tween', () => {
     }
     expect(max).toBeLessThan(0.04);
   });
+});
+
+it('follows a straight decibel cue in gain space', async () => {
+  const buffer = await Tone.Offline(
+    () => {
+      const output = new Tone.Signal({ value: 0, units: 'decibels' }).toDestination();
+      const m = mix<string, { volume: number }>(kit({ volume: sum() }));
+      const d = drive(m, { clock: () => 0, ahead: 100 });
+      m.cue({
+        patch: keys<string, { volume: number }>(100, [
+          { at: 0, delta: { volume: 0 } },
+          { at: 1, delta: { volume: -20 } },
+        ]),
+      });
+      d.attach('sound', { volume: output });
+      m.sync(0);
+      d.write();
+    },
+    0.1,
+    1,
+    SR,
+  );
+  expect(buffer.getChannelData(0)[sampleAt(50)]).toBeCloseTo(Tone.dbToGain(-10), 3);
 });

@@ -4,6 +4,23 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `tone-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- Automation waits for a valid clock mapping and starts at the actual write time. A reversal
+  keeps the forward part of the lookahead, and a rate ramp samples at the slower edge.
+- Automation holds across gaps without numeric values, and decibel targets follow decibel
+  curves even though the audio engine ramps linear gain.
+
+- Factories and copies validate the driver before allocating nodes. PolySynth copies preserve
+  subclasses. Dropping an older sound cannot reset a newer wiring's parameters.
+- Undefined optional targets are ignored, and a target error no longer interrupts teardown of
+  other targets, nodes, or voices.
+
+- A hold uses the closest scheduled breakpoint, and short eased curves are subdivided to the
+  same accuracy as longer curves.
+
 ## 0.12.14
 
 ### Changed

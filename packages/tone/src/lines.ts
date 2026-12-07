@@ -1,5 +1,3 @@
-/** The shortest piece, audio ms, a curve is split into. */
-const LEAST = 0.25;
 /** The longest piece, audio ms, a curve is written as before its fit is checked at all. */
 const MOST = 40;
 /** How far, as a share of the curve's own size, a line may stand off it. */
@@ -25,14 +23,15 @@ export function lines(
   if (!(tol > 0)) return;
   const split = (a: number, va: number, b: number, vb: number): void => {
     const h = b - a;
-    if (!(h > LEAST)) return;
+    const mid = a + h / 2;
+    if (!(a < mid && mid < b)) return;
     const q = QUARTERS.map((k) => f(a + h * k));
+    if (q.some((v) => !Number.isFinite(v))) return;
     if (
       h <= MOST &&
       q.every((v, i) => Math.abs(v - (va + (vb - va) * (QUARTERS[i] as number))) <= tol)
     )
       return;
-    const mid = a + h / 2;
     const vm = q[1] as number;
     split(a, va, mid, vm);
     put(vm, mid);
