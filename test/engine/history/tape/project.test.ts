@@ -690,6 +690,7 @@ describe('a read of a numbered frame after a fade in it', () => {
     const frame = m.seq;
     const shown = m.probe(a).x;
     h.fade({ over: 0 });
+    expect(m.project({ frame }).probe(a).x).toBe(shown);
     m.sync(200);
     expect(shown).toBe(1);
     expect(m.project({ frame }).probe(a).x).toBe(shown);

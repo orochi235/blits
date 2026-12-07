@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A numbered projection keeps showing the frame that was read even when a handle changes during that frame.
+
 - Projecting a sleeping mix leaves its live cue controls intact.
 
 - Motion history under an owner retains stretches reached by rewinds. Owner weight signals restore

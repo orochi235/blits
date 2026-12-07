@@ -42,11 +42,7 @@ export function projectAll(
     numbered = coverFrame(transport, at.frame);
     t = numbered.at;
   }
-  // The frame being played reads as the mix's own time does; any other is behind, whatever its time.
-  const ahead =
-    numbered !== undefined
-      ? numbered.seq === transport.seq
-      : Number.isNaN(transport.now) || t >= transport.now;
+  const ahead = numbered === undefined && (Number.isNaN(transport.now) || t >= transport.now);
   const pace = transport.pace;
   // Behind, the last frame at or before `t`, read as it showed when `t` is that frame's own time.
   let cut: Cut = { seq: transport.seq, strict: false };
