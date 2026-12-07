@@ -56,6 +56,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
   const { voice, group } = p;
   const selected = voice ?? group;
   const voicesFull = p.comp.voices.length >= MAX_VOICES;
+  const handle = voice && p.player.built.handles.get(voice.id);
   return (
     <div className={s.voiceColumn}>
       <div className={s.row}>
@@ -137,7 +138,8 @@ export function VoiceColumn(p: VoiceColumnProps) {
           voice={voice}
           kit={kitOf(p.comp.rules)}
           errors={p.player.built.errors}
-          elapsed={p.player.built.handles.get(voice.id)?.elapsed}
+          elapsed={handle?.elapsed}
+          rate={handle?.rate}
           onChange={p.onVoice}
         />
       )}

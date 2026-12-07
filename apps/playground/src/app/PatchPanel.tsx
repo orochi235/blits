@@ -1,4 +1,4 @@
-import type { Kit } from '@msb235/blits';
+import { type Kit, passesOf, phaseAt } from '@msb235/blits';
 import {
   type Expr,
   isMotion,
@@ -57,10 +57,20 @@ export function wholeErrors(mine: readonly FieldError[], p: PatchSource): FieldE
  * follows its seek, owner, span placement, loop count and direction. A voice done (NaN) rests at
  * the end it played to.
  */
-export function phaseOf(elapsed: number | undefined, period: number, rate: number): number {
+export function phaseOf(
+  elapsed: number | undefined,
+  period: number,
+  rate: number,
+  loop?: Voice['loop'],
+): number {
   if (!(period > 0) || elapsed === undefined) return 0;
-  if (Number.isNaN(elapsed)) return rate < 0 ? 0 : period;
-  return ((elapsed % period) + period) % period;
+  const passes = passesOf(loop);
+  if (Number.isNaN(elapsed))
+    return rate < 0 ? 0 : period * (Number.isFinite(passes) ? passes % 1 || 1 : 1);
+  return (
+    period *
+    phaseAt(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, period, passes, rate < 0)
+  );
 }
 
 function blank(kind: Kind): PatchSource {
@@ -175,10 +185,18 @@ export interface PatchPanelProps {
   errors: FieldError[];
   /** The voice's clock, its handle's `elapsed`; undefined when it is not cued. */
   elapsed: number | undefined;
+  rate?: number;
   onChange(v: Voice): void;
 }
 
-export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPanelProps) {
+export function PatchPanel({
+  voice: v,
+  kit,
+  errors,
+  elapsed,
+  rate = v.rate,
+  onChange,
+}: PatchPanelProps) {
   const p = v.patch;
   const [timelineFault, setTimelineFault] = useState<string | null>(null);
   const [mode, setMode] = useState<'dope' | 'graph'>('dope');
@@ -189,7 +207,7 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
   const err = (field: string) => mine.find((e) => e.field === field);
   const whole = wholeErrors(mine, p);
   const period = periodOf(p) ?? 0;
-  const phase = phaseOf(elapsed, period, v.rate);
+  const phase = phaseOf(elapsed, period, rate, v.loop);
 
   const config = {
     kind: p.kind,
