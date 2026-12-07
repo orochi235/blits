@@ -132,7 +132,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   // Only once the mix is made, so a mix its transport refuses pages nothing in.
   if (store !== undefined) paging.get(store)?.add(frames);
   const log: Entry[] = [];
+  // The world as the last probe at the mix's time found it, and the frame of that probe.
   let seen: State | undefined;
+  let seenSeq = Number.NaN;
   let live: State | undefined;
   const worlds = createWorlds(rapier);
   let closed = false;
@@ -148,7 +150,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         applyLog(s, worlds.of(s), log, setting.timestamp, EPS, dims);
         s.t = setting.timestamp;
       }
-      seen = s;
+      if (setting.timestamp === m.now) {
+        seen = s;
+        seenSeq = m.seq;
+      }
       return {};
     },
     {
@@ -237,15 +242,12 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const read = () => {
     if (closed) return;
     stale = false;
-    // A second probe in one frame reads the first's pose, without calling the world patch again.
-    if (m.seq !== readSeq) {
-      // A time before the world was cued has no world to probe, and shows none.
-      seen = undefined;
-      m.probe(WORLD);
-    }
+    m.probe(WORLD);
     readSeq = m.seq;
     readPlayed = m.played;
-    live = seen;
+    // A probe this frame, this one or an earlier one it reads again, found the world; none did at
+    // a time before the world was cued.
+    live = seenSeq === m.seq ? seen : undefined;
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
   };
