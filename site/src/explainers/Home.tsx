@@ -121,7 +121,7 @@ export default function Home() {
         ctx.moveTo(gap / 2, base + 0.5);
         ctx.lineTo(size.w - gap / 2, base + 0.5);
         ctx.stroke();
-        label(ctx, 'Subject', gap * 3, base + 20, ink.soft, 'center');
+        label(ctx, 'Subject', gap * 3, Math.min(base + 20, size.h - 5), ink.soft, 'center');
       }}
     />
   );
