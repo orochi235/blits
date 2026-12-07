@@ -230,12 +230,12 @@ describe('clipsOf', () => {
     };
     expect(clipsOf(d, subjects).links).toEqual([
       {
-        from: { clip: 'x', edge: 'start' },
+        from: { clip: 'x', edge: 'start', mark: 'in' },
         to: { clip: 'a', edge: 'end', mark: 'coast' },
         join: 'any',
       },
       {
-        from: { clip: 'x', edge: 'start' },
+        from: { clip: 'x', edge: 'start', mark: 'in' },
         to: { clip: 'b', edge: 'end', mark: 'coast' },
         join: 'any',
       },

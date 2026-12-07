@@ -87,12 +87,16 @@ function Lanes(props: ScoreLanesProps) {
     const h = c ? undefined : headers.find((x) => x.id === id);
     const lane = c ?? h;
     if (!lane || c?.pending) return null;
-    const at = markAt(lane, mark ?? edge);
+    const name = mark ?? (edge === 'start' ? edge : undefined);
+    const at = name === undefined ? undefined : markAt(lane, name);
+    const shift = c && found ? c.start - found.start : 0;
     // An unfixed built-in mark meets the edge; a named mark the lane no longer has meets nothing.
     if (mark !== undefined && at === undefined && !isBuiltIn(mark)) return null;
     const end = c ? shownEnd(c) : (h?.end ?? 0);
     return {
-      x: scale.x(at ?? (edge === 'start' ? lane.start : Math.min(end, duration))),
+      x: scale.x(
+        at === undefined ? (edge === 'start' ? lane.start : Math.min(end, duration)) : at + shift,
+      ),
       y: RULER + lane.lane * laneH + laneH / 2,
     };
   };

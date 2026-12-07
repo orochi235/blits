@@ -157,7 +157,7 @@ export function clipOf(
     spread: spread.ms,
     freezeBefore: freeze === (clock < 0 ? 'after' : 'before') || freeze === 'both',
     freezeAfter: freeze === (clock < 0 ? 'before' : 'after') || freeze === 'both',
-    hatch: freeze,
+    ...(clock < 0 && freeze !== null ? { hatch: freeze } : {}),
     ...(freeze !== null && v.freeze === undefined ? { inheritedHatch: true } : {}),
     locked: v.anchor?.start !== undefined || v.anchor?.in !== undefined,
   };

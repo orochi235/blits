@@ -48,6 +48,7 @@ export function linksOf(c: Composition, built?: Built): Link[] {
     const item = byId.get(id);
     return item === undefined || faulted.has(id) ? [] : [item];
   });
+  const latestFirst = [...named].reverse();
   const links: Link[] = [];
   for (const v of named) {
     for (const [edge, inside] of [
@@ -56,7 +57,7 @@ export function linksOf(c: Composition, built?: Built): Link[] {
     ] as const) {
       const slot = v.anchor?.[edge] === undefined ? inside : edge;
       const t = targetOf(v.anchor?.[slot]);
-      const to = t && named.findLast((x) => x.name === t.name && answers(v, x, t.score));
+      const to = t && latestFirst.find((x) => x.name === t.name && answers(v, x, t.score));
       if (t && to)
         links.push({
           from: { clip: v.id, edge, ...innerMark(slot) },

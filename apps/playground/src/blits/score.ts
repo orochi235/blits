@@ -17,7 +17,7 @@ import {
 import type { Built } from './compile';
 import { type Composition, periodOf, type Voice } from './composition';
 import { scopeOf } from './expr';
-import { rowsOf, underSpan } from './groups';
+import { ancestorsOf, rowsOf, underSpan } from './groups';
 import { without } from './keyed';
 import { clockOf, placedOf } from './placed';
 import { sameJson } from './same';
@@ -210,12 +210,8 @@ function ownerEntry(
   built: Built,
   placed: ReturnType<typeof placedOf>,
 ): number | undefined {
-  const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
-  const chain = [];
-  for (let owner = groups.get(v.owner ?? ''); owner; owner = groups.get(owner.owner ?? ''))
-    chain.push(owner);
   let header: Header | undefined;
-  for (const [depth, owner] of chain.reverse().entries()) {
+  for (const [depth, owner] of ancestorsOf(c, v.id).entries()) {
     header = headerOf(
       owner,
       depth,

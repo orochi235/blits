@@ -108,5 +108,8 @@ it('reads a fitted subgroup’s budget and hits from its reset seek', () => {
       }),
     ],
   );
-  expect(laid(c).headers[1]).toMatchObject({ budget: 500, ticks: [100] });
+  const built = compile(c, subjects);
+  const score = clipsOf(c, subjects, { built });
+  expect(built.groupHandles.get('inner')?.elapsed).toBe(0);
+  expect(score.headers[1]).toMatchObject({ budget: 500, ticks: [100] });
 });

@@ -1,7 +1,8 @@
 import { compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
-import { markAt } from '@pg/widgets/ScoreLanes';
+import { hatchOf, markAt } from '@pg/widgets/ScoreLanes';
+import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 import { describe, expect, it } from 'vitest';
 import { comp, group, subjects, voice } from './helpers';
 
@@ -248,4 +249,46 @@ it('moves a clipped reverse clip to its requested position', () => {
   const moved = applyEdit(c, { clip: 'a', kind: 'move', start: 150 }, compile(c, subjects));
   expect(moved.voices[0]?.start).toBe(300);
   expect(drawn(moved).clip('a')?.start).toBe(150);
+});
+
+it('includes a hit the booker takes late after a positive seek', () => {
+  const { clip } = drawn(
+    comp([once('a', { start: 1000, seek: 200, hits: [{ at: 100, event: 'hit' }] })]),
+  );
+  const a = clip('a');
+  expect(a && tickTimes(a, 2000)).toEqual([900]);
+});
+
+it('omits broken cue targets from query links', () => {
+  const c = comp([
+    once('broken', { tags: ['intro'], target: { code: '(s) =>' } }),
+    once('good', { tags: ['intro'] }),
+    once('next', { anchor: { start: { with: { tag: 'intro' } } } }),
+  ]);
+  expect(clipsOf(c, subjects, { built: compile(c, subjects) }).links).toEqual([
+    { from: { clip: 'next', edge: 'start' }, to: { clip: 'good', edge: 'start' }, join: 'any' },
+  ]);
+});
+
+it('marks an effective reverse hatch as inherited until the voice overrides it', () => {
+  const c = comp([once('a', { owner: 'g', rate: -1 })], [group({ id: 'g', freeze: 'before' })]);
+  const inherited = drawn(c).clip('a');
+  expect(inherited).toMatchObject({ inheritedHatch: true, freezeAfter: true });
+  expect(inherited && hatchOf(inherited)).toBe('before');
+  const changed = applyEdit(c, { clip: 'a', kind: 'hatch', hatch: 'after' });
+  expect(drawn(changed).clip('a')?.inheritedHatch).toBeUndefined();
+  const cleared = applyEdit(changed, { clip: 'a', kind: 'hatch', hatch: null });
+  expect(drawn(cleared).clip('a')?.inheritedHatch).toBe(true);
+});
+
+it('uses the last eligible name in authored cue order before compilation', () => {
+  const c = comp([
+    once('first', { name: 'intro', start: 100 }),
+    once('last', { name: 'intro', start: 500 }),
+    once('next', { anchor: { start: { with: 'intro' } } }),
+  ]);
+  expect(clipsOf(c, subjects).links[0]?.to.clip).toBe('last');
+  const built = compile(c, subjects);
+  expect(built.handles.has('last')).toBe(false);
+  expect(clipsOf(c, subjects, { built }).links[0]?.to.clip).toBe('first');
 });
