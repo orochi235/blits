@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useFocused } from '../explainers/kit/hooks';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocused, useReducedMotion } from '../explainers/kit/hooks';
 import { onSpace } from '../explainers/kit/space';
 import { setHeld } from '../live/loop';
 
@@ -8,10 +8,10 @@ type Run = (root: HTMLElement) => () => void;
 
 const runs = import.meta.glob<Run>(
   ['../live/**/*.ts', '!../live/**/*.test.ts', '!../live/test-*.ts'],
-  {
-    import: 'default',
-  },
+  { import: 'default' },
 );
+
+type Loaded = { file: string; run: Run } | { file: string; error: true };
 
 /**
  * Runs one file from `src/live/` while it is on screen, and starts it over from the top when it
@@ -20,10 +20,12 @@ const runs = import.meta.glob<Run>(
  */
 export default function Live({ of }: { of: string }) {
   const root = useRef<HTMLDivElement>(null);
-  const [run, setRun] = useState<Run | null>(null);
-  const [allowed, setAllowed] = useState(
-    () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-  );
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const current = loaded?.file === of ? loaded : null;
+  const run = current && 'run' in current ? current.run : null;
+  const [requested, setRequested] = useState(false);
+  const reduced = useReducedMotion();
+  const allowed = requested || !reduced;
   const [visible, setVisible] = useState(false);
   const [round, setRound] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -31,78 +33,112 @@ export default function Live({ of }: { of: string }) {
   const figure = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    let canceled = false;
+    const failed = () => {
+      if (!canceled) setLoaded({ file: of, error: true });
+    };
     const load = runs[`../live/${of}`];
-    if (load === undefined) throw new Error(`Live: no file at src/live/${of}`);
-    void load().then((r) => setRun(() => r));
+    if (load === undefined) failed();
+    else
+      void load().then((r) => {
+        if (canceled) return;
+        if (typeof r === 'function') setLoaded({ file: of, run: r });
+        else failed();
+      }, failed);
+    return () => {
+      canceled = true;
+    };
   }, [of]);
 
   useEffect(() => {
     const el = root.current;
     if (el === null) return;
-    const seen = new IntersectionObserver(([e]) => setVisible(e?.isIntersecting ?? false));
+    const seen = new IntersectionObserver((entries) => {
+      const latest = entries.at(-1);
+      if (latest !== undefined) setVisible(latest.isIntersecting);
+    });
     seen.observe(el);
     return () => seen.disconnect();
   }, []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new round runs the file again
-  useEffect(() => {
-    const el = root.current;
-    if (el === null || run === null || !allowed || !visible) return;
-    const stop = run(el);
-    return () => {
-      stop();
-      el.replaceChildren();
-    };
-  }, [run, allowed, visible, round]);
-
+  // Set the hold before initializing a new run.
   useEffect(() => {
     if (root.current !== null) setHeld(root.current, paused);
   }, [paused]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new round or file starts anew
+  useEffect(() => {
+    const el = root.current;
+    if (el === null || run === null || !allowed || !visible) return;
+    el.style.removeProperty('min-height');
+    el.style.removeProperty('box-sizing');
+    const stop = run(el);
+    return () => {
+      const height = el.getBoundingClientRect().height;
+      if (height > 0) {
+        el.style.boxSizing = 'border-box';
+        el.style.minHeight = `${height}px`;
+      }
+      try {
+        stop();
+      } finally {
+        el.replaceChildren();
+      }
+    };
+  }, [of, run, allowed, visible, round]);
+
+  const toggle = useCallback(() => {
+    if (run === null) return;
+    if (!allowed) {
+      setRequested(true);
+      setPaused(false);
+    } else setPaused((p) => !p);
+  }, [allowed, run]);
+
   useEffect(() => {
     const el = figure.current;
-    if (el === null) return;
-    return onSpace({
-      el,
-      toggle: () => {
-        if (allowed) setPaused((p) => !p);
-        else setAllowed(true);
-      },
-    });
-  }, [allowed]);
+    if (el === null || run === null) return;
+    return onSpace({ el, toggle });
+  }, [run, toggle]);
 
+  const playing = allowed && !paused;
   return (
     <figure className="live" ref={figure}>
-      <div ref={root} className="live-stage" />
-      {allowed && !focused ? (
-        // Its loop waits out of focus; the click that focuses the window resumes it.
-        <button type="button" className="stage-control" data-glyph="pause">
-          Paused — focus to resume
-        </button>
-      ) : allowed ? (
-        <span className="stage-controls">
-          <button
-            type="button"
-            className="stage-control"
-            data-glyph={paused ? 'play' : 'pause'}
-            onClick={() => setPaused((p) => !p)}
-          >
-            {paused ? 'Play' : 'Pause'}
-          </button>
-          <button type="button" className="stage-control" onClick={() => setRound((n) => n + 1)}>
-            Run again
-          </button>
-        </span>
-      ) : (
+      <div ref={root} className="live-stage">
+        {current && 'error' in current && (
+          <p className="live-failed" role="status">
+            This demo could not load.
+          </p>
+        )}
+      </div>
+      <span className="stage-controls">
         <button
           type="button"
           className="stage-control"
-          data-glyph="play"
-          onClick={() => setAllowed(true)}
+          data-glyph={playing ? 'pause' : 'play'}
+          aria-disabled={run === null}
+          onClick={toggle}
         >
-          Play
+          {playing ? 'Pause' : 'Play'}
         </button>
-      )}
+        {allowed && run !== null && (
+          <button
+            type="button"
+            className="stage-control"
+            onClick={() => {
+              setPaused(false);
+              setRound((n) => n + 1);
+            }}
+          >
+            Run again
+          </button>
+        )}
+        {run !== null && playing && !focused && (
+          <span className="stage-hint" role="status">
+            Paused — focus to resume
+          </span>
+        )}
+      </span>
     </figure>
   );
 }

@@ -62,3 +62,18 @@
 .stage-controls .stage-control {
   position: static;
 }
+
+.stage-controls {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.stage-controls .stage-control[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.stage-hint {
+  color: var(--ink-soft);
+  font: 500 0.75rem var(--label);
+}
