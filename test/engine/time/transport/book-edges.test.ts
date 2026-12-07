@@ -34,7 +34,7 @@ function nameOf(item: Marked | BookedHit): string {
  */
 function booked(
   opts: Partial<BookOptions> = {},
-  mixOpts: MixOptions<Part, Pose> = {},
+  mixOpts: MixOptions = {},
   throwing: string[] = [],
 ) {
   const m = mix<Part, Pose>(K, mixOpts);
