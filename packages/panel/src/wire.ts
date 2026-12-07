@@ -59,19 +59,22 @@ function message(text: string): Message | null {
 export function wireSource(wire: Wire): Source & { refresh(): void; close(): void } {
   const fns = new Set<(event: Event) => void>();
   const latest = new Map<Event['kind'], Event>();
+  let closed = false;
   const stop = wire.listen((text) => {
     const m = message(text);
-    if (m === null || !('e' in m) || !record(m.e)) return;
+    if (closed || m === null || !('e' in m) || !record(m.e)) return;
     const event = m.e;
     if (event.kind !== 'samples') latest.set(event.kind, event);
-    for (const fn of [...fns]) fn(event);
+    for (const fn of [...fns]) if (fns.has(fn)) fn(event);
   });
   const refresh = () => {
+    if (closed) return;
     latest.clear();
     wire.send(encode({ hello: true }));
   };
   return {
     subscribe(fn) {
+      if (closed || fns.has(fn)) return () => {};
       fns.add(fn);
       try {
         if (fns.size === 1) refresh();
@@ -85,14 +88,17 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
       };
     },
     send(command) {
+      if (closed) return;
       wire.send(encode({ c: command }));
     },
     /** Asks the other end for its state again, as after it was replaced by a reload. */
     refresh,
     close() {
-      stop();
+      if (closed) return;
+      closed = true;
       fns.clear();
       latest.clear();
+      stop();
     },
   };
 }
