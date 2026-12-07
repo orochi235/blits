@@ -55,3 +55,28 @@ describe('lit on queries', () => {
     expect(metAt(c, 300, 'query:x:start.0', 'join:x:start')).toBe(true);
   });
 });
+
+describe('lit on a next query', () => {
+  it('meets it only for an occurrence at or after the asker asked', () => {
+    const c: Composition = {
+      ...comp([
+        voice({ id: 'gate', patch: keys, loop: false, anchor: { start: 1500 } }),
+        voice({
+          id: 'x',
+          patch: keys,
+          anchor: {
+            start: { all: [{ with: { tag: 'beat', resolver: 'next' } }, { with: 'gate' }] },
+          },
+        }),
+      ]),
+      announced: [
+        { name: 'one', at: 100, tags: ['beat'] },
+        { name: 'two', at: 1000, tags: ['beat'] },
+        { name: 'three', at: 1800, tags: ['beat'] },
+      ],
+    };
+    expect(metAt(c, 500, 'query:x:start.0', 'join:x:start')).toBe(false);
+    expect(metAt(c, 1600, 'query:x:start.0', 'join:x:start')).toBe(false);
+    expect(metAt(c, 1900, 'query:x:start.0', 'join:x:start')).toBe(true);
+  });
+});

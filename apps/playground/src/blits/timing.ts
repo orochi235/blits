@@ -24,6 +24,8 @@ export interface QueryPick {
   from: string[];
   /** Those of `from` that have no mark of the name it asks for, so never give it a time. */
   lacking: string[];
+  /** The voice or group whose anchor asks: a `next` picks what falls once it asks. */
+  asker: string;
 }
 export interface Timing extends Flow {
   edges: TimingEdge[];
@@ -163,7 +165,12 @@ class Builder {
     ];
     for (const f of from) this.edge({ from: f, to: id, mark, dashed: true });
     const lacking = found.filter((x) => !FIVE.has(mark) && x.marks?.[mark] === undefined);
-    this.picks[id] = { resolver: query.resolver ?? 'last', from, lacking: lacking.map(nodeOf) };
+    this.picks[id] = {
+      resolver: query.resolver ?? 'last',
+      from,
+      lacking: lacking.map(nodeOf),
+      asker: nodeOf(asker),
+    };
     return id;
   }
 

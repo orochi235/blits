@@ -106,7 +106,8 @@ export function lit(t: Timing, live: Live): Flow {
     return id === undefined ? undefined : live.at(id, mark);
   };
   // As blits' resolvers answer: `latest` once every candidate with the mark has passed, `earliest`
-  // and `next` once one has, `first` and `last` once the one cued first or last has.
+  // once one has, `next` once one has since the asker asked: from its start once it has started,
+  // else from now. `first` and `last` once the one cued first or last has.
   const picked = (node: string, mark: MarkName): number | undefined => {
     const p = t.picks[node];
     if (p === undefined) return undefined;
@@ -115,9 +116,15 @@ export function lit(t: Timing, live: Live): Flow {
       const can = times.filter((_, i) => !p.lacking.includes(p.from[i] as string));
       return can.length > 0 && can.every(known) ? Math.max(...can) : undefined;
     }
-    if (p.resolver === 'earliest' || p.resolver === 'next') {
+    if (p.resolver === 'earliest') {
       const some = times.filter(known);
       return some.length > 0 ? Math.min(...some) : undefined;
+    }
+    if (p.resolver === 'next') {
+      const started = live.at(itemOf(p.asker) ?? '', 'start');
+      const ask = known(started) && started <= live.host ? started : live.host;
+      const ahead = times.filter((x) => known(x) && x >= ask) as number[];
+      return ahead.length > 0 ? Math.min(...ahead) : undefined;
     }
     // The host announces before any voice is cued, so an announcement comes first.
     const ranked = p.from.flatMap((f, i) => {
