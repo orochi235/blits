@@ -35,7 +35,8 @@ export interface Due {
 
 /**
  * `list`'s changes due by `t`, in the order they take effect: one made in a sleep at the wake
- * `retimed` moves it to, and one no read has stamped at `t`, as a live read then stamps it.
+ * `retimed` moves it to, and one no read has stamped from when it was made, as a read that frame
+ * would stamp it: a trace reads a run of times, which must agree on one time for it.
  */
 export function dueBy(
   list: readonly Change[],
@@ -44,8 +45,8 @@ export function dueBy(
 ): Due[] {
   const due: Due[] = [];
   for (const change of list) {
-    const a = retimed?.get(change) ?? change.at ?? t;
-    if (a <= t) due.push({ a, change });
+    const a = retimed?.get(change) ?? change.at ?? change.made;
+    if (a !== undefined && a <= t) due.push({ a, change });
   }
   return due.sort((p, q) => p.a - q.a);
 }

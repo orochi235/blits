@@ -414,21 +414,6 @@ describe('a read ahead restaging at a stop', () => {
 });
 
 describe('a read ahead of an untimed change to a subject no frame has met', () => {
-  it('stamps it at the voice time it reads, as the first live read does, its voice staggered', () => {
-    const run = () => {
-      const m = mix<Part, Pose>(K, kept());
-      const s = spring<Part, Pose>('x', { from: 0, to: 100 });
-      m.sync(0);
-      m.cue({ patch: s, stagger: () => 100 });
-      m.sync(50);
-      s.set(a, 40);
-      return m;
-    };
-    const want = run();
-    want.sync(120);
-    expect(run().project(120).probe(a).x).toBeCloseTo(want.probe(a).x, 9);
-  });
-
   it('keeps it beside a later change a seek back replays', () => {
     const run = () => {
       const m = mix<Part, Pose>(K, kept());
@@ -441,10 +426,9 @@ describe('a read ahead of an untimed change to a subject no frame has met', () =
       }
       return m;
     };
-    const want = run();
-    want.sync(150);
+    const want = run().project(150).probe(a).x;
     const m = run();
     m.seek(75);
-    expect(m.project(150).probe(a).x).toBeCloseTo(want.probe(a).x, 9);
+    expect(m.project(150).probe(a).x).toBeCloseTo(want, 9);
   });
 });

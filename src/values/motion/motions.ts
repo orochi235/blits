@@ -810,9 +810,9 @@ export class Motions<I> {
   }
 
   /**
-   * The one stretch a read ahead finds `subject` playing at every voice time from `t` on, as `peek`
-   * reads it: the changes due by `t` applied, one no read has stamped counting from `t`. Undefined
-   * where a change lands after `t` or before the stretch it plays, or an earlier stretch plays at `t`.
+   * The one stretch a read ahead finds `subject` playing at every voice time from `t` on: the
+   * changes due by `t` applied. Undefined where a change lands after `t` or before the stretch it
+   * plays, or an earlier stretch plays at `t`.
    */
   ahead(subject: I, t: number): Segment | undefined {
     const s = this.known(subject);
@@ -825,7 +825,10 @@ export class Motions<I> {
       return undefined;
     let seg = this.latest(s);
     for (const change of this.dueTo(s) ?? []) {
-      const a = change.at ?? t;
+      // Unlike `peek`, read for every time from `t` on, so one no read has stamped counts from when
+      // it was made, as a read that frame would stamp it.
+      const a = change.at ?? change.made;
+      if (a === undefined || Number.isNaN(a)) break;
       // One landing before the stretch it plays reshapes the run, which takes `peek` to read.
       if (!(a <= t) || a < seg.at) return undefined;
       seg = this.applied(subject, seg, change, a);
