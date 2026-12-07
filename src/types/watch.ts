@@ -78,10 +78,10 @@ export interface Watched<I = unknown, O = unknown> {
    */
   knows?(subject: I): boolean;
   /**
-   * One subject's pose at mix time `at`, default now. It is read through {@link Mix.project | `project`}, which moves
-   * nothing. Earlier reads are subject to the projection's usual rules, which allow some stateless
-   * reads without history. A mix dropped from its transport is read at the time it stopped by its
-   * own probe.
+   * One subject's pose at mix time `at`, default now. Inspection leaves the mix unchanged.
+   * Before the first sync, the default is the initial pose. A dropped mix can be inspected where
+   * it stopped. Earlier reads follow the rules of {@link Mix.project | `project`}, which allows
+   * some stateless reads without history.
    */
   read(subject: I, at?: number): O;
   /**

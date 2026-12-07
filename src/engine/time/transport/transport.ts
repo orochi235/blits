@@ -7,6 +7,7 @@ import { madeTo, record, replay, tapeOf } from '../../history/tape/tape.js';
 import { listedAll } from '../../marks/listed.js';
 import { hostOf, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
+import { retireTap } from '../../mix/debug/tap.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -182,6 +183,7 @@ export class Transport implements TransportApi {
     scoredDrop(m);
     m.dropped = true;
     m.droppedAt = this.now;
+    retireTap(m);
     // It hears no more syncs: nothing it booked ahead plays, and no input wakes it.
     if (m.bookers !== null) for (const b of m.bookers) b.sought();
     m.unwait();
@@ -466,7 +468,7 @@ export class Transport implements TransportApi {
       frame.at === now &&
       frame.u === this.u &&
       Object.is(frame.k, madeTo(this.tape)) &&
-      !this.members.some((m) => waits(m) || m.bookers !== null)
+      !this.members.some((m) => m.stirred)
     );
   }
 

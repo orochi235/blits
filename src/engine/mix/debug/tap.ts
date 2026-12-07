@@ -44,10 +44,17 @@ export function fit(t: Transport): void {
       // Refused before the frame is handed over, which a sync that throws does not end.
       checkHostTime(ts);
       flushEach(t);
+      const previous = c.hostTimestamp;
       c.hostTimestamp = ts;
       const held = c.held;
-      if (held === null) sync.call(t, ts);
-      else held.sync(ts);
+      try {
+        if (held === null) sync.call(t, ts);
+        else held.sync(ts);
+      } catch (error) {
+        if (previous === undefined) delete c.hostTimestamp;
+        else c.hostTimestamp = previous;
+        throw error;
+      }
       ageEach(t);
     });
   } else if (!wants && c.unsync !== null) {
@@ -59,9 +66,11 @@ export function fit(t: Transport): void {
 
 /** Hands each watcher the frame its mix read, as one begins: a sync, or a hold's seek or step. */
 export function flushEach(t: Transport): void {
+  const pending = ctls.get(t)?.pending;
+  if (!pending?.size) return;
   // A copy, as a watcher may drop its mix from the transport.
   const members = new Set(t.members);
-  for (const ref of ctlOf(t).pending) {
+  for (const ref of pending) {
     const m = ref.deref();
     if (m !== undefined) members.add(m);
   }
@@ -214,6 +223,24 @@ export function recentReads(mix: Any): unknown[] {
   return out;
 }
 
+/** Forgets watched reads from the future a seek discarded. */
+export function cutReads(transport: Transport, seq: number): void {
+  for (const m of transport.members) {
+    const tap = taps.get(m);
+    if (tap === undefined) continue;
+    if (tap.seenAt > seq) tap.seen.clear();
+    if (tap.wasAt > seq) tap.was.clear();
+  }
+}
+
+/** A dropped mix's pending delivery is its last frame on this transport. */
+export function retireTap(mix: Any): void {
+  const tap = taps.get(mix);
+  if (tap?.frame !== null) return;
+  tap.seen.clear();
+  tap.was.clear();
+}
+
 /** Lets go of the subjects no longer recent, which the sync just made so with no read since. */
 function age(mix: Any): void {
   const t = taps.get(mix);
@@ -277,4 +304,5 @@ function flush(mix: Any): void {
   t.frame = null;
   ctlOf(mix.transport).pending.delete(t.ref);
   t.delivery.send(frame, t.fns.values());
+  if (mix.dropped) retireTap(mix);
 }

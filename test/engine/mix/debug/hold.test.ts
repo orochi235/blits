@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
+import { transport } from '../../../../src/engine/time/transport/transport.js';
+
 import type { Mix, Watched } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 import { memoryStore } from '../../../store.js';
@@ -232,5 +234,113 @@ it('preserves a rate queued by a sleeping mix through a held seek', () => {
   m.sync(220);
   expect(m.rate).toBe(2);
   expect(m.now).toBe(90);
+  m.close();
+});
+
+it('consumes a pending rebase when taking a hold so a step advances one frame', () => {
+  const { m, e } = setup();
+  m.rebase();
+  const hold = e.hold();
+  const seq = m.seq;
+  hold.step(50);
+  expect(m.now).toBe(150);
+  expect(m.seq).toBe(seq + 1);
+  hold.free();
+  m.close();
+});
+
+it('recovers from overflow in a held host sync', () => {
+  const { m, e } = setup();
+  const hold = e.hold();
+  hold.rate = Number.MAX_VALUE;
+  expect(() => m.sync(116)).toThrow(RangeError);
+  hold.rate = 1;
+  m.sync(120);
+  expect(m.now).toBe(120);
+  hold.free();
+  m.close();
+});
+
+it('rejects an unreachable seek without ending the current watched frame', () => {
+  const { m, e } = setup();
+  const hold = e.hold();
+  const reads: number[] = [];
+  const off = e.watch((f) => reads.push(f.probed.length));
+  m.probe(a);
+  expect(() => hold.seek(-10)).toThrow(/older/);
+  expect(reads).toEqual([]);
+  m.probe(a);
+  m.sync(120);
+  expect(reads).toEqual([2]);
+  off();
+  hold.free();
+  m.close();
+});
+
+it('keeps a numbered paged seek pinned after a held seek discards the frame', async () => {
+  const store = memoryStore();
+  const m = mix<object, Pose>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  m.sync(20);
+  const frame = m.seq;
+  m.sync(500);
+  m.sync(1000);
+  const hold = entryOf(m).hold();
+  await m.prepare(0);
+  m.seek({ frame });
+  hold.seek(0);
+  hold.free();
+  expect(m.now).toBe(20);
+  m.close();
+});
+
+it('lands a step at the requested mix time across a taped rate change', () => {
+  const { m, e } = setup();
+  m.sync(200);
+  m.rate = 2;
+  m.sync(300);
+  const hold = e.hold();
+  hold.seek(100);
+  hold.step(200);
+  expect(hold.now).toBe(300);
+  expect(m.rate).toBe(2);
+  hold.free();
+  m.close();
+});
+
+it('does not append history for an idle paused hold with a booker or waiting anchor', () => {
+  const { m, e } = setup();
+  const book = m.book({ ahead: 100, late: 0, clock: () => 0, take: () => {} });
+  m.cue({ patch: clock, anchor: { start: { with: 'unannounced' } } });
+  const hold = e.hold();
+  m.sync(110);
+  const seq = m.seq;
+  for (let t = 120; t < 1000; t += 10) m.sync(t);
+  expect(m.seq).toBe(seq);
+  book.cancel();
+  hold.free();
+  m.close();
+});
+
+it('never records a jump during a driven hold', () => {
+  let adapted: ReturnType<typeof tape> | undefined;
+  const t = transport({
+    seek: 'jump',
+    history: { ms: 1000, tape: (adapter, opts) => (adapted = tape(adapter, opts)) },
+  });
+  const m = mix<object, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(300);
+  t.rate = -1;
+  t.sync(350);
+  t.rate = 2;
+  const hold = entryOf(m).hold();
+  hold.rate = 1;
+  const depth = adapted?.undoDepth();
+  t.sync(400);
+  expect(adapted?.undoDepth()).toBe(depth);
+  expect(m.now).toBeGreaterThan(250);
+  hold.free();
   m.close();
 });

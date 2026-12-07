@@ -81,12 +81,13 @@ export function seekable(transport: Transport, t: number): void {
     throw new Error(`blits: ${t} is older than this mix's history reaches`);
 }
 
-/** Throws, before anything moves, where a seek to frame `seq` could not be made. */
-export function seekableFrame(transport: Transport, seq: number): void {
+/** The mix time of frame `seq`, validated without loading it into the live history. */
+export function seekableFrame(transport: Transport, seq: number): number {
   whole(seq);
   const at = transport.frames.numbered(seq)?.at ?? preparedFrame(transport, seq)?.at;
   if (at === undefined) throw unheld(seq);
-  if (!transport.reaches(at)) covering(transport, at);
+  if (!transport.reaches(at)) covering(transport, at, seq);
+  return at;
 }
 
 function preparedFrame(transport: Transport, seq: number): Paged | undefined {

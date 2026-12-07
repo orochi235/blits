@@ -29,7 +29,7 @@ export function standIn<I, O>(mix: Mixer<I, O>, copy: Mixer<I, O>): void {
  * A mix's copy for a read ahead: its voices as they stand, each subject carried from the live one,
  * or from the copy at the known event before.
  */
-export function copyAhead<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
+export function copyAhead<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, pins = true): void {
   copyVoices(
     mix,
     c,
@@ -55,7 +55,7 @@ export function copyAhead<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
       }
       return copy;
     },
-    true,
+    pins,
   );
   c.waking = mix.waking;
   c.rolesAhead = (subject) => mix.chains.get(subject)?.roles;

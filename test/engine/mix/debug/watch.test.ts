@@ -852,3 +852,26 @@ it('knows subjects read before the first sync without a watcher', () => {
   expect(e.knows?.('unread')).toBe(false);
   m.close();
 });
+
+it('reads the initial pose before syncing without discovering a live subject', () => {
+  const m = mix<Part, Pose>(K);
+  const e = entryOf(m);
+  expect(e.read(a)).toEqual({ x: 0 });
+  expect(e.knows?.(a)).toBe(false);
+  m.close();
+});
+
+it('reads a dropped mix at its stopping point without discovering a live subject', () => {
+  const t = transport();
+  const m = mix<Part, Pose>(K, { transport: t });
+  m.cue({ patch: clock, start: 0 });
+  t.sync(0);
+  t.sync(100);
+  const e = entryOf(m);
+  t.drop(m);
+  t.sync(300);
+  expect(e.knows?.(a)).toBe(false);
+  expect(e.read(a).x).toBe(100);
+  expect(e.knows?.(a)).toBe(false);
+  m.close();
+});
