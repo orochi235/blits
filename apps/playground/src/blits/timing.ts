@@ -38,10 +38,10 @@ function leafOf(a: Leaf): { q: string | Query; mark: MarkName; text: string } {
 
 function queryText(q: Query): string {
   const parts: string[] = [];
-  if (q.name) parts.push(`named ${q.name}`);
-  if (q.tag) parts.push(`tagged ${q.tag}`);
-  if (q.writes) parts.push(`writing ${q.writes}`);
-  if (q.score) parts.push(`in ${q.score}`);
+  if (q.name !== undefined) parts.push(`named ${q.name}`);
+  if (q.tag !== undefined) parts.push(`tagged ${q.tag}`);
+  if (q.writes !== undefined) parts.push(`writing ${q.writes}`);
+  if (q.score !== undefined) parts.push(`in ${q.score}`);
   return `${q.resolver ?? 'last'} ${parts.join(', ')}`;
 }
 
@@ -84,7 +84,9 @@ class Builder {
   /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over voices. */
   source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
     const score = typeof q === 'string' ? undefined : q.score;
-    const plain = typeof q === 'string' || (!q.tag && !q.writes && !q.resolver);
+    const plain =
+    typeof q === 'string' ||
+    (q.tag === undefined && q.writes === undefined && q.resolver === undefined);
     const name = typeof q === 'string' ? q : q.name;
     if (plain && name !== undefined) {
       const x = this.items.find((x) => x.name === name && answers(asker, x, score));

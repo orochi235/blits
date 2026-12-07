@@ -31,7 +31,8 @@ function targetOf(
   // A join waits on several voices, so it points at no one of them; `joinedLinks` draws those.
   else return null;
   const x = typeof q === 'string' ? { name: q } : (q as Query);
-  if (x.name === undefined || x.tag || x.writes || x.resolver) return null;
+  const filtered = x.tag !== undefined || x.writes !== undefined || x.resolver !== undefined;
+  if (x.name === undefined || filtered) return null;
   return {
     name: x.name,
     ...(x.score !== undefined ? { score: x.score } : {}),
