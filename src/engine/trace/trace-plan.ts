@@ -1,9 +1,16 @@
-import { type Curve, stepsOf, straight } from '../../values/motion/easing/easing.js';
+import {
+  type Curve,
+  curveData,
+  pointsOf,
+  stepsOf,
+  straight,
+} from '../../values/motion/easing/easing.js';
 import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
 import type { Mixer } from '../mix/mixer.js';
-import { clampWeight, envelope, fadeMsFor } from '../time/clock.js';
+import { clampWeight, elapsedWith } from '../time/clock.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
+import { envelopeOf, faded } from './trace-envelope.js';
 import type { Bent } from './trace-fit.js';
 
 /**
@@ -36,13 +43,6 @@ export function planOf<I, O>(mix: Mixer<I, O>, subject: I, from: number, to: num
 /** The most breakpoints one voice may add to a window before it is read on the grid instead. */
 const MOST = 4096;
 
-/** A fade out as the mix's envelope reads it. */
-interface Out {
-  at: number;
-  over: number;
-  rest: boolean;
-}
-
 /**
  * Adds a voice's breakpoints for one subject to `plan`, and returns true, where its shape is known
  * through the window: a `keys` voice, a `wave`, or a tween with no change to come, on its own clock
@@ -66,7 +66,8 @@ function shapeOf<I, O>(
   if (patch.step !== undefined) return false;
   if (typeof spec.weight === 'function' || voice.owner !== null || voice.holding !== null)
     return false;
-  if (voice.fitting !== null || voice.arc !== null || voice.blend !== null) return false;
+  if (voice.fitting !== null || voice.arc !== null || voice.blend !== null || voice.remap !== null)
+    return false;
   if (spec.anchor !== undefined || spec.role !== undefined || spec.within !== undefined)
     return false;
   if (spec.stepMs !== undefined || spec.from !== undefined) return false;
@@ -87,7 +88,7 @@ function shapeOf<I, O>(
     if (t > from + slack && t < to - slack) knots.push(t);
   };
   const held = voice.sharing ? undefined : voice.subjects.get(subject);
-  const delay = held?.delay ?? delayAhead(mix, voice, subject, false);
+  const delay = held?.delay ?? delayAhead(mix, voice, subject, true);
   // A ramp's clock inverts within rounding; a jump is read on its own side only at or after it.
   const time = (raw: number): number => {
     let t = voice.timeAt(raw + delay);
@@ -96,13 +97,20 @@ function shapeOf<I, O>(
     return t;
   };
   /** The subject's own time on the voice's clock at mix time `t`. */
-  const own = (t: number): number => voice.elapsedAt(t) - delay;
+  const clock = {
+    anchorNow: voice.anchorNow,
+    anchorElapsed: voice.anchorElapsed,
+    rate: voice.rate,
+    ramp,
+  };
+  const own = (t: number): number => elapsedWith(clock, t) - delay;
   const e0 = own(from);
   /** An easing run from 0 at the subject's own time `r0` to 1 at `r1`. */
   const easeOver = (r0: number, r1: number, ease: Curve): Bent => [
     time(r0),
     time(r1),
     (t) => ease(clampWeight((own(t) - r0) / (r1 - r0))),
+    curveData(ease) === undefined,
   ];
 
   if (ramp !== null) {
@@ -131,21 +139,41 @@ function shapeOf<I, O>(
   if (!voice.freezesAfter && Number.isFinite(ends) && spec.stagger !== undefined)
     bent.push([time(span), Number.POSITIVE_INFINITY]);
 
+  const easeKnots = (before: number, raw: number, ease: Curve): boolean => {
+    const count = stepsOf(ease);
+    if (count !== undefined) {
+      for (let j = 1; j < count; j++) at(time(before + ((raw - before) * j) / count));
+      return true;
+    }
+    const points = pointsOf(ease);
+    if (points === undefined) return false;
+    for (const u of points) if (u > 0 && u < 1) at(time(before + (raw - before) * u));
+    return true;
+  };
+
   if (tweened) {
     // A tween eases from where its stretch was released to its goal, and holds there.
     const seg = motion.ahead(subject, e0);
     if (seg === undefined || seg.x0.length !== 1) return false;
-    const stretch = easeOver(seg.at, seg.at + seg.ms, motion.ease as Curve);
+    const ease = motion.ease as Curve;
+    if ((stepsOf(ease) ?? pointsOf(ease)?.length ?? 0) > MOST) return false;
+    const stretch = easeOver(seg.at, seg.at + seg.ms, ease);
     at(stretch[0]);
     at(stretch[1]);
-    if (stretch[1] > from) bent.push(stretch);
+    if (stretch[1] > from && !easeKnots(seg.at, seg.at + seg.ms, ease)) bent.push(stretch);
   }
 
   if (duration > 0 && built !== null) {
-    const first = Math.max(0, Math.floor(e0 / duration));
+    const first = Math.max(voice.beginless ? -Infinity : 0, Math.floor(e0 / duration));
     const last = Math.min(Math.ceil(voice.passes) - 1, Math.floor(own(to) / duration));
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return false;
     let stops = 0;
-    for (const track of built.tracks) stops += track.all.length + 1;
+    for (const track of built.tracks) {
+      stops += track.all.length + 1;
+      for (const point of track.all)
+        if (point.ease !== undefined)
+          stops += pointsOf(point.ease)?.length ?? (stepsOf(point.ease) ?? 1) - 1;
+    }
     if ((last - first + 1) * stops > MOST) return false;
     for (let pass = first; pass <= last; pass++) {
       const base = pass * duration;
@@ -162,11 +190,12 @@ function shapeOf<I, O>(
           const raw = base + wait + clampWeight(pt.at) * (duration - wait);
           at(time(raw));
           const ease = pt.ease;
-          const steps = ease === undefined ? undefined : stepsOf(ease);
-          // Steps hold still between their jumps, so each jump is a breakpoint like any other.
-          if (!Number.isNaN(before) && steps !== undefined)
-            for (let j = 1; j < steps; j++) at(time(before + ((raw - before) * j) / steps));
-          else if (!Number.isNaN(before) && !straight(ease) && raw > before) {
+          if (
+            ease !== undefined &&
+            raw > before &&
+            !easeKnots(before, raw, ease) &&
+            !straight(ease)
+          ) {
             const list = bentBy.get(slot);
             const span = easeOver(before, raw, ease as Curve);
             if (list === undefined) bentBy.set(slot, [span]);
@@ -180,11 +209,14 @@ function shapeOf<I, O>(
 
   if (duration > 0 && waved !== undefined) {
     const { shape, cycles, start } = waved;
-    const first = Math.max(0, Math.floor(e0 / duration));
+    const first = Math.max(voice.beginless ? -Infinity : 0, Math.floor(e0 / duration));
     const last = Math.min(Math.ceil(voice.passes) - 1, Math.floor(own(to) / duration));
+    if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return false;
     if ((last - first + 1) * (4 * Math.abs(cycles) + 3) > MOST) return false;
     const lo = Math.min(start, start + cycles);
     const hi = Math.max(start, start + cycles);
+    const quarter = Math.ceil(4 * lo);
+    if (!Number.isSafeInteger(quarter) || !Number.isSafeInteger(Math.floor(4 * hi))) return false;
     for (let pass = first; pass <= last; pass++) {
       const base = pass * duration;
       at(time(base));
@@ -196,7 +228,7 @@ function shapeOf<I, O>(
       }
       // The other shapes run straight between quarters of a cycle, turning or jumping at them.
       if (cycles === 0) continue;
-      for (let k = Math.ceil(4 * lo); k <= 4 * hi; k++)
+      for (let k = quarter; k <= 4 * hi; k++)
         at(time(base + (duration * (k / 4 - start)) / cycles));
     }
   }
@@ -213,103 +245,4 @@ function shapeOf<I, O>(
     else list.push(...mine);
   }
   return true;
-}
-
-/** Where a voice's fade moves through the window, and its value. */
-interface Moving {
-  spans: (readonly [lo: number, hi: number])[];
-  f: (t: number) => number;
-}
-
-/**
- * The voice's fades through the window: the times they bend or jump, and where they move, null
- * where they stand still through it; false where they cannot be known.
- */
-function envelopeOf<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  since: number,
-  ends: number,
-  from: number,
-  to: number,
-): { knots: number[]; moving: Moving | null } | false {
-  const reduced = mix.reduced;
-  const fadeIn = fadeMsFor(mix, voice.fade.in ?? 0);
-  let out: Out | null = null;
-  if (voice.state === 'fading') {
-    const o = voice.out;
-    if (o === null || o.rest || o.back === true || o.stays === true) return false;
-    if (o.deadline !== undefined) return false;
-    out = o;
-  } else {
-    const plain = !voice.freezesAfter && !voice.freezesBefore;
-    const fadeOut = (at: number, set: number): Out => ({
-      at,
-      over: fadeMsFor(mix, Number.isNaN(set) ? (voice.fade.out ?? 0) : set),
-      rest: false,
-    });
-    // A fade set ahead begins then, unless the voice's own end comes first.
-    if (Number.isFinite(voice.outAt) && !(plain && ends < voice.outAt))
-      out = fadeOut(Math.max(voice.start, voice.outAt), voice.outOver);
-    // Ended before its start, as a seek past its end leaves it, it fades from its start.
-    else if (!voice.freezesAfter && Number.isFinite(ends))
-      out = fadeOut(Math.max(voice.start, ends), voice.outOver);
-  }
-
-  const knots: number[] = [];
-  const spans: (readonly [number, number])[] = [];
-  const moves = (a: number, b: number): void => {
-    if (!(b >= from && a <= to)) return;
-    knots.push(a, b);
-    if (b > a && b > from && a < to) spans.push([a, b]);
-  };
-  if (fadeIn > 0) {
-    let stood = 0;
-    const stalls = voice.stalls;
-    if (stalls !== null)
-      for (let i = 0; i < stalls.length; i += 2)
-        stood += Math.max(0, (stalls[i + 1] as number) - Math.max(stalls[i] as number, since));
-    moves(since, since + fadeIn + stood);
-  }
-  const back = voice.back;
-  if (back !== null && !reduced) moves(back.at, back.at + (1 - back.from) * back.over);
-  if (out !== null) moves(out.at, out.at + out.over);
-  if (spans.length === 0) return { knots, moving: null };
-  // Weighed above 1, a fade would be held to 1 partway, at a time no voice names.
-  if (!(voice.weight >= 0 && voice.weight <= 1)) return false;
-  const ease = voice.ease;
-  const stalls = voice.stalls;
-  const f = (t: number): number =>
-    envelope(
-      fadeIn,
-      out !== null && t >= out.at ? out : null,
-      ease,
-      reduced,
-      t,
-      since,
-      back,
-      stalls,
-    );
-  return { knots, moving: { spans, f } };
-}
-
-/**
- * A voice's bends once its fade multiplies its value: where the fade moves, the fade itself, it
- * times the time, and it times each of the voice's own bends, each of which the fit weighs.
- */
-function faded(own: Bent[], env: Moving | null): Bent[] {
-  if (env === null) return own;
-  const f = env.f;
-  const out: Bent[] = [...own];
-  for (const [lo, hi] of env.spans) {
-    out.push([lo, hi, f], [lo, hi, (t) => (t - lo) * f(t)]);
-    for (const b of own) {
-      const g = b[2];
-      const a = Math.max(b[0], lo);
-      const z = Math.min(b[1], hi);
-      if (!(z > a)) continue;
-      out.push(g === undefined ? [a, z] : [a, z, (t) => f(t) * g(t)]);
-    }
-  }
-  return out;
 }
