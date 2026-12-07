@@ -3,6 +3,7 @@ import { delist, detour } from '../fold/roles/roster.js';
 import { noted } from '../history/history.js';
 import { byId } from '../history/sorted.js';
 import { retireArc, settleArcs } from '../marks/arcs.js';
+import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
 import { elapsedWith } from '../time/clock.js';
 import { leave as leaveClock, startedAt } from '../time/origin.js';
@@ -221,12 +222,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   if (
     (voice.state === 'live' || voice.state === 'frozen') &&
     voice.outAt <= now &&
-    !(
-      voice.state === 'live' &&
-      !voice.freezesAfter &&
-      !voice.freezesBefore &&
-      voice.endsAt() < voice.outAt
-    )
+    !(voice.state === 'live' && outrunsFade(voice))
   )
     beginFade(
       mix,

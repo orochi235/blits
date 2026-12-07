@@ -256,6 +256,25 @@ describe('marks placed inside a voice', () => {
   });
 });
 
+describe('marks a fade moves', () => {
+  /** The voice's marks by name, as `[mark, timestamp]`. */
+  const own = (m: Mix<Part, Pose>, h: Handle<Part>) =>
+    Object.fromEntries(
+      m
+        .marks(-1, 1e9)
+        .filter((k) => k.voice === h.id)
+        .map((k) => [k.mark, k.timestamp]),
+    );
+
+  it('keeps a voice’s own end where a fade is set for after it runs out', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = m.cue({ patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }) });
+    h.fade({ at: 300 });
+    expect(own(m, h)).toMatchObject({ coast: 100, out: 100, end: 100 });
+  });
+});
+
 describe('marks an owner reads from its children', () => {
   it('moves an owner’s end when a child is cued under it', () => {
     const m = mix<Part, Pose>(K);

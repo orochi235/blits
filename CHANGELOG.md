@@ -180,6 +180,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   and `marks` is not read again.
 - A mark placed inside a voice whose patch lasts `Infinity` is listed by `marks` and found by
   anchors, where it used to work out to `NaN` and drop.
+- A voice that freezes neither way and runs out before a fade set for later gives its own end as its
+  `out` and `end` marks, where it used to give the fade's, though it leaves at its end and the fade
+  never begins.
 
 ## 1.8.2
 

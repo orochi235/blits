@@ -177,8 +177,10 @@ export function markOf<I, O>(
   let outAt: number | undefined;
   // An owner leaves with its last child, and a span where its fit ends, over no fade of its own.
   let leaves = false;
+  // A fade set for after a voice that freezes neither way runs out never begins: it ends there.
+  const set = Number.isFinite(voice.outAt) && !outrunsFade(voice);
   if (out !== null) outAt = out.at;
-  else if (Number.isFinite(voice.outAt)) outAt = voice.outAt;
+  else if (set) outAt = voice.outAt;
   else if (voice.fitting !== null) {
     const t = voice.timeAt(voice.fitting.end);
     if (Number.isFinite(t)) outAt = Math.max(start, t);
@@ -200,8 +202,16 @@ export function markOf<I, O>(
     return out.at + out.over;
   }
   if (leaves) return outAt;
-  const over = Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
+  const over = !set || Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
   return outAt === undefined ? undefined : outAt + fadeMsFor(mix, over);
+}
+
+/**
+ * Whether a voice runs out before the fade set for its `outAt` begins, freezing neither way, so it
+ * leaves at its end and the fade never begins.
+ */
+export function outrunsFade<I, O>(voice: Voice<I, O>): boolean {
+  return !voice.freezesAfter && !voice.freezesBefore && voice.endsAt() < voice.outAt;
 }
 
 /** Voice ms within which a mark placed inside a voice counts as reached where the voice starts. */
