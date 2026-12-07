@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Large constant channel offsets no longer hide smaller fitted bends or erase jumps beside them.
+
 - Traces keep requested grid samples even when they lie within a microsecond of a window endpoint.
 
 - A trace only a few representable times wide samples them directly instead of dividing by a zero-width interval.

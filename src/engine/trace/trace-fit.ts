@@ -74,14 +74,18 @@ export function fitBent(
   const n = k + 2;
   const m: number[][] = [];
   const rhs: number[] = [];
-  let scale = 0;
+  let offset = 0;
+  let lo = Infinity;
+  let hi = -Infinity;
   for (let i = 0; i < n; i++) {
     const u = fitAt(i, n);
     const v = value(a + u * span);
     if (!Number.isFinite(v)) return null;
     m.push([1 - u, u, ...bows.map((bow) => bow(u))]);
-    rhs.push(v);
-    scale = Math.max(scale, Math.abs(v));
+    if (i === 0) offset = v;
+    rhs.push(v - offset);
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
   }
   const x = solve(m, rhs);
   if (x === null) return null;
@@ -90,16 +94,18 @@ export function fitBent(
     for (let j = 0; j < k; j++) sum += (x[2 + j] as number) * (bows[j] as (u: number) => number)(u);
     return sum;
   };
-  const va = x[0] as number;
-  const vb = x[1] as number;
+  const va = offset + (x[0] as number);
+  const vb = offset + (x[1] as number);
   const check = value(a + CHECK * span);
-  const fitted = va + (vb - va) * CHECK + off(CHECK);
-  const tol = 1e-9 * Math.max(1, scale);
-  if (!(Math.abs(check - fitted) <= tol)) return null;
+  const fit = (x[0] as number) * (1 - CHECK) + (x[1] as number) * CHECK + off(CHECK);
+  const rounding = 32 * Number.EPSILON * Math.max(Math.abs(lo), Math.abs(hi));
+  const spanError = 1e-9 * Math.max(1, hi - lo);
+  const tol = Math.max(rounding, spanError);
+  if (!(Math.abs(check - offset - fit) <= tol)) return null;
   let most = 0;
   for (let j = 0; j < k; j++) most = Math.max(most, Math.abs(x[2 + j] as number));
   // Easing can invert its time to within 1e-8; fitting can magnify that at the ends.
-  return { va, vb, off, flat: most <= tol, edgeError: 1e-7 * scale };
+  return { va, vb, off, flat: most <= tol, edgeError: rounding + 1e-7 * (hi - lo) };
 }
 
 /** Solves `m x = rhs` by elimination with partial pivoting; null where `m` is near singular. */
