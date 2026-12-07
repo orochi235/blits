@@ -25,7 +25,7 @@ import { type Announced, announce, landAnnounced } from './announce.js';
 import { dozing } from './doze.js';
 import { type Drive, driveFloor, driven, drivenWhen, steer, steerable } from './drive.js';
 import { Pace } from './pace.js';
-import { above, HELD, Stamps } from './stamps.js';
+import { above, held, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
 
 /** How far the tape's reach moves before it is pruned again, ms of mix time. */
@@ -351,14 +351,14 @@ export class Transport implements TransportApi {
       return;
     }
     // A rebase carries `u` over the gap as it stands: worked out through the offset, it can land an
-    // ulp behind, under where the mix was born. With a tape it steps `u` on by `HELD` while the
+    // ulp behind, under where the mix was born. With a tape it steps `u` on by `held` while the
     // mix clock holds, as rate 0 would, so the tape tells calls in this frame from the last one's.
     const rebased = this.rebasing && !Number.isNaN(this.last);
     let u = this.hostAt(timestamp);
     if (rebased) {
       u = this.u;
       if (this.tape !== undefined && !this.projecting) {
-        u = this.u + HELD;
+        u = this.u + held(this.u);
         this.paced().hold(this.u, u, this.seq + 1);
       }
       this.offset = timestamp - u;
@@ -384,7 +384,7 @@ export class Transport implements TransportApi {
     if (this.tape !== undefined && later) {
       const last = replay(
         this,
-        (s) => (s.jump ? s.u - HELD : s.u) <= u + this.lag,
+        (s) => (s.jump ? s.u - held(s.u) : s.u) <= u + this.lag,
         this,
         undefined,
         lands,
@@ -453,7 +453,7 @@ export class Transport implements TransportApi {
    */
   jump(t: number): number {
     // With no tape there are no calls to tell apart, and a held step would swallow a host time finer.
-    const u = this.tape === undefined ? this.u : this.u + HELD;
+    const u = this.tape === undefined ? this.u : this.u + held(this.u);
     this.paced().hold(this.u, u, this.seq + 1, t);
     return u;
   }

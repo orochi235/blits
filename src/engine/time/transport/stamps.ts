@@ -1,8 +1,16 @@
+/** The least host ms a rebase or a jump holds the mix clock for under a tape. */
+const HELD = 2 ** -10;
+
 /**
- * The host ms a rebase or a jump holds the mix clock for under a tape: past an ulp of any host
- * time, so the frame after it has a host time of its own.
+ * The host ms a rebase or a jump at host time `u` holds the mix clock for under a tape: a power of
+ * two of at least `HELD` and an ulp of `u`, so the frame after it has a host time of its own and
+ * taking the step back lands on `u` again.
  */
-export const HELD = 2 ** -10;
+export function held(u: number): number {
+  const a = Math.abs(u);
+  if (!Number.isFinite(a) || a < 2 ** 43) return HELD;
+  return 2 ** (Math.floor(Math.log2(a)) - 52);
+}
 
 const bits = new DataView(new ArrayBuffer(8));
 

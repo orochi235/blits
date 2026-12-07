@@ -8,7 +8,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { move, nextFrame } from '../../mix/move.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { place } from '../../time/place.js';
-import { HELD } from '../../time/transport/stamps.js';
+import { held } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
 import { schedule } from '../../voice/due.js';
 import { fadesThen } from '../../voice/fade.js';
@@ -346,7 +346,7 @@ function seekTo(transport: Transport, to: number | { readonly frame: number }): 
         const landed = !Number.isNaN(last) && readingAt(transport, last) === t;
         if (landed) u = last;
         // A rate so slow that host time would land past where it can count a held step never gets there.
-        else if (!(u + HELD > u) || transport.jumps) {
+        else if (!(u + held(u) > u) || transport.jumps) {
           u = transport.jump(t);
           jumped = true;
         }

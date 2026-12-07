@@ -3,7 +3,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { move, waits } from '../../mix/move.js';
 import { dozing, type Woke } from '../../time/transport/doze.js';
 import type { Pace } from '../../time/transport/pace.js';
-import { HELD, type Stamp } from '../../time/transport/stamps.js';
+import { held, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
 
 /**
@@ -206,7 +206,8 @@ export function replay(
       if (s.seq !== seq) {
         seq = s.seq;
         // A jump left the frame the host made it in, a held step before it, which plays first.
-        const from = s.u - HELD;
+        const step = held(s.u);
+        const from = s.u - step;
         if (s.jump && from > onto.ticked && transport.drive === null) {
           last = from;
           begin(
@@ -218,7 +219,7 @@ export function replay(
         }
         // Off the recorded run, its host time says nothing of where the clock stands.
         const off = s.u <= onto.ticked;
-        const at = off ? onto.ticked + HELD : s.u;
+        const at = off ? onto.ticked + held(onto.ticked) : s.u;
         last = at;
         onto.u = at;
         let now = onto.pace === null ? at : onto.pace.reading(at);
@@ -232,7 +233,7 @@ export function replay(
           now = s.at;
         }
         // The jump moved host time on a held step past the host's own clock; so does its replay.
-        if (s.jump) onto.lag += HELD;
+        if (s.jump) onto.lag += step;
         begin(onto, at, now, lands && at === u);
       }
       transport.replaying = true;
