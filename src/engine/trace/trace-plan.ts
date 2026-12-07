@@ -1,7 +1,7 @@
 import { type Curve, stepsOf, straight } from '../../values/motion/easing/easing.js';
 import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
 import type { Mixer } from '../mix/mixer.js';
-import { clampWeight, envelope, fadeMsFor } from '../time/clock.js';
+import { clampWeight, elapsedWith, envelope, fadeMsFor } from '../time/clock.js';
 import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 import type { Bent } from './trace-fit.js';
@@ -96,7 +96,8 @@ function shapeOf<I, O>(
     return t;
   };
   /** The subject's own time on the voice's clock at mix time `t`. */
-  const own = (t: number): number => voice.elapsedAt(t) - delay;
+  const clock = { anchorNow: voice.anchorNow, anchorElapsed: voice.anchorElapsed, rate: voice.rate, ramp };
+  const own = (t: number): number => elapsedWith(clock, t) - delay;
   const e0 = own(from);
   /** An easing run from 0 at the subject's own time `r0` to 1 at `r1`. */
   const easeOver = (r0: number, r1: number, ease: Curve): Bent => [
