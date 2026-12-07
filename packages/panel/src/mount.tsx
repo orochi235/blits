@@ -16,9 +16,33 @@ export interface MountOptions extends Omit<AgentOptions, 'ignore'> {
 }
 
 type History = ReturnType<typeof watched>['history'];
-/** The default each panel's history replaced, and the panels taken off since. */
-const under = new WeakMap<object, History>();
-const off = new WeakSet<object>();
+type PanelHistory = { before: History; users: number };
+const defaults = new WeakMap<object, PanelHistory>();
+
+function takeHistory(registry: ReturnType<typeof watched>, requested: number | false | undefined) {
+  if (requested === false) return () => {};
+  const before = registry.history;
+  let history = before;
+  if (requested !== undefined || history === undefined) {
+    history = { ms: requested ?? 10_000, tape: createHistory };
+    defaults.set(history, { before, users: 0 });
+    registry.history = history;
+  }
+  const owned = defaults.get(history);
+  if (owned === undefined) return () => {};
+  owned.users++;
+  return () => {
+    owned.users--;
+    if (owned.users !== 0 || registry.history !== history) return;
+    let back = owned.before;
+    while (back !== undefined) {
+      const previous = defaults.get(back);
+      if (previous === undefined || previous.users > 0) break;
+      back = previous.before;
+    }
+    registry.history = back;
+  };
+}
 
 /**
  * Puts the panel on the page: a pill in a corner that opens into a window over every blits mix
@@ -26,15 +50,7 @@ const off = new WeakSet<object>();
  * Returns what takes it off again, freeing any clock it holds.
  */
 export function mount(opts: MountOptions = {}): () => void {
-  const registry = watched();
-  const before = registry.history;
-  // A default the app or another panel already set stands, unless this one names its own.
-  const ms = opts.history ?? (before === undefined ? 10_000 : false);
-  const ours = ms === false ? undefined : { ms, tape: createHistory };
-  if (ours !== undefined) {
-    registry.history = ours;
-    under.set(ours, before);
-  }
+  const releaseHistory = takeHistory(watched(), opts.history);
 
   const host = document.createElement('div');
   host.setAttribute('data-blits-panel', '');
@@ -71,11 +87,6 @@ export function mount(opts: MountOptions = {}): () => void {
     root.unmount();
     page.dispose();
     host.remove();
-    if (ours === undefined) return;
-    off.add(ours);
-    if (registry.history !== ours) return;
-    let back = before;
-    while (back !== undefined && off.has(back)) back = under.get(back);
-    registry.history = back;
+    releaseHistory();
   };
 }
