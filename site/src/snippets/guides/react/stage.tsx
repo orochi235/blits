@@ -72,6 +72,8 @@ export function StageProvider({ children }: { children: ReactNode }) {
         return () => {
           elements.delete(el);
           m?.drop(el);
+          // An element still mounted keeps no transform from a voice it has left.
+          el.style.transform = '';
         };
       },
     }),
