@@ -1,0 +1,114 @@
+# core.mix.debug.clone: saturation
+
+Repeated blind reviews of the area `core.mix.debug.clone` (4 files, 787 lines) at the frozen commit
+`5ffda08637`, with no fixes between them, from `codex`.
+Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
+defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
+finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
+Stopped: the next occasion's chance of a new finding is under 20% (8.2%). The next defect should cost about $0.10. `skulkr scour report core.mix.debug.clone` rewrites this file from the ledger.
+
+## Yield by occasion
+
+The estimates on each row are Chao2 over every occasion up to it. "Unseen" is the estimated number of defects no
+occasion has found; "next-new" is the chance the next occasion's finding is one of them. "$/defect" is what every
+occasion up to the row has cost, divided by the distinct defects found so far.
+
+|   # | source | findings | new | distinct |  Q1 |  Q2 | est. total | unseen | next-new |  cost | $/defect | minutes |
+|----:|--------|---------:|----:|---------:|----:|----:|-----------:|-------:|---------:|------:|---------:|--------:|
+|   1 | codex  |       13 |  19 |       19 |  19 |   0 |          – |      – |        – | $0.17 |    $0.01 |     1.9 |
+|   2 | codex  |       15 |   7 |       26 |  10 |  16 |       27.6 |    1.6 |     5.7% | $0.17 |    $0.01 |     1.9 |
+|   3 | codex  |       11 |   3 |       29 |  10 |  11 |       32.0 |    3.0 |     8.5% | $0.16 |    $0.02 |     1.6 |
+
+## Estimates
+
+Chao2 over one source is a floor for what that reviewer can find: its reviews resemble each other, so it misses
+the same things every time. Chapman between two sources is better while they find different kinds of defect.
+
+| over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
+|-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
+| codex       | Chao2     |         6 |       39 |       43.2 |    4.2 |     8.2% |       – |
+| all sources | Chao2     |         6 |       39 |        3.0 |    4.2 |     8.2% |       – |
+
+## Defects
+
+Each source's column counts the occasions that found the defect.
+
+| id  | defect                                                                                                          | where                                                       | first | codex | severity |
+|-----|-----------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|------:|------:|----------|
+| D1  | Falling back to structuredClone reads output getters twice                                                      | src/engine/mix/debug/clone.ts:17 (clone)                    |     1 |     3 | medium   |
+| D2  | The fast clone copies inherited enumerable properties                                                           | src/engine/mix/debug/clone.ts:116 (copied)                  |     – |     0 | low      |
+| D3  | Copying a typed array can keep the original bytes shared                                                        | src/engine/mix/debug/clone.ts:150 (viewCopy)                |     – |     0 | medium   |
+| D4  | A log with only an initial entry can emit once while paused and pass                                            | src/engine/mix/debug/drivercheck.ts:214 (checks)            |     1 |     2 | medium   |
+| D5  | The size check can miss a cache that leaks one item per frame                                                   | src/engine/mix/debug/drivercheck.ts:289 (checks)            |     – |     0 | medium   |
+| D6  | Driver comparisons accept renamed undefined-valued output fields                                                | src/engine/mix/debug/drivercheck.ts:190 (checks)            |     – |     0 | medium   |
+| D7  | Driver comparisons reject matching NaN output                                                                   | src/engine/mix/debug/drivercheck.ts:190 (checks)            |     – |     0 | medium   |
+| D8  | Branch replay can select a future that predates the check                                                       | src/engine/mix/debug/drivercheck.ts:380 (seeksAgain)        |     3 |     1 | medium   |
+| D9  | The fast array clone turns a deleted element into an own undefined entry                                        | src/engine/mix/debug/clone.ts:106 (copied)                  |     – |     0 | low      |
+| D10 | Snapshot fallback drops enumerable fields from reactive arrays                                                  | src/engine/mix/debug/outputs.ts:22 (plainCopy)              |     2 |     2 | medium   |
+| D11 | Baseline array compression drops enumerable fields                                                              | src/engine/mix/debug/outputs.ts:96 (Baseline.at)            |     1 |     3 | medium   |
+| D12 | The fast array clone drops named array properties.                                                              | src/engine/mix/debug/clone.ts:100 (copied)                  |     1 |     1 | low      |
+| D13 | Sampling output during the size check can swamp the leak measurement.                                           | src/engine/mix/debug/drivercheck.ts:287 (checks)            |     2 |     1 | medium   |
+| D14 | A number-only forward seek can advance past the requested frame when the clock is held.                         | src/engine/mix/debug/drivercheck.ts:96 (run.seek)           |     2 |     2 | medium   |
+| D15 | Snapshot fallback fills sparse-array holes with own undefined entries.                                          | src/engine/mix/debug/outputs.ts:19 (plainCopy)              |     1 |     3 | medium   |
+| D16 | The fast clone accepts proxies that structuredClone rejects.                                                    | src/engine/mix/debug/clone.ts:112 (copied)                  |     1 |     2 | medium   |
+| D17 | A numeric-looking array property can replace a hole in the fast clone.                                          | src/engine/mix/debug/clone.ts:101 (copied)                  |     – |     0 | low      |
+| D18 | The pause check misses new events emitted by cumulative outputs nested inside objects.                          | src/engine/mix/debug/drivercheck.ts:214 (checks)            |     – |     0 | medium   |
+| D19 | Scene accessors that use private state throw when the checker reads them.                                       | src/engine/mix/debug/drivercheck.ts:130 (checkDriver)       |     2 |     2 | medium   |
+| D20 | The size check flags a bounded history buffer at a supported slow rate.                                         | src/engine/mix/debug/drivercheck.ts:282 (checks)            |     1 |     2 | medium   |
+| D21 | Driver checks can hang on an accepted frame count.                                                              | src/engine/mix/debug/drivercheck.ts:155 (checks)            |     – |     0 | low      |
+| D22 | Driver comparisons report matching cyclic plain outputs as throws.                                              | src/engine/mix/debug/drivercheck.ts:190 (checks)            |     – |     0 | low      |
+| D23 | The clone fast path materializes hidden array elements                                                          | src/engine/mix/debug/clone.ts:39 (copied)                   |     – |     0 | low      |
+| D24 | A throwing clone getter leaves its object graph in the global scratch array                                     | src/engine/mix/debug/clone.ts:12 (clone)                    |     – |     0 | medium   |
+| D25 | A getter that reenters clone can break alias preservation                                                       | src/engine/mix/debug/clone.ts:12 (clone)                    |     – |     0 | low      |
+| D26 | Copying a Node Buffer leaves the original bytes aliased                                                         | src/engine/mix/debug/clone.ts:80 (viewCopy)                 |     – |     0 | medium   |
+| D27 | A DataView from another realm throws when copied                                                                | src/engine/mix/debug/clone.ts:78 (viewCopy)                 |     – |     0 | low      |
+| D28 | Driver comparisons lose prior frames when output is reused in place                                             | src/engine/mix/debug/drivercheck.ts:127 (checkDriver)       |     – |     0 | medium   |
+| D29 | The pause check accepts a one-time output change on entering pause                                              | src/engine/mix/debug/drivercheck.ts:156 (checkDriver)       |     2 |     1 | medium   |
+| D30 | A non-restoring driver can escape the seek check before a later throw                                           | src/engine/mix/debug/drivercheck.ts:192 (checkDriver)       |     – |     0 | medium   |
+| D31 | Driver construction can escape the diagnostic result during the optional-call check                             | src/engine/mix/debug/drivercheck.ts:260 (seeksAgain)        |     – |     0 | medium   |
+| D32 | A short driver check misreports ordinary history warmup as a leak                                               | src/engine/mix/debug/drivercheck.ts:209 (checkDriver)       |     – |     0 | medium   |
+| D33 | Driver seek checks assume that mix time always advances at host rate one                                        | src/engine/mix/debug/drivercheck.ts:77 (run)                |     – |     0 | medium   |
+| D34 | The clone fallback can evaluate a stateful getter twice and change its result                                   | src/engine/mix/debug/clone.ts:15 (clone)                    |     1 |     3 | medium   |
+| D35 | The taped-call check compares frame work on opposite sides of the call                                          | src/engine/mix/debug/drivercheck.ts:265 (seeksAgain)        |     – |     0 | medium   |
+| D36 | Bigint output turns a comparison failure into a misleading throw diagnostic                                     | src/engine/mix/debug/drivercheck.ts:100 (show)              |     – |     0 | low      |
+| D37 | An infinite frame count hangs the checker.                                                                      | src/engine/mix/debug/drivercheck.ts:120 (checkDriver)       |     – |     0 | medium   |
+| D38 | The fast clone accepts proxies that native structured cloning rejects.                                          | src/engine/mix/debug/clone.ts:49 (copied)                   |     1 |     2 | medium   |
+| D39 | The checker can seek outside the history it configured.                                                         | src/engine/mix/debug/drivercheck.ts:61 (run)                |     – |     0 | low      |
+| D40 | The branch check can pass without switching to an old branch.                                                   | src/engine/mix/debug/drivercheck.ts:301 (seeksAgain)        |     – |     0 | low      |
+| D41 | Falling back to structuredClone invokes previously read getters a second time                                   | src/engine/mix/debug/clone.ts:16 (clone)                    |     1 |     3 | medium   |
+| D42 | Array cloning turns a slot deleted by a getter into an explicit undefined                                       | src/engine/mix/debug/clone.ts:79 (copied)                   |     – |     0 | low      |
+| D43 | Array cloning can silently drop a property whose name looks numeric                                             | src/engine/mix/debug/clone.ts:74 (copied)                   |     – |     0 | low      |
+| D44 | The fast path copies inherited enumerable properties                                                            | src/engine/mix/debug/clone.ts:89 (copied)                   |     – |     0 | low      |
+| D45 | The fast path accepts proxies that structuredClone rejects                                                      | src/engine/mix/debug/clone.ts:84 (copied)                   |     1 |     2 | medium   |
+| D46 | Cloning a subclassed view can leave fold copies sharing mutable bytes                                           | src/engine/mix/debug/clone.ts:123 (viewCopy)                |     – |     0 | medium   |
+| D47 | A typed array's own slice method can defeat the fold copy                                                       | src/engine/mix/debug/clone.ts:121 (viewCopy)                |     – |     0 | low      |
+| D48 | Delaying leaf copies lets later getters rewrite earlier values                                                  | src/engine/mix/debug/clone.ts:18 (clone)                    |     – |     0 | low      |
+| D49 | The pause check misses a one-time emission after pausing                                                        | src/engine/mix/debug/drivercheck.ts:190 (checkDriver)       |     1 |     2 | medium   |
+| D50 | Time-based seeks cannot revisit an earlier checked frame when the clock is flat                                 | src/engine/mix/debug/drivercheck.ts:85 (run.seek)           |     1 |     1 | medium   |
+| D51 | Short scenes cannot put the call safely beyond the branch point                                                 | src/engine/mix/debug/drivercheck.ts:330 (seeksAgain)        |     – |     0 | medium   |
+| D52 | The retention check flags bounded history at slow playback rates                                                | src/engine/mix/debug/drivercheck.ts:249 (checkDriver)       |     1 |     2 | medium   |
+| D53 | The retention check can pass an unbounded per-frame log                                                         | src/engine/mix/debug/drivercheck.ts:254 (checkDriver)       |     – |     0 | medium   |
+| D54 | Different plain records can pass the output comparison                                                          | src/engine/mix/debug/drivercheck.ts:169 (checkDriver.first) |     – |     0 | medium   |
+| D55 | Matching outputs containing NaN are reported as different                                                       | src/engine/mix/debug/drivercheck.ts:169 (checkDriver.first) |     – |     0 | medium   |
+| D56 | Reused output aliases its own history if snapshotting fails                                                     | src/engine/mix/debug/drivercheck.ts:114 (snapshot)          |     – |     0 | medium   |
+| D57 | The checker can throw while formatting a caught exception                                                       | src/engine/mix/debug/drivercheck.ts:130 (describe)          |     – |     0 | low      |
+| D58 | Finished test mixes remain registered in the debugger                                                           | src/engine/mix/debug/drivercheck.ts:67 (run)                |     – |     0 | medium   |
+| D59 | Transport parity compares runs with different history settings                                                  | src/engine/mix/debug/drivercheck.ts:175 (checkDriver)       |     – |     0 | medium   |
+| D60 | Different sparse array lengths compare equal                                                                    | src/engine/mix/debug/drivercheck.ts:169 (checkDriver.first) |     – |     0 | low      |
+| D61 | Equivalent cyclic output is reported as a throw                                                                 | src/engine/mix/debug/drivercheck.ts:169 (checkDriver.first) |     – |     0 | low      |
+| D62 | Typed-array species can make the copy share mutable bytes with the patch.                                       | src/engine/mix/debug/clone.ts:121 (viewCopy)                |     – |     0 | low      |
+| D63 | The rebase check rejects drivers that report correct per-frame output.                                          | src/engine/mix/debug/drivercheck.ts:213 (checkDriver)       |     – |     0 | medium   |
+| D64 | The consecutive-seek check misses incorrect output before the next sync.                                        | src/engine/mix/debug/drivercheck.ts:293 (seeksAgain)        |     – |     0 | medium   |
+| D65 | The branch marker changes the output of drivers that consume score marks.                                       | src/engine/mix/debug/drivercheck.ts:332 (seeksAgain)        |     – |     0 | medium   |
+| D66 | The shared scene receives mix options that the mix constructor rejects.                                         | src/engine/mix/debug/drivercheck.ts:67 (run)                |     – |     0 | high     |
+| D67 | The rebase check skips the last logical frame of the straight run.                                              | src/engine/mix/debug/drivercheck.ts:210 (checkDriver)       |     – |     0 | low      |
+| D68 | Retaining baseline snapshots of cumulative output uses quadratic memory.                                        | src/engine/mix/debug/drivercheck.ts:158 (checkDriver)       |     – |     0 | medium   |
+| D69 | One large clone leaves peak scratch storage allocated indefinitely                                              | src/engine/mix/debug/clone.ts:19 (clone)                    |     1 |     3 | medium   |
+| D70 | Cloning a view reads user properties on its backing buffer                                                      | src/engine/mix/debug/clone.ts:172 (clonedView)              |     1 |     3 | low      |
+| D71 | The fallback pose copy breaks aliases between cloneable channels                                                | src/engine/mix/debug/frame.ts:36 (copyPose)                 |     1 |     3 | low      |
+| D72 | Baseline compaction can replace a past array hole with an own undefined entry                                   | src/engine/mix/debug/outputs.ts:110 (extends_)              |     1 |     2 | low      |
+| D73 | The fallback snapshot can overflow the stack on deeply nested plain data                                        | src/engine/mix/debug/outputs.ts:29 (plainCopy)              |     1 |     1 | low      |
+| D74 | A short scene can skip the double-seek comparison entirely.                                                     | src/engine/mix/debug/drivercheck.ts:328 (seeksAgain)        |     2 |     1 | low      |
+| D75 | Driver snapshots retain live shared memory, so later writes can change the bytes recorded for an earlier frame. | src/engine/mix/debug/outputs.ts:7 (snapshot)                |     2 |     1 | medium   |
+| D76 | The fast clone copies a property after a getter makes it non-enumerable.                                        | src/engine/mix/debug/clone.ts:102 (copied)                  |     3 |     1 | low      |
+| D77 | The pause check misses an extra entry emitted into a bounded output log.                                        | src/engine/mix/debug/drivercheck.ts:214 (checks)            |     3 |     1 | medium   |

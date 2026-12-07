@@ -1,0 +1,2290 @@
+{
+ "area": "core.mix.debug.clone",
+ "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+ "files": [
+  "src/engine/mix/debug/clone.ts",
+  "src/engine/mix/debug/drivercheck.ts",
+  "src/engine/mix/debug/frame.ts",
+  "src/engine/mix/debug/outputs.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.17084039999999998,
+   "minutes": 1.8972833333333332,
+   "at": "2026-12-07T17:34:19.606Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1716076,
+   "minutes": 1.9097,
+   "at": "2026-12-07T17:36:15.048Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1558736,
+   "minutes": 1.6260666666666668,
+   "at": "2026-12-07T17:37:53.166Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Falling back to structuredClone reads output getters twice",
+   "where": "src/engine/mix/debug/clone.ts:17 (clone)",
+   "severity": "medium",
+   "scenario": "Clone an object whose first enumerable getter returns an incrementing sample and whose second property is a nested object beyond the fast path's depth. The first getter is read during the fast attempt and again by structuredClone, so the copy contains sample 2 and the getter has run twice. A direct structuredClone would capture sample 1.",
+   "size": "design",
+   "cause": "fallback restarts traversal of the original graph",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "The fast clone copies inherited enumerable properties",
+   "where": "src/engine/mix/debug/clone.ts:116 (copied)",
+   "severity": "low",
+   "scenario": "An application or dependency adds an enumerable data property to Object.prototype, then clones an ordinary object. The copy has a new own key for the inherited property, which structuredClone would omit.",
+   "size": "function",
+   "cause": "for-in traverses inherited keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Copying a typed array can keep the original bytes shared",
+   "where": "src/engine/mix/debug/clone.ts:150 (viewCopy)",
+   "severity": "medium",
+   "scenario": "Copy a Uint8Array subclass backed by SharedArrayBuffer. The subclass falls through to structuredClone, which preserves the shared backing memory, so a fold writing into the alleged copy mutates the original patch bytes.",
+   "size": "function",
+   "cause": "structuredClone preserves shared backing memory",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A log with only an initial entry can emit once while paused and pass",
+   "where": "src/engine/mix/debug/drivercheck.ts:214 (checks)",
+   "severity": "medium",
+   "scenario": "A driver emits one setup message at startup and keeps it in an array log. It erroneously appends one stop message on the first paused frame and then goes quiet. The baseline log did not grow after frame zero, so the check uses the first paused output as its reference and misses the extra emission.",
+   "fix": [
+    "src/engine/mix/debug/outputs.ts",
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "design",
+   "cause": "output semantics inferred from observed array growth",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D4",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "The size check can miss a cache that leaks one item per frame",
+   "where": "src/engine/mix/debug/drivercheck.ts:289 (checks)",
+   "severity": "medium",
+   "scenario": "With the default frame count, a driver reports 2,000 fixed entries plus one retained item every frame. Its size grows from 2,241 to 2,721 during the measurement. That is below 1.5 times the starting size plus eight, so the driver passes despite retaining an item every frame indefinitely.",
+   "size": "function",
+   "cause": "growth allowance scales with fixed storage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D5",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Driver comparisons accept renamed undefined-valued output fields",
+   "where": "src/engine/mix/debug/drivercheck.ts:190 (checks)",
+   "severity": "medium",
+   "scenario": "A driver returns { x: undefined } alone and { y: undefined } on a transport. Both objects have one key, and looking up x in the second object yields undefined, so the transport comparison passes even though it writes a different field.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "function",
+   "cause": "equality compares values without checking key membership",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D6",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Driver comparisons reject matching NaN output",
+   "where": "src/engine/mix/debug/drivercheck.ts:190 (checks)",
+   "severity": "medium",
+   "scenario": "A driver reports NaN as an unavailable numeric sample on both a solo mix and a transport. The comparison flags a difference even when both samples are NaN. The rendered values both say null, which obscures the cause.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "function",
+   "cause": "strict equality for numeric leaves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D7",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Branch replay can select a future that predates the check",
+   "where": "src/engine/mix/debug/drivercheck.ts:380 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "A scene creates multiple retained futures during setup before returning its mix. If its tape lists an existing inactive branch before the branch just forked by the checker, find selects that earlier branch. A correctly taped driver can then fail the replay check because the selected branch never contained the test call.",
+   "size": "function",
+   "cause": "branch lookup ignores the identity of the pre-fork future",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D8",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D9",
+   "claim": "The fast array clone turns a deleted element into an own undefined entry",
+   "where": "src/engine/mix/debug/clone.ts:106 (copied)",
+   "severity": "low",
+   "scenario": "Clone a dense two-element array whose getter for index 0 deletes index 1. The initial enumeration sees both indexes. The fast copier then pushes undefined for the deleted slot. StructuredClone skips the deleted property and leaves a hole at index 1.",
+   "size": "function",
+   "cause": "dense-array assumptions can become invalid during property reads",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Snapshot fallback drops enumerable fields from reactive arrays",
+   "where": "src/engine/mix/debug/outputs.ts:22 (plainCopy)",
+   "severity": "medium",
+   "scenario": "A driver outputs a proxy around an array with an enumerable status field. If status differs between the solo and shared runs, the clone falls back to plainCopy, which copies only indexed entries. The comparison misses the status difference even though same would compare that key on the original arrays.",
+   "size": "function",
+   "cause": "fallback copies array positions instead of enumerable own keys",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D11",
+   "claim": "Baseline array compression drops enumerable fields",
+   "where": "src/engine/mix/debug/outputs.ts:96 (Baseline.at)",
+   "severity": "medium",
+   "scenario": "A driver returns the same plain array of samples with an enumerable status field on every frame in both runs. The snapshots preserve the field, but Baseline accepts the array for compression and reconstructs it with slice, which drops status. The checker reports a transport mismatch even though the outputs match.",
+   "size": "function",
+   "cause": "compression assumes array contents are exhausted by indexed entries",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D11",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/outputs.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "The fast array clone drops named array properties.",
+   "where": "src/engine/mix/debug/clone.ts:100 (copied)",
+   "severity": "low",
+   "scenario": "Clone an array of length one whose only enumerable key is the named property \"00\". The shortcut accepts \"00\" as index 0 and returns a dense array containing undefined. The clone should keep the hole and the \"00\" property.",
+   "size": "function",
+   "cause": "numeric coercion accepts noncanonical index names",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D12",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Sampling output during the size check can swamp the leak measurement.",
+   "where": "src/engine/mix/debug/drivercheck.ts:287 (checks)",
+   "severity": "medium",
+   "scenario": "A driver exposes an accumulating log and supplies a size function. The size phase clones the entire log on every warm-up and measurement frame, then discards those snapshots. Copying this output takes quadratic work for a one-entry-per-frame log, even though the only values the phase uses are two sizes and warm-up timestamps.",
+   "size": "function",
+   "cause": "size-only playback uses the snapshotting frame path",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D14",
+   "claim": "A number-only forward seek can advance past the requested frame when the clock is held.",
+   "where": "src/engine/mix/debug/drivercheck.ts:96 (run.seek)",
+   "severity": "medium",
+   "scenario": "A restoring scene starts paused and records distinct driver calls during its frames, all at the same mix time. The double-seek check seeks forward to the mix time of its chosen frame. The seek replays all available calls at that time, including later frames, and the comparison starts with those later effects already applied.",
+   "size": "design",
+   "cause": "forward seek target loses frame identity at repeated mix times",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D14",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D15",
+   "claim": "Snapshot fallback fills sparse-array holes with own undefined entries.",
+   "where": "src/engine/mix/debug/outputs.ts:19 (plainCopy)",
+   "severity": "medium",
+   "scenario": "Both scenes report a plain object containing Array(1) and a nested proxy, with only the shared scene assigning a status field to the array. The proxy triggers fallback, which drops the status field and fills the hole with undefined. The two snapshots now compare equal even though the shared output has an extra enumerable field.",
+   "size": "function",
+   "cause": "fallback rebuilds arrays by reading dense indices instead of copying own enumerable keys",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/outputs.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "The fast clone accepts proxies that structuredClone rejects.",
+   "where": "src/engine/mix/debug/clone.ts:112 (copied)",
+   "severity": "medium",
+   "scenario": "A history patch without a custom clone keeps a transparent Proxy around a plain object as its state. The fast path copies it into an ordinary object, losing the proxy behavior on restore. Native structuredClone would reject that state so the patch can provide its own clone. Nesting the same proxy behind enough levels to trigger fallback instead makes cloning throw.",
+   "size": "design",
+   "cause": "prototype checks cannot distinguish proxies from plain data",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "A numeric-looking array property can replace a hole in the fast clone.",
+   "where": "src/engine/mix/debug/clone.ts:101 (copied)",
+   "severity": "low",
+   "scenario": "Clone a length-one sparse array with an enumerable own property named \"00\". The key coerces to 0, so the fast path accepts the array as dense, loses \"00\", and creates index 0 with undefined. Native structuredClone keeps \"00\" and leaves index 0 absent.",
+   "size": "line",
+   "cause": "numeric coercion accepts noncanonical array keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The pause check misses new events emitted by cumulative outputs nested inside objects.",
+   "where": "src/engine/mix/debug/drivercheck.ts:214 (checks)",
+   "severity": "medium",
+   "scenario": "Return { events: log } from output, where each advancing frame appends an event. On the first paused frame a bug appends one extra event, then the log holds steady. Baseline recognizes only top-level arrays as cumulative, so checkDriver adopts the already advanced paused output as its reference and misses the extra event.",
+   "fix": [
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "design",
+   "cause": "pause behavior inferred from the top-level array shape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Scene accessors that use private state throw when the checker reads them.",
+   "where": "src/engine/mix/debug/drivercheck.ts:130 (checkDriver)",
+   "severity": "medium",
+   "scenario": "Implement DriverScene as a class with a frames getter returning this.#frames. Reading scene.frames works on the instance, but the checker reads it on Object.create(scene), whose receiver lacks the private field. The check throws before playing any frames. The same receiver issue affects tape and restores getters.",
+   "size": "function",
+   "cause": "tracking changes the receiver of inherited accessors",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D20",
+   "claim": "The size check flags a bounded history buffer at a supported slow rate.",
+   "where": "src/engine/mix/debug/drivercheck.ts:282 (checks)",
+   "severity": "medium",
+   "scenario": "At rate 0.01 with default frames, let size count one sample per frame retained for the last 1,000 mix milliseconds. The warm-up caps at 2,400 frames, or 384 mix milliseconds, and the next 2,400 frames still fall inside the buffer's initial fill. The count doubles and triggers a growth finding even though old samples are evicted once the history window fills.",
+   "size": "function",
+   "cause": "warm-up cap expires before the measured history fills",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Driver checks can hang on an accepted frame count.",
+   "where": "src/engine/mix/debug/drivercheck.ts:155 (checks)",
+   "severity": "low",
+   "scenario": "Set frames to 2 ** 53. It passes Number.isInteger and the positivity check, but incrementing the loop counter once it reaches that value no longer changes the counter. The input should be rejected before allocating or playing an unrepresentable frame sequence.",
+   "size": "line",
+   "cause": "frame count accepts unsafe integers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Driver comparisons report matching cyclic plain outputs as throws.",
+   "where": "src/engine/mix/debug/drivercheck.ts:190 (checks)",
+   "severity": "low",
+   "scenario": "Return a plain object whose self property points to itself. Snapshots preserve the cycle but create distinct objects, so the equality check recurses until stack overflow and reports that playback threw. The driver's frame and output calls completed, and its output agrees across the runs.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "function",
+   "cause": "deep comparison has no visited pair tracking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D22",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The clone fast path materializes hidden array elements",
+   "where": "src/engine/mix/debug/clone.ts:39 (copied)",
+   "severity": "low",
+   "scenario": "Clone an array whose index 0 is an own nonenumerable property → the copy exposes that value as an enumerable element, where structuredClone leaves a hole. If the array also has an enumerable named property, the key-count shortcut can silently drop it.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "index presence and total key count substitute for checking own enumerable indices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A throwing clone getter leaves its object graph in the global scratch array",
+   "where": "src/engine/mix/debug/clone.ts:12 (clone)",
+   "severity": "medium",
+   "scenario": "An enumerable pose getter throws during the fast copy → clone exits before clearing met. The failed graph stays strongly reachable until a subsequent successful traversal, and repeatedly cloning distinct throwing objects grows the retained array.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "shared scratch cleanup is outside a finally block",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D2",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A getter that reenters clone can break alias preservation",
+   "where": "src/engine/mix/debug/clone.ts:12 (clone)",
+   "severity": "low",
+   "scenario": "Clone an object with properties a and b pointing to the same child and an enumerable getter between them that calls clone(0) → the inner invocation clears the outer visited set, so the result has two child copies where structuredClone retains one shared child.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "nested invocations share and clear one visited set",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D3",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Copying a Node Buffer leaves the original bytes aliased",
+   "where": "src/engine/mix/debug/clone.ts:80 (viewCopy)",
+   "severity": "medium",
+   "scenario": "Use a Buffer as an array-view value copied before a custom fold, then write a byte through the copy → Buffer.slice() returns a view of the original storage, so the fold changes its input.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "a virtual slice call is assumed to allocate independent storage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A DataView from another realm throws when copied",
+   "where": "src/engine/mix/debug/clone.ts:78 (viewCopy)",
+   "severity": "low",
+   "scenario": "Pass a DataView created inside an iframe to arrayCopy → ArrayBuffer.isView recognizes it, but instanceof DataView fails and the code calls its nonexistent slice method.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "realm-local DataView classification",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D5",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Driver comparisons lose prior frames when output is reused in place",
+   "where": "src/engine/mix/debug/drivercheck.ts:127 (checkDriver)",
+   "severity": "medium",
+   "scenario": "Have output() return the driver's reusable plain pose object while frame() changes its x property → all baseline entries end up containing the final pose, so an identical shared run is flagged on its first frame. The paused baseline and the baseline with a taped call also retain mutable references.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "baselines retain output references instead of frame snapshots",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The pause check accepts a one-time output change on entering pause",
+   "where": "src/engine/mix/debug/drivercheck.ts:156 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A driver advances or emits one extra tick on the first paused callback and then stays still → the check adopts that extra tick as its baseline and passes even though the paused mix put out something new.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts",
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "design",
+   "cause": "pause baseline is taken after the first paused frame",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D30",
+   "claim": "A non-restoring driver can escape the seek check before a later throw",
+   "where": "src/engine/mix/debug/drivercheck.ts:192 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A driver with cumulative irreversible output differs on its first callback after seeking back, then throws on its next callback → comparison stops at the permitted mismatch, the mismatch is discarded, and the throw is never reached.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "early exit for equality checks is reused when divergence is allowed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Driver construction can escape the diagnostic result during the optional-call check",
+   "where": "src/engine/mix/debug/drivercheck.ts:260 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "A restoring scene succeeds on earlier constructions but throws when this extra run is made, for example after exhausting a finite pool of driver instances → checkDriver throws instead of returning a problem as it does for other construction failures.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "line",
+   "cause": "optional-call detection constructs an extra scene outside the catch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D9",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A short driver check misreports ordinary history warmup as a leak",
+   "where": "src/engine/mix/debug/drivercheck.ts:209 (checkDriver)",
+   "severity": "medium",
+   "scenario": "Use frames: 16 and a size() reporting one record per frame in a bounded one-second window → the two samples are 17 and 49 records, both within the warmup window, and the check flags growth even though retention levels off after a second.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "the first size sample is tied to frames instead of the retention window",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Driver seek checks assume that mix time always advances at host rate one",
+   "where": "src/engine/mix/debug/drivercheck.ts:77 (run)",
+   "severity": "medium",
+   "scenario": "Have a restoring scene run at a steady rate of 2. A rewind of 180 host frames subtracts only 2880 ms of mix time when those frames covered 5760 ms → the checker resumes at the wrong scene position and flags correct output.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "seek target is inferred from host frame spacing instead of recorded mix time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D21",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The clone fallback can evaluate a stateful getter twice and change its result",
+   "where": "src/engine/mix/debug/clone.ts:15 (clone)",
+   "severity": "medium",
+   "scenario": "Clone a plain object with an enumerable getter that increments and returns a counter, followed by a Date property → the fast path reads the getter, then rejects the Date and restarts with structuredClone. The copy contains 2 and the getter ran twice, where structuredClone alone would give 1.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "design",
+   "cause": "speculative value reads occur before deciding to restart with structuredClone",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D22",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D35",
+   "claim": "The taped-call check compares frame work on opposite sides of the call",
+   "where": "src/engine/mix/debug/drivercheck.ts:265 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "Have a driver call set a latch and have frame() copy that latch to the output. The baseline runs frame before the call, so the latch first appears in the next output. During replay sync makes the call before frame, so the latch appears one output earlier and a correctly replayed call is reported as broken.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "baseline injects the host call after frame work but the replay injects it before frame work",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D23",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Bigint output turns a comparison failure into a misleading throw diagnostic",
+   "where": "src/engine/mix/debug/drivercheck.ts:100 (show)",
+   "severity": "low",
+   "scenario": "Return 1n in the standalone run and 2n in the shared run → same finds a mismatch, but formatting it calls JSON.stringify on the bigint and reports that shared execution threw instead of giving the differing frame and values.",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "size": "function",
+   "cause": "diagnostic formatting assumes every comparable value is JSON-serializable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D24",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An infinite frame count hangs the checker.",
+   "where": "src/engine/mix/debug/drivercheck.ts:120 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A caller sets frames to Infinity, for example by dividing a target duration by a zero interval when building the scene. The initial playback loop never terminates and keeps appending to its output array.",
+   "size": "line",
+   "cause": "frame count accepted without a finite bound",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D26",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The fast clone accepts proxies that native structured cloning rejects.",
+   "where": "src/engine/mix/debug/clone.ts:49 (copied)",
+   "severity": "medium",
+   "scenario": "Clone a shallow reactive state object implemented as a Proxy around a plain object. The fast path returns a plain snapshot of its exposed properties, whereas structuredClone rejects the proxy. The result also depends on shape: nesting the same proxy past the fast-path depth makes it throw.",
+   "size": "design",
+   "cause": "plain-prototype test also accepts proxies",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D29",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D39",
+   "claim": "The checker can seek outside the history it configured.",
+   "where": "src/engine/mix/debug/drivercheck.ts:61 (run)",
+   "severity": "low",
+   "scenario": "Set frames to 6000 for a normal rate-one scene. The first seek goes back 4500 frames, or 72000 ms, but the checker gave the scene only 60000 ms of history. It reports a seek failure even when the driver restores correctly within its available history.",
+   "size": "function",
+   "cause": "fixed history duration paired with a configurable playback duration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D30",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The branch check can pass without switching to an old branch.",
+   "where": "src/engine/mix/debug/drivercheck.ts:301 (seeksAgain)",
+   "severity": "low",
+   "scenario": "A tape stores calls but loses the old future when a new branch is made. If the optional call has no effect on the reported output through the end of the check, the final comparison reports success even though branches() found no old future and switchBranch was never called.",
+   "size": "line",
+   "cause": "missing old branch treated as a successful comparison setup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug.outputs",
+    "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug",
+     "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+     "id": "D31",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Falling back to structuredClone invokes previously read getters a second time",
+   "where": "src/engine/mix/debug/clone.ts:16 (clone)",
+   "severity": "medium",
+   "scenario": "Clone { get x() { return ++reads; }, deep: { child: {} } } with reads initially zero. The fast pass reads x before hitting the depth limit, then the fallback reads x again and returns 2. A single structuredClone reads it once and returns 1.",
+   "size": "design",
+   "cause": "fallback restarts traversal after observable reads",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D42",
+   "claim": "Array cloning turns a slot deleted by a getter into an explicit undefined",
+   "where": "src/engine/mix/debug/clone.ts:79 (copied)",
+   "severity": "low",
+   "scenario": "Clone a dense two-element array whose getter at index 0 deletes index 1. The preflight sees both keys, and the copy pushes undefined at index 1. Native structuredClone preserves length 2 but leaves index 1 absent.",
+   "size": "function",
+   "cause": "array key validation happens before getters run",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Array cloning can silently drop a property whose name looks numeric",
+   "where": "src/engine/mix/debug/clone.ts:74 (copied)",
+   "severity": "low",
+   "scenario": "Clone an array of length 1 with a hole at index 0 and an enumerable own property named \"00\" set to 42. Number(\"00\") passes the index check, so the copy contains undefined at index 0 and loses \"00\". Native structuredClone retains the hole and the named property.",
+   "size": "line",
+   "cause": "coercive validation of array index keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "The fast path copies inherited enumerable properties",
+   "where": "src/engine/mix/debug/clone.ts:89 (copied)",
+   "severity": "low",
+   "scenario": "With an enumerable property installed on Object.prototype by a host extension, cloning an ordinary record copies that property as an own field. Native structuredClone only copies the record's own enumerable fields.",
+   "size": "function",
+   "cause": "for-in traverses the prototype chain",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "The fast path accepts proxies that structuredClone rejects",
+   "where": "src/engine/mix/debug/clone.ts:84 (copied)",
+   "severity": "medium",
+   "scenario": "Clone a reactive state record implemented as new Proxy({ x: 1 }, {}). Its prototype and keys pass the fast path, so clone returns a record. Native structuredClone rejects proxies with DataCloneError.",
+   "size": "design",
+   "cause": "prototype checks cannot distinguish proxy records",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ]
+  },
+  {
+   "id": "D46",
+   "claim": "Cloning a subclassed view can leave fold copies sharing mutable bytes",
+   "where": "src/engine/mix/debug/clone.ts:123 (viewCopy)",
+   "severity": "medium",
+   "scenario": "On a host with SharedArrayBuffer, pass a subclass of Uint8Array backed by shared memory to copy or arrayCopy. The structuredClone fallback creates a new view backed by the same shared memory, so a fold mutating the copy changes the original patch value as well.",
+   "size": "function",
+   "cause": "structuredClone shares shared buffer storage",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "A typed array's own slice method can defeat the fold copy",
+   "where": "src/engine/mix/debug/clone.ts:121 (viewCopy)",
+   "severity": "low",
+   "scenario": "Pass Object.assign(new Uint8Array([1]), { slice: () => values }) to copy, where values is that original typed array. A normal typed-array prototype takes the fast path, which calls the instance method and returns the original writable array.",
+   "size": "function",
+   "cause": "instance method dispatch for buffer copying",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D7",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "Delaying leaf copies lets later getters rewrite earlier values",
+   "where": "src/engine/mix/debug/clone.ts:18 (clone)",
+   "severity": "low",
+   "scenario": "Clone { bytes, get x() { bytes[0] = 2; return 0; } } with bytes a Uint8Array initially containing 1. The quick pass keeps the original view until after the getter runs, so its clone contains 2. Native structuredClone takes the buffer's bytes when it first encounters bytes, while the value is still 1.",
+   "size": "design",
+   "cause": "mutable leaves serialized after traversal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The pause check misses a one-time emission after pausing",
+   "where": "src/engine/mix/debug/drivercheck.ts:190 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A driver appends an extra event to its cumulative output on the first frame at rate zero and then stays quiet. The checker uses that enlarged output as its pause baseline and reports no pause problem even though the driver emitted while paused.",
+   "size": "design",
+   "cause": "baseline taken after first paused frame",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D9",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts",
+    "src/engine/mix/debug/outputs.ts"
+   ]
+  },
+  {
+   "id": "D50",
+   "claim": "Time-based seeks cannot revisit an earlier checked frame when the clock is flat",
+   "where": "src/engine/mix/debug/drivercheck.ts:85 (run.seek)",
+   "severity": "medium",
+   "scenario": "A restoring scene starts paused and uses frame numbers to track taped state. Its checked frames at the same mix time all store an identical seek target. The checker asks for the current time or the last frame at that time, so it cannot restore the earlier frame it uses for expected output even though frame-addressed seek supports that distinction.",
+   "size": "function",
+   "cause": "frame identity discarded in seek target",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
+  },
+  {
+   "id": "D51",
+   "claim": "Short scenes cannot put the call safely beyond the branch point",
+   "where": "src/engine/mix/debug/drivercheck.ts:330 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "With frames set to 2, a restoring driver's valid taped call runs at frame 1. On the branching pass, the checker seeks to frame 0 and then plays frame 1 before announcing the fork, replaying the call it meant to leave behind. It can report that no old branch exists even though the tape supports branching.",
+   "size": "function",
+   "cause": "branch point can coincide with the tested call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D38",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "The retention check flags bounded history at slow playback rates",
+   "where": "src/engine/mix/debug/drivercheck.ts:249 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A driver runs at rate 0.1 and retains one entry per frame over the most recent second of mix time. At the default 240 frames, the first count sees only 384 ms of history and the later count sees a full second. The checker reports growth even though the retained count levels off once the history window fills.",
+   "size": "function",
+   "cause": "warmup measured in host frames instead of mix time",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D39",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D12",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/mix/debug/drivercheck.ts"
+   ]
+  },
+  {
+   "id": "D53",
+   "claim": "The retention check can pass an unbounded per-frame log",
+   "where": "src/engine/mix/debug/drivercheck.ts:254 (checkDriver)",
+   "severity": "medium",
+   "scenario": "Set frames to 16 and use a driver that keeps one entry every frame forever. The checker compares 189 entries with 221 and accepts the growth because 221 is below 189 × 1.5 + 8. A per-frame leak can therefore pass every time for this supported scene length.",
+   "size": "function",
+   "cause": "growth threshold exceeds the observation window's capacity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D40",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Different plain records can pass the output comparison",
+   "where": "src/engine/mix/debug/drivercheck.ts:169 (checkDriver.first)",
+   "severity": "medium",
+   "scenario": "Return { x: undefined } alone and { y: undefined } on a transport. The comparison sees equal key counts and reads undefined for x in both records without checking whether x exists in the second. The checker reports no difference.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "line",
+   "cause": "equality ignores ownership of compared keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D41",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D14",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "Matching outputs containing NaN are reported as different",
+   "where": "src/engine/mix/debug/drivercheck.ts:169 (checkDriver.first)",
+   "severity": "medium",
+   "scenario": "A driver uses { position: NaN } for a subject whose position is unavailable. Both runs return the same shape and value, but the comparison reaches NaN === NaN, which is false, and reports a difference. The same comparison can falsely report movement while paused.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "line",
+   "cause": "numeric equality does not account for NaN",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D42",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D15",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "Reused output aliases its own history if snapshotting fails",
+   "where": "src/engine/mix/debug/drivercheck.ts:114 (snapshot)",
+   "severity": "medium",
+   "scenario": "A driver reuses a plain output record containing a nested reactive proxy, such as { scene: { pose: proxy } }, and rewrites its fields each frame. At that depth cloning falls back to structuredClone and rejects the proxy. The checker keeps the live record, so a changing paused output compares equal to itself on every frame.",
+   "size": "function",
+   "cause": "failed snapshots fall back to live references",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D16",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "The checker can throw while formatting a caught exception",
+   "where": "src/engine/mix/debug/drivercheck.ts:130 (describe)",
+   "severity": "low",
+   "scenario": "A driver throws Object.create(null) from frame. The checker catches it, then String(e) throws because the object has no primitive conversion methods. The caller receives a new TypeError instead of the promised diagnostic.",
+   "size": "function",
+   "cause": "unguarded string conversion in error handling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D17",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D58",
+   "claim": "Finished test mixes remain registered in the debugger",
+   "where": "src/engine/mix/debug/drivercheck.ts:67 (run)",
+   "severity": "medium",
+   "scenario": "A debugger subscriber keeps the watched entries received through registry add events until their gone events. Each scene run adds an entry but none is closed, so the subscriber can hold the mixes and their tape histories indefinitely. The weak registry cannot collect a mix held by that subscriber.",
+   "size": "design",
+   "cause": "temporary mixes never closed on success or failure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D45",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D18",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D59",
+   "claim": "Transport parity compares runs with different history settings",
+   "where": "src/engine/mix/debug/drivercheck.ts:175 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A scene runs at rate 100 and its driver exposes the duration of the retained log, using the history window supplied to make. Alone the checker supplies 60 seconds. On a transport it supplies 768 seconds for the default run, so the logs diverge when the alone run starts pruning. The checker diagnoses a transport difference even though the driver implements the same policy in both modes.",
+   "size": "function",
+   "cause": "calibration run reused as comparison baseline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D46",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D19",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D60",
+   "claim": "Different sparse array lengths compare equal",
+   "where": "src/engine/mix/debug/drivercheck.ts:169 (checkDriver.first)",
+   "severity": "low",
+   "scenario": "The scene returns an empty array alone and a sparse array of length 3 on the transport. Both snapshots have no enumerable keys, so the comparison accepts them despite their different lengths.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "line",
+   "cause": "comparison omits array length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D47",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D20",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D61",
+   "claim": "Equivalent cyclic output is reported as a throw",
+   "where": "src/engine/mix/debug/drivercheck.ts:169 (checkDriver.first)",
+   "severity": "low",
+   "scenario": "A driver returns a plain record whose parent field points to itself. Each snapshot preserves the cycle, but same compares the two parent fields recursively until it overflows the stack. The checker diagnoses the transport run as throwing even though both runs finished and produced the same graph.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "recursive comparison lacks visited pairs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D48",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D21",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D62",
+   "claim": "Typed-array species can make the copy share mutable bytes with the patch.",
+   "where": "src/engine/mix/debug/clone.ts:121 (viewCopy)",
+   "severity": "low",
+   "scenario": "A patch supplies a Uint8Array whose own constructor supplies a Symbol.species constructor returning the original view. The prototype check still passes and native slice can return that view. A fold writing to its supposedly independent copy then mutates the patch.",
+   "size": "function",
+   "cause": "native slice honors per-instance species",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D49",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D22",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D63",
+   "claim": "The rebase check rejects drivers that report correct per-frame output.",
+   "where": "src/engine/mix/debug/drivercheck.ts:213 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A driver emits 1 on each frame with advancing mix time and 0 on a frame with no advancement, and output reports that frame's emissions. On the first sync after rebase the driver correctly reports 0. The checker expects the preceding running frame's 1 even though that frame advanced.",
+   "size": "function",
+   "cause": "repeated mix time treated as repeated per-frame output",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D50",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D23",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D64",
+   "claim": "The consecutive-seek check misses incorrect output before the next sync.",
+   "where": "src/engine/mix/debug/drivercheck.ts:293 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "A restoring driver updates output inside frame() and leaves it stale when the host seeks while paused. The immediate output after the second seek is wrong, but the next frame refreshes it before comparison. The checker can pass a driver that displays stale state while scrubbing.",
+   "size": "function",
+   "cause": "output sampled only after frame work",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D51",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D24",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D65",
+   "claim": "The branch marker changes the output of drivers that consume score marks.",
+   "where": "src/engine/mix/debug/drivercheck.ts:332 (seeksAgain)",
+   "severity": "medium",
+   "scenario": "A restoring driver correctly sends one item per announced score mark. Its branch run sees the injected checkDriver announcement, while the expected no-call run never receives that announcement. The checker reports a difference caused by its own branch operation.",
+   "size": "line",
+   "cause": "observable operation used to force a branch",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D52",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D25",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D66",
+   "claim": "The shared scene receives mix options that the mix constructor rejects.",
+   "where": "src/engine/mix/debug/drivercheck.ts:67 (run)",
+   "severity": "high",
+   "scenario": "Implement `make(opts)` by passing the supplied options straight to `mix`, as the DriverMixOptions comment directs. The standalone run succeeds. The shared run includes both `history` and `transport` and the mixer constructor throws because the transport owns history.",
+   "size": "design",
+   "cause": "standalone and shared options use the same required history field",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D53",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D26",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D67",
+   "claim": "The rebase check skips the last logical frame of the straight run.",
+   "where": "src/engine/mix/debug/drivercheck.ts:210 (checkDriver)",
+   "severity": "low",
+   "scenario": "In a 240-frame scene, a driver first publishes its final pose when mix time reaches the normal frame 240. After rebase the checker expects an extra held frame, so host frame 240 is compared with normal frame 239 and playback stops. A driver that publishes the wrong final pose after rebase can pass because the check never advances to that logical frame.",
+   "size": "function",
+   "cause": "comparison window loses one frame to the rebase hold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D54",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D27",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D68",
+   "claim": "Retaining baseline snapshots of cumulative output uses quadratic memory.",
+   "where": "src/engine/mix/debug/drivercheck.ts:158 (checkDriver)",
+   "severity": "medium",
+   "scenario": "A long scene uses the documented cumulative output form by appending one plain record per frame and returning the log. At 10,000 frames the baseline keeps roughly 50 million cloned records even though the driver's log has only 10,001 records. The checker can exhaust the test process heap before any replay comparison.",
+   "size": "design",
+   "cause": "full cumulative snapshots retained for every baseline frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.debug",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D55",
+    "sightings": [],
+    "from": {
+     "area": "core.mix.debug.drivercheck",
+     "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+     "id": "D28",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D69",
+   "claim": "One large clone leaves peak scratch storage allocated indefinitely",
+   "where": "src/engine/mix/debug/clone.ts:19 (clone)",
+   "severity": "medium",
+   "scenario": "Snapshot a large driver log containing many distinct record objects, then discard the log and continue cloning small poses. Both module-level scratch arrays keep their peak lengths and indexed storage after their slots are cleared, even though later clones only need a few slots.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "reusable scratch arrays have no retention cap",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D70",
+   "claim": "Cloning a view reads user properties on its backing buffer",
+   "where": "src/engine/mix/debug/clone.ts:172 (clonedView)",
+   "severity": "low",
+   "scenario": "Define a throwing getter named `resizable` on a fixed ArrayBuffer, then clone a Uint8Array over it. Cloning throws the getter's error even though native structured clone reads the buffer's internal state and succeeds.",
+   "fix": [
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "resize capability is read through ordinary property lookup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D71",
+   "claim": "The fallback pose copy breaks aliases between cloneable channels",
+   "where": "src/engine/mix/debug/frame.ts:36 (copyPose)",
+   "severity": "low",
+   "scenario": "A pose has two channels pointing at the same plain object plus a function channel. Whole-pose cloning rejects the function, then the two references are cloned separately. The watched pose exposes two different objects where the host saw one shared object, although both channels are cloneable.",
+   "fix": [
+    "src/engine/mix/debug/frame.ts",
+    "src/engine/mix/debug/clone.ts"
+   ],
+   "size": "function",
+   "cause": "each fallback channel has its own clone identity table",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D72",
+   "claim": "Baseline compaction can replace a past array hole with an own undefined entry",
+   "where": "src/engine/mix/debug/outputs.ts:110 (extends_)",
+   "severity": "low",
+   "scenario": "A driver returns `Array(1)` on the first frame and `[undefined, 1]` on the second. Both first elements read as undefined, so the later array is used to rebuild the first. The reconstructed first frame has an enumerable index 0, and the shared run's original sparse array fails the comparison.",
+   "fix": [
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "function",
+   "cause": "prefix equality compares indexed values without comparing index presence",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D73",
+   "claim": "The fallback snapshot can overflow the stack on deeply nested plain data",
+   "where": "src/engine/mix/debug/outputs.ts:29 (plainCopy)",
+   "severity": "low",
+   "scenario": "Return a deeply nested linked chain of ordinary objects, for example 20,000 nodes. Once the native clone reaches its recursion limit, snapshot retries with another recursive traversal, which also overflows. A deterministic driver's output is reported as a playback throw instead of being compared.",
+   "fix": [
+    "src/engine/mix/debug/outputs.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "snapshot fallback and equality both recurse in proportion to nesting depth",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A short scene can skip the double-seek comparison entirely.",
+   "where": "src/engine/mix/debug/drivercheck.ts:328 (seeksAgain)",
+   "severity": "low",
+   "scenario": "Set frames to 1, which is explicitly allowed. The second seek pair targets frame zero twice because eighth, quarter, half and on are all zero. A regression specific to a back-then-forward seek with no intervening frame goes unchecked.",
+   "size": "function",
+   "cause": "rounded frame targets coincide",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "Driver snapshots retain live shared memory, so later writes can change the bytes recorded for an earlier frame.",
+   "where": "src/engine/mix/debug/outputs.ts:7 (snapshot)",
+   "severity": "medium",
+   "scenario": "A driver returns a Uint8Array backed by a SharedArrayBuffer and updates its bytes in place each frame. Native cloning of the backing buffer creates another wrapper over the same storage. Every earlier snapshot therefore shows the latest bytes. A correct driver can be reported as differing when its shared-transport run starts at the initial byte value but the standalone baseline already reflects the final frame.",
+   "size": "design",
+   "cause": "native shared-buffer cloning preserves live storage",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "The fast clone copies a property after a getter makes it non-enumerable.",
+   "where": "src/engine/mix/debug/clone.ts:102 (copied)",
+   "severity": "low",
+   "scenario": "An enumerable getter for the first key changes a later own key to non-enumerable. The later key stays on the initial Object.keys list and passes Object.hasOwn, so it appears in the result. Native cloning skips it at the time it would have been read. The same check is used for arrays.",
+   "size": "line",
+   "cause": "stale enumerability check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "The pause check misses an extra entry emitted into a bounded output log.",
+   "where": "src/engine/mix/debug/drivercheck.ts:214 (checks)",
+   "severity": "medium",
+   "scenario": "A driver exposes a ring buffer of its last 16 emissions. It incorrectly emits one additional entry on the transition to rate zero, then holds the log steady. The ordinary run stops extending the prior array when the ring starts overwriting entries, so cumulative is false. The pause check takes its reference after the erroneous entry has already landed and sees no difference on subsequent paused frames.",
+   "fix": [
+    "src/engine/mix/debug/outputs.ts"
+   ],
+   "size": "design",
+   "cause": "append-only heuristic conflates bounded logs with per-frame output",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.mix.debug.outputs",
+  "commit": "2e8a33a7bafe7d36a8bac2e91f1a4e67eefec8ef",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.14323360000000002,
+    "minutes": 1.09615,
+    "at": "2026-12-07T17:01:49.969Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1468836,
+    "minutes": 1.3480166666666666,
+    "at": "2026-12-07T17:03:12.018Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.16893360000000002,
+    "minutes": 2.10385,
+    "at": "2026-12-07T17:05:19.015Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   }
+  ],
+  "after": 0
+ },
+ "lines": 787
+}
