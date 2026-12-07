@@ -95,23 +95,33 @@ export const deck: Make = ({ seed, size, lanes }) => {
     const sampled = new Map(kept.map((cp) => [cp.frame, cp]));
     for (const cp of anytime) sampled.set(cp.frame, cp);
     for (const cp of [...sampled.values()].sort((a, b) => a.frame - b.frame)) {
-      const runs = STEPS.map((ms) => {
-        const fresh = build(seed, size, lanes);
-        const got = new Float64Array(width);
-        const delta = cp.now - cp.start;
-        const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
+      const runs = STEPS.flatMap((ms) => {
         try {
-          fresh.m.seek(cp.start);
-          for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : j * ms);
-          readInto(fresh, got);
-        } finally {
-          fresh.m.close();
+          const fresh = build(seed, size, lanes);
+          const got = new Float64Array(width);
+          const delta = cp.now - cp.start;
+          const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
+          try {
+            fresh.m.seek(cp.start);
+            for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : j * ms);
+            readInto(fresh, got);
+          } finally {
+            fresh.m.close();
+          }
+          return [{ ms, got }];
+        } catch (e) {
+          found.push({
+            kind: 'fail',
+            at: cp.frame,
+            what: `fresh replay of ${cp.label} at mix ${cp.now.toFixed(3)} and ${(1000 / ms).toFixed(0)} fps threw ${String(e)}`,
+          });
+          return [];
         }
-        return { ms, got };
       });
+      const [base] = runs;
+      if (!base || runs.length !== STEPS.length) continue;
       checked++;
       if (cp.mid) checkedMid++;
-      const base = runs[0] as (typeof runs)[number];
       const unstable = new Set<number>();
       for (const run of runs.slice(1)) {
         for (let k = 0; k < width; k++) {
