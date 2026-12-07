@@ -57,8 +57,7 @@ const SCHEMA = specSchema({
   errors: f.label('voice errors').render(looseErrorsRow(LOOSE)),
   start: shared.start
     .section('timing')
-    .enableIf(is((i) => !i.spanned))
-    .render(noted(undefined, 'a span places it')),
+    .enableIf(when<{ is: Is; anchored: boolean }>((c) => !c.is.spanned && !c.anchored)),
   // A voice plays backward below 0.
   rate: f.number(1).range(-4, 4).step(0.05).describe(d('rate')).section('timing'),
   repeat: f.boolean(true).describe(d('loop')).section('timing'),

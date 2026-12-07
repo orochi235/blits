@@ -5,6 +5,17 @@ import { group, voice } from './helpers';
 
 const patch: Voice['patch'] = { kind: 'keys', period: 1000, stops: [] };
 
+describe("the shared rows' start", () => {
+  it('reads as placed by a start or in anchor, which blits lets override the start', () => {
+    expect(sharedConfig(voice({ id: 'a', patch })).anchored).toBe(false);
+    expect(sharedConfig(voice({ id: 'a', patch, anchor: { end: 900 } })).anchored).toBe(false);
+    expect(
+      sharedConfig(voice({ id: 'a', patch, anchor: { start: { after: 'b' } } })).anchored,
+    ).toBe(true);
+    expect(sharedConfig(group({ id: 'g', anchor: { in: 400 } })).anchored).toBe(true);
+  });
+});
+
 describe("the shared rows' fade in", () => {
   it('shows an unset fade in as unset, not 0, since a rise reads them apart', () => {
     expect(sharedConfig(voice({ id: 'a', patch, fade: { out: 600 } })).fadeIn).toBeUndefined();
