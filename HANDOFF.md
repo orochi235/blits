@@ -38,7 +38,31 @@ Keeping an open tab from soaking the GPU shipped in 1.8.2.
   `bench/runs/2026-12-02-rest.json` (the engine). `site/README.md` and `bench/README.md` say how.
 - The logo frame cap (30 a second) and idle time (30 s) are my calls, not the owner's.
 
+## Source layout and skulkr areas (2026-12-06)
+
+Mike, 2026-12-06 evening: "we need to make this project's skulkr areas much smaller", then, opening
+`src/`: "holy shit this is a mess. we should be organizing our source much better".
+
+- `src/` is `engine/` (mix, voice, subject, marks, time, history, lanes, fold, trace) and `values/`
+  (motion, geometry, color), the big ones split again into topical subfolders of at most 10 files.
+  Mike picked this two-level shape ("E") over a flat 12-folder layout, 5 coarse layers, and the
+  import graph's own clusters; he weighed looks as much as coupling, since no layout keeps more than
+  half the imports inside a folder. Entry points, `gpu/` and `types/` stayed put.
+- Placed by doc comment against the import clusters: `due` at `voice/`'s top, `asked` in
+  `voice/stagger/`, `owner`/`place`/`origin` in `time/`, `watch` in `mix/debug/`.
+- Tests named for a source file sit beside it under `test/`; tests that reach only the public entry
+  stay at `test/`'s top.
+- skulkr: `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`, `chunkBy: 'imports'` (parts named for
+  their hub file), `areaId` drops `engine/`/`values/`, `areasPerRound: 16`. skulkr's README
+  "Cutting the areas" is the process for any repo, at Mike's ask.
+- Nothing here is pushed, in blits or skulkr: `git log --oneline @{u}..HEAD` in each.
+
 ## Traps
+
+- **A test or script that reads `src/` by directory must recurse**; `src/` has folders now
+  (`test/owners.test.ts` silently stopped seeing files until it did).
+- **The CI lint (`biome check .`) stops on "nested root configuration"** while a `.worktrees/`
+  checkout with its own `biome.json` exists; lint the directories by name meanwhile.
 
 - **Never tag a release without the owner saying "release".**
 - **`npx vitest` hung on this laptop** with no output (seen 2026-11-27); one file at a time ran
