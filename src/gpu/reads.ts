@@ -240,7 +240,9 @@ export class Reads<I> {
         continue;
       }
       s.weight = 0;
-      values[i] = stored((precise[i] = signal(list[i] as I, s as never)));
+      const weight = signal(list[i] as I, s as never);
+      precise[i] = weight;
+      values[i] = stored(weight);
     }
   }
 
@@ -293,7 +295,9 @@ export class Reads<I> {
       s.elapsed = elapsed;
       s.pass = passAt(elapsed, voice.duration, voice.passes);
       s.weight = 0;
-      values[i] = stored((precise[i] = signal(list[i] as I, s as never)));
+      const weight = signal(list[i] as I, s as never);
+      precise[i] = weight;
+      values[i] = stored(weight);
     }
     if (alike && !Number.isNaN(common)) {
       held.stepped = common;

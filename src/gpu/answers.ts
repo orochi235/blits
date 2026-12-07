@@ -121,8 +121,12 @@ export class Answers<I> {
     for (let i = 0; i < this.list.length; i++) {
       const s = this.list[i] as I;
       const delay = reached(answer.reach, i) ? (answer.delays?.[i] ?? 0) : null;
-      if (delay !== null && answer.delays !== null &&
-          (sought || known.get(s) === undefined) && !voice.subjects.get(s)?.reaches)
+      if (
+        delay !== null &&
+        answer.delays !== null &&
+        (sought || known.get(s) === undefined) &&
+        !voice.subjects.get(s)?.reaches
+      )
         staggerMet(this.mix, voice, s, staggerOf, delay);
       known.set(s, delay);
     }
@@ -195,7 +199,6 @@ export class Answers<I> {
     if (voice.spec.stagger === undefined) return 0;
     return voice.staggers?.next(s) ?? had ?? staggerOf(voice, s);
   }
-
 }
 
 /** The voice's `stagger` asked, never a gpu side's table, which may still hold an answer let go. */

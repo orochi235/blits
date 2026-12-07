@@ -307,3 +307,42 @@ describe('gpu eligibility', () => {
     expect(e.reasons[0]?.why).toBe('it writes bg-tint, whose name is not a WGSL identifier');
   });
 });
+
+it('keeps a fade to rest on the CPU until its subjects settle', () => {
+  const m = mix<C, P>(K);
+  m.sync(0);
+  const handle = m.cue({ patch: tween<C, P>('y', { from: 1, to: 0, ms: 100 }), subjects: cells });
+  handle.fade({ at: 'rest' });
+  expect(elig(m).channels.has('y')).toBe(false);
+});
+
+it('keeps finite delays that overflow f32 on the CPU', () => {
+  const m = mix<C, P>(K);
+  m.sync(0);
+  m.cue({ patch: wave, subjects: cells, stagger: () => -1e40, loop: true });
+  expect(elig(m).channels.has('y')).toBe(false);
+});
+
+it('keeps a role on the CPU if its first member only writes an ineligible channel', () => {
+  const m = mix<C, { x: number; y: number }>(kit({ x: sum(), y: sum() }));
+  m.sync(0);
+  m.cue({
+    patch: patch<C, { x: number; y: number }>(0, () => ({ x: 1 }), { writes: ['x'] }),
+    role: 'r',
+  });
+  m.cue({ patch: wave, subjects: cells, loop: true, role: 'r' });
+  expect(elig(m).channels.has('y')).toBe(false);
+});
+
+it('reclaims space used by a channel that fell back before testing a later channel', () => {
+  type Pose = { x: number; y: number };
+  const m = mix<C, Pose>(kit({ x: sum(), y: sum() }));
+  m.sync(0);
+  for (const name of ['x', 'x', 'y'] as const)
+    m.cue({ patch: keys<C, Pose>(1000, [{ at: 0, delta: { [name]: 1 } }]) });
+  const e = elig(m);
+  expect(e.voices).toHaveLength(3);
+  within(e, () => ({ values: 60, persub: 0 }), 400);
+  expect([...e.channels]).toEqual(['y']);
+  expect(e.voices).toHaveLength(1);
+});

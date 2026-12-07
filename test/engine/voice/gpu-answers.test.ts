@@ -1,3 +1,4 @@
+import { createHistory } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { part, unpart } from '../../../src/engine/voice/fade.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
@@ -48,6 +49,7 @@ describe('Answers', () => {
     const a = answers.of(voice);
     expect(calls).toBe(n);
     expect(answers.of(voice)).toBe(a);
+    answers.install(voice);
     for (const c of list) m.probe(c);
     expect(calls).toBe(n);
     const delays = a.delays as Float64Array;
@@ -80,6 +82,7 @@ describe('Answers', () => {
     for (let i = 0; i < n; i++) expect(bit(reach, i)).toBe(i % 2 === 0 ? 1 : 0);
     expect(targets).toBe(n);
     expect(staggers).toBe(Math.ceil(n / 2));
+    answers.install(voice);
     for (const c of list) m.probe(c);
     expect(targets).toBe(n);
     expect(staggers).toBe(Math.ceil(n / 2));
@@ -97,7 +100,7 @@ describe('Answers', () => {
     });
     const four = list.slice(0, 4);
     answers.register(four);
-    answers.of(voice);
+    answers.install(voice);
     m.probe(list[1] as C);
     m.probe(list[3] as C);
     const again = [list[5], list[3], list[0], list[4], list[1], list[2]] as C[];
@@ -112,6 +115,7 @@ describe('Answers', () => {
     again.forEach((c, i) => {
       expect(delays[i]).toBe(c.i * 10);
     });
+    answers.install(voice);
     for (const c of again) m.probe(c);
     expect(calls).toBe(4 + 2);
   });
@@ -228,6 +232,7 @@ describe('Answers', () => {
     const met = new Met(mixerOf(m) as never, () => answers);
     answers.register(list);
     expect(bit(answers.of(voice).reach as Uint32Array, 1)).toBe(0);
+    answers.install(voice);
     selected = true;
     expect(bit(answers.of(voice).reach as Uint32Array, 1)).toBe(0);
     calls = 0;
@@ -261,4 +266,60 @@ describe('Answers', () => {
     for (const c of list) m.probe(c);
     for (const v of mixerOf(m).cued) expect(v.asked).toBeNull();
   });
+});
+
+it('lets the first CPU probe ask a target after a candidate lookup', () => {
+  const [subject] = cells(1) as [C];
+  let selected = false;
+  const { m, voice, answers } = setup({ target: () => selected });
+  answers.register([subject]);
+  expect(answers.of(voice).reach).toEqual(new Uint32Array([0]));
+  selected = true;
+  m.probe(subject);
+  expect(voice.subjects.get(subject)?.reaches).toBe(true);
+});
+
+it.each(['drop', 'detach'] as const)('lets a CPU probe refresh a target after %s', (invalidate) => {
+  const [subject] = cells(1) as [C];
+  let selected = false;
+  const { m, voice, answers } = setup({ target: () => selected });
+  const met = new Met(mixerOf(m) as never, () => answers);
+  answers.register([subject]);
+  answers.install(voice);
+  expect(voice.asked?.reaches(subject)).toBe(false);
+  selected = true;
+  if (invalidate === 'drop') m.drop(subject);
+  else answers.detach();
+  m.probe(subject);
+  expect(voice.subjects.get(subject)?.reaches).toBe(true);
+  met.close();
+});
+
+it('uses a restored CPU record before the GPU target answer from after a drop', () => {
+  const [subject] = cells(1) as [C];
+  const m = mix<C, P>(K, { history: { ms: 1000, tape: createHistory } });
+  let selected = true;
+  m.sync(0);
+  m.cue({ patch: wave, target: () => selected, loop: true });
+  const raw = mixerOf(m);
+  const voice = raw.cued[0] as Voice<C, unknown>;
+  const answers = new Answers<C>(raw as never);
+  const met = new Met(raw as never, () => answers);
+  const stop = m.onSeek(({ back }) => {
+    if (back) answers.back();
+  });
+  answers.register([subject]);
+  m.sync(100);
+  const frame = m.seq;
+  expect(m.probe(subject).y).toBeGreaterThan(0);
+  answers.install(voice);
+  m.sync(200);
+  m.drop(subject);
+  selected = false;
+  answers.install(voice);
+  expect(answers.of(voice).reach).toEqual(new Uint32Array([0]));
+  m.seek({ frame });
+  expect(answers.of(voice).reach).toBeNull();
+  stop();
+  met.close();
 });

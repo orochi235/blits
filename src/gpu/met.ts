@@ -48,7 +48,8 @@ export class Met<I> {
       return reaches(reach, i) ? (delays?.[i] ?? 0) : undefined;
     };
     this.drop = (subject) => {
-      if (answers().index(subject) !== undefined) this.dropped.set(subject, { fold: this.folds, seq: mix.seq });
+      if (answers().index(subject) !== undefined)
+        this.dropped.set(subject, { fold: this.folds, seq: mix.seq });
     };
     this.forgot = (voice, subject) => answers().forget(voice, subject);
     mix.unheld = this.hook;
