@@ -86,10 +86,10 @@ export function Clock({
         className="bp-scrub"
         aria-label="scrub"
         disabled={!timed || !(scrub.frontier > hold.reach)}
-        min={held ? hold.reach : 0}
-        max={held ? scrub.frontier : 1}
+        min={timed ? hold.reach : 0}
+        max={timed ? scrub.frontier : 1}
         step="any"
-        value={held ? scrub.at : 0}
+        value={timed ? scrub.at : 0}
         onChange={(e) => {
           // Every `change` follows an `input` with the same value; by then React may have put the
           // reading before the seek back in the bar, and seeking to that would undo the seek.
