@@ -171,8 +171,9 @@ function joinedLinks(c: Composition): Link[] {
   return [...out.values()];
 }
 
+/** A role no voice holds and no saved blend is keyed by. */
 function freshRole(c: Composition): string {
-  const used = new Set(c.voices.map((v) => v.role));
+  const used = new Set([...c.voices.map((v) => v.role), ...Object.keys(c.blends ?? {})]);
   let n = 1;
   while (used.has(`group ${n}`)) n++;
   return `group ${n}`;

@@ -359,6 +359,13 @@ describe('applyEdit', () => {
     expect(at(d, 'b')?.role).toBe('group 2');
     expect(at(d, 'c')?.role).toBe('group 2');
   });
+  it('a fresh role skips one a saved blend is keyed by', () => {
+    const d = applyEdit(
+      { ...c, blends: { 'group 1': { code: '0.5' } } },
+      { clip: 'b', kind: 'group', with: 'c' },
+    );
+    expect(at(d, 'b')?.role).toBe('group 2');
+  });
   it('leaving a group removes the role', () => {
     expect(at(applyEdit(c, { clip: 'a', kind: 'group', with: null }), 'a')).not.toHaveProperty(
       'role',
