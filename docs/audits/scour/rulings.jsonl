@@ -842,3 +842,4 @@
 {"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D21","ruling":"fixed","why":"Recorded input retains its sequence across paused frames.","in":"0a28a626","date":"2026-12-07T20:54:18.000Z"}
 {"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D19","ruling":"dismiss","why":"Duplicate of D11, which covers host-field reads in exactness checks.","date":"2026-12-07T20:54:19.095Z"}
 {"area":"apps.playground.blits.score","commit":"28c6e86d43b08801c14d377d93124215e0d2c0a9","id":"D26","ruling":"dismiss","why":"The fitted inner span handle preserves its saved seek at its start, as verified directly against the engine.","date":"2026-12-07T20:55:30.745Z"}
+{"area":"site.src.live.loop","commit":"51dfb75dc393061f4b07430e44fed97000374e93","id":"D9","ruling":"fixed","why":"The settle guard stops before a long frame can retire the fading voices.","in":"567cdb45","date":"2026-12-07T20:57:55.020Z"}
