@@ -248,7 +248,7 @@ describe('documentation blocks and links', () => {
   it.each(['c++', 'shell-session', 'ts title="foo"'])(
     'strips the full fence info string %s',
     (language) => {
-      expect(fencedCode([{ kind: 'code', text: '```' + language + '\n  body\n```' }])).toBe(
+      expect(fencedCode([{ kind: 'code', text: `\`\`\`${language}\n  body\n\`\`\`` }])).toBe(
         '  body',
       );
     },
