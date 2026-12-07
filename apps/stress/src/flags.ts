@@ -41,8 +41,8 @@ export function parse(args: readonly string[]): Flags | string {
     if (!flag.startsWith('--')) return `unexpected argument "${flag}"`;
     if (flag.includes('=')) return `write "${flag.replace('=', ' ')}", not "${flag}"`;
     const name = flag.slice(2);
+    if (!Object.hasOwn(RULES, name)) return `unknown flag ${flag}`;
     const rule = RULES[name as keyof Flags];
-    if (!rule) return `unknown flag ${flag}`;
     if (value === undefined || value.startsWith('--')) return `${flag} needs a value`;
     const v = rule(value);
     if (v === undefined) return `${flag} cannot be "${value}"`;
