@@ -84,12 +84,10 @@ describe('watching', () => {
       if (frames.length === 1) m.probe(b);
     });
     m.probe(a);
-    const h = e.hold();
-    h.step(100);
+    m.seek(50);
     m.probe(a);
     m.sync(200);
     expect(frames[1]?.probed.map((p) => p.subject)).toEqual([b, a]);
-    h.free();
     off();
     m.close();
   });
