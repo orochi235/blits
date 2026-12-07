@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Expired subject records page out as history advances, even when nobody else leaves the voice.
+
 - Numbered reads retain their own input samples while paused. Repeated syncs at the same timestamp
   and paused changes to controls, bands, and host fields no longer accumulate expired history.
 

@@ -8,6 +8,7 @@ import type { Paced } from '../time/transport/pace.js';
 import type { Frame, Transport } from '../time/transport/transport.js';
 import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import type { Controls, Voice } from '../voice/voice.js';
+import { watchLeavings } from './leave-expiry.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
 import { HistoryMiss, type Keys, type Pager } from './paging.js';
 import { Leavings } from './seek/leavings.js';
@@ -235,6 +236,7 @@ function unpageVoice(
     }
     left.sort((a, b) => a.seq - b.seq);
     voice.left = Leavings.from(left);
+    watchLeavings(mix, voice);
   }
   for (const [key, list] of bySubject(of('snap'))) {
     const subject = keys.subject(key);

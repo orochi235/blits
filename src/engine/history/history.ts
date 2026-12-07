@@ -10,6 +10,7 @@ import type { WholeRecord } from '../voice/records/record.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
 import type { Frames } from './frames.js';
 import { same as sameFields } from './host-equal.js';
+import { watchLeavings } from './leave-expiry.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
 import { beforeRead, type Cut, within } from './seek/cut.js';
@@ -467,25 +468,9 @@ export function leave<I, O>(
   if (history === undefined) return;
   voice.staggers?.leave(subject, mix.now, mix.transport.seq, mix.transport.memoryFrom());
   if (held === undefined) return;
-  const reach = mix.now - history.ms;
   const left = voice.left ?? new Leavings<I>();
   voice.left = left;
-  const keys = mix.keys;
-  left.expire(
-    reach,
-    keys === null
-      ? null
-      : (e) =>
-          pageOut(
-            mix,
-            'left',
-            voice.id,
-            keys.key(e.subject),
-            [e],
-            (x) => [packHeld(voice, x.held), x.sync, x.ramp, x.parted],
-            reach,
-          ),
-  );
+  watchLeavings(mix, voice);
   left.push({
     subject,
     at: nowSoFar(mix),

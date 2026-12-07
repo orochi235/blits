@@ -1,6 +1,7 @@
 import { warnOnce } from '../../warn.js';
 import { delist, detour } from '../fold/roles/roster.js';
 import { noted } from '../history/history.js';
+import { expireLeavings } from '../history/leave-expiry.js';
 import { byId } from '../history/sorted.js';
 import { retireArc, settleArcs } from '../marks/arcs.js';
 import { outrunsFade } from '../marks/marks.js';
@@ -580,6 +581,7 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (!mix.projecting && mix.transport.tape !== undefined && mix.transport.pager === null)
     mix.places?.prune(mix.transport.keepsFrom());
+  if (history && !mix.projecting) expireLeavings(mix, mix.now - history.ms);
   if (history && mix.gone.length > 0) {
     // With a store a voice that has left pages out where it can, and stays where it cannot.
     if (mix.transport.pager !== null) expireGone(mix, mix.now - history.ms, pageVoice);
