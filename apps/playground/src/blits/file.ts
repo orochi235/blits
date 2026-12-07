@@ -1,11 +1,12 @@
 import type { Composition } from './composition';
 import { load } from './load';
 
-/** A file name for the composition, from its title. */
+/** A file name for the composition, from its title's letters and digits in any script. */
 export function fileName(c: Composition): string {
   const stem = c.title
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '');
   return `${stem || 'composition'}.blits.json`;
 }

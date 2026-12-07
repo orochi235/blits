@@ -18,6 +18,8 @@ describe('file', () => {
   it('names the file from the title', () => {
     expect(fileName({ ...DEFAULT, title: 'Stagger wave!' })).toBe('stagger-wave.blits.json');
     expect(fileName({ ...DEFAULT, title: '  ' })).toBe('composition.blits.json');
+    expect(fileName({ ...DEFAULT, title: '東京 2026' })).toBe('東京-2026.blits.json');
+    expect(fileName({ ...DEFAULT, title: 'Café Noël' })).toBe('café-noël.blits.json');
   });
 
   describe('saving', () => {
