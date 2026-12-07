@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { at, make, marksOf, part } from '../../arc-fixtures.js';
+import { patch } from '../../../src/values/motion/patch.js';
+import { at, make, marksOf, type Pose, part, type Row } from '../../arc-fixtures.js';
 
 describe('arc parts', () => {
   it('treats an empty part list as a part the arc lacks', () => {
@@ -103,5 +104,25 @@ describe('arc parts', () => {
     at(m, 300);
     h.release();
     expect(marksOf(m, 'x')).toMatchObject({ start: 300, coast: 500 });
+  });
+
+  it('cues none of an arc where one of its parts is refused', () => {
+    const m = make();
+    const stray = patch<Row, Pose>(100, () => ({}), { writes: ['zz' as keyof Pose] });
+    expect(() =>
+      m.arc({ enter: { patch: part('a', 100) }, active: { patch: stray }, hold: 'open' }),
+    ).toThrow(/no channel zz/);
+    expect(at(m, 50)).toEqual([0, 0, 0]);
+    expect(m.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)).toEqual([]);
+  });
+
+  it('wakes its listeners once its parts are cued', () => {
+    const m = make();
+    let seen: (string | undefined)[] = [];
+    m.onWake(() => {
+      seen = m.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY).map((e) => e.name);
+    });
+    m.arc({ name: 'w', enter: { name: 'e', patch: part('a', 100) } });
+    expect(seen).toContain('e');
   });
 });

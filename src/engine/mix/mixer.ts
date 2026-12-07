@@ -580,7 +580,6 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   cue(spec: VoiceSpec<I, O>): Handle<I> {
     this.attached();
-    this.checkEngine(spec.patch);
     return cue(this, spec);
   }
 

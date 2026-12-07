@@ -29,17 +29,11 @@ import { cuedById, motionOwner } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
 
 export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
-  const spec = roleOf(mix, given);
+  const spec = checkCue(mix, given);
   const patch = spec.patch;
-  checkPatch(mix, spec);
-  if (spec.subjects !== undefined && spec.target !== undefined)
-    throw new Error('blits: a voice takes target or subjects, not both');
   const anchor = spec.anchor;
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
   if (anchor) checkPlacement(mix, spec, anchor, owner);
-  checkWithin(mix, spec);
-  if (spec.fade?.in !== undefined) rampTime(spec.fade.in);
-  if (spec.fade?.out !== undefined) rampTime(spec.fade.out);
 
   const anchored = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   // A voice an owner holds is placed on the owner's clock: ms from when it starts.
@@ -110,6 +104,22 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
   } finally {
     transport.unhush();
   }
+}
+
+/**
+ * Refuses a spec for what it decides by itself, before its owner or placement are looked at, and
+ * gives it with its role set. A cue made of several voices asks it of each before it cues any.
+ */
+export function checkCue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): VoiceSpec<I, O> {
+  mix.checkEngine(given.patch);
+  const spec = roleOf(mix, given);
+  checkPatch(mix, spec);
+  if (spec.subjects !== undefined && spec.target !== undefined)
+    throw new Error('blits: a voice takes target or subjects, not both');
+  checkWithin(mix, spec);
+  if (spec.fade?.in !== undefined) rampTime(spec.fade.in);
+  if (spec.fade?.out !== undefined) rampTime(spec.fade.out);
+  return spec;
 }
 
 const noFade: FadeSpec = Object.freeze({});

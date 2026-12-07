@@ -159,6 +159,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An arc held open starts its exit where `release` puts it; the first sync after the cue used to
   start the exit at once, so a release later skipped it as already playing and a time-varying exit
   began partway through.
+- `arc` checks every part before it cues any voice, so a refused part throws with nothing of the arc
+  left playing, and tells `onWake` listeners once the whole arc is cued; a refused part used to
+  leave the owner and the parts before it cued, and a listener used to run before the parts existed.
 
 ## 1.8.2
 

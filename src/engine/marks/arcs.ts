@@ -6,7 +6,9 @@ import { fadeMsFor, spanOf } from '../time/clock.js';
 import { ownerReading } from '../time/owner.js';
 import { startAt } from '../time/place.js';
 import { refit } from '../time/spans.js';
+import { checkCue } from '../voice/cue.js';
 import { retire } from '../voice/fade.js';
+import { checkReplaces } from '../voice/replaces.js';
 import type { Voice } from '../voice/voice.js';
 
 /** An arc's parts in the order they play: its enter, its active and its exit. */
@@ -164,30 +166,42 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
     parts.map((p) => p !== undefined),
     held,
   );
-  mix.arcing = arc;
-  let handle: Handle<I>;
-  try {
-    handle = mix.owns(own);
-  } finally {
-    mix.arcing = null;
-  }
   const starts = [0, arc.enter, arc.enter + held];
+  const children: [VoiceSpec<I, O>, number][] = [];
   parts.forEach((part, p) => {
     for (const v of part ?? []) {
       const { duration: _, ...rest } = v;
       const child: VoiceSpec<I, O> = {
         ...(rest as Omit<VoiceSpec<I, O>, 'patch'> & Pick<VoiceSpec<I, O>, 'patch'>),
-        owner: handle,
         start: starts[p] as number,
         freeze: 'both',
       };
       // The hold, not the patch, says how long the active plays, so it loops unless told otherwise.
       if (p === 1 && hold !== undefined && v.loop === undefined) child.loop = true;
-      mix.cue(child);
-      (mix.cued[mix.cued.length - 1] as Voice<I, O>).part = p;
+      // Every part is checked before any voice is cued, so a refused one leaves no arc behind.
+      checkReplaces(checkCue(mix, child), p === 0);
+      children.push([child, p]);
     }
   });
-  return handle as ArcHandle<I>;
+  // Hushed whole, so an onWake listener reads the arc with its parts, not its owner alone.
+  const transport = mix.transport;
+  transport.hushed++;
+  try {
+    mix.arcing = arc;
+    let handle: Handle<I>;
+    try {
+      handle = mix.owns(own);
+    } finally {
+      mix.arcing = null;
+    }
+    for (const [child, p] of children) {
+      mix.cue({ ...child, owner: handle });
+      (mix.cued[mix.cued.length - 1] as Voice<I, O>).part = p;
+    }
+    return handle as ArcHandle<I>;
+  } finally {
+    transport.unhush();
+  }
 }
 
 /**
