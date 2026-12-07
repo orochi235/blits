@@ -14,6 +14,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retargets use their remapped speed and the last two numeric samples for each channel. A whole
+  turn contributes no tangent, and probes before the first sync no longer seed retargets.
+- Poses support channels named `__proto__`.
+
 - A bounded voice keeps its role's position at weight zero and can settle once its subjects leave
   the bound. Rest checks ignore unknown channels, omit settled role members, and stay consistent
   until the frame or inputs change.

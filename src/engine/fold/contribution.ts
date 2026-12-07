@@ -1,7 +1,7 @@
 import type { Channel, Patch, Signal } from '../../types.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
-import { childSpeed, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
+import { childSpeed, remapSlope, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
 import { type Built, readKeys } from '../../values/motion/patch.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
 import { pageOut } from '../history/paging.js';
@@ -540,13 +540,6 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sample[] {
   return one.sort((a, b) => b.at - a.at);
 }
 
-/** The subject's last two frames on record, latest first; undefined with fewer than two. */
-function lastTwo<I, O>(mix: Mixer<I, O>, subject: I): [Sample, Sample] | undefined {
-  const [latest, earlier] = samplesOf(mix, subject);
-  if (latest === undefined || earlier === undefined) return undefined;
-  return [latest, earlier];
-}
-
 /** How many ms a voice's clock runs in a mix ms at mix time `now`, through its owners' clocks. */
 function clockSpeed<I, O>(voice: Voice<I, O>, now: number): number {
   const owner = voice.owner;
@@ -589,23 +582,33 @@ export function slopeFor<I, O>(
   subject: I,
   at: number,
 ): Record<string, unknown> | undefined {
-  const two = lastTwo(this, subject);
-  if (two === undefined) return undefined;
-  const speed = clockSpeed(voice, at);
+  const samples = samplesOf(this, subject);
+  if (samples.length < 2) return undefined;
+  const remap = voice.remap;
+  const duration = voice.duration;
+  const raw = voice.rawAt(at, voice.subjects.get(subject)?.delay ?? 0);
+  const phase = phaseOf(voice.shownAt(raw), duration, voice.passes);
+  const speed =
+    clockSpeed(voice, at) *
+    (remap === null ? 1 : duration > 0 ? remapSlope(remap, phase) / duration : 0);
   if (!(speed > 0 && speed < Number.POSITIVE_INFINITY)) return undefined;
-  const [latest, earlier] = two;
-  const dt = (latest.at - earlier.at) * speed;
-  const now = latest.pose;
-  const before = earlier.pose;
   const slope: Record<string, unknown> = {};
   let moving = false;
   for (const key of voice.patch.writes as Key<O>[]) {
-    const a = before[key];
-    const b = now[key];
+    const readings = samples.filter((s) => {
+      const value = s.pose[key];
+      return typeof value === 'number' || Array.isArray(value);
+    });
+    const [latest, earlier] = readings;
+    if (latest === undefined || earlier === undefined) continue;
+    const dt = (latest.at - earlier.at) * speed;
+    const a = earlier.pose[key];
+    const b = latest.pose[key];
     if (typeof a === 'number' && typeof b === 'number') {
-      if (still(a, b)) continue;
       const turn = numericOf(this.kit[key] as Channel<unknown>)?.turn;
-      slope[key] = (turn === undefined ? b - a : shortWay(b - a, turn)) / dt;
+      const d = turn === undefined ? b - a : shortWay(b - a, turn);
+      if (still(a, a + d)) continue;
+      slope[key] = d / dt;
       moving = true;
     } else if (Array.isArray(a) && Array.isArray(b) && a.length === b.length) {
       const ch = this.kit[key] as Channel<unknown>;
