@@ -48,7 +48,7 @@
   font: 700 0.7rem var(--mono);
   text-transform: uppercase;
   color: var(--paper);
-  background: var(--voice-4);
+  background: color-mix(in srgb, var(--voice-4) 78%, var(--ink));
   opacity: var(--show);
   box-shadow: 0 0 calc(var(--glow) * 18px) calc(var(--glow) * 4px) var(--voice-4);
 }

@@ -4,6 +4,7 @@ import { tint } from './ink';
 
 /** How far an arrow key moves the time; Shift moves four times as far. */
 const STEP_MS = 250;
+const TOUCH_SLOP = 8;
 
 export interface Track {
   key?: string;
@@ -41,8 +42,7 @@ export function Timeline({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const firstTrack = useRef<HTMLDivElement>(null);
-  /** The pointer dragging the time, which alone moves it until it lets go. */
-  const held = useRef<number | null>(null);
+  const pointer = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
   const paths = useMemo(
     () =>
       tracks.map((tr) => ({
@@ -91,25 +91,46 @@ export function Timeline({
         seek(to);
       }}
       onPointerDown={(e) => {
-        if (e.button !== 0 || held.current !== null) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = e.pointerId;
-        const ms = msAt(e);
-        seek(() => ms);
+        if (e.button !== 0 || pointer.current !== null) return;
+        const dragging = e.pointerType !== 'touch';
+        pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging };
+        if (dragging) {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const ms = msAt(e);
+          seek(() => ms);
+        }
       }}
       onPointerMove={(e) => {
-        if (held.current !== e.pointerId) return;
+        const press = pointer.current;
+        if (press === null || press.id !== e.pointerId) return;
+        if (!press.dragging) {
+          const dx = Math.abs(e.clientX - press.x);
+          const dy = Math.abs(e.clientY - press.y);
+          if (Math.max(dx, dy) < TOUCH_SLOP) return;
+          if (dy >= dx) {
+            pointer.current = null;
+            return;
+          }
+          press.dragging = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }
         const ms = msAt(e);
         seek(() => ms);
       }}
       onPointerUp={(e) => {
-        if (held.current === e.pointerId) held.current = null;
+        const press = pointer.current;
+        if (press === null || press.id !== e.pointerId) return;
+        pointer.current = null;
+        if (!press.dragging && Math.hypot(e.clientX - press.x, e.clientY - press.y) < TOUCH_SLOP) {
+          const ms = msAt(e);
+          seek(() => ms);
+        }
       }}
       onPointerCancel={(e) => {
-        if (held.current === e.pointerId) held.current = null;
+        if (pointer.current?.id === e.pointerId) pointer.current = null;
       }}
       onLostPointerCapture={(e) => {
-        if (held.current === e.pointerId) held.current = null;
+        if (pointer.current?.id === e.pointerId) pointer.current = null;
       }}
     >
       {tracks.map((tr, i) => {

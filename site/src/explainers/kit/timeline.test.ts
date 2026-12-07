@@ -111,3 +111,42 @@ it('passes non-slot colors through even if they name an inherited property', () 
   expect(ink.voice('constructor')).toBe('constructor');
   expect(ink.voice('__proto__')).toBe('__proto__');
 });
+
+function touch(el: HTMLElement, type: string, clientX: number, clientY: number) {
+  act(() => {
+    el.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 1,
+        pointerType: 'touch',
+        clientX,
+        clientY,
+        button: 0,
+        bubbles: true,
+      }),
+    );
+  });
+}
+
+it('lets a vertical touch swipe pass without seeking, then accepts a tap', () => {
+  const { el, sought } = mount();
+  touch(el, 'pointerdown', 10, 40);
+  touch(el, 'pointermove', 13, 60);
+  touch(el, 'pointerup', 13, 60);
+  expect(sought).toEqual([]);
+  touch(el, 'pointerdown', 20, 40);
+  expect(sought).toEqual([]);
+  touch(el, 'pointerup', 20, 40);
+  expect(sought).toEqual([200]);
+});
+
+it('seeks only after a horizontal touch drag and stops cleanly when canceled', () => {
+  const { el, sought } = mount();
+  touch(el, 'pointerdown', 10, 40);
+  touch(el, 'pointermove', 13, 41);
+  expect(sought).toEqual([]);
+  touch(el, 'pointermove', 25, 44);
+  touch(el, 'pointermove', 40, 50);
+  touch(el, 'pointercancel', 40, 50);
+  touch(el, 'pointermove', 60, 50);
+  expect(sought).toEqual([250, 400]);
+});

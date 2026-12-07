@@ -74,3 +74,9 @@
   color: var(--ink-soft);
   font: 500 0.75rem var(--label);
 }
+
+@media (forced-colors: active) {
+  .live .dot {
+    border: 2px solid ButtonText;
+  }
+}
