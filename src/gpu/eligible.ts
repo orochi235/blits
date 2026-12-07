@@ -102,6 +102,8 @@ function why<I, O>(
   if (!answer.finite) return 'its stagger gives a subject a delay that is not a finite number';
   const delays = answer.delays;
   if (delays === null) return null;
+  if (delays.some((d) => !Number.isFinite(Math.fround(d))))
+    return 'its stagger gives a subject a delay outside the GPU float range';
   return staggered(voice, delays);
 }
 

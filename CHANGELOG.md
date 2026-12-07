@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Finite stagger delays that overflow GPU floats now fall back to the CPU.
+
 - Voices fading to rest use CPU reads so settled subjects can retire and stay retired.
 
 - Read-ahead projections settle fades at rest in the paused frame where they would have settled live.
