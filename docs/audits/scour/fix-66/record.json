@@ -1,0 +1,249 @@
+{
+ "run": 66,
+ "area": "core.geometry.turns",
+ "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:38:07.876Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/grid.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/grid.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/grid.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/grid.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/grid.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/parts.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/parts.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/parts.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/parts.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/parts.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/turns.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/turns.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/turns.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/affine.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/places.ts",
+      "src/engine/mix/signals/around.ts",
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/nearly.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "not fixed",
+     "line": "[D2] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 84dc71a59f (guided)",
+     "sha": "84dc71a59f"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed e90e5eb4f5 (guided)",
+     "sha": "e90e5eb4f5"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed d7ab1de212 (guided)",
+     "sha": "d7ab1de212"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e90e5eb4f5 (guided)",
+     "sha": "e90e5eb4f5"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 6e2e3bf55e (guided)",
+     "sha": "6e2e3bf55e"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 494a0e82b1 (guided)",
+     "sha": "494a0e82b1"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e9200250d0 (guided)",
+     "sha": "e9200250d0"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 39dbc8b195 (guided)",
+     "sha": "39dbc8b195"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 59872fbd4c (guided)",
+     "sha": "59872fbd4c"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 5b9b49c7fb (guided)",
+     "sha": "5b9b49c7fb"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 5b9b49c7fb (guided)",
+     "sha": "5b9b49c7fb"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 1c9e92ec5c (guided)",
+     "sha": "1c9e92ec5c"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 0e99729024 (guided)",
+     "sha": "0e99729024"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 04f3a5a50c (guided)",
+     "sha": "04f3a5a50c"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 9562ebc7f6 (guided)",
+     "sha": "9562ebc7f6"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour66-core.geometry.turns-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 336,
+     "total": 336
+    },
+    "tip": "251ea23f0d46381a64045ac4e6f47aa5ca168e5c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.982316666666666,
+   "guided": true
+  }
+ ]
+}
