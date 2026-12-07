@@ -146,8 +146,8 @@ export function projectAll(
         stages === undefined
           ? null
           : (subject: I) => {
-              if (stages.met.has(subject)) return;
-              stages.met.add(subject);
+              if (stages.met.get(subject)) return;
+              stages.met.set(subject, true);
               for (const stage of stages.at) stage.fold(subject);
             };
       return {

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A projection read across known events no longer holds on to every object subject it was asked
+  about until the projection itself is let go.
 - A read ahead made before the first sync stops at each known start and mark on the way, so a signal
   weight that keeps state carries it from there, where it met the subject only at the time read.
 - A read back with history to a time before the first frame throws, as one older than the history

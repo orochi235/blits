@@ -22,7 +22,7 @@ import { hostAhead, nextStamp, replay, takeFramed } from './tape.js';
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
   at: Mixer<unknown, unknown>[];
-  met: Set<unknown>;
+  met: Store<unknown, true>;
 }
 
 /**
@@ -61,7 +61,7 @@ export function playAhead(
         copyAhead(copy, on);
         copy.stop = !frame.has(mix);
         const stages = earlier.get(mix);
-        if (stages === undefined) earlier.set(mix, { at: [copy], met: new Set() });
+        if (stages === undefined) earlier.set(mix, { at: [copy], met: new Store() });
         else stages.at.push(copy);
         copies.set(mix, on);
       }
