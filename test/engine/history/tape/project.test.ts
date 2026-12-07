@@ -468,30 +468,41 @@ describe('a read of a numbered frame', () => {
   it('starts from the copy that frame kept, not a later one at the same mix time', () => {
     const a = { id: 'a' };
     const owner = {};
-    const count = patch<Part, Pose>(
-      0,
-      (_p, _s, st) => {
-        const k = st.keep(owner, () => ({ n: 0 }));
-        k.n++;
-        return { x: k.n };
-      },
-      { writes: ['x'] },
-    );
-    const m = mix<Part, Pose>(K, { history: { ms: 5000, every: 0 } });
-    const h = m.cue({ patch: count });
-    m.sync(0);
-    m.rate = 0;
-    const seqs: number[] = [];
-    for (const t of [100, 200, 300]) {
-      m.sync(t);
-      // Read again at the same mix time, so each frame keeps a copy of its own.
-      h.seek(0);
+    /** Holds the mix clock for frames at host times 100, 200 and so on up to `held`, then runs on. */
+    const run = (held: number) => {
+      const host = { v: 0 };
+      const count = patch<Part, Pose>(
+        0,
+        (_p, _s, st) => {
+          const k = st.keep(owner, () => ({ n: 0 }));
+          k.n += (st.host as typeof host).v;
+          return { x: k.n };
+        },
+        { writes: ['x'], reads: ['v'] },
+      );
+      const m = mix<Part, Pose>(K, { host, history: { ms: 5000, every: 0, inputs: true } });
+      const h = m.cue({ patch: count });
+      m.sync(0);
+      m.rate = 0;
+      const seqs: number[] = [];
+      for (let t = 100; t <= held; t += 100) {
+        host.v = t;
+        m.sync(t);
+        // Read again at the same mix time, so each frame keeps a copy of its own.
+        h.seek(0);
+        m.probe(a);
+        seqs.push(m.seq);
+      }
+      m.rate = 1;
+      m.sync(held + 100);
       m.probe(a);
-      seqs.push(m.seq);
+      return { m, seqs };
+    };
+    const all = run(300);
+    for (const [i, frame] of all.seqs.entries()) {
+      const alone = run(100 * (i + 1));
+      expect(all.m.project({ frame }).probe(a).x).toBe(alone.m.project({ frame }).probe(a).x);
     }
-    const read = seqs.map((frame) => m.project({ frame }).probe(a).x);
-    expect(read[0]).toBeLessThan(read[1] as number);
-    expect(read[1]).toBeLessThan(read[2] as number);
   });
 });
 
