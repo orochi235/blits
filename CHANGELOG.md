@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pruning the tape of a transport under history no longer drops a call stamped at the very next
+  host time after the frame it prunes to.
 - A mix with a tape and a history window that is rebased again and again no longer keeps a growing
   log of clock changes past what history reaches.
 - A transport with no mix whose sync plays a recorded call again at that sync's own time now reads

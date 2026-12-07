@@ -4,11 +4,18 @@
  */
 export const HELD = 2 ** -10;
 
+const bits = new DataView(new ArrayBuffer(8));
+
 /** The next number above `x`. */
 export function above(x: number): number {
   if (x === Number.NEGATIVE_INFINITY) return -Number.MAX_VALUE;
-  const step = Math.abs(x) * Number.EPSILON;
-  return x + (step > 0 ? step : Number.MIN_VALUE);
+  if (Number.isNaN(x) || x === Number.POSITIVE_INFINITY) return x;
+  if (x === 0) return Number.MIN_VALUE;
+  bits.setFloat64(0, x);
+  const n = bits.getBigInt64(0);
+  // Doubles of one sign order as their bit patterns do, so a step of one is the next number up.
+  bits.setBigInt64(0, x > 0 ? n + 1n : n - 1n);
+  return bits.getFloat64(0);
 }
 
 /** Where a recorded call was made: its mix time, its host time and the frame it was made in. */
