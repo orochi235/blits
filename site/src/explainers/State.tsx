@@ -177,7 +177,7 @@ export default function State() {
       scene={scene}
       schema={config}
       duration={DURATION}
-      aspect={0.85}
+      aspect={0.9}
       caption={
         <>
           One spring patch, two subjects: each weight is pulled toward the dashed post, which flips
