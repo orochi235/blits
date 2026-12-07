@@ -198,16 +198,19 @@ function readAll<I, O>(
   const heads = mix.pulledHeads;
   const slots = mix.pulledSlots;
   const version = mix.version;
+  const relinks = mix.relinks;
   // Every subject read from the lanes, at the positions it had last time, goes in one run.
   const runs = live && whole;
   for (let n = 0; n < list.length; n++) {
-    if (runs) {
+    const ready = runs && !mix.wantsPose;
+    if (ready) {
+      const stillCurrent = version === mix.version && relinks === mix.relinks;
       n = (lanes as Lanes<I, O>).pulls.pullRun(
         lanes as Lanes<I, O>,
         slots,
         list,
         was,
-        since,
+        stillCurrent ? since : mix.version === version ? mix.pulledRelinks : -1,
         n,
         columns,
         now,
@@ -220,11 +223,12 @@ function readAll<I, O>(
     readSubjects?.push(subject);
     let slot = -1;
     if (live) {
-      if (current && was[n] === subject) slot = slots[n] as number;
+      if (current && mix.version === version && mix.relinks === relinks && was[n] === subject)
+        slot = slots[n] as number;
       else {
         const kept = heads[n];
         const head =
-          was[n] === subject && kept !== undefined && kept.version === version
+          was[n] === subject && kept !== undefined && kept.version === mix.version
             ? kept
             : mix.chain(subject);
         was[n] = subject;
@@ -236,7 +240,7 @@ function readAll<I, O>(
         // from this one, and renumbering each subject after the gap would cost a pass of the list.
         const d = slot - to;
         const shifted = d > 0 && n + 1 < list.length && list[n + 1] === was[n + 1 + d];
-        if (runs && slot >= 0 && slot !== to && to >= 0 && !shifted) {
+        if (ready && slot >= 0 && slot !== to && to >= 0 && !shifted) {
           if ((lanes as Lanes<I, O>).pulls.renumber(mix, subject, head, to)) {
             // A position remembered at `to` held a dropped subject, whose number this hands on.
             for (let j = 0; j < was.length; j++)
@@ -254,7 +258,7 @@ function readAll<I, O>(
     const laned = live && lanes?.prepare(slot, subject, mix.version, heads[n] ?? null) === true;
     if (
       laned &&
-      whole &&
+      ready &&
       (lanes as Lanes<I, O>).alone(slot) &&
       !(lanes as Lanes<I, O>).owes(slot)
     ) {
@@ -262,6 +266,8 @@ function readAll<I, O>(
       continue;
     }
     const head = live ? (heads[n] as Subject<unknown>) : null;
+    // A general-path patch can drop a subject or change the lanes while it runs.
+    if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     mix.keep(subject, pose as O, scratch, head);

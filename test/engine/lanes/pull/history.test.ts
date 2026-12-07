@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
+import { type Channel, kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
 import type { Column } from '../../../../src/engine/lanes/pull/layout.js';
 import { Probes, Trail } from '../../../../src/engine/lanes/pull/trail.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
@@ -15,7 +15,7 @@ const moving = keys<Part, { x: number }>(100, [
 ]);
 
 it('reads a live pose if an iterator syncs the mix before yielding', () => {
-  const m = mix(scalar);
+  const m = mix<Part, { x: number }>(scalar);
   m.cue({ patch: moving });
   function* reads() {
     m.sync(0);
@@ -28,7 +28,7 @@ it('reads a live pose if an iterator syncs the mix before yielding', () => {
 });
 
 it('respects a custom array iterator and checks capacity against its yields', () => {
-  const m = mix(scalar);
+  const m = mix<Part, { x: number }>(scalar);
   m.cue({ patch: moving, stagger: (s) => s.id * 10 });
   m.sync(50);
   const selected = [...parts];
@@ -44,7 +44,7 @@ it('respects a custom array iterator and checks capacity against its yields', ()
 });
 
 it.each([false, true])('keeps output buffers call-local, lanes %s', (lanes) => {
-  const m = mix(scalar, { lanes });
+  const m = mix<Part, { x: number }>(scalar, { lanes });
   m.cue({ patch: moving });
   m.sync(0);
   m.sync(50);
@@ -60,7 +60,7 @@ it.each([false, true])('keeps output buffers call-local, lanes %s', (lanes) => {
 });
 
 it('leaves no completed caller buffers in its column cache or lane queue', () => {
-  const m = mix(scalar, { lanes: true }) as Mixer<Part, { x: number }>;
+  const m = mix<Part, { x: number }>(scalar, { lanes: true }) as Mixer<Part, { x: number }>;
   m.cue({ patch: moving });
   m.sync(50);
   const out = new Float64Array(3);
@@ -73,7 +73,7 @@ it('leaves no completed caller buffers in its column cache or lane queue', () =>
 it.each([false, true])(
   'relinks a later row after an earlier patch cues its voice, lanes %s',
   (lanes) => {
-    const m = mix(scalar, { lanes });
+    const m = mix<Part, { x: number }>(scalar, { lanes });
     const [a, b] = parts as [Part, Part, Part];
     let cue = false;
     m.cue({
@@ -150,7 +150,7 @@ it('reads own names and lets a rest-less channel be cleared within a frame', () 
 });
 
 it('forgets a dropped subject’s trail and keeps its later pulls', () => {
-  const m = mix(scalar) as Mixer<Part, { x: number }>;
+  const m = mix<Part, { x: number }>(scalar) as Mixer<Part, { x: number }>;
   const a = parts[0] as Part;
   m.sync(0);
   m.pull([a, a], { x: new Float64Array(2) });
@@ -179,7 +179,10 @@ it.each([true, false])('preserves mixed probe tuples with generated noter %s', (
         throw new Error('CSP');
       });
   try {
-    const probes = new Probes(['x'], [last<[number, string]>() as never]);
+    const probes = new Probes(
+      ['x'],
+      [{ ...last<[number, string]>(), rest: [0, 'idle'] } as Channel<unknown>],
+    );
     const head = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
     probes.note(head, { x: [5, 'active'] }, { now: 10 });
     const samples: Parameters<Probes['samples']>[1] = [];
@@ -191,7 +194,7 @@ it.each([true, false])('preserves mixed probe tuples with generated noter %s', (
 });
 
 it('releases copied nonnumeric probe values on both drop and clear', () => {
-  const probes = new Probes(['x'], [last<string>() as never]);
+  const probes = new Probes(['x'], [last<string>() as Channel<unknown>]);
   const a = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
   const b = { probeEpoch: -1, probeRow: -1 } as Subject<unknown>;
   probes.note(a, { x: 'a' }, { now: 10 });
@@ -202,4 +205,19 @@ it('releases copied nonnumeric probe values on both drop and clear', () => {
   expect(internals.other).toContain('b');
   probes.clear();
   expect(internals.other).not.toContain('b');
+});
+
+it('keeps queued contiguous rows intact when their slots are reassigned', () => {
+  const list = Array.from({ length: 21 }, (_, id) => ({ id }));
+  const m = mix<Part, { x: number }>(scalar, { lanes: true });
+  m.cue({ patch: moving, stagger: (s) => s.id });
+  m.sync(50);
+  m.pull(list, { x: new Float64Array(list.length) });
+  const run = list.slice(4, 20);
+  m.pull(run, { x: new Float64Array(run.length) });
+  m.drop(list[2] as Part);
+  const reordered = [...run, ...[1, 4, 3, 20].map((i) => list[i] as Part)];
+  const x = new Float64Array(reordered.length);
+  m.pull(reordered, { x });
+  expect([...x]).toEqual(reordered.map((s) => 50 - s.id));
 });
