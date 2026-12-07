@@ -13,7 +13,8 @@ import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.
 import { type Cut, within } from '../seek/cut.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
-import { copyAhead, copyVoices, playAhead, recordOf, type Stages, standIn } from './ahead.js';
+import { playAhead, type Stages } from './ahead.js';
+import { copyAhead, copyVoices, recordOf, standIn } from './copy.js';
 import { doubts } from './doubt.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAhead, hostAt } from './tape.js';

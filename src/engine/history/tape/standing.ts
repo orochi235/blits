@@ -4,7 +4,7 @@ import type { Transport } from '../../time/transport/transport.js';
 import { patchKeeps } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
 import type { Cut } from '../seek/cut.js';
-import { copyVoices } from './ahead.js';
+import { copyVoices } from './copy.js';
 import { recall, stateAt } from './project.js';
 
 /**
