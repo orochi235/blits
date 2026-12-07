@@ -149,7 +149,9 @@ it('uses the live pose for retargets even after a pre-sync probe', () => {
 
 it('uses the authored angle slope after a whole-turn change', () => {
   type X = { x: number };
-  const m = mix<string, X>(kit({ x: angle() }), { lanes: false, retargets: true });
+  const unwrapped = angle();
+  unwrapped.scale = (value, weight) => value * weight;
+  const m = mix<string, X>(kit({ x: unwrapped }), { lanes: false, retargets: true });
   const old = m.cue({
     patch: patch<string, X>(100, (u) => ({ x: u > 0 ? 360 : 0 }), { writes: ['x'] }),
   });
