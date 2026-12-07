@@ -26,6 +26,7 @@ export interface HeaderLaneProps {
   track?: Track;
   /** The clip path that shows only what the playhead has passed. */
   played: string;
+  ahead: string;
   onSelect(id: string): void;
   onFold?(id: string, folded: boolean): void;
 }
@@ -72,6 +73,8 @@ export function HeaderLane(p: HeaderLaneProps) {
           band={{ y: laneTop + 1, h: laneH - 2 }}
           box={{ y: laneTop + 4, h: laneH - 12 }}
           played={p.played}
+          ahead={p.ahead}
+          duration={duration}
         />
       )}
       {p.onFold && (
