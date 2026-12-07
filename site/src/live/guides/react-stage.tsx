@@ -169,19 +169,31 @@ const breathe = patch<HTMLElement, CardPose>(
   { writes: ['y', 'scale'] },
 );
 
+/** Whether the mix is breathing: a breathe voice in it that is not fading out. */
+const breathingIn = (m: Mix<HTMLElement, CardPose>) =>
+  m.voices('breathe').some((v) => v.state !== 'fading');
+
 function Breathe() {
   const { mix } = useStage();
   useRendered();
   useEffect(() => {
-    const h = mix?.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 } });
-    return () => h?.fade();
+    if (mix === null) return;
+    // A seek back may have put a breathe voice back already; that one plays on.
+    if (!breathingIn(mix))
+      mix.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
+    return () => {
+      for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
+    };
   }, [mix]);
   return null;
 }
 
 function BreatheSwitch() {
+  const { mix } = useStage();
   const [breathing, setBreathing] = useState(true);
   useRendered();
+  // The mix says whether it breathes, so a seek across Stop breathing sets the switch to match.
+  useEffect(() => mix?.onSeek(() => setBreathing(breathingIn(mix))), [mix]);
   return (
     <>
       {breathing && <Breathe />}
