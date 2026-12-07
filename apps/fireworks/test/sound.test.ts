@@ -39,8 +39,7 @@ async function show(
         take: (item, time) => {
           if (!('hit' in item)) return undefined;
           const fired = item.subjects?.[0];
-          if (fired !== undefined) sounds.play(item.event, fired, time);
-          return undefined;
+          return fired === undefined ? undefined : sounds.play(item.event, fired, time);
         },
       });
       const launch = (s: Shell) => {
@@ -108,5 +107,22 @@ describe('the fireworks show, rendered', () => {
     const tail = [1310, 1500] as const;
     expect(rms(alone.l, ...tail)).toBeGreaterThan(0.005);
     expect(rms(both.l, ...tail) / rms(alone.l, ...tail)).toBeGreaterThan(0.9);
+  });
+
+  it('silences a bang the driver cancels, and plays it where it is booked again', async () => {
+    const shell: Shell = { ...left, x: 0 };
+    const buffer = await Tone.Offline(
+      () => {
+        const sounds = createSounds();
+        sounds.play('bang', shell, 0.5).cancel();
+        sounds.play('bang', shell, 0.3);
+      },
+      1.2,
+      2,
+      SR,
+    );
+    const l = buffer.getChannelData(0).slice();
+    expect(rms(l, 300, 500)).toBeGreaterThan(0.01);
+    expect(rms(l, 900, 1200)).toBeLessThan(rms(l, 300, 500) / 20);
   });
 });

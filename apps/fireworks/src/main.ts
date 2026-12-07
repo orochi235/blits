@@ -85,8 +85,7 @@ start.addEventListener('click', async () => {
       if (!('hit' in item)) return undefined;
       // A hit is the bloom's, whose one subject is the shell.
       const fired = item.subjects?.[0];
-      if (fired !== undefined) sounds.play(item.event, fired, time);
-      return undefined;
+      return fired === undefined ? undefined : sounds.play(item.event, fired, time);
     },
   });
 
