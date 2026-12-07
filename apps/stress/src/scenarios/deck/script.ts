@@ -82,8 +82,10 @@ export function presenter(seed: number, d: Deck) {
     const roll = r.next();
     if (roll < 0.7) press(f);
     else if (roll < 0.85) {
-      backs++;
-      go(f, at > 0 ? at - 1 : 1, at > 0 ? 'back' : 'next');
+      if (at > 0) {
+        backs++;
+        go(f, at - 1, 'back');
+      } else press(f);
     } else if (roll < 0.9) {
       jumps++;
       const s = r.int(slides);
