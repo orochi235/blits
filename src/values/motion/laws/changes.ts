@@ -230,10 +230,12 @@ function released<I>(
   const vs = motions.moving(change.v ?? numbers(landing.v, 0, n));
   const known = subject === absent ? (undefined as I) : subject;
   const put = change.x !== undefined && change.v === undefined;
-  const aimed = motions.aim(xs, vs, to, known, put);
+  // One read of the bounds for both, since a per-subject callback may answer anew each time.
+  const box = motions.shape.bounds?.(xs, known);
+  const aimed = motions.aim(xs, vs, to, known, put, box);
   const length = subject === absent ? ms : (motions.shape.ms?.(known) ?? 0);
   const seg: Segment = { at, ms: length, x0: xs, v0: vs, to: aimed, change };
-  const edges = motions.shape.edges?.(xs, known, put);
+  const edges = motions.shape.edges?.(xs, known, put, box);
   if (edges !== undefined) seg.edges = edges;
   return seg;
 }

@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A reflecting `glide` whose `bounds` is a per-subject function asks it once per release, so the
+  rest it heads for and the edges it turns back at come from the same answer, where a function
+  answering differently each time could leave it never landing.
 - A motion on a `vec` holding an `ink` member beside a `quat` turns the `quat` on its sphere and
   moves the `ink` member's numbers straight, where the `ink` member made the whole `vec` move
   straight and the rotation leave the sphere.

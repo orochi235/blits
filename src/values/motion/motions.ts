@@ -46,6 +46,7 @@ import {
 } from './laws/closed.js';
 import type { LandsAfterIn, Space } from './laws/spaces.js';
 import {
+  type Bounds,
   type Change,
   type MotionOwner,
   numbers,
@@ -230,8 +231,15 @@ export class Motions<I> {
     return velocityFor(this.shape.law, v);
   }
 
-  aim(x: number[], v: number[], was: number[] | null, subject: I, put: boolean): number[] {
-    const to = this.shape.aim(x, v, was, subject, put);
+  aim(
+    x: number[],
+    v: number[],
+    was: number[] | null,
+    subject: I,
+    put: boolean,
+    box?: Bounds,
+  ): number[] {
+    const to = this.shape.aim(x, v, was, subject, put, box);
     const turns = this.turns;
     if (turns === null) return to;
     const form = this.shape.law[0];
@@ -276,7 +284,8 @@ export class Motions<I> {
   fresh(subject: I): Segment {
     const x = this.shape.from(subject);
     const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x)));
-    const to = this.aim(x, v, null, subject, false);
+    const box = this.shape.bounds?.(x, subject);
+    const to = this.aim(x, v, null, subject, false, box);
     const n = this.n < 0 ? x.length : this.n;
     this.check(x, n);
     this.check(v, n);
@@ -288,7 +297,7 @@ export class Motions<I> {
     this.grow(1);
     this.freshFlags = scalar ? SCALAR : 0;
     const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
-    const edges = this.shape.edges?.(x, subject, false);
+    const edges = this.shape.edges?.(x, subject, false, box);
     if (edges !== undefined) seg.edges = edges;
     return seg;
   }

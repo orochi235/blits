@@ -125,6 +125,27 @@ describe("a glide's edge: { reflect }", () => {
     });
   }
 
+  it('reads per-subject bounds once a release, so its rest and its edges agree', () => {
+    let calls = 0;
+    const g = glide<Part, Pose>('x', {
+      from: 0,
+      velocity: 300,
+      ms: 325,
+      bounds: () => (calls++ % 2 === 0 ? [0, 100] : [0, 40]),
+      edge: { reflect: 0.5 },
+    });
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({ patch: g });
+    const a = { id: 'a' };
+    m.sync(0);
+    m.probe(a);
+    m.sync(10_000);
+    const x = m.probe(a).x;
+    expect(h.landed).toBe(true);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x).toBeLessThanOrEqual(100);
+  });
+
   it('comes to rest where its coast ends, landing exactly there', () => {
     const g = glide<Part, Pose>('x', {
       from: 0,
