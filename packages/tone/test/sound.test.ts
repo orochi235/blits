@@ -336,8 +336,8 @@ it('copies a PolySynth subclass', async () => {
 it('validates the driver before allocating a copy or a shortcut node', async () => {
   await offline((_m, d) => {
     let constructions = 0;
-    class Counted extends Tone.Gain {
-      constructor(options?: ConstructorParameters<typeof Tone.Gain>[0]) {
+    class Counted extends Tone.Gain<'gain'> {
+      constructor(options?: { gain?: number; units?: 'gain' }) {
         super(options);
         constructions++;
       }

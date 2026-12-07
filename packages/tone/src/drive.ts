@@ -57,9 +57,9 @@ export interface DriveOptions<E = unknown, I = unknown, O = unknown> {
    * `take` no mark or hit is played.
    */
   take?: (item: Marked | BookedHit<E, I>, time: number, lateBy: number) => Taken | undefined;
-  /** Book marks and hits with this tag. Parameter curves still follow every voice in the mix. */
+  /** Book marks and hits from voices with this tag, and announced marks carrying it. */
   tag?: string;
-  /** Book this score's marks and hits. Parameter curves still follow every voice in the mix. */
+  /** Book this score's marks and hits. Both filters leave parameter curves unchanged. */
   score?: string;
 }
 

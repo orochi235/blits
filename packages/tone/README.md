@@ -71,11 +71,12 @@ through `detune`; add a `frequency` channel only for a node that plays no notes.
 ## Reading ahead
 
 A value written to a parameter once a frame is late by up to a frame, steps where the mix curves,
-and stops for as long as the frame loop stalls. So the driver never writes the present. Each
-`write` it reads the mix from now to `ahead` ms out with `mix.trace`, and schedules what that gives
+and stops for as long as the frame loop stalls. Each `write` uses `mix.trace` to schedule from
+the current audio time through the lookahead established at sync
 on the audio clock, replacing what the last `write` scheduled: a linear ramp to each point, and a
 jump as `setValueAtTime`. Where a voice's shape is known, the trace gives its own breakpoints,
-however coarse `grid`: a straight `keys` stretch is one exact ramp, and an eased stop, a tween's
+however coarse `grid`. A straight `keys` stretch is one ramp for a linear-unit target under a steady
+clock. A decibel target is subdivided in gain space to follow the decibel curve. An eased stop, a tween's
 stretch, a fade, a sine `wave`, or a stretch whose voice's rate is ramping comes as a curve, which the driver writes as ramps that stand no further off it than
 1/10,000 of the curve's size. Anywhere else the mix is read every `grid` ms. The engine's docs
 (the schema page's `mix.trace`) list what counts as known. Mix time is turned into audio time
@@ -170,9 +171,11 @@ tone.write();
   attaches.
 - **`detach(subject)`** unbinds it and cancels what was scheduled ahead, so its targets hold the
   value they had reached. A sound detached frees its node to be wired again, by this driver or
-  another; a `drop` of the old sound afterward leaves alone a node another sound wires.
-- **`write()`**, after `mix.sync`, or the sync of the `transport` the mix plays on: schedules every attached subject's curves from that sync on.
-  Before the mix's first sync it does nothing.
+  another; a `drop` of the old sound afterward leaves the newer wiring's parameter base intact.
+- **`write()`**, after `mix.sync` or a shared transport sync, schedules every attached subject's
+  curves from the current audio time. It waits for the first sync after the driver is made to
+  establish the clock mapping. If a channel has no numeric value, its target holds until a value
+  resumes.
 - **`cancel()`** detaches every subject and cancels what `take` booked ahead. The driver is done
   after it; drive the mix again to play on.
 
