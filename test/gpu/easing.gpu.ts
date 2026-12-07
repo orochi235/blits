@@ -3,7 +3,9 @@ import type { Easing } from '../../src/index.js';
 import { type Curve, curve, curveData } from '../../src/values/motion/easing/easing.js';
 import { close, closeNear, readBack, test } from './harness.js';
 
-const US = [...Array.from({ length: 1025 }, (_, i) => i / 1024), 0, 1, -0.1, 1.1].map(Math.fround);
+const US = [...Array.from({ length: 1025 }, (_, i) => i / 1024), 0, 1, -0.1, 1.1, 1e-8, 1e-7].map(
+  Math.fround,
+);
 
 type Case = { name: string; easing: Easing; branchy: boolean };
 const CASES: Case[] = [
@@ -18,6 +20,7 @@ const CASES: Case[] = [
     branchy: false,
   },
   { name: 'bezier(0, 0.9, 0.2, 1)', easing: { bezier: [0, 0.9, 0.2, 1] }, branchy: false },
+  { name: 'bezier(0, 1, 0, 1)', easing: { bezier: [0, 1, 0, 1] }, branchy: false },
   ...[1, 4, 7].flatMap((n) =>
     (['start', 'end'] as const).map((jump) => ({
       name: `steps(${n}, ${jump})`,
@@ -42,6 +45,11 @@ const CASES: Case[] = [
       ],
     },
     branchy: false,
+  },
+  {
+    name: 'linear(0 25%, 0.5 25%, 1)',
+    easing: { linear: [[0, 0.25], [0.5, 0.25], 1] },
+    branchy: true,
   },
   // Penner's, one carried as a Bézier and two as many linear() points.
   { name: 'easeOutCubic', easing: 'easeOutCubic', branchy: false },

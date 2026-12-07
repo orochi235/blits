@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import type { Mix, MixOptions } from '../../../../src/types.js';
 import { curve } from '../../../../src/values/motion/easing/easing.js';
-import { remapLength, sourceAt } from '../../../../src/values/motion/easing/remap.js';
+import {
+  ownTime,
+  remapFor,
+  remapLength,
+  sourceAt,
+} from '../../../../src/values/motion/easing/remap.js';
 import { tween } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 import { a, clock, K, type Part, type Pose, x } from '../../../owner-fixtures.js';
@@ -242,4 +247,32 @@ describe('an owner remap', () => {
       /takes no remap/,
     );
   });
+});
+
+it('rejects nonmonotone owner easing data even between evenly spaced samples', () => {
+  const m = made();
+  expect(() =>
+    m.owns({
+      remap: { window: [0, 1000], curve: { linear: [0, [0.5008, 0.5004], [0.5005, 0.5008], 1] } },
+    }),
+  ).toThrow(/never turns back/);
+  expect(() =>
+    m.owns({ remap: { window: [0, 1000], curve: { bezier: [0.25, -0.0001, 0.75, 1] } } }),
+  ).toThrow(/never turns back/);
+  // Reversed controls can still make a nondecreasing cubic.
+  expect(() =>
+    m.owns({ remap: { window: [0, 1000], curve: { bezier: [0.25, 1, 0.75, 0] } } }),
+  ).not.toThrow();
+});
+
+it('places the final owner time at the first point of an ending plateau', () => {
+  const remap = remapFor({ window: [0, 1000], curve: { linear: [0, [1, 0.5], 1] } }, 0, true);
+  expect(ownTime(remap, 1000)).toBe(500);
+  expect(ownTime(remap, 1100)).toBe(1100);
+  const m = made();
+  const o = m.owns({ start: 0, remap: { window: [0, 1000], curve: { linear: [0, [1, 0.5], 1] } } });
+  const child = m.cue({ patch: line, start: 1000, owner: o });
+  expect(
+    m.marks(0, 2000).find((mark) => mark.voice === child.id && mark.mark === 'start')?.timestamp,
+  ).toBe(500);
 });

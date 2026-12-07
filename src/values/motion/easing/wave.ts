@@ -20,9 +20,9 @@ export interface WaveOptions<O> {
   cycles?: number;
   /** Where in its cycle the wave starts, 0..1. Default 0. */
   phase?: number;
-  /** Peak swing per channel, either side of the channel's rest. Its keys are the patch's writes,
+  /** Peak swing per channel, either side of the channel's rest. Defined entries are the patch's writes,
    *  and only a channel holding a number can take one. */
-  depth: { [K in keyof O as NonNullable<O[K]> extends number ? K : never]?: number };
+  depth: { [K in keyof O as NonNullable<O[K]> extends number ? K : never]?: number | undefined };
   /** The channels this wave was written against, which `cue` checks a mix's kit against. Each
    *  channel swings around its rest here, so a `mul` channel pulses around 1; without it, around 0. */
   kit?: Partial<Kit<O>>;
@@ -64,13 +64,16 @@ function planOf<O>(opts: WaveOptions<O>): WavePlan {
   let plan = plans.get(opts);
   if (plan === undefined) {
     const depth: Record<string, number | undefined> = opts.depth;
-    const writes = Object.keys(depth);
+    const entries = Object.entries(depth).filter(
+      (entry): entry is [string, number] => entry[1] !== undefined,
+    );
+    const writes = entries.map(([channel]) => channel);
     plan = {
       shape: opts.shape ?? 'sine',
       cycles: opts.cycles ?? 1,
       start: opts.phase ?? 0,
       writes,
-      depths: writes.map((c) => depth[c] as number),
+      depths: entries.map(([, depth]) => depth),
       rests: writes.map((c) => {
         const rest = opts.kit?.[c as keyof O]?.rest;
         return typeof rest === 'number' ? rest : 0;

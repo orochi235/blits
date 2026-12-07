@@ -28,6 +28,41 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   indexed child marks, including those of children still in history.
 - Fade-in marks account for natural fade-out and time spent paused during a reversed fade.
 - Sibling mixes leave a dropped mix’s announcements out of their mark listings.
+- A copied wave with new depth channels must declare them in writes before it can be cued.
+
+- A wave skips a channel whose optional depth is undefined.
+
+- Child marks on an owner’s remap land at the start of a final plateau.
+
+- Owner remaps reject backwards segments in easing data even when they fall between the samples used to check function easings.
+
+- A CSS linear easing holds the first output before a doubled first stop, in both the CPU and GPU implementations.
+
+- Bézier easings near a vertical tangent reach the requested progress on CPU and GPU.
+
+- Retargeting distinguishes steep linear easings from small jumps at their start.
+
+- Unknown easing names such as constructor are rejected when the easing is built.
+
+- A tween that later overshoots does not report landed when its easing first crosses the goal.
+
+- Stepped tweens report zero velocity instead of a spike next to a jump.
+
+- Retrying a tween sample after an easing throws evaluates the easing again.
+
+- A stepped remap no longer lends a velocity spike beside a jump.
+
+- Untimed velocity reads find the latest frame of function patches looping backward at negative voice times.
+
+- A function patch’s velocity method receives its patch as its receiver.
+
+- A function patch’s value and velocity callbacks share state initialized by keep during the same explicit read.
+
+- Function-patch velocity follows a remap’s elapsed time even when the patch’s phase is clamped.
+
+- A function patch’s velocity is zero from the exact moment its final freeze starts.
+
+- Function-patch handles can read the held first frame at negative voice times.
 
 - An anchor can still find a departed child after its owner seeks or pauses, and no longer finds a
   voice whose cue was erased by a history seek.

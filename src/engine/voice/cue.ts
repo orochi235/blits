@@ -1,5 +1,6 @@
 import type { Channel, FadeSpec, Handle, Kit, MixOptions, Patch, VoiceSpec } from '../../types.js';
 import { remapFor, remapLength } from '../../values/motion/easing/remap.js';
+import { wavePlanOf } from '../../values/motion/easing/wave.js';
 import { spaceOf } from '../../values/motion/laws/spaces.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { warnOnce } from '../../warn.js';
@@ -200,6 +201,9 @@ export function roleTags(opts: MixOptions): readonly string[] | undefined {
  */
 export function checkPatch<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
   const patch = spec.patch;
+  for (const channel of wavePlanOf(patch)?.writes ?? [])
+    if (!patch.writes.includes(channel as keyof O))
+      throw new Error(`blits: the wave has depth for ${channel}; set the patch's writes to match`);
   playable(mix, spec);
   if (spec.from === 'current' && patch.form !== 'keys')
     throw new Error("blits: from: 'current' needs a keys patch");

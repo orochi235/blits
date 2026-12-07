@@ -52,22 +52,26 @@ function bezier(x1: number, y1: number, x2: number, y2: number): Curve {
     (u) => {
       if (u <= 0) return 0;
       if (u >= 1) return 1;
+      let lo = 0;
+      let hi = 1;
       let t = u;
       for (let i = 0; i < 8; i++) {
         const err = x(t) - u;
-        if (Math.abs(err) < 1e-7) return y(t);
-        const d = dx(t);
-        if (Math.abs(d) < 1e-6) break;
-        t -= err / d;
-      }
-      let lo = 0;
-      let hi = 1;
-      t = u;
-      while (hi - lo > 1e-7) {
-        if (x(t) < u) lo = t;
+        if (err === 0) return y(t);
+        if (err < 0) lo = t;
         else hi = t;
-        t = (lo + hi) / 2;
+        const next = t - err / dx(t);
+        if (!(next > lo && next < hi)) break;
+        // The parameter error controls y, even where x has almost no slope.
+        if (Math.abs(next - t) <= 1e-8) return y(next);
+        t = next;
       }
+      while (hi - lo > 1e-8) {
+        const mid = (lo + hi) / 2;
+        if (x(mid) < u) lo = mid;
+        else hi = mid;
+      }
+      t = (lo + hi) / 2;
       return y(t);
     },
     1,
@@ -204,13 +208,21 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
     const a = Math.min(Math.max(below, 0), n - 2);
     const ax = xs[a] as number;
     const bx = xs[a + 1] as number;
-    if (ax === bx) return ys[a + 1] as number;
     const ay = ys[a] as number;
+    if (ax === bx) return u < ax ? ay : (ys[a + 1] as number);
     return ay + ((ys[a + 1] as number) - ay) * ((u - ax) / (bx - ax));
   };
   const points: number[] = [];
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
   packed.set(made, [3, CURVE_WIDTH, n, 0, 0, ...points]);
+  const initial = made(0);
+  if (initial !== 0) starts.set(made, Math.sign(initial) * Number.POSITIVE_INFINITY);
+  else {
+    const next = xs.findIndex((x) => x > 0);
+    const a = next < 0 ? n - 2 : Math.max(next - 1, 0);
+    const dx = (xs[a + 1] as number) - (xs[a] as number);
+    starts.set(made, dx === 0 ? 0 : ((ys[a + 1] as number) - (ys[a] as number)) / dx);
+  }
   return made;
 }
 
@@ -224,11 +236,9 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
 export function curve(easing: Easing): Curve {
   if (typeof easing === 'function') return easing;
   if (typeof easing === 'string') {
-    const found =
-      (named as Record<string, Curve | undefined>)[easing] ??
-      (Object.hasOwn(penner, easing) ? curve(penner[easing as PennerName]) : undefined);
-    if (!found) throw new Error(`blits: no easing named ${easing}`);
-    return found;
+    if (Object.hasOwn(named, easing)) return named[easing as keyof typeof named];
+    if (Object.hasOwn(penner, easing)) return curve(penner[easing as PennerName]);
+    throw new Error(`blits: no easing named ${easing}`);
   }
   const held = built.get(easing);
   if (held) return held;

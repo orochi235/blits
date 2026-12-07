@@ -1,4 +1,4 @@
-import type { Curve } from './easing.js';
+import { type Curve, stepsOf } from './easing.js';
 
 /** How far a tween's slope is read either side of `u`, for an easing that is only a function. */
 const SPAN = 1e-4;
@@ -24,9 +24,10 @@ export function progress(t: number, at: number, ms: number): number {
 export function left(ease: Curve, u: number): number {
   // Subjects released together share `u`, so a frame reads a bezier once, not once each.
   if (u !== memo.u || ease !== memo.ease) {
+    const sample = u >= 1 ? 0 : 1 - ease(u);
     memo.u = u;
     memo.ease = ease;
-    memo.left = u >= 1 ? 0 : 1 - ease(u);
+    memo.left = sample;
   }
   return memo.left;
 }
@@ -51,7 +52,7 @@ export function eased(
 ): boolean {
   const share = left(ease, u);
   let rate = 0;
-  if (slope && u < 1) {
+  if (slope && u < 1 && stepsOf(ease) === undefined) {
     const lo = Math.max(0, u - SPAN);
     const hi = Math.min(1, u + SPAN);
     rate = ((ease(hi) - ease(lo)) / (hi - lo)) * (1000 / ms);
@@ -62,5 +63,5 @@ export function eased(
     xo[i] = between(a, goal, share);
     vo[i] = -(a - goal) * rate;
   }
-  return share === 0;
+  return u >= 1;
 }

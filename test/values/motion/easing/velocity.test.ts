@@ -245,3 +245,98 @@ describe('a function patch with a velocity', () => {
     expect(h.read(a)).toEqual(read);
   });
 });
+
+it('reads the frozen start of a function patch at negative voice time', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'frozen-first' };
+  const h = m.cue({ patch: ramp(1000), start: 100, subjects: [a], freeze: 'before' });
+  frame(m, 0, a);
+  expect(h.read(a, -50)).toEqual({ value: 0, velocity: 0 });
+});
+
+it('stops reporting velocity exactly where a function patch freezes after its pass', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'frozen-last' };
+  const h = m.cue({ patch: ramp(1000), subjects: [a], freeze: 'after' });
+  frame(m, 0, a);
+  frame(m, 1000, a);
+  expect(h.read(a)).toEqual({ value: 100, velocity: 0 });
+  expect(h.read(a, 999)).toEqual({ value: 99.9, velocity: 100 });
+});
+
+it('reports velocity where remap source time advances beyond the patch duration', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'past-source-phase' };
+  const moving = patch<Part, Pose>(100, (_u, _s, setting) => ({ x: setting.elapsed }), {
+    writes: ['x'],
+    velocity: () => ({ x: 1000 }),
+  });
+  const h = m.cue({ patch: moving, subjects: [a], remap: { window: [50, 150] } });
+  frame(m, 0, a);
+  frame(m, 75, a);
+  expect(h.read(a)).toEqual({ value: 125, velocity: 1000 });
+});
+
+it('shares new keep entries with the velocity callback in the same explicit read', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'shared-read-state' };
+  const key = {};
+  let made = 0;
+  const init = () => {
+    made++;
+    return { derivative: 0 };
+  };
+  const moving = patch<Part, Pose>(
+    100,
+    (u, _s, setting) => {
+      setting.keep(key, init).derivative = 4;
+      return { x: 4 * u };
+    },
+    {
+      writes: ['x'],
+      velocity: (_u, _s, setting) => ({ x: setting.keep(key, init).derivative }),
+    },
+  );
+  const h = m.cue({ patch: moving, subjects: [a] });
+  m.sync(0);
+  expect(h.read(a, 50)).toEqual({ value: 2, velocity: 4 });
+  expect(h.read(a, 25)).toEqual({ value: 1, velocity: 4 });
+  expect(made).toBe(2);
+});
+
+it('calls a function patch’s velocity method with the patch as receiver', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'receiver' };
+  const base = ramp(500);
+  const h = m.cue({
+    patch: {
+      ...base,
+      velocity() {
+        return { x: 1000 / this.duration };
+      },
+    },
+    subjects: [a],
+  });
+  frame(m, 0, a);
+  expect(h.read(a)?.velocity).toBe(2);
+});
+
+it('reads the latest frame of a backward loop without a first pass', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'backward-loop' };
+  const h = m.cue({ patch: ramp(100), subjects: [a], loop: true, rate: -1 });
+  frame(m, 0, a);
+  frame(m, 25, a);
+  expect(h.elapsed).toBeLessThan(0);
+  expect(h.read(a)).toEqual(h.read(a, h.elapsed));
+  expect(h.read(a)?.value).toBeCloseTo(75);
+});
+
+it('does not report a spike just before a stepped remap changes value', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'stepped-remap' };
+  const h = m.cue({ patch: ramp(1000), subjects: [a], remap: { curve: { steps: 2 } } });
+  frame(m, 0, a);
+  expect(h.read(a, 499.9995)).toEqual({ value: 0, velocity: 0 });
+  expect(h.read(a, 500)).toEqual({ value: 50, velocity: 0 });
+});

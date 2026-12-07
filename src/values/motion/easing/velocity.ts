@@ -8,6 +8,7 @@ import type { Motion, Value } from '../../../types/motion.js';
 import type { Channel, Setting } from '../../../types.js';
 import { angularAt, rateAt } from '../../geometry/spin.js';
 import { axes, motionOf } from '../motion.js';
+import { stepsOf } from './easing.js';
 import { sourceOf, sourcePhase } from './remap.js';
 
 /** How far a remap's curve is stepped to take its slope. */
@@ -63,8 +64,8 @@ function unframed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): boole
  * A function patch's reading on `channel` at voice ms `at`, else the latest frame: `at`'s value and
  * `velocity`'s, the latter in units per second of the patch's own time turned into units per
  * second of voice time by how fast that time runs there. Called with a setting of its own, whose
- * `state` is the subject's as of its latest step, whose `send` goes nowhere, and whose `keep` makes
- * nothing it keeps: a read changes nothing.
+ * `state` is the subject's as of its latest step, whose `send` goes nowhere, and whose new
+ * `keep` entries last only for the read.
  */
 function fnRead<I, O>(
   mix: Mixer<I, O>,
@@ -76,7 +77,7 @@ function fnRead<I, O>(
 ): Motion<Value> | undefined {
   if (voice.state === 'done' || voice.parked) return undefined;
   const raw = at ?? frameOf(mix, voice, subject);
-  if (!(raw >= 0) && !voice.beginless) return undefined;
+  if (Number.isNaN(raw)) return undefined;
   const elapsed = voice.shownAt(raw);
   if (Number.isNaN(elapsed)) return undefined;
   const patch = voice.patch;
@@ -86,12 +87,13 @@ function fnRead<I, O>(
   const source = remap === null ? elapsed : sourceOf(remap, u);
   const phase = remap === null ? u : sourcePhase(source, patch.duration);
   // How many ms of the patch's own time one ms of voice time plays: none while it is frozen.
-  let speed = elapsed === raw || voice.beginless ? 1 : 0;
+  const frozenEnd = voice.freezesAfter && raw >= voice.span;
+  let speed = !frozenEnd && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
-    const pinned = patch.duration > 0 && (source < 0 || source > patch.duration);
-    speed = pinned || !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
+    speed = !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
   }
   const held = voice.subjects.get(subject);
+  let local: Map<object, unknown> | undefined;
   const setting: Setting<unknown, unknown> = {
     timestamp: mix.now,
     dt: 0,
@@ -102,16 +104,21 @@ function fnRead<I, O>(
     host: voice.setting.host,
     keep: <K>(owner: object, init: () => K): K => {
       const kept = held === undefined ? voice.ownKept : held.kept;
-      return kept?.has(owner) === true ? (kept.get(owner) as K) : init();
+      if (kept?.has(owner)) return kept.get(owner) as K;
+      if (local?.has(owner)) return local.get(owner) as K;
+      const value = init();
+      local ??= new Map();
+      local.set(owner, value);
+      return value;
     },
     send: () => {},
   };
   const value = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel
   ];
-  const rate = (velocity(phase, subject, setting as never) as Partial<Record<keyof O, Value>>)[
-    channel
-  ];
+  const rate = (
+    velocity.call(patch, phase, subject, setting as never) as Partial<Record<keyof O, Value>>
+  )[channel];
   if (rate === undefined || !isValue(value)) return undefined;
   return {
     value: typeof value === 'number' ? value : [...value],
@@ -127,6 +134,7 @@ function remapSlope(remap: NonNullable<Voice<unknown, unknown>['remap']>, u: num
   const span = remap.to - remap.from;
   const curve = remap.curve;
   if (curve === null) return span;
+  if (stepsOf(curve) !== undefined) return 0;
   const a = Math.max(0, u - H);
   const b = Math.min(1, u + H);
   return ((curve(b) - curve(a)) / (b - a)) * span;

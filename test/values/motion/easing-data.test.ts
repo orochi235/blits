@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData } from '../../../src/values/motion/easing/easing.js';
+import { curve, curveData, startSlope } from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -102,4 +102,27 @@ describe('curve', () => {
       expect(() => curve({ bezier: b })).toThrow(RangeError);
     expect(() => curve({ bezier: [0.3, -0.5, 0.7, 1.6] })).not.toThrow();
   });
+});
+
+it.each(['constructor', '__proto__', 'toString'])('refuses an inherited easing name %s', (name) => {
+  expect(() => curve(name as Easing)).toThrow(`no easing named ${name}`);
+});
+
+it('uses an exact linear easing’s start jump or first segment slope for retargeting', () => {
+  expect(startSlope(curve({ linear: [0.0005, 1] }))).toBe(Infinity);
+  expect(startSlope(curve({ linear: [-0.0005, 1] }))).toBe(-Infinity);
+  expect(startSlope(curve({ linear: [0, [0.5, 0.00025], 1] }))).toBe(2000);
+});
+
+it('solves a Bézier near its vertical endpoint rather than accepting small input error', () => {
+  const u = 1e-8;
+  const t = Math.cbrt(u);
+  expect(curve({ bezier: [0, 1, 0, 1] })(u)).toBeCloseTo(1 - (1 - t) ** 3, 7);
+});
+
+it('keeps the first output until a doubled first stop jumps', () => {
+  const ease = curve({ linear: [[0, 0.25], [0.5, 0.25], 1] });
+  expect(ease(0.1)).toBe(0);
+  expect(ease(0.25)).toBe(0.5);
+  expect(ease(0.625)).toBe(0.75);
 });
