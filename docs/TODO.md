@@ -23,6 +23,11 @@ Owner tags:
   `hold()` calls `transport.woke()`, not `mix.wake()`, so a page learns it is held only when a sync
   leaves the clock unmoved, and an event due on the first held frame can run early. The explainer
   player's `onWoken` and play-on-wake describe a case that never fires.
+- **[maintainer] A paused transport's tape keeps the calls of held frames that expired**
+  (2026-12-07, `core.time.transport.transport` D26, guided fix 8): a seek back to the frame before
+  the pause replays every call made during it, so pruning them would replay a different state. The
+  only correct fix raises the history floor, and `horizon` with it, to the held mix time once held
+  frames expire, which moves what a seek can reach. Should it?
 - **[agent] A debug snapshot of an exotic pose still runs its getters twice** (2026-12-07,
   `core.mix.debug` D22, guided fix 7): the debug clone copies plain, `Date` and typed-array values
   itself, but a pose holding a `Map`, `Set`, class instance or nesting past two levels still goes to
