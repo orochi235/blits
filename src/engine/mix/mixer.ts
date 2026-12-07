@@ -489,8 +489,6 @@ export class Mixer<I, O> implements Mix<I, O> {
     if (lanesOf === null && opts.lanes === true)
       throw new Error("blits: '@msb235/blits/lean' has no lanes; take mix from '@msb235/blits'");
     this.share = lanesOf?.share ?? null;
-    this.lanes =
-      lanesOf !== null && (opts.lanes ?? defaults.lanes) ? new lanesOf<I, O>(laneHost(this)) : null;
     this.name = opts.name;
     this.roleTags = roleTags(opts);
     const shared = opts.transport as Transport | undefined;
@@ -502,6 +500,8 @@ export class Mixer<I, O> implements Mix<I, O> {
       this.opts = { ...opts, history: shared.history };
       this.transport = shared;
     } else this.transport = new Transport(opts.history, false);
+    this.lanes =
+      lanesOf !== null && (opts.lanes ?? defaults.lanes) ? new lanesOf<I, O>(laneHost(this)) : null;
     this.keepsInputs = this.opts.history?.inputs === true;
     this.holdsQuiet = this.opts.history !== undefined;
     if (this.transport.pager !== null) {
