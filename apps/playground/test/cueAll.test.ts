@@ -1,6 +1,12 @@
+import type { Mix } from '@msb235/blits';
 import { compile } from '@pg/blits/compile';
-import type { Composition, PatchSource } from '@pg/blits/composition';
+import type { Composition, PatchSource, Voice } from '@pg/blits/composition';
+import { type CueContext, cueAll } from '@pg/blits/cueGroups';
+import { scopeOf } from '@pg/blits/expr';
 import { FRAME } from '@pg/blits/frame';
+import { KIT, type Mixed } from '@pg/blits/kit';
+import type { Spec } from '@pg/blits/spec';
+import type { Subject } from '@pg/blits/stage';
 import { describe, expect, it } from 'vitest';
 import { comp, subjects, voice } from './helpers';
 
@@ -36,5 +42,49 @@ describe('a blank score', () => {
     );
     expect(b.errors).toEqual([]);
     expect(b.handles.get('second')?.state).not.toBe('pending');
+  });
+});
+
+/** A mix that keeps the role and weight of every voice cued on it, by name. */
+function recorder() {
+  const cued = new Map<string, { role?: string; weight?: unknown }>();
+  const m = {
+    cue: (s: Spec) => {
+      cued.set(s.name ?? '', { role: s.role, weight: s.weight });
+      return {};
+    },
+    blend: (members: { name?: string }[]) =>
+      members.map((x) => {
+        cued.set(x.name ?? '', { role: 'blend' });
+        return {};
+      }),
+    owns: () => ({}),
+    span: () => ({}),
+  };
+  return { cued, m: m as unknown as Mix<Subject, Mixed> };
+}
+
+const cx = (only: string | null): CueContext => ({
+  scope: scopeOf([]),
+  kit: KIT,
+  only,
+  errors: [],
+  faults: new Map(),
+});
+
+const tone = (id: string, over: Partial<Voice> = {}) =>
+  voice({ id, role: 'morph', patch: blip, ...over });
+const blended = (voices: Voice[]): Composition => ({
+  ...comp(voices),
+  blends: { morph: { code: '() => 0.5' } },
+});
+
+describe("a blend's solo", () => {
+  it('plays its members in a role no other voice can hold', () => {
+    const c = blended([voice({ id: 'k', role: 'blend morph', patch: blip }), tone('a'), tone('b')]);
+    const { cued, m } = recorder();
+    cueAll(c, m, cx('a'));
+    expect(cued.get('a')?.role).not.toBe(cued.get('k')?.role);
+    expect(cued.get('b')?.role).toBe(cued.get('a')?.role);
   });
 });
