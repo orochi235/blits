@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retired shaders no longer widen later GPU kernels or prevent them from compiling. A mix
+  keeps only its recent kernels, and GPU readiness follows the kernel for the current frame.
+
 - Stock GPU runner layouts can be collected with their mixes.
 
 - GPU kernel readiness reports the original compilation error even if the device cannot

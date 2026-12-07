@@ -7,7 +7,7 @@ import { Buffers } from './buffers.js';
 import { codesOf, eligibility, within } from './eligible.js';
 import { Hosted, hostable } from './hosted.js';
 import { MAX_ROLES } from './kernel.js';
-import { Kernels } from './kernels.js';
+import { Kernels, runnersOf } from './kernels.js';
 import { Met } from './met.js';
 import { Mirrors } from './mirrors.js';
 import { prepare, roomOf } from './prepare.js';
@@ -253,11 +253,11 @@ export class GpuSide<I> {
     }
     this.why.note(e.reasons as { voice: Voice<I, unknown>; why: string }[]);
     if (e.channels.size === 0) return;
-    const runners = this.kernels.runnersOf(e.voices as Voice<I, unknown>[], codes);
+    const runners = runnersOf(e.voices as Voice<I, unknown>[], codes);
     const channels = new Map<string, ChannelCode>();
     for (const name of mix.names)
       if (e.channels.has(name)) channels.set(name, codes.get(name) as ChannelCode);
-    const over = overBinding(channels, this.kernels.known, n, limit);
+    const over = overBinding(channels, runners.layout, n, limit);
     if (over !== null) {
       this.why.all([...channels.keys()], over);
       return;
@@ -280,7 +280,7 @@ export class GpuSide<I> {
       mix,
       voices,
       runners: c.runners,
-      index: this.kernels.index,
+      index: c.index,
       codes,
       list: this.list,
       answers: this.answers,
