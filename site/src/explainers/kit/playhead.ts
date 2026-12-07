@@ -28,6 +28,7 @@ export function advance(
       ? { t: duration, way: 1, ended: true }
       : { t: next, way: 1, ended: false };
   }
+  if (dt === 0) return { t, way, ended: false };
   if (repeat === 'loop') return { t: (t + dt) % duration, way: 1, ended: false };
   // There and back is one lap twice the run's length.
   const lap = 2 * duration;
@@ -63,14 +64,17 @@ export class Playhead<I, O, C> {
    * in time rather than jumping, as a scrub or a step does.
    */
   seek(to: number, playing = false): Frame<I, O> {
-    const t = Math.min(this.duration, Math.max(0, to));
+    const t = this.within(to);
     // An end between two frames plays to the later, so the mix reaches the `end` it announces.
     const ask = t >= this.duration ? Math.ceil(this.duration / FRAME - 1e-6) * FRAME : t;
     const f = this.player.at(ask, playing);
     // The mix was elsewhere, held or moved by a debugger, and the player followed it. The time into
     // the frame stays, or a mix followed every frame (a rate a debugger set) syncs only on some.
     const on = Math.floor(ask / FRAME + 1e-6) * FRAME;
-    this.time = Math.abs(f.t - on) > 1e-6 ? f.t + Math.min(Math.max(0, t - on), FRAME * 0.99) : t;
+    this.time =
+      Math.abs(f.t - on) > 1e-6
+        ? this.within(f.t + Math.min(Math.max(0, t - on), FRAME * 0.99))
+        : t;
     return f;
   }
 
@@ -81,15 +85,22 @@ export class Playhead<I, O, C> {
   sync(now: number, repeat: Repeat): { frame: Frame<I, O>; ended: boolean } {
     const dt = this.last === null ? 0 : Math.max(0, now - this.last);
     this.last = now;
-    const step = advance(
-      this.time,
-      dt,
-      repeat === 'boomerang' ? this.way : 1,
-      this.duration,
-      repeat,
-    );
+    const way = repeat === 'boomerang' ? this.way : 1;
+    const step = advance(this.time, dt, way, this.duration, repeat);
+    const crossesEnd =
+      this.duration > 0 &&
+      dt > 0 &&
+      (repeat === 'loop'
+        ? this.time + dt >= this.duration
+        : repeat === 'boomerang' &&
+          dt >= (way === 1 ? this.duration - this.time : this.time + this.duration));
+    if (crossesEnd) {
+      const frame = this.seek(this.duration, true);
+      if (this.time < this.duration) return { frame, ended: false };
+    }
     this.way = step.way;
-    return { frame: this.seek(step.t, true), ended: step.ended };
+    const frame = this.seek(step.t, true);
+    return { frame, ended: step.ended && this.time >= this.duration };
   }
 
   /** Stops counting time, so the next sync starts from where it stands, and hushes the scene. */
@@ -101,7 +112,11 @@ export class Playhead<I, O, C> {
   /** The frame a debugger moved the mix to while paused, or null; the time follows it. */
   moved(): Frame<I, O> | null {
     const f = this.player.moved();
-    if (f) this.time = f.t;
+    if (f) this.time = this.within(f.t);
     return f;
+  }
+
+  private within(t: number): number {
+    return Math.min(this.duration, Math.max(0, t));
   }
 }

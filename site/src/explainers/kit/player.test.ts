@@ -1,6 +1,7 @@
 import { kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { coursesOver } from './courses';
+import { inert } from './inert';
 import { Player } from './player';
 import { FRAME, type Scene } from './scene';
 
@@ -30,6 +31,58 @@ function ends(p: Player<string, Pose, object>): number[] {
 }
 
 describe('the explainer player', () => {
+  it('ignores writes to the handle for an absent solo voice', () => {
+    inert.weight = 1;
+    inert.rate = 2;
+    expect(inert.weight).toBe(0);
+    expect(inert.rate).toBe(1);
+  });
+
+  it('releases the attachment and unlists its mix when setup fails', () => {
+    let closed = 0;
+    const broken: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({ close: () => closed++ }),
+      events: () => {
+        throw new Error('event setup failed');
+      },
+    };
+    const name = 'broken-player';
+    expect(() => new Player(broken, {}, { name, duration: 1000 })).toThrow('event setup failed');
+    expect(closed).toBe(1);
+    expect(
+      watched()
+        .entries()
+        .some((entry) => entry.name === name),
+    ).toBe(false);
+  });
+
+  it('unlists mixes and removes player listeners even if the attachment fails to close', () => {
+    const broken: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({
+        close() {
+          throw new Error('attachment cleanup failed');
+        },
+      }),
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    const name = 'broken-close';
+    const p = new Player(broken, {}, { name, duration: 1000 });
+    p.at(0);
+    let wakes = 0;
+    p.onWoken(() => wakes++);
+    expect(() => p.close()).toThrow('attachment cleanup failed');
+    expect(
+      watched()
+        .entries()
+        .some((entry) => entry.name?.startsWith(name)),
+    ).toBe(false);
+    const handle = p.at(0).handles[0];
+    if (handle) handle.weight = 0.5;
+    expect(wakes).toBe(0);
+  });
+
   it('announces where the run ends once, and keeps it there through a replay', () => {
     const duration = 1000;
     const p = new Player(scene, {}, { name: 'player-end', duration });
@@ -44,6 +97,20 @@ describe('the explainer player', () => {
     }
     p.at(duration);
     expect(mixOf(p).now).toBeCloseTo(end as number);
+    p.close();
+  });
+
+  it('announces the end when an event is outside the run', () => {
+    let runs = 0;
+    const p = new Player(
+      { ...scene, events: () => [{ at: 1011, run: () => runs++ }] },
+      {},
+      { name: 'end-before-event', duration: 1010 },
+    );
+    p.at(0);
+    expect(ends(p)).toHaveLength(1);
+    p.at(61 * FRAME);
+    expect(runs).toBe(0);
     p.close();
   });
 
@@ -83,12 +150,33 @@ describe('the explainer player', () => {
       expect(solo?.now).toBe(m.now);
     };
     for (let i = 0; i < 60; i++) frame();
-    m.rate = -1;
+    const clock = (p as unknown as { clock: { rate: number } }).clock;
+    clock.rate = -1;
     for (let i = 0; i < 30; i++) frame();
-    m.rate = 1;
+    clock.rate = 1;
     for (let i = 0; i < 180; i++) frame();
     expect(way).toBe(-1);
     expect(m.now).toBeLessThan(500);
+    p.close();
+  });
+
+  it('holds the main and every solo when the debugger holds one solo', () => {
+    const p = new Player(
+      { ...scene, ledger: { subject: (s) => s[0] as string, channels: ['x'] } },
+      {},
+      { name: 'player-shared-hold', duration: 1000 },
+    );
+    p.at(200);
+    const name = 'player-shared-hold: rise alone';
+    const h = watched()
+      .entries()
+      .find((entry) => entry.name === name)
+      ?.hold();
+    expect(h?.mixes).toHaveLength(2);
+    const held = mixOf(p).now;
+    p.at(300);
+    expect(mixOf(p).now).toBe(held);
+    h?.free();
     p.close();
   });
 
@@ -250,6 +338,29 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('announces the end only after the final event frame moves', () => {
+    let runs = 0;
+    const p = new Player(
+      { ...scene, events: () => [{ at: 300, run: () => runs++ }] },
+      {},
+      { name: 'player-held-mark', duration: 1000 },
+    );
+    p.at(17 * FRAME);
+    const h = watched()
+      .entries()
+      .find((entry) => entry.name === 'player-held-mark')
+      ?.hold();
+    expect(h).toBeDefined();
+    p.at(18 * FRAME);
+    expect(runs).toBe(0);
+    expect(ends(p)).toHaveLength(0);
+    h?.free();
+    for (let k = 18; k <= 30; k++) p.at(k * FRAME);
+    expect(runs).toBe(1);
+    expect(ends(p)).toHaveLength(1);
+    p.close();
+  });
+
   it('leaves a frame it returned as it was when it plays on', () => {
     const traced: Scene<string, Pose, object> = {
       ...scene,
@@ -278,6 +389,26 @@ describe('the explainer player', () => {
     p.at(FRAME);
     p.at(2 * FRAME, true);
     expect(heard).toEqual([true, false, true]);
+    p.close();
+  });
+
+  it('still hears debugger wakes when an attachment throws while moving', () => {
+    const attached: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({
+        moving(playing) {
+          if (playing) throw new Error('cannot move');
+        },
+        close() {},
+      }),
+    };
+    const p = new Player(attached, {}, { name: 'player-throwing-move', duration: 1000 });
+    p.at(0);
+    let wakes = 0;
+    p.onWoken(() => wakes++);
+    expect(() => p.at(FRAME, true)).toThrow('cannot move');
+    mixOf(p).rate = 0;
+    expect(wakes).toBe(1);
     p.close();
   });
 
@@ -320,6 +451,45 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('redraws a debugger seek between frames with the same mix time', () => {
+    const p = new Player(scene, {}, { name: 'player-same-time-seek', duration: 1000 });
+    const m = mixOf(p);
+    const first = p.at(100);
+    const beforePause = m.seq;
+    m.rate = 0;
+    p.at(100 + FRAME);
+    const handle = first.handles[0];
+    if (handle) handle.weight = 0;
+    p.at(100 + FRAME);
+    m.seek({ frame: beforePause });
+    expect(p.moved()?.poses[0]).toEqual(first.poses[0]);
+    p.close();
+  });
+
+  it('reissues events and the end mark after a debugger branches before them', () => {
+    let runs = 0;
+    const p = new Player(
+      { ...scene, events: () => [{ at: 300, run: () => runs++ }] },
+      {},
+      { name: 'player-event-branch', duration: 1000 },
+    );
+    p.at(100);
+    const m = mixOf(p);
+    const before = m.seq;
+    p.at(500);
+    expect(runs).toBe(1);
+    expect(ends(p)).toHaveLength(1);
+    m.seek({ frame: before });
+    p.moved();
+    const handle = p.at(100).handles[0];
+    if (handle) handle.weight = 0.5;
+    expect(ends(p)).toHaveLength(0);
+    p.at(500);
+    expect(runs).toBe(2);
+    expect(ends(p)).toHaveLength(1);
+    p.close();
+  });
+
   it('shows the tab visible where a debugger moves the mix out of a hidden stretch', () => {
     const hiding: Scene<string, Pose, object> = {
       ...scene,
@@ -352,6 +522,22 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('retains the last visible pose when the debugger seeks into a hidden interval', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 400,
+    };
+    const p = new Player(hiding, {}, { name: 'player-seek-inside-hidden', duration: 1000 });
+    const last = p.at(11 * FRAME).poses[0];
+    p.at(500);
+    const m = mixOf(p);
+    m.seek(m.now - 250);
+    const f = p.moved();
+    expect(f?.hidden).toBe(true);
+    expect(f?.poses[0]).toEqual(last);
+    p.close();
+  });
+
   it('shows an empty pose for a subject scrubbed back to before it was first probed', () => {
     const late: Scene<string, Pose, object> = { ...scene, probing: (t) => t >= 500 };
     const p = new Player(late, {}, { name: 'player-probe-late', duration: 1000 });
@@ -374,6 +560,29 @@ describe('the explainer player', () => {
     for (let k = 25; k <= 48; k++) expect(p.at(k * FRAME).t).toBeCloseTo(k * FRAME);
     expect(m.now).toBeCloseTo(first, 3);
     p.close();
+  });
+
+  it('scrubs as far back as history still reaches', () => {
+    const p = new Player(scene, {}, { name: 'player-scrub-expired', duration: 1000 });
+    p.at(4000);
+    const horizon = mixOf(p).horizon;
+    const f = p.at(0);
+    expect(f.now).toBeGreaterThanOrEqual(horizon);
+    expect(f.t).toBeGreaterThan(0);
+    p.close();
+  });
+
+  it('counts hidden time once after rewinding before the first sync', () => {
+    const hiding: Scene<string, Pose, object> = { ...scene, syncing: (t) => t >= 600 };
+    const p = new Player(hiding, {}, { name: 'player-first-hidden-rewind', duration: 1000 });
+    const fresh = new Player(hiding, {}, { name: 'player-first-hidden-fresh', duration: 1000 });
+    p.at(400);
+    p.at(100);
+    p.at(600);
+    fresh.at(600);
+    expect(mixOf(p).timestamp).toBeCloseTo(mixOf(fresh).timestamp);
+    p.close();
+    fresh.close();
   });
 
   it('scrubs back into hidden first frames and plays out of them as it first did', () => {

@@ -4,8 +4,14 @@ import type { Handle } from '@msb235/blits';
 export const inert: Handle = {
   id: -1,
   state: 'done',
-  weight: 0,
-  rate: 1,
+  get weight() {
+    return 0;
+  },
+  set weight(_value: number) {},
+  get rate() {
+    return 1;
+  },
+  set rate(_value: number) {},
   elapsed: Number.NaN,
   seek: () => 'exact',
   fade() {},
