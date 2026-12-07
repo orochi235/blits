@@ -194,8 +194,8 @@ function ExplainerBody<I, O, C>({
   // Set by whatever chose the time, never from an effect: a per-frame setState in an effect chains
   // each commit into the next, which React logs under load as "Maximum update depth exceeded".
   const show = useCallback(
-    (to: number) => {
-      const f = player.at(to);
+    (to: number, playing = false) => {
+      const f = player.at(to, playing);
       // The mix was elsewhere, held or moved by a debugger, and the player followed it. The time into
       // the frame stays, or a mix followed every frame (a rate a debugger set) syncs only on some.
       const on = Math.floor(to / FRAME + 1e-6) * FRAME;
@@ -218,7 +218,7 @@ function ExplainerBody<I, O, C>({
       if (repeat !== 'boomerang') way.current = 1;
       let next = at.current + dt * way.current;
       if (next >= duration && repeat === 'once') {
-        show(duration);
+        show(duration, true);
         setPlaying(false);
         return;
       }
@@ -230,7 +230,7 @@ function ExplainerBody<I, O, C>({
         way.current = 1;
         next = Math.min(duration, -next);
       }
-      show(next);
+      show(next, true);
       id = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(id);

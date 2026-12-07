@@ -265,4 +265,18 @@ describe('the explainer player', () => {
     expect(f.history).toHaveLength(kept.history);
     p.close();
   });
+
+  it('tells an attachment a step forward the explainer asked for as a jump is one', () => {
+    const heard: boolean[] = [];
+    const attached: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({ moving: (playing) => heard.push(playing), close() {} }),
+    };
+    const p = new Player(attached, {}, { name: 'player-jump', duration: 1000 });
+    p.at(0, true);
+    p.at(FRAME);
+    p.at(2 * FRAME, true);
+    expect(heard).toEqual([true, false, true]);
+    p.close();
+  });
 });

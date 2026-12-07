@@ -144,9 +144,10 @@ export class Player<I, O, C> {
 
   /**
    * The frame at `t`: played forward to it, or sought back to it. The frame's own `t` can differ,
-   * where a debugger moved the mix and the player followed.
+   * where a debugger moved the mix and the player followed. `playing` says the explainer is playing
+   * on in time rather than jumping there, as a scrub or a step does.
    */
-  at(t: number): Frame<I, O> {
+  at(t: number, playing = false): Frame<I, O> {
     if (!Number.isFinite(t))
       throw new RangeError(`explainer player: at() takes a finite time in ms, not ${t}`);
     if (this.sought) {
@@ -158,9 +159,9 @@ export class Player<I, O, C> {
     }
     const target = Math.max(0, Math.floor(t / FRAME + 1e-6));
     this.own = true;
-    // Played on in time is a frame or a few ahead; anything else is a jump. Asked for the frame it
-    // is on, which a display faster than the frame grid does, the player has not moved at all.
-    if (target !== this.k) this.attached?.moving?.(target > this.k && target - this.k <= 4);
+    // Asked for the frame it is on, which a display faster than the frame grid does, the player has
+    // not moved at all.
+    if (target !== this.k) this.attached?.moving?.(playing && target > this.k);
     try {
       if (target < this.k) this.back(target);
       while (this.k < target) {
