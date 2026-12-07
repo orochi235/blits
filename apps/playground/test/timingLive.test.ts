@@ -182,3 +182,49 @@ it('measures offsets on the owner clock and reads farther ahead at a slow transp
   const edge = lit(timing, liveOf(b, 800, timing)).edges.find((e) => e.to === 'join:preview:start');
   expect(edge?.met).toBe(true);
 });
+
+it.each([false, true])(
+  'meets a 200 ms owner offset at host time 1400 under a half-speed chain (nested=%s)',
+  (nested) => {
+    const owners = nested
+      ? [group({ id: 'outer', rate: 0.25 }), group({ id: 'slow', owner: 'outer', rate: 2 })]
+      : [group({ id: 'slow', rate: 0.5 })];
+    const c = comp(
+      [
+        voice({ id: 'lead', patch: keys, owner: 'slow', start: 500 }),
+        voice({
+          id: 'reply',
+          patch: keys,
+          owner: 'slow',
+          anchor: { start: { all: [{ all: [{ with: 'lead', by: 200 }] }] } },
+        }),
+      ],
+      owners,
+    );
+    expect(metAt(c, 1200, 'join:reply:start.0', 'join:reply:start')).toBe(false);
+    expect(metAt(c, 1399, 'join:reply:start.0', 'join:reply:start')).toBe(false);
+    expect(metAt(c, 1400, 'join:reply:start.0', 'join:reply:start')).toBe(true);
+  },
+);
+
+it('resolves a latest query even when a backward candidate never reaches its mark', () => {
+  const c = comp([
+    voice({ id: 'forward', patch: keys, tags: ['peak'], marks: { peak: 100 } }),
+    voice({
+      id: 'backward',
+      patch: keys,
+      tags: ['peak'],
+      marks: { peak: 100 },
+      rate: -1,
+      seek: 0,
+      loop: false,
+    }),
+    voice({
+      id: 'reply',
+      patch: keys,
+      anchor: { start: { all: [{ of: { tag: 'peak', resolver: 'latest' }, mark: 'peak' }] } },
+    }),
+  ]);
+  expect(metAt(c, 99, 'query:reply:start.0', 'join:reply:start')).toBe(false);
+  expect(metAt(c, 100, 'query:reply:start.0', 'join:reply:start')).toBe(true);
+});

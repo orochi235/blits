@@ -1,6 +1,6 @@
 import type { Mark, SpanHandle } from '@msb235/blits';
 import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
-import { findsOnly, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
+import { itemQueryFor, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
 import { blendOf, introducesBlendFault, syncBlend } from './blend';
 import {
   clipOf,
@@ -169,15 +169,15 @@ function edited(
       return edit.hatch === null ? without(v, 'freeze') : { ...v, freeze: edit.hatch };
     case 'link': {
       const to = c.voices.find((x) => x.id === edit.link.to.clip);
-      // blits looks for a name only among the asker's siblings on its score, where another voice
-      // sharing it may answer instead.
-      if (!to || !findsOnly(c, v, to)) return v;
+      if (!to) return v;
+      const query = itemQueryFor(c, v, to);
+      if (query === undefined) return v;
       if (edit.link.from.edge === 'start' && underSpan(c, v.id)) return v;
       // A blend's members share one anchor, so one naming a member would wait on itself.
       if (to.role === v.role && blendOf(c, v)) return v;
       const [mark, other]: [Mark, Mark] =
         edit.link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
-      const anchor = waitOn(v.anchor, edit.link.from.edge, to.name, edit.link.to.edge);
+      const anchor = waitOn(v.anchor, edit.link.from.edge, query, edit.link.to.edge);
       const same = sameJson(anchor[mark], v.anchor?.[mark]);
       if (same && v.anchor?.[other] === undefined) return v;
       return waitsOnSelf(c, v, anchor) ? v : { ...v, anchor };

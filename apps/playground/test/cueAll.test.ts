@@ -7,8 +7,9 @@ import { FRAME } from '@pg/blits/frame';
 import { KIT, type Mixed } from '@pg/blits/kit';
 import type { Spec } from '@pg/blits/spec';
 import type { Subject } from '@pg/blits/stage';
+import { timingOf } from '@pg/blits/timing';
 import { describe, expect, it } from 'vitest';
-import { comp, subjects, voice } from './helpers';
+import { comp, group, subjects, voice } from './helpers';
 
 const blip = {
   kind: 'keys',
@@ -144,4 +145,41 @@ describe('a solo', () => {
     expect([...b.handles.keys()]).toEqual(['k']);
     expect(b.solos.get('k')?.voices()).toHaveLength(1);
   });
+});
+
+it('marks every omitted blend member after the shared selector fails to compile', () => {
+  const c = {
+    ...blended([tone('a', { tags: ['member'] }), tone('b', { tags: ['member'] })]),
+    voices: [
+      tone('a', { tags: ['member'] }),
+      tone('b', { tags: ['member'] }),
+      voice({ id: 'watch', patch: blip, anchor: { start: { with: { tag: 'member' } } } }),
+    ],
+    blends: { morph: { code: '(' } },
+  };
+  const built = compile(c, subjects, { listed: false });
+  try {
+    const failures = new Set(built.errors.map((e) => e.voice ?? ''));
+    expect([...failures]).toEqual(['a', 'b']);
+    expect(timingOf(c, failures).picks['query:watch:start']?.from).toEqual([]);
+    expect([...built.handles.keys()]).toEqual(['watch']);
+  } finally {
+    built.mix.close();
+  }
+});
+
+it('records a nonnumeric group weight and folds it as zero', () => {
+  const c = comp(
+    [voice({ id: 'child', patch: blip, owner: 'g' })],
+    [group({ id: 'g', weight: { code: '() => 1n' } })],
+  );
+  const built = play(c, 150);
+  try {
+    expect(built.errors).toEqual([]);
+    expect(built.mix.probe(subjects[0] as Subject).glow).toBe(0);
+    expect(built.faults.get('g')).toMatchObject({ first: 'weight takes a number' });
+    expect(built.faults.get('g')?.count).toBeGreaterThan(0);
+  } finally {
+    built.mix.close();
+  }
 });
