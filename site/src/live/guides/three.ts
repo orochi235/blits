@@ -215,6 +215,9 @@ export default demo((d) => {
   });
   const redraw = redraws(show, draw);
   d.stops(redraw.stop);
+  const resize = new ResizeObserver(redraw.request);
+  resize.observe(canvas);
+  d.stops(() => resize.disconnect());
   d.frame(
     show,
     (now) => {
