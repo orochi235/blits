@@ -181,7 +181,10 @@ export class Builder {
     // A copied call can read the same compiler bindings and globals, but no enclosing locals.
     if (
       [...freeReferences(n)].every(
-        (x) => free.has(x) && (EXPR_NAMES.has(x.name as string) || GLOBALS.has(x.name as string)),
+        (x) =>
+          x.type === 'Identifier' &&
+          free.has(x) &&
+          (EXPR_NAMES.has(x.name as string) || GLOBALS.has(x.name as string)),
       )
     )
       this.code.set(id, code.slice(n.start, n.end));
