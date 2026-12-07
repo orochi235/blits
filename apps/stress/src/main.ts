@@ -1,6 +1,6 @@
 import './app.css';
 import { createRange, drawGrid } from '@stress/grid';
-import { scenarios } from '@stress/registry';
+import { defaultFrames, scenarios } from '@stress/registry';
 import type { Entry, Scenario } from '@stress/scenario';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -14,10 +14,11 @@ const ctx = stage.getContext('2d') as CanvasRenderingContext2D;
 
 const SHOW_EVERY = 6;
 let live: Scenario | undefined;
-let entry: Entry;
 /** The picker's name for `live`. */
 let running = '';
 let frame = 0;
+/** Frames `live` plays before it restarts. */
+let frames = 0;
 let ms = 0;
 let buffer = new Float64Array(0);
 let range = createRange();
@@ -50,9 +51,9 @@ function start(resetSize: boolean): void {
   }
   live?.close();
   live = made;
-  entry = next;
+  frames = defaultFrames(next, Number(sizeIn.value));
   running = name;
-  blurb.textContent = entry.blurb;
+  blurb.textContent = next.blurb;
   buffer = new Float64Array(live.width);
   range = createRange();
   frame = 0;
@@ -95,7 +96,7 @@ function tick(): void {
   }
   if (frame % SHOW_EVERY === 0) show();
   frame++;
-  if (frame >= entry.frames) start(false);
+  if (frame >= frames) start(false);
   requestAnimationFrame(tick);
 }
 
