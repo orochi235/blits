@@ -565,3 +565,16 @@ it('disarms and leaves the click alone if custom picking throws', () => {
   expect(click).toHaveBeenCalledTimes(2);
   expect(pick).toHaveBeenCalledTimes(1);
 });
+
+it('outlines a projected rectangle with flipped axes', () => {
+  const s = { name: 'flipped' };
+  const m = mix<unknown, Pose>(K, { name: 'agent-outline-flipped' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [s] });
+  const { a, last } = setup({ outline: () => new DOMRect(100, 50, -20, -30) });
+  const id = last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number;
+  a.send({ kind: 'mix', id });
+  a.send({ kind: 'outline', subject: last('subjects')?.subjects[0]?.id ?? null });
+  const box = document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
+  expect([box?.style.width, box?.style.height]).toEqual(['20px', '30px']);
+});

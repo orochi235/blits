@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Custom outlines display across the full rectangle even when a projected axis is flipped.
+
 - A throwing custom picker disarms and leaves the original click available to the page.
 
 - Moving the pointer onto the panel clears the page picker’s hover outline.

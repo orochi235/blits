@@ -24,8 +24,8 @@ export class Outline {
     Object.assign(this.el.style, {
       left: `${rect.left}px`,
       top: `${rect.top}px`,
-      width: `${rect.width}px`,
-      height: `${rect.height}px`,
+      width: `${Math.abs(rect.width)}px`,
+      height: `${Math.abs(rect.height)}px`,
     });
   }
 }
