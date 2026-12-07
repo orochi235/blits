@@ -182,6 +182,25 @@ describe('timingOf', () => {
     };
     expect(edges(together)).toEqual([]);
   });
+
+  it("draws a child that may overlap under a budget from the last one's start", () => {
+    const c = comp(
+      [
+        voice({ id: 'a', patch: keys, loop: 2, owner: 's' }),
+        voice({ id: 'b', patch: keys, loop: 2, owner: 's', hints: { overlap: true } }),
+      ],
+      [group({ id: 's', kind: 'span', span: { duration: 1500 } })],
+    );
+    expect(timingOf(c).edges).toContainEqual(
+      expect.objectContaining({
+        from: 'voice:a',
+        to: 'voice:b',
+        label: 'then · may overlap',
+        mark: 'start',
+        sets: 'turn',
+      }),
+    );
+  });
 });
 
 describe('lit', () => {

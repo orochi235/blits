@@ -227,6 +227,10 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     }
   }
 
+  const byNode = new Map<string, Item>(
+    [...c.voices, ...groups.values()].map((x) => [nodeOf(x), x]),
+  );
+  const hintsOf = (node: string) => byNode.get(node)?.hints;
   for (const g of groups.values()) {
     const order = g.span?.order ?? 'queue';
     const members = kids.get(g.id) ?? [];
@@ -234,15 +238,18 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     const label = order === 'queue' ? 'then' : `${Math.round((g.span?.share ?? 0.5) * 100)}% in`;
     for (const [i, to] of members.entries()) {
       const from = members[i - 1];
-      if (from !== undefined)
-        b.edge({
-          from,
-          to,
-          label,
-          mark: order === 'queue' ? 'end' : 'start',
-          sets: 'turn',
-          dashed: true,
-        });
+      if (from === undefined) continue;
+      // Under a budget, a fit may start a child that allows overlap before the last one ends.
+      const overlaps =
+        order === 'queue' && g.span?.duration !== undefined && hintsOf(to)?.overlap === true;
+      b.edge({
+        from,
+        to,
+        label: overlaps ? 'then · may overlap' : label,
+        mark: order === 'queue' && !overlaps ? 'end' : 'start',
+        sets: 'turn',
+        dashed: true,
+      });
     }
   }
   return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], boxes };
