@@ -4,7 +4,7 @@ import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import type { Mixed } from './kit';
-import { type Columns, columnsFor, copied, tryPull } from './playerColumns';
+import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op } from './playerOps';
 import type { Subject } from './stage';
 
@@ -14,11 +14,8 @@ export { type Columns, copied, tryPull } from './playerColumns';
 export const WINDOW = 3000;
 
 /** The picked subject at one frame: the mix's pose, each voice's solo pose, each voice's and group's `weightOf`. */
-interface Sample {
+interface Sample extends FrameSample {
   t: number;
-  full: Mixed;
-  solos: ReadonlyMap<string, Mixed>;
-  weights: ReadonlyMap<string, number>;
 }
 
 export interface History {
@@ -549,35 +546,12 @@ export class Player {
   private record(): void {
     const subject = this.picked === null ? undefined : this.subjects[this.picked];
     if (subject === undefined) return;
-    const { mix, solos, handles, groupHandles } = this.built;
-    const soloPoses = new Map<string, Mixed>();
-    const weights = new Map<string, number>();
-    const blamed = new Set<string>();
-    const sample = <T>(id: string | null, read: () => T): T | undefined => {
-      try {
-        return read();
-      } catch (err) {
-        const error = messageOf(err);
-        if (id !== null || !blamed.has(error)) this.report(id, error);
-        blamed.add(error);
-        return undefined;
-      }
-    };
-    for (const [id, solo] of solos) {
-      const pose = sample(id, () => copied(solo.probe(subject)));
-      if (pose !== undefined) soloPoses.set(id, pose);
-    }
-    for (const group of [handles, groupHandles])
-      for (const [id, handle] of group) {
-        const weight = sample(id, () => handle.weightOf(subject));
-        if (weight !== undefined) weights.set(id, weight);
-      }
-    const full = sample(null, () => copied(mix.probe(subject)));
-    if (full === undefined) return;
+    const sample = sampleOf(this.built, subject, (id, error) => this.report(id, error));
+    if (sample === undefined) return;
     const h = this.samples;
     const t = this.lapped + this.t;
     if (h.length > 0 && (h[h.length - 1] as Sample).t === t) h.pop();
-    h.push({ t, full, solos: soloPoses, weights });
+    h.push({ t, ...sample });
     while (h.length > 0 && (h[0] as Sample).t < t - WINDOW) h.shift();
   }
 

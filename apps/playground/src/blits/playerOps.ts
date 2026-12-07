@@ -28,7 +28,8 @@ const FOLD_AFTER = 120;
  * seek, then take its host anchor and rate so the retained frames still advance as before.
  */
 export function foldHistory(ops: Op[], cutoff: number): void {
-  if (!(ops[FOLD_AFTER]?.now < cutoff)) return;
+  const older = ops[FOLD_AFTER];
+  if (older === undefined || older.now >= cutoff) return;
   const end = ops.findIndex((op) => op.now >= cutoff);
   const last = ops[end - 1];
   if (end <= FOLD_AFTER || last === undefined) return;
