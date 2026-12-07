@@ -992,6 +992,7 @@ describe('steps that jump at the start', () => {
 });
 
 it('reports zero velocity just before a stepped tween jumps', () => {
+  const a = { id: 'eased-tween' };
   const move = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: { steps: 2 } });
   const m = mix<Part, Pose>(K);
   m.sync(0);
@@ -1002,6 +1003,7 @@ it('reports zero velocity just before a stepped tween jumps', () => {
 });
 
 it('does not land a tween that crosses its goal and overshoots before the end', () => {
+  const a = { id: 'eased-tween' };
   const move = tween<Part, Pose>('x', {
     from: 0,
     to: 100,
