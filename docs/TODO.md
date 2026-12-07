@@ -16,6 +16,14 @@ Owner tags:
 
 ## Engine
 
+- **[maintainer] A mix can't start off the debug list** (2026-12-07, `site.src.explainers.kit.scene`
+  D24): `mix()` always registers it (`made` → `register` in `src/engine/mix/mixer.ts`), so a scratch
+  mix an explainer makes shows in the panel. Fixing it takes a new `MixOptions` field.
+- **[maintainer] A debugger hold never fires `Mix.onWake`** (2026-12-07, found by guided fix 5):
+  `hold()` calls `transport.woke()`, not `mix.wake()`, so a page learns it is held only when a sync
+  leaves the clock unmoved, and an event due on the first held frame can run early. The explainer
+  player's `onWoken` and play-on-wake describe a case that never fires.
+
 - **[maintainer] A span with `freeze: 'after'` never resolves its `played`** (2026-12-07, found by
   guided fix 4): each child's `played` resolves true, the span's stays pending. Bug, or does a frozen
   span count as never finished? The in-order guide listing waits on each line's `played` meanwhile.
