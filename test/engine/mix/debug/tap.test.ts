@@ -4,7 +4,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { seekTo } from '../../../../src/engine/history/seek/seek.js';
-import { recentReads } from '../../../../src/engine/mix/debug/tap.js';
+import { taps } from '../../../../src/engine/mix/debug/tap.js';
 
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
@@ -43,7 +43,8 @@ describe('watching', () => {
     t.sync(32);
     expect(frames).toHaveLength(1);
     expect(frames[0]?.probed.map((p) => p.subject)).toEqual([a]);
-    expect(recentReads(m as never)).toEqual([]);
+    expect(taps.get(m)?.seen.size).toBe(0);
+    expect(taps.get(m)?.was.size).toBe(0);
 
     stop();
     m.close();

@@ -1,10 +1,11 @@
 import { release } from '../../../shared.js';
 import type { MixOptions, Registry, Watched } from '../../../types.js';
+import { projectStopped } from '../../history/tape/project.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { wasReadEarly } from './early-reads.js';
 import { hold, reachOf } from './hold.js';
-import { ctlOf, proto, recentReads, tap, untap } from './tap.js';
+import { ctlOf, recentReads, tap, untap } from './tap.js';
 
 type Change = Parameters<Parameters<Registry['on']>[0]>[0];
 type Any = Mixer<unknown, unknown>;
@@ -165,11 +166,16 @@ export function register(mix: Any): void {
     subjects: () => subjectsOf(mix),
     knows: (subject) =>
       mix.chains.has(subject) || wasReadEarly(mix, subject) || subjectsOf(mix).includes(subject),
-    read: (subject, at = mix.now) =>
-      // A projection reads the mixes on the transport; one dropped from it reads itself where it stopped.
-      mix.dropped && at === mix.now
-        ? (proto(mix).probe as Any['probe']).call(mix, subject)
-        : mix.project(at).probe(subject),
+    read: (subject, at) => {
+      const time = at === undefined ? mix.now : at;
+      if (at === undefined && Number.isNaN(time)) {
+        const pose = mix.pose();
+        return mix.bounded.length === 0 ? pose : mix.clamp(pose as Record<string, unknown>);
+      }
+      const projection =
+        mix.dropped && time === mix.now ? projectStopped(mix, time) : mix.project(time);
+      return projection.probe(subject);
+    },
     get held() {
       return ctlOf(transport).held !== null;
     },

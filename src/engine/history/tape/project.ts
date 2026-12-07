@@ -19,6 +19,15 @@ import { doubts } from './doubt.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAhead, hostAt } from './tape.js';
 
+/** Reads a detached mix where its voices stopped, without asking its former transport to seek. */
+export function projectStopped<I, O>(mix: Mixer<I, O>, at: number): Projection<I, O> {
+  const stopped = new Transport(undefined, true);
+  stopped.now = at;
+  stopped.u = at;
+  stopped.seq = mix.transport.seq;
+  return projectAll(stopped, at, mix as unknown as Mixer<unknown, unknown>).of(mix);
+}
+
 /**
  * Every mix on a transport read at mix time `t`, through copies of them on a transport of their
  * own, moved together so an anchor across mixes answers as it would live. Ahead, they stop at each
@@ -27,6 +36,7 @@ import { hostAhead, hostAt } from './tape.js';
 export function projectAll(
   transport: Transport,
   at: number | { readonly frame: number },
+  stopped?: Mixer<unknown, unknown>,
 ): TransportProjection {
   const kept = transport.history !== undefined;
   let t: number;
@@ -73,7 +83,7 @@ export function projectAll(
   ).map((a) => ({ ...a }));
   const copies = new Map<Mixer<unknown, unknown>, Mixer<unknown, unknown>>();
   // Read back, a mix dropped after the cut is on, as a seek there puts it back.
-  let members = transport.members;
+  let members = stopped === undefined ? transport.members : [stopped];
   if (!ahead && kept && transport.dropped.some((d) => !within(cut, d.seq)))
     members = [
       ...members,
@@ -93,7 +103,7 @@ export function projectAll(
     standIn(mix, copy);
     if (!ahead && kept) copy.places = mix.places?.backTo(cut) ?? null;
     copies.set(mix, copy);
-    if (ahead) copyAhead(mix, copy);
+    if (ahead) copyAhead(mix, copy, stopped === undefined);
     else if (kept) copyBack(mix, copy, t, cut);
     else copyStanding(mix, copy, t, cut);
   }
