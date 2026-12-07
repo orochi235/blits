@@ -27,7 +27,7 @@ export function ancestorsOf(c: Composition, id: string): Group[] {
   let g = parentOf(c, id);
   while (g && !out.includes(g)) {
     out.unshift(g);
-    g = g.owner ? groups.get(g.owner) : undefined;
+    g = g.owner !== undefined ? groups.get(g.owner) : undefined;
   }
   return out;
 }
@@ -50,7 +50,7 @@ export function treeFault(c: Composition): string | null {
       return `"${x.name}" names an unknown group "${x.owner}"`;
   for (const g of groups.values()) {
     const seen = new Set<string>();
-    for (let at: Group | undefined = g; at; at = at.owner ? groups.get(at.owner) : undefined) {
+    for (let at: Group | undefined = g; at; at = at.owner !== undefined ? groups.get(at.owner) : undefined) {
       if (seen.has(at.id)) return `group "${g.name}" is in a cycle`;
       seen.add(at.id);
     }
