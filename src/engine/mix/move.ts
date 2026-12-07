@@ -577,7 +577,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
 /** Lets go of the voices that have left and that history no longer reaches. */
 export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
-  if (mix.transport.tape !== undefined && mix.transport.pager === null)
+  if (!mix.projecting && mix.transport.tape !== undefined && mix.transport.pager === null)
     mix.places?.prune(mix.transport.keepsFrom());
   if (history && mix.gone.length > 0) {
     // With a store a voice that has left pages out where it can, and stays where it cannot.

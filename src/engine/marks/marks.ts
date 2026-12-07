@@ -75,7 +75,7 @@ export function markOf<I, O>(
       outAt = Math.max(start, t);
       leaves = true;
     }
-  } else if (!(voice.backs ? voice.freezesBefore : voice.freezesAfter)) {
+  } else if (!freezesAtExit(voice)) {
     const t = voice.endsAt();
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
@@ -95,7 +95,11 @@ export function markOf<I, O>(
  * leaves there and the fade never begins.
  */
 export function outrunsFade<I, O>(voice: Voice<I, O>): boolean {
-  return !(voice.backs ? voice.freezesBefore : voice.freezesAfter) && voice.endsAt() < voice.outAt;
+  return !freezesAtExit(voice) && voice.endsAt() < voice.outAt;
+}
+
+function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
+  return voice.backs !== turnedBack(voice) ? voice.freezesBefore : voice.freezesAfter;
 }
 
 /** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */
