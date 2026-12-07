@@ -240,9 +240,9 @@ export function probed<I>(
   return (wants) => {
     const axes = wants.map((w) => w.out.length / cells.length);
     cells.forEach((c, i) => {
-      m.probe(c, pose);
+      const got = m.probe(c, pose) as Record<string, unknown>;
       wants.forEach(({ name, out }, k) => {
-        const v = pose[name];
+        const v = got[name];
         const n = axes[k] as number;
         if (typeof v === 'number') out[i] = v;
         else
