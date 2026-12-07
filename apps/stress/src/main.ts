@@ -103,7 +103,7 @@ function show(): void {
  * Steps every frame due by `now` on the scenario's own frame length, so playback keeps time at
  * any refresh rate, then draws.
  */
-function tick(now: number): void {
+async function tick(now: number): Promise<void> {
   requestAnimationFrame(tick);
   const s = live;
   const settings = running;
@@ -119,6 +119,8 @@ function tick(now: number): void {
     ms = frame === 0 ? spent : ms * 0.95 + spent * 0.05;
     if (frame % SHOW_EVERY === 0) show();
     frame++;
+    // Completion callbacks can feed the next simulated frame, just as in the headless runner.
+    await null;
   }
   // Further behind than one callback catches up (a slow machine, a tab coming back): drop the rest.
   if (frame <= due) startedAt = now - frame * s.frameMs;
