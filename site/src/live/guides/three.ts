@@ -159,8 +159,10 @@ export default demo((d) => {
 
   let hovered: Part | undefined;
   let release = () => {};
-  const point = (ev: PointerEvent) => {
-    const part = partOf(under(ev.clientX, ev.clientY));
+  // Where the pointer rests, so a part that moves under or away from it lights or dims each frame.
+  let pointer: { x: number; y: number } | undefined;
+  const hover = () => {
+    const part = pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
     if (part === hovered) return;
     release();
     hovered = part;
@@ -172,11 +174,13 @@ export default demo((d) => {
     const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 }, name: 'glow' });
     release = () => h.fade();
   };
+  const point = (ev: PointerEvent) => {
+    pointer = { x: ev.clientX, y: ev.clientY };
+    hover();
+  };
   const leave = () => {
-    release();
-    release = () => {};
-    hovered = undefined;
-    canvas.classList.remove('three-over');
+    pointer = undefined;
+    hover();
   };
   d.on(canvas, 'pointermove', point);
   d.on(canvas, 'pointerleave', leave);
@@ -255,9 +259,13 @@ export default demo((d) => {
         out[o + 15] = 1;
       }
       field.instanceMatrix.needsUpdate = true;
+      // The wave moves the instances, so the bounds a pick tests first move with them.
+      field.computeBoundingSphere();
 
       fit(canvas.clientWidth, devicePixelRatio);
       renderer.render(scene, camera);
+      // After the render, which moves each mesh's world matrix to the pose just drawn.
+      hover();
     },
     { settle: [m, f] },
   );
