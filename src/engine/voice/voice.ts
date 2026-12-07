@@ -878,6 +878,7 @@ export class Voice<I, O> {
     v.laned = false;
     v.seat = null;
     v.log = null;
+    if (v.first !== null) v.first = { ...v.first };
     v.staggers = null;
     v.early = null;
     v.met = null;

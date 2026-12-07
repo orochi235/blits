@@ -864,3 +864,15 @@ it('lets go of paused host, band, and control records with their frames', () => 
   expect(live?.log?.length).toBeLessThan(100);
   expect(live?.subjects.get(subject)?.bandLog?.length).toBeLessThan(100);
 });
+
+it('keeps a sleeping cue’s initial controls on the live clock', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000 } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  expect(m.inert).toBe(true);
+  m.cue({ patch: wave });
+  const first = m.cued[0]?.first;
+  expect(first).not.toBeNull();
+  const before = { ...first };
+  m.project(100).probe({ id: 'a' });
+  expect(first).toEqual(before);
+});
