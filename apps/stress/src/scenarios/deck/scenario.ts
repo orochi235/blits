@@ -122,6 +122,22 @@ export const deck: Make = ({ seed, size, lanes }) => {
       if (!base || runs.length !== STEPS.length) continue;
       checked++;
       if (cp.mid) checkedMid++;
+      const poses = [
+        { label: 'live', values: cp.values },
+        ...runs.map(({ ms, got }) => ({ label: `fresh at ${(1000 / ms).toFixed(0)} fps`, values: got })),
+      ];
+      const invalid = poses.flatMap(({ label, values }) => {
+        const k = values.findIndex((value) => !Number.isFinite(value));
+        return k < 0 ? [] : [`${label} ${where(d, k)} is ${values[k]}`];
+      });
+      if (invalid.length > 0) {
+        found.push({
+          kind: 'fail',
+          at: cp.frame,
+          what: `nonfinite pose at ${cp.label} at mix ${cp.now.toFixed(3)}: ${invalid.join(', ')}`,
+        });
+        continue;
+      }
       const unstable = new Set<number>();
       for (const run of runs.slice(1)) {
         for (let k = 0; k < width; k++) {
