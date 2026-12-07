@@ -249,7 +249,12 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
 
   const renderers: Record<string, LeafRenderer> = {};
   if (p.kind === 'keys') {
-    const tracks = tracksOf(p.stops, p.period, { kit, ease: p.ease, easeBy: p.easeBy });
+    const tracks = tracksOf(p.stops, p.period, {
+      kit,
+      ease: p.ease,
+      easeBy: p.easeBy,
+      delayBy: p.delayBy,
+    });
     renderers['keys.timeline'] = () => (
       <div className={m.timeline} style={{ '--tracks': tracks.length } as CSSProperties}>
         <Timeline
@@ -262,7 +267,10 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
           onSeek={() => {}}
           renderKeyEditor={KeyEditor}
           onChange={(tracks) =>
-            set({ ...p, stops: stopsOf(tracks as SampledTrack<unknown>[], p.period, p.stops) })
+            set({
+              ...p,
+              stops: stopsOf(tracks as SampledTrack<unknown>[], p.period, p.stops, p.delayBy),
+            })
           }
         />
       </div>

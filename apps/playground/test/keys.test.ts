@@ -3,6 +3,7 @@ import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { stopsOf, tracksOf } from '@pg/blits/keys';
 import { kitOf, type Mixed } from '@pg/blits/kit';
+import { sampleTrack } from '@weasel-js/animator';
 import { resolveEasing } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 
@@ -236,4 +237,19 @@ it('keeps coincident keys in order even when their eases differ', () => {
     { at: 1, delta: { scale: 5 } },
   ];
   expect(stopsOf(tracksOf(before, 1000), 1000, before)).toEqual(before);
+});
+
+it('samples the held value before a channel delay and saves keys in authored phase', () => {
+  const before: Stop[] = [
+    { at: 0, delta: { scale: 1 } },
+    { at: 1, delta: { scale: 2 } },
+  ];
+  const delayBy = { scale: 400 };
+  const tracks = tracksOf(before, 1000, { delayBy });
+  const track = tracks[0];
+  if (!track) throw new Error('missing scale track');
+  expect(track.keys.map(({ t }) => t)).toEqual([400, 1000]);
+  expect(sampleTrack(track, 200)).toBe(1);
+  expect(sampleTrack(track, 700)).toBe(1.5);
+  expect(stopsOf(tracks, 1000, before, delayBy)).toEqual(before);
 });

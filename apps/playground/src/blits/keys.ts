@@ -22,12 +22,18 @@ const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
   stops.find((s) => s.delta[ch] !== undefined)?.at ?? 1;
 
 /** What a keys patch's tracks sample by besides their stops. */
+type Delays = Partial<Record<ChannelName, number>>;
+
+const timeOf = (at: number, period: number, delay: number) =>
+  period === 0 ? 0 : delay >= period ? (at === 0 ? 0 : period) : delay + at * (period - delay);
+
 export interface TrackContext {
   /** The kit the voice plays in, whose color channel a color track travels as. */
   kit?: Kit<Mixed>;
   /** The patch's `ease` and `easeBy`, which a stop with no ease of its own follows. */
   ease?: Ease;
   easeBy?: Partial<Record<ChannelName, Ease>>;
+  delayBy?: Delays;
 }
 
 /** The curves `tracksOf` gave keys that follow the patch's ease, which `stopsOf` leaves unset. */
@@ -62,6 +68,7 @@ export function tracksOf(
   );
   return ordered.map((ch) => {
     const interpolate = interpolateOf(ch, cx.kit);
+    const delay = cx.delayBy?.[ch] ?? 0;
     return {
       kind: 'sampled',
       label: ch,
@@ -75,7 +82,11 @@ export function tracksOf(
               : follows === undefined
                 ? undefined
                 : inherited(follows);
-          return { t: s.at * period, value: s.delta[ch], ...(easing ? { easing } : {}) };
+          return {
+            t: timeOf(s.at, period, delay),
+            value: s.delta[ch],
+            ...(easing ? { easing } : {}),
+          };
         }),
       ...(interpolate ? { interpolate: interpolate as never } : {}),
       onTick: () => {},
@@ -91,16 +102,25 @@ export function stopsOf(
   tracks: readonly SampledTrack<unknown>[],
   period: number,
   previous: readonly Stop[] = [],
+  delayBy: Delays = {},
 ): Stop[] {
   const byAt = new Map<number, Stop[]>();
-  // A key keeps the time of the stop it came from, so float error in ms never moves or merges one.
-  const atOf = (t: number) =>
-    previous.find((p) => p.at * period === t)?.at ?? (period > 0 ? t / period : 0);
   for (const track of tracks) {
     const ch = track.label as ChannelName;
+    const delay = delayBy[ch] ?? 0;
+    const old = previous.filter((stop) => stop.delta[ch] !== undefined);
     const lastAt = new Map<number, number>();
-    for (const key of track.keys) {
-      const at = atOf(key.t);
+    for (const [i, key] of track.keys.entries()) {
+      const ordinal = old.length === track.keys.length ? old[i] : undefined;
+      const dated =
+        ordinal && timeOf(ordinal.at, period, delay) === key.t
+          ? ordinal
+          : old.find((stop) => timeOf(stop.at, period, delay) === key.t);
+      const at =
+        dated?.at ??
+        (period === 0 || delay >= period
+          ? Number(period > 0 && key.t >= period)
+          : Math.max(0, Math.min(1, (key.t - delay) / (period - delay))));
       const ease =
         key.easing !== undefined && typeof key.easing !== 'string' && inherits.has(key.easing)
           ? undefined
