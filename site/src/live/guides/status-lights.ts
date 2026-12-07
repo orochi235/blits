@@ -40,7 +40,7 @@ export default demo((d) => {
   row.className = 'rig-row';
   const failing = button('Replies fail');
   const offline = button('Offline');
-  for (const b of [failing, offline]) b.ariaPressed = 'false';
+  failing.ariaPressed = 'false';
   row.append(failing, offline);
   rig.append(list, row);
   root.append(rig);
@@ -115,15 +115,20 @@ export default demo((d) => {
   });
   // A mounted client carries on the fetches that waited while offline.
   client.mount();
-  const wasOnline = onlineManager.isOnline();
+  const showOnline = (online: boolean) => {
+    offline.ariaPressed = String(!online);
+  };
+  showOnline(onlineManager.isOnline());
+  d.stops(onlineManager.subscribe(showOnline));
+  let changedOnline = false;
   d.on(offline, 'click', () => {
+    changedOnline = true;
     onlineManager.setOnline(!onlineManager.isOnline());
-    offline.ariaPressed = String(!onlineManager.isOnline());
   });
   d.stops(() => {
-    onlineManager.setOnline(wasOnline);
     client.unmount();
     client.clear();
+    if (changedOnline) onlineManager.setOnline(navigator.onLine);
   });
 
   const pose = m.pose();
