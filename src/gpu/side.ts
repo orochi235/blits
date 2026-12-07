@@ -125,7 +125,6 @@ export class GpuSide<I> {
     this.readback.close(true);
     this.release();
     this.buffers.destroy();
-    this.answers = new Answers(this.mix);
     this.kernels.clear();
   }
 
@@ -133,6 +132,11 @@ export class GpuSide<I> {
   private release(): void {
     this.off = true;
     this.outputs.clear();
+    this.list = [];
+    this.fieldsOf = () => ({});
+    this.hosted.clear();
+    this.regions.clear();
+    this.answers = new Answers(this.mix);
     this.mirrors.clear();
     this.timings.close();
     this.reads.clear();
@@ -152,6 +156,7 @@ export class GpuSide<I> {
    * Call again when the list changes.
    */
   subjects(list: readonly I[], fieldsOf: (subject: I) => Record<string, number>): void {
+    if (this.off) return;
     const was = this.list;
     this.list = Object.freeze(list.slice());
     this.reads.relist(was, this.list);

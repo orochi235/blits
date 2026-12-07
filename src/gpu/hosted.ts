@@ -193,6 +193,12 @@ export class Hosted {
     return this.refused ? null : out;
   }
 
+  clear(): void {
+    this.placed = [];
+    this.length = 0;
+    this.setting.host = undefined;
+  }
+
   /** Writes every hosted voice's values to `buffer`. */
   upload(device: GpuDevice, buffer: GpuBuffer): void {
     for (const { item, offset } of this.placed)

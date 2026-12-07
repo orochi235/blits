@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Closing a GPU mix releases its registered subjects and per-frame host allocations.
 - GPU shader fallbacks account for their channel masks before binding the values buffer.
 - GPU admission counts staggered fade curves against the device’s values buffer limit.
 - When a shader fallback needs state or sends an event, unrelated channels can keep folding on the GPU.
