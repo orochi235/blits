@@ -11,6 +11,8 @@ export interface Runner {
   readonly key: string;
   /** WGSL declarations, each included once per kernel. */
   readonly helpers: string | readonly string[];
+  /** User shader declarations, scoped separately from the shared helpers. */
+  readonly shaderHelpers?: string;
   /**
    * The WGSL body of `fn run_<i>(phase: f32, pass_index: i32, subject: Subject, base: u32, sub: u32, lag: f32) -> Out_<i>`,
    * setting `out.<channel>` for each channel it writes. `base` is the voice's offset in `values`;

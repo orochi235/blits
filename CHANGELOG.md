@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A GPU kernel can run shader patches whose private helpers use the same names.
+
 - Shader table calls accept template constructors, trailing commas, and surrounding comments.
 
 - Offsetting a staggered GPU voice near the integer pass limit no longer wraps its pass index.

@@ -4,8 +4,7 @@ export function withoutComments(src: string): string {
   const blocks = /\/\*|\*\//g;
   let result = '';
   let from = 0;
-  for (const start of src.matchAll(starts)) {
-    if (start.index < from) continue;
+  for (let start = starts.exec(src); start !== null; start = starts.exec(src)) {
     let end = start.index + start[0].length;
     let open = false;
     if (start[0] === '/*') {
@@ -23,6 +22,7 @@ export function withoutComments(src: string): string {
     if (open) result += '/*';
     result += src.slice(start.index + (open ? 2 : 0), end).replace(/[^\r\n]/g, ' ');
     from = end;
+    starts.lastIndex = end;
   }
   return result + src.slice(from);
 }

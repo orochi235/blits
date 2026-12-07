@@ -3,6 +3,7 @@ import type { Runner } from './runner.js';
 import { type ChannelCode, helpersOf, lerpWgsl } from './wgsl/channels.js';
 import { EASING_WGSL } from './wgsl/easing.js';
 import { literal } from './wgsl/literal.js';
+import { shaderScope } from './wgsl/shader-scope.js';
 import { CLOCK_WGSL, FADE_WGSL, NONE, TAKE_WGSL } from './wgsl/timing.js';
 
 /** The most roles one frame's GPU voices may play; a frame with more keeps its channels on the CPU. */
@@ -91,6 +92,19 @@ export function kernel(
   add('@group(0) @binding(4) var<storage, read_write> outv: array<f32>;');
   add('@group(0) @binding(5) var<storage, read> persub: array<f32>;');
   const codes = [...channels.values()];
+  const scopes = new Map<string, ReturnType<typeof shaderScope>>();
+  const programs = runners.map((r) => prefixed(r.wgsl));
+  const bodies = runners.map((r, i) => {
+    const body = programs[i] as string;
+    const helpers = r.shaderHelpers;
+    if (!helpers) return body;
+    let scope = scopes.get(helpers);
+    if (scope === undefined) {
+      scope = shaderScope(helpers, `blits_${r.key.replace(':', '_')}_`, programs);
+      scopes.set(helpers, scope);
+    }
+    return scope.body(body);
+  });
   const helpers = [
     EASING_WGSL,
     CLOCK_WGSL,
@@ -98,6 +112,7 @@ export function kernel(
     TAKE_WGSL,
     ...codes.flatMap((c) => helpersOf(c.helpers)),
     ...runners.flatMap((r) => helpersOf(r.helpers)),
+    ...[...scopes.values()].map((scope) => scope.helpers),
   ];
   for (const h of new Set(helpers.filter((h) => h !== ''))) add(h);
   outputs.forEach((o, c) => {
@@ -116,7 +131,7 @@ export function kernel(
     add(
       `fn run_${i}(phase: f32, pass_index: i32, subject: Subject, base: u32, sub: u32, lag: f32) -> Out_${i} {`,
     );
-    add(`  var out: Out_${i};`, `  ${prefixed(r.wgsl)}`, '  return out;', '}');
+    add(`  var out: Out_${i};`, `  ${bodies[i]}`, '  return out;', '}');
   });
   const index = new Map(outputs.map((o, c) => [o.name, c]));
   const arms = (body: (name: string, c: number, axes: number) => string) =>

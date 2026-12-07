@@ -190,7 +190,8 @@ export function shaderPatch<
   };
   const runner: Runner = {
     key: `shader:${made++}`,
-    helpers: placed.length === 0 ? shader.helpers : [shader.helpers, TABLE_HELPER],
+    helpers: placed.length === 0 ? '' : TABLE_HELPER,
+    shaderHelpers: withoutComments(shader.helpers),
     wgsl: [
       ...params.map((n, k) => `let params_${n} = values[base + ${k}u];`),
       withTables(withoutComments(spec.wgsl), placed),
