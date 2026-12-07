@@ -225,11 +225,10 @@ export class Places<I> extends Grid {
 
   private viewWith(after: Parked<I>[]): Places<I> {
     const base = this.at;
+    const parked = new Map<I, number>();
+    for (const { subject, i } of after) if (!parked.has(subject)) parked.set(subject, i);
     const at = Object.create(base) as Store<I, number>;
-    at.get = (subject: I) => {
-      for (const p of after) if (p.subject === subject) return p.i;
-      return base.get(subject);
-    };
+    at.get = (subject: I) => parked.get(subject) ?? base.get(subject);
     const view = Object.create(this) as Places<I>;
     view.at = at;
     return view;
