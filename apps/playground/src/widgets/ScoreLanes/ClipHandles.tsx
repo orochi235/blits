@@ -23,7 +23,10 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
   const outVisible = !open && !cut && end <= duration;
   const fadeInX = scale.x(Math.min(duration, start + c.fadeIn));
   const endX = scale.x(Math.min(end, duration));
-  const apart = outVisible && Math.abs(endX - fadeInX) < 2 * RADIUS ? 2 * RADIUS + 2 : 0;
+  const apart =
+    outVisible && Math.abs(endX - fadeInX) < 2 * RADIUS
+      ? Math.max(2 * RADIUS + 2, height - RADIUS)
+      : 0;
   const fade = (handle: 'fadeIn' | 'fadeOut', x: number, y: number) => {
     const room = fadeRoom(raw, handle);
     const bounded = Number.isFinite(room);
