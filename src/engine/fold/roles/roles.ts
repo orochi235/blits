@@ -143,7 +143,7 @@ export function foldRoles<I, O>(
         on = new Uint8Array(this.channels.length);
         bands.set(name, on);
       }
-      if (weight <= this.band.off) on.fill(2);
+      if (!this.passes(true, weight)) on.fill(2);
       for (let t = 0; t < k.touched.length; t++) {
         const slot = k.touched[t] as number;
         const value = k.values[slot];

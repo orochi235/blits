@@ -394,7 +394,8 @@ export function foldInto<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, value
     if (
       ch.op === 'last' &&
       this.into === null &&
-      (this.arg[Arg.WEIGHT] as number) <= this.host.band.off
+      this.rec?.bands &&
+      !this.host.passes(true, this.arg[Arg.WEIGHT] as number)
     )
       this.gate(ch, slot);
     return;

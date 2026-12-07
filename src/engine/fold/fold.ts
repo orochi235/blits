@@ -139,7 +139,7 @@ export function apply<I, O>(
     const key = this.names[slot] as string;
     const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
     if (value === undefined) {
-      if (held.bands?.[i] === 1 && weight <= this.band.off) {
+      if (held.bands?.[i] === 1 && !this.passes(true, weight)) {
         held.bands[i] = 2;
         banded = true;
       }
