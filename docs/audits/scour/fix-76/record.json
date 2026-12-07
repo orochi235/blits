@@ -1,0 +1,248 @@
+{
+ "run": 76,
+ "area": "site.src.explainers.kit.Ledger",
+ "commit": "c1145bbf201b155e4c584beb2eb4208c79971870",
+ "on": "main",
+ "ledgerCommit": "dca8ce79bfdaa46b8c57e3ba0e0f906325819b42",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T20:21:10.836Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1145bbf201b155e4c584beb2eb4208c79971870",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/courses.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/courses.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/courses.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/courses.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/courses.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Timeline.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Timeline.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Timeline.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Timeline.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Timeline.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/track.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/track.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/ink.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/ledger-rows.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/settle.ts",
+      "site/src/explainers/kit/scene.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Ledger.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 12b46b2a2a (guided)",
+     "sha": "12b46b2a2a"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 12b46b2a2a (guided)",
+     "sha": "12b46b2a2a"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 12b46b2a2a (guided)",
+     "sha": "12b46b2a2a"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 12b46b2a2a (guided)",
+     "sha": "12b46b2a2a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 12b46b2a2a (guided)",
+     "sha": "12b46b2a2a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 12b46b2a2a (guided)",
+     "sha": "12b46b2a2a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7797c4bec1 (guided)",
+     "sha": "7797c4bec1"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7797c4bec1 (guided)",
+     "sha": "7797c4bec1"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 7797c4bec1 (guided)",
+     "sha": "7797c4bec1"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 7797c4bec1 (guided)",
+     "sha": "7797c4bec1"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 12b46b2a2a (guided)",
+     "sha": "12b46b2a2a"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 12b46b2a2a (guided)",
+     "sha": "12b46b2a2a"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7797c4bec1 (guided)",
+     "sha": "7797c4bec1"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 7797c4bec1 (guided)",
+     "sha": "7797c4bec1"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7797c4bec1 (guided)",
+     "sha": "7797c4bec1"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour76-site.src.explainers.kit.Ledger-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 17,
+     "total": 17
+    },
+    "tip": "6f7bfe06656cd88315a25555fa1951511bb71ff3"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.582,
+   "guided": true
+  }
+ ]
+}
