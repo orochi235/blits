@@ -84,3 +84,28 @@ describe('where the floating panel sits', () => {
     await act(async () => root.unmount());
   });
 });
+
+it('lets a host link in the floating bar keep its pointer events', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: true }));
+  await act(async () =>
+    root.render(
+      createElement(Panel, {
+        source: quiet,
+        bar: createElement('a', { href: '#help' }, 'Help'),
+      }),
+    ),
+  );
+  try {
+    const link = host.querySelector('a') as HTMLAnchorElement;
+    const bar = host.querySelector('.bp-bar') as HTMLElement;
+    const capture = vi.spyOn(bar, 'setPointerCapture');
+    await act(async () => {
+      link.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, bubbles: true }));
+    });
+    expect(capture).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

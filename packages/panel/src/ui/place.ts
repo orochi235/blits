@@ -94,7 +94,13 @@ export function usePlace() {
   const dragging = useRef<number | null>(null);
   const drag = (ev: ReactPointerEvent) => {
     if (dragging.current !== null) return;
-    if ((ev.target as Element).closest('button, select, input')) return;
+    if (
+      ev.target instanceof Element &&
+      ev.target.closest(
+        'a[href], button, input, label, select, summary, textarea, [role="button"], [role="link"], [tabindex], [contenteditable]:not([contenteditable="false"])',
+      )
+    )
+      return;
     const id = ev.pointerId;
     const from = { x: ev.clientX - place.x, y: ev.clientY - place.y };
     const target = ev.currentTarget as HTMLElement;

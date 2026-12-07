@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Host links and other interactive controls in the floating panel bar keep their own pointer gestures.
+
 - Bounds overlays follow the horizontal and vertical scales of the host’s screen coordinates.
 
 - Custom outlines display across the full rectangle even when a projected axis is flipped.
