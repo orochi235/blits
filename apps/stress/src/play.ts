@@ -58,7 +58,7 @@ export async function play(
             readP50: round(quantile(reads, 0.5)),
             readMax: round(reads[reads.length - 1] ?? 0),
             heap: process.memoryUsage().heapUsed,
-            ...s.stats(),
+            stats: s.stats(),
           },
           f,
         );

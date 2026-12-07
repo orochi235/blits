@@ -25,7 +25,7 @@ export function digest(dir: string): string {
   if (cap) out.push(`${'capped at frame'.padEnd(28)}${String(cap.capped).padStart(10)}`);
   const first = recs[0];
   const of = (k: string) => recs.map((r) => r[k] as number);
-  if (first && 'f' in first) {
+  if (first && !('from' in first)) {
     const step = of('step');
     const read = of('read');
     out.push(col('step p50', quantile(step, 0.5)), col('step p90', quantile(step, 0.9)));

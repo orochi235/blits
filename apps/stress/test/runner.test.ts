@@ -183,3 +183,41 @@ test('digests windows as the maxima and quantiles of window figures', async () =
   expect(text).toMatch(/step max, max of windows/);
   expect(text).toMatch(/step p50, median of windows/);
 });
+
+test('keeps a scenario’s window stats apart from the runner’s own fields', async () => {
+  const root = scratch();
+  scenarios.counts = {
+    size: 1,
+    frames: 4,
+    blurb: '',
+    make: () => ({
+      name: 'counts',
+      frameMs: 16,
+      width: 0,
+      step() {},
+      read() {},
+      stats: () => ({ f: 7, heap: 0 }),
+      check: () => [],
+      close() {},
+    }),
+  };
+  try {
+    const out = await run({
+      name: 'counts',
+      size: 1,
+      frames: 4,
+      seed: 1,
+      root,
+      window: 2,
+      quiet: true,
+    });
+    expect(digest(out)).toMatch(/step p50, median of windows/);
+    const rec = JSON.parse(
+      readFileSync(join(out, 'frames.jsonl'), 'utf8').split('\n')[1] as string,
+    );
+    expect(rec.heap).toBeGreaterThan(0);
+    expect(rec.stats).toEqual({ f: 7, heap: 0 });
+  } finally {
+    delete scenarios.counts;
+  }
+});
