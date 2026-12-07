@@ -307,7 +307,8 @@ export interface Mix<I, O, H = unknown> {
    *
    * Without {@link MixOptions.history | `history`} it reads back only where how the mix stands now says what it showed then,
    * and throws otherwise, saying why. Every voice has to play as it was cued and read by its clock
-   * alone: no state, motion, `from: 'current'`, anchor or owner, no write to its handle, and no channel without a rest
+   * alone: no state, motion, live weight input, host reads, `from: 'current'`, anchor or owner, no
+   * write to its handle, and no channel without a rest
    * at a weight that moves. The mix's rate has never been set. And `time` is no earlier than the
    * last cue, `drop`, `touch`, `announce` or `rebase`, or the last frame a voice left in.
    *

@@ -894,3 +894,35 @@ it('samples reduced motion for a read back without waiting for a live sync', () 
   reduce = true;
   expect(m.project({ frame }).probe(a).x).toBe(10);
 });
+
+it('requires history to read past a live input weight', () => {
+  const a = { id: 'a' };
+  const weight = level<Part>(0.25);
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: patch(1000, () => ({ x: 8 }), { writes: ['x'] }), weight });
+  m.sync(0);
+  m.sync(100);
+  expect(m.probe(a).x).toBe(2);
+  weight.set(0.75);
+  m.sync(200);
+  expect(() => m.project(100)).toThrow('its weight reads live input');
+});
+
+it('requires history to read back with a patch that reads host fields', () => {
+  const a = { id: 'a' };
+  const host = { value: 2 };
+  const m = mix<Part, Pose, typeof host>(K, { host });
+  m.cue({
+    patch: patch<Part, Pose, void, typeof host>(
+      1000,
+      (_p, _a, setting) => ({ x: setting.host.value }),
+      { writes: ['x'], reads: ['value'] },
+    ),
+  });
+  m.sync(0);
+  m.sync(100);
+  expect(m.probe(a).x).toBe(2);
+  host.value = 6;
+  m.sync(200);
+  expect(() => m.project(100)).toThrow('its patch reads host fields');
+});

@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Backward projections without history reject voices driven by live weight inputs or declared host fields.
+
 - Read-ahead projections complete pending forward seeks on reversed owners in the same order as a sync.
 
 - A nested projection during tape replay reads forward from the live mix without blocking the outer replay.
