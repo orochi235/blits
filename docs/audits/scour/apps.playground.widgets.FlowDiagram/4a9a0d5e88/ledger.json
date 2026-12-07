@@ -1,0 +1,499 @@
+{
+ "area": "apps.playground.widgets.FlowDiagram",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx",
+  "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx",
+  "apps/playground/src/widgets/FlowDiagram/edges.ts",
+  "apps/playground/src/widgets/FlowDiagram/index.ts",
+  "apps/playground/src/widgets/FlowDiagram/style.ts",
+  "apps/playground/src/widgets/FlowDiagram/types.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.282698,
+   "minutes": 1.9092833333333334,
+   "at": "2026-12-07T02:08:19.230Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.19036799999999998,
+   "minutes": 1.5293999999999999,
+   "at": "2026-12-07T02:09:52.058Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.21877839999999998,
+   "minutes": 1.6491166666666666,
+   "at": "2026-12-07T02:11:31.927Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.3314436,
+   "minutes": 2.1536166666666667,
+   "at": "2026-12-07T02:13:42.362Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2609048,
+   "minutes": 2.0334,
+   "at": "2026-12-07T02:15:45.607Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Crowded drops owner-to-child edges from its preset diagrams",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx:104 (Crowded.render)",
+   "severity": "medium",
+   "scenario": "Open Crowded with the owner fade preset among the inputs → the three children still refer to owner `band`, but the synthetic composition inherits only the first preset's groups, so their owner node and links are absent.",
+   "size": "function",
+   "cause": "only voices are copied and namespaced",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Vertical named input rows and horizontal parameter routing disagree about the input side",
+   "where": "apps/playground/src/widgets/FlowDiagram/edges.ts:15 (portsOf)",
+   "severity": "medium",
+   "scenario": "Switch a flow with named parameter inputs to Right or Left → an explicit input still overrides the perpendicular north port and lands on the left side, on the flow axis. On Left it comes into the same side the target's output leaves from.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/style.ts",
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "named input rows are always on the left",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The default connection rule accepts a drag back to its starting port",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:137 (FlowDiagram)",
+   "severity": "medium",
+   "scenario": "Supply `onConnect` without `canConnect`, then drag from a node's north port and release back on that same port → target resolution creates a separate port object for the same endpoint, so `a !== b` passes and the callback receives a self-connection.",
+   "size": "line",
+   "cause": "object identity used for endpoint identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Port tone and hiding are dropped when a diagram is read-only",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:157 (FlowDiagram)",
+   "severity": "low",
+   "scenario": "Pass `portTone` to color or hide ports without enabling editing → the widget forwards the styling only with `onConnect`, and DiagramView defaults to showing no port affordances. There is no way to use the documented tones in a read-only diagram.",
+   "size": "function",
+   "cause": "port display coupled to the connection callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Port labels never reach ports on group boxes",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:94 (FlowDiagram)",
+   "severity": "low",
+   "scenario": "In the combined view, enable editing and port labels on owner fade → the `band` box can offer group ports, but the widget evaluates `portLabel` only for entries in `flow.nodes`. The group's ports have no labels even though their jobs match the ports of a standalone group node.",
+   "size": "function",
+   "cause": "port label setup only handles standalone nodes",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Collapsed IDs accumulate after their nodes disappear",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:76 (FlowDiagram)",
+   "severity": "low",
+   "scenario": "Keep the widget mounted while adding and deleting nodes, closing each new node's header before deleting it → every deleted ID stays in the set, and each subsequent click copies the whole set. If a later node reuses an ID, it starts collapsed.",
+   "size": "function",
+   "cause": "collapse state never reconciled with the current graph",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Hold makes the direction control leave existing nodes in the previous layout",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:93 (FlowDiagram)",
+   "severity": "medium",
+   "scenario": "In Controls, enable Hold, then change Down to Right without changing the preset or view → all existing nodes are pinned to their vertical positions while the diagram switches edges to horizontal ports. Hold is described as keeping nodes in place across preset or view changes.",
+   "size": "function",
+   "cause": "held positions reused across layout directions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Crowded removes blend weights from the blend preset's voices",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx:109 (Crowded.render)",
+   "severity": "medium",
+   "scenario": "Compare the blend preset with Crowded → the copied voices retain their `tone` role, but the synthetic composition inherits the first preset's blend table, so `flowOf` draws no blend weighting steps for them.",
+   "size": "function",
+   "cause": "blend definitions omitted from synthetic composition",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The flow stories compile unnamed mixes",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx:24 (VIEWS.flow)",
+   "severity": "low",
+   "scenario": "Open the Controls story on its default Flow view → `flowOf` compiles a mix through `outlineOf` with no name and closes it for inspection. The story creates an unnamed mix despite CLAUDE.md requiring a name for every demo mix. The other stories that call `flowOf` use the same path.",
+   "fix": [
+    "apps/playground/src/blits/flow.ts",
+    "apps/playground/src/blits/outline.ts"
+   ],
+   "size": "design",
+   "cause": "the inspection compile receives no mix name",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An existing port can keep its old color after portTone changes",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:126 (FlowDiagram)",
+   "severity": "medium",
+   "scenario": "Keep the same editable graph and change a visible port's tone from flow to timing → the callback ref changes but the port layer and graph generation stay the same. The existing affordance region has already captured its fill, so it continues drawing blue instead of amber until the region is rebuilt.",
+   "size": "function",
+   "cause": "stable port options retain cached paint across tone changes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Collapsing a step retargets its named parameter edge",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:100 (FlowDiagram)",
+   "severity": "medium",
+   "scenario": "Collapse a weight step that receives an edge on its named `amount` input → the port row disappears while the scene edge still names `amount`. The router falls back to a facing compass port, which can be the same one used by the main input and make the two inputs appear to enter together.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/edges.ts",
+    "apps/playground/src/widgets/FlowDiagram/style.ts",
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "collapsed nodes remove named ports without remapping dependent edges",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Edge scene IDs can still collide with node IDs",
+   "where": "apps/playground/src/widgets/FlowDiagram/edges.ts:19 (idOf)",
+   "severity": "low",
+   "scenario": "Give the widget nodes named `source` and `edge:x`, with edge ID `x` from the first to the second → the edge's generated scene ID equals the second node's ID and diagramScene throws. The public node ID type does not reserve the `edge:` prefix.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "edge ID prefix is also valid in the node namespace",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Timing edges silently discard explicitly named destination ports.",
+   "where": "apps/playground/src/widgets/FlowDiagram/edges.ts:30 (edgesOf)",
+   "severity": "medium",
+   "scenario": "Provide an edge with timing: true and port: 'threshold' into a node with a threshold input → the edge is laid out using automatic endpoints and may meet a compass port instead of the named input. The FlowEdge contract describes timing as coloring and port as the destination input.",
+   "size": "line",
+   "cause": "the timing branch discards the whole port mapping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Named inputs can alias compass ports.",
+   "where": "apps/playground/src/widgets/FlowDiagram/style.ts:75 (rowsOf)",
+   "severity": "low",
+   "scenario": "Give a node an input named 'n' and connect an edge to that named input → the left row port and the north compass port both use 'n'. The compass port precedes the row port in the diagram's port list, so the authored edge resolves to the compass midpoint instead of the named row.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/edges.ts"
+   ],
+   "size": "function",
+   "cause": "named inputs use raw IDs in the compass port namespace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clearing dragged positions leaves nodes pinned while editing",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:93 (FlowDiagram)",
+   "severity": "medium",
+   "scenario": "In the Both panel, turn on editing, drag a node, and click “lay out.” The panel clears positions while keeping hold enabled. FlowDiagram immediately falls back to the same dragged coordinates in stood and marks the node pinned again. The reset should let layout place the nodes.",
+   "size": "function",
+   "cause": "removed explicit pins revive as held positions",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/BothPanel.tsx"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "An abandoned render can supply positions to the next held layout",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:118 (FlowDiagram)",
+   "severity": "low",
+   "scenario": "Commit graph A, start a transition to graph B that lays out a shared node elsewhere with hold off, and let a sibling suspend before B commits. Replace that transition with graph C with hold on. The memo for B already wrote stood, so C pins the shared node at B's unseen position instead of where A last displayed it.",
+   "size": "function",
+   "cause": "position snapshot is written during render before commit",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An abandoned render can change which connections the visible diagram accepts",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:125 (FlowDiagram)",
+   "severity": "low",
+   "scenario": "Render an editable diagram, then start a transition that changes canConnect to reject a previously allowed pair and suspends in a sibling. While the original editor is still visible, try that pair. Its installed predicate reads the uncommitted replacement and refuses the drag.",
+   "size": "function",
+   "cause": "event predicates are published during render",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Hot reload accumulates unreleased font and outline registrations",
+   "where": "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx:19 (module initialization)",
+   "severity": "low",
+   "scenario": "Edit and hot-reload the FlowDiagram module repeatedly while developing stories. Each evaluation takes two new font holds and pushes another card outline definition. The returned disposers are discarded and the imported registries retain the previous registrations for the life of the page.",
+   "size": "function",
+   "cause": "module-level registrations discard their release functions",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "lines": 570
+}

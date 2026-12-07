@@ -1,0 +1,263 @@
+{
+ "run": 60,
+ "area": "apps.playground.widgets.FlowDiagram",
+ "commit": "c1f20fc332eb612589950e33db68e8d2a947f1e9",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:18:21.896Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c1f20fc332eb612589950e33db68e8d2a947f1e9",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/style.ts",
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/edges.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/edges.ts",
+      "apps/playground/src/widgets/FlowDiagram/style.ts",
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/edges.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.stories.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/BothPanel.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed cbb48fc067 (guided)",
+     "sha": "cbb48fc067"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 8d6a0298f0 (guided)",
+     "sha": "8d6a0298f0"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed a1a1d49798 (guided)",
+     "sha": "a1a1d49798"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 2515af3e3c (guided)",
+     "sha": "2515af3e3c"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 9400022e7c (guided)",
+     "sha": "9400022e7c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed ab0f916db6 (guided)",
+     "sha": "ab0f916db6"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed bdeed8ae5e (guided)",
+     "sha": "bdeed8ae5e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed cbb48fc067 (guided)",
+     "sha": "cbb48fc067"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed a3cdf0e316 (guided)",
+     "sha": "a3cdf0e316"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 77f0949380 (guided)",
+     "sha": "77f0949380"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed fcb57a751b (guided)",
+     "sha": "fcb57a751b"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed b957be94b5 (guided)",
+     "sha": "b957be94b5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7964a3d7b5 (guided)",
+     "sha": "7964a3d7b5"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 50ac2299cf (guided)",
+     "sha": "50ac2299cf"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 3bf680af9d (guided)",
+     "sha": "3bf680af9d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 3bf680af9d (guided)",
+     "sha": "3bf680af9d"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed b4c279da59 (guided)",
+     "sha": "b4c279da59"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour60-apps.playground.widgets.FlowDiagram-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5,
+     "total": 5
+    },
+    "tip": "6ad062ed86f2d233a613e8f82101e1c51aaeb19c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 12.9316,
+   "guided": true
+  }
+ ]
+}
