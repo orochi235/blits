@@ -14,6 +14,7 @@ section here.
   longer stays subscribed to the transport's store, where every load paged frames into it.
 - A physics mix made alone with a store already wrapped by `physicsStore` replays a seek past
   memory exactly, where it wrapped the store again and lost the frames it paged.
+- A physics mix closed while its store loads frames for a seek takes none of them in.
 
 ## 0.7.13
 

@@ -121,3 +121,37 @@ it('pages no frames into a physics mix its transport refuses', async () => {
   gc();
   expect(frames.deref()).toBeUndefined();
 });
+
+it('pages no frames into a physics mix closed while its store loads them', async () => {
+  let data: Record<string, object> | undefined = { pushes: {}, holds: {}, goals: {} };
+  const frames = new WeakRef(data.pushes as object);
+  let release = () => {};
+  const store = physicsStore({
+    page() {},
+    cut() {},
+    async load(t): Promise<Paged[]> {
+      const r = { mix: 'closing', at: 1000, seq: 1 };
+      // The world's copy at 1000 sends the wrapper back for a second load, from there.
+      if (t > 1000) return [{ ...r, stream: 'snap' as const, subject: 'world', data: {} }];
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const records =
+        data === undefined
+          ? []
+          : [{ ...r, stream: 'host' as const, subject: 'blits-rapier frames', data }];
+      data = undefined;
+      return records;
+    },
+  });
+  const t = transport({ history: { ms: 10_000, every: 250, tape, store } });
+  const sim = physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, name: 'closing', transport: t });
+  const loading = store.load(2000);
+  await turn();
+  sim.close();
+  release();
+  await loading;
+  await turn();
+  gc();
+  expect(frames.deref()).toBeUndefined();
+});
