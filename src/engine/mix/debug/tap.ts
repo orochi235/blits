@@ -18,6 +18,7 @@ interface Ctl {
   tapped: number;
   pending: Set<WeakRef<Any>>;
   held: Held | null;
+  hostTimestamp?: number;
   /** Puts `sync` back; null while it is the prototype's. */
   unsync: (() => void) | null;
 }
@@ -43,6 +44,7 @@ export function fit(t: Transport): void {
       // Refused before the frame is handed over, which a sync that throws does not end.
       checkHostTime(ts);
       flushEach(t);
+      c.hostTimestamp = ts;
       const held = c.held;
       if (held === null) sync.call(t, ts);
       else held.sync(ts);
@@ -51,6 +53,7 @@ export function fit(t: Transport): void {
   } else if (!wants && c.unsync !== null) {
     c.unsync();
     c.unsync = null;
+    delete c.hostTimestamp;
   }
 }
 
@@ -264,7 +267,7 @@ function readyFrame(mix: Any): Tap | undefined {
   t.frame = {
     seq: mix.transport.seq,
     now: mix.now,
-    timestamp: mix.timestamp,
+    timestamp: mix.dropped ? mix.timestamp : (ctlOf(mix.transport).hostTimestamp ?? mix.timestamp),
     probed: [],
     pulled: [],
     sent: [],

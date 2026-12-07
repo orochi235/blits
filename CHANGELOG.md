@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watched frames report the latest host sync timestamp during a hold.
 - A dropped mix without history reports its own final frame when watched.
 - Watch registry listeners receive nested changes in order across copies of Blits on the same page.
 - A debugger move stops if a frame watcher releases its hold before the step or seek begins.
