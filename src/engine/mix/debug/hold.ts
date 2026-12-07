@@ -100,9 +100,15 @@ export function hold(t: Transport): Hold {
     }
     // Its number read now: the host may reuse the object it gave before the hold is freed.
     const frame = { frame: to.frame };
-    seekableFrame(t, frame.frame);
+    const at = seekableFrame(t, frame.frame);
     const f = t.frames.numbered(frame.frame);
-    if (f === undefined) return () => frame;
+    if (f === undefined)
+      return () => {
+        try {
+          if (seekableFrame(t, frame.frame) === at) return frame;
+        } catch {}
+        return timeKept(at);
+      };
     return () => (t.frames.numbered(f.seq) === f ? frame : timeKept(f.at));
   };
 
