@@ -133,6 +133,28 @@ describe('strategies', () => {
 });
 
 describe('settle', () => {
+  it('fits an unbounded faster hint to a sub-millisecond budget', () => {
+    const s = span(0.5);
+    const kids = [kid(100, { faster: Infinity })];
+    const { plan, fell } = settle(s, kids, defaultFit, 'instant');
+    expect(fell).toBe(false);
+    expect(plan.rate[0]).toBeCloseTo(200);
+    expect(plan.skip).toEqual([false]);
+  });
+
+  it('allows a paused predecessor and a finite child to start together', () => {
+    const s = span(Infinity, { order: 'together' });
+    const kids = [kid(Infinity), kid(100)];
+    const { plan } = settle(s, kids, defaultFit, 'instant');
+    expect(layout(s, kids, plan)).toEqual({ at: [0, 0], length: Infinity });
+  });
+
+  it('allows cap 1 without a budget and cap Infinity with a zero budget', () => {
+    const kids = [kid(100)];
+    expect(settle(span(Infinity), kids, overrun({ cap: 1 }), 'instant').fell).toBe(false);
+    expect(settle(span(0), kids, overrun({ cap: Infinity }), 'instant').fell).toBe(false);
+  });
+
   it('collapses the children weaker than the span when nothing else fits', () => {
     const s = span(100);
     const kids = [kid(300), kid(300, { priority: 'required' })];

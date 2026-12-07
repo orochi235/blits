@@ -9,7 +9,7 @@ import type {
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
 import { rampTime, retime } from '../time/clock.js';
 import { leave } from '../time/origin.js';
-import { rewriting } from '../time/spans.js';
+import { replacing } from '../time/span-clock.js';
 import type { Voice } from './voice.js';
 
 /** What a voice's handle asks of the mix that cued it: one per mix, shared by every handle. */
@@ -197,11 +197,12 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const now = this.#host.nowFor(voice);
         // An owner running back over the write takes the clock from before it, as a fit's change.
         // Writes at one moment keep only the clock from before the first.
-        if (voice.owner !== null && voice.anchorNow !== now) rewriting(voice);
+        if (voice.owner !== null && voice.anchorNow !== now) replacing(voice);
         leave(voice, now);
         retime(voice, now, r, over);
         this.#host.anchored(voice, now);
       }
+      if (voice.owner?.fitting) voice.rateWritten = true;
       this.#host.changed(voice);
       this.#host.settled(voice);
       if (this.#host.taping()) this.#host.record(this, 'rate', (h) => h.ramp(r, over));

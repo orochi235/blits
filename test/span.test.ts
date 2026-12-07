@@ -1,8 +1,11 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import { lax, pipe } from '../src/engine/time/fit.js';
+import { MOST } from '../src/engine/time/origin.js';
+import { refit } from '../src/engine/time/spans.js';
+import { VoiceHandle } from '../src/engine/voice/handle.js';
 import type { Mix } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 
@@ -30,6 +33,144 @@ const startOf = (m: M, name: string) =>
     .map((e) => Math.round(e.timestamp * 1000) / 1000);
 
 describe('spans', () => {
+  it('jumps an instant spill before a queued sibling without moving later siblings', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 500 });
+    m.cue({ patch: write(400), owner: s, priority: 'required' });
+    const skip = m.cue({ patch: write(400), owner: s, name: 'spill' });
+    m.cue({ patch: write(100), owner: s, name: 'keep', priority: 'required' });
+    expect(s.result.skipped).toBe(1);
+    expect(startOf(m, 'spill')).toEqual([0]);
+    expect(startOf(m, 'keep')).toEqual([400]);
+    expect(skip.elapsed).toBe(400);
+  });
+
+  it('does not keep an instant spill waiting at a floor outside the budget', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 100 });
+    m.cue({ patch: write(50), owner: s, name: 'skip', earliest: 500 });
+    expect(s.result).toMatchObject({ length: 0, over: 0, skipped: 1 });
+    expect(startOf(m, 'skip')).toEqual([0]);
+  });
+
+  it('keeps a nested span in the layout when a sibling cannot fit', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 500 });
+    m.span({ owner: s, duration: 600 });
+    m.cue({ patch: write(100), owner: s, name: 'required', priority: 'required' });
+    expect(s.result).toMatchObject({ length: 700, over: 200, skipped: 0 });
+    expect(startOf(m, 'required')).toEqual([600]);
+  });
+
+  it('places an empty zero-budget nested span after its predecessor', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 500 });
+    m.cue({ patch: write(100), owner: s });
+    const child = m.span({ owner: s, duration: 0, name: 'empty' });
+    expect(startOf(m, 'empty')).toEqual([100]);
+    m.sync(100);
+    expect(child.state).toBe('done');
+  });
+
+  it('lays out children from a span’s initial seek before the first sync', () => {
+    const m = mix<Row, Pose>(K);
+    const s = m.span({ duration: 500, seek: 200 });
+    const child = m.cue({ patch: write(400), owner: s, faster: 2 });
+    m.sync(0);
+    expect(child.elapsed).toBe(0);
+    expect(child.rate).toBeCloseTo(4 / 3);
+  });
+
+  it('keeps a waiting child’s initial seek and fits only what remains', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 1000 });
+    m.cue({ patch: write(200), owner: s });
+    const child = m.cue({ patch: write(1000), owner: s, seek: 400 });
+    expect(s.result.length).toBe(800);
+    m.sync(200);
+    expect(child.elapsed).toBe(400);
+  });
+
+  it('queues behind a playing child’s observed stagger', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({});
+    m.cue({ patch: write(300), owner: s, stagger: () => 150 });
+    m.probe({ id: 'late' });
+    m.sync(100);
+    m.cue({ patch: write(50), owner: s, name: 'after' });
+    expect(startOf(m, 'after')).toEqual([450]);
+  });
+
+  it('does not spill a sibling because a reversing child has forward time left', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ duration: 1000, order: 'together' });
+    const reverse = m.cue({ patch: write(1200), owner: s, priority: 'required' });
+    m.sync(200);
+    reverse.rate = -1;
+    m.sync(300);
+    const child = m.cue({ patch: write(100), owner: s });
+    expect(s.result.skipped).toBe(0);
+    expect(child.elapsed).toBe(0);
+  });
+
+  it('fits new siblings after a child is kept quiet by its own reversal', () => {
+    const m = mix<Row, Pose>(K, { history: { ms: 2000, tape } });
+    m.sync(0);
+    const s = m.span({ duration: 1000 });
+    const child = m.cue({ patch: write(200), owner: s });
+    m.sync(100);
+    child.rate = -1;
+    m.sync(225);
+    m.sync(300);
+    m.cue({ patch: write(100), owner: s, name: 'next' });
+    expect(startOf(m, 'next')).toEqual([300]);
+  });
+
+  it('preserves manual pauses and ramps when siblings are fitted', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ order: 'together' });
+    const child = m.cue({ patch: write(1000), owner: s });
+    m.sync(100);
+    child.rate = 0;
+    m.sync(200);
+    m.cue({ patch: write(50), owner: s });
+    expect(child.rate).toBe(0);
+    expect(s.result.length).toBe(Infinity);
+    child.ramp(2, 200);
+    m.sync(250);
+    m.cue({ patch: write(50), owner: s });
+    expect(child.rate).toBeCloseTo(0.5);
+    m.sync(300);
+    expect(child.elapsed).toBeCloseTo(150);
+  });
+
+  it('bounds the clocks kept through repeated fits', () => {
+    const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+    m.sync(0);
+    let rate = 1;
+    const s = m.span({ fit: (_span, _kids, plan) => ({ ...plan, rate: [rate] }) });
+    const child = m.cue({ patch: write(1000), owner: s });
+    m.sync(100);
+    const owner = VoiceHandle.voiceOf(s as unknown as VoiceHandle<Row, Pose>);
+    const voice = VoiceHandle.voiceOf(child as VoiceHandle<Row, Pose>);
+    if (owner === null || voice === null) throw new Error('missing voices');
+    for (let i = 0; i < MOST * 2; i++) {
+      rate = rate === 1 ? 2 : 1;
+      refit(m, owner);
+    }
+    let clocks = 0;
+    for (let at = voice.earlier; at !== null; at = at.prev) clocks++;
+    expect(clocks).toBeLessThanOrEqual(MOST);
+  });
+
   it('queues its children, a late one after the last', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);

@@ -111,6 +111,15 @@ export interface Layout {
   length: number;
 }
 
+/** Remaining time at the planned rate. An infinite claim cannot be sped up. */
+export function plannedLength(kid: Claim, plan: FitPlan, i: number): number {
+  return plan.skip[i] || kid.natural === 0
+    ? 0
+    : kid.natural === Number.POSITIVE_INFINITY
+      ? kid.natural
+      : kid.natural / (plan.rate[i] as number);
+}
+
 /**
  * Where a plan puts each child, and how long they take together. Times are span ms from now. A
  * playing child is where it is, at 0; each pending one starts its share through the one before it,
@@ -126,16 +135,13 @@ export function layout(span: SpanClaim, kids: readonly Claim[], plan: FitPlan): 
   let prevAt = 0;
   let prevLen = 0;
   kids.forEach((k, i) => {
-    const len = plan.skip[i] ? 0 : k.natural / (plan.rate[i] as number);
+    const len = plannedLength(k, plan, i);
+    const share = k.overlap ? Math.min(plan.share, base) : base;
+    const after = share === 0 ? prevAt : prevAt + share * prevLen;
     const t =
       k.state === 'playing'
         ? 0
-        : Math.max(
-            i === 0
-              ? Number.NEGATIVE_INFINITY
-              : prevAt + (k.overlap ? Math.min(plan.share, base) : base) * prevLen,
-            k.floor ?? 0,
-          );
+        : Math.max(i === 0 ? Number.NEGATIVE_INFINITY : after, k.floor ?? 0);
     at.push(t);
     length = Math.max(length, t + len);
     prevAt = t;
@@ -183,7 +189,8 @@ export function rescale(span: SpanClaim, kids: readonly Claim[], plan: FitPlan):
     // it gains nothing, and rate Infinity plays a child in no time.
     if (top === Number.POSITIVE_INFINITY) {
       const shortest = layout(span, kids, at(top)).length;
-      top = least(1, top, (f) => layout(span, kids, at(f)).length <= shortest + 1);
+      if (!(shortest < span.left + plan.allow))
+        top = least(1, top, (f) => layout(span, kids, at(f)).length <= shortest + 1);
     }
     return at(least(1, top, (f) => fits(span, kids, at(f))));
   }
@@ -264,7 +271,11 @@ export function overrun(opts: OverrunOptions = {}): Fit {
   return (span, _kids, plan) => {
     const cap = opts.cap;
     const allow =
-      cap === undefined ? Number.POSITIVE_INFINITY : Math.max(0, (cap - 1) * span.budget);
+      cap === undefined || cap === Number.POSITIVE_INFINITY
+        ? Number.POSITIVE_INFINITY
+        : cap <= 1 || !Number.isFinite(span.budget)
+          ? 0
+          : (cap - 1) * span.budget;
     return { ...plan, allow: Math.max(plan.allow, allow) };
   };
 }
@@ -311,13 +322,11 @@ export function settle(
   kids: readonly Claim[],
   fit: Fit,
   spill: 'instant' | 'overrun',
-): { plan: FitPlan; fell: boolean } {
+): { plan: FitPlan; fell: boolean; spilled?: boolean[] } {
   let plan = fit(span, kids, rescale(span, kids, plain(span, kids)));
   if (fits(span, kids, plan) || rank[span.priority] === 0 || spill === 'overrun')
     return { plan, fell: !fits(span, kids, plan) && rank[span.priority] > 0 };
-  plan = {
-    ...plan,
-    skip: kids.map((k, i) => (plan.skip[i] as boolean) || rank[k.priority] < rank[span.priority]),
-  };
-  return { plan, fell: true };
+  const spilled = kids.map((k, i) => !plan.skip[i] && rank[k.priority] < rank[span.priority]);
+  plan = { ...plan, skip: kids.map((_, i) => plan.skip[i] === true || spilled[i] === true) };
+  return { plan, fell: true, spilled };
 }
