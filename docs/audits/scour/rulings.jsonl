@@ -826,3 +826,4 @@
 {"area":"tone","commit":"15b8b28999c207a8b484f0feb0ecfb29da61cf62","id":"D3","ruling":"fixed","why":"Booker cleanup finishes cancellation even when a queued callback throws.","in":"62b3d521","date":"2026-12-07T20:07:35.713Z"}
 {"area":"core.gpu.wgsl","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D6","ruling":"fixed","why":"The WGSL Bézier helper handles the flat curve.","in":"7b1122b5","date":"2026-12-07T20:14:28.198Z"}
 {"area":"core.gpu.wgsl","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D9","ruling":"fixed","why":"Generated helper identifiers are scoped to avoid collisions.","in":"0805a0d8","date":"2026-12-07T20:14:29.491Z"}
+{"area":"site.src.live.guides.three","commit":"96a19e5b5c02007d7440e7b6c87c972656c121f1","id":"D16","ruling":"fixed","why":"The existing canvas bounds guard rejects picking outside the element.","in":"545fbd67","date":"2026-12-07T20:16:13.867Z"}
