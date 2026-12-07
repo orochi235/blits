@@ -312,9 +312,12 @@ export function doubles(n: number, v: number): number[] {
  *
  * @category channel
  */
-export type NumberTuple<N extends number, T extends number[] = []> = T['length'] extends N
+export type NumberTuple<N extends number, T extends number[] = []> = N extends N
+  ? BuildTuple<N, T>
+  : never;
+type BuildTuple<N extends number, T extends number[]> = T['length'] extends N
   ? T
-  : NumberTuple<N, [...T, number]>;
+  : BuildTuple<N, [...T, number]>;
 
 /**
  * `N` numbers, as a tuple where `N` is a literal. `Vec<3>` is `[number, number, number]`, and a

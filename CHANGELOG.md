@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The vector channel type preserves every length in a union of supported lengths.
+
 - Multiplicative channels preserve small nonzero factors at full weight.
 
 - Numeric interpolation returns the exact endpoints and stays finite between finite stops even when their difference overflows.
