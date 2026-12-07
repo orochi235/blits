@@ -19,7 +19,10 @@ interface Checkpoint {
 }
 
 const same = (a: number, b: number) =>
-  Object.is(a, b) || Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b));
+  Object.is(a, b) ||
+  (Number.isFinite(a) &&
+    Number.isFinite(b) &&
+    Math.abs(a - b) <= TOLERANCE * Math.max(1, Math.abs(a), Math.abs(b)));
 
 export const timeline: Make = ({ seed, size, lanes }) => {
   const t = build(seed, size, lanes);
