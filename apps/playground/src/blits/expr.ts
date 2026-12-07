@@ -40,7 +40,15 @@ export function scopeOf(list: readonly Level[]): Scope & { levels: Map<string, L
 
 export type Compiled<F> = { fn: F; faults: Faults } | { error: string; line: number | null };
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+/** What `err` says; a thrown value with no conversion to text still gets its kind named. */
+function message(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  try {
+    return String(err);
+  } catch {
+    return Object.prototype.toString.call(err);
+  }
+}
 
 /** The line `new Function` reports, less the three it adds above the author's code. */
 function lineOf(err: unknown): number | null {
