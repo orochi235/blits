@@ -48,13 +48,15 @@ export function headerOf(
   if (Object.keys(marks).length > 0) h.marks = marks;
   if (g.kind !== 'span') return h;
   if (!placed) return h;
+  // Its clock reads its seek at its start, so a budget on that clock is that much nearer.
+  const seek = g.seek ?? 0;
   if (handle && p && clock > 0) {
     const r = handle.result;
-    if (Number.isFinite(r.budget)) h.budget = start + r.budget / clock;
+    if (Number.isFinite(r.budget)) h.budget = start + (r.budget - seek) / clock;
     if (r.over > 0) h.over = r.over / clock;
     h.fell = r.fell;
   } else if (o.placed === undefined && g.span?.duration !== undefined && g.rate > 0)
-    h.budget = start + g.span.duration / g.rate;
+    h.budget = start + (g.span.duration - seek) / g.rate;
   return h;
 }
 

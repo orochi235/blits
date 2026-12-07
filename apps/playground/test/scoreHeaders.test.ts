@@ -59,3 +59,14 @@ describe('a group header waiting on its start', () => {
     expect(h).not.toHaveProperty('budget');
   });
 });
+
+describe('a span header’s budget', () => {
+  it('counts from where its clock starts, past its seek', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, loop: false, owner: 's' })],
+      [group({ id: 's', kind: 'span', start: 100, seek: 200, span: { duration: 500 } })],
+    );
+    expect(laid(c).headers[0]?.budget).toBe(400);
+    expect(clipsOf(c, subjects).headers[0]?.budget).toBe(400);
+  });
+});
