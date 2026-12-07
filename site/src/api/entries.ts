@@ -104,23 +104,22 @@ function params(sigs: Signature[]): Row[] {
 }
 
 /** One signature's parameters worth a table: those with their own doc, and the fields of any inline object. */
-
 function paramsOf(sig: Signature): Row[] {
   return (sig.parameters ?? []).flatMap((x): Row[] => {
-    const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
-    if (fields.length)
-      return fields.flatMap(member).map((r) => ({ ...r, name: `${x.name}.${r.name}` }));
-    if (!x.comment) return [];
     const opt = x.flags?.isOptional || x.defaultValue ? '?' : '';
-    return [
-      {
-        name: `${x.name}${opt}`,
-        type: typeOf(x.type),
-        doc: paragraphs(x.comment.summary ?? []),
-        deprecated: false,
-        deprecation: [],
-      },
-    ];
+    const own: Row[] = x.comment
+      ? [
+          {
+            name: `${x.name}${opt}`,
+            type: typeOf(x.type),
+            doc: paragraphs(x.comment.summary ?? []),
+            deprecated: deprecated(x.comment),
+            deprecation: deprecation(x.comment),
+          },
+        ]
+      : [];
+    const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
+    return [...own, ...fields.flatMap(member).map((r) => ({ ...r, name: `${x.name}.${r.name}` }))];
   });
 }
 

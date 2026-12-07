@@ -78,6 +78,42 @@ const fixture = vi.hoisted(() => {
       ],
     },
     {
+      // tween(opts), documenting both the object and its field
+      id: 8,
+      name: 'tween',
+      kind: 64,
+      signatures: [
+        {
+          name: 'tween',
+          comment: category('voice'),
+          parameters: [
+            {
+              name: 'opts',
+              comment: { summary: [{ kind: 'text', text: 'How the tween runs.' }] },
+              type: {
+                type: 'reflection',
+                declaration: {
+                  id: 9,
+                  name: '__type',
+                  kind: 65536,
+                  children: [
+                    {
+                      id: 10,
+                      name: 'span',
+                      kind: 1024,
+                      type: num,
+                      comment: { summary: [{ kind: 'text', text: 'Its length.' }] },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+          type: num,
+        },
+      ],
+    },
+    {
       // Signal<I>, whose call lives in its signatures, not its children
       id: 4,
       name: 'Signal',
@@ -182,5 +218,13 @@ describe('deprecations', () => {
       [{ kind: 'text', text: 'Pass the cell in opts.' }],
     ]);
     expect(named('Mix')?.members[0]?.deprecation).toEqual([]);
+  });
+});
+
+describe('parameter tables', () => {
+  it("keeps an inline object parameter's own doc above its fields", () => {
+    const rows = named('tween')?.params ?? [];
+    expect(rows.map((r) => r.name)).toEqual(['opts', 'opts.span']);
+    expect(rows[0]?.doc).toEqual([[{ kind: 'text', text: 'How the tween runs.' }]]);
   });
 });
