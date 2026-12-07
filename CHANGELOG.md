@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Cues keep their target when the caller reuses a spec. Future replacements are refused before the old voice is affected, and a child waits at its exact start on a backward-running owner.
+
 - A `within` finder is read once per live frame and skips invalid indices. Nested probes and
   projections do not overwrite another read's finder result.
 - Bounded diagnostics use current pass and target information, share scratch state within one
