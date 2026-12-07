@@ -23,8 +23,9 @@ export interface ArcVoice<I, O, H = unknown>
     | 'rank'
   > {
   /**
-   * How long the part holds the arc, ms on the arc's clock. Default: the patch's duration times
-   * its passes, which leaves out a `stagger`, so a part whose last subject lands later says so here.
+   * How long the part holds the arc, ms on the arc's clock. The default is the pass length after
+   * {@link VoiceSpec.remap | `remap`} times its passes. This excludes stagger, so a part whose
+   * last subject lands later can give its own duration.
    */
   duration?: number;
 }
