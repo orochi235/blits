@@ -4,8 +4,12 @@ export async function explainerChecks(browser, base) {
   const page = await browser.newPage({
     viewport: { width: 320, height: 844 },
     colorScheme: 'light',
+    reducedMotion: 'no-preference',
   });
-  const visit = (path) => page.goto(new URL(path, base).href);
+  const visit = async (path) => {
+    await page.goto(new URL(path, base).href);
+    if (path.startsWith('guides/')) await page.locator('.live').first().scrollIntoViewIfNeeded();
+  };
   const style = (locator, property) =>
     locator.evaluate((element, name) => getComputedStyle(element).getPropertyValue(name), property);
   try {
@@ -104,7 +108,11 @@ export async function explainerChecks(browser, base) {
     assert.notEqual(...lampColors);
 
     await visit('examples/');
-    assert.equal(await style(page.locator('.live .dot').first(), 'border-top-style'), 'solid');
+    const crossfade = page
+      .getByRole('heading', { name: 'Crossfade between loops' })
+      .locator('xpath=following::figure[contains(@class, "live")][1]');
+    await crossfade.scrollIntoViewIfNeeded();
+    assert.equal(await style(crossfade.locator('.dot').first(), 'border-top-style'), 'solid');
     await visit('');
     const head = page.locator('.timeline-head').first();
     assert.notEqual(await style(head, 'background-color'), await style(head, 'outline-color'));
