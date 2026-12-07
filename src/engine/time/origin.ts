@@ -25,7 +25,9 @@ export function leave<I, O>(voice: Voice<I, O>, u: number, sought = false, kept 
   // A voice with neither stagger nor children is only ever asked when its clock read 0, and where
   // one running back last reached it.
   const reach =
-    voice.holding !== null || voice.spec.stagger !== undefined ? Number.POSITIVE_INFINITY : 0;
+    voice.holding !== null || voice.spec.stagger !== undefined || voice.spec.marks !== undefined
+      ? Number.POSITIVE_INFINITY
+      : 0;
   // A seek that keeps state leaves the clock a frozen record's end is found on: see `keptEnd`.
   if (
     !kept &&

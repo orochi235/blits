@@ -1,7 +1,8 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { fadeMsFor } from '../time/clock.js';
-import { turnedBack } from '../time/owner.js';
+import { elapsedWith, fadeMsFor } from '../time/clock.js';
+import { originOf } from '../time/origin.js';
+import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import { inPass } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
@@ -146,7 +147,9 @@ function insideOf<I, O>(
   // Its clock runs back by its own rate, or by an odd number of owners running back.
   if (voice.backs !== (voice.owner !== null && turnedBack(voice))) return undefined;
   const at = marks[name] as number;
-  const from = voice.elapsedAt(start);
+  const local = voice.owner === null ? start : ownerReading(voice.owner, start);
+  const first = voice.clocks?.find((clock) => local <= clock.until) ?? voice;
+  const from = elapsedWith(first, local);
   const d = voice.duration;
   let pass = 0;
   // An endless pass has only the one, which a mark behind where the voice starts is already past.
@@ -154,7 +157,8 @@ function insideOf<I, O>(
     pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
   else if (at < from - REACHED) return undefined;
   if (pass >= voice.passes) return undefined;
-  const t = voice.timeAt(pass === 0 ? at : pass * d + at);
+  const elapsed = pass === 0 ? at : pass * d + at;
+  const t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, false);
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;
