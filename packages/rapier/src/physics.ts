@@ -193,7 +193,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   );
   const WORLD = {};
   keys.set(WORLD, 'world');
-  let started = false;
+  let worldVoice: Handle<object> | undefined;
 
   const simulated = patch<object, O>(
     0,
@@ -257,13 +257,12 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const read = () => {
     if (closed) return;
     stale = false;
-    if (m.seq !== readSeq) seen = undefined;
     m.probe(WORLD);
     readSeq = m.seq;
     readPlayed = m.played;
     // A probe at this time, this one or an earlier one it reads again, found the world; none did
     // at a time before the world was cued.
-    live = seenAt === m.now ? seen : undefined;
+    live = worldVoice?.state !== 'done' && seenAt === m.now ? seen : undefined;
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
   };
@@ -284,10 +283,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const step = () => {
     if (closed) return;
     // Cued before the mix has a time, the world would catch up from mix time 0 on its first step.
-    if (!started) {
-      started = true;
-      m.cue({ patch: world, subjects: [WORLD] });
-    }
+    worldVoice ??= m.cue({ patch: world, subjects: [WORLD] });
     const at = m.now;
     const seq = m.seq;
     const was = taped;
