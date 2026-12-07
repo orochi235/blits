@@ -94,7 +94,12 @@ export function usePlace() {
   const move = (open: boolean) => save(open, place.x, place.y, size, view);
 
   // The pointer moving the panel: another pressed meanwhile neither moves it nor ends the drag.
-  const dragging = useRef<number | null>(null);
+  const dragging = useRef<{ target: HTMLElement; stop(): void } | null>(null);
+  useLayoutEffect(() => {
+    const active = dragging.current;
+    if (active !== null && !el?.contains(active.target)) active.stop();
+  });
+  useLayoutEffect(() => () => dragging.current?.stop(), []);
   const drag = (ev: ReactPointerEvent) => {
     if (dragging.current !== null) return;
     if (
@@ -108,21 +113,24 @@ export function usePlace() {
     const from = { x: ev.clientX - place.x, y: ev.clientY - place.y };
     const target = ev.currentTarget as HTMLElement;
     target.setPointerCapture?.(id);
-    dragging.current = id;
     const onMove = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       const measured = el?.getBoundingClientRect();
       const box = measured ? { w: measured.width, h: measured.height } : size;
       save(openNow.current, e.clientX - from.x, e.clientY - from.y, box, viewport());
     };
-    const onUp = (e: PointerEvent) => {
-      if (e.pointerId !== id) return;
+    const stop = () => {
       dragging.current = null;
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerup', onUp);
       target.removeEventListener('pointercancel', onUp);
       target.removeEventListener('lostpointercapture', onUp);
+      if (target.hasPointerCapture?.(id)) target.releasePointerCapture(id);
     };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId === id) stop();
+    };
+    dragging.current = { target, stop };
     target.addEventListener('pointermove', onMove);
     target.addEventListener('pointerup', onUp);
     target.addEventListener('pointercancel', onUp);

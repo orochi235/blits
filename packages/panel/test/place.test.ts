@@ -141,3 +141,30 @@ it('keeps the panel open and uses its new bounds when the viewport changes mid-d
     await act(async () => root.unmount());
   }
 });
+
+it('can drag again after its previous capture surface was removed', async () => {
+  viewport(1200, 800);
+  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: true }));
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const render = (docked: boolean) =>
+    act(async () => root.render(createElement(Panel, { source: quiet, docked })));
+  const pointer = (target: Element, kind: string, pointerId: number, clientX: number) =>
+    target.dispatchEvent(new PointerEvent(kind, { pointerId, clientX, bubbles: true }));
+  try {
+    await render(false);
+    await act(async () => {
+      pointer(host.querySelector('.bp-bar') as Element, 'pointerdown', 1, 20);
+    });
+    await render(true);
+    await render(false);
+    const bar = host.querySelector('.bp-bar') as Element;
+    await act(async () => {
+      pointer(bar, 'pointerdown', 2, 20);
+      pointer(bar, 'pointermove', 2, 120);
+    });
+    expect((host.querySelector('.bp-window') as HTMLElement).style.left).toBe('116px');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

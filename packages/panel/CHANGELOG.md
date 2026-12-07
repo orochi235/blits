@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The floating panel can start a new drag after collapsing or docking during a previous drag.
+
 - Dragging respects viewport and panel size changes and never reverts the open state.
 
 - Host links and other interactive controls in the floating panel bar keep their own pointer gestures.
