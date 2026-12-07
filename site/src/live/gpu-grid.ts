@@ -103,6 +103,7 @@ export function gpuGrid<I>(spec: GridSpec<I>): Grid {
   const raw = device as unknown as Raw;
   const ctx = canvas.getContext('webgpu') as unknown as {
     configure(c: unknown): void;
+    unconfigure(): void;
     getCurrentTexture(): { createView(): unknown };
   };
   const format = nav().gpu?.getPreferredCanvasFormat() ?? 'bgra8unorm';
@@ -217,6 +218,7 @@ ${decls}
       device.queue.submit([enc.finish()]);
     },
     destroy() {
+      ctx.unconfigure();
       baseBuf.destroy();
       meta.destroy();
       for (const f of fallbacks) f.buf.destroy();
