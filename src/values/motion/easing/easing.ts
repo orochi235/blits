@@ -224,11 +224,9 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
 export function curve(easing: Easing): Curve {
   if (typeof easing === 'function') return easing;
   if (typeof easing === 'string') {
-    const found =
-      (named as Record<string, Curve | undefined>)[easing] ??
-      (Object.hasOwn(penner, easing) ? curve(penner[easing as PennerName]) : undefined);
-    if (!found) throw new Error(`blits: no easing named ${easing}`);
-    return found;
+    if (Object.hasOwn(named, easing)) return named[easing as keyof typeof named];
+    if (Object.hasOwn(penner, easing)) return curve(penner[easing as PennerName]);
+    throw new Error(`blits: no easing named ${easing}`);
   }
   const held = built.get(easing);
   if (held) return held;

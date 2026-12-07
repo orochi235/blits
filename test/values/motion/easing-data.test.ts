@@ -103,3 +103,7 @@ describe('curve', () => {
     expect(() => curve({ bezier: [0.3, -0.5, 0.7, 1.6] })).not.toThrow();
   });
 });
+
+it.each(['constructor', '__proto__', 'toString'])('refuses an inherited easing name %s', (name) => {
+  expect(() => curve(name as Easing)).toThrow(`no easing named ${name}`);
+});
