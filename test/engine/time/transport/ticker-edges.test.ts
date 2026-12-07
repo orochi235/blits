@@ -53,4 +53,25 @@ describe('ticker', () => {
     expect(a.synced).toEqual([16]);
     expect(queued).toHaveLength(1);
   });
+
+  it('starts its grid again where a capped clock went back, by frame or by timer', () => {
+    const queued: ((t: number) => void)[] = [];
+    const framed = ticker({ fps: 60, raf: (cb) => queued.push(cb) });
+    const a = busy();
+    framed.add(a);
+    for (const at of [10000, 0, 17]) for (const cb of queued.splice(0)) cb(at);
+    expect(a.synced).toEqual([10000, 0, 17]);
+
+    vi.useFakeTimers();
+    let clock = 10000;
+    const timed = ticker({ grain: 'timer', now: () => clock });
+    const b = busy();
+    timed.add(b);
+    vi.advanceTimersByTime(0);
+    clock = 0;
+    vi.advanceTimersByTime(17);
+    clock = 17;
+    vi.advanceTimersByTime(17);
+    expect(b.synced).toEqual([10000, 0, 17]);
+  });
 });
