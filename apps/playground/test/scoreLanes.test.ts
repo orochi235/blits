@@ -195,6 +195,20 @@ describe('ScoreLanes', () => {
     expect(onEdit).toHaveBeenCalledWith({ clip: 'a', kind: 'passes', passes: 1 });
   });
 
+  it('keeps a link on the clip it anchors to while that clip is dragged', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const clips = [clip({ pass: 1000, passes: 1 }), clip({ id: 'b', label: 'b', lane: 1 })];
+    const links = [
+      { from: { clip: 'b', edge: 'start' as const }, to: { clip: 'a', edge: 'end' as const } },
+    ];
+    const svg = mount({ clips, links, labelWidth: 0 });
+    const link = () => svg.querySelector('path[d^="M"]')?.getAttribute('d') ?? '';
+    expect(link().startsWith('M250 ')).toBe(true);
+    pointer(svg.querySelector('[aria-label^="a,"]') as Element, 'pointerdown', 100);
+    pointer(svg, 'pointermove', 200);
+    expect(link().startsWith('M350 ')).toBe(true);
+  });
+
   it('draws a track whose samples share a time with no duplicate keys', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mount({

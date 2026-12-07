@@ -69,7 +69,8 @@ function Lanes(props: ScoreLanesProps) {
     } else keyEdit(e, clip, 'body');
   };
   const edgeAt = (id: string, edge: Edge, mark?: string) => {
-    const c = clips.find((x) => x.id === id);
+    const found = clips.find((x) => x.id === id);
+    const c = found && shown(found);
     const h = c ? undefined : headers.find((x) => x.id === id);
     const lane = c ?? h;
     if (!lane) return null;
