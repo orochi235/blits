@@ -16,6 +16,12 @@ Owner tags:
 
 ## Engine
 
+- **[maintainer] Should shows reject nonfinite cue parameters?** (2026-12-07,
+  `core.types.place` D12, guided fix 74): direct playback can pass `NaN` or
+  `Infinity` to a cue factory, but JSON serialization turns them into `null`.
+  The type documentation describes this behavior. Should show validation reject
+  these parameters before direct playback and serialization?
+
 - **[agent] A mix without history keeps every clock change back to its oldest live voice's start**
   (2026-12-07, `core.time.transport.book` D8, guided fix 19): a voice that loops forever while the
   rate changes every frame keeps that list growing, so D8's memory bound holds only for finite voices.
