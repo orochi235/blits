@@ -1,0 +1,296 @@
+{
+ "run": 57,
+ "area": "core.types.mix",
+ "commit": "afb4aa9df9d6cc2279c52695ef02fe2cf4b1e64c",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:12:07.585Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "afb4aa9df9d6cc2279c52695ef02fe2cf4b1e64c",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts",
+      "src/engine/mix/debug/watch.ts",
+      "src/engine/history/paging.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/blank.ts",
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/types/transport.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/types/transport.ts",
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts",
+      "src/engine/time/transport/transport.ts",
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/trace/trace.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/trace/trace.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/engine/trace/trace.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/trace/trace.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/types/mix.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/types/mix.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/types/mix.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/drop.ts",
+      "src/engine/lanes/pull/pull.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/clone.ts",
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/types/trace.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 7db82bd093 (guided)",
+     "sha": "7db82bd093"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 47c76f1634 (guided)",
+     "sha": "47c76f1634"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 1e2e4b24ec (guided)",
+     "sha": "1e2e4b24ec"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 7db82bd093 (guided)",
+     "sha": "7db82bd093"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 36203d6dbf (guided)",
+     "sha": "36203d6dbf"
+    },
+    {
+     "id": "D19",
+     "verdict": "not fixed",
+     "line": "[D19] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 36203d6dbf (guided)",
+     "sha": "36203d6dbf"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 10f8076676 (guided)",
+     "sha": "10f8076676"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 10f8076676 (guided)",
+     "sha": "10f8076676"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 10f8076676 (guided)",
+     "sha": "10f8076676"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 10f8076676 (guided)",
+     "sha": "10f8076676"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 36203d6dbf (guided)",
+     "sha": "36203d6dbf"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 36203d6dbf (guided)",
+     "sha": "36203d6dbf"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 36203d6dbf (guided)",
+     "sha": "36203d6dbf"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 36203d6dbf (guided)",
+     "sha": "36203d6dbf"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7db82bd093 (guided)",
+     "sha": "7db82bd093"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 7db82bd093 (guided)",
+     "sha": "7db82bd093"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 36203d6dbf (guided)",
+     "sha": "36203d6dbf"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour57-core.types.mix-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 332,
+     "total": 332
+    },
+    "tip": "ead64ea60fb9a7945730fb5d16f09285c7daa680"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 30.243333333333332,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T19:26:42.354Z",
+ "relanded": "2026-12-07T19:42:23.066Z"
+}
