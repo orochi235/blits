@@ -546,3 +546,4 @@
 {"area":"core.mix.debug","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D6","ruling":"filed","why":"exact landing reaches into tape replay","in":"docs/TODO.md: Should a step that replays a recorded rate change land exactly","date":"2026-12-07T15:57:49.732Z"}
 {"area":"panel.ui","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D13","ruling":"dismiss","why":"duplicate of D5, fixed by the same commit 6aa8372a","date":"2026-12-07T16:11:47.619Z"}
 {"area":"panel.ui","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D29","ruling":"dismiss","why":"duplicate of D20, fixed by the same commit 6bb09943","date":"2026-12-07T16:11:48.467Z"}
+{"area":"core.history.tape","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D3","ruling":"dismiss","why":"already fixed by 4272f34c: a read ahead copies the shared fade map before waking a fade","date":"2026-12-07T16:15:16.124Z"}
