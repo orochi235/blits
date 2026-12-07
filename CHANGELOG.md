@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice anchored to a `next` mark starts from that mark, partway in, when a frame passes it,
+  rather than moving on to the mark after.
 - A voice waiting on an anchor that names a score no longer keeps every mix it read on that score
   after the mix is dropped from its transport.
 - A query naming a score no longer hides a mix's forgotten voices on that score from later queries

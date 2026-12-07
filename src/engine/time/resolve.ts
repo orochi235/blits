@@ -6,6 +6,7 @@ import { departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
 import { nowSoFar } from './now.js';
 import { ownerReading } from './owner.js';
+import { startOf } from './place.js';
 import type { Announced } from './transport/announce.js';
 import { markAt } from './transport/pace.js';
 
@@ -240,7 +241,9 @@ function timeOf<I, O>(
   const score = q.score ?? self.spec.score;
   const anywhere = q.score !== undefined;
   const resolver = q.resolver ?? 'last';
-  const now = nowSoFar(mix);
+  let now = nowSoFar(mix);
+  // A pending voice placed at a mark the frame just passed still starts from it, partway in.
+  if (resolver === 'next' && self.state === 'pending') now = Math.min(now, startOf(self));
   const picked = new Pick(resolver, now);
   const matches = (v: Voice<I, O>) =>
     v !== self &&

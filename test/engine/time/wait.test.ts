@@ -121,3 +121,20 @@ describe('a query naming a score across mixes', () => {
     expect(y.state).toBe('live');
   });
 });
+
+// types/place.ts, Query: `next` picks "the earliest whose mark is still to come".
+describe('a next anchor', () => {
+  it('starts from the mark it waited for when a frame passes it', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.announce('beat', { at: 100 });
+    m.announce('beat', { at: 200 });
+    const v = m.cue({
+      patch: hold(1000),
+      loop: false,
+      anchor: { start: { with: { name: 'beat', resolver: 'next' } } },
+    });
+    m.sync(110);
+    expect([v.state, startOf(m, v.id)]).toEqual(['live', 100]);
+  });
+});
