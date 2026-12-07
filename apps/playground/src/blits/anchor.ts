@@ -61,6 +61,60 @@ export const findsOnly = (c: Composition, asker: Item, x: Item): boolean =>
     (y) => y.id !== x.id && y.id !== asker.id && y.name === x.name && answers(asker, y),
   );
 
+function queried(a: Exclude<Anchor, { all: readonly Anchor[] } | { any: readonly Anchor[] }>) {
+  const given = 'of' in a ? a.of : 'after' in a ? a.after : 'with' in a ? a.with : a.before;
+  const query: Query = typeof given === 'string' ? { name: given } : given;
+  return { query, mark: 'of' in a ? a.mark : 'after' in a ? 'end' : 'start' };
+}
+
+const matches = (asker: Item, y: Item, q: Query): boolean =>
+  answers(asker, y, q.score) &&
+  (q.name === undefined || y.name === q.name) &&
+  (q.tag === undefined || (y.tags ?? []).includes(q.tag)) &&
+  (q.writes === undefined || ('patch' in y && (writesOf(y.patch) as string[]).includes(q.writes)));
+
+const itemsOf = (c: Composition): Item[] => [...c.voices, ...(c.groups ?? [])];
+
+/** Whether an unchanged anchor loses its available targets in the edited composition. */
+export function losesAnchor(c: Composition, next: Composition): boolean {
+  const before = itemsOf(c);
+  const after = itemsOf(next);
+  const oldById = new Map(before.map((x) => [x.id, x]));
+  const finds = (items: Item[], asker: Item, a: Anchor): boolean => {
+    if ('all' in a) return a.all.every((member) => finds(items, asker, member));
+    if ('any' in a) return a.any.some((member) => finds(items, asker, member));
+    const { query, mark } = queried(a);
+    return (
+      items.some(
+        (y) =>
+          matches(asker, y, query) && (MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark)),
+      ) ||
+      (hears(asker, query) &&
+        (c.announced ?? []).some(
+          (notice) =>
+            notice.score === (query.score ?? asker.score) &&
+            (query.name === undefined || notice.name === query.name) &&
+            (query.tag === undefined || (notice.tags ?? []).includes(query.tag)),
+        ))
+    );
+  };
+  return after.some((x) => {
+    const old = oldById.get(x.id);
+    return (
+      old !== undefined &&
+      (['start', 'in', 'out', 'end'] as const).some((edge) => {
+        const anchor = x.anchor?.[edge];
+        return (
+          typeof anchor === 'object' &&
+          anchor === old.anchor?.[edge] &&
+          finds(before, old, anchor) &&
+          !finds(after, x, anchor)
+        );
+      })
+    );
+  });
+}
+
 /** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
 type Side = 'start' | 'out';
 interface Wait {
@@ -81,17 +135,8 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
   const targets = (asker: Item, a: Anchor): Wait[] => {
     if ('all' in a) return a.all.flatMap((m) => targets(asker, m));
     if ('any' in a) return a.any.flatMap((m) => targets(asker, m));
-    const given = 'of' in a ? a.of : 'after' in a ? a.after : 'with' in a ? a.with : a.before;
-    const mark = 'of' in a ? a.mark : 'after' in a ? 'end' : 'start';
-    const q: Query = typeof given === 'string' ? { name: given } : given;
-    const met = items.filter(
-      (y) =>
-        answers(asker, y, q.score) &&
-        (q.name === undefined || y.name === q.name) &&
-        (q.tag === undefined || (y.tags ?? []).includes(q.tag)) &&
-        (q.writes === undefined ||
-          ('patch' in y && (writesOf(y.patch) as string[]).includes(q.writes))),
-    );
+    const { query: q, mark } = queried(a);
+    const met = items.filter((y) => matches(asker, y, q));
     // As blits refuses it: its own name, with no other item answering to it.
     if (asker === self && met.length === 0 && q.name === self.name)
       if ((q.score ?? self.score) === self.score)

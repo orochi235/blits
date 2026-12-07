@@ -153,6 +153,13 @@ describe('deleteGroup', () => {
     expect(deleteGroup(c, 'nobody')).toBe(c);
   });
 
+  it('refuses deleting a group that the remaining score timing depends on', () => {
+    const c = comp([vv('follow', { anchor: { start: { after: 'intro' } } })], [span('intro')]);
+    expect(deleteGroup(c, 'intro')).toBe(c);
+    const withMark = { ...c, announced: [{ name: 'intro', at: 400 }] };
+    expect(deleteGroup(withMark, 'intro').groups).toEqual([]);
+  });
+
   it('a deleted span’s members lose their hints', () => {
     const c = comp([vv('a', { owner: 's', hints: { ballast: true } })], [span('s')]);
     expect(vo(deleteGroup(c, 's'), 'a')).not.toHaveProperty('hints');

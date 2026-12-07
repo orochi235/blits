@@ -1,3 +1,4 @@
+import { losesAnchor } from './anchor';
 import { syncBlend } from './blend';
 import { type Composition, type Group, isMotion, type Voice } from './composition';
 import { groupsFull } from './edit';
@@ -90,7 +91,8 @@ export function deleteGroup(c: Composition, id: string): Composition {
   const parent = c.groups?.find((x) => x.id === g.owner);
   const up = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, parent) : x);
   const groups = (c.groups ?? []).filter((x) => x.id !== id).map(up);
-  return inCueOrder({ ...c, voices: c.voices.map(up), groups });
+  const next = { ...c, voices: c.voices.map(up), groups };
+  return losesAnchor(c, next) ? c : inCueOrder(next);
 }
 
 /**
