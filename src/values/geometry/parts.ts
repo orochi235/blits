@@ -69,11 +69,13 @@ function partsRate(
   let turn: number;
   let grow: number;
   if (sx > 0) {
-    turn = (a * db - b * da) / (sx * sx);
-    grow = (a * da + b * db) / sx;
+    const ux = a / sx;
+    const uy = b / sx;
+    turn = (ux * db - uy * da) / sx;
+    grow = ux * da + uy * db;
   } else {
-    const r = c * c + d * d;
-    turn = r > 0 ? (c * dd - d * dc) / r : 0;
+    const r = Math.hypot(c, d);
+    turn = r > 0 ? ((c / r) * dd - (d / r) * dc) / r : 0;
     grow = cos * da + sin * db;
   }
   out[0] = dm[j + 4] as number;
