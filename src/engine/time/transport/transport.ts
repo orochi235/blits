@@ -434,6 +434,8 @@ export class Transport implements TransportApi {
     if (history !== undefined && this.dropped.length > 0)
       this.dropped = this.dropped.filter((d) => d.at >= reach);
     this.frames.shed(reach);
+    // A rebase or jump logs a clock as a rate change does, and history lets go of it the same way.
+    if (history !== undefined) this.pace?.shed(reach);
     pageTransport(this);
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.

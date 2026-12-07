@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix with a tape and a history window that is rebased again and again no longer keeps a growing
+  log of clock changes past what history reaches.
 - A transport with no mix whose sync plays a recorded call again at that sync's own time now reads
   that time, where its clock stayed behind.
 - `when` on a mix running back answers Infinity for a time behind the earliest one history
