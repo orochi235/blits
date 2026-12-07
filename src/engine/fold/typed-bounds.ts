@@ -1,0 +1,52 @@
+import type { Indexed } from './rest-equality.js';
+
+const bits32 = new Uint32Array(1);
+const float32 = new Float32Array(bits32.buffer);
+const Float16 = (globalThis as { Float16Array?: new (buffer: ArrayBuffer) => Indexed })
+  .Float16Array;
+const bits16 = Float16 && new Uint16Array(1);
+const float16 = Float16 && bits16 && new Float16(bits16.buffer);
+
+function inward(
+  limit: number,
+  up: boolean,
+  values: Indexed,
+  bits: Uint16Array | Uint32Array,
+): number {
+  values[0] = limit;
+  const rounded = values[0] as number;
+  if (up ? rounded >= limit : rounded <= limit) return rounded;
+  // IEEE encodings are ordered by magnitude, with a different sign bit on either side of zero.
+  if (rounded === 0) {
+    values[0] = up ? 0 : -0;
+    bits[0] = (bits[0] as number) + 1;
+  } else bits[0] = (bits[0] as number) + (rounded > 0 === up ? 1 : -1);
+  return values[0] as number;
+}
+
+function fitting(value: Indexed, limit: number, up: boolean): number {
+  if (value instanceof Float32Array) return inward(limit, up, float32, bits32);
+  if (Float16 && float16 && bits16 && value instanceof Float16)
+    return inward(limit, up, float16, bits16);
+  return up ? Math.ceil(limit) : Math.floor(limit);
+}
+
+/** Clamp to the closest storable endpoint on the inside of the channel's bounds. */
+export function clampIndexed(value: Indexed, lo: number, hi: number): void {
+  const exact = Array.isArray(value) || value instanceof Float64Array;
+  let min: number | undefined;
+  let max: number | undefined;
+  for (let i = 0; i < value.length; i++) {
+    const x = value[i] as number;
+    if (x < lo) {
+      min ??= exact ? lo : fitting(value, lo, true);
+      value[i] = min;
+    } else if (x > hi) {
+      max ??= exact ? hi : fitting(value, hi, false);
+      value[i] = max;
+    } else continue;
+    const stored = value[i] as number;
+    if (stored < lo || stored > hi)
+      throw new RangeError('blits: channel bounds contain no value this typed array can store');
+  }
+}
