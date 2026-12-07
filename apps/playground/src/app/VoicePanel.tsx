@@ -193,7 +193,8 @@ export function configOf(v: Voice, comp: Composition, spanned: boolean, kept: Ke
   };
 }
 
-const code = (text: unknown): Expr | undefined => (text ? { code: text as string } : undefined);
+const code = (text: unknown): Expr | undefined =>
+  typeof text === 'string' && text.trim() !== '' ? { code: text } : undefined;
 
 /** Remembers `v`'s pass count in `kept` before Repeat on overwrites it. */
 export function keep(kept: Map<string, number>, v: Voice, path: string, value: unknown): void {
@@ -245,6 +246,8 @@ export interface VoicePanelProps {
   onBlend(by: Expr | undefined): void;
   errors: FieldError[];
   faults: Faults | undefined;
+  blendMembers: ReadonlyMap<string, readonly string[]>;
+  blendFaults: ReadonlyMap<string, Faults>;
   onChange(v: Voice): void;
   onDelete(): void;
 }
@@ -270,6 +273,8 @@ export function VoicePanel(p: VoicePanelProps) {
           spanned,
           errors: p.errors,
           faultsOf: (key) => (key === v.id ? p.faults : undefined),
+          blendMembers: p.blendMembers,
+          blendFaults: p.blendFaults,
           onDelete: p.onDelete,
         }}
       >

@@ -1,4 +1,5 @@
 import {
+  mergePlacement,
   PLACEMENTS,
   parsePlacement,
   placesStart,
@@ -21,9 +22,10 @@ export const anchorRow: LeafRenderer = (row) => <AnchorRow row={row} />;
 function AnchorRow({ row }: { row: LeafContext }) {
   const { x, comp, spanned } = useSpec();
   const [error, setError] = useState<string | null>(null);
+  const [replacement, setReplacement] = useState(0);
   const it = waitableOf(comp, x)?.name;
   const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-    const fault = presetFault(x, preset, spanned);
+    const fault = presetFault(x, preset, spanned, it !== undefined);
     return fault === null
       ? { value: k, label: k }
       : { value: k, label: k, disabled: true, disabledReason: fault };
@@ -35,6 +37,10 @@ function AnchorRow({ row }: { row: LeafContext }) {
     setError(error);
     if (error === null && !('error' in r)) row.setValue(r.placement);
   };
+  const replace = (text: string) => {
+    commit(text);
+    setReplacement((n) => n + 1);
+  };
   return (
     <Row
       row={row}
@@ -42,27 +48,28 @@ function AnchorRow({ row }: { row: LeafContext }) {
       hint={`${it === undefined ? 'no voice to wait on' : `“it” is ${it}`}${spanned ? '; its start: a span places it' : ''}`}
     >
       <ExprRow
+        key={replacement}
         row={row}
-        placeholder={`{"start": {"after": "${it ?? 'intro'}"}}`}
+        placeholder={JSON.stringify({ start: { after: it ?? 'intro' } })}
         value={x.anchor ? JSON.stringify(x.anchor) : ''}
         error={error}
         onCommit={commit}
+        onRevert={() => setError(null)}
       />
       <div className={g.actions}>
         <MenuButton
           label="insert…"
           aria-label="insert an anchor"
           items={inserts}
-          disabled={it === undefined}
-          disabledReason="no voice to wait on"
+          disabled={inserts.every((item) => item.disabled)}
           onAction={(k) => {
             const preset = PLACEMENTS[k];
-            if (it === undefined || !preset || presetFault(x, preset, spanned) !== null) return;
-            commit(JSON.stringify(preset.make(it)));
+            if (!preset || presetFault(x, preset, spanned, it !== undefined) !== null) return;
+            replace(JSON.stringify(mergePlacement(x.anchor, preset.make(it ?? ''))));
           }}
         />
         {x.anchor && (
-          <Button size="sm" variant="ghost" onClick={() => commit('')}>
+          <Button size="sm" variant="ghost" onClick={() => replace('')}>
             clear
           </Button>
         )}

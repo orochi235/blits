@@ -12,7 +12,7 @@ import {
 } from '@msb235/blits';
 import type { FitStep } from '@pg/blits/composition';
 import { compileFit } from '@pg/blits/expr';
-import { fitOf } from '@pg/blits/fit';
+import { fitOf, sameFit } from '@pg/blits/fit';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, type Mixed } from '@pg/blits/kit';
 import type { Subject } from '@pg/blits/stage';
@@ -53,6 +53,12 @@ const KID = {
 } as const;
 
 describe('fitOf', () => {
+  it('matches stock steps by the fields read by the compiler', () => {
+    const saved: FitStep[] = [{ ...{ kind: 'condense' as const, cap: 2 } }, { kind: 'shed' }];
+    expect(sameFit(saved, [{ kind: 'condense' }, { kind: 'shed' }])).toBe(true);
+    expect(sameFit([{ kind: 'overrun', cap: 2 }], [{ kind: 'overrun' }])).toBe(false);
+  });
+
   it("is undefined, blits' default, for no steps", () => {
     expect(fitOf(undefined, compileFit)).toBeUndefined();
   });

@@ -32,6 +32,8 @@ export interface Spec {
   errors: FieldError[];
   /** Faults by voice or group id, and by `fitFaultKey` for each code fit step. */
   faultsOf(key: string): Faults | undefined;
+  blendMembers?: ReadonlyMap<string, readonly string[]>;
+  blendFaults?: ReadonlyMap<string, Faults>;
   /** For a running span, how it last fitted its children. */
   result?: FitResult;
   onDelete(): void;
@@ -211,12 +213,14 @@ export function ExprRow({
   error,
   value = typeof row.value === 'string' ? row.value : '',
   onCommit = (code) => row.setValue(code),
+  onRevert,
 }: {
   row: LeafContext;
   placeholder?: string;
   error: string | null;
   value?: string;
   onCommit?(code: string): void;
+  onRevert?(): void;
 }) {
   return (
     <ExprInput
@@ -226,6 +230,8 @@ export function ExprRow({
       value={value}
       error={error}
       onCommit={onCommit}
+      onRevert={onRevert}
+      settleOnIdle={false}
     />
   );
 }

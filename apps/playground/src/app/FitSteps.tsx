@@ -1,6 +1,6 @@
 import { FIT_PRESETS, type FitStep } from '@pg/blits/composition';
 import { fitFaultKey } from '@pg/blits/cueGroups';
-import { sameJson } from '@pg/blits/same';
+import { sameFit } from '@pg/blits/fit';
 import { CodePane } from '@pg/widgets/CodePane';
 import { Glyph } from '@pg/widgets/Glyph';
 import type { LeafRenderer } from '@weasel-js/labkit';
@@ -46,7 +46,7 @@ function FitRow({ row }: { row: LeafContext }) {
   // Adding to an unset fit starts from the default it was playing.
   const list: FitStep[] = steps ?? [...FIT_PRESETS.default];
   const preset =
-    steps === undefined ? BLITS : (PRESETS.find((p) => sameJson(FIT_PRESETS[p], steps)) ?? CUSTOM);
+    steps === undefined ? BLITS : (PRESETS.find((p) => sameFit(FIT_PRESETS[p], steps)) ?? CUSTOM);
   const put = (i: number, step: FitStep) => onChange(list.map((x, j) => (j === i ? step : x)));
   const move = (i: number, by: -1 | 1) => {
     const next = [...list];

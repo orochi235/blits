@@ -30,6 +30,8 @@ export interface Built {
   patches: Map<string, Patch<Subject, Mixed, unknown>>;
   /** Each group's handle in the full mix; a span's is a `SpanHandle`. */
   groupHandles: Map<string, Handle<Subject>>;
+  blendMembers: Voices['blendMembers'];
+  blendFaults: Voices['blendFaults'];
   levels: Map<string, { set(v: number): void }>;
   /** By voice or group id. */
   faults: Map<string, Faults>;
@@ -115,6 +117,8 @@ export function compile(
     handles: full.handles,
     patches: full.patches,
     groupHandles: full.groupHandles,
+    blendMembers: full.blendMembers,
+    blendFaults: full.blendFaults,
     levels: scope.levels,
     faults,
     errors,

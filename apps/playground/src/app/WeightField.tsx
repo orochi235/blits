@@ -5,8 +5,8 @@ import { useBurst } from './drafting';
 import g from './Group.module.css';
 import { ExprRow, errorOf, Row, useSpec } from './SpecFields';
 
+const FOLLOW = 'follow a level';
 const PRESETS: Record<string, string> = {
-  'follow a level': 'slew(level("mouse"), { riseMs: 200, fallMs: 600 })',
   'around the pointer': 'around(5, { ease: "ease-out" })',
   'by column': '(s) => s.x',
   pulse: '(s, set) => 0.5 + 0.5 * Math.sin(set.timestamp / 300 + s.index)',
@@ -25,6 +25,13 @@ function WeightRow({ row }: { row: LeafContext }) {
   const burst = useBurst();
   const value = row.value as number | Expr;
   const isNum = typeof value === 'number';
+  const level = spec.comp.levels[0]?.name;
+  const inserts = [
+    level === undefined
+      ? { value: FOLLOW, label: FOLLOW, disabled: true, disabledReason: 'add a level first' }
+      : { value: FOLLOW, label: `follow level “${level}”` },
+    ...INSERTS,
+  ];
   return (
     <Row row={row} wide>
       <div className={g.actions}>
@@ -34,7 +41,10 @@ function WeightRow({ row }: { row: LeafContext }) {
           name={`${row.pref.name} form`}
           value={isNum ? 'number' : 'signal'}
           options={FORMS}
-          onChange={(form) => row.setValue(form === 'number' ? 1 : { code: '(s) => 1' })}
+          onChange={(form) => {
+            if (form === 'number' && !isNum) row.setValue(1);
+            if (form === 'signal' && isNum) row.setValue({ code: `() => ${value}` });
+          }}
         />
         {isNum ? (
           <span className={g.num}>
@@ -52,9 +62,12 @@ function WeightRow({ row }: { row: LeafContext }) {
           <MenuButton
             label="insert…"
             aria-label="insert a weight signal"
-            items={INSERTS}
+            items={inserts}
             onAction={(k) => {
-              const code = PRESETS[k];
+              const code =
+                k === FOLLOW && level !== undefined
+                  ? `slew(level(${JSON.stringify(level)}), { riseMs: 200, fallMs: 600 })`
+                  : PRESETS[k];
               if (code) row.setValue({ code });
             }}
           />

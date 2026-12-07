@@ -222,6 +222,20 @@ export function waitOn(
   return { ...rest, [slot]: edge === 'end' ? { after: name } : { with: name } };
 }
 
+/** Updates only the edges a placement preset names, removing aliases of those edges. */
+export function mergePlacement(base: Placement | undefined, change: Placement): Placement {
+  const next = { ...base };
+  if (placesStart(change)) {
+    delete next.start;
+    delete next.in;
+  }
+  if (change.out !== undefined || change.end !== undefined) {
+    delete next.out;
+    delete next.end;
+  }
+  return { ...next, ...change };
+}
+
 /** A placement typed as JSON; blank is none. */
 export function parsePlacement(text: string): { placement?: Placement } | { error: string } {
   if (text.trim() === '') return {};
@@ -239,6 +253,8 @@ export function parsePlacement(text: string): { placement?: Placement } | { erro
 /** A placement to start from: `make` it from another voice's name. */
 export interface Preset {
   make(name: string): Placement;
+  /** It does not refer to the suggested voice. */
+  withoutVoice?: true;
   /** It waits on the mark "beat" the host announces with no score. */
   beat?: true;
 }
@@ -256,13 +272,22 @@ export const PLACEMENTS: Record<string, Preset> = {
     make: (name) => ({ start: { of: name, mark: 'peak' } }),
   },
   'fade out when it starts': { make: (name) => ({ out: { with: name } }) },
-  'start at 1 s, be gone by 3 s': { make: () => ({ start: 1000, end: 3000 }) },
-  'start with the mark "beat"': { make: () => ({ start: { with: 'beat' } }), beat: true },
+  'start at 1 s, be gone by 3 s': {
+    make: () => ({ start: 1000, end: 3000 }),
+    withoutVoice: true,
+  },
+  'start with the mark "beat"': {
+    make: () => ({ start: { with: 'beat' } }),
+    beat: true,
+    withoutVoice: true,
+  },
   'start after the first voice tagged "lead"': {
     make: () => ({ start: { after: { tag: 'lead', resolver: 'first' } } }),
+    withoutVoice: true,
   },
   'start after the last voice writing glow': {
     make: () => ({ start: { after: { writes: 'glow' } } }),
+    withoutVoice: true,
   },
   'start after it and "beat" both': {
     make: (name) => ({ start: { all: [{ after: name }, { with: 'beat' }] } }),
@@ -280,9 +305,12 @@ export const presetFault = (
   x: { score?: string; owner?: string },
   preset: Preset,
   spanned = false,
+  hasVoice = true,
 ): string | null =>
   spanned && placesStart(preset.make('it'))
     ? SPAN_PLACES_START
     : preset.beat && markQueryFor(x, 'beat', undefined) !== 'beat'
       ? 'in a group or on a score, an unscored "beat" is never heard'
-      : null;
+      : !hasVoice && !preset.withoutVoice
+        ? 'no voice to wait on'
+        : null;

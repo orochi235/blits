@@ -122,9 +122,9 @@
 .result {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9ch), 1fr));
   justify-content: start;
-  column-gap: var(--wzl-space-md);
+  gap: var(--wzl-space-xs) var(--wzl-space-md);
   font-family: var(--wzl-font-ui);
   font-size: var(--wzl-font-size-xs);
   color: var(--wzl-fg);
@@ -141,7 +141,8 @@
 
 .result dd {
   margin: 0;
-  min-width: 9ch;
+  min-width: 0;
   text-align: end;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

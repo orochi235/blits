@@ -14,5 +14,9 @@ export function useDraft(value: string, onCommit: (next: string) => void) {
     sent.current = draft;
     onCommit(draft);
   };
-  return { draft, setDraft, commit };
+  const revert = () => {
+    setDraft(value);
+    sent.current = null;
+  };
+  return { draft, setDraft, commit, revert };
 }
