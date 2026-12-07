@@ -282,7 +282,6 @@ export function PatchPanel({
           playhead={phase}
           mode={mode}
           onModeChange={setMode}
-          transport={false}
           onSeek={(t) => onSeek?.(t)}
           renderKeyEditor={KeyEditor}
           onChange={(tracks) => {
