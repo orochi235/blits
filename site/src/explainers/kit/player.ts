@@ -1,5 +1,5 @@
 import type { Handle, Mix } from '@msb235/blits';
-import { mix } from '@msb235/blits';
+import { mix, transport } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { inert } from './inert';
 import { releaseAll } from './release';
@@ -16,8 +16,6 @@ import {
 interface Played<I, O> {
   mix: Mix<I, O>;
   handles: Handle[];
-  /** The mix's `seq` after each frame it synced, by frame number; a hidden frame has none. */
-  seqs: number[];
 }
 
 /**
@@ -49,6 +47,9 @@ export class Player<I, O, C> {
   private readonly main: Played<I, O>;
   /** One single-voice mix per voice, played in step, so the ledger can itemize the fold. */
   private readonly solos: Played<I, O>[];
+  private readonly clock: Pick<Mix<I, O>, 'sync' | 'seek' | 'onSeek'>;
+  /** The clock's sequence after each visible frame. */
+  private readonly seqs: number[] = [];
   private readonly subjects: I[];
   private readonly voices: VoiceDef<I, O>[];
   private readonly events: SceneEvent<I, O>[];
@@ -105,50 +106,44 @@ export class Player<I, O, C> {
     const listed = opts.listed ?? true;
     this.end = listed ? opts.duration : null;
     this.unmarked = listed;
+    const history = listed
+      ? { ms: opts.duration + 1000, every: FRAME, inputs: true, tape: createHistory }
+      : undefined;
+    const shared = scene.ledger ? transport({ history }) : undefined;
     const options = {
       ...scene.options?.(config),
-      ...(listed
-        ? {
-            history: {
-              ms: opts.duration + 1000,
-              every: FRAME,
-              inputs: true,
-              tape: createHistory,
-            },
-          }
-        : {}),
+      ...(shared ? { transport: shared } : { history }),
     };
     this.voices = scene.voices(config);
     this.subjects = scene.subjects(config);
     const play = (voices: VoiceDef<I, O>[], name: string): Played<I, O> => {
       const m = mix<I, O>(scene.kit, { ...options, name });
       this.cleanup.push(() => m.close());
-      return { mix: m, handles: voices.map((v) => m.cue({ name: v.name, ...v.spec })), seqs: [] };
+      return { mix: m, handles: voices.map((v) => m.cue({ name: v.name, ...v.spec })) };
     };
     try {
       this.main = play(this.voices, opts.name);
+      this.clock = shared ?? this.main.mix;
       this.attached = listed ? (scene.attach?.(this.main.mix, config) ?? null) : null;
       if (this.attached) this.cleanup.push(() => this.attached?.close());
       this.solos = scene.ledger
         ? this.voices.map((v) => play([v], `${opts.name}: ${v.name} alone`))
         : [];
-      for (const p of [this.main, ...this.solos])
-        this.cleanup.push(
-          p.mix.onSeek((s) => {
-            if (p === this.main && !this.own) {
-              this.sought = true;
-              this.stalled = false;
-            }
-            // A seek back lets go of every later frame, so their numbers name nothing now.
-            if (!s.back) return;
-            const i = p.seqs.findIndex((seq) => seq > s.frame);
-            if (i >= 0) p.seqs.length = i;
-            if (p === this.main && !this.own) {
-              this.reached = Math.min(this.reached, this.lastNow(this.k, true)?.k ?? -1);
-              this.unmarked = this.end !== null;
-            }
-          }),
-        );
+      this.cleanup.push(
+        this.clock.onSeek((s) => {
+          if (!this.own) {
+            this.sought = true;
+            this.stalled = false;
+          }
+          if (!s.back) return;
+          const i = this.seqs.findIndex((seq) => seq > s.frame);
+          if (i >= 0) this.seqs.length = i;
+          if (!this.own) {
+            this.reached = Math.min(this.reached, this.lastNow(this.k, true)?.k ?? -1);
+            this.unmarked = this.end !== null;
+          }
+        }),
+      );
       this.cleanup.push(
         this.main.mix.onWake(() => {
           if (!this.own) this.held = true;
@@ -279,10 +274,8 @@ export class Player<I, O, C> {
     this.hidden = false;
     const before = this.lastNow(k - 1);
     const was = this.main.mix.now;
-    for (const p of [this.main, ...this.solos]) {
-      p.mix.sync(this.wall);
-      p.seqs[k] = p.mix.seq;
-    }
+    this.clock.sync(this.wall);
+    this.seqs[k] = this.main.mix.seq;
     const moved = this.main.mix.now !== was;
     if (moved) this.held = false;
     else if (!Number.isNaN(was)) this.held = true;
@@ -343,8 +336,7 @@ export class Player<I, O, C> {
   private lastNow(k: number, held = false): ({ k: number } & Nows[number]) | undefined {
     for (let j = k; j >= 0; j--) {
       const kept = this.nows[j];
-      if (kept !== undefined && (!held || this.main.seqs[j] !== undefined))
-        return { k: j, ...kept };
+      if (kept !== undefined && (!held || this.seqs[j] !== undefined)) return { k: j, ...kept };
     }
     return undefined;
   }
@@ -369,10 +361,7 @@ export class Player<I, O, C> {
     this.k = k;
     this.hidden = this.hiddenAt(k);
     this.nows[k] = { now, lead };
-    // A debugger moves the main mix alone; the solos go where it went, or the ledger and every
-    // later seek back read them at another time.
-    for (const solo of this.solos) if (solo.mix.now !== now) solo.mix.seek(now);
-    for (const p of [this.main, ...this.solos]) p.seqs[k] = p.mix.seq;
+    this.seqs[k] = this.main.mix.seq;
     this.read(k * FRAME, true);
     // The trace's last sample is the frame shown, as playing there would have left it.
     this.history = this.history.filter((h) => h.t < k * FRAME);
@@ -396,17 +385,13 @@ export class Player<I, O, C> {
       return;
     }
     if (!this.stalled) {
-      const s = this.main.seqs[last.k];
-      if (s !== undefined) main.seek({ frame: s });
+      const s = this.seqs[last.k];
+      if (s !== undefined) this.clock.seek({ frame: s });
       this.stalled = Math.abs(main.now - last.now) > 0.5;
     }
     if (this.stalled) {
       this.follow(main.now);
       return;
-    }
-    for (const p of this.solos) {
-      const s = p.seqs[last.k];
-      if (s !== undefined) p.mix.seek({ frame: s });
     }
     this.forget(last.k);
     if (this.end !== null) this.unmarked = true;
@@ -424,9 +409,7 @@ export class Player<I, O, C> {
 
   /** The first frame that synced and is still held, and where the mix's clock stood then. */
   private firstHeld(): ({ k: number } & Nows[number]) | undefined {
-    const k = this.nows.findIndex(
-      (kept, j) => kept !== undefined && this.main.seqs[j] !== undefined,
-    );
+    const k = this.nows.findIndex((kept, j) => kept !== undefined && this.seqs[j] !== undefined);
     const kept = this.nows[k];
     return kept === undefined ? undefined : { k, ...kept };
   }
@@ -446,7 +429,7 @@ export class Player<I, O, C> {
   /** Lets go of what was kept after frame `k`: a seek back to it replaces those frames. */
   private forget(k: number): void {
     this.nows.length = Math.min(this.nows.length, k + 1);
-    for (const p of [this.main, ...this.solos]) p.seqs.length = Math.min(p.seqs.length, k + 1);
+    this.seqs.length = Math.min(this.seqs.length, k + 1);
     const t = k * FRAME;
     this.history = this.history.filter((h) => h.t <= t);
   }
@@ -464,7 +447,7 @@ export class Player<I, O, C> {
       }
       if (!moved) return;
       for (let j = Math.floor(t / FRAME + 1e-6) - 1; j >= 0; j--) {
-        const seq = this.main.seqs[j];
+        const seq = this.seqs[j];
         if (seq === undefined || !scene.probing(j * FRAME, s, config)) continue;
         this.poses[i] = this.main.mix.project({ frame: seq }).probe(s, {} as O);
         return;

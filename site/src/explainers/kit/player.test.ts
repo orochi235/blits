@@ -149,12 +149,33 @@ describe('the explainer player', () => {
       expect(solo?.now).toBe(m.now);
     };
     for (let i = 0; i < 60; i++) frame();
-    m.rate = -1;
+    const clock = (p as unknown as { clock: { rate: number } }).clock;
+    clock.rate = -1;
     for (let i = 0; i < 30; i++) frame();
-    m.rate = 1;
+    clock.rate = 1;
     for (let i = 0; i < 180; i++) frame();
     expect(way).toBe(-1);
     expect(m.now).toBeLessThan(500);
+    p.close();
+  });
+
+  it('holds the main and every solo when the debugger holds one solo', () => {
+    const p = new Player(
+      { ...scene, ledger: { subject: (s) => s[0] as string, channels: ['x'] } },
+      {},
+      { name: 'player-shared-hold', duration: 1000 },
+    );
+    p.at(200);
+    const name = 'player-shared-hold: rise alone';
+    const h = watched()
+      .entries()
+      .find((entry) => entry.name === name)
+      ?.hold();
+    expect(h?.mixes).toHaveLength(2);
+    const held = mixOf(p).now;
+    p.at(300);
+    expect(mixOf(p).now).toBe(held);
+    h?.free();
     p.close();
   });
 
@@ -413,7 +434,8 @@ describe('the explainer player', () => {
     const beforePause = m.seq;
     m.rate = 0;
     p.at(100 + FRAME);
-    first.handles[0]!.weight = 0;
+    const handle = first.handles[0];
+    if (handle) handle.weight = 0;
     p.at(100 + FRAME);
     m.seek({ frame: beforePause });
     expect(p.moved()?.poses[0]).toEqual(first.poses[0]);
@@ -435,7 +457,8 @@ describe('the explainer player', () => {
     expect(ends(p)).toHaveLength(1);
     m.seek({ frame: before });
     p.moved();
-    p.at(100).handles[0]!.weight = 0.5;
+    const handle = p.at(100).handles[0];
+    if (handle) handle.weight = 0.5;
     expect(ends(p)).toHaveLength(0);
     p.at(500);
     expect(runs).toBe(2);
