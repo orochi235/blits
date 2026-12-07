@@ -343,7 +343,8 @@ export function closed(
   const settle = length ? -by : by;
   if (law[0] === COAST && law[3] === SPEED)
     return coastSlowing(law[2] as number, length, settle, n, v0, v, to, g, xo, vo, dt);
-  let still = settle > 0;
+  // With no settle only a glide a hard edge has stopped, exactly where it rests, reads still.
+  let still = settle > 0 || law[0] === BOUND;
   if (length && ys.length < n) {
     ys = new Float64Array(n);
     dys = new Float64Array(n);

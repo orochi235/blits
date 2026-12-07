@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `glide` with `edge: 'stop'` and `settle: 0` lands once its edge stops it, where it never
+  reported landed.
 - An undamped `spring` that never comes within its settle answers `landsIn` with Infinity, where one
   swinging or orbiting with little enough energy answered 0.
 - A spring or glide settled by `settleBy: 'length'` measures its distance and speed without squaring

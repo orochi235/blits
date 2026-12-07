@@ -57,6 +57,26 @@ describe("a glide's edge: 'stop'", () => {
     }
   });
 
+  it('lands once stopped on the edge, even with no settle', () => {
+    const g = glide<Part, Pose>('x', {
+      from: 0,
+      velocity: 1000,
+      ms: 325,
+      bounds: [0, 200],
+      edge: 'stop',
+      settle: 0,
+    });
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({ patch: g });
+    const a = { id: 'a' };
+    m.sync(0);
+    m.probe(a);
+    expect(h.landed).toBe(false);
+    m.sync(400);
+    expect(m.probe(a).x).toBe(200);
+    expect(h.landed).toBe(true);
+  });
+
   it('reads still on the edge once there', () => {
     const g = glide<Part, Pose>('x', {
       from: 0,
