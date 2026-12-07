@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify that a retimed booking is taken again only once its new time enters the booking window.
+
 - Clarify that hit offsets must fit the pass after remapping.
 
 - Clarify which unresolved placement anchors keep a voice pending.

@@ -159,8 +159,9 @@ export interface BookOptions<E = unknown, I = unknown> {
    * `lateBy` is how many host ms past the item was when first seen, which is then taken at the
    * clock's now; it is 0 for one booked ahead. Return a {@link Taken.cancel | `cancel`} to hear about a booking whose time moved by
    * more than 1 ms or that went away (a seek, a rate or ramp on the voice or the mix, a fade, a
-   * {@link Mix.rebase | `rebase`}, an anchor's target moving, the voice leaving); the item is then booked again, at its
-   * new time, at the same sync. A take that throws stops neither the sync nor the takes after it,
+   * {@link Mix.rebase | `rebase`}, an anchor's target moving, the voice leaving). A moved item is
+   * taken again at the same sync if still within the booking window, or later when it comes into
+   * range. A take that throws stops neither the sync nor the takes after it,
    * and its item is not taken again; its error is thrown again on a microtask.
    */
   take(item: Marked | BookedHit<E, I>, when: number, lateBy: number): Taken | undefined;
