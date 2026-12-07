@@ -355,6 +355,24 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
     ones always throws. Widen `load` to return every record at that time (stores written to the old
     wording fall short silently), add a load by frame number (new public API), or document that such
     frames can't be sought once paged?
+  - `core.history.unpage` D15: with a history store, `marks()` keeps only the first and last mark of each
+    name or tag in memory, so it silently skips the ones between until `prepare` loads that time. Throw
+    `HistoryMiss` without `prepare` (as `seek` does), document that it lists what's loaded, or keep every
+    mark listable?
+  - `core.lanes.pull.pull` D7 and `core.types.mix` D15: an array channel with no declared width
+    (`last<[number, number]>()`) gets width 1 and `pull` throws, though the `Columns` type accepts it.
+    Infer the width from the first value, let `last()` take a width, or require `vec(n, last())` with a
+    clear error?
+  - `core.lanes.pull.pull` D16: the pull trail keeps the last two frames any pull ran in, not two readings
+    per subject, so pulling A, then only B, then A again loses A's velocity for a retarget from
+    `'current'`. Document the limit, or keep two readings per subject (a copy per subject on every pull;
+    the whole-column copy was chosen for speed)?
+  - `core.types.mix` D6: a probe's type promises a value on every channel, but a channel with no rest can
+    be absent. Add `| undefined` to rest-less channels in the read types (correct code today becomes a type
+    error), or document that hosts declare those fields optional in their pose type?
+  - `core.types.place` D10: `play` already refuses an arc cue with no parts, with a clear error. Requiring
+    a part in the type makes `ArcCue` a union, which breaks `extends ArcCue` and building a cue field by
+    field. Worth it?
 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.

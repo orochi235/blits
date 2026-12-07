@@ -74,6 +74,8 @@ answer whichever ones we can".
   `fix`, 5 dismissed, and three more questions for Mike in `docs/TODO.md` (`core` D1, `restored` D13, `unpage` D13).
   Overlapping fixes say so in their `why` (long-stagger f32 delays, the `Kernels.known` caches, pack-time
   turn direction, leaving expiry, the `Numbering` reach mask): a fix run should batch each set together.
+- A third ingest ruled 64 more (59 `fix`, 5 dismissed) across lanes, marks, signals, motion laws, the
+  transport's booking and the public types, and filed five more questions in `docs/TODO.md`.
 - Next: the delve is still filing. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists what arrived
   since; rule it the same way (ledger at `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, code at
   HEAD), and send engine defects that change public behavior to Mike as questions.
