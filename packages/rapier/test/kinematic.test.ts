@@ -153,3 +153,16 @@ it('turns a 3D kinematic body to a quaternion facing', () => {
     expect(x).toBeCloseTo([0, s, 0, s][i] as number, 5);
   });
 });
+
+it('turns a 3D facing keyed at more than unit length through the true midpoint', () => {
+  const mid = (kinematic3.facing as { lerp(a: number[], b: number[], u: number): number[] }).lerp(
+    [0, 0, 0, 1],
+    [0, 0, 2, 0],
+    0.5,
+  );
+  const n = Math.hypot(...mid);
+  const s = Math.SQRT1_2;
+  [0, 0, s, s].forEach((x, i) => {
+    expect((mid[i] as number) / n).toBeCloseTo(x, 9);
+  });
+});

@@ -26,6 +26,8 @@ section here.
 - Reading the world at projected times, as a debugger does while the mix is paused, keeps at
   most one Rapier world beside the live one, where each projection's world stayed allocated
   until the next step.
+- A 3D kinematic `facing` keyed with a quaternion of more or less than unit length turns through
+  the right rotations between keys, where its length skewed the weighting.
 
 ## 0.7.13
 
