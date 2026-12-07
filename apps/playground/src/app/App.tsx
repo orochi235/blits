@@ -82,6 +82,7 @@ export function App() {
   // A link the clipboard took, or one it refused, left on screen to copy by hand.
   const [shared, setShared] = useState<{ copied: boolean; url: string } | null>(null);
   const linkRef = useRef<HTMLInputElement>(null);
+  const shareRequest = useRef(0);
   useEffect(() => {
     linkRef.current?.select();
     if (!shared?.copied) return;
@@ -131,9 +132,15 @@ export function App() {
   };
   const copyLink = () => {
     const url = share();
-    const failed = () => setShared({ copied: false, url });
-    if (!navigator.clipboard?.writeText) return failed();
-    navigator.clipboard.writeText(url).then(() => setShared({ copied: true, url }), failed);
+    const request = ++shareRequest.current;
+    const done = (copied: boolean) => {
+      if (request === shareRequest.current) setShared({ copied, url });
+    };
+    if (!navigator.clipboard?.writeText) return done(false);
+    navigator.clipboard.writeText(url).then(
+      () => done(true),
+      () => done(false),
+    );
   };
 
   const loadPreset = useCallback(
@@ -184,7 +191,10 @@ export function App() {
           onGroup={(g) => set(setGroup(compRef.current, g))}
           onDeleteGroup={removeGroup}
           onShare={copyLink}
-          onCloseShare={() => setShared(null)}
+          onCloseShare={() => {
+            shareRequest.current++;
+            setShared(null);
+          }}
           onActed={tick}
         />
       }
