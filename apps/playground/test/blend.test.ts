@@ -98,6 +98,16 @@ describe('a blend', () => {
     expect(built.faults.get('m1')?.count).toBe(0);
   });
 
+  it('reports an out-of-pass blend hit on the member that owns it', () => {
+    const c = blended([member(0), member(1, { hits: [{ at: 600, event: 'late' }] })]);
+    const built = compile(c, subjects);
+    expect(built.handles.size).toBe(0);
+    expect(built.errors.map((error) => [error.voice, error.field])).toEqual([
+      ['m1', 'hits'],
+      ['m0', 'role'],
+    ]);
+  });
+
   it('errors on its signal, and on a member whose spec strays', () => {
     const bad = compile(blended([member(0), member(1)], '(s) => ('), subjects);
     expect(bad.errors.map((e) => [e.voice, e.field])).toEqual([['m0', 'blend']]);

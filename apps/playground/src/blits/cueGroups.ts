@@ -1,7 +1,7 @@
 import type { Handle, Kit, Mix, Patch, Signal, SpanSpec } from '@msb235/blits';
-import { placesStart, SPAN_PLACES_START } from './anchor';
+import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
 import { type Blend, blendOf, strayOf } from './blend';
-import { type Composition, type Group, isExpr, isMotion, type Voice } from './composition';
+import { type Composition, type Group, inPass, isExpr, isMotion, type Voice } from './composition';
 import { cueBlend } from './cueBlend';
 import { compileExpr, compileFit, type Faults, type Scope } from './expr';
 import { fitOf } from './fit';
@@ -96,6 +96,21 @@ function spanRefusals(x: Voice | Group): FieldError[] {
     else if (x.loop === true) no('loop', 'a span cannot fit a voice that loops for good');
   }
   return out;
+}
+
+function blendPatchFault(v: Voice, spec: Spec): { field: string; error: string } | undefined {
+  const pass = spec.patch.duration;
+  if (spec.from === 'current' && v.patch.kind !== 'keys')
+    return { field: 'from', error: "from: 'current' needs a keys patch" };
+  const hit = spec.hits?.find((hit) => !inPass(hit.at, pass));
+  if (hit !== undefined)
+    return { field: 'hits', error: `hit at ${hit.at} ms falls outside its pass` };
+  const mark = Object.entries(spec.marks ?? {}).find(
+    ([name, at]) => MARKS.includes(name) || !inPass(at, pass),
+  );
+  if (mark !== undefined)
+    return { field: 'marks', error: `mark "${mark[0]}" is reserved or outside its pass` };
+  return undefined;
 }
 
 /** Sums every fault list `id`'s expressions keep into one. */
@@ -203,7 +218,13 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
       names.add(v.name);
       // The blend's signal stands in for a member's weight, so a weight it throws away is not compiled.
       const r = ready({ ...v, weight: 1 });
-      return r && 'patch' in r.spec ? { ...r, id: v.id, spec: r.spec } : undefined;
+      if (!r || !('patch' in r.spec)) return undefined;
+      const fault = blendPatchFault(v, r.spec);
+      if (fault !== undefined) {
+        fail(v, fault.field, fault.error);
+        return undefined;
+      }
+      return { ...r, id: v.id, spec: r.spec };
     });
     const members = made.filter((r) => r !== undefined);
     // Members sit at stops spread over them all, so the rest are never re-spaced without one.
@@ -229,7 +250,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
         keep(r);
       });
     } catch (err) {
-      fail(first.x, 'cue', messageOf(err));
+      for (const r of members) fail(r.x, 'cue', messageOf(err));
     }
   };
 
