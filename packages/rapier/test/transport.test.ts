@@ -32,3 +32,20 @@ it('shows no world at a time sought before the world was cued', () => {
   t.seek(at(5));
   expect(sim.world()).toBeUndefined();
 });
+
+it("shows the world sought to a transport's own seek listener", () => {
+  const { t, sim, frame } = joined(0);
+  const y = () => (sim.world() as unknown as R2.World).getRigidBody(0).translation().y;
+  let want = Number.NaN;
+  for (let f = 0; f <= 60; f++) {
+    frame(f);
+    if (f === 30) want = y();
+  }
+  let heard = Number.NaN;
+  t.onSeek(() => {
+    heard = y();
+  });
+  t.seek(at(30));
+  expect(heard).toBe(want);
+  expect(y()).toBe(want);
+});

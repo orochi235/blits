@@ -250,9 +250,14 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     else authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? s.at, s.at));
     stale = true;
   });
+  // The frame the world was last read in, and the mix time played by then.
+  let readSeq = Number.NaN;
+  let readPlayed = Number.NaN;
   const read = () => {
     if (closed) return;
     stale = false;
+    readSeq = m.seq;
+    readPlayed = m.played;
     // A time before the world was cued has no world to probe, and shows none.
     seen = undefined;
     m.probe(WORLD);
@@ -392,6 +397,9 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     step,
     world: () => {
       if (closed) return undefined;
+      // A new frame with no time played is a seek this driver may not have heard yet, since a
+      // transport tells its own listeners first.
+      if (m.seq !== readSeq && m.played === readPlayed) stale = true;
       fresh();
       return live === undefined ? undefined : worlds.of(live);
     },

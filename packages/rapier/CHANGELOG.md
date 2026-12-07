@@ -19,6 +19,8 @@ section here.
   transport's tape makes again no longer refill its log. Closing also lets go of its bodies' records.
 - `world()` after a seek to before the physics mix's first step returns undefined, where it
   returned the world from before the seek, future bodies included.
+- A transport's `onSeek` listener reading `world()` sees the world at the time sought, where it
+  saw the world from before the seek.
 
 ## 0.7.13
 
