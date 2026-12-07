@@ -5,6 +5,7 @@ import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import type { Mix, Watched } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
+import { memoryStore } from '../../../store.js';
 
 interface Pose {
   x: number;
@@ -28,6 +29,23 @@ function setup() {
 }
 
 describe('holding', () => {
+  it('rejects an unprepared paged frame while accepting it after prepare', async () => {
+    const store = memoryStore();
+    const m = mix<object, Pose>(K, { history: { ms: 100, tape, store } });
+    m.sync(0);
+    m.sync(20);
+    const frame = m.seq;
+    m.sync(500);
+    m.sync(1000);
+    const h = entryOf(m).hold();
+    expect(() => m.seek({ frame })).toThrow(/await prepare/);
+    await m.prepare(20);
+    m.seek({ frame });
+    h.free();
+    expect(m.now).toBe(20);
+    m.close();
+  });
+
   it("wakes the mix's own listeners when taken", () => {
     const { m, e } = setup();
     let woke = 0;
