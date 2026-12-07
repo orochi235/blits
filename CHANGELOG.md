@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping a plotted subject before the first sync frees its index and no longer prevents later drops from expiring.
+
 - Projected drops hide NaN subject keys and preserve position lookups through large batches of drops.
 
 - Reading back before a drop restores the position of a subject keyed by NaN.
