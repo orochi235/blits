@@ -224,10 +224,12 @@ function insideOf<I, O>(
   const from = voice.elapsedAt(start);
   const d = voice.duration;
   let pass = 0;
-  if (d > 0) pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
+  // An endless pass has only the one, which a mark behind where the voice starts is already past.
+  if (d > 0 && d < Number.POSITIVE_INFINITY)
+    pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
   else if (at < from - REACHED) return undefined;
   if (pass >= voice.passes) return undefined;
-  const t = voice.timeAt(pass * d + at);
+  const t = voice.timeAt(pass === 0 ? at : pass * d + at);
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;

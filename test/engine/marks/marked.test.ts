@@ -246,6 +246,16 @@ describe('marks from the index', () => {
   });
 });
 
+describe('marks placed inside a voice', () => {
+  it('lists one inside a patch that lasts for good', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const endless = patch<Part, Pose>(Number.POSITIVE_INFINITY, () => ({}), { writes: [] });
+    const h = m.cue({ patch: endless, marks: { hit: 100 } });
+    expect(m.marks(-1, 1e9).find((k) => k.voice === h.id && k.mark === 'hit')?.timestamp).toBe(100);
+  });
+});
+
 describe('marks an owner reads from its children', () => {
   it('moves an owner’s end when a child is cued under it', () => {
     const m = mix<Part, Pose>(K);

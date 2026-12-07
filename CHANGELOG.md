@@ -178,6 +178,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   used to throw a `RangeError` from spreading them into one call.
 - A mix whose marks were read once no longer keeps every voice listed then alive after they leave
   and `marks` is not read again.
+- A mark placed inside a voice whose patch lasts `Infinity` is listed by `marks` and found by
+  anchors, where it used to work out to `NaN` and drop.
 
 ## 1.8.2
 
