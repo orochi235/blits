@@ -2,7 +2,7 @@ import type { FadeOptions } from '../../types/voice.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { leave, noted, releasing } from '../history/history.js';
 import { beforeRead, noteDone } from '../history/seek/cut.js';
-import { arcFadePart } from '../marks/arcs.js';
+import { arcFadePart, retireArc } from '../marks/arcs.js';
 import { markOf } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -262,6 +262,7 @@ export function beginFade<I, O>(
   if (voice.out.waking) doze(mix, voice);
   if (over === 0 && opts.at !== 'rest') {
     if (opts.stays) stay(mix, voice, voice.out.at);
+    else if (voice.arc !== null) retireArc(mix, voice, voice.out.at);
     else retire(mix, voice, voice.out.at);
   }
 }

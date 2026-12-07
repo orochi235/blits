@@ -186,7 +186,7 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
 export function retireArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
   const arc = voice.arc as Arc;
   const end = voice.timeAt(arc.enter + heldOf(voice) + arc.exit);
-  if (!(end < at)) {
+  if (!Number.isFinite(end) || end > at) {
     retire(mix, voice, at);
     return;
   }
