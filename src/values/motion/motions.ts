@@ -284,18 +284,18 @@ export class Motions<I> {
     const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x)));
     const box = this.shape.bounds?.(x, subject);
     const to = this.aim(x, v, null, subject, false, box);
+    const scalar = this.shape.scalar(subject);
+    const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
+    const edges = this.shape.edges?.(x, subject, false, box);
+    if (edges !== undefined) seg.edges = edges;
     const n = this.n < 0 ? x.length : this.n;
     this.check(x, n);
     this.check(v, n);
     this.check(to, n);
-    const scalar = this.shape.scalar(subject);
     if (this.holdsNumber !== undefined && scalar !== this.holdsNumber)
       throw wrongKind(this.channel, this.holdsNumber);
     if (this.n < 0) this.size(n);
     this.grow(1);
-    const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
-    const edges = this.shape.edges?.(x, subject, false, box);
-    if (edges !== undefined) seg.edges = edges;
     return { flags: scalar ? SCALAR : 0, stretches: [seg], pending: undefined };
   }
 

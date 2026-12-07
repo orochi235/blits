@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed first motion initialization allows a corrected retry with a different axis count.
+
 - A tween’s duration callback can initialize another subject without changing whether the first subject reads as a scalar or an array.
 
 - Reading another motion inside an easing cannot replace the outer motion’s position or velocity.
