@@ -40,6 +40,7 @@ export async function play(
     const b = performance.now();
     s.read(buf);
     const c = performance.now();
+    s.verify?.(f);
     // A browser runs promise handlers between frames; so does a run.
     await null;
     const step = b - a;
