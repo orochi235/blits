@@ -3,10 +3,16 @@ import type { Clip, ClipEdit, Hatch } from './index';
 
 export type Handle = 'body' | 'fadeIn' | 'fadeOut' | 'end';
 
-export function dragEdit(c: Clip, handle: Handle, dt: number): ClipEdit | null {
+/** The edit dragging `handle` by `dt` ms makes; the end drags from where it is drawn, by `viewEnd`. */
+export function dragEdit(
+  c: Clip,
+  handle: Handle,
+  dt: number,
+  viewEnd = Number.POSITIVE_INFINITY,
+): ClipEdit | null {
   if (handle === 'body')
     return c.locked ? null : { clip: c.id, kind: 'move', start: Math.max(0, c.start + dt) };
-  if (handle === 'end') return endEdit(c, dt);
+  if (handle === 'end') return endEdit(c, dt, viewEnd);
   const was = handle === 'fadeIn' ? c.fadeIn : c.fadeOut;
   const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + (handle === 'fadeIn' ? dt : -dt)));
   return { clip: c.id, kind: handle, ms };
@@ -22,16 +28,17 @@ function nearest(c: Clip, x: number): number {
 }
 
 /**
- * The end dragged `dt`, snapped to whole passes, or to the clip's `stops`. Under a group's cut it
- * snaps to the cut too, and no further: reaching the cut keeps passes that already reach it, or
- * takes the fewest that do.
+ * The end dragged `dt` from where it is drawn (its own end, its group's cut, or `viewEnd`), snapped
+ * to whole passes, or to the clip's `stops`. Under a group's cut it snaps to the cut too, and no
+ * further: reaching the cut keeps passes that already reach it, or takes the fewest that do.
  */
-function endEdit(c: Clip, dt: number): ClipEdit | null {
+function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (c.pass <= 0 || c.stops?.length === 0) return null;
   const passes = (n: number): ClipEdit => ({ clip: c.id, kind: 'passes', passes: n });
   const room = c.cut ? (c.cut.at - c.start) / c.pass : Number.POSITIVE_INFINITY;
-  if (!Number.isFinite(c.passes) && !Number.isFinite(room)) return passes(c.stops?.[0] ?? 1);
-  const target = Math.min(c.passes, room) + dt / c.pass;
+  const from = Math.min(c.passes, room, (viewEnd - c.start) / c.pass);
+  if (!Number.isFinite(from)) return passes(c.stops?.[0] ?? 1);
+  const target = from + dt / c.pass;
   const near = nearest(c, target);
   if (near < room && Math.abs(target - near) <= room - target) return passes(near);
   if (c.passes >= room) return null;

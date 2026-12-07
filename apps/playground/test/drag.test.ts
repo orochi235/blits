@@ -70,6 +70,14 @@ describe('dragEdit', () => {
       to(2.25),
     );
   });
+  it('drags the end from where it is drawn, short of the view end', () => {
+    const to = (passes: number) => ({ clip: 'a', kind: 'passes', passes });
+    const long = clip({ start: 0, pass: 1000, passes: 10 });
+    expect(dragEdit(long, 'end', -1000, 5000)).toEqual(to(4));
+    const open = clip({ start: 0, pass: 1000, passes: Number.POSITIVE_INFINITY });
+    expect(dragEdit(open, 'end', -2400, 10000)).toEqual(to(8));
+    expect(dragEdit(open, 'end', -8800, 10000)).toEqual(to(1));
+  });
   it('caps passes at MAX_PASSES', () => {
     expect(dragEdit(clip({}), 'end', 1e9)).toEqual({
       clip: 'a',

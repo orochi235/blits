@@ -90,7 +90,7 @@ export function useGesture(o: GestureOptions) {
     else setPreview(editAt(drag, p.x));
   };
   const editAt = (d: { clip: Clip; handle: Handle; x0: number }, x: number) =>
-    dragEdit(d.clip, d.handle, scale.t(x) - scale.t(d.x0));
+    dragEdit(d.clip, d.handle, scale.t(x) - scale.t(d.x0), duration);
   const onUp = (e: PointerEvent) => {
     if (stray(e)) return;
     if (drag && 'scrub' in drag) scrubTo(local(e).x);
