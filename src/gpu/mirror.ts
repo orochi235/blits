@@ -53,6 +53,7 @@ export class Mirror<I> {
     readonly packed: Float32Array,
     /** Each registered subject's delay, in registration order; null where the voice does not stagger. */
     readonly delays: Float64Array | null = null,
+    readonly reach: Uint32Array | null = null,
   ) {
     this.vals = packed;
     this.numbering = this.number();
@@ -68,7 +69,7 @@ export class Mirror<I> {
   /** Matches every registered subject to its number, and sets every row to be written. */
   private number(): Numbering<I> {
     const m = this.motions;
-    const numbering = new Numbering(m, this.list);
+    const numbering = new Numbering(m, this.list, this.reach);
     this.numbering = numbering;
     this.due = new Set();
     for (const s of numbering.slots)
@@ -227,7 +228,7 @@ export class Mirror<I> {
     const s = this.numbering.slots[row] as number;
     if (s < 0) {
       const u = this.numbering.unmetAt(row);
-      this.put(row, u.flags, u.seg);
+      if (u !== undefined) this.put(row, u.flags, u.seg);
       return;
     }
     const b = m.base(s);

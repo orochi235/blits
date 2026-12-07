@@ -76,8 +76,9 @@ export function prepare<I>(
       return { owner: v, values: packed.values };
     }
     const u = v as Voice<I, unknown>;
-    const delays = varies(u as Voice<unknown, unknown>) ? answers.of(u).delays : null;
-    const m = all.of(v, packed.perSubject, packed.values, list, delays);
+    const answer = varies(u as Voice<unknown, unknown>) ? answers.of(u) : null;
+    const delays = answer?.delays ?? null;
+    const m = all.of(v, packed.perSubject, packed.values, list, delays, answer?.reach ?? null);
     // A host reading only these buffers never samples, so the changes it made are committed here.
     const now = mix.now;
     const horizon = mix.horizonFor(v, 0, now);

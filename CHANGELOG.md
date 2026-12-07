@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU motion patches initialize only the subjects their voices reach.
 - GPU motion patches release their mirrors when the mix stops folding on the GPU.
 - GPU shader subject fields that are omitted upload as zero, including names inherited from Object.prototype.
 - Debugger snapshots retain shared channel values and read each ordinary output getter once.
