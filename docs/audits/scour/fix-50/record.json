@@ -1,0 +1,293 @@
+{
+ "run": 50,
+ "area": "apps.playground.app.SpecFields",
+ "commit": "f71fa8dd2a6170d691d0c23432f529905da5e059",
+ "on": "main",
+ "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T18:19:39.506Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f71fa8dd2a6170d691d0c23432f529905da5e059",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ExprInput/ExprInput.tsx",
+      "apps/playground/src/app/SpecFields.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ExprInput/ExprInput.tsx",
+      "apps/playground/src/widgets/draft.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ExprInput/ExprInput.tsx",
+      "apps/playground/src/app/BlendField.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ExprInput/ExprInput.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/AnchorRow.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/anchor.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/anchor.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/AnchorRow.tsx",
+      "apps/playground/src/blits/anchor.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueGroups.ts",
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueGroups.ts",
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx",
+      "apps/playground/src/app/GroupPanel.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/app/drafting.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/drafting.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/WeightField.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/WeightField.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/groups.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/FitSteps.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/Group.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 7607ec89b3 (guided)",
+     "sha": "7607ec89b3"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 7607ec89b3 (guided)",
+     "sha": "7607ec89b3"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e7779736b1 (guided)",
+     "sha": "e7779736b1"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 7607ec89b3 (guided)",
+     "sha": "7607ec89b3"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c025b11138 (guided)",
+     "sha": "c025b11138"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c025b11138 (guided)",
+     "sha": "c025b11138"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c025b11138 (guided)",
+     "sha": "c025b11138"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e3b5c0ceec (guided)",
+     "sha": "e3b5c0ceec"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed e3b5c0ceec (guided)",
+     "sha": "e3b5c0ceec"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e7779736b1 (guided)",
+     "sha": "e7779736b1"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d42291c6ad (guided)",
+     "sha": "d42291c6ad"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d42291c6ad (guided)",
+     "sha": "d42291c6ad"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed f3c1029c81 (guided)",
+     "sha": "f3c1029c81"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed f3c1029c81 (guided)",
+     "sha": "f3c1029c81"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 9af778cc16 (guided)",
+     "sha": "9af778cc16"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 9af778cc16 (guided)",
+     "sha": "9af778cc16"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour50-apps.playground.app.SpecFields-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 51,
+     "total": 51
+    },
+    "tip": "f3c07a0cf9c5118cf3d7d9979f09fdea29ac2711"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 9.210183333333333,
+   "guided": true
+  }
+ ]
+}
