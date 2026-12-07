@@ -80,7 +80,10 @@ export default function Signal() {
         const side = Math.max(100, Math.min(230, size.w * 0.3));
         const box = { x: 12, y: 12, w: size.w - side - 36, h: size.h - 40 };
         const points = (k: number) =>
-          frame.history.map((h) => [h.t, h.values[k] ?? 0] as [number, number]);
+          frame.history.map((h): [number, number] => [
+            h.t,
+            (h.values[k] ?? 0) * (k !== 0 && h.t === frame.t ? (frame.fade ?? 1) : 1),
+          ]);
         const min = -0.05;
         const max = 1.05;
         const py = (v: number) => box.y + box.h - ((v - min) / (max - min)) * box.h;
