@@ -1,0 +1,577 @@
+{
+ "area": "site.src.api",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "site/src/api/entries.ts",
+  "site/src/api/index.ts",
+  "site/src/api/links.ts",
+  "site/src/api/print.ts",
+  "site/src/api/prose.ts",
+  "site/src/api/typedoc.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.15857279999999999,
+   "minutes": 1.3414333333333333,
+   "at": "2026-12-07T05:31:05.533Z",
+   "findings": 14
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.22016159999999999,
+   "minutes": 2.0455,
+   "at": "2026-12-07T05:33:08.887Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1906696,
+   "minutes": 1.7102833333333334,
+   "at": "2026-12-07T05:34:52.546Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The reference drops public overloads",
+   "where": "site/src/api/entries.ts:97 (signature)",
+   "severity": "medium",
+   "scenario": "A reader looks up color(multiply()) after seeing it in the color documentation → the reference only shows color(opts?: ColorOptions) and omits the overload that accepts a channel and optional options. Overloaded members similarly print only the first call shape.",
+   "fix": [
+    "site/src/api/print.ts",
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "design",
+   "cause": "first signature selected",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Inline object parameters lose their own documentation",
+   "where": "site/src/api/entries.ts:81 (params)",
+   "severity": "low",
+   "scenario": "An exported function documents an inline options object with both a parameter description and documented fields → the field rows replace the parameter row, dropping the description that applies to the whole object.",
+   "size": "function",
+   "cause": "field expansion bypasses parameter comment",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Index-only object types print as empty objects",
+   "where": "site/src/api/print.ts:82 (object)",
+   "severity": "medium",
+   "scenario": "A reader consults Json or Kind and sees the shape originating from { readonly [key: string]: Json } → it is printed as { }, hiding both the dictionary value type and its readonly contract.",
+   "fix": [
+    "site/src/api/typedoc.ts"
+   ],
+   "size": "function",
+   "cause": "index signatures ignored",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Generic defaults disappear from published signatures",
+   "where": "site/src/api/print.ts:94 (generics)",
+   "severity": "medium",
+   "scenario": "The mix reference prints its H parameter with no default even though the declaration supplies H = unknown → readers cannot see the default and the displayed signature cannot be used with only the earlier explicit type arguments as the real declaration can.",
+   "fix": [
+    "site/src/api/typedoc.ts"
+   ],
+   "size": "function",
+   "cause": "type parameter defaults omitted",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Positive mapped modifiers are erased",
+   "where": "site/src/api/print.ts:65 (type)",
+   "severity": "medium",
+   "scenario": "The reference prints Velocities<O>, whose readonly mapped keys are optional → the displayed mapped type requires every key because the optional modifier is emitted only for -?. A mapped type removing readonly also loses that modifier.",
+   "size": "function",
+   "cause": "incomplete mapped modifier cases",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/api/typedoc.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Function arms are printed without the parentheses required in unions",
+   "where": "site/src/api/print.ts:41 (type)",
+   "severity": "medium",
+   "scenario": "The Easing reference shows its callback arm as (u: number) => number alongside string and object arms without grouping the callback. The printed TypeScript cannot be pasted as the original union. Short unions such as PerSubject also lose that grouping.",
+   "size": "function",
+   "cause": "union arms printed without precedence context",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Mapped key remapping is absent from the Columns signature",
+   "where": "site/src/api/print.ts:65 (type)",
+   "severity": "medium",
+   "scenario": "Reading Columns<O> suggests that all keys of O are eligible for Float64Array columns. Its actual as clause removes keys whose non-nullable values are neither numbers nor readonly number arrays.",
+   "fix": [
+    "site/src/api/typedoc.ts"
+   ],
+   "size": "function",
+   "cause": "mapped name type ignored",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Conditional types print as the word conditional",
+   "where": "site/src/api/print.ts:77 (type)",
+   "severity": "medium",
+   "scenario": "The NumberChannel<O> reference displays conditional as the mapped value type and hides the test that returns K for numeric channels and never otherwise.",
+   "fix": [
+    "site/src/api/typedoc.ts"
+   ],
+   "size": "function",
+   "cause": "conditional type falls through",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Bare member references prefer an unrelated same-named export",
+   "where": "site/src/api/links.ts:46 (resolve)",
+   "severity": "medium",
+   "scenario": "In the Channel member documentation, scale(v, w) refers to Channel.scale → it links to the exported scale signal helper because the global name is checked before the documented owner.",
+   "size": "function",
+   "cause": "global lookup precedes owner lookup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Prose links cannot name inherited members that TypeDoc links support",
+   "where": "site/src/api/links.ts:67 (target)",
+   "severity": "medium",
+   "scenario": "A page author writes an explicit link to Glide.push → the prose build throws even though push is a real inherited member and the TypeDoc-ID path has a redirect for it to Moving.push. An inline Glide.push span also remains unlinked.",
+   "size": "function",
+   "cause": "name lookup only searches rendered rows",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Reference-style Markdown links bypass API target resolution",
+   "where": "site/src/api/prose.ts:15 (linkExports)",
+   "severity": "low",
+   "scenario": "A page author uses [seek][seek-doc] with a definition of [seek-doc]: Mix.seek → the link keeps the relative Mix.seek URL instead of reaching the API anchor. An inline code label in a link reference is also eligible for wrapping because the ancestor guard recognizes only direct links.",
+   "size": "function",
+   "cause": "reference links and definitions unhandled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Relative page links can be mistaken for API names",
+   "where": "site/src/api/prose.ts:5 (NAMED)",
+   "severity": "medium",
+   "scenario": "A page author links to a sibling page using [Guide](guide) or to a sibling file using [Download](example.json) → the build throws on a missing API target instead of preserving the relative URL.",
+   "size": "design",
+   "cause": "implicit target grammar overlaps relative URLs",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Callable interfaces omit their call signatures",
+   "where": "site/src/api/entries.ts:96 (signature)",
+   "severity": "medium",
+   "scenario": "A reader looks up Signal<I, H> to implement or invoke it → the reference shows the interface header and its input property, but omits (subject: I, setting: Setting<void, H>): number because the call lives in the interface's signatures array rather than in its children.",
+   "fix": [
+    "site/src/api/print.ts",
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "function",
+   "cause": "interface call signatures ignored",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Array printing changes the meaning of keyof element types",
+   "where": "site/src/api/print.ts:45 (type)",
+   "severity": "medium",
+   "scenario": "The Patch.writes declaration readonly (keyof O)[] prints as readonly keyof O[] → the reference loses the grouping that makes this a readonly array of keys, and displays an invalid TypeScript type.",
+   "size": "function",
+   "cause": "array precedence excludes type operators",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Class entries omit their constructor arguments",
+   "where": "site/src/api/entries.ts:140 (entry)",
+   "severity": "low",
+   "scenario": "A reader looking up HistoryMiss sees a class heading and member rows but no constructor signature showing the required mix, stream, and at arguments.",
+   "fix": [
+    "site/src/components/ApiEntry.astro"
+   ],
+   "size": "function",
+   "cause": "constructor reflections are filtered out without rendering their signatures",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Deprecation badges omit the migration guidance",
+   "where": "site/src/api/entries.ts:72 (member)",
+   "severity": "low",
+   "scenario": "A reader looks up the deprecated VoiceSpec.locus field. The reference marks it deprecated but drops the only text that identifies role as the replacement and explains what happens when locus is still passed.",
+   "size": "function",
+   "cause": "deprecation block tags are reduced to a boolean",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The vec signature drops const tuple inference",
+   "where": "site/src/api/print.ts:96 (generics)",
+   "severity": "low",
+   "scenario": "A reader uses the displayed vec signature to write an equivalent wrapper. The displayed A extends constraint lacks the source's const modifier, so array literals can widen and the wrapper can lose the result's tuple width.",
+   "fix": [
+    "site/src/api/typedoc.ts"
+   ],
+   "size": "function",
+   "cause": "generic parameter flags are ignored",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Inferred tuple types in VecOf cannot be rendered",
+   "where": "site/src/api/print.ts:77 (type)",
+   "severity": "low",
+   "scenario": "With conditional rendering restored, the VecOf reference still loses infer in the pattern [infer H, ...infer R] and cannot show the tuple spreads used to concatenate widths, such as [...V] and ...VecOf<R>.",
+   "fix": [
+    "site/src/api/typedoc.ts"
+   ],
+   "size": "function",
+   "cause": "inferred and rest type nodes fall back to bare labels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Tuple spreads in VecOf cannot be rendered",
+   "where": "site/src/api/print.ts:77 (type)",
+   "severity": "low",
+   "scenario": "With conditional rendering restored, the VecOf reference still loses infer in the pattern [infer H, ...infer R] and cannot show the tuple spreads used to concatenate widths, such as [...V] and ...VecOf<R>.",
+   "fix": [
+    "site/src/api/typedoc.ts"
+   ],
+   "size": "function",
+   "cause": "inferred and rest type nodes fall back to bare labels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Mix.plot's member row drops the numeric cell overload",
+   "where": "site/src/api/entries.ts:65 (member)",
+   "severity": "medium",
+   "scenario": "A caller checking how to pass a numeric cell size to `mix.plot(subjects, xy, cell)` only sees the `opts?: PlotOptions` form. The second overload in src/types/mix.ts is omitted.",
+   "fix": [
+    "site/src/components/Rows.astro"
+   ],
+   "size": "design",
+   "cause": "method rows use the first signature only",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Patch.writes is printed with an invalid readonly type",
+   "where": "site/src/api/print.ts:45 (type)",
+   "severity": "medium",
+   "scenario": "The public `Patch.writes` member has type `readonly (keyof O)[]`. The array printer omits the parentheses around its `keyof O` element, so the reference shows `readonly keyof O[]`, which does not express a readonly list of keys.",
+   "size": "function",
+   "cause": "array grouping ignores type-operator elements",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "String literal types containing apostrophes are printed as invalid TypeScript",
+   "where": "site/src/api/print.ts:54 (type)",
+   "severity": "low",
+   "scenario": "A public option with a literal type of `\"don't\"` prints as `'don't'`, where the apostrophe ends the literal. Backslashes in option values can also change meaning when the printed type is copied.",
+   "size": "line",
+   "cause": "string literal values are interpolated without escaping",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Prose autolinking can insert a link into a Markdown reference link",
+   "where": "site/src/api/prose.ts:24 (linkExports)",
+   "severity": "medium",
+   "scenario": "A page author writes an external reference link with `Mix` as its inline-code label, such as ``[`Mix`][guide]`` with a matching `[guide]: https://example.com/guide` definition. The ancestor is a `linkReference`, so the plugin still wraps the label in a second link to the local API. The links compete for the same label instead of preserving the author's destination.",
+   "size": "line",
+   "cause": "ancestor guard skips inline links but misses reference links",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Space-only blank lines fail to split doc comment paragraphs",
+   "where": "site/src/api/entries.ts:46 (paragraphs)",
+   "severity": "low",
+   "scenario": "A doc summary has two paragraphs separated by a line containing indentation. With a text part such as `First.\\n  \\nSecond.`, the reference makes one paragraph instead of recognizing the Markdown blank line.",
+   "size": "line",
+   "cause": "paragraph delimiter only recognizes adjacent newlines",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 509
+}
