@@ -82,7 +82,9 @@ export function specOf(
         typeof out === 'boolean' ? null : 'takes true or false',
       )
     : undefined;
-  const weight = isExpr(v.weight) ? fn<Signal<Subject>>('weight', v.weight, 0) : v.weight;
+  const weight = isExpr(v.weight)
+    ? fn<Signal<Subject>>('weight', v.weight, 0, (out) => (finite(out) ? null : 'takes a number'))
+    : v.weight;
   if (errors.length > 0 || made === undefined || weight === undefined) return { errors };
   const spec: Spec = {
     patch: made as Patch<Subject, Mixed, unknown>,

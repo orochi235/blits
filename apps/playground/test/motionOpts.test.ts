@@ -92,3 +92,18 @@ describe("a glide's bounds", () => {
     expect(glider(2).built.errors).toMatchObject([{ voice: 'a', field: 'opts.bounds' }]);
   });
 });
+
+it.each(['undefined', 'true', 'Symbol()'])('faults and rests when weight returns %s', (value) => {
+  const p = playerOf(
+    comp([
+      voice({
+        id: 'a',
+        weight: { code: `() => ${value}` },
+        patch: { kind: 'fn', period: 1000, writes: ['glow'], at: '() => ({ glow: 1 })' },
+      }),
+    ]),
+  );
+  step(p, 2);
+  expect(p.built.faults.get('a')?.first).toBe('weight takes a number');
+  expect(p.built.mix.probe(subjects[0] as (typeof subjects)[0]).glow).toBe(0);
+});
