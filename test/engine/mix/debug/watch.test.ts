@@ -655,6 +655,22 @@ describe('holding', () => {
     expect(m.probe(a).x).toBe(200);
   });
 
+  it("seeks the frame the host named, though it reuses the selector before the hold's free", () => {
+    const m = mix<Part, Pose>(K, taped);
+    m.cue({ patch: clock, start: 0 });
+    m.sync(0);
+    const first = m.seq;
+    m.sync(100);
+    const second = m.seq;
+    m.sync(200);
+    const h = entryOf(m).hold();
+    const to = { frame: first };
+    m.seek(to);
+    to.frame = second;
+    h.free();
+    expect(m.now).toBe(0);
+  });
+
   it("refuses the host's seek to a frame the hold's seek let go at once", () => {
     const { m, e } = setup();
     m.sync(200);

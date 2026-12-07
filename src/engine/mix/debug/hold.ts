@@ -65,10 +65,12 @@ export function hold(t: Transport): Hold {
       seekable(t, to);
       return () => to;
     }
-    seekableFrame(t, to.frame);
-    const f = t.frames.numbered(to.frame);
-    if (f === undefined) return () => to;
-    return () => (t.frames.numbered(f.seq) === f ? to : f.at);
+    // Its number read now: the host may reuse the object it gave before the hold is freed.
+    const frame = { frame: to.frame };
+    seekableFrame(t, frame.frame);
+    const f = t.frames.numbered(frame.frame);
+    if (f === undefined) return () => frame;
+    return () => (t.frames.numbered(f.seq) === f ? frame : f.at);
   };
 
   const puts: (() => void)[] = [];
