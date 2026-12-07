@@ -304,9 +304,10 @@ export class Transport implements TransportApi {
 
   /** Hands each booker the sync. */
   private book(): void {
-    for (const m of this.members) {
+    // A take may drop a mix, splicing the list.
+    for (const m of [...this.members]) {
       const bookers = m.bookers;
-      if (bookers !== null) for (const b of bookers) b.sync();
+      if (bookers !== null && !m.dropped) for (const b of [...bookers]) b.sync();
     }
   }
 

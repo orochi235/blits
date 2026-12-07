@@ -34,3 +34,35 @@ describe('a mix dropped from a transport', () => {
     expect(woke).toBe(1);
   });
 });
+
+describe("a booker's take that drops its own mix", () => {
+  it('leaves the next mix booked in the same sync', () => {
+    const t = transport();
+    const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
+    const b = mix<Part, Pose>(KIT, { transport: t, name: 'b' });
+    let took = 0;
+    a.book({
+      clock: () => 0,
+      ahead: 100,
+      late: 40,
+      take: () => {
+        t.drop(a);
+        return undefined;
+      },
+    });
+    b.book({
+      clock: () => 0,
+      ahead: 100,
+      late: 40,
+      take: () => {
+        took++;
+        return undefined;
+      },
+    });
+    t.sync(0);
+    a.announce('go', { at: 50 });
+    b.announce('go', { at: 50 });
+    t.sync(16);
+    expect(took).toBe(1);
+  });
+});

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker's `take` that drops its own mix from a shared transport no longer makes the next mix's
+  bookers miss that sync.
 - A mix whose drop a sync played again from the tape is no longer left marked as syncing, which
   kept its `onWake` listeners from hearing of a change after a seek put it back.
 - A sync repeating the last host time starts a cue made since, where one in a sleep used to wait
