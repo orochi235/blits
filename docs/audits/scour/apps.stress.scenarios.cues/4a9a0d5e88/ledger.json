@@ -1,0 +1,380 @@
+{
+ "area": "apps.stress.scenarios.cues",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/stress/src/scenarios/cues/model.ts",
+  "apps/stress/src/scenarios/cues/scenario.ts",
+  "apps/stress/src/scenarios/cues/script.ts",
+  "apps/stress/src/scenarios/cues/view.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1556652,
+   "minutes": 1.3202166666666666,
+   "at": "2026-12-07T02:20:13.753Z",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.20801640000000002,
+   "minutes": 2.1101666666666667,
+   "at": "2026-12-07T02:22:21.872Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1854064,
+   "minutes": 1.6564333333333334,
+   "at": "2026-12-07T02:24:02.248Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.17008199999999998,
+   "minutes": 1.6816333333333333,
+   "at": "2026-12-07T02:25:43.997Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.22832600000000003,
+   "minutes": 1.8434,
+   "at": "2026-12-07T02:27:35.431Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The cue mix has no history for panel scrubbing",
+   "where": "apps/stress/src/scenarios/cues/scenario.ts:40 (cues)",
+   "severity": "medium",
+   "scenario": "Play the cues demo and seek back in the debug panel → the mix was created without the history CLAUDE.md requires for panel seeking.",
+   "size": "function",
+   "cause": "mix history omitted",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Cue runs retain a full fixture snapshot per frame",
+   "where": "apps/stress/src/scenarios/cues/scenario.ts:170 (step)",
+   "severity": "medium",
+   "scenario": "Run a long CLI soak → each frame retains two floats per fixture until the run ends, even when output is aggregated or capped. At 48 fixtures, a million frames retain 768 MB of float data alone. The comparison can consume each frame as it arrives and retain only the first mismatch per value.",
+   "size": "design",
+   "cause": "deferred comparison requires full frame retention",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/cues/script.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Fixture bars run backwards on narrow canvases",
+   "where": "apps/stress/src/scenarios/cues/view.ts:14 (draw)",
+   "severity": "medium",
+   "scenario": "Select 96 fixtures on a 375 CSS pixel canvas → the fixed gaps consume 388 pixels and bar widths become negative, so rectangles draw leftwards. At 388 pixels they disappear entirely. The view should fit the gaps and fixture columns to the available width.",
+   "size": "function",
+   "cause": "fixed gaps exceed canvas width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The reference cuts a BACK fade short at a canceled follow",
+   "where": "apps/stress/src/scenarios/cues/model.ts:107 (step)",
+   "severity": "medium",
+   "scenario": "Press BACK on cue 2 just before its automatic follow to cue 3, with less than 1,500 ms to the follow → BACK cancels cue 3 and starts cue 2's 1,500 ms fade. Blits keeps that manual fade because its voice is already fading when the anchored out becomes due. The reference still drops cue 2 at its old anchored out time, and check reports a mismatch against a valid crossfade.",
+   "size": "function",
+   "cause": "scheduled out overrides an active manual fade in the reference",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "BACK can erase follows from the scenario statistics",
+   "where": "apps/stress/src/scenarios/cues/scenario.ts:103 (go)",
+   "severity": "medium",
+   "scenario": "Let an automatic follow start, then press BACK before the next GO → BACK replaces the chain and the only follow counter update, in GO, never sees that follow. A run ending before its next GO also undercounts.",
+   "size": "function",
+   "cause": "follow count deferred until GO",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A GO that interrupts a chain leaves the script's operator ahead of the desk",
+   "where": "apps/stress/src/scenarios/cues/script.ts:82 (press)",
+   "severity": "medium",
+   "scenario": "Schedule a mid-fade GO that interrupts cue 1 before its follow to cue 2 → the script has already advanced its pointer to cue 2 and treats the new GO as starting cue 3 when choosing its next wait. The desk actually starts cue 2. A later BACK can even be emitted based on a positive script pointer while the desk is on cue 0 and ignores it.",
+   "size": "function",
+   "cause": "pointer advances through follows before their scheduled start",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The script retains every past fader operation throughout a soak",
+   "where": "apps/stress/src/scenarios/cues/script.ts:61 (show)",
+   "severity": "medium",
+   "scenario": "Run a long cues soak → each slider move adds 10 to 99 frame entries, and the lookahead extends the map indefinitely without retiring past entries. Those allocations continue growing even with aggregated output and would persist if frame comparisons were streamed.",
+   "size": "design",
+   "cause": "replay and recent-action lookup depend on an unbounded operation cache",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/cues/scenario.ts",
+    "apps/stress/src/scenarios/cues/script.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The browser cue demo advances from a frame counter",
+   "where": "apps/stress/src/scenarios/cues/scenario.ts:166 (step)",
+   "severity": "medium",
+   "scenario": "Watch the cues demo on a 120 Hz display → browser ticks feed successive frame indices and step turns them into 60 Hz timestamps, so a 1,500 ms BACK completes in about 750 ms of wall time. The browser demo needs to sync with the frame timestamp under CLAUDE.md. The CLI runner uses simulated frame times for reproducible checks.",
+   "fix": [
+    "apps/stress/src/main.ts",
+    "apps/stress/src/scenario.ts",
+    "apps/stress/src/scenarios/cues/model.ts",
+    "apps/stress/src/scenarios/cues/script.ts"
+   ],
+   "size": "design",
+   "cause": "browser playback shares the CLI's fixed-rate simulation clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The reference keeps raising a BACK cue after its fade-out starts.",
+   "where": "apps/stress/src/scenarios/cues/model.ts:115 (step)",
+   "severity": "low",
+   "scenario": "A Show with three GOs followed by two successful BACKs 750 ms apart sends the first BACK cue out halfway through its rise, at incoming weight 0.5. The model keeps increasing that factor during the fade-out, while blits holds it at 0.5 and applies the outgoing ramp to that held weight. The stock button generator spaces BACK presses far enough apart to avoid this.",
+   "size": "line",
+   "cause": "fade-in sampled at frame time instead of fade-out start",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Fixture bars overlap at larger canvas sizes.",
+   "where": "apps/stress/src/scenarios/cues/view.ts:14 (draw)",
+   "severity": "medium",
+   "scenario": "At the default 48 fixtures on a 180 px canvas, the 196 px reserved for gaps makes every bar's width negative. Canvas draws negative widths to the left, so the stage no longer renders the intended strip. A large workload size can trigger the same result on a desktop canvas.",
+   "size": "function",
+   "cause": "fixed gaps can exceed available width",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The follows counter lags while a follow chain is active.",
+   "where": "apps/stress/src/scenarios/cues/scenario.ts:103 (go)",
+   "severity": "low",
+   "scenario": "Let a follow start and sample window stats before the next button press. The cue index has advanced but the follows count has not. If the next button is BACK, it replaces the chain and the started follow is never counted, even on later GO presses.",
+   "size": "function",
+   "cause": "follows counted only when GO replaces a chain",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The mid-fade workload can schedule GO during a follow delay.",
+   "where": "apps/stress/src/scenarios/cues/script.ts:87 (press)",
+   "severity": "low",
+   "scenario": "A 500 ms cue has a follow delayed by 1,800 ms with a 700 ms fade. The short timing branch can select a GO 1,500 ms into the 3,000 ms chain. At that point the first cue is frozen and the follow is pending, so the intended mid-fade press exercises neither a running fade nor a retarget at speed.",
+   "size": "function",
+   "cause": "picks from total chain duration including idle follow delays",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 532
+}

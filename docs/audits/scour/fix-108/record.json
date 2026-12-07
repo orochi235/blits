@@ -1,0 +1,201 @@
+{
+ "run": 108,
+ "area": "apps.stress.scenarios.cues",
+ "commit": "73dcf3425071842c38536fb1566fa049c301867f",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T23:41:26.256Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "73dcf3425071842c38536fb1566fa049c301867f",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "apps/stress/src/scenarios/cues/model.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/cues/model.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/stress/src/scenarios/cues/scenario.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/stress/src/scenarios/cues/scenario.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/cues/scenario.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": true,
+     "files": [
+      "apps/stress/src/main.ts",
+      "apps/stress/src/scenario.ts",
+      "apps/stress/src/scenarios/cues/model.ts",
+      "apps/stress/src/scenarios/cues/script.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "apps/stress/src/scenarios/cues/script.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "apps/stress/src/scenarios/cues/scenario.ts",
+      "apps/stress/src/scenarios/cues/script.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "apps/stress/src/scenarios/cues/script.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/cues/script.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "apps/stress/src/scenarios/cues/view.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/cues/view.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed a3043e3690 (guided)",
+     "sha": "a3043e3690"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 155dcb5ece (guided)",
+     "sha": "155dcb5ece"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a3043e3690 (guided)",
+     "sha": "a3043e3690"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour108-apps.stress.scenarios.cues-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 9,
+     "total": 9
+    },
+    "tip": "a3043e36904c19a90fd05807661340368bb1b8ef"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 9.8965,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T23:48:48.666Z",
+ "relanded": "2026-12-07T23:51:21.725Z"
+}
