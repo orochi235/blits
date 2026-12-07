@@ -14,6 +14,7 @@ export interface Member {
   readonly of: Channel<unknown>;
   readonly at: number;
   readonly axes: number;
+  readonly array: boolean;
   readonly turn: number;
   readonly signless: boolean;
 }
@@ -23,10 +24,15 @@ export function membersOf(channel: Channel<unknown>): readonly Member[] | undefi
   return memberLists.get(channel);
 }
 
-/** Whether a `vec` has a member spanning more than one axis, as a `quat` does. */
+/** Whether a member takes an array, even if that array has one axis or no rest. */
+export function arrayMember(of: Channel<unknown>, axes = axesOf(of)): boolean {
+  return axes !== 1 || Array.isArray(of.rest) || memberLists.has(of);
+}
+
+/** Whether a `vec` folds at least one member as an array. */
 export function isWide(channel: Channel<unknown>): boolean {
   const ms = memberLists.get(channel);
-  return ms !== undefined && ms.length !== axesOf(channel);
+  return ms?.some((m) => m.array) === true;
 }
 
 /** The member of a `vec` that holds axis `a`; undefined for any other channel. */
@@ -62,6 +68,7 @@ export function remember(channel: Channel<unknown>, list: readonly Channel<unkno
       of,
       at,
       axes,
+      array: arrayMember(of, axes),
       turn: axes === 1 ? (n?.turn ?? 0) : 0,
       signless: n?.signless === true,
     });
@@ -83,6 +90,10 @@ export function restsIn(
   const ms = memberLists.get(channel);
   if (rest === undefined || ms === undefined) return false;
   for (const m of ms) {
+    if (memberLists.has(m.of)) {
+      if (!restsIn(m.of, values, base + m.at)) return false;
+      continue;
+    }
     if (m.turn > 0) {
       const d = (values[base + m.at] as number) - (rest[m.at] as number);
       if (!(Math.abs(shortWay(d, m.turn)) < 1e-9)) return false;
@@ -115,7 +126,7 @@ export function rotationsOf(channel: Channel<unknown>): readonly number[] {
   const ms = memberLists.get(channel);
   if (ms === undefined) return numericOf(channel)?.signless === true ? [0] : [];
   const out: number[] = [];
-  for (const m of ms) if (m.signless && m.axes === 4) out.push(m.at);
+  for (const m of ms) for (const axis of rotationsOf(m.of)) out.push(m.at + axis);
   return out;
 }
 
@@ -125,8 +136,18 @@ export function rotationsOf(channel: Channel<unknown>): readonly number[] {
  */
 export function memberTurns(channel: Channel<unknown>): readonly number[] | undefined {
   const ms = memberLists.get(channel);
-  if (ms === undefined || !ms.some((m) => m.turn > 0)) return undefined;
-  const out = new Array<number>(axesOf(channel)).fill(0);
-  for (const m of ms) if (m.turn > 0) out[m.at] = m.turn;
+  if (ms === undefined) return undefined;
+  let out: number[] | undefined;
+  for (const m of ms) {
+    const n = numericOf(m.of);
+    const turns = n?.turn === undefined ? (n?.turns ?? memberTurns(m.of)) : [n.turn];
+    if (turns === undefined) continue;
+    for (let i = 0; i < m.axes; i++) {
+      const turn = turns[i] ?? 0;
+      if (!(turn > 0)) continue;
+      out ??= new Array<number>(axesOf(channel)).fill(0);
+      out[m.at + i] = turn;
+    }
+  }
   return out;
 }

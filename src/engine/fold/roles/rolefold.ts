@@ -1,7 +1,8 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
 import { foldNumber, lerpInto, numericOf } from '../channels.js';
-import { isWide, membersOf } from '../vec/members.js';
+import { memberValue } from '../vec/member-value.js';
+import { membersOf } from '../vec/members.js';
 
 /**
  * One subject's alternatives folded as a role's members fold in a mix, read from flat arrays: see
@@ -48,7 +49,7 @@ export interface RoleFold {
  */
 export function role(channel: Channel<number> | Channel<number[]>): RoleFold {
   const n = numericOf(channel as Channel<unknown>);
-  if (n?.op === 'own' && isWide(channel as Channel<unknown>))
+  if (n?.op === 'own' && membersOf(channel as Channel<unknown>) !== undefined)
     return byMember(channel as Channel<number[]>);
   if (n?.op === 'own') return whole(channel as Channel<number[]>, n.axes);
   if (n === undefined || n.op === 'last')
@@ -152,7 +153,10 @@ function whole(channel: Channel<number[]>, axes: number): RoleFold {
       ? base
       : channel.fold
         ? channel.fold(base, acc, held)
-        : channel.merge(base, (channel.scale as (v: number[], w: number) => number[])(acc, held));
+        : channel.merge(
+            base,
+            (channel.scale as (v: number[], w: number) => number[]).call(channel, acc, held),
+          );
     for (let a = 0; a < axes; a++) out[at + a] = folded[a] as number;
   };
   return Object.assign(fold, { axes }) as RoleFold;
@@ -178,28 +182,37 @@ function byMember(channel: Channel<number[]>): RoleFold {
     takenAt = 0,
   ): void => {
     for (const m of members) {
+      if (m.axes === 0) continue;
       const of = m.of;
       let acc: unknown;
       let total = 0;
       for (let i = 0; i < count; i++) {
         const w = weights[m.at * count + i] as number;
         if (!(w > 0)) continue;
-        const v =
-          m.axes === 1
-            ? (values[m.at * count + i] as number)
-            : Array.from({ length: m.axes }, (_, a) => values[(m.at + a) * count + i] as number);
         total += w;
+        if (m.turn > 0) continue;
+        let v: unknown = values[m.at * count + i];
+        if (m.array) {
+          const raw: number[] = [];
+          for (let a = 0; a < m.axes; a++) {
+            const x = values[(m.at + a) * count + i];
+            if (x !== undefined) raw[a] = x;
+          }
+          v = memberValue({ of, at: 0, axes: m.axes }, raw);
+        }
         acc = total === w ? v : of.lerp(acc, v, w / total);
       }
+      if (m.turn > 0 && total > 0)
+        acc = meanTurn(values, weights, m.at * count, (m.at + 1) * count, m.turn);
       if (taken !== undefined) for (let a = 0; a < m.axes; a++) taken[takenAt + m.at + a] = total;
-      const rest = m.axes === 1 ? of.rest : (of.rest as number[]).slice();
+      const rest = !m.array ? of.rest : (of.rest as number[]).slice();
       const held = total > 1 ? 1 : total;
       const r: unknown = !(total > 0)
         ? rest
         : of.fold
           ? of.fold(rest, acc, held)
-          : of.merge(rest, (of.scale as (v: unknown, w: number) => unknown)(acc, held));
-      if (m.axes === 1) out[at + m.at] = r as number;
+          : of.merge(rest, (of.scale as (v: unknown, w: number) => unknown).call(of, acc, held));
+      if (!m.array) out[at + m.at] = r as number;
       else for (let a = 0; a < m.axes; a++) out[at + m.at + a] = (r as number[])[a] as number;
     }
   };

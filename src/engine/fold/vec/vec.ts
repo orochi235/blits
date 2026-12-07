@@ -1,7 +1,6 @@
 import { shared } from '../../../shared.js';
 import type { Channel } from '../../../types.js';
 import {
-  axesOf,
   doubles,
   endsKept,
   keepsEnds,
@@ -11,8 +10,9 @@ import {
   numericOf,
   type Vec,
   vouch,
+  widen,
 } from '../channels.js';
-import { boundsOf, membersOf, remember } from './members.js';
+import { arrayMember, boundsOf, membersOf, remember } from './members.js';
 import { vecWide } from './vecwide.js';
 
 const inners = shared<object, Channel<number>>('vec-of@1');
@@ -32,6 +32,8 @@ export const isVec = (channel: Channel<unknown>): boolean => membersOf(channel) 
 
 /** `vec(n, of)`: `n` numbers, each by `of`. */
 function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
+  if (!Number.isInteger(n) || n < 0 || n > 0xffff_ffff)
+    throw new RangeError(`blits: a vec width is a nonnegative array length, not ${n}`);
   const rest = of.rest === undefined ? undefined : doubles(n, of.rest);
   const scale = of.scale;
   const fill = of.rest ?? 0;
@@ -54,14 +56,15 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
         ? undefined
         : (v, w) => {
             const out = new Array<number>(n);
-            for (let i = 0; i < n; i++) out[i] = scale(v[i] ?? fill, w);
+            for (let i = 0; i < n; i++) out[i] = scale.call(of, v[i] ?? fill, w);
             return out;
           },
     fold:
       scale === undefined
         ? undefined
         : (into, v, w) => {
-            for (let i = 0; i < n; i++) into[i] = of.merge(into[i] ?? fill, scale(v[i] ?? fill, w));
+            for (let i = 0; i < n; i++)
+              into[i] = of.merge(into[i] ?? fill, scale.call(of, v[i] ?? fill, w));
             return into;
           },
     lerp: (a, b, u) => lerpTo(undefined, a, b, u),
@@ -69,6 +72,7 @@ function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
   if (endsKept(of.lerp)) keepsEnds(channel.lerp);
   inners.set(channel, of);
+  widen(channel as Channel<unknown>, n);
   remember(
     channel as Channel<unknown>,
     new Array<Channel<unknown>>(n).fill(of as Channel<unknown>),
@@ -160,7 +164,7 @@ export function vec(
   of?: Channel<number>,
 ): Channel<number[]> {
   if (typeof n === 'number') return vecOf(n, of as Channel<number>) as Channel<number[]>;
-  for (const m of n) if (axesOf(m as Channel<unknown>) !== 1) return vecWide(n);
+  for (const m of n) if (arrayMember(m as Channel<unknown>)) return vecWide(n);
   return vecNarrow(n as readonly Channel<number>[]);
 }
 
@@ -202,7 +206,8 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
           const out = new Array<number>(n);
           for (let i = 0; i < n; i++) {
             const of = list[i] as Channel<number>;
-            out[i] = (of.scale as (v: number, w: number) => number)(
+            out[i] = (of.scale as (v: number, w: number) => number).call(
+              of,
               v[i] ?? (fills[i] as number),
               w,
             );
@@ -215,7 +220,7 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
           for (let i = 0; i < n; i++) {
             const of = list[i] as Channel<number>;
             const f = fills[i] as number;
-            const s = (of.scale as (v: number, w: number) => number)(v[i] ?? f, w);
+            const s = (of.scale as (v: number, w: number) => number).call(of, v[i] ?? f, w);
             into[i] = of.merge(into[i] ?? f, s);
           }
           return into;
@@ -225,6 +230,7 @@ function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
   if (list.every((of) => endsKept(of.lerp))) keepsEnds(channel.lerp);
   perAxis.set(channel, list);
+  widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list as Channel<unknown>[]);
   const numeric = numericOfAxes(list);
   if (numeric !== undefined) vouch(channel as Channel<unknown>, numeric);
