@@ -29,6 +29,8 @@ export interface PackedRecord {
   slope?: Record<string, unknown>;
   snaps?: [at: number, seq: number, held: PackedRecord][];
   inputs?: { at: number; seq: number; value: number }[];
+  /** Its band state as each frame since memory's reach left it; absent from an older store. */
+  bandLog?: [at: number, seq: number, bands: number[] | null, role: number[] | null][];
 }
 
 /** A voice's record of one subject as plain data, its patch's `pack` taking its state. */
@@ -56,6 +58,13 @@ export function packHeld<I, O>(voice: Voice<I, O>, h: Subject<unknown>): PackedR
   if (h.slope !== undefined) p.slope = clone(h.slope);
   if (h.snaps !== undefined) p.snaps = h.snaps.map((s) => [s.at, s.seq, packHeld(voice, s.held)]);
   if (h.inputs !== undefined) p.inputs = h.inputs.map((e) => ({ ...e }));
+  if (h.bandLog !== undefined)
+    p.bandLog = h.bandLog.map((e) => [
+      e.at,
+      e.seq,
+      e.bands && Array.from(e.bands),
+      e.role && Array.from(e.role),
+    ]);
   return p;
 }
 
@@ -85,5 +94,12 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   if (p.snaps !== undefined)
     h.snaps = p.snaps.map(([at, seq, held]) => ({ at, seq, held: unpackHeld(voice, held) }));
   if (p.inputs !== undefined) h.inputs = p.inputs;
+  if (p.bandLog !== undefined)
+    h.bandLog = p.bandLog.map(([at, seq, bands, role]) => ({
+      at,
+      seq,
+      bands: bands === null ? null : Uint8Array.from(bands),
+      role: role === null ? null : Uint8Array.from(role),
+    }));
   return h;
 }

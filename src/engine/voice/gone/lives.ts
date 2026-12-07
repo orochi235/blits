@@ -16,6 +16,9 @@ const OLDER = RunFlag.OLDER;
 /** A run a release kept, with when: `early` where the release came before anything read its frame. */
 export type Released<I> = { subject: I; at: number; seq: number; early: boolean } & Run;
 
+/** Whether two subjects are one, as the patch numbers them: 0 and -0 alike. */
+const sameSubject = (x: unknown, y: unknown): boolean => x === y || Object.is(x, y);
+
 /** A run that shares nothing with the patch's own. */
 const runOf = (r: Run): Run => ({
   flags: r.flags,
@@ -23,11 +26,12 @@ const runOf = (r: Run): Run => ({
   pending: r.pending?.map((c) => ({ ...c })),
 });
 
-/** Whether two stretches are one, released at one time by the change made in one frame and moment. */
+/** Whether two stretches are one, released at one time by the same change of one frame and moment. */
 const same = (a: Segment, b: Segment): boolean =>
   a.at === b.at &&
   Object.is(a.change?.seq, b.change?.seq) &&
-  Object.is(a.change?.made, b.change?.made);
+  Object.is(a.change?.made, b.change?.made) &&
+  a.change?.ord === b.change?.ord;
 
 /**
  * `segs`, in time order, ahead of `list`: those no later than its first and not in it already. One
@@ -60,17 +64,56 @@ export function release<I>(
   if (s === undefined) return;
   if (at !== undefined) {
     const kept: typeof this.released = [];
-    for (const e of this.released)
-      if (e.at >= reach) kept.push(e);
-      else
-        (this.owner ?? this.pagedBy)?.page(this.ownerId, 'released', e.subject, [
-          { at: e.at, seq: e.seq, data: { ...runOf(e), early: e.early } },
-        ]);
+    const out: typeof this.released = [];
+    for (const e of this.released) (e.at >= reach ? kept : out).push(e);
+    pageReleased(this, out);
     this.released = kept;
     this.released.push({ subject, at, seq, early, ...this.runAt(s) });
   }
   this.slots.delete(subject);
   this.numbers.release(s);
+}
+
+/** Each subject the patch holds a run for, probed or only changed. */
+export function* subjectsOf<I>(motions: Motions<I>): Generator<I> {
+  for (let s = 0; s < motions.numbers.size; s++) {
+    const subject = motions.numbers.subject(s);
+    if (subject !== absent) yield subject;
+  }
+}
+
+/**
+ * Pages released runs out, those of one subject released in one frame as one record, in release
+ * order: a store keeps one record per subject and frame.
+ */
+function pageReleased<I>(motions: Motions<I>, out: readonly Released<I>[]): void {
+  const owner = motions.owner ?? motions.pagedBy;
+  if (owner === null || out.length === 0) return;
+  const bySubject: { subject: I; records: Map<number, Paging> }[] = [];
+  for (const e of out) {
+    let entry = bySubject.find((b) => sameSubject(b.subject, e.subject));
+    if (entry === undefined) {
+      entry = { subject: e.subject, records: new Map() };
+      bySubject.push(entry);
+    }
+    const run = { ...runOf(e), early: e.early };
+    const r = entry.records.get(e.seq);
+    if (r === undefined) entry.records.set(e.seq, { at: e.at, seq: e.seq, data: [run] });
+    else (r.data as unknown[]).push(run);
+  }
+  for (const { subject, records } of bySubject)
+    owner.page(
+      motions.ownerId,
+      'released',
+      subject,
+      [...records.values()].sort((x, y) => x.seq - y.seq),
+    );
+}
+
+/** Pages out every released run still kept, for a voice leaving memory with its patch. */
+export function flushReleased<I>(motions: Motions<I>): void {
+  pageReleased(motions, motions.released);
+  motions.released = [];
 }
 
 /** Puts back each subject released after frame `seq`, as it stood when released. */
@@ -127,16 +170,18 @@ export function unpack<I>(this: Motions<I>, subject: I, run: Run): void {
   }
 }
 
-/** A released run a history store gave back, for a rewind to before its release. */
+/** The released runs a history store gave back, for a rewind to before their release. */
 export function reclaim<I>(
   this: Motions<I>,
   subject: I,
   at: number,
   seq: number,
-  run: Run & { early?: boolean },
+  run: (Run & { early?: boolean }) | readonly (Run & { early?: boolean })[],
 ): void {
-  if (this.released.some((e) => e.seq === seq && Object.is(e.subject, subject))) return;
-  this.released.push({ subject, at, seq, ...run, early: run.early === true });
+  if (this.released.some((e) => e.seq === seq && sameSubject(e.subject, subject))) return;
+  // A store written before one frame's releases were paged together gives a single run.
+  for (const r of Array.isArray(run) ? run : [run])
+    this.released.push({ subject, at, seq, ...r, early: r.early === true });
 }
 
 /**
@@ -147,7 +192,7 @@ export function runThen<I>(this: Motions<I>, subject: I, cut: Cut): Run | undefi
   let life: Released<I> | undefined;
   for (const e of this.released)
     if (
-      Object.is(e.subject, subject) &&
+      sameSubject(e.subject, subject) &&
       !within(cut, e.seq, e.early) &&
       (life === undefined || e.seq < life.seq)
     )
@@ -163,7 +208,7 @@ export function runThen<I>(this: Motions<I>, subject: I, cut: Cut): Run | undefi
  */
 export function restretch<I>(this: Motions<I>, subject: I, back: readonly Paging[]): void {
   const lives = this.released
-    .filter((e) => Object.is(e.subject, subject))
+    .filter((e) => sameSubject(e.subject, subject))
     .sort((x, y) => x.seq - y.seq);
   let from = Number.NEGATIVE_INFINITY;
   // A record holds every stretch in force by its frame; one written before that, a single one.
@@ -204,7 +249,12 @@ export function made<I>(this: Motions<I>, c: Change | undefined): { at: number; 
 export function outlived<I>(motions: Motions<I>, at: number, change: Change | undefined): boolean {
   if (!(at <= reading.horizon)) return false;
   const made = change?.made;
-  return made === undefined || !(made > (motions.owner?.since() ?? Number.POSITIVE_INFINITY));
+  // One made at the earliest frame a read asks for came after that frame's read.
+  return (
+    made === undefined ||
+    Number.isNaN(made) ||
+    made < (motions.owner?.since() ?? Number.POSITIVE_INFINITY)
+  );
 }
 
 /** The mix time and frame older stretch `i` was in force by, which a store keys it under. */
@@ -233,30 +283,34 @@ export function prune<I>(this: Motions<I>, s: number): void {
   const subject = this.numbers.subject(s);
   const owner = this.owner ?? this.pagedBy;
   if (owner !== null && subject !== absent) {
-    // A store keeps one record per frame, so it holds every stretch in force by that frame.
-    const out: Paging[] = [];
+    // A store keeps one record per frame, so it holds every stretch in force by that frame, and
+    // changes filed in time order can key stretches by frames out of order.
+    const records = new Map<number, Paging>();
     for (let i = 0; i < n; i++) {
       const by = byFrame(this, s, list, i);
-      const last = out[out.length - 1];
-      if (last?.seq === by.seq) (last.data as Segment[]).push(list[i] as Segment);
-      else out.push({ ...by, data: [list[i]] });
+      const r = records.get(by.seq);
+      if (r === undefined) records.set(by.seq, { ...by, data: [list[i]] });
+      else (r.data as Segment[]).push(list[i] as Segment);
     }
-    const first = out[0] as Paging;
     const before = this.paged?.get(subject);
-    if (before !== undefined) {
-      this.paged?.delete(subject);
-      if (before.seq === first.seq)
-        first.data = [...(before.data as Segment[]), ...(first.data as Segment[])];
-    }
-    // One still kept, or the frame still playing, may yet leave a stretch in force by its frame.
-    const last = out[out.length - 1] as Paging;
-    const next =
-      n < list.length ? byFrame(this, s, list, n).seq : (this.owner?.seq() ?? Number.NaN);
-    if (last.seq === next) {
+    if (before !== undefined)
+      for (const [seq, r] of records) {
+        const was = before.get(seq);
+        if (was !== undefined) r.data = [...(was.data as Segment[]), ...(r.data as Segment[])];
+      }
+    // One still kept, a change still to land, or the frame still playing may yet leave a stretch
+    // in force by its frame.
+    const open = new Set<number>([this.owner?.seq() ?? Number.NaN]);
+    for (let i = n; i < list.length; i++) open.add(byFrame(this, s, list, i).seq);
+    for (const c of this.pending?.[s] ?? []) open.add(c.seq ?? Number.NaN);
+    const still = new Map<number, Paging>();
+    if (before !== undefined) for (const [seq, r] of before) if (open.has(seq)) still.set(seq, r);
+    for (const [seq, r] of records) if (open.has(seq)) still.set(seq, r);
+    if (still.size > 0) {
       this.paged ??= new Map();
-      this.paged.set(subject, last);
-    }
-    owner.page(this.ownerId, 'stretch', subject, out);
+      this.paged.set(subject, still);
+    } else this.paged?.delete(subject);
+    owner.page(this.ownerId, 'stretch', subject, [...records.values()]);
   }
   list.splice(0, n);
   if (list.length === 0) {

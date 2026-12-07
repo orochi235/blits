@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expireGone, GoneIndex } from '../../../../src/engine/voice/gone/gone.js';
+import { expireGone, GoneIndex, goneIndex } from '../../../../src/engine/voice/gone/gone.js';
 
 /** The part of a mix `expireGone` reads and writes, over gone voices finished at `reached`. */
 const stub = (reached: number[]) => {
@@ -57,5 +57,43 @@ describe('expireGone', () => {
     expect(mix.gone.map((v) => v.reachedTo)).toEqual([50, 3, 20, 60]);
     expireGone(mix as never, 55, page);
     expect(mix.gone.map((v) => v.reachedTo)).toEqual([3, 60]);
+  });
+});
+
+describe('a store that throws while paging', () => {
+  const pager = (fails: number) => (_m: unknown, v: { reachedTo: number }) => {
+    if (v.reachedTo === fails) throw new Error('store down');
+    return true;
+  };
+
+  it('leaves the gone list holding each voice it did not page, once', () => {
+    const mix = stub([1, 50, 2, 3]);
+    expect(() => expireGone(mix as never, 10, pager(2))).toThrow('store down');
+    expect(mix.gone.map((v) => v.reachedTo)).toEqual([50, 2, 3]);
+  });
+
+  it('lets go of those it paged before it threw, where a voice will never be reached', () => {
+    const mix = stub([Number.POSITIVE_INFINITY, 1, 2, 3]);
+    expect(() => expireGone(mix as never, 10, pager(2))).toThrow('store down');
+    expect(mix.gone.map((v) => v.reachedTo)).toEqual([Number.POSITIVE_INFINITY, 2, 3]);
+  });
+});
+
+describe('goneIndex', () => {
+  it('lets the voices of a list it rebuilds over go of the groups it set aside', () => {
+    const list = Array.from({ length: 1024 }, (_, i) => i);
+    const set = new Set(list);
+    const named = { list, has: (s: number) => set.has(s) };
+    const voices = [1, 2, 3].map((id) => ({ id, reachedTo: id, named, goneGroup: null }));
+    const mix = { gone: voices, goneIx: new GoneIndex() };
+    goneIndex(mix as never);
+    const old = voices[0]?.goneGroup;
+    expect(old).not.toBeNull();
+    // A seek puts the first back among the playing and leaves the rest gone.
+    mix.gone = voices.slice(1);
+    goneIndex(mix as never);
+    expect(voices[0]?.goneGroup).toBeNull();
+    expect(voices[1]?.goneGroup).not.toBe(old);
+    expect(voices[1]?.goneGroup).toBe(voices[2]?.goneGroup);
   });
 });

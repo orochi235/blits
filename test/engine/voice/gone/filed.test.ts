@@ -271,3 +271,26 @@ describe('Filed in two group slots', () => {
     expect(gone.get(5)).toBeUndefined();
   });
 });
+
+describe('Filed, between syncs', () => {
+  it('lists a few-subject voice in id order, whatever order it is filed in', () => {
+    const f = new Filed<number, V>();
+    const b = voice(2, [1, 2]);
+    const a = voice(1, [1]);
+    const c = voice(3, [1]);
+    for (const v of [b, c, a]) f.file(v);
+    expect(f.get(1)).toEqual([a, b, c]);
+  });
+
+  it('lets go of what it noted of a value no voice names once it is forgotten', () => {
+    const f = new Filed<number, V>();
+    f.file(voice(1, range(5000)));
+    const seen = (f as unknown as { seen: { get(s: number): number | undefined } }).seen;
+    expect(f.get(99_999)).toBeUndefined();
+    expect(seen.get(99_999)).toBeDefined();
+    f.forget(99_999);
+    expect(seen.get(99_999)).toBeUndefined();
+    f.forget(3);
+    expect(f.get(3)).toHaveLength(1);
+  });
+});

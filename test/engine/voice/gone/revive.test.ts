@@ -1,5 +1,5 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { HistoryMiss } from '../../../../src/engine/history/paging.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
@@ -7,6 +7,7 @@ import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { peak } from '../../../../src/engine/mix/signals/signals.js';
 import { leftCount, MOST, type Past } from '../../../../src/engine/time/origin.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { Outs } from '../../../../src/engine/voice/gone/revive.js';
 import { VoiceHandle } from '../../../../src/engine/voice/handle.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type {
@@ -247,4 +248,57 @@ describe('voices paged out with a descriptor', () => {
       m.sync(1400);
       expect(m.inert).toBe(true);
     });
+});
+
+describe('a voice whose leaving a later frame decided', () => {
+  // Its fade ends at 100, but no frame runs between 90 and 150, so 150 decided it had left.
+  const scene: Scene = (m, t, h) => {
+    if (t === 0) h.wave = cue(m, { kind: 'wave', data: { w: 1 } }).h;
+    if (t === 90) h.wave?.fade({ over: 10 });
+  };
+  const frames = [...every(0, 90, 10), ...every(150, 1200, 10)];
+
+  it('asks the store for it on a seek between its end and that frame', async () => {
+    const store = memoryStore();
+    const run = play(scene, frames, opts(store));
+    expect(gone(run.m)).toBe(0);
+    const load = store.load;
+    store.load = async (t) => (await load(t)).filter((p: Paged) => p.stream !== 'voice');
+    await run.m.prepare(125);
+    expect(() => run.m.seek(125)).toThrow(HistoryMiss);
+  });
+
+  it('is paged with that frame, which a revived voice reads its reach from', () => {
+    const store = memoryStore();
+    play(scene, frames, opts(store));
+    const paged = [...store.held.values()].find((p) => p.stream === 'voice');
+    expect((paged?.data as { decidedAt?: number } | undefined)?.decidedAt).toBe(150);
+  });
+});
+
+describe('Outs', () => {
+  it('registers a handle paged again and again once, and lets it go when taken back', () => {
+    const registry = FinalizationRegistry.prototype;
+    let held = 0;
+    const register = vi.spyOn(registry, 'register').mockImplementation(() => {
+      held++;
+    });
+    const unregister = vi.spyOn(registry, 'unregister').mockImplementation(() => {
+      held = Math.max(0, held - 1);
+      return true;
+    });
+    try {
+      const outs = new Outs();
+      const h = {};
+      for (let i = 0; i < 5; i++) {
+        outs.add(1, 100, h);
+        expect(outs.take(1)).toBe(h);
+      }
+      outs.add(1, 100, h);
+      expect(held).toBe(1);
+    } finally {
+      register.mockRestore();
+      unregister.mockRestore();
+    }
+  });
 });

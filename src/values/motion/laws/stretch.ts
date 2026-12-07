@@ -34,6 +34,8 @@ export interface Change {
   seq?: number;
   /** Whether it was made before its frame was read, so a read of what that frame showed has it. */
   early?: boolean;
+  /** Its place among the changes made to its patch in its frame, so two made alike stay two. */
+  ord?: number;
   /** For one made untimed, the tape's copy, which the read stamping it stamps too, so a replay lands it there. */
   taped?: Change;
   /**

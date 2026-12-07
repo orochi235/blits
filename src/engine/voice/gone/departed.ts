@@ -1,12 +1,15 @@
 import type { Mark, MarkName, Query } from '../../../types.js';
 import { markOf, voiceMarks } from '../../marks/marks.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { nowSoFar } from '../../time/now.js';
+import { ownerReading } from '../../time/origin.js';
+import { mixTime } from '../../time/owner.js';
 import { none, type Voice } from '../voice.js';
 
 /**
  * What a mix keeps of a voice it has forgotten, on leaving without history or past history's reach:
  * what a query matches it by and the times of its marks, so an anchor that no voice the mix still
- * knows answers can find it.
+ * knows answers can find it. Read a mark through `departedMark`.
  */
 export interface Departed {
   readonly id: number;
@@ -16,24 +19,36 @@ export interface Departed {
   readonly name: string | undefined;
   readonly tags: readonly string[];
   readonly writes: readonly unknown[];
-  /** Its five, and those it placed inside itself. */
+  /** Its five, and those it placed inside itself: on `clock`'s time, or mix time once that is null. */
   readonly marks: Readonly<Partial<Record<MarkName, number>>>;
-  /** How many of the index's ends hold it. */
+  /** The owner still playing whose clock its marks read on, so they follow that clock's changes. */
+  clock: Voice<unknown, unknown> | null;
+  /** How many places in its bucket hold it. */
   held: number;
 }
 
-interface End {
-  first: Departed;
-  last: Departed;
+/**
+ * The departures of one match signature (score, owner, name, tags and channels) a query could still
+ * pick: the lowest and highest id, for `first` and `last`; for each mark, the earliest and latest,
+ * for `earliest` and `latest`; and every one with a mark still ahead, for `next`. Every query's
+ * matches are a union of whole buckets.
+ */
+interface Bucket {
+  readonly name: string | undefined;
+  readonly tags: readonly string[];
+  readonly writes: readonly unknown[];
+  lo: Departed;
+  hi: Departed;
+  readonly min: Map<string, Departed>;
+  readonly max: Map<string, Departed>;
+  ahead: Departed[];
 }
 
-/** The ends kept within one score and owner. */
-interface Scope {
-  whole: End | undefined;
-  readonly names: Map<string, End>;
-  readonly tags: Map<string, End>;
-  readonly writes: Map<unknown, End>;
-}
+/** The buckets within one score and owner, by name and tags, then scanned for their channels. */
+type Scope = Map<string, Bucket[]>;
+
+/** The scope a score's departures move to once their owner has left, for queries naming the score. */
+const shared = -2;
 
 /** A departed voice's marks: its five as fields, so it stays in fast mode, on no prototype. */
 class Marks {
@@ -46,57 +61,79 @@ class Marks {
 }
 Object.setPrototypeOf(Marks.prototype, null);
 
+/** Mark `mark` of a departed voice as mix time. */
+export function departedMark(d: Departed, mark: MarkName): number | undefined {
+  const t = d.marks[mark];
+  return t === undefined || d.clock === null ? t : mixTime(d.clock, t);
+}
+
 /**
- * The departed voices a query could still pick: for each name, tag and channel within a score and
- * owner, the first and the last to leave. It grows with those, never with how many voices left.
+ * The departed voices a query could still pick. It grows with the distinct ways voices that left can
+ * be matched, and the ones with marks still ahead, never with how many voices left.
  */
 export class DepartedIndex {
   private readonly scopes = new Map<string | undefined, Map<number, Scope>>();
+  /** Buckets holding departures with a mark still ahead. */
+  private readonly waiting = new Set<Bucket>();
   readonly all = new Set<Departed>();
 
   add<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-    // Nothing can be cued beside a voice whose owner has gone, so nothing will ask for it.
-    if (voice.owner?.state === 'done') return;
-    const marks = new Marks();
-    for (let i = 0; i < voiceMarks.length; i++) {
-      const mark = voiceMarks[i] as Mark;
-      marks[mark] = markOf(mix, voice, mark);
+    const now = nowSoFar(mix);
+    this.pass(now);
+    const owner = voice.owner;
+    // Nothing can be cued beside a voice whose owner has gone, so only a query naming its score can
+    // still ask for it.
+    const gone = owner?.state === 'done';
+    if (!gone || voice.spec.score !== undefined) {
+      const clock = owner === null || gone ? null : owner;
+      const marks = new Marks();
+      for (let i = 0; i < voiceMarks.length; i++) {
+        const mark = voiceMarks[i] as Mark;
+        marks[mark] = onClock(clock, markOf(mix, voice, mark));
+      }
+      const inner = voice.spec.marks;
+      if (inner !== undefined)
+        for (const mark of Object.keys(inner))
+          marks[mark] = onClock(clock, markOf(mix, voice, mark));
+      const d: Departed = {
+        id: voice.id,
+        score: voice.spec.score,
+        owner: owner?.id ?? -1,
+        name: voice.spec.name,
+        tags: voice.spec.tags ?? none,
+        writes: voice.patch.writes,
+        marks,
+        clock: clock as Voice<unknown, unknown> | null,
+        held: 0,
+      };
+      this.put(this.scopeOf(d.score, gone ? shared : d.owner), d, now);
     }
-    const inner = voice.spec.marks;
-    if (inner !== undefined)
-      for (const mark of Object.keys(inner)) marks[mark] = markOf(mix, voice, mark);
-    const d: Departed = {
-      id: voice.id,
-      score: voice.spec.score,
-      owner: voice.owner?.id ?? -1,
-      name: voice.spec.name,
-      tags: voice.spec.tags ?? none,
-      writes: voice.patch.writes,
-      marks,
-      held: 0,
-    };
-    const scope = this.scopeOf(d.score, d.owner);
-    if (scope.whole === undefined) {
-      scope.whole = { first: d, last: d };
-      d.held += 2;
-    } else this.hold(scope.whole, d);
-    if (d.name !== undefined) this.keep(scope.names, d.name, d);
-    for (let i = 0; i < d.tags.length; i++) this.keep(scope.tags, d.tags[i], d);
-    for (let i = 0; i < d.writes.length; i++) this.keep(scope.writes, d.writes[i], d);
-    if (d.held > 0) this.all.add(d);
-    if (voice.holding !== null) this.dropOwner(voice.id);
+    if (voice.holding !== null) this.dropOwner(voice.id, now);
   }
 
-  /** Lets go of the voices an owner that has left held: nothing can be cued beside them again. */
-  dropOwner(owner: number): void {
-    for (const owners of this.scopes.values()) {
+  /**
+   * Lets go of the voices an owner that has left held: nothing can be cued beside them again. Those
+   * on a score move, their marks fixed in mix time, to where a query naming the score still finds them.
+   */
+  private dropOwner(owner: number, now: number): void {
+    for (const [score, owners] of this.scopes) {
       const scope = owners.get(owner);
       if (scope === undefined) continue;
       owners.delete(owner);
-      if (scope.whole !== undefined) this.forget(scope.whole);
-      for (const end of scope.names.values()) this.forget(end);
-      for (const end of scope.tags.values()) this.forget(end);
-      for (const end of scope.writes.values()) this.forget(end);
+      if (owners.size === 0) this.scopes.delete(score);
+      const moved: Departed[] = [];
+      for (const buckets of scope.values())
+        for (const b of buckets) {
+          this.waiting.delete(b);
+          for (const d of membersOf(b)) {
+            this.all.delete(d);
+            d.held = 0;
+            if (score !== undefined) moved.push(fixed(d));
+          }
+        }
+      if (moved.length === 0) continue;
+      const to = this.scopeOf(score, shared);
+      for (const d of moved) this.put(to, d, now);
     }
   }
 
@@ -108,34 +145,128 @@ export class DepartedIndex {
     }
     let scope = owners.get(owner);
     if (scope === undefined) {
-      scope = { whole: undefined, names: new Map(), tags: new Map(), writes: new Map() };
+      scope = new Map();
       owners.set(owner, scope);
     }
     return scope;
   }
 
-  private keep<K>(ends: Map<K, End>, key: K, d: Departed): void {
-    const end = ends.get(key);
-    if (end === undefined) {
-      ends.set(key, { first: d, last: d });
-      d.held += 2;
-    } else this.hold(end, d);
+  /** Files `d` in its bucket within `scope`, holding it in each place it now takes. */
+  private put(scope: Scope, d: Departed, now: number): void {
+    const key = keyOf(d);
+    let buckets = scope.get(key);
+    if (buckets === undefined) {
+      buckets = [];
+      scope.set(key, buckets);
+    }
+    let b: Bucket | undefined;
+    for (const c of buckets) if (sameWrites(c.writes, d.writes)) b = c;
+    if (b === undefined) {
+      b = {
+        name: d.name,
+        tags: d.tags,
+        writes: d.writes,
+        lo: d,
+        hi: d,
+        min: new Map(),
+        max: new Map(),
+        ahead: [],
+      };
+      buckets.push(b);
+      this.hold(d, 2);
+    } else {
+      if (d.id < b.lo.id) b.lo = this.swap(b.lo, d);
+      if (d.id > b.hi.id) b.hi = this.swap(b.hi, d);
+    }
+    for (const mark in d.marks) {
+      const t = d.marks[mark as MarkName];
+      if (t === undefined) continue;
+      const min = b.min.get(mark);
+      if (min === undefined || t < (min.marks[mark as MarkName] as number))
+        b.min.set(mark, min === undefined ? this.swap(null, d) : this.swap(min, d));
+      const max = b.max.get(mark);
+      if (max === undefined || t > (max.marks[mark as MarkName] as number))
+        b.max.set(mark, max === undefined ? this.swap(null, d) : this.swap(max, d));
+    }
+    if (lastOf(d) >= now) {
+      b.ahead.push(d);
+      this.hold(d, 1);
+      this.waiting.add(b);
+    }
   }
 
-  private hold(end: End, d: Departed): void {
-    this.release(end.last);
-    end.last = d;
-    d.held++;
+  /** Lets go of the departures whose every mark the mix has passed, from where only `next` kept them. */
+  private pass(now: number): void {
+    for (const b of this.waiting) {
+      let n = 0;
+      for (const d of b.ahead) {
+        if (lastOf(d) >= now) b.ahead[n++] = d;
+        else this.release(d);
+      }
+      b.ahead.length = n;
+      if (n === 0) this.waiting.delete(b);
+    }
   }
 
-  private forget(end: End): void {
-    this.all.delete(end.first);
-    this.all.delete(end.last);
+  private swap(from: Departed | null, to: Departed): Departed {
+    if (from !== null) this.release(from);
+    this.hold(to, 1);
+    return to;
+  }
+
+  private hold(d: Departed, n: number): void {
+    d.held += n;
+    this.all.add(d);
   }
 
   private release(d: Departed): void {
     if (--d.held === 0) this.all.delete(d);
   }
+}
+
+/** Time `t` on `clock`'s time, as an owner's child keeps it; mix time where there is no clock. */
+function onClock<I, O>(clock: Voice<I, O> | null, t: number | undefined): number | undefined {
+  return clock === null || t === undefined || !Number.isFinite(t) ? t : ownerReading(clock, t);
+}
+
+/** `d` with its marks fixed in mix time, on its owner's clock as it last ran. */
+function fixed(d: Departed): Departed {
+  const clock = d.clock;
+  if (clock === null) return d;
+  const marks = d.marks as Record<string, number | undefined>;
+  for (const mark in marks) {
+    const t = marks[mark];
+    if (t !== undefined) marks[mark] = mixTime(clock, t);
+  }
+  d.clock = null;
+  return d;
+}
+
+/** The latest of a departure's marks in mix time, ignoring any it will never reach. */
+function lastOf(d: Departed): number {
+  let last = Number.NEGATIVE_INFINITY;
+  for (const mark in d.marks) {
+    const t = departedMark(d, mark as MarkName);
+    if (t !== undefined && Number.isFinite(t) && t > last) last = t;
+  }
+  return last;
+}
+
+function membersOf(b: Bucket): Set<Departed> {
+  return new Set([b.lo, b.hi, ...b.min.values(), ...b.max.values(), ...b.ahead]);
+}
+
+/** A departure's name and tags as one key, tags in order so any order of the same tags matches. */
+function keyOf(d: Departed): string {
+  const name = d.name === undefined ? '\u0000' : `=${d.name}`;
+  if (d.tags.length === 0) return name;
+  return `${name}\u0000${[...d.tags].sort().join('\u0001')}`;
+}
+
+function sameWrites(a: readonly unknown[], b: readonly unknown[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false;
+  return true;
 }
 
 /** Whether a departed voice answers `q`, asked by a voice of `owner` (-1 for none) on `score`. */

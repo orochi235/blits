@@ -1,0 +1,166 @@
+import { describe, expect, it } from 'vitest';
+import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
+import { mix } from '../../../../src/engine/mix/mixer.js';
+import type { Handle, Placement } from '../../../../src/types.js';
+import { patch } from '../../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+  gain: number;
+}
+const K = kit<Pose>({ x: sum(), gain: mul() });
+interface Row {
+  id: string;
+}
+type M = ReturnType<typeof mix<Row, Pose>>;
+
+const hold = (ms: number) => patch<Row, Pose>(ms, () => ({ x: 1 }), { writes: ['x'] });
+
+/** Syncs every 10 ms from `from` until `h` has started, or 5000; the time it started. */
+const startOf = (m: M, h: Handle<Row>, from: number): number => {
+  let t = from;
+  while (h.state === 'pending' && t < 5000) {
+    t += 10;
+    m.sync(t);
+  }
+  return t;
+};
+
+/**
+ * When a follower anchored by `anchor` starts after `scene` sets up and runs a mix, without history
+ * and then with enough to remember every voice: a departed voice must answer as a gone one does.
+ */
+const follows = (scene: (m: M) => number, anchor: Placement['start']) =>
+  [false, true].map((history) => {
+    const m = mix<Row, Pose>(K, history ? { history: { ms: 100_000 } } : {});
+    m.sync(0);
+    const from = scene(m);
+    const b = m.cue({ patch: hold(10), loop: false, anchor: { start: anchor } });
+    return startOf(m, b, from);
+  });
+
+const run = (m: M, from: number, to: number) => {
+  for (let t = from; t <= to; t += 10) m.sync(t);
+};
+
+describe('an anchor to voices that have left without history', () => {
+  it('reads the first cued, not the first to leave', () => {
+    const scene = (m: M) => {
+      for (const ms of [200, 100, 300]) m.cue({ patch: hold(ms), loop: false, name: 'a' });
+      run(m, 10, 400);
+      return 400;
+    };
+    // The first cued ends at 200 though the second left before it.
+    expect(follows(scene, { of: { name: 'a', resolver: 'first' }, mark: 'end', by: 1000 })).toEqual(
+      [1200, 1200],
+    );
+  });
+
+  it('reads the earliest mark of a voice that was neither first nor last to leave', () => {
+    const scene = (m: M) => {
+      m.cue({ patch: hold(200), loop: false, name: 'a', start: 100 });
+      m.cue({ patch: hold(400), loop: false, name: 'a', start: 0 });
+      m.cue({ patch: hold(300), loop: false, name: 'a', start: 200 });
+      run(m, 10, 600);
+      return 600;
+    };
+    expect(
+      follows(scene, { of: { name: 'a', resolver: 'earliest' }, mark: 'start', by: 1000 }),
+    ).toEqual([1000, 1000]);
+  });
+
+  it('finds the one voice matching both a name and a tag', () => {
+    const scene = (m: M) => {
+      const pairs = [
+        ['a', 'blue'],
+        ['b', 'red'],
+        ['a', 'red'],
+        ['a', 'blue'],
+        ['b', 'red'],
+      ] as const;
+      pairs.forEach(([name, tag], i) => {
+        m.cue({ patch: hold(10), loop: false, name, tags: [tag], start: i * 20 });
+      });
+      run(m, 10, 200);
+      return 200;
+    };
+    // The third ends at 50.
+    expect(follows(scene, { after: { name: 'a', tag: 'red' }, by: 1000 })).toEqual([1050, 1050]);
+  });
+
+  it('finds the nearest start still ahead among voices let go of before they started', () => {
+    const scene = (m: M) => {
+      const hs = [400, 200, 600].map((start) =>
+        m.cue({ patch: hold(100), loop: false, name: 'a', start }),
+      );
+      for (const h of hs) {
+        h.fade({ over: 0 });
+        m.sync(m.now + 10);
+      }
+      run(m, m.now + 10, 100);
+      return 100;
+    };
+    expect(follows(scene, { of: { name: 'a', resolver: 'next' }, mark: 'start' })).toEqual([
+      200, 200,
+    ]);
+  });
+
+  it('finds a child on a named score after its owner has left', () => {
+    const scene = (m: M) => {
+      const owner = m.owns({});
+      m.cue({ patch: hold(50), loop: false, name: 'beat', score: 'music', owner });
+      m.cue({ patch: hold(1000), loop: true, owner });
+      run(m, 10, 200);
+      owner.fade({ over: 0 });
+      run(m, 210, 300);
+      return 300;
+    };
+    // The child ended at 50.
+    expect(follows(scene, { after: { score: 'music', name: 'beat' }, by: 1000 })[0]).toBe(1050);
+  });
+
+  it("reads a child's mark on its owner's clock after the owner's rate changes", () => {
+    const starts = [false, true].map((history) => {
+      const m = mix<Row, Pose>(K, history ? { history: { ms: 100_000 } } : {});
+      m.sync(0);
+      const owner = m.owns({});
+      m.cue({ patch: hold(50), loop: false, name: 'c', start: 100, owner });
+      m.cue({ patch: hold(1000), loop: true, owner });
+      run(m, 10, 200);
+      owner.rate = 2;
+      const b = m.cue({
+        patch: hold(10),
+        loop: false,
+        owner,
+        anchor: { start: { of: 'c', mark: 'start', by: 500 } },
+      });
+      return startOf(m, b, 200);
+    });
+    // Owner time 600 is 400 ms on at twice the rate: mix time 400.
+    expect(starts).toEqual([400, 400]);
+  });
+
+  it('lets go of the children of an owner that leaves with its own owner', () => {
+    const m = mix<Row, Pose>(K);
+    let t = 0;
+    m.sync(t);
+    for (let i = 0; i < 30; i++) {
+      const outer = m.owns({});
+      const inner = m.owns({ owner: outer });
+      m.cue({ patch: hold(10), loop: false, name: `short${i}`, owner: inner });
+      m.cue({ patch: hold(1000), loop: true, owner: inner });
+      for (let k = 0; k < 3; k++) {
+        t += 10;
+        m.sync(t);
+      }
+      outer.fade({ over: 0 });
+      for (let k = 0; k < 2; k++) {
+        t += 10;
+        m.sync(t);
+      }
+    }
+    expect((m as unknown as { departed: { all: Set<unknown> } }).departed.all.size).toBeLessThan(
+      10,
+    );
+  });
+});

@@ -6,6 +6,19 @@ import { type Change, numbers, RunFlag, type Segment } from './stretch.js';
 const PENDING = RunFlag.PENDING;
 const OLDER = RunFlag.OLDER;
 
+/** Per patch, the frame its last change was made in and how many it has made in that frame. */
+const ords = new WeakMap<object, { seq: number; n: number }>();
+
+/** `c`'s place among the changes made to `motions` in its frame. */
+function ordOf(motions: object, seq: number): number {
+  const m = ords.get(motions);
+  if (m === undefined || !Object.is(m.seq, seq)) {
+    ords.set(motions, { seq, n: 1 });
+    return 0;
+  }
+  return m.n++;
+}
+
 /** Where `applied` reads a stretch at the time a change lands; copied out before it returns. */
 let landing = { x: new Float64Array(4), v: new Float64Array(4) };
 
@@ -22,6 +35,7 @@ export function change<I>(this: Motions<I>, subject: I, c: Change): void {
   c.made = this.owner === null ? Number.NaN : this.owner.now();
   c.seq = this.owner === null ? Number.NaN : this.owner.seq();
   c.early = this.owner?.early() === true;
+  c.ord = ordOf(this, c.seq);
   const timeless = c.at === undefined;
   if (c.at === undefined) {
     const at = this.frame(subject);

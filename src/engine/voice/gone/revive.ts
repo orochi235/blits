@@ -11,6 +11,7 @@ import { leftCount, type Past } from '../../time/origin.js';
 import { playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
 import { type Controls, type Earlier, type Ramp, type Rise, Voice } from '../voice.js';
+import { flushReleased, subjectsOf } from './lives.js';
 
 /** A voice that has left, as plain data: the descriptor it was cued with, its controls and its records. */
 interface PackedVoice {
@@ -46,6 +47,8 @@ interface PackedVoice {
   doneSeq: number;
   /** Absent from a store written before a voice kept it. */
   doneEarly?: boolean;
+  /** Absent from a store written before a voice kept it. */
+  decidedAt?: number;
   opened: number;
   pinned: number;
   /** Absent from a store written before a voice kept it. */
@@ -82,16 +85,21 @@ export class Outs {
     if (this.out.get(id)?.handle.deref() === undefined) this.out.delete(id);
   });
 
+  /** Notes a paged voice's handle, and the latest mix time a seek finds that voice playing. */
   add(id: number, doneAt: number, h: object): void {
     this.out.set(id, { doneAt, handle: new WeakRef(h) });
-    this.gone.register(h, id);
+    // A handle paged again after a seek revived it is registered once, not once a paging.
+    this.gone.unregister(h);
+    this.gone.register(h, id, h);
   }
 
   /** Takes a revived voice's handle back, undefined where none is held. */
   take(id: number): object | undefined {
     const e = this.out.get(id);
     this.out.delete(id);
-    return e?.handle.deref();
+    const h = e?.handle.deref();
+    if (h !== undefined) this.gone.unregister(h);
+    return h;
   }
 
   /** The id of a voice that left after `t` and that `has` lacks; undefined for none. */
@@ -117,6 +125,8 @@ function pageable<I, O>(voice: Voice<I, O>): boolean {
 export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: number): boolean {
   if (!pageable(voice)) return false;
   const keys = mix.keys as Keys;
+  pageSends(mix, voice, keys, reach);
+  if (voice.motion !== undefined) flushReleased(voice.motion);
   const data = packVoice(voice, keys);
   pageOut(
     mix,
@@ -129,9 +139,24 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   );
   const h = voice.handle as VoiceHandle<I, O>;
   VoiceHandle.page(h, { weight: voice.weight, played: voice.settled.played === true });
-  (mix.outs as Outs).add(voice.id, voice.doneAt, h);
+  (mix.outs as Outs).add(voice.id, voice.reachedTo, h);
   mix.parters.delete(voice);
   return true;
+}
+
+/** Hands the store what each record's log of step sends still keeps in memory, which no later send will. */
+function pageSends<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys, reach: number): void {
+  const sends = mix.sends;
+  if (sends === null || voice.keyed === null) return;
+  for (const key of voice.keyed) {
+    const held = voice.subjects.get(keys.subject(key) as I);
+    const log = held === undefined ? undefined : sends.get(held);
+    if (log === undefined) continue;
+    const out: { seq: number; at: number; n: number }[] = [];
+    for (let i = log[0] === -1 ? 3 : 0; i < log.length; i += 3)
+      out.push({ seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number });
+    pageOut(mix, 'sent', voice.id, key, out, (e) => e.n, reach);
+  }
 }
 
 function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
@@ -145,6 +170,15 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     const run = voice.motion?.pack(subject);
     if (run !== undefined) runs.push([key, run]);
   }
+  // A subject changed before any read has a run and no record.
+  const motion = voice.motion;
+  if (motion !== undefined)
+    for (const subject of subjectsOf(motion)) {
+      const key = keys.key(subject);
+      if (voice.keyed?.has(key)) continue;
+      const run = motion.pack(subject);
+      if (run !== undefined) runs.push([key, run]);
+    }
   const settled = voice.settled;
   return {
     as: voice.spec.as as Described,
@@ -173,6 +207,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     doneAt: voice.doneAt,
     doneSeq: voice.doneSeq,
     doneEarly: doneEarly(voice),
+    decidedAt: voice.decidedAt,
     opened: voice.opened,
     pinned: voice.pinned,
     offset: voice.offset,
@@ -233,6 +268,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.doneAt = d.doneAt;
   voice.doneSeq = d.doneSeq;
   noteDone(voice, d.doneEarly ?? true);
+  voice.decidedAt = d.decidedAt ?? Number.NEGATIVE_INFINITY;
   voice.opened = d.opened;
   voice.pinned = d.pinned;
   voice.offset = d.offset ?? 0;
@@ -251,7 +287,10 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     voice.subjects.set(subjectOf(key), unpackHeld(voice, p));
     voice.keyed.add(key);
   }
-  for (const [key, run] of d.runs) voice.motion?.unpack(subjectOf(key), run);
+  for (const [key, run] of d.runs) {
+    voice.motion?.unpack(subjectOf(key), run);
+    voice.keyed.add(key);
+  }
   voice.left = Leavings.from(
     d.left.map(([key, at, seq, p, sync, ramp = null, parted = null]) => ({
       subject: subjectOf(key),

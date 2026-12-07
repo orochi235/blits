@@ -2,7 +2,7 @@ import type { Anchor, MarkName, Placement, Query } from '../../types.js';
 import { markOf } from '../marks/marks.js';
 import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
-import { departedMatches } from '../voice/gone/departed.js';
+import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
 import { nowSoFar } from './now.js';
 import { ownerReading } from './owner.js';
@@ -200,7 +200,8 @@ function timeOf<I, O>(
     let departed = false;
     for (const d of m.departed.all) {
       if (d.score === score) departed = true;
-      if (departedMatches(d, q, score, anywhere, owner)) forgotten.take(d.id, d.marks[mark], true);
+      if (departedMatches(d, q, score, anywhere, owner))
+        forgotten.take(d.id, departedMark(d, mark), true);
     }
     if (score === undefined || m.projecting || mix.projecting) {
       for (const v of [...m.gone, ...m.cued])

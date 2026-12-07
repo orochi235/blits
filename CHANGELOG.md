@@ -8,6 +8,33 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek back from a history store finds every motion stretch where changes made in two frames
+  land in time order between each other, where the store could keep only the last of a frame's.
+- A read back to the earliest frame memory keeps shows a motion subject as that frame did, where a
+  change queued after the frame's read could already be in force.
+- A seek back from a history store replays every push or set made to one subject in one frame at
+  one time, where it kept only the first.
+- A motion subject numbered 0 and dropped as `-0`, or the reverse, is one subject to a read or seek
+  back across the drop, as it is to play.
+- A voice a history store pages out takes with it what it still kept in memory: subjects it
+  released and not yet paged, subjects changed and never read, the steps it has sent, and its
+  band state frame by frame, so a seek back from the store plays them as they were. A subject
+  released twice in one frame keeps both runs in the store, where the second overwrote the first.
+- A seek to between a paged voice's end and the later frame that found it had ended needs that
+  voice from the store, throwing `HistoryMiss` where `prepare` did not load it.
+- A history store whose `page` throws while a mix lets go of gone voices leaves the mix's gone
+  voices whole: each it did not page stays once, where one could be lost and another listed twice.
+- A seek no longer leaves a voice back in play holding every voice that named the same thousand or
+  more subjects and is gone, which kept them from being collected.
+- Dropping a numeric or string subject no voice names no longer leaves it held by the mix while
+  any voice naming thousands of subjects plays.
+- An anchor to voices that have left a mix without history answers as it would with them still in
+  history: `first` and `last` pick by cue order, not the order they left; `earliest`, `latest` and
+  `next` see every mark, not only those of the first and last to leave; a query on a name and a tag
+  together finds a voice no single name or tag kept; a query naming a score still finds a child
+  whose owner has left; and a child's mark follows its owner's clock when that clock's rate changes.
+- A mix without history lets go of what it kept of an owner's children when that owner leaves in
+  the same frame as its own owner, where it kept them for good.
 - A `slew`, `lag` or `gate` weighting voices in two mixes on their own clocks keeps what it
   notes for `inert` per mix: one mix waking no longer stalls the follower in the other, and one
   mix's read no longer lets the other sleep while its follower is still moving.
