@@ -315,3 +315,13 @@ describe('played', () => {
     expect(await h.played).toBe(false);
   });
 });
+
+it('retires a one-shot that crossed its end before a rate reversal between syncs', () => {
+  const m = mix<Part, Pose>(PART);
+  m.sync(0);
+  const h = m.cue({ patch: ramp(), start: 0, loop: false });
+  h.ramp(-1, 800);
+  m.sync(600);
+  expect(h.state).toBe('done');
+  m.close();
+});

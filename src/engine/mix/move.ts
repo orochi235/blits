@@ -23,6 +23,7 @@ import type { Controls, Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
+import { exitBeforeTurn } from './turn-exit.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
 let frames = 0;
@@ -236,6 +237,18 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   else {
     if (wait && meetsAt(voice, t, now)) return true;
     if (willStart) begin(mix, voice, now);
+  }
+  if (voice.state === 'live' && voice.out === null && voice.turns) {
+    const exit = exitBeforeTurn(voice, now);
+    if (exit !== undefined && exit.at < voice.outAt) {
+      voice.play(true, now, mix.transport.seq);
+      beginFade(
+        mix,
+        voice,
+        { back: exit.back, stays: voice.owner !== null && mix.holdsQuiet },
+        Math.max(startOf(voice), exit.at),
+      );
+    }
   }
   // After it starts, so a fade due by now on a voice that started since the last frame begins.
   // Not one set for after its passes run out, where a move across both would begin it first.
