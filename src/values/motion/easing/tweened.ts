@@ -63,5 +63,5 @@ export function eased(
     xo[i] = between(a, goal, share);
     vo[i] = -(a - goal) * rate;
   }
-  return share === 0;
+  return u >= 1;
 }
