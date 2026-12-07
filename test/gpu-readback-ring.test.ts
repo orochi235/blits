@@ -307,6 +307,41 @@ describe('gpu readback ring', () => {
     expect(Array.from(held.values)).toEqual([0, 1, 2, 3]);
   });
 
+  it('keeps its copy source independent of the returned values', async () => {
+    const { d, r, fold, fill, read } = ring();
+    fill(1);
+    r.fold(fold(1));
+    const first = read('s', 1);
+    await d.settle();
+    (await first)?.values.fill(99);
+    const into = new Float32Array(n);
+    const next = await r.read('s', 1, 1, into);
+    expect(next?.values).toBe(into);
+    expect(Array.from(into)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('resolves null when close lands between a map and result delivery', async () => {
+    const { d, r, fold } = ring();
+    const create = d.device.createBuffer.bind(d.device);
+    let mapping: Promise<void> | undefined;
+    d.device.createBuffer = (desc) => {
+      const buffer = create(desc);
+      const map = buffer.mapAsync.bind(buffer);
+      buffer.mapAsync = (mode) => {
+        mapping = map(mode);
+        return mapping;
+      };
+      return buffer;
+    };
+    r.fold(fold(1));
+    const into = new Float32Array(n).fill(-1);
+    const pending = r.read('s', 1, 1, into);
+    void mapping?.then(() => r.close(true));
+    await d.settle();
+    expect(await pending).toBeNull();
+    expect(Array.from(into)).toEqual([-1, -1, -1, -1]);
+  });
+
   it('a copy that fails to read out resolves null and frees its slot', async () => {
     const { d, r, fold, read } = ring();
     r.want('s');

@@ -522,6 +522,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   for the voices it had let go of under `history`, where they used to skip it.
 - GPU readback uses the latest fold when a frame refolds, and keeps a channel's older copy when
   its staging buffers are busy instead of allocating another buffer for each read.
+- Editing GPU readback values leaves the source for other reads intact. Closing a GPU mix
+  resolves undelivered reads with null, even if the staging buffer had already mapped.
 
 ## 1.8.2
 
