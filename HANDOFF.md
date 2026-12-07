@@ -95,12 +95,15 @@ Runs 3–17 and 20 have landed on `main`. Questions and leftovers are in `docs/T
 and diagrams); rulings are in `docs/audits/scour/rulings.jsonl`. A third ingest (2026-12-07) ruled every defect
 `scour rule` listed; nothing awaited a ruling after it.
 
-**In flight at handoff:** run 21 (`site.src.live.guides.react-stage`) landing, then runs 18
-(`core.mix.signals.signals`) and 19 (`core.time.transport.book`) as one train. Logs:
-`/private/tmp/claude-501/s/844296674161/scratchpad/land{21,18b,19b}.log`. A failed landing prints `land: not
-started`; `bash <that scratchpad>/fails.sh <run>` prints its failing tests. Once all three are on `main`: open the
-react-stage guide pages with `?panel` (run 21's fixes are mostly untested: WebGL, Rapier, React), then one `onto
-test`.
+Runs 18, 19 and 21 are on `main` too (round t-1031 settled). **Second round of ten (t-1035), in order:**
+`core.mix.debug` (run 22), `core.history.tape` (23), `apps.playground.blits.stage` (24), `panel.ui` (25),
+`apps.playground.blits.score` (26), then `core.motion.laws`, `site.src.live`, `core.voice.gone`,
+`apps.playground.app.VoicePanel`, `apps.stress`. Briefs and landing logs: `/private/tmp/claude-501/s/039389051497/scratchpad/`
+(`brief-N.md`, `landN.log`); a failed landing prints `land: not started`, and `bash
+/private/tmp/claude-501/s/844296674161/scratchpad/fails.sh <run>` prints its failing tests.
+
+Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
+`HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.
 
 **Mike's ask, word for word: "pass the baton and do another 10 guided fixes".** Pick the ten areas with the most
 open defects: `node ~/src/skulkr/bin/skulkr.mjs scour ls --json`, summing `fix.batches[].defects` per ledger; skip a
