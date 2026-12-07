@@ -1,0 +1,25 @@
+import { configOf, keep, SCHEMA, written } from '@pg/app/VoicePanel';
+import type { Voice } from '@pg/blits/composition';
+import { describe, expect, it } from 'vitest';
+import { comp, voice } from './helpers';
+
+const keys: Voice['patch'] = { kind: 'keys', period: 400, stops: [] };
+const config = (v: Voice, spanned = false, kept = new Map<string, number>()) =>
+  configOf(v, comp([v]), spanned, kept);
+const enabled = (row: string, c: ReturnType<typeof config>) => {
+  const test = SCHEMA.enableIf?.get(row);
+  return test === undefined || test(c);
+};
+
+describe('the voice panel', () => {
+  it('holds the pass count while it repeats, and brings it back with Repeat off', () => {
+    const kept = new Map<string, number>();
+    const v = voice({ id: 'a', patch: keys, loop: 4 });
+    keep(kept, v, 'repeat', true);
+    const on = written(v, 'repeat', true, kept);
+    expect(on.loop).toBe(true);
+    expect(config(on, false, kept).passes).toBe(4);
+    expect(enabled('passes', config(on, false, kept))).toBe(false);
+    expect(written(on, 'repeat', false, kept).loop).toBe(4);
+  });
+});
