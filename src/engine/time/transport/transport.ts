@@ -23,7 +23,7 @@ import {
 import { pin } from '../place.js';
 import { type Announced, announce } from './announce.js';
 import { dozing } from './doze.js';
-import { type Drive, driveFloor, driven, drivenWhen, steer } from './drive.js';
+import { type Drive, driveFloor, driven, drivenWhen, steer, steerable } from './drive.js';
 import { Pace } from './pace.js';
 import { above, HELD, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
@@ -639,7 +639,10 @@ export class Transport implements TransportApi {
     if (!Number.isFinite(rate))
       throw new RangeError(`blits: a mix's rate is a finite number, not ${rate}`);
     rampTime(over);
-    if (!this.replaying && !this.projecting && this.members.some(dozing)) {
+    // Put off only while the whole transport sleeps: a member still playing is synced each frame.
+    const members = this.members;
+    if (!this.replaying && !this.projecting && members.length > 0 && members.every(dozing)) {
+      if (rate < 0 && !this.bare) steerable(this, rate);
       this.dozedRamp = { rate, over };
       for (const m of this.members) m.stir();
       return;

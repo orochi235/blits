@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
-import { keys } from '../../../../src/values/motion/patch.js';
+import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -11,6 +12,8 @@ interface Part {
 }
 const part: Part = { id: 'a' };
 const KIT = kit<Pose>({ x: sum() });
+const climb = (ms: number) =>
+  patch<Part, Pose>(ms, (phase) => ({ x: phase * 10 }), { writes: ['x'] });
 const hold = () =>
   keys<Part, Pose>(100, [
     { at: 0, delta: { x: 10 } },
@@ -71,5 +74,30 @@ describe('a rate set while the mix sleeps', () => {
     host = 516;
     m.sync(516);
     expect(m.rate).toBe(0.5);
+  });
+});
+
+describe('a rate the clock cannot take, set in a sleep', () => {
+  it('throws at once, and the next sync runs', () => {
+    const m = asleep();
+    expect(() => {
+      m.rate = -1;
+    }).toThrow(RangeError);
+    m.sync(116);
+    expect(m.now).toBe(116);
+  });
+});
+
+describe('a rate on a shared transport one of whose mixes sleeps', () => {
+  it('lands at once while another still plays', () => {
+    const t = transport();
+    const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
+    const b = mix<Part, Pose>(KIT, { transport: t, name: 'b' });
+    b.cue({ patch: climb(1000), subjects: [part], loop: true });
+    t.sync(100);
+    expect(a.inert).toBe(true);
+    t.rate = 0;
+    t.sync(116);
+    expect(t.now).toBe(100);
   });
 });
