@@ -12,6 +12,10 @@ const readout = $<HTMLOutputElement>('readout');
 const blurb = $<HTMLElement>('blurb');
 const ctx = stage.getContext('2d') as CanvasRenderingContext2D;
 
+// blits' debug panel, over every mix the scenarios name, as on the site.
+if (new URLSearchParams(location.search).has('panel'))
+  void import('@msb235/blits-panel').then(({ mount }) => mount());
+
 const SHOW_EVERY = 6;
 /** Frames one animation callback steps at most. */
 const CATCH_UP = 4;
