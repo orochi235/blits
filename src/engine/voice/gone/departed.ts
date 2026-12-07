@@ -30,7 +30,8 @@ export interface Departed {
 /**
  * The departures of one match signature (score, owner, name, tags and channels) a query could still
  * pick: the lowest and highest id, for `first` and `last`; for each mark, the earliest and latest,
- * for `earliest` and `latest`; and every one with a mark still ahead, for `next`. Every query's
+ * for `earliest` and `latest`; and every one with a mark still ahead, for `next`. Live owners keep
+ * every departed child because their clocks can seek or pause. Every query's
  * matches are a union of whole buckets.
  */
 interface Bucket {
@@ -69,7 +70,7 @@ export function departedMark(d: Departed, mark: MarkName): number | undefined {
 
 /**
  * The departed voices a query could still pick. It grows with the distinct ways voices that left can
- * be matched, and the ones with marks still ahead, never with how many voices left.
+ * be matched, the ones with marks still ahead, and departed children of owners still playing.
  */
 export class DepartedIndex {
   private readonly scopes = new Map<string | undefined, Map<number, Scope>>();
@@ -188,10 +189,10 @@ export class DepartedIndex {
       if (max === undefined || t > (max.marks[mark as MarkName] as number))
         b.max.set(mark, max === undefined ? this.swap(null, d) : this.swap(max, d));
     }
-    if (lastOf(d) >= now) {
+    if (d.clock !== null || lastOf(d) >= now) {
       b.ahead.push(d);
       this.hold(d, 1);
-      this.waiting.add(b);
+      if (d.clock === null) this.waiting.add(b);
     }
   }
 

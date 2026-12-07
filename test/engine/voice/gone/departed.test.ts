@@ -164,3 +164,29 @@ describe('an anchor to voices that have left without history', () => {
     );
   });
 });
+
+it('keeps all departures under a live owner, including during a pause', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ patch: hold(1000), loop: true, owner });
+  for (const start of [10, 20, 30]) {
+    m.cue({ patch: hold(10), loop: false, name: 'child', start, owner });
+  }
+  run(m, 10, 100);
+  owner.rate = 0;
+  m.cue({ patch: hold(10), loop: false });
+  run(m, 110, 200);
+  expect(
+    [...(m as unknown as { departed: { all: Set<{ name?: string }> } }).departed.all].filter(
+      (d) => d.name === 'child',
+    ),
+  ).toHaveLength(3);
+  owner.fade({ over: 0 });
+  run(m, 210, 240);
+  expect(
+    [...(m as unknown as { departed: { all: Set<{ name?: string }> } }).departed.all].filter(
+      (d) => d.name === 'child',
+    ),
+  ).toHaveLength(0);
+});
