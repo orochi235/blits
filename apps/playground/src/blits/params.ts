@@ -40,6 +40,7 @@ function patchParams(p: PatchSource): Param[] {
       if (d !== undefined) out.push([`delay · ${ch}`, ms(d)]);
   } else if (p.kind === 'fn') {
     out.push(['period', ms(p.period)], ['writes', p.writes.join(', ') || 'nothing']);
+    out.push(['at', code({ code: p.at })]);
     if (p.state !== undefined) out.push(['state', clip(p.state)]);
     if (p.step !== undefined) out.push(['state step', clip(p.step)]);
   } else if (p.kind === 'wave') {
