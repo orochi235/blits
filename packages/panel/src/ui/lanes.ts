@@ -15,7 +15,7 @@ export interface Span {
 
 /** One row of the plan: a track's voices, or a voice with no track on its own. */
 export interface Lane {
-  /** The track's name, or `#` and the voice's id for a voice with none. */
+  /** Unique among the lanes: `track:` and the track's name, or `voice:` and the id of a voice with none. */
   key: string;
   label: string;
   hue: number;
@@ -70,7 +70,7 @@ export function lanesOf(
 
   const byKey = new Map<string, Lane>();
   for (const { span: s, track } of byVoice.values()) {
-    const key = track ?? `#${s.voice}`;
+    const key = track === null ? `voice:${s.voice}` : `track:${track}`;
     let lane = byKey.get(key);
     if (lane === undefined) {
       lane = { key, label: track ?? s.label, hue: voiceHue(s.voice), spans: [], from: s.from };

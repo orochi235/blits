@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel's plan gives a voice with no track a lane of its own even when another voice plays on
+  a track named like it, such as `#1`.
 - `ColorStrip` shows a sample at the right edge of its range, as the last sample is when no
   `range` is given, and paints each pixel with one sample's color, so a translucent color sampled
   more often than once a pixel no longer shows more opaque than it is.

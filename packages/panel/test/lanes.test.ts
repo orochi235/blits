@@ -63,6 +63,17 @@ describe('the plan', () => {
     ]);
   });
 
+  it('keeps a voice with no track off a track named like it', () => {
+    const { lanes } = lanesOf(
+      [mark(100, 1, 'start', 'loose'), mark(200, 2, 'start', 'tracked', '#1')],
+      [],
+    );
+    expect(lanes.map((l) => [l.label, l.spans.map((s) => s.voice)])).toEqual([
+      ['loose', [1]],
+      ['#1', [2]],
+    ]);
+  });
+
   it('runs the axis a little past now, out to the furthest mark within the cap', () => {
     expect(axisOf(1000, [0, 500, 1000], [])).toEqual([0, 1000 + AHEAD_MS]);
     expect(axisOf(1000, [0, 1000], [mark(9000, 1, 'end')])).toEqual([0, 9000]);
