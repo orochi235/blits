@@ -8,6 +8,36 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A GPU kernel can run shader patches whose private helpers use the same names.
+
+- Shader table calls accept template constructors, trailing commas, and surrounding comments.
+
+- Offsetting a staggered GPU voice near the integer pass limit no longer wraps its pass index.
+
+- GPU fallback reasons identify channels a failed or still-compiling kernel leaves on the CPU.
+
+- While a GPU kernel compiles, a smaller stand-in can run if a larger one cannot fit
+  the voices it needs to host.
+
+- A GPU stand-in keeps a role in voice order when one member writes only channels on the CPU.
+
+- While a GPU kernel compiles, a stand-in is ranked by its actual CPU work.
+
+- Retired shaders no longer widen later GPU kernels or prevent them from compiling. A mix
+  keeps only its recent kernels, and GPU readiness follows the kernel for the current frame.
+
+- Stock GPU runner layouts can be collected with their mixes.
+
+- GPU kernel readiness reports the original compilation error even if the device cannot
+  retrieve shader diagnostics.
+
+- A GPU voice warns once for each distinct reason it stays on the CPU.
+
+- A shader patch uses the same scalar parameters in its JS and WGSL paths, including zero
+  defaults and values supplied by getters.
+
+- GPU shader fields can have whitespace around their member access dots.
+
 - A seek back from a history store finds every motion stretch where changes made in two frames
   land in time order between each other, where the store could keep only the last of a frame's.
 - A read back to the earliest frame memory keeps shows a motion subject as that frame did, where a

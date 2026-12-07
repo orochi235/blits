@@ -62,7 +62,9 @@ export function compile(
       },
       async (err: unknown) => {
         built.failed = true;
-        const info = await module.getCompilationInfo?.();
+        const info = await Promise.resolve()
+          .then(() => module.getCompilationInfo?.())
+          .catch(() => undefined);
         const said =
           info?.messages.map((m) => `line ${m.lineNum}: ${m.message}`).join('\n') ?? String(err);
         console.error(

@@ -1,5 +1,5 @@
 import { CURVE_WIDTH } from '../../values/motion/easing/easing.js';
-import { cachedRunner, type Runner } from '../runner.js';
+import { type ChannelLookup, cachedRunner, type Runner } from '../runner.js';
 import { type ChannelCode, helpersOf, lerpWgsl } from '../wgsl/channels.js';
 import { EASING_WGSL } from '../wgsl/easing.js';
 
@@ -57,23 +57,13 @@ function track(name: string, code: ChannelCode): string {
   ].join(' ');
 }
 
-/** Each distinct channel WGSL a track can take, by a short id for the runner key. */
-const kinds = new Map<string, number>();
-
-function kindOf(code: ChannelCode): number {
-  const sig = `${widthOf(code)}|${code.lerp}|${code.lerpAll}|${helpersOf(code.helpers).join('\n')}`;
-  let id = kinds.get(sig);
-  if (id === undefined) {
-    id = kinds.size;
-    kinds.set(sig, id);
-  }
-  return id;
-}
-
 /** The runner for keys writing `writes`, their channels' WGSL `codes`: one per set of tracks. */
-export function keysRunner(writes: readonly string[], codes: readonly ChannelCode[]): Runner {
-  const key = `keys:${writes.map((n, k) => `${n}=${kindOf(codes[k] as ChannelCode)}`).join(',')}`;
-  return cachedRunner(key, () => ({
+export function keysRunner(
+  channels: ChannelLookup,
+  writes: readonly string[],
+  codes: readonly ChannelCode[],
+): Runner {
+  return cachedRunner(channels, `keys:${writes.join(',')}`, () => ({
     helpers: [EASING_WGSL, KEYS_WGSL, ...codes.flatMap((c) => helpersOf(c.helpers))],
     wgsl: [
       'let dur = values[base];',

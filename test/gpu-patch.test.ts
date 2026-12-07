@@ -25,6 +25,25 @@ describe('shaderPatch', () => {
     expect(m.probe(c).y).toBe(3);
   });
 
+  it('uses the same zero defaults on the CPU and GPU for unbound parameters', () => {
+    expect(band.at(0, { x: 5 }, undefined as never)).toEqual({ y: 5 });
+    expect(gpuDescriptor(band)?.values).toEqual([0]);
+  });
+
+  it('binds the same parameter value from a prototype getter on the CPU and GPU', () => {
+    let reads = 0;
+    class Parameters {
+      get at() {
+        reads++;
+        return 2;
+      }
+    }
+    const bound = band.with(new Parameters());
+    expect(bound.at(0, { x: 5 }, undefined as never)).toEqual({ y: 3 });
+    expect(gpuDescriptor(bound)?.values).toEqual([2]);
+    expect(reads).toBe(1);
+  });
+
   it('shares one shader between patches made with with', () => {
     const a = band.with({ at: 1 });
     const b = band.with({ at: 2 });
@@ -101,6 +120,33 @@ describe('shaderPatch', () => {
       expect(read(-1, 0)).toBe(0);
       expect(read(2, 0)).toBe(0);
       expect(read(0, 4)).toBe(0);
+    });
+
+    it('accepts template commas and a trailing argument comma in table calls', () => {
+      const t = shaderPatch<C, P, Record<never, never>, 'a'>(0, {
+        tables: { a: { width: 2, height: 1 } },
+        wgsl: 'out.y = table_a(array<f32, 2>(0.0, 1.0)[1], 0.0,);',
+        at: () => ({ y: 0 }),
+        writes: ['y'],
+      });
+      expect(gpuDescriptor(t)?.runner.wgsl).toContain(
+        'blits_table(base + 0u, 2u, 1u, f32(array<f32, 2>(0.0, 1.0)[1]), f32(0.0))',
+      );
+    });
+
+    it('ignores table calls in line and nested block comments', () => {
+      const t = shaderPatch<C, P, Record<never, never>, 'a'>(0, {
+        tables: { a: { width: 2, height: 1 } },
+        wgsl: `// table_a(1, 0
+          /* /* nested */ table_a(1, 0 */
+          out.y = table_a(1 /* comma, right bracket ) */, 0);`,
+        at: () => ({ y: 0 }),
+        writes: ['y'],
+      });
+      expect(gpuDescriptor(t)?.runner.wgsl).not.toContain('table_a(');
+      expect(gpuDescriptor(t)?.runner.wgsl).toContain(
+        'blits_table(base + 0u, 2u, 1u, f32(1), f32(0))',
+      );
     });
 
     it('puts the contents after the parameters, and rewrites table calls with their place', () => {

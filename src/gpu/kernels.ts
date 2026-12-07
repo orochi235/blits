@@ -13,27 +13,40 @@ export interface Choice<I> {
   readonly voices: Voice<I, unknown>[];
   /** The runner each voice runs by, in `voices` order. */
   readonly runners: readonly Runner[];
+  readonly index: ReadonlyMap<string, number>;
   readonly hosting: ReadonlySet<Voice<I, unknown>>;
   /** The channels the fold gives where it is on a stand-in kernel; null where it gives them all. */
   readonly gives: ReadonlySet<string> | null;
 }
 
-const NONE: ReadonlySet<never> = new Set();
+interface Selection<I> {
+  readonly choices: readonly Choice<I>[];
+  readonly status: 'pending' | 'ready' | 'failed';
+}
 
-/**
- * The GPU side's runners, in the order the kernels number them, and its kernels, each built once
- * for the runners met so far and the frame's channels and subject count. Every kernel carries the
- * host runner first.
- */
+const NONE: ReadonlySet<never> = new Set();
+const CACHE_SIZE = 8;
+
+interface Pending extends Ready {
+  readonly compiled: Promise<void>;
+}
+
+/** The frame's runners, their order in the kernel, and the host runner every kernel starts with. */
+export function runnersOf<I>(voices: readonly Voice<I, unknown>[], codes: ChannelLookup) {
+  const host = hostRunner(codes);
+  const runners = voices.map((v) => (packOf(v.patch, codes) as { runner: Runner }).runner);
+  const unique = new Map(runners.map((r) => [r.key, r]));
+  const keys = [...unique.keys()].sort();
+  const layout = [host, ...keys.map((key) => unique.get(key) as Runner)];
+  const index = new Map(layout.map((r, i) => [r.key, i]));
+  return { host, runners, layout, index };
+}
+
+/** Kernels for recent frames, keyed by the active runners, channels and subject count. */
 export class Kernels {
   /** Resolves once the kernel last asked for has compiled; rejects if it failed. */
   ready: Promise<void> = Promise.resolve();
-  readonly known: Runner[] = [];
-  /** Each runner's place in `known`, by key, as the table's runner column gives it. */
-  readonly index = new Map<string, number>();
-  private readonly built = new Map<string, Built>();
-  /** Each kernel that has compiled, with what it was built for. */
-  private readonly compiledOnes: Ready[] = [];
+  private readonly built = new Map<string, Pending>();
 
   constructor(
     private readonly device: GpuDevice,
@@ -41,92 +54,82 @@ export class Kernels {
     private readonly compiled: () => void,
   ) {}
 
-  /** Each voice's runner, in order, numbering the ones not met before. */
-  runnersOf<I>(voices: readonly Voice<I, unknown>[], codes: ChannelLookup): Runner[] {
-    if (this.known.length === 0) this.meet(hostRunner(codes));
-    return voices.map((v) => this.meet((packOf(v.patch, codes) as { runner: Runner }).runner));
-  }
-
-  private meet(r: Runner): Runner {
-    if (!this.index.has(r.key)) {
-      this.index.set(r.key, this.known.length);
-      this.known.push(r);
-    }
-    return r;
-  }
-
-  /**
-   * The kernel for every runner met, compiling it where it is new. While it compiles, the compiled
-   * kernel that folds the most of the frame stands in, as `standIn` says; null where none can, or
-   * it failed.
-   */
+  /** Chooses the frame's kernel or the compiled kernel that folds the most of the frame. */
   choose<I>(
     voices: Voice<I, unknown>[],
-    runners: readonly Runner[],
+    { host, runners, layout, index }: ReturnType<typeof runnersOf<I>>,
     channels: ReadonlyMap<string, ChannelCode>,
     n: number,
     codes: ChannelLookup,
     hostable: (voice: Voice<I, unknown>) => boolean,
-  ): Choice<I> | null {
-    const key = `${this.known.length}|${[...channels.keys()].join(',')}|${n}`;
-    let b = this.built.get(key);
-    if (b === undefined) {
-      const made = compile(this.device, key, this.known.slice(), channels, n, codes);
-      b = made.built;
-      this.built.set(key, b);
-      this.ready = made.compiled;
-      const ready: Ready = {
-        built: b,
-        count: this.known.length,
-        channels: new Set(channels.keys()),
-        n,
+  ): Selection<I> {
+    const names = [...channels.keys()];
+    const key = JSON.stringify([layout.map((r) => r.key), names, n]);
+    let entry = this.built.get(key);
+    if (entry === undefined) {
+      const made = compile(this.device, key, layout, channels, n, codes);
+      const requested = { ...made, index, channels: new Set(names), n };
+      entry = requested;
+      const finish = () => {
+        if (this.built.get(key) === requested) this.compiled();
       };
-      made.compiled.then(
-        () => {
-          this.compiledOnes.push(ready);
-          this.compiled();
-        },
-        () => {},
-      );
+      made.compiled.then(finish, finish);
     }
-    if (b.failed) return null;
+    this.ready = entry.compiled;
+    this.built.delete(key);
+    this.built.set(key, entry);
+    if (this.built.size > CACHE_SIZE) {
+      const oldest = this.built.keys().next().value;
+      if (oldest !== undefined) this.built.delete(oldest);
+    }
+    const b = entry.built;
+    if (b.failed) return { choices: [], status: 'failed' };
     if (b.pipeline !== null)
       return {
-        kernel: b.kernel,
-        pipeline: b.pipeline,
-        voices,
-        runners,
-        hosting: NONE,
-        gives: null,
+        status: 'ready',
+        choices: [
+          {
+            kernel: b.kernel,
+            pipeline: b.pipeline,
+            voices,
+            runners,
+            index: entry.index,
+            hosting: NONE,
+            gives: null,
+          },
+        ],
       };
-    const host = hostRunner(codes);
-    let s: StandIn<I> | null = null;
-    for (const r of this.compiledOnes) {
-      const t = standIn(r, voices, runners, this.index, channels.keys(), n, host, hostable);
-      if (t !== null && (s === null || better(t, s))) s = t;
+    const candidates: StandIn<I>[] = [];
+    for (const r of this.built.values()) {
+      const candidate = standIn(r, voices, runners, names, n, host, hostable);
+      if (candidate !== null) candidates.push(candidate);
     }
-    if (s === null) return null;
-    const { kernel, pipeline } = s.built;
     return {
-      kernel,
-      pipeline: pipeline as GpuComputePipeline,
-      voices: s.voices,
-      runners: s.runners,
-      hosting: s.hosted,
-      gives: s.channels,
+      status: 'pending',
+      choices: candidates.sort(rank).map((s) => ({
+        kernel: s.built.kernel,
+        pipeline: s.built.pipeline as GpuComputePipeline,
+        voices: s.voices,
+        runners: s.runners,
+        index: s.index,
+        hosting: s.hosted,
+        gives: s.channels,
+      })),
     };
   }
 
   /** Forgets every kernel. */
   clear(): void {
     this.built.clear();
-    this.compiledOnes.length = 0;
+    this.ready = Promise.resolve();
   }
 }
 
-/** Whether `a` stands in better than `b`: more channels, then fewer hosted voices, then a smaller output. */
-function better<I>(a: StandIn<I>, b: StandIn<I>): boolean {
-  if (a.channels.size !== b.channels.size) return a.channels.size > b.channels.size;
-  if (a.hosted.size !== b.hosted.size) return a.hosted.size < b.hosted.size;
-  return a.built.kernel.size < b.built.kernel.size;
+/** More channels, then fewer hosted voices, then a smaller output. */
+function rank<I>(a: StandIn<I>, b: StandIn<I>): number {
+  return (
+    b.channels.size - a.channels.size ||
+    a.hosted.size - b.hosted.size ||
+    a.built.kernel.size - b.built.kernel.size
+  );
 }

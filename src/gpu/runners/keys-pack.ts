@@ -54,6 +54,7 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
   }
   return {
     runner: keysRunner(
+      channels,
       built.tracks.map((t) => t.channel),
       codes,
     ),

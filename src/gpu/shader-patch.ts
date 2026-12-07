@@ -1,6 +1,7 @@
 import type { Patch, Setting } from '../types.js';
 import { IDENT } from './kernel.js';
 import type { Packed, Runner } from './runner.js';
+import { callArgs, withoutComments } from './wgsl/source.js';
 
 /**
  * A WGSL scalar type a subject field or a patch parameter can have.
@@ -109,25 +110,6 @@ function check(kind: string, names: readonly string[]): void {
       throw new Error(`blits: ${kind} name ${JSON.stringify(n)} is not a WGSL identifier`);
 }
 
-/** The `)` closing the `(` at `open`, and the top-level argument texts between them. */
-function callArgs(src: string, open: number): { args: string[]; end: number } {
-  const args: string[] = [];
-  let depth = 0;
-  let from = open + 1;
-  for (let i = open; i < src.length; i++) {
-    const c = src[i];
-    if (c === '(') depth++;
-    else if (c === ')' && --depth === 0) {
-      args.push(src.slice(from, i));
-      return { args, end: i + 1 };
-    } else if (c === ',' && depth === 1) {
-      args.push(src.slice(from, i));
-      from = i + 1;
-    }
-  }
-  throw new Error('blits: a table call in the WGSL has no closing parenthesis');
-}
-
 /**
  * Rewrites each `table_<name>(x, y)` into a call of the shared `blits_table`, with the table's
  * place in `values` and its size written in; helpers are shared across runners, so a table
@@ -145,8 +127,9 @@ function withTables(
     const t = tables.find((x) => x.name === m[1]);
     if (t === undefined) continue;
     const { args, end } = callArgs(wgsl, m.index + m[0].length - 1);
-    if (args.length !== 2) throw new Error(`blits: table_${t.name} takes two arguments, x and y`);
-    const [x, y] = args.map((a) => withTables(a.trim(), tables));
+    if (args.length !== 2 || args.includes(''))
+      throw new Error(`blits: table_${t.name} takes two arguments, x and y`);
+    const [x, y] = args.map((a) => withTables(a, tables));
     out += `${wgsl.slice(last, m.index)}blits_table(base + ${t.at}u, ${t.width}u, ${t.height}u, f32(${x}), f32(${y}))`;
     last = end;
     call.lastIndex = end;
@@ -207,15 +190,20 @@ export function shaderPatch<
   };
   const runner: Runner = {
     key: `shader:${made++}`,
-    helpers: placed.length === 0 ? shader.helpers : [shader.helpers, TABLE_HELPER],
+    helpers: placed.length === 0 ? '' : TABLE_HELPER,
+    shaderHelpers: withoutComments(shader.helpers),
     wgsl: [
       ...params.map((n, k) => `let params_${n} = values[base + ${k}u];`),
-      withTables(spec.wgsl, placed),
+      withTables(withoutComments(spec.wgsl), placed),
     ].join(' '),
     writes: spec.writes,
     fields,
   };
-  const make = (p: P, contents: Float32Array[]): ShaderPatch<I, O, P, T> => {
+  const make = (
+    extras: Record<string, unknown>,
+    values: readonly number[],
+    contents: Float32Array[],
+  ): ShaderPatch<I, O, P, T> => {
     const lookups = Object.fromEntries(
       placed.map((t, k) => [
         t.name,
@@ -227,7 +215,12 @@ export function shaderPatch<
         },
       ]),
     );
-    const args = { ...p, ...lookups } as WithTables<P, T, (x: number, y: number) => number>;
+    const scalars = Object.fromEntries(params.map((name, k) => [name, values[k]]));
+    const args = { ...extras, ...scalars, ...lookups } as WithTables<
+      P,
+      T,
+      (x: number, y: number) => number
+    >;
     const patch: ShaderPatch<I, O, P, T> = {
       form: 'fn',
       duration,
@@ -236,9 +229,12 @@ export function shaderPatch<
         spec.at(phase, subject, setting as Setting<void, unknown>, args),
       with(given) {
         const next = given as P & Record<string, number | ArrayLike<number> | undefined>;
-        for (const n of params)
-          if (typeof next[n] !== 'number')
-            throw new Error(`blits: with() needs a number for the parameter ${n}`);
+        const values = params.map((name) => {
+          const value = next[name];
+          if (typeof value !== 'number')
+            throw new Error(`blits: with() needs a number for the parameter ${name}`);
+          return value;
+        });
         const bound = placed.map((t) => {
           const v = next[t.name] as ArrayLike<number> | undefined;
           if (v === undefined || v.length !== t.width * t.height)
@@ -247,19 +243,25 @@ export function shaderPatch<
             );
           return Float32Array.from(v);
         });
-        return make(next, bound);
+        const extras = Object.fromEntries(
+          Object.keys(next)
+            .filter((name) => !params.includes(name) && !declared.some(([table]) => table === name))
+            .map((name) => [name, next[name]]),
+        );
+        return make(extras, values, bound);
       },
     };
     descriptors.set(patch, {
       shader,
       runner,
-      values: params.map((n) => p[n] ?? 0),
+      values,
       tables: contents,
     });
     return patch;
   };
   return make(
-    {} as P,
+    {},
+    params.map(() => 0),
     placed.map((t) => new Float32Array(t.width * t.height)),
   );
 }

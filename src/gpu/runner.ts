@@ -11,6 +11,8 @@ export interface Runner {
   readonly key: string;
   /** WGSL declarations, each included once per kernel. */
   readonly helpers: string | readonly string[];
+  /** User shader declarations, scoped separately from the shared helpers. */
+  readonly shaderHelpers?: string;
   /**
    * The WGSL body of `fn run_<i>(phase: f32, pass_index: i32, subject: Subject, base: u32, sub: u32, lag: f32) -> Out_<i>`,
    * setting `out.<channel>` for each channel it writes. `base` is the voice's offset in `values`;
@@ -29,14 +31,23 @@ export interface Runner {
   readonly flags?: readonly number[];
 }
 
-const built = new Map<string, Runner>();
+const built = new WeakMap<ChannelLookup, Map<string, Runner>>();
 
 /** The runner `key` names, made by `make` the first time it is asked for. */
-export function cachedRunner(key: string, make: () => Omit<Runner, 'key'>): Runner {
-  let r = built.get(key);
+export function cachedRunner(
+  channels: ChannelLookup,
+  key: string,
+  make: () => Omit<Runner, 'key'>,
+): Runner {
+  let cache = built.get(channels);
+  if (cache === undefined) {
+    cache = new Map();
+    built.set(channels, cache);
+  }
+  let r = cache.get(key);
   if (r === undefined) {
     r = { key, ...make() };
-    built.set(key, r);
+    cache.set(key, r);
   }
   return r;
 }

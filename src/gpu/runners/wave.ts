@@ -1,5 +1,5 @@
 import { wavePlanOf } from '../../values/motion/easing/wave.js';
-import { cachedRunner, type Packed, type Runner } from '../runner.js';
+import { type ChannelLookup, cachedRunner, type Packed, type Runner } from '../runner.js';
 
 const SHAPES = { sine: 0, triangle: 1, saw: 2, square: 3 };
 
@@ -13,8 +13,8 @@ const HELPERS = `fn blits_wave_at(shape: f32, x: f32) -> f32 {
 }`;
 
 /** One runner per set of channels written, since the kernel needs each output's name. */
-function runnerFor(writes: readonly string[]): Runner {
-  return cachedRunner(`wave:${writes.join(',')}`, () => ({
+function runnerFor(channels: ChannelLookup, writes: readonly string[]): Runner {
+  return cachedRunner(channels, `wave:${writes.join(',')}`, () => ({
     helpers: HELPERS,
     wgsl: [
       'let unit = blits_wave_at(values[base], phase * values[base + 1u] + values[base + 2u]);',
@@ -28,11 +28,11 @@ function runnerFor(writes: readonly string[]): Runner {
 }
 
 /** A `wave` patch's runner and numbers: shape, cycles, start, then each channel's depth and rest. */
-export function wavePack(patch: object): Packed | undefined {
+export function wavePack(patch: object, channels: ChannelLookup): Packed | undefined {
   const plan = wavePlanOf(patch);
   if (plan === undefined) return undefined;
   return {
-    runner: runnerFor(plan.writes),
+    runner: runnerFor(channels, plan.writes),
     values: Float32Array.from([
       SHAPES[plan.shape],
       plan.cycles,

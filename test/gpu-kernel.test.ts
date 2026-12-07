@@ -15,7 +15,7 @@ const a = shaderPatch<{ x: number }, O>(1000, {
   writes: ['y'],
 });
 const b = shaderPatch<{ x: number; w: number }, O, { k: number }>(1000, {
-  wgsl: 'out.y = params.k; out.z = subject.x;',
+  wgsl: 'out.y = params.k + twice(phase); out.z = subject.x;',
   helpers: helper,
   fields: { x: 'f32', w: 'f32' },
   params: { k: 'f32' },
@@ -36,6 +36,10 @@ const runnerOf = (patch: object): Runner => {
 const stub: Runner = { key: 'stub', helpers: '', wgsl: 'out.v = 1.0;', writes: ['v'], fields: [] };
 
 describe('kernel', () => {
+  it('prefixes fields even when a formatter separates the member tokens', () => {
+    expect(prefixed('out . y = subject. x + params .k;')).toBe('out.o_y = subject.s_x + params_k;');
+  });
+
   const k = kernel([runnerOf(a), runnerOf(b)], channels, 100);
   it('holds a function and a switch arm per runner', () => {
     expect(k.code).toContain('fn run_0(');
@@ -88,8 +92,31 @@ describe('kernel', () => {
       kernel([runnerOf(far), stub], channels, 100).code,
     );
   });
+  it('scopes shader helpers with the same names without renaming member names', () => {
+    const own = shaderPatch<unknown, O>(1, {
+      wgsl: 'let point = Point(SCALE); out.y = twice(point.twice) + saved;',
+      helpers: `
+        alias Scalar = f32;
+        const SCALE: Scalar = 2.0;
+        var<private> saved: Scalar;
+        struct Point { twice: Scalar }
+        fn twice(n: Scalar) -> Scalar { return n + n; }
+      `,
+      at: () => ({}),
+      writes: ['y'],
+    });
+    const mixed = kernel([runnerOf(a), runnerOf(own)], channels, 1).code;
+    expect(new Set(mixed.match(/fn blits_shader_\d+_twice\(/g)).size).toBe(2);
+    expect(mixed).toMatch(/struct blits_shader_\d+_Point \{ twice: blits_shader_\d+_Scalar \}/);
+    expect(mixed).toMatch(/blits_shader_\d+_Point\(blits_shader_\d+_SCALE\)/);
+    expect(mixed).toMatch(/blits_shader_\d+_twice\(point\.twice\) \+ blits_shader_\d+_saved/);
+    expect(mixed).toMatch(/var<private> blits_shader_\d+_saved/);
+  });
+
   it('includes a shared helper once', () => {
-    expect(k.code.split(helper)).toHaveLength(2);
+    const declarations = k.code.match(/fn blits_shader_\d+_twice\(/g);
+    expect(declarations).toHaveLength(1);
+    expect(k.code.match(/blits_shader_\d+_twice\(phase\)/g)).toHaveLength(2);
   });
   it('lays the channels end to end, a subject at a time', () => {
     expect(k.outputs).toEqual([

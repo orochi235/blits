@@ -36,7 +36,7 @@ function slotsOf(codes: ChannelLookup): { slots: Slot[]; stride: number } {
  */
 export function hostRunner(codes: ChannelLookup): Runner {
   const { slots, stride } = slotsOf(codes);
-  return cachedRunner(`host:${slots.map((s) => `${s.name}/${s.width}`).join(',')}`, () => {
+  return cachedRunner(codes, `host:${slots.map((s) => `${s.name}/${s.width}`).join(',')}`, () => {
     const lines = slots.map(({ name, at, width }) => {
       const reads = Array.from({ length: width }, (_, a) => `persub[sub + ${at + 1 + a}u]`);
       return `out.${name} = ${width === 1 ? reads[0] : `array<f32, ${width}>(${reads.join(', ')})`};`;
