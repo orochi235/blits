@@ -54,18 +54,32 @@ function message(text: string): Message | null {
 /**
  * The panel's side of a wire: a `Source` whose events come from `serve` on the other end. Asks
  * the other end for the state as it stands on its first subscriber, so nothing sent before the
- * panel was listening is missed.
+ * panel was listening is missed. Additional subscribers get the latest state immediately.
  */
 export function wireSource(wire: Wire): Source & { refresh(): void; close(): void } {
   const fns = new Set<(event: Event) => void>();
+  const latest = new Map<Event['kind'], Event>();
   const stop = wire.listen((text) => {
     const m = message(text);
-    if (m !== null && 'e' in m && record(m.e)) for (const fn of [...fns]) fn(m.e);
+    if (m === null || !('e' in m) || !record(m.e)) return;
+    const event = m.e;
+    if (event.kind !== 'samples') latest.set(event.kind, event);
+    for (const fn of [...fns]) fn(event);
   });
+  const refresh = () => {
+    latest.clear();
+    wire.send(encode({ hello: true }));
+  };
   return {
     subscribe(fn) {
       fns.add(fn);
-      if (fns.size === 1) wire.send(encode({ hello: true }));
+      try {
+        if (fns.size === 1) refresh();
+        else for (const event of [...latest.values()]) fn(event);
+      } catch (error) {
+        fns.delete(fn);
+        throw error;
+      }
       return () => {
         fns.delete(fn);
       };
@@ -74,12 +88,11 @@ export function wireSource(wire: Wire): Source & { refresh(): void; close(): voi
       wire.send(encode({ c: command }));
     },
     /** Asks the other end for its state again, as after it was replaced by a reload. */
-    refresh() {
-      wire.send(encode({ hello: true }));
-    },
+    refresh,
     close() {
       stop();
       fns.clear();
+      latest.clear();
     },
   };
 }
