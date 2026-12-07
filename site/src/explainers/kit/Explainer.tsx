@@ -2,10 +2,11 @@ import { ControlPanel, interstellarTheme, resolveConfigSchema } from '@weasel-js
 import { ThemeProvider } from '@weasel-js/theme/react';
 import '@weasel-js/labkit/styles.css';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { coursesOver } from './courses';
 import { useFocused, useReducedMotion, useVisible, useWidth } from './hooks';
 import { type Ink, readInk } from './ink';
 import { Ledger } from './Ledger';
-import { coursesOver, Player } from './player';
+import { Player } from './player';
 import { FRAME, type Frame, type Scene } from './scene';
 import { settled, useSettle } from './settle';
 import { onSpace } from './space';

@@ -1,6 +1,7 @@
 import { kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
-import { coursesOver, Player } from './player';
+import { coursesOver } from './courses';
+import { Player } from './player';
 import { FRAME, type Scene } from './scene';
 
 type Pose = { x: number };
