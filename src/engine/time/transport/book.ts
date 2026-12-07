@@ -128,7 +128,8 @@ export class Book<I, O> implements Booker {
       const booking: Booking = { time: d.time, at, taken: undefined, played };
       d.into.set(d.key, booking);
       try {
-        booking.taken = this.opts.take(d.item, played ? c : at, lateBy);
+        const taken = this.opts.take(d.item, played ? c : at, lateBy);
+        if (taken !== undefined) booking.taken = taken;
       } catch (err) {
         throwLater(err);
       }

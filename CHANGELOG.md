@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Allow separately declared void-returning book callbacks when no cancellation is needed.
+
 - Reject mixed kind and arc cue options in TypeScript, including cues assigned from variables.
 
 - Reject an owner remap on ArcSpec at typecheck time. Arc parts still accept remaps.
