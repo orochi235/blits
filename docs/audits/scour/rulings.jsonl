@@ -713,3 +713,4 @@
 {"area":"panel.ui.Panel","commit":"96a19e5b5c02007d7440e7b6c87c972656c121f1","id":"D8","ruling":"fixed","why":"Step is disabled until the held mix has synced.","in":"65021a41","date":"2026-12-07T18:48:41.604Z"}
 {"area":"panel.ui.Panel","commit":"96a19e5b5c02007d7440e7b6c87c972656c121f1","id":"D9","ruling":"fixed","why":"Floating panel bounds keep its controls visible during drag and resize.","in":"b7235659","date":"2026-12-07T18:48:42.688Z"}
 {"area":"panel.ui.Panel","commit":"96a19e5b5c02007d7440e7b6c87c972656c121f1","id":"D10","ruling":"fixed","why":"The panel preserves its pending scrub position until the page acknowledges the seek.","in":"574f9e7c","date":"2026-12-07T18:48:43.420Z"}
+{"area":"panel.ui.Panel","commit":"96a19e5b5c02007d7440e7b6c87c972656c121f1","id":"D15","ruling":"fixed","why":"The panel offers circles only when it can draw the bounds.","in":"e7b93620","date":"2026-12-07T18:48:44.266Z"}
