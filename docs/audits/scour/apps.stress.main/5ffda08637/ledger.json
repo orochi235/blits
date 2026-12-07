@@ -1,0 +1,1205 @@
+{
+ "area": "apps.stress.main",
+ "commit": "5ffda086374efb4b3272abffcdfc46a1169116ec",
+ "files": [
+  "apps/stress/src/app.css",
+  "apps/stress/src/digest.ts",
+  "apps/stress/src/dirs.ts",
+  "apps/stress/src/flags.ts",
+  "apps/stress/src/grid.ts",
+  "apps/stress/src/main.ts",
+  "apps/stress/src/play.ts",
+  "apps/stress/src/registry.ts",
+  "apps/stress/src/run.ts",
+  "apps/stress/src/scenario.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.16952080000000003,
+   "minutes": 2.226516666666667,
+   "at": "2026-12-07T17:34:24.641Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.254154,
+   "minutes": 2.2411833333333333,
+   "at": "2026-12-07T17:36:39.777Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 19
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1291464,
+   "minutes": 1.3012833333333333,
+   "at": "2026-12-07T17:37:58.239Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Prototype properties are accepted as CLI flags",
+   "where": "apps/stress/src/flags.ts:44 (parse)",
+   "severity": "medium",
+   "scenario": "`--toString x` silently passes validation and `--__proto__ x` throws instead of reporting an unknown flag.",
+   "size": "line",
+   "cause": "inherited rule lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Inherited registry properties are accepted as scenario names",
+   "where": "apps/stress/src/run.ts:200 (main)",
+   "severity": "medium",
+   "scenario": "`stress constructor` proceeds as though a scenario exists and eventually throws on `entry.make` instead of returning the unknown-scenario diagnostic and status 2. The exported runner also accepts the inherited property.",
+   "fix": [
+    "apps/stress/src/registry.ts"
+   ],
+   "size": "function",
+   "cause": "inherited registry lookup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Same-second runs overwrite each other's results",
+   "where": "apps/stress/src/run.ts:85 (run)",
+   "severity": "medium",
+   "scenario": "Two invocations with the same scenario, size, lanes and seed start in one second, for example a repeat with a different frame count. Both open the same frames.jsonl for truncating writes and write the same findings.json, so either caller can get mixed or replaced results.",
+   "size": "function",
+   "cause": "second-resolution directory names with nonexclusive creation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Pruning can delete an active soak",
+   "where": "apps/stress/src/run.ts:60 (prune)",
+   "severity": "medium",
+   "scenario": "An hours-long kiosk run has written its initial files more than ten minutes ago and enough newer runs exist to push it out of retention. Appending frame records updates the file timestamp but leaves its parent directory timestamp unchanged, so another invocation can unlink the live run and leave its eventual findings write without a directory.",
+   "size": "design",
+   "cause": "directory mtime used as an activity marker",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "apps/stress/src/dirs.ts",
+    "apps/stress/src/run.ts",
+    "apps/stress/src/play.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Concurrent pruning can abort a new run",
+   "where": "apps/stress/src/run.ts:60 (prune)",
+   "severity": "medium",
+   "scenario": "Two invocations prune the same root with an expired directory. One removes it after the other lists it but before that invocation stats it, causing ENOENT and preventing the new run from starting.",
+   "size": "function",
+   "cause": "entries can disappear between listing and stat",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Frame writes queue in memory until the workload finishes",
+   "where": "apps/stress/src/run.ts:102 (run)",
+   "severity": "medium",
+   "scenario": "A long per-frame run reaches stream backpressure, but keeps enqueueing records up to the cap. The loop only yields to microtasks, so the stream cannot open or drain during playback and its buffered records inflate process memory. The same applies to windows and contaminates the recorded heap measurements.",
+   "size": "function",
+   "cause": "ignored stream backpressure and microtask-only yields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A failed workload can leave its scenario and log stream open",
+   "where": "apps/stress/src/run.ts:124 (run)",
+   "severity": "medium",
+   "scenario": "An oversized heatmap request throws during construction, or a scenario throws during a step or its final check. The runner rejects without ending the already-created frame stream and skips closing any scenario it acquired.",
+   "size": "function",
+   "cause": "cleanup only on the success path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Soak duration can round down to zero frames",
+   "where": "apps/stress/src/registry.ts:50 (kiosk framesFor)",
+   "severity": "low",
+   "scenario": "`stress kiosk --size 0.000001` accepts a positive size and derives zero frames. It writes a header but runs none of the requested workload frames before calling the final checks.",
+   "size": "line",
+   "cause": "rounded duration has no minimum",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Browser playback speed depends on display refresh rate",
+   "where": "apps/stress/src/main.ts:54 (tick)",
+   "severity": "medium",
+   "scenario": "On a 120 Hz display, idle advances about twice as fast as on a 60 Hz display. Each callback advances the frame counter by one and the scenario uses that count to supply a fixed synthetic time to sync. The browser demo needs to sync using the frame timestamp under the repository clock rule.",
+   "fix": [
+    "apps/stress/src/scenario.ts",
+    "apps/stress/src/scenarios/heatmap/scenario.ts",
+    "apps/stress/src/scenarios/idle.ts",
+    "apps/stress/src/scenarios/feed/scenario.ts",
+    "apps/stress/src/scenarios/timeline/scenario.ts",
+    "apps/stress/src/scenarios/cues/scenario.ts",
+    "apps/stress/src/scenarios/kiosk/scenario.ts",
+    "apps/stress/src/scenarios/rig/scenario.ts",
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "browser playback clock tied to rendered frame count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D9",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Kiosk size does not change the browser run length",
+   "where": "apps/stress/src/main.ts:69 (tick)",
+   "severity": "medium",
+   "scenario": "Choose kiosk and set size to 1. The CLI derives 216000 frames for a one-hour workload, but the page still runs the default 15552000 frames before restarting.",
+   "size": "function",
+   "cause": "browser restart ignores the size-dependent frame count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Failed browser restarts discard the working scenario",
+   "where": "apps/stress/src/main.ts:27 (start)",
+   "severity": "medium",
+   "scenario": "Enter a heatmap size such as 1e20, which is a valid number input but exceeds the scenario's allocation limits. The page closes the current mix before the replacement throws and leaves the animation callback pointing at the closed scenario.",
+   "size": "function",
+   "cause": "replacement is constructed after teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D12",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Short viewports can clip content with no way to scroll to it",
+   "where": "apps/stress/src/app.css:15 (viewport styles)",
+   "severity": "low",
+   "scenario": "On a narrow phone in landscape or at high browser zoom, wrapped controls and the description can exceed the available height even after canvas shrinkage. The page hides overflow on the document and root, leaving the clipped content inaccessible by scrolling.",
+   "size": "line",
+   "cause": "fixed-height layout suppresses scrolling",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "CLI accepts frame counts that the loop cannot reach",
+   "where": "apps/stress/src/flags.ts:18 (count)",
+   "severity": "low",
+   "scenario": "`--frames 9007199254740994` passes validation. The runner's frame counter stops advancing at 9007199254740992, so its loop cannot reach the requested endpoint. Deriving kiosk frames from a sufficiently large finite size can also produce an unsafe or infinite frame count without passing through the flag validator.",
+   "fix": [
+    "apps/stress/src/run.ts"
+   ],
+   "size": "function",
+   "cause": "frame counts need not be safe integers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D14",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Large accepted seeds produce runs that pruning never sees",
+   "where": "apps/stress/src/run.ts:56 (prune)",
+   "severity": "low",
+   "scenario": "Run a small idle workload repeatedly with `--seed 1e21`. The parser accepts the seed and dirName serializes it as `1e+21`, but pruning requires a digits-only seed suffix. These runs accumulate outside the retention limit.",
+   "fix": [
+    "apps/stress/src/flags.ts"
+   ],
+   "size": "line",
+   "cause": "accepted seed format differs from directory matcher",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D15",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Grid cells with invalid readings inherit another cell's color",
+   "where": "apps/stress/src/grid.ts:23 (grid)",
+   "severity": "low",
+   "scenario": "Drawing readings of 0, 1, and NaN ignores NaN when calculating the scale but still sets its color using `rgb(NaN NaN NaN)`. Canvas ignores the invalid color assignment, so the third cell looks identical to the preceding maximum reading.",
+   "size": "function",
+   "cause": "nonfinite values excluded from scale but included in color conversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D16",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The browser starts runs with inputs that violate the controls' constraints.",
+   "where": "apps/stress/src/main.ts:31 (start)",
+   "severity": "low",
+   "scenario": "Change the seed to 1.5 → the browser starts a run while the control still displays 1.5, but rng truncates it to seed 1 and the CLI rejects it. Likewise a negative size is passed through despite the input's positive minimum.",
+   "size": "function",
+   "cause": "numeric coercion bypasses constraint validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D17",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The fallback view renders the idle animation as a constant black square.",
+   "where": "apps/stress/src/grid.ts:16 (grid)",
+   "severity": "medium",
+   "scenario": "Select idle → each read returns one changing number, but its per-frame minimum always equals that number and the grayscale value is always zero. The fallback promises to scale to the range seen so far, which would make the motion visible.",
+   "fix": [
+    "apps/stress/src/main.ts"
+   ],
+   "size": "design",
+   "cause": "normalization forgets the observed range every frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D18",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The seed parser silently accepts values that alias another seed.",
+   "where": "apps/stress/src/flags.ts:29 (seed rule)",
+   "severity": "low",
+   "scenario": "Run heatmap with --seed 4294967296 and with --seed 0 → both are accepted and recorded as different seeds, but rng reduces them to the same 32-bit state and produces identical workloads.",
+   "fix": [
+    "apps/stress/src/main.ts"
+   ],
+   "size": "function",
+   "cause": "accepted seed range exceeds the generator state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D19",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The frame cap measures UTF-16 code units instead of output bytes.",
+   "where": "apps/stress/src/run.ts:95 (write)",
+   "severity": "low",
+   "scenario": "Start a per-frame run on a host with a non-ASCII hostname and write records until the 50 MiB boundary → the UTF-8 header consumes more bytes than line.length charged, and the cap marker is also written outside the budget.",
+   "size": "line",
+   "cause": "character-count accounting and an unbudgeted cap marker",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Window summaries can be mistaken for per-frame records.",
+   "where": "apps/stress/src/digest.ts:28 (digest)",
+   "severity": "low",
+   "scenario": "A scenario adds the numeric counter f to its window stats, which the Scenario interface permits → the first window record contains f, so digest reads missing step and read fields instead of the window summaries, producing invalid timing output.",
+   "fix": [
+    "apps/stress/src/run.ts"
+   ],
+   "size": "function",
+   "cause": "record format inferred from an unrestricted stats key",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D21",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The stress page never mounts the debug panel.",
+   "where": "apps/stress/src/main.ts:77 (browser initialization)",
+   "severity": "medium",
+   "scenario": "Open the stress page with ?panel as required by CLAUDE.md → initialization starts the scenario and frame loop without mounting the panel, so there is no way to list, pause, or seek the scenario's mixes from it.",
+   "size": "function",
+   "cause": "the standalone browser entry point has no debug-panel initialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D22",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Browser demos skip the focus-loss settle",
+   "where": "apps/stress/src/main.ts:70 (tick)",
+   "severity": "medium",
+   "scenario": "Blur the heatmap tab and come back. The raw animation callback has no focus handling, fade or rebase, so the demo can keep running while unfocused or simply stop receiving callbacks and resume without settling. The repository requires demos to settle to rest on focus loss and rise again on focus.",
+   "fix": [
+    "apps/stress/src/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "page drives demos without focus lifecycle handling",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "apps.stress",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "apps.stress.app",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D10",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D23",
+   "claim": "The browser playback clock bypasses the mix's playback controls.",
+   "where": "apps/stress/src/main.ts:98 (tick)",
+   "severity": "medium",
+   "scenario": "Open a stress demo with ?panel and pause or seek its mix → the page keeps feeding scheduled workload and advancing its own frame counter from requestAnimationFrame timestamps. The demo's playback position should follow the mix clock.",
+   "fix": [
+    "apps/stress/src/scenario.ts",
+    "apps/stress/src/registry.ts",
+    "apps/stress/src/scenarios/idle.ts",
+    "apps/stress/src/scenarios/heatmap/scenario.ts",
+    "apps/stress/src/scenarios/feed/scenario.ts",
+    "apps/stress/src/scenarios/timeline/scenario.ts",
+    "apps/stress/src/scenarios/cues/scenario.ts",
+    "apps/stress/src/scenarios/kiosk/scenario.ts",
+    "apps/stress/src/scenarios/rig/scenario.ts",
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "independent browser playback clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Invalid controls can leave the current scenario stuck at its last frame.",
+   "where": "apps/stress/src/main.ts:117 (tick)",
+   "severity": "medium",
+   "scenario": "Clear the required seed while idle runs and leave it empty through frame 599 → the automatic restart refuses the invalid value, while every subsequent callback reaches the restart again without stepping. The prior scenario should keep running with its last accepted settings.",
+   "size": "function",
+   "cause": "automatic replay reads unaccepted form state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Rejecting a scenario change can leave the scenario picker and size control out of sync.",
+   "where": "apps/stress/src/main.ts:42 (start)",
+   "severity": "medium",
+   "scenario": "Clear the required seed while heatmap runs at size 5, then pick kiosk → the picker returns to heatmap but the size stays at 72. Correcting the seed now starts a 72,000-cell heatmap instead of the prior 5,000-cell one.",
+   "size": "function",
+   "cause": "partial rollback of picker changes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The stress canvas shrinks when the page needs to scroll.",
+   "where": "apps/stress/src/app.css:78 (canvas)",
+   "severity": "low",
+   "scenario": "Open the page in a short landscape viewport where the controls, canvas and blurb together exceed the root height → the canvas flex item shrinks below its declared height to accommodate the other content. The pane should scroll while preserving the canvas height.",
+   "size": "line",
+   "cause": "default flex shrink on canvas",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Finite readings can produce invalid grid colors.",
+   "where": "apps/stress/src/grid.ts:43 (drawGrid)",
+   "severity": "low",
+   "scenario": "Draw readings of -1e308 and 1e308 → the range width overflows to Infinity, and the high endpoint computes Infinity / Infinity. Canvas rejects rgb(NaN NaN NaN) and retains the preceding fill, so both endpoints can appear black.",
+   "size": "function",
+   "cause": "overflowing range normalization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The first mix is built before panel history is installed on a panel-enabled page.",
+   "where": "apps/stress/src/main.ts:17 (panel initialization)",
+   "severity": "medium",
+   "scenario": "Open ?s=idle&panel and try to seek backward before restarting → start(true) creates idle synchronously while the panel import is pending. The panel installs its history default only for subsequent mixes, so the first idle mix is listed but cannot scrub backward like the one made after Restart.",
+   "size": "design",
+   "cause": "asynchronous panel setup races initial mix creation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/idle.ts",
+    "apps/stress/src/scenarios/heatmap/scenario.ts",
+    "apps/stress/src/scenarios/feed/scenario.ts",
+    "apps/stress/src/scenarios/cues/scenario.ts",
+    "apps/stress/src/scenarios/kiosk/scenario.ts",
+    "apps/stress/src/scenarios/rig/scenario.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "An oversized kiosk duration can prevent browser replay from restarting.",
+   "where": "apps/stress/src/main.ts:62 (start)",
+   "severity": "low",
+   "scenario": "Enter kiosk size 1e304 → the numeric control has no max and kiosk builds a fixed-size wall, but its duration calculation overflows to Infinity. The browser accepts the run with an unreachable restart frame, while the CLI rejects the same duration.",
+   "size": "function",
+   "cause": "browser skips playable duration validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Pruning can delete regular files in a custom output root.",
+   "where": "apps/stress/src/dirs.ts:35 (prune)",
+   "severity": "medium",
+   "scenario": "Keep a regular file named 2026-12-01-000000-idle-s1-1 in a custom root alongside four newer idle run directories, and start idle more than ten minutes after the file was modified → prune recursively removes the file even though it is not a run directory.",
+   "size": "line",
+   "cause": "retention matches names without checking directory type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The seed parser silently interprets a blank seed as zero.",
+   "where": "apps/stress/src/flags.ts:31 (RULES.seed)",
+   "severity": "low",
+   "scenario": "Run idle with --seed \"\" after shell expansion of an unset variable → Number(\"\") is 0, so the benchmark silently uses seed zero instead of rejecting the missing numeric value. Whitespace-only values behave the same way.",
+   "size": "line",
+   "cause": "numeric coercion accepts blank strings",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A teardown error can mask the benchmark's primary failure.",
+   "where": "apps/stress/src/run.ts:78 (run)",
+   "severity": "low",
+   "scenario": "A registered scenario throws in step and then throws while releasing resources in close → the finally block throws the cleanup error in place of the workload error. The stream-end branch already preserves the workload error, and scenario teardown should preserve it too.",
+   "size": "function",
+   "cause": "exception from scenario cleanup escapes finally",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Digest reports success for an empty or headerless capture.",
+   "where": "apps/stress/src/digest.ts:21 (digest)",
+   "severity": "low",
+   "scenario": "Digest a run interrupted after frames.jsonl was created but before its header was flushed → a zero-byte capture produces the same records 0 summary as a valid header-only capture. A malformed first line is also discarded without validation, so the command can succeed when no valid capture header exists.",
+   "size": "function",
+   "cause": "unconditional first-line discard",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Digest can treat a partial capture from a failed run as a successful sample.",
+   "where": "apps/stress/src/digest.ts:21 (digest)",
+   "severity": "medium",
+   "scenario": "The runner's step-3 failure case flushes three records from an advertised ten-frame run and writes no findings.json. Digest prints the three records and their quantiles without flagging the incomplete run. An empty frames.jsonl similarly reports zero records. The summary should identify incomplete data so users can distinguish it from a finished benchmark.",
+   "size": "function",
+   "cause": "discarding the header and ignoring run completion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A run can continue after its directory heartbeat becomes stale.",
+   "where": "apps/stress/src/play.ts:76 (play)",
+   "severity": "medium",
+   "scenario": "A costly workload averages over 600 ms per step in a run whose heartbeat interval is 1,000 frames. Its directory ages past ten minutes between touches. If enough same-scenario runs start afterward, pruning can delete its output while it is still working. Heartbeat freshness should be governed by elapsed time and run liveness.",
+   "fix": [
+    "apps/stress/src/dirs.ts",
+    "apps/stress/src/run.ts"
+   ],
+   "size": "design",
+   "cause": "frame-count heartbeat paired with a wall-time expiry",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "The browser plays kiosk sizes that the CLI rejects as unplayable.",
+   "where": "apps/stress/src/main.ts:62 (start)",
+   "severity": "low",
+   "scenario": "Set kiosk size to 50000000000. The browser's number input accepts it and kiosk creation has fixed subject counts, so playback starts with 10800000000000000 frames. The frame counter eventually cannot increment past 2^53. The CLI rejects the same default count through playable, which the browser should also check before replacing the active run.",
+   "size": "function",
+   "cause": "missing validation of derived frame count in browser setup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The browser rejects workload sizes below 0.1 that the CLI accepts.",
+   "where": "apps/stress/src/main.ts:48 (start)",
+   "severity": "low",
+   "scenario": "Try the kiosk workload at size 0.05, the size exercised by its tests. The CLI derives a valid 10,800-frame run, but the page rejects the same workload because its size input has min=0.1.",
+   "fix": [
+    "apps/stress/index.html",
+    "apps/stress/src/flags.ts"
+   ],
+   "size": "function",
+   "cause": "different size validation rules across entry points",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "Window aggregation can exhaust memory before the output cap takes effect.",
+   "where": "apps/stress/src/play.ts:48 (play)",
+   "severity": "medium",
+   "scenario": "Run idle with a large accepted frame count and --window equal to that count. The runner retains two timing samples per frame and sorts the entire arrays before emitting its first window. A billion-frame window can exhaust the heap with almost nothing written to frames.jsonl. The runner should bound the sample storage or reject unsupported window sizes.",
+   "fix": [
+    "apps/stress/src/flags.ts",
+    "apps/stress/src/run.ts"
+   ],
+   "size": "design",
+   "cause": "unchecked window size determines retained samples",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The synchronous scenario check prevents done handlers from running during final checks.",
+   "where": "apps/stress/src/scenario.ts:24 (Scenario.check)",
+   "severity": "medium",
+   "scenario": "Feed ends with a departure whose fade will finish in the grace period. Its check steps the grace frames synchronously, so the done handler queued by the mix cannot run before check reads resolution counters. The check can miss a second done resolution from those frames. The runner's microtask yield during ordinary play does not apply to check.",
+   "fix": [
+    "apps/stress/src/run.ts",
+    "apps/stress/src/scenarios/feed/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "final checks that advance time must complete synchronously",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A run can record the Git revision of an unrelated checkout.",
+   "where": "apps/stress/src/run.ts:24 (git)",
+   "severity": "medium",
+   "scenario": "Invoke the stress CLI by absolute path with another Git checkout as the current directory. The scenarios load from blits, but rev-parse and status run in the unrelated checkout, so the report attributes the benchmark to its revision and dirty state.",
+   "size": "line",
+   "cause": "git metadata subprocess inherits caller working directory",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A narrow viewport clips the live readout.",
+   "where": "apps/stress/src/app.css:71 (.readout)",
+   "severity": "low",
+   "scenario": "At an effective viewport width of 240 CSS pixels after zoom, the 30ch monospace readout has a minimum width larger than the available content width. It cannot wrap its preformatted text and the app has no horizontal scroll, so the right end of the timing readout is inaccessible.",
+   "size": "line",
+   "cause": "fixed minimum readout width combined with clipping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "An empty output root passes flag validation and fails during filesystem setup.",
+   "where": "apps/stress/src/flags.ts:35 (RULES.root)",
+   "severity": "low",
+   "scenario": "Invoke stress idle --root \"$RUN_ROOT\" with RUN_ROOT empty. The parser accepts an empty directory value, then mkdirSync fails with ENOENT instead of main reporting an invalid flag and returning usage status 2.",
+   "size": "line",
+   "cause": "root rule accepts an empty path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "A feed size accepted by the CLI can hang the first frame.",
+   "where": "apps/stress/src/flags.ts:27 (RULES.size)",
+   "severity": "low",
+   "scenario": "Run stress feed --size 1e20 --frames 1. The CLI accepts the finite size and the workload computes a Poisson mean above 1e20. In the sampler, subtracting 20 no longer changes the remaining mean at that magnitude, so frame zero never completes. Feed needs an upper size bound before starting playback, including in the browser.",
+   "fix": [
+    "apps/stress/src/scenarios/feed/scenario.ts",
+    "apps/stress/src/run.ts",
+    "apps/stress/src/main.ts"
+   ],
+   "size": "function",
+   "cause": "workload size accepted beyond the sampler's numeric range",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "Browser catch-up steps run before prior frames' completion handlers.",
+   "where": "apps/stress/src/main.ts:102 (tick)",
+   "severity": "medium",
+   "scenario": "Run the feed or deck at 30 Hz or miss a repaint → two or more simulated frames run in one callback, so a `done.then` continuation from the first frame cannot update scenario state before the next frame. The headless runner and these scenarios' tests allow those continuations between frames.",
+   "size": "function",
+   "cause": "synchronous catch-up loop",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.stress",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": [],
+  "after": 0
+ },
+ "lines": 774
+}
