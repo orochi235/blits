@@ -10,7 +10,7 @@ import {
   type Syllable,
 } from './song';
 
-const TYPE = '600 22px Archivo, "Helvetica Neue", Arial, sans-serif';
+const typeAt = (size: number) => `600 ${size}px Archivo, "Helvetica Neue", Arial, sans-serif`;
 const ROWS: { part: Part; color: string; at: number }[] = [
   { part: 'lead', color: 'v1', at: 0.34 },
   { part: 'chorus', color: 'v2', at: 0.66 },
@@ -67,9 +67,16 @@ export function stage(
     ctx.fillText(part, box.x + 14, y);
     const shown = lineOf(part, frame);
     if (!shown) continue;
-    ctx.font = TYPE;
+    ctx.font = typeAt(22);
     const text = (s: Syllable) => (part === 'chords' ? chordName(s.step, c) : s.text);
-    const set = layout(ctx, shown, box.x + 84, text);
+    const left = box.x + 84;
+    const natural = layout(ctx, shown, 0, text);
+    const last = natural.at(-1);
+    const width = (last?.x ?? 0) + (last?.w ?? 0);
+    const scale = width > 0 ? Math.min(1, Math.max(0, box.w - 96) / width) : 1;
+    if (scale === 0) continue;
+    ctx.font = typeAt(22 * scale);
+    const set = natural.map(({ s, x, w }) => ({ s, x: left + x * scale, w: w * scale }));
     let ball: { from: number; to: number; p: number; lit: number } | null = null;
     set.forEach(({ s, x, w }, i) => {
       const lit = pose.get(s)?.lit ?? 0;
