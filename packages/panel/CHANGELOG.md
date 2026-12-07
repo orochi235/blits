@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Disable the frame-step button while the mix cannot advance.
+
 - Concurrent panels keep their pending scrubs until the agent acknowledges their own request. Wire peers may include a viewer identifier and echo it in seekAck.
 
 - The scrubber forgets earlier requests when its page releases the clock or is replaced.

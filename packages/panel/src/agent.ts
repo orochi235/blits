@@ -101,16 +101,21 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const sendMixes = () => emit({ kind: 'mixes', mixes: entries().map(mixInfo) });
 
   const holdInfo = (): HoldInfo => {
-    if (hold !== null)
+    const entry = current();
+    if (hold !== null) {
+      const mix = entry?.mix;
+      const now = hold.now;
       return {
         state: 'held',
         rate: hold.rate,
-        now: hold.now,
+        now,
+        canStep:
+          Number.isFinite(now) && (mix === undefined || mix.rate !== 0 || mix.ramping != null),
         reach: hold.reach,
         seek: sought,
         seekAck,
       };
-    const entry = current();
+    }
     const now = entry?.mix.now ?? Number.NaN;
     return {
       state: entry?.held ? 'elsewhere' : 'free',

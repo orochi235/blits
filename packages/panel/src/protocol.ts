@@ -77,6 +77,8 @@ export interface HoldInfo {
   reach: number;
   /** The highest `seq` of the seeks handled so far, so a panel knows its seek was answered. */
   seek?: number;
+  /** Whether a held clock can step forward. Older agents omit this. */
+  canStep?: boolean;
   /** The most recently answered viewer seek. Null when the agent has no viewer to report. */
   seekAck?: { viewer: string; seq: number } | null;
 }

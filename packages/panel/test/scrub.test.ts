@@ -124,6 +124,18 @@ describe('the scrub bar', () => {
     await act(async () => root.unmount());
   });
 
+  it('disables stepping when the held clock cannot advance', async () => {
+    const { root, emit, scrub } = await mount();
+    await act(async () => {
+      emit({ kind: 'hold', hold: { ...held(1000, 0).hold, canStep: false } });
+      await frame();
+    });
+    const step = document.querySelector<HTMLButtonElement>('[title="step one frame"]');
+    expect(step?.disabled).toBe(true);
+    expect(scrub.disabled).toBe(false);
+    await act(async () => root.unmount());
+  });
+
   it('cannot step a held mix that has never synced', async () => {
     const { root, emit } = await mount();
     await act(async () => {

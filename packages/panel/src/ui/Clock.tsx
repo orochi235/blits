@@ -90,7 +90,7 @@ export function Clock({
       </button>
       <button
         type="button"
-        disabled={!timed}
+        disabled={!timed || hold.canStep === false}
         title="step one frame"
         onClick={() => send({ kind: 'step', ms: STEP_MS })}
       >
