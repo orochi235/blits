@@ -98,3 +98,13 @@ describe('compileExpr', () => {
     expect((inline.fn as { input?: boolean }).input).toBe(true);
   });
 });
+
+it.each([
+  's => (0, level)("gain")(s)',
+  's => { const read = level; return read("gain")(s); }',
+  String.raw`s => l\u0065vel("gain")(s)`,
+])('tracks level reads through %s', (code) => {
+  const made = compileExpr({ code }, scope, 0);
+  if ('error' in made) throw new Error(made.error);
+  expect((made.fn as { input?: boolean }).input).toBe(true);
+});

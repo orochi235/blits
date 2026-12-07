@@ -13,7 +13,7 @@ import {
   slew,
 } from '@msb235/blits';
 import { parse } from 'acorn';
-import { expressionBody } from './ast';
+import { expressionBody, freeOf, parseExpression } from './ast';
 import type { Expr, Level } from './composition';
 import type { Subject } from './stage';
 
@@ -151,7 +151,8 @@ const SOME_LEVEL = level<Subject>(0);
  * its function's own input mark never shows.
  */
 function levelsReadBy(code: string, scope: Scope): readonly object[] {
-  if (!/\blevel\s*\(/.test(code)) return [];
+  const parsed = parseExpression(code);
+  if (parsed === null || !freeOf(parsed.root).has('level')) return [];
   const levels = [...(scope.levels?.values() ?? [])];
   return levels.length > 0 ? levels : [SOME_LEVEL];
 }
