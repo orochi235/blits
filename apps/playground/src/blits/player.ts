@@ -43,7 +43,7 @@ type Act =
   | { kind: 'land'; at: number; to: number }
   | { kind: 'rate'; rate: number; over: number }
   | { kind: 'rebase' }
-  | { kind: 'seek'; to: number };
+  | { kind: 'seek'; to: number; at?: number };
 type Op = Act & { now: number };
 
 /** A gap between two syncs longer than this, ms, is a stall (a hidden tab), which `rebase` takes out. */
@@ -361,8 +361,9 @@ export class Player {
    * Does `op` to the transport and records it, then reads the frame. False, recording nothing,
    * where blits refuses a seek's time.
    */
-  private apply(op: Act): boolean {
+  private apply(op: Act, replaying = false): boolean {
     const { transport } = this.built;
+    let beforeRate: number | undefined;
     if (op.kind === 'sync') {
       const before = transport.now;
       // A sync after a rebase carries the clock over the gap rather than moving it.
@@ -378,10 +379,7 @@ export class Player {
       this.popHeld();
       if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
-      transport.rebase();
-      this.rebased = false;
-      this.lastHost = op.at;
-      transport.sync(op.at);
+      this.anchorHost(op.at);
       if (transport.now !== op.to) transport.seek(op.to);
       this.follows = true;
       this.lastNow = transport.now;
@@ -391,17 +389,38 @@ export class Player {
       transport.rebase();
       this.rebased = true;
     } else {
+      if (op.at !== undefined) this.anchorHost(op.at);
+      const before = transport.now;
+      beforeRate = transport.rate;
       try {
         transport.seek(op.to);
       } catch (err) {
         if (err instanceof RangeError) return false;
         throw err;
       }
+      // A debugger holding the transport can defer this seek until its release.
+      if (op.to !== before && transport.now === before) return true;
       this.lastNow = transport.now;
     }
     this.ops.push({ ...op, now: transport.now });
+    if (!replaying && beforeRate !== undefined) this.rememberSeekRate(beforeRate);
     this.shown();
     return true;
+  }
+
+  /** Replays an operation at its original host timestamp with the omitted gap taken out. */
+  private anchorHost(at: number): void {
+    const { transport } = this.built;
+    transport.rebase();
+    this.rebased = false;
+    this.lastHost = at;
+    transport.sync(at);
+  }
+
+  /** A native seek can restore a taped rate that the player did not explicitly set there. */
+  private rememberSeekRate(before: number): void {
+    const { rate, now } = this.built.transport;
+    if (rate !== before) this.ops.push({ kind: 'rate', rate, over: 0, now });
   }
 
   /** A frame held at the last one's time replaces it, so a long hold keeps one op. */
@@ -453,22 +472,26 @@ export class Player {
 
   /** Moves back to `t` with blits' `seek`; false where history cannot reach it. */
   private seekBack(t: number): boolean {
+    const { transport } = this.built;
+    const before = transport.now;
+    const rate = transport.rate;
     try {
-      this.built.transport.seek(t);
+      transport.seek(t);
     } catch {
       return false;
     }
+    if (t !== before && transport.now === before) return true;
     this.cutOps(t);
-    this.ops.push({ kind: 'seek', to: t, now: this.built.transport.now });
-    this.lastNow = this.built.transport.now;
+    this.ops.push({ kind: 'seek', to: t, at: this.lastHost, now: transport.now });
+    this.rememberSeekRate(rate);
+    this.lastNow = transport.now;
     this.shown();
     return true;
   }
 
-  /** Drops the ops from the first that left the clock past `t`: what a seek back to `t` undoes. */
+  /** Drops the trailing ops after `t`, keeping any earlier branch the host played through. */
   private cutOps(t: number): void {
-    const i = this.ops.findIndex((o) => o.now > t);
-    if (i >= 0) this.ops.length = i;
+    this.ops.length = this.ops.findLastIndex((o) => o.now <= t) + 1;
   }
 
   /**
@@ -477,17 +500,16 @@ export class Player {
    * last synced at, which the replay leaves the clock standing at, so the next frame plays on.
    */
   private replay(ops: readonly Op[], t: number, host = this.lastHost): void {
-    const kept = ops.slice();
-    const end = kept.findIndex((o) => o.now > t);
-    if (end >= 0) kept.length = end;
+    const kept = ops.slice(0, ops.findLastIndex((o) => o.now <= t) + 1);
+    const cut = kept.length < ops.length;
     this.built = this.fresh();
-    for (const { now: _, ...op } of kept) this.apply(op);
+    for (const { now: _, ...op } of kept) this.apply(op, true);
     if (this.ops.length === 0) this.apply({ kind: 'sync', at: 0 });
     if (this.built.transport.now < t) this.apply({ kind: 'seek', to: t });
     // The cut ops left the clock at the host time it first passed `t`; play on from now instead.
-    if (end >= 0) this.apply({ kind: 'rebase' });
+    if (cut) this.apply({ kind: 'rebase' });
     if (host > this.lastHost) {
-      if (end < 0) this.apply({ kind: 'rebase' });
+      if (!cut) this.apply({ kind: 'rebase' });
       this.apply({ kind: 'sync', at: host });
     }
   }
