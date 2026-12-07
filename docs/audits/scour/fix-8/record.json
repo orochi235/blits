@@ -1,0 +1,411 @@
+{
+ "run": 8,
+ "area": "core.time.transport.transport",
+ "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 28,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T13:49:10.632Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts",
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts",
+      "src/engine/history/tape/tape.ts",
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts",
+      "src/engine/time/transport/transport.ts",
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts",
+      "src/engine/history/tape/tape.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/ahead.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/stamps.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/pace.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/frames.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 60c6e3b982 (guided)",
+     "sha": "60c6e3b982"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed fd5bda28c2 (guided)",
+     "sha": "fd5bda28c2"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 9a5c60459d (guided)",
+     "sha": "9a5c60459d"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed a098d30c6b (guided)",
+     "sha": "a098d30c6b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 01eb5b7ea3 (guided)",
+     "sha": "01eb5b7ea3"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 01eb5b7ea3 (guided)",
+     "sha": "01eb5b7ea3"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed d54557d76c (guided)",
+     "sha": "d54557d76c"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed aae97ee4ec (guided)",
+     "sha": "aae97ee4ec"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed aae97ee4ec (guided)",
+     "sha": "aae97ee4ec"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 8030e7bf0f (guided)",
+     "sha": "8030e7bf0f"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f73583a7ed (guided)",
+     "sha": "f73583a7ed"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed c9afb00e51 (guided)",
+     "sha": "c9afb00e51"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c9afb00e51 (guided)",
+     "sha": "c9afb00e51"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 4272f34c7c (guided)",
+     "sha": "4272f34c7c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 303f7d4ab8 (guided)",
+     "sha": "303f7d4ab8"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 8030e7bf0f (guided)",
+     "sha": "8030e7bf0f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed aae97ee4ec (guided)",
+     "sha": "aae97ee4ec"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed ded2b7bc25 (guided)",
+     "sha": "ded2b7bc25"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 940202d13d (guided)",
+     "sha": "940202d13d"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed dc91b0c4f3 (guided)",
+     "sha": "dc91b0c4f3"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed b75e16b738 (guided)",
+     "sha": "b75e16b738"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 543b1a20ed (guided)",
+     "sha": "543b1a20ed"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed fb316a0d35 (guided)",
+     "sha": "fb316a0d35"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 85fdef055b (guided)",
+     "sha": "85fdef055b"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 85fdef055b (guided)",
+     "sha": "85fdef055b"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 9a5c60459d (guided)",
+     "sha": "9a5c60459d"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 4e15ffda49 (guided)",
+     "sha": "4e15ffda49"
+    },
+    {
+     "id": "D26",
+     "verdict": "not fixed",
+     "line": "[D26] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 25,
+   "branch": "scour8-core.time.transport.transport-b1",
+   "verify": {
+    "ok": true,
+    "files": 24,
+    "testFiles": {
+     "failed": 0,
+     "passed": 274,
+     "total": 274
+    },
+    "tip": "720aeba85d46a39d45e90ce18b11d4f3832582c0"
+   },
+   "repairs": 0,
+   "costUsd": 8.338461399999996,
+   "minutes": 24.911216666666668,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T14:09:36.479Z",
+ "relanded": "2026-12-07T14:14:10.534Z"
+}
