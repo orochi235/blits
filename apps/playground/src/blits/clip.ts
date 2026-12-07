@@ -3,7 +3,7 @@ import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
 import { clipEnd } from '@pg/widgets/ScoreLanes/geometry';
 import { periodOf, type Voice } from './composition';
 import { compileExpr, type Scope } from './expr';
-import { clockOf, innerOf, type Placed } from './placed';
+import { builtInOf, clockOf, innerOf, type Placed } from './placed';
 import type { Subject } from './stage';
 
 /** When the first subject starts after the voice's start, and how long until the last does. */
@@ -142,6 +142,8 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
   clip.start = p.start;
   const inner = innerOf(v.marks, p);
   if (inner.length > 0) clip.inner = inner;
+  const marks = builtInOf(p);
+  if (Object.keys(marks).length > 0) clip.marks = marks;
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
   if (clockOf(h.owner) < 0) {

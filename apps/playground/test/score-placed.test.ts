@@ -1,6 +1,7 @@
 import { compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
+import { markAt } from '@pg/widgets/ScoreLanes';
 import { describe, expect, it } from 'vitest';
 import { comp, group, subjects, voice } from './helpers';
 
@@ -120,5 +121,20 @@ describe('a voice whose end is anchored', () => {
       comp([long({ owner: 'o' })], [group({ id: 'o', anchor: { end: 800 } })]),
     );
     expect(clip('a')?.cut?.at).toBe(300);
+  });
+});
+
+describe('a link to a voice’s in, coast, or out', () => {
+  it('meets the time blits put that mark at', () => {
+    const c = comp([
+      once('a', { fade: { in: 100, out: 200 } }),
+      once('b', { anchor: { start: { of: 'a', mark: 'coast' } } }),
+      once('d', { anchor: { in: { of: 'a', mark: 'in' } } }),
+    ]);
+    const score = clipsOf(c, subjects, { built: compile(c, subjects) });
+    const a = score.clips.find((x) => x.id === 'a');
+    expect(score.links.map((l) => l.to.mark)).toEqual(['coast', 'in']);
+    expect(a && markAt(a, 'coast')).toBe(400);
+    expect(a && markAt(a, 'in')).toBe(100);
   });
 });

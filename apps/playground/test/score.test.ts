@@ -77,7 +77,7 @@ describe('clipsOf', () => {
   it('draws anchors as links, from the start or end they place', () => {
     expect(clipsOf(c, subjects).links).toEqual([
       { from: { clip: 'b', edge: 'start' }, to: { clip: 'a', edge: 'end' } },
-      { from: { clip: 'd', edge: 'end' }, to: { clip: 'c', edge: 'start' } },
+      { from: { clip: 'd', edge: 'end' }, to: { clip: 'c', edge: 'start', mark: 'in' } },
     ]);
   });
   it('an anchor naming a missing voice draws no link', () => {
@@ -176,8 +176,16 @@ describe('clipsOf', () => {
       ],
     };
     expect(clipsOf(d, subjects).links).toEqual([
-      { from: { clip: 'x', edge: 'start' }, to: { clip: 'a', edge: 'end' }, join: 'any' },
-      { from: { clip: 'x', edge: 'start' }, to: { clip: 'b', edge: 'end' }, join: 'any' },
+      {
+        from: { clip: 'x', edge: 'start' },
+        to: { clip: 'a', edge: 'end', mark: 'coast' },
+        join: 'any',
+      },
+      {
+        from: { clip: 'x', edge: 'start' },
+        to: { clip: 'b', edge: 'end', mark: 'coast' },
+        join: 'any',
+      },
       { from: { clip: 'y', edge: 'start' }, to: { clip: 'a', edge: 'end' }, join: 'any' },
     ]);
   });

@@ -8,7 +8,7 @@ import {
   linkKey,
   type ScoreMark,
 } from '@pg/widgets/ScoreLanes';
-import { answers, MARKS, waitOn, waitsOnSelf } from './anchor';
+import { answers, waitOn, waitsOnSelf } from './anchor';
 import { blendOf, syncBlend } from './blend';
 import {
   clipOf,
@@ -31,8 +31,8 @@ import type { Subject } from './stage';
 import { timingOf } from './timing';
 
 const edgeOfMark = (m: MarkName): Edge => (m === 'start' || m === 'in' ? 'start' : 'end');
-/** The mark a link meets in place of an edge: one placed inside the voice. */
-const innerMark = (m: MarkName) => (MARKS.includes(m) ? {} : { mark: m });
+/** The mark a link meets in place of an edge: any but the voice's start and end. */
+const innerMark = (m: MarkName) => (m === 'start' || m === 'end' ? {} : { mark: m });
 
 /** The voice or group name, score, and edge an anchor points at, when it selects by name alone. */
 function targetOf(

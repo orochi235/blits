@@ -14,8 +14,8 @@ import {
 } from './geometry';
 import { HeaderLane } from './HeaderLane';
 import type { Clip, ClipEdit, Edge, ScoreLanesProps } from './index';
-import { linkKey } from './link';
 import { activates, nudge } from './keys';
+import { linkKey, markAt } from './link';
 import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
@@ -152,10 +152,10 @@ function Lanes(props: ScoreLanesProps) {
     const h = c ? undefined : headers.find((x) => x.id === id);
     const lane = c ?? h;
     if (!lane) return null;
-    const inner = mark === undefined ? undefined : lane.inner?.find((m) => m.label === mark);
+    const at = mark === undefined ? undefined : markAt(lane, mark);
     const end = c ? shownEnd(c) : (h?.end ?? 0);
     return {
-      x: scale.x(inner ? inner.at : edge === 'start' ? lane.start : Math.min(end, duration)),
+      x: scale.x(at ?? (edge === 'start' ? lane.start : Math.min(end, duration))),
       y: RULER + lane.lane * laneH + laneH / 2,
     };
   };
