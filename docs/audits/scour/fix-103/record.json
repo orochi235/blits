@@ -1,0 +1,230 @@
+{
+ "run": 103,
+ "area": "apps.playground.blits.spec",
+ "commit": "bced140f52ac9440fae47021acc1513df517affa",
+ "on": "main",
+ "ledgerCommit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T22:57:39.824Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "bced140f52ac9440fae47021acc1513df517affa",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueBlend.ts",
+      "src/engine/mix/mixer.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueBlend.ts",
+      "apps/playground/src/blits/cueGroups.ts",
+      "apps/playground/src/blits/spec.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueGroups.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/spec.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/spec.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/spec.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/spec.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/spec.ts",
+      "apps/playground/src/blits/load.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/spec.ts",
+      "apps/playground/src/app/PatchPanel.tsx",
+      "apps/playground/src/blits/load.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts",
+      "apps/playground/src/app/useCourses.ts",
+      "apps/playground/src/blits/stages/Stage.tsx",
+      "apps/playground/src/app/App.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/track.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 427a156af7 (guided)",
+     "sha": "427a156af7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 6b3a05c94d (guided)",
+     "sha": "6b3a05c94d"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 1171576f7b (guided)",
+     "sha": "1171576f7b"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 98c811513e (guided)",
+     "sha": "98c811513e"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 79b5b14ca9 (guided)",
+     "sha": "79b5b14ca9"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 79b5b14ca9 (guided)",
+     "sha": "79b5b14ca9"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 79b5b14ca9 (guided)",
+     "sha": "79b5b14ca9"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 1d394ff1ab (guided)",
+     "sha": "1d394ff1ab"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 22a46c0a89 (guided)",
+     "sha": "22a46c0a89"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed b7fc8ca15c (guided)",
+     "sha": "b7fc8ca15c"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 29ef64223c (guided)",
+     "sha": "29ef64223c"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 12dfde7f3c (guided)",
+     "sha": "12dfde7f3c"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed e24f686e00 (guided)",
+     "sha": "e24f686e00"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 7f76d139ac (guided)",
+     "sha": "7f76d139ac"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour103-apps.playground.blits.spec-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 356,
+     "total": 356
+    },
+    "tip": "8dc48cb482fe69cf379a04aed82fe49b83e30899"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 17.1949,
+   "guided": true
+  }
+ ]
+}

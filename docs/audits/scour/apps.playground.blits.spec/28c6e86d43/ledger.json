@@ -1,0 +1,357 @@
+{
+ "area": "apps.playground.blits.spec",
+ "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+ "files": [
+  "apps/playground/src/blits/color.ts",
+  "apps/playground/src/blits/course.ts",
+  "apps/playground/src/blits/cueBlend.ts",
+  "apps/playground/src/blits/frame.ts",
+  "apps/playground/src/blits/kit.ts",
+  "apps/playground/src/blits/spec.ts",
+  "apps/playground/src/blits/weight.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4078392,
+   "minutes": 2.879166666666667,
+   "at": "2026-12-07T19:27:24.316Z",
+   "findings": 6
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4360648,
+   "minutes": 2.755633333333333,
+   "at": "2026-12-07T19:30:10.331Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4236788,
+   "minutes": 2.8471333333333337,
+   "at": "2026-12-07T19:33:01.966Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Course sampling skips a composition endpoint just past a 60 Hz frame",
+   "where": "apps/playground/src/blits/course.ts:56 (frames)",
+   "severity": "low",
+   "scenario": "Load a composition of length 1000.00000001 ms. Subtracting the epsilon before rounding makes frame 60 the last frame, and its timestamp remains 1000 ms. The final sample therefore misses the composition's end, including any voice that starts at that end.",
+   "fix": [
+    "apps/playground/src/blits/course.ts"
+   ],
+   "size": "line",
+   "cause": "epsilon rounds away the terminal partial frame",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Blend modes in score tracks use the default blue even when the stage uses the theme accent",
+   "where": "apps/playground/src/blits/course.ts:135 (tracing)",
+   "severity": "medium",
+   "scenario": "Open a score with a color-only voice that fades in a multiply color, under a theme whose accent differs from #7aa2ff. The stage composites the color over its measured accent while the score gradient composites it over #7aa2ff, so the gradient shows different colors across the fade.",
+   "fix": [
+    "apps/playground/src/blits/course.ts",
+    "apps/playground/src/app/useCourses.ts",
+    "apps/playground/src/blits/stages/Stage.tsx",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "design",
+   "cause": "score tracing hardcodes the blend backdrop",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A generated blend role can absorb an unrelated voice with the same authored role",
+   "where": "apps/playground/src/blits/cueBlend.ts:35 (cueBlend)",
+   "severity": "medium",
+   "scenario": "Put a two-voice blend first in a composition with no announced marks, then add an ordinary voice with role `blend:1`. The full mix's first blend receives that generated role and the fold groups the ordinary voice with both blend members. At full weight an unrelated voice can replace the blend in a role handoff. The solo mixes use the authored blend role and show the voices as separate groups.",
+   "fix": [
+    "apps/playground/src/blits/cueBlend.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "generated and authored roles share a string namespace",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Duplicate writes in an imported function patch fold the same value twice",
+   "where": "apps/playground/src/blits/spec.ts:264 (patchOf)",
+   "severity": "low",
+   "scenario": "Import a function patch whose writes are `[\"turn\", \"turn\"]` and whose at function returns `{ turn: 30 }`. The loader accepts both entries. The general fold visits the turn slot twice and the default sum rule produces 60 degrees from one voice.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "line",
+   "cause": "function patch writes are passed through without deduplication",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A function patch with all write boxes unchecked compiles but fails to reload",
+   "where": "apps/playground/src/blits/spec.ts:264 (patchOf)",
+   "severity": "medium",
+   "scenario": "Uncheck the last channel in a function patch's writes editor. The spec passes the empty array to blits and reports no field error, while the loader rejects a saved composition containing that same patch. The editor and loader disagree about whether a patch can write zero channels.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts",
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "function patch construction and loading use different writes validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A blend signal with a missing return silently disables every member",
+   "where": "apps/playground/src/blits/cueBlend.ts:35 (cueBlend)",
+   "severity": "medium",
+   "scenario": "Enter `(s) => { s.col / 4 }` as the signal for a two-voice blend. The expression compiles, but returns undefined. Both share calculations yield NaN and the blend contributes nothing. The blend fault counter stays at zero because the expression did not throw and its output was never validated. A standalone weight expression with the same mistake records a fault.",
+   "fix": [
+    "apps/playground/src/blits/cueBlend.ts",
+    "apps/playground/src/blits/cueGroups.ts",
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "size": "function",
+   "cause": "blend signal results bypass weight validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Function patches accept arrays where the authoring format requires packed RGB.",
+   "where": "apps/playground/src/blits/spec.ts:248 (patchOf)",
+   "severity": "medium",
+   "scenario": "Declare a function patch that writes color and returns `{ color: [0, 0, 0, 1] }`. The playground applies opaque black without recording a fault. Authored color must be an integer in the packed RGB range, as it is for keys.",
+   "size": "function",
+   "cause": "authored colors are checked using the folded value's shape",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Score weights and color traces can be joined to a different sampling grid.",
+   "where": "apps/playground/src/blits/course.ts:184 (tracksOf)",
+   "severity": "low",
+   "scenario": "Sample one composition with `weighing(c, subjects, 241)` and `tracing(c, subjects, 0, 2)`, then pass both results to `tracksOf`. The final trace value is paired with the second weight timestamp near the beginning, even though the trace value was sampled at the end.",
+   "size": "function",
+   "cause": "trace rows are attached by index without checking their sampling grid",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Soloing a member can change its blend share at the same frame.",
+   "where": "apps/playground/src/blits/cueBlend.ts:38 (cueBlend)",
+   "severity": "medium",
+   "scenario": "Give two looping members periods of 400 ms and 800 ms, and use `(s, set) => set.pass % 2` as the blend signal. At 500 ms, the full blend can read pass 1 from its first member and give the second member full weight. In the second member's solo, the signal reads that member's pass 0, giving it zero weight. The solo should use the same share as the full blend.",
+   "size": "design",
+   "cause": "the solo evaluates the shared signal on the selected member's setting",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "The score turns a short rotation into a large reverse jump.",
+   "where": "apps/playground/src/blits/course.ts:194 (tracksOf)",
+   "severity": "medium",
+   "scenario": "Select the angle rule and key turn from 170 to 190 degrees. Blits folds those poses through the equivalent values just below 180 and just above -180. The score draws a steep reverse jump and judges it as almost 360 degrees of motion, even though the stage rotates smoothly by 20 degrees.",
+   "size": "function",
+   "cause": "wrapped angle samples are treated as linear numbers",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An exception while reading a function patch result bypasses the voice fault counter.",
+   "where": "apps/playground/src/blits/spec.ts:248 (patchOf)",
+   "severity": "medium",
+   "scenario": "Return `{ get glow() { throw new Error(\"missing glow\") } }` from a function patch that writes glow. The expression successfully returns the object, then the playground's validation throws while reading the getter outside the expression guard. The bulk pull fails and the previous stage frame stays visible instead of recording the voice fault and continuing with the other voices.",
+   "size": "function",
+   "cause": "reading and validating returned properties happens outside the runtime fault guard",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "One failed bulk pull erases every voice and group weight at that sample.",
+   "where": "apps/playground/src/blits/course.ts:103 (weighing)",
+   "severity": "medium",
+   "scenario": "Add a healthy voice and an authored function patch whose declared output getter throws on one subject. The bulk pull fails and Score Lanes records zero even for healthy voices and subjects whose weights are readable. The chart should preserve readable weights or show a gap where the frame could not be measured.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/track.ts"
+   ],
+   "size": "function",
+   "cause": "whole-pull success used as a gate for every weight",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An invalid function result still participates in a role handoff.",
+   "where": "apps/playground/src/blits/spec.ts:260 (patchOf)",
+   "severity": "medium",
+   "scenario": "Give two active voices the same role and weight 1. One writes scale 3 and the other accidentally returns a string for scale. The validator counts the fault but substitutes scale 1, so the handoff interpolates to scale 2. If the invalid channel rests by going unwritten, the healthy member keeps scale 3.",
+   "size": "line",
+   "cause": "rest inserted as a contribution before role interpolation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A loaded empty role is silently stripped from plain voices.",
+   "where": "apps/playground/src/blits/spec.ts:104 (specOf)",
+   "severity": "low",
+   "scenario": "Load two voices with role set to the empty string and each writing scale 2 at full weight. The loader accepts both strings and the editor sees a role as present. specOf omits the role, so the numeric contributions multiply to 4 instead of folding together as one role at scale 2.",
+   "size": "line",
+   "cause": "truthiness check on an optional role string",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 807
+}
