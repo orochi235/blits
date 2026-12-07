@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Driver checks compare the keys and lengths of outputs and handle cycles and matching NaN values.
+
 - Debugger snapshots keep sparse array slots and custom array properties, and skip inherited fields.
 
 - A seek back from a history store finds every motion stretch where changes made in two frames
