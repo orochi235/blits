@@ -596,3 +596,12 @@ it('lets a retained trace release an object subject', async () => {
   expect(ref.deref()).toBeUndefined();
   expect(trace.of({ id: 'later' }, 'x').value).toEqual([0, 0]);
 });
+
+it('samples a midpoint when both interior trace probes round to it', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const from = 1;
+  const to = 1 + 2 * Number.EPSILON;
+  const run = m.trace(from, to).of({ id: 'tiny window' }, 'x');
+  expect(run).toEqual({ at: [from, 1 + Number.EPSILON, to], value: [0, 0, 0], exact: true });
+});
