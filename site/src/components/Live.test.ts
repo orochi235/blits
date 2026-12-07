@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { isHeld } from '../live/loop';
@@ -84,7 +84,7 @@ const stage = () => host.querySelector<HTMLElement>('.live-stage') as HTMLElemen
 const button = () => host.querySelector<HTMLButtonElement>('.stage-control') as HTMLButtonElement;
 const render = async (of: string) => {
   await act(async () => {
-    ReactRoot.render(<Live of={of} />);
+    ReactRoot.render(createElement(Live, { of }));
   });
 };
 const loaded = () =>
