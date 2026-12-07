@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- Plots include numeric fields at any depth in a pose, while skipping circular references.
 - A numeric or color pose field named `__proto__` is included in plot samples.
 - Serving a wire cleans up interrupted subscriptions and repeated refreshes during synchronous snapshots.
 - Closed wire sources ignore new subscriptions, refreshes, and commands.
