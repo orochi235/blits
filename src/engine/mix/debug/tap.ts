@@ -122,9 +122,10 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       swap(mix, 'drain', (tag?: string) => {
         const out = drain.call(mix, tag);
         const t = out.length > 0 ? readyFrame(mix) : undefined;
-        // One at a time: spread, a batch past the argument limit would throw once drained.
+        // One at a time: spread, a batch past the argument limit would throw once drained. Each a
+        // copy, so what the host does to the record it was given leaves the watcher's as drained.
         if (t !== undefined)
-          for (const e of out) (t.frame as Frame).sent.push(e as Sent<unknown, unknown>);
+          for (const e of out) (t.frame as Frame).sent.push({ ...(e as Sent<unknown, unknown>) });
         return out;
       }),
     ];

@@ -41,4 +41,31 @@ describe('watching', () => {
     first();
     m.close();
   });
+
+  it('hands the watcher each event as drained, whatever the host does to its own record', () => {
+    const m = mix<Part, Pose>(K);
+    const pinger = patch<Part, Pose>(
+      0,
+      (_p, _s, st) => {
+        st.send('ping');
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    );
+    m.cue({ patch: pinger, start: 0 });
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const off = entryOf(m).watch((f) => frames.push(f));
+    m.sync(0);
+    m.probe(a);
+    const got = m.drain() as { event: unknown; timestamp: number }[];
+    const at = got[0]?.timestamp;
+    for (const e of got) {
+      e.event = 'edited';
+      e.timestamp = -1;
+    }
+    m.sync(16);
+    expect(frames[0]?.sent.map((e) => [e.event, e.timestamp])).toEqual([['ping', at]]);
+    off();
+    m.close();
+  });
 });

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A watcher gets each event as `drain` gave it, where a host that changed the drained record before
+  the next sync used to change the watcher's too.
 - A watched `pull` of an array records its subjects by index, as `pull` reads them, where an array
   with an iterator of its own used to pair the columns with the wrong subjects or throw.
 - Two watches of one mix with the same callback are each their own: stopping one no longer stops the
