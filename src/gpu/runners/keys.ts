@@ -1,4 +1,4 @@
-import { CURVE_WIDTH } from '../../values/motion/easing.js';
+import { CURVE_WIDTH } from '../../values/motion/easing/easing.js';
 import { cachedRunner, type Runner } from '../runner.js';
 import { type ChannelCode, helpersOf, lerpWgsl } from '../wgsl/channels.js';
 import { EASING_WGSL } from '../wgsl/easing.js';

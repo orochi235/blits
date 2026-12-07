@@ -6,9 +6,9 @@
 // Needs `npx tsc -b` first.
 //   N=1000000 ROUNDS=8 OUT=<file> node bench/gone-churn.mjs      one JSON line per pass to OUT
 import { appendFileSync } from 'node:fs';
-import { Store } from '../dist/engine/history/store.js';
+import { Store } from '../dist/engine/history/seek/store.js';
 import { EMPTIED, emptied } from '../dist/engine/subject/named.js';
-import { Filed } from '../dist/engine/voice/filed.js';
+import { Filed } from '../dist/engine/voice/gone/filed.js';
 
 const N = Number(process.env.N ?? 1_000_000);
 const ROUNDS = Number(process.env.ROUNDS ?? 8);

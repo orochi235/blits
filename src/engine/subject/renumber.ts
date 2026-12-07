@@ -1,10 +1,10 @@
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
-import type { Blend } from '../mix/blend.js';
 import type { Mixer } from '../mix/mixer.js';
-import { resight } from '../voice/everyone.js';
-import { goneIndex } from '../voice/gone.js';
-import { reunreach } from '../voice/unreached.js';
+import type { Blend } from '../mix/signals/blend.js';
+import { goneIndex } from '../voice/gone/gone.js';
+import { resight } from '../voice/records/everyone.js';
+import { reunreach } from '../voice/records/unreached.js';
 import type { Voice } from '../voice/voice.js';
 import type { Subject } from './subject.js';
 

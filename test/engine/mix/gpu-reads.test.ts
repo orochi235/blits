@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Mixer } from '../../../src/engine/mix/mixer.js';
-import { reading } from '../../../src/engine/mix/reading.js';
+import { reading } from '../../../src/engine/mix/signals/reading.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import { Answers } from '../../../src/gpu/answers.js';
 import { mixerOf } from '../../../src/gpu/engine.js';

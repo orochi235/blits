@@ -1,9 +1,9 @@
 import type { Mark, MarkName } from '../../types.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
-import { inPass, type Listed } from '../time/book.js';
 import { fadeMsFor } from '../time/clock.js';
 import { startOf } from '../time/place.js';
-import type { Transport } from '../time/transport.js';
+import { inPass, type Listed } from '../time/transport/book.js';
+import type { Transport } from '../time/transport/transport.js';
 import { none, type Voice } from '../voice/voice.js';
 import { arcMark } from './arcs.js';
 

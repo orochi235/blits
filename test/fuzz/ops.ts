@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { kit, last, max, mul, sum, vec } from '../../src/engine/fold/channels.js';
 import { mix } from '../../src/engine/mix/mixer.js';
-import { level } from '../../src/engine/mix/signals.js';
+import { level } from '../../src/engine/mix/signals/signals.js';
 import type { Handle, Mix, Patch, Signal, VoiceSpec } from '../../src/types.js';
 import { angle } from '../../src/values/geometry/rotation.js';
 import { glide, spring, tween } from '../../src/values/motion/motion.js';

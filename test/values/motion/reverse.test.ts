@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { transport } from '../../../src/engine/time/transport.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { Mix } from '../../../src/types.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';

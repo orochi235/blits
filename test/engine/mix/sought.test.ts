@@ -1,8 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { slew } from '../../../src/engine/mix/follow.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { slew } from '../../../src/engine/mix/signals/follow.js';
 import type { Handle, Mix, MixOptions } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';

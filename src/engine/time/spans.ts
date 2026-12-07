@@ -1,11 +1,11 @@
 import type { FitResult, SpanSpec, VoiceSpec } from '../../types.js';
-import { childTimeFor, remapLength } from '../../values/motion/remap.js';
+import { childTimeFor, remapLength } from '../../values/motion/easing/remap.js';
 import { noted } from '../history/history.js';
 import { arcEnd } from '../marks/arcs.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { release } from '../voice/fade.js';
-import { begin, reorigin } from '../voice/held.js';
+import { begin, reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
 import { elapsedWith, passesOf, retime, spanOf } from './clock.js';
 import { type Claim, defaultFit, type Fit, layout, type SpanClaim, settle } from './fit.js';

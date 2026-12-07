@@ -10,7 +10,7 @@
 //   own   a glow voice for each subject in reach, cued as it enters and faded as it leaves.
 //   stale nothing enters or leaves: K subjects in reach have their chains marked stale each
 //         frame, as a voice naming them marks them when it comes or goes (`changed` in
-//         src/engine/voice/chain.ts, by its `unlink`), so each links again to the records it had. Not public
+//         src/engine/voice/records/chain.ts, by its `unlink`), so each links again to the records it had. Not public
 //         either; it says how much of a row's cost is a relink happening at all.
 // `own:0:0` is the voice under the glow alone, which bench/frame.mjs's `glowbase` is too.
 // Rows are named `<way>:<K>[:<W>]`; `<way>/<K>` takes its turns apart, K entering on one frame and
@@ -22,9 +22,9 @@
 // Every row ends by checking that the glow weighs exactly the subjects in its window.
 import { PerformanceObserver } from 'node:perf_hooks';
 import { getHeapStatistics } from 'node:v8';
-import { unlink } from '../dist/engine/voice/chain.js';
 import { unpart } from '../dist/engine/voice/fade.js';
 import { VoiceHandle } from '../dist/engine/voice/handle.js';
+import { unlink } from '../dist/engine/voice/records/chain.js';
 import { kit, last, max, mix, mixHex, mul, patch, sum, vec } from '../dist/index.js';
 
 const K = kit({ gain: mul(), dark: max(), position: vec(3, sum()), color: last({ lerp: mixHex }) });

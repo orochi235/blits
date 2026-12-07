@@ -1,6 +1,6 @@
+import { Store } from '../../engine/history/seek/store.js';
 import { lastIndex } from '../../engine/history/sorted.js';
-import { Store } from '../../engine/history/store.js';
-import { reading } from '../../engine/mix/reading.js';
+import { reading } from '../../engine/mix/signals/reading.js';
 import { absent, Numbers } from '../../engine/subject/numbers.js';
 import {
   made,
@@ -15,10 +15,12 @@ import {
   runThen,
   unpack,
   unrelease,
-} from '../../engine/voice/lives.js';
+} from '../../engine/voice/gone/lives.js';
 import type { MotionSpec } from '../../types.js';
 import { rateAt } from '../geometry/spin.js';
 import { shortWay } from '../geometry/turns.js';
+import type { Curve } from './easing/easing.js';
+import { sloped } from './easing/tweened.js';
 import {
   applied,
   change,
@@ -30,10 +32,9 @@ import {
   queue,
   retime,
   rewind,
-} from './changes.js';
-import { BOUND, COAST, closed, DRIFT, EASED, landsAfter, REFLECT, SPEED } from './closed.js';
-import type { Curve } from './easing.js';
-import type { LandsAfterIn, Space } from './spaces.js';
+} from './laws/changes.js';
+import { BOUND, COAST, closed, DRIFT, EASED, landsAfter, REFLECT, SPEED } from './laws/closed.js';
+import type { LandsAfterIn, Space } from './laws/spaces.js';
 import {
   type Change,
   type MotionOwner,
@@ -44,8 +45,7 @@ import {
   type Segment,
   type Shape,
   type Watcher,
-} from './stretch.js';
-import { sloped } from './tweened.js';
+} from './laws/stretch.js';
 
 /**
  * A patch's law, `[form, settle, k1, k2, k3]`: which closed form its stretches follow, its `settle`,

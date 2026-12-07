@@ -123,7 +123,7 @@ Owner tags:
     `color()`): `ColorOptions` and the warning in `src/values/color/color.ts`, and its tests in
     `test/values/color/color.test.ts`.
 - **[maintainer] A ticker has no single teardown** (filed 2026-11-15 from automated review).
-  `ticker()` (`src/engine/time/ticker.ts`) gives a remover per `add`, `after` and `hold`, and `stop()` only
+  `ticker()` (`src/engine/time/transport/ticker.ts`) gives a remover per `add`, `after` and `hold`, and `stop()` only
   cancels the waiting frame: every mix's `onWake` subscription stays, so a mix waking restarts the
   loop. A component that unmounts has to collect every remover itself. And `add` of a mix already
   held shares the one registration, so either caller's remover takes it away from both. Wanted: an
@@ -153,7 +153,7 @@ Owner tags:
   - `unpackHeld` (`src/engine/history/pack.ts`) puts a packed record's `kept` array and `state` into the live
     record uncopied, and `setting.keep` empties `unkept` with `shift()`, so two revives from one
     descriptor object may share the first's changes.
-  - The `Along` store (`src/engine/history/store.ts`) may lose a delete once a later copy sets that key again, so
+  - The `Along` store (`src/engine/history/seek/store.ts`) may lose a delete once a later copy sets that key again, so
     an earlier copy asked afterwards rebuilds the record from the live mix.
 
 ## Speed
@@ -173,7 +173,7 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   about 2%, less than one build's run-to-run spread on this row (7–11 ms). Reopen only if a new
   run reads it above 3% again.
 - **[agent] A host probing into its own object under `retargets: true`** keeps two poses a
-  subject in `Probes` (`src/engine/lanes/trail.ts`), costing a 10,000-subject probe frame 8–22%, about 14 ns a
+  subject in `Probes` (`src/engine/lanes/pull/trail.ts`), costing a 10,000-subject probe frame 8–22%, about 14 ns a
   probe: `keys` 1.033 against 1.172 ms, `tweens` 0.608 against 0.745 (measured: teitou, 7 rounds,
   `RETARGETS=1`, `bench/runs/2026-11-21-probes-retargets-after.txt`; 18–57% before the per-kit
   noter). What is left is finding the row and turning its halves over; no hot spot (inferred).

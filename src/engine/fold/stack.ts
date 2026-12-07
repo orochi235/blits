@@ -1,5 +1,5 @@
 import type { Channel, Kit } from '../../types.js';
-import { copy, first } from '../mix/clone.js';
+import { copy, first } from '../mix/debug/clone.js';
 import { STOCK_BAND } from './channels.js';
 import { bound, merged } from './fold.js';
 

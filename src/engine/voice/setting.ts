@@ -1,5 +1,5 @@
 import type { Setting } from '../../types.js';
-import { reading } from '../mix/reading.js';
+import { reading } from '../mix/signals/reading.js';
 import type { Voice } from './voice.js';
 
 /**

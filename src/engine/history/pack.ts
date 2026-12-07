@@ -1,6 +1,6 @@
-import { clone } from '../mix/clone.js';
+import { clone } from '../mix/debug/clone.js';
 import type { Subject } from '../subject/subject.js';
-import { isRested, wholeRecord } from '../voice/record.js';
+import { isRested, wholeRecord } from '../voice/records/record.js';
 import type { Voice } from '../voice/voice.js';
 
 /** A subject's record as plain data, for a history store. */

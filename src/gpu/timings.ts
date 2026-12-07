@@ -1,6 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import type { Voice } from '../engine/voice/voice.js';
-import { curveData, straight } from '../values/motion/easing.js';
+import { curveData, straight } from '../values/motion/easing/easing.js';
 import { type Answer, type Answers, varies } from './answers.js';
 import { type Laid, lay, moved } from './lay.js';
 import { type Levels, levelsOf } from './levels.js';

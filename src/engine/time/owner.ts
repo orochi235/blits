@@ -1,12 +1,12 @@
 import { arcShare } from '../marks/arcs.js';
-import { shownFrom } from '../voice/held.js';
+import { shownFrom } from '../voice/records/held.js';
 import { backWith, clampWeight, elapsedWith, timeWith, voiceEnvelope } from './clock.js';
 import { ownerReading, startedAt } from './origin.js';
 
 export { ownerReading };
 
 import type { Patch } from '../../types.js';
-import { ownTimeFor } from '../../values/motion/remap.js';
+import { ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 
 /** What an owner is cued with in place of a patch: it writes nothing, so no fold ever meets it. */

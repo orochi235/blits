@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData } from '../../../src/values/motion/easing.js';
+import { curve, curveData } from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {

@@ -1,6 +1,6 @@
-import { reading } from '../engine/mix/reading.js';
+import { reading } from '../engine/mix/signals/reading.js';
+import { RunFlag, type Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
-import { RunFlag, type Segment } from '../values/motion/stretch.js';
 import { warnOnce } from '../warn.js';
 import { Anchors } from './anchors.js';
 import { Numbering } from './numbering.js';

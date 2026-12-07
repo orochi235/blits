@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { transport } from '../../../src/engine/time/transport.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 
 // weasel's clock makes its transport this way: synced once at 0, then rebased.
 function clock(history = true) {

@@ -317,7 +317,7 @@ export type NumberTuple<N extends number, T extends number[] = []> = T['length']
  */
 export type Vec<N extends number> = number extends N ? number[] : NumberTuple<N>;
 
-export { axisAt, isVec, type VecOf, vec } from './vec.js';
+export { axisAt, isVec, type VecOf, vec } from './vec/vec.js';
 
 /**
  * Makes a kit: names each value a subject has and gives each its channel, as

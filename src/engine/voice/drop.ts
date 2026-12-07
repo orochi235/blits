@@ -1,14 +1,14 @@
 import type { Motions } from '../../values/motion/motions.js';
 import { releasing } from '../history/history.js';
-import { Masked } from '../history/store.js';
-import { record, taping, unplayable } from '../history/tape.js';
+import { Masked } from '../history/seek/store.js';
+import { record, taping, unplayable } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import type { Subject } from '../subject/subject.js';
-import { headOf, unlink } from './chain.js';
 import { leaveVoice, unrecord } from './fade.js';
-import { goneIndex } from './gone.js';
-import { unkey, unmeet } from './held.js';
+import { goneIndex } from './gone/gone.js';
+import { headOf, unlink } from './records/chain.js';
+import { unkey, unmeet } from './records/held.js';
 import type { Voice } from './voice.js';
 
 export function drop<I, O>(this: Mixer<I, O>, subject: I): void {

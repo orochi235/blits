@@ -1,5 +1,5 @@
 import type { ArcHandle, ArcSpec, ArcVoice, Handle, VoiceSpec } from '../../types.js';
-import { remapLength } from '../../values/motion/remap.js';
+import { remapLength } from '../../values/motion/easing/remap.js';
 import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';

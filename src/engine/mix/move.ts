@@ -1,26 +1,26 @@
 import { warnOnce } from '../../warn.js';
-import { delist, detour } from '../fold/roster.js';
+import { delist, detour } from '../fold/roles/roster.js';
 import { noted } from '../history/history.js';
 import { byId } from '../history/sorted.js';
 import { settleArcs } from '../marks/arcs.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
 import { elapsedWith } from '../time/clock.js';
-import { wakeMotions, wakeVoice } from '../time/doze.js';
 import { leave as leaveClock, startedAt } from '../time/origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from '../time/owner.js';
-import { markAt } from '../time/pace.js';
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { type Fitting, lapse, lapses, unfit } from '../time/spans.js';
-import { changed } from '../voice/chain.js';
+import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
+import { markAt } from '../time/transport/pace.js';
 import { popDue, schedule } from '../voice/due.js';
 import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js';
-import { expireGone } from '../voice/gone.js';
-import { begin, reorigin } from '../voice/held.js';
-import { pageVoice } from '../voice/revive.js';
-import { unplay } from '../voice/strays.js';
+import { expireGone } from '../voice/gone/gone.js';
+import { pageVoice } from '../voice/gone/revive.js';
+import { changed } from '../voice/records/chain.js';
+import { begin, reorigin } from '../voice/records/held.js';
+import { unplay } from '../voice/stagger/strays.js';
 import type { Controls, Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
-import { reading } from './reading.js';
+import { reading } from './signals/reading.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
 let frames = 0;

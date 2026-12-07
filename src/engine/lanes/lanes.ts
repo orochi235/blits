@@ -1,18 +1,18 @@
 import type { Ball } from '../../types.js';
-import type { Watcher } from '../../values/motion/stretch.js';
+import type { Watcher } from '../../values/motion/laws/stretch.js';
 import { isVec, numericOf } from '../fold/channels.js';
 import { axesRest, nearRest } from '../fold/fold.js';
-import { restsIn } from '../fold/members.js';
-import { ballsStand } from '../mix/around.js';
-import { reading } from '../mix/reading.js';
+import { restsIn } from '../fold/vec/members.js';
+import { ballsStand } from '../mix/signals/around.js';
+import { reading } from '../mix/signals/reading.js';
 import { type absent, Numbers } from '../subject/numbers.js';
 import { renumber } from '../subject/renumber.js';
 import type { Subject } from '../subject/subject.js';
-import { share } from '../voice/everyone.js';
+import { share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { flush, pullRun, writeLater } from './columns.js';
-import { type Copier, copy } from './copyout.js';
-import { type Crowd, row } from './crowd.js';
+import { type Crowd, row } from './crowd/crowd.js';
+import { Placed } from './crowd/placed.js';
+import type { Seat } from './crowd/seat.js';
 import {
   call,
   fillAll,
@@ -25,21 +25,9 @@ import {
   runEveryone,
   signalled,
   subjectAt,
-} from './fill.js';
-import { fold, foldDelta, foldInto, foldRun, gate, gather, unplain } from './gather.js';
+} from './keys/fill.js';
 import { Arg, Begin, type Lane, type Laned, Per, type Role } from './lane.js';
 import type { LaneHost } from './lanehost.js';
-import {
-  alone,
-  forget,
-  grow,
-  number,
-  rejoin,
-  release,
-  renew,
-  seatFor,
-  sought,
-} from './lanesubjects.js';
 import {
   owes,
   owesVoice,
@@ -54,11 +42,23 @@ import {
 } from './lanevoices.js';
 import { meet } from './meet.js';
 import { markBounds } from './off.js';
-import { Owed } from './owed.js';
-import { Placed } from './placed.js';
-import type { Column } from './pull.js';
+import { flush, pullRun, writeLater } from './pull/columns.js';
+import { type Copier, copy } from './pull/copyout.js';
+import { fold, foldDelta, foldInto, foldRun, gate, gather, unplain } from './pull/gather.js';
+import type { Column } from './pull/pull.js';
 import { requalify, retouch } from './qualify.js';
-import type { Seat } from './seat.js';
+import {
+  alone,
+  forget,
+  grow,
+  number,
+  rejoin,
+  release,
+  renew,
+  seatFor,
+  sought,
+} from './subjects/lanesubjects.js';
+import { Owed } from './subjects/owed.js';
 
 export type { LaneHost } from './lanehost.js';
 

@@ -1,15 +1,15 @@
 import type { Paged } from '../../types.js';
-import type { Run } from '../../values/motion/stretch.js';
+import type { Run } from '../../values/motion/laws/stretch.js';
 import { scoredLeft } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Parted, Parting, Subject } from '../subject/subject.js';
-import type { Paced } from '../time/pace.js';
-import type { Announced, Frame, Transport } from '../time/transport.js';
-import { type PackedVoice, reviveVoice } from '../voice/revive.js';
+import type { Paced } from '../time/transport/pace.js';
+import type { Announced, Frame, Transport } from '../time/transport/transport.js';
+import { type PackedVoice, reviveVoice } from '../voice/gone/revive.js';
 import type { Controls, Voice } from '../voice/voice.js';
-import { Leavings } from './leavings.js';
 import { type PackedRecord, unpackHeld } from './pack.js';
 import { HistoryMiss, type Keys, type Pager } from './paging.js';
+import { Leavings } from './seek/leavings.js';
 
 type Member = Mixer<unknown, unknown>;
 

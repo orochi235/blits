@@ -1,5 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
-import { heard, subjectFree } from '../engine/mix/signals.js';
+import { heard, subjectFree } from '../engine/mix/signals/signals.js';
 import { ownersWeight } from '../engine/time/owner.js';
 import type { Voice } from '../engine/voice/voice.js';
 import type { Signal } from '../types.js';

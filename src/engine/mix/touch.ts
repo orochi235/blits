@@ -1,5 +1,5 @@
 import type { Subject } from '../subject/subject.js';
-import { headOf } from '../voice/chain.js';
+import { headOf } from '../voice/records/chain.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
 

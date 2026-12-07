@@ -6,16 +6,16 @@ import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Left, Parted, Parting, Subject } from '../subject/subject.js';
 import { clampWeight, envelope, fadeInAt, fadeMsFor, rampTime, stalled } from '../time/clock.js';
-import { doze, dozes } from '../time/doze.js';
 import { nowFor, nowSoFar } from '../time/now.js';
 import { startedAt } from '../time/origin.js';
 import { type Holding, mixTime, orphan, ownerReading, plays, turnedBack } from '../time/owner.js';
 import { lingers, refit } from '../time/spans.js';
-import { changed, headOf, slotOf, unlink } from './chain.js';
+import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from './due.js';
-import { begin, unkey, unmeet } from './held.js';
-import { isRested } from './record.js';
-import { unreach } from './unreached.js';
+import { changed, headOf, slotOf, unlink } from './records/chain.js';
+import { begin, unkey, unmeet } from './records/held.js';
+import { isRested } from './records/record.js';
+import { unreach } from './records/unreached.js';
 import type { Ramp, Voice } from './voice.js';
 
 /** Fades a voice, or one subject out of it, as `Handle.fade` takes its options. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { copyHeld, copyHeldInto, recordInput } from '../../../src/engine/history/history.js';
 import type { Subject } from '../../../src/engine/subject/subject.js';
-import { wholeRecord } from '../../../src/engine/voice/record.js';
+import { wholeRecord } from '../../../src/engine/voice/records/record.js';
 
 /** A record with every field holding a value of its own, none the one `record` starts it at. */
 function full(): Subject<unknown> {

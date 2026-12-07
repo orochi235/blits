@@ -1,27 +1,27 @@
 import type { Channel, Patch, Signal } from '../../types.js';
 import { nearly } from '../../values/geometry/nearly.js';
 import { shortWay } from '../../values/geometry/turns.js';
+import { childSpeed, sourceOf, sourcePhase } from '../../values/motion/easing/remap.js';
 import { type Built, readKeys } from '../../values/motion/patch.js';
-import { childSpeed, sourceOf, sourcePhase } from '../../values/motion/remap.js';
 import { apart, copyState, recordHost, recordInput, remember } from '../history/history.js';
 import { pageOut } from '../history/paging.js';
-import { moved } from '../lanes/moved.js';
-import type { Sample } from '../lanes/trail.js';
-import { inBound } from '../mix/bound.js';
-import { copy as copyValue } from '../mix/clone.js';
+import { moved } from '../lanes/keys/moved.js';
+import type { Sample } from '../lanes/pull/trail.js';
+import { copy as copyValue } from '../mix/debug/clone.js';
 import { stateful } from '../mix/hosts.js';
 import type { Mixer } from '../mix/mixer.js';
-import { reading } from '../mix/reading.js';
+import { inBound } from '../mix/signals/bound.js';
+import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { passAt, phaseOf, silent, stepOf } from '../time/clock.js';
 import { keptEnd, ownerReading } from '../time/origin.js';
-import { slotOf } from '../voice/chain.js';
-import { originate, patchKeeps, voiceKeeps, waits } from '../voice/held.js';
-import { isRested } from '../voice/record.js';
+import { slotOf } from '../voice/records/chain.js';
+import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
+import { isRested } from '../voice/records/record.js';
 import { checkWrites, type Voice } from '../voice/voice.js';
 import { numericOf } from './channels.js';
 import { type Key, restsAt } from './fold.js';
-import { memberTurns, rotationsOf } from './members.js';
+import { memberTurns, rotationsOf } from './vec/members.js';
 import { Primed } from './weigh.js';
 
 // V8 reads a local const as a constant, where it reads an import from its module on every call.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { wave } from '../../../src/values/motion/easing/wave.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
-import { wave } from '../../../src/values/motion/wave.js';
 import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
 
 const rise = keys<Part, Pose>(400, [

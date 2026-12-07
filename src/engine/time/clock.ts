@@ -1,4 +1,4 @@
-import type { Curve } from '../../values/motion/easing.js';
+import type { Curve } from '../../values/motion/easing/easing.js';
 
 /** Refuses a ramp's length that is not a finite time of 0 or more, which would poison the clock. */
 export function rampTime(over: number): void {

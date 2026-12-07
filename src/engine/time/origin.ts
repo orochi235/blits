@@ -1,4 +1,4 @@
-import { childTimeFor, ownTimeFor } from '../../values/motion/remap.js';
+import { childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 import { backsWith, backWith, type Clock, elapsedWith, timeWith } from './clock.js';
 

@@ -1,5 +1,5 @@
-import { COAST, closed, DRIFT } from '../motion/closed.js';
-import type { Curve } from '../motion/easing.js';
+import type { Curve } from '../motion/easing/easing.js';
+import { COAST, closed, DRIFT } from '../motion/laws/closed.js';
 import { shortWay } from './turns.js';
 
 type Out = { [i: number]: number };

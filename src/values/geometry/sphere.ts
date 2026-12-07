@@ -1,6 +1,6 @@
-import { COAST, closed, DRIFT, landsAfter } from '../motion/closed.js';
-import type { Curve } from '../motion/easing.js';
-import type { Placed } from '../motion/spaces.js';
+import type { Curve } from '../motion/easing/easing.js';
+import { COAST, closed, DRIFT, landsAfter } from '../motion/laws/closed.js';
+import type { Placed } from '../motion/laws/spaces.js';
 
 const BASE = new Float64Array(4);
 const R = new Float64Array(4);

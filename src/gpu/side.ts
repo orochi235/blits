@@ -1,5 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
-import { reading } from '../engine/mix/reading.js';
+import { reading } from '../engine/mix/signals/reading.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { Answers } from './answers.js';
 import { overBinding, overTable } from './bounds.js';

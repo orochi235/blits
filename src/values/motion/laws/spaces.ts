@@ -1,0 +1,114 @@
+import { membersOf } from '../../../engine/fold/vec/members.js';
+import { spaceOfMembers } from '../../../engine/fold/vec/memberspace.js';
+import { shared } from '../../../shared.js';
+import type { Channel } from '../../../types.js';
+import { roundsHue } from '../../color/color.js';
+import { closedLch } from '../../color/lch.js';
+import type { Curve } from '../easing/easing.js';
+
+/**
+ * `closed` for a channel whose values are not points on a line: the stretch read from `x0`, `v0`
+ * and `to` at `x`, `v` and `g`, solved in coordinates where it is one, and the position and
+ * velocity at voice time `t` written back into `xo` and `vo` as the channel's own values.
+ */
+export type ClosedIn = (
+  law: Float64Array,
+  ease: Curve | undefined,
+  at: number,
+  ms: number,
+  x0: ArrayLike<number>,
+  x: number,
+  v0: ArrayLike<number>,
+  v: number,
+  to: ArrayLike<number>,
+  g: number,
+  t: number,
+  xo: Float64Array,
+  vo: Float64Array,
+) => boolean;
+
+/**
+ * The space a channel's values lie in, where a straight line through their numbers is not the way
+ * the channel goes between them: a motion on it solves its stretches there instead.
+ */
+export interface Space {
+  /** What the channel is, finishing "channel x …", for an error. */
+  readonly is: string;
+  /** What a motion on it moves, for an error. */
+  readonly values: string;
+  readonly axes: number;
+  readonly closed: ClosedIn;
+  /** Optional. `closed` split where a crowd can keep its first half: each stretch's start placed once,
+   *  as its row copies the stretch, and solved from there every frame. */
+  readonly placed?: Placed;
+  /** Optional. `landsAfter` in the space: the fewest ms before a motion at `x` from `xi`, moving at
+   *  `v` from `vi` toward `to` from `ti`, can land. Without it, a motion in the space says 0. */
+  readonly landsAfter?: LandsAfterIn;
+}
+
+/** {@link Space.placed}: a stretch's start in `size` numbers, and `closed` read from them. */
+export interface Placed {
+  readonly size: number;
+  /** Places the stretch at `x0` from `x`, moving at `v0` from `v` toward `to` from `g` under `law`,
+   *  into `out` from `o`. */
+  place(
+    law: Float64Array,
+    x0: ArrayLike<number>,
+    x: number,
+    v0: ArrayLike<number>,
+    v: number,
+    to: ArrayLike<number>,
+    g: number,
+    out: Float64Array,
+    o: number,
+  ): void;
+  /** `closed` from a start `place` wrote at `o` in `placed`, under the same law. */
+  closed(
+    law: Float64Array,
+    ease: Curve | undefined,
+    at: number,
+    ms: number,
+    placed: Float64Array,
+    o: number,
+    t: number,
+    xo: Float64Array,
+    vo: Float64Array,
+  ): boolean;
+}
+
+/** {@link Space.landsAfter}'s shape. */
+export type LandsAfterIn = (
+  law: Float64Array,
+  x: ArrayLike<number>,
+  xi: number,
+  v: ArrayLike<number>,
+  vi: number,
+  to: ArrayLike<number>,
+  ti: number,
+) => number;
+
+/** Round the hue, as `ink` and `color({ lerp: 'oklch' })` travel. */
+export const HUE: Space = {
+  is: 'goes round the hue',
+  values: 'oklab() values, four numbers each',
+  axes: 4,
+  closed: closedLch,
+};
+
+const spaces = shared<object, Space>('motion-space@1');
+
+/** Gives a stock channel the space a motion on it moves in. */
+export function movesIn(channel: Channel<unknown>, space: Space): void {
+  spaces.set(channel, space);
+}
+
+/** The space a motion on `channel` moves in; undefined where its numbers are a line. */
+export function spaceOf(channel: Channel<unknown>): Space | undefined {
+  const own = spaces.get(channel) ?? (roundsHue(channel) ? HUE : undefined);
+  if (own !== undefined) return own;
+  const members = membersOf(channel);
+  if (members === undefined || !members.some((m) => m.axes > 1)) return undefined;
+  const space = spaceOfMembers(members, (m) => spaceOf(m.of));
+  if (space !== undefined) spaces.set(channel, space);
+  return space;
+}

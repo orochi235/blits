@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { kit, last, max, mul, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import { level, share } from '../src/engine/mix/signals.js';
+import { level, share } from '../src/engine/mix/signals/signals.js';
 import type { MixOptions, Setting } from '../src/types.js';
 import { mixHex } from '../src/values/color/color.js';
 import { spring, tween } from '../src/values/motion/motion.js';

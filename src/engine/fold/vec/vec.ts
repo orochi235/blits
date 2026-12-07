@@ -1,0 +1,232 @@
+import { shared } from '../../../shared.js';
+import type { Channel } from '../../../types.js';
+import {
+  axesOf,
+  doubles,
+  endsKept,
+  keepsEnds,
+  type LerpInto,
+  lerpsInPlace,
+  type Numeric,
+  numericOf,
+  type Vec,
+  vouch,
+} from '../channels.js';
+import { boundsOf, membersOf, remember } from './members.js';
+import { vecWide } from './vecwide.js';
+
+const inners = shared<object, Channel<number>>('vec-of@1');
+const perAxis = shared<object, readonly Channel<number>[]>('vec-axes@1');
+
+/**
+ * The channel axis `a` of a `vec` folds by, whether one channel serves every axis or each has its
+ * own; undefined for any other channel, and for an axis inside a member wider than one, which
+ * `memberAt` answers.
+ */
+export function axisAt(channel: Channel<unknown>, a: number): Channel<number> | undefined {
+  return inners.get(channel) ?? perAxis.get(channel)?.[a];
+}
+
+/** Whether a channel is a `vec`, of one channel on every axis or one a member. */
+export const isVec = (channel: Channel<unknown>): boolean => membersOf(channel) !== undefined;
+
+/** `vec(n, of)`: `n` numbers, each by `of`. */
+function vecOf<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>> {
+  const rest = of.rest === undefined ? undefined : doubles(n, of.rest);
+  const scale = of.scale;
+  const fill = of.rest ?? 0;
+  const lerpTo = (out: number[] | undefined, a: number[], b: number[], u: number): number[] => {
+    const o = out?.length === n ? out : new Array<number>(n);
+    for (let i = 0; i < n; i++) o[i] = of.lerp(a[i] ?? fill, b[i] ?? fill, u);
+    return o;
+  };
+  const channel: Channel<number[]> = {
+    kind: of.kind === undefined ? undefined : `vec(${n}, ${of.kind})`,
+    bounds: of.bounds,
+    rest,
+    merge: (a, b) => {
+      const out = new Array<number>(n);
+      for (let i = 0; i < n; i++) out[i] = of.merge(a[i] ?? fill, b[i] ?? fill);
+      return out;
+    },
+    scale:
+      scale === undefined
+        ? undefined
+        : (v, w) => {
+            const out = new Array<number>(n);
+            for (let i = 0; i < n; i++) out[i] = scale(v[i] ?? fill, w);
+            return out;
+          },
+    fold:
+      scale === undefined
+        ? undefined
+        : (into, v, w) => {
+            for (let i = 0; i < n; i++) into[i] = of.merge(into[i] ?? fill, scale(v[i] ?? fill, w));
+            return into;
+          },
+    lerp: (a, b, u) => lerpTo(undefined, a, b, u),
+  };
+  lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
+  if (endsKept(of.lerp)) keepsEnds(channel.lerp);
+  inners.set(channel, of);
+  remember(
+    channel as Channel<unknown>,
+    new Array<Channel<unknown>>(n).fill(of as Channel<unknown>),
+  );
+  const inner = numericOf(of as Channel<unknown>);
+  if (inner !== undefined && inner.axes === 1 && inner.turn === undefined)
+    vouch(channel as Channel<unknown>, { ...inner, axes: n });
+  else if (inner !== undefined && inner.axes === 1 && inner.op === 'sum' && of.fold === undefined)
+    vouch(channel as Channel<unknown>, {
+      op: 'sum',
+      axes: n,
+      turns: new Array<number>(n).fill(inner.turn ?? 0),
+    });
+  return channel as Channel<unknown> as Channel<Vec<N>>;
+}
+
+/**
+ * The arithmetic of a `vec` whose axes each have a channel: one op and a turn per axis where every
+ * axis adds and some are angles, one op where all share it, else the channel's own fold where every
+ * axis is a stock number with a rest. Undefined where any axis is not.
+ */
+function numericOfAxes(axes: readonly Channel<number>[]): Numeric | undefined {
+  const ns: Numeric[] = [];
+  for (const of of axes) {
+    const n = numericOf(of as Channel<unknown>);
+    if (n === undefined || n.axes !== 1 || n.op === 'last' || n.op === 'own') return undefined;
+    if (of.rest === undefined || of.scale === undefined || of.fold !== undefined) return undefined;
+    ns.push(n);
+  }
+  const n = axes.length;
+  const op = ns[0]?.op ?? 'sum';
+  const same = ns.every((x) => x.op === op);
+  const angled = ns.some((x) => x.turn !== undefined);
+  if (same && !angled) return { op, axes: n };
+  if (same && op === 'sum') return { op, axes: n, turns: ns.map((x) => x.turn ?? 0) };
+  return { op: 'own', axes: n };
+}
+
+/**
+ * A `vec`'s value: its members' axes laid end to end, as `VecOf<[Channel<number>, Channel<Vec<4>>]>`
+ * is five numbers, or `number[]` where a member's width is not known from its type.
+ *
+ * @category channel
+ */
+export type VecOf<A extends readonly unknown[]> = A extends readonly [infer H, ...infer R]
+  ? [
+      // The axes a member lays out: one for a number, a tuple's for a tuple, else unknown.
+      ...(H extends Channel<infer V>
+        ? V extends number
+          ? [number]
+          : V extends readonly number[]
+            ? number extends V['length']
+              ? number[]
+              : [...V]
+            : never
+        : never),
+      ...VecOf<R>,
+    ]
+  : A extends readonly []
+    ? []
+    : number[];
+
+/**
+ * A channel of numbers laid end to end, each member of `axes` combining its own: `vec([sum(),
+ * sum(), angle()])` is a position and a heading, the heading taken the short way round. A member
+ * may span several axes: `vec([sum(), sum(), quat()])` is six numbers, the last four a rotation
+ * that composes, weighs and interpolates as `quat` does, never axis by axis.
+ *
+ * A motion on it turns the angle axes the short way, moves a member with a space of its own (a
+ * `quat`'s sphere) as one value in that space, so a rotation stays unit length, and moves every
+ * other axis on its own line. A `replaces` hand-over sums a rotation member's angular velocities
+ * rather than its numbers. Its rest is its members' rests end to end, and a role folds a wide member
+ * whole, each alternative weighed by its weight on that member's first axis.
+ *
+ * @category channel
+ */
+export function vec<const A extends readonly (Channel<number> | Channel<number[]>)[]>(
+  axes: A,
+): Channel<VecOf<A>>;
+/**
+ * A channel of `n` numbers, each combined by the arithmetic of `of`: `vec(3, sum())` is a 3D
+ * position whose offsets add axis by axis.
+ *
+ * @category channel
+ */
+export function vec<N extends number>(n: N, of: Channel<number>): Channel<Vec<N>>;
+export function vec(
+  n: number | readonly (Channel<number> | Channel<number[]>)[],
+  of?: Channel<number>,
+): Channel<number[]> {
+  if (typeof n === 'number') return vecOf(n, of as Channel<number>) as Channel<number[]>;
+  for (const m of n) if (axesOf(m as Channel<unknown>) !== 1) return vecWide(n);
+  return vecNarrow(n as readonly Channel<number>[]);
+}
+
+/** `vec(axes)` where every member is one number: a channel of one number an axis. */
+function vecNarrow(axes: readonly Channel<number>[]): Channel<number[]> {
+  const list = axes.slice();
+  const n = list.length;
+  const b = boundsOf(list);
+  const rests = list.map((of) => of.rest);
+  const restless = rests.some((r) => r === undefined);
+  const fills = rests.map((r) => r ?? 0);
+  const rest = restless ? undefined : doubles(n, 0);
+  if (rest !== undefined) for (let i = 0; i < n; i++) rest[i] = fills[i] as number;
+  const scaled = list.every((of) => of.scale !== undefined);
+  const lerpTo = (out: number[] | undefined, a: number[], b: number[], u: number): number[] => {
+    const o = out?.length === n ? out : new Array<number>(n);
+    for (let i = 0; i < n; i++) {
+      const f = fills[i] as number;
+      o[i] = (list[i] as Channel<number>).lerp(a[i] ?? f, b[i] ?? f, u);
+    }
+    return o;
+  };
+  const kinds = list.map((of) => of.kind);
+  const channel: Channel<number[]> = {
+    kind: kinds.some((k) => k === undefined) ? undefined : `vec([${kinds.join(', ')}])`,
+    bounds: b,
+    rest,
+    merge: (x, y) => {
+      const out = new Array<number>(n);
+      for (let i = 0; i < n; i++) {
+        const f = fills[i] as number;
+        out[i] = (list[i] as Channel<number>).merge(x[i] ?? f, y[i] ?? f);
+      }
+      return out;
+    },
+    scale: !scaled
+      ? undefined
+      : (v, w) => {
+          const out = new Array<number>(n);
+          for (let i = 0; i < n; i++) {
+            const of = list[i] as Channel<number>;
+            out[i] = (of.scale as (v: number, w: number) => number)(
+              v[i] ?? (fills[i] as number),
+              w,
+            );
+          }
+          return out;
+        },
+    fold: !scaled
+      ? undefined
+      : (into, v, w) => {
+          for (let i = 0; i < n; i++) {
+            const of = list[i] as Channel<number>;
+            const f = fills[i] as number;
+            const s = (of.scale as (v: number, w: number) => number)(v[i] ?? f, w);
+            into[i] = of.merge(into[i] ?? f, s);
+          }
+          return into;
+        },
+    lerp: (a, b, u) => lerpTo(undefined, a, b, u),
+  };
+  lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
+  if (list.every((of) => endsKept(of.lerp))) keepsEnds(channel.lerp);
+  perAxis.set(channel, list);
+  remember(channel as Channel<unknown>, list as Channel<unknown>[]);
+  const numeric = numericOfAxes(list);
+  if (numeric !== undefined) vouch(channel as Channel<unknown>, numeric);
+  return channel;
+}

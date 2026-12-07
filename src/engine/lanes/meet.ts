@@ -1,10 +1,10 @@
 import type { Subject } from '../subject/subject.js';
-import { open, shut } from '../voice/everyone.js';
+import { open, shut } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { Flag, Hot } from './crowd.js';
+import { Flag, Hot } from './crowd/crowd.js';
+import { seatOf } from './crowd/seat.js';
 import { type Lane, Per, Row } from './lane.js';
 import type { Lanes } from './lanes.js';
-import { seatOf } from './seat.js';
 
 /**
  * Whether the lanes a probe of the subject at `slot` just met (`met`) can be folded on the general

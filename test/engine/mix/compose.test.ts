@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
-import { slew } from '../../../src/engine/mix/follow.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { level } from '../../../src/engine/mix/signals.js';
+import { slew } from '../../../src/engine/mix/signals/follow.js';
+import { level } from '../../../src/engine/mix/signals/signals.js';
 import type { Channel, Signal } from '../../../src/types.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 

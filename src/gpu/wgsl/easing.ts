@@ -1,7 +1,7 @@
 /**
  * `blits_ease(at, u)`: evaluates the curve packed by `curveData` at `values[at .. at + 5]`, a
  * `linear` easing's points where its head says, as `bezier`, `steps` and `linear` in
- * `src/values/motion/easing.ts` do. Needs `values: array<f32>` in scope. The f32 limits
+ * `src/values/motion/easing/easing.ts` do. Needs `values: array<f32>` in scope. The f32 limits
  * (Newton to 1e-6, bisection capped at 24 steps) are what f32 can reach.
  */
 export const EASING_WGSL = /* wgsl */ `

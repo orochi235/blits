@@ -1,7 +1,7 @@
 // Plays a seek-replay fuzz program's host calls on a mix, or two on a transport.
 import { createHistory as tape } from '@weasel-js/history';
 import { mix } from '../../src/engine/mix/mixer.js';
-import { transport } from '../../src/engine/time/transport.js';
+import { transport } from '../../src/engine/time/transport/transport.js';
 import type { Handle, Mix, MixOptions, VoiceSpec } from '../../src/types.js';
 import { memoryStore } from '../store.js';
 import {

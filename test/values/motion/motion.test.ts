@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Patch } from '../../../src/types.js';
-import { curve } from '../../../src/values/motion/easing.js';
+import { curve } from '../../../src/values/motion/easing/easing.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 
 interface Pose {

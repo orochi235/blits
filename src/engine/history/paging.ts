@@ -1,6 +1,6 @@
 import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import type { Announced, Transport } from '../time/transport.js';
+import type { Announced, Transport } from '../time/transport/transport.js';
 
 /**
  * A `seek` or `project` reached past memory into records `prepare` had not loaded. Thrown before

@@ -1,7 +1,7 @@
 import type { Channel, VoiceSpec } from '../../types.js';
+import { lends, velocityUnder } from '../../values/motion/easing/velocity.js';
 import { motionOf } from '../../values/motion/motion.js';
-import { lends, velocityUnder } from '../../values/motion/velocity.js';
-import { rotationsOf } from '../fold/members.js';
+import { rotationsOf } from '../fold/vec/members.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nowFor } from '../time/now.js';
 import { beginFade, fadeSubject, part, retire } from './fade.js';

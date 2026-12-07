@@ -8,20 +8,20 @@ import type {
   Patch,
   VoiceSpec,
 } from '../../types.js';
-import { type Curve, curve } from '../../values/motion/easing.js';
+import { type Curve, curve } from '../../values/motion/easing/easing.js';
+import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { type Built, builtOf, intosOf, type Scratch } from '../../values/motion/patch.js';
-import { type Remapped, remapFor } from '../../values/motion/remap.js';
 import { warnOnce } from '../../warn.js';
-import { type AxisWeights, axisWeights } from '../fold/axes.js';
-import { type Cut, within } from '../history/cut.js';
-import type { Leavings } from '../history/leavings.js';
-import { Filled, Store } from '../history/store.js';
-import type { Seat } from '../lanes/seat.js';
+import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
+import { type Cut, within } from '../history/seek/cut.js';
+import type { Leavings } from '../history/seek/leavings.js';
+import { Filled, Store } from '../history/seek/store.js';
+import type { Seat } from '../lanes/crowd/seat.js';
 import type { Arc } from '../marks/arcs.js';
-import type { Blend } from '../mix/blend.js';
-import type { Bound } from '../mix/bound.js';
+import type { Blend } from '../mix/signals/blend.js';
+import type { Bound } from '../mix/signals/bound.js';
 import { Named, type Recent } from '../subject/named.js';
 import type { Parted, Parting, Snap, Subject } from '../subject/subject.js';
 import {
@@ -49,10 +49,10 @@ import {
   turnedBack,
 } from '../time/owner.js';
 import { type Fitting, lingers } from '../time/spans.js';
-import type { Asked } from './asked.js';
-import type { Group } from './filed.js';
+import type { Group } from './gone/filed.js';
 import { keeping, VoiceSetting } from './setting.js';
-import type { Staggers } from './staggers.js';
+import type { Asked } from './stagger/asked.js';
+import type { Staggers } from './stagger/staggers.js';
 
 export const none: readonly string[] = Object.freeze([]);
 

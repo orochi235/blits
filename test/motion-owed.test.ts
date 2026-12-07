@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import { input } from '../src/engine/mix/signals.js';
+import { input } from '../src/engine/mix/signals/signals.js';
 import type { Mix } from '../src/types.js';
 import { ink, oklab } from '../src/values/color/color.js';
 import { spring, tween } from '../src/values/motion/motion.js';

@@ -4,7 +4,7 @@ import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { type Kind, play, type Show } from '../../../src/show.js';
 import type { Handle, Mix, MixOptions } from '../../../src/types.js';
-import { curve } from '../../../src/values/motion/easing.js';
+import { curve } from '../../../src/values/motion/easing/easing.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 

@@ -1,6 +1,6 @@
-import { BOUND } from '../values/motion/closed.js';
+import { BOUND } from '../values/motion/laws/closed.js';
+import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
-import type { Segment } from '../values/motion/stretch.js';
 import { SECOND } from './anchors.js';
 import { join } from './region.js';
 import { BRANCH_SHIFT, Branch } from './wgsl/closed.js';

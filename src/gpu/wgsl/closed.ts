@@ -7,11 +7,11 @@ import {
   OVER,
   STOP,
   UNDER,
-} from '../../values/motion/closed.js';
+} from '../../values/motion/laws/closed.js';
 import { EASING_WGSL } from './easing.js';
 
 /**
- * Each law of `closed()` in `src/values/motion/closed.ts` on one axis, as a WGSL function of `t` seconds since
+ * Each law of `closed()` in `src/values/motion/laws/closed.ts` on one axis, as a WGSL function of `t` seconds since
  * release giving `vec2f(y, dy)`: the distance still to go and its rate. Each reads the law's
  * constants at `values[k + 2u .. k + 4u]`, as `k1, k2, k3` sit in `[form, settle, k1, k2, k3]`.
  */

@@ -5,8 +5,8 @@ import type { Scratch } from '../../values/motion/patch.js';
 import { doubles, type FoldAt, type Numeric, type Widen } from '../fold/channels.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
-import { unbareLane } from './bare.js';
-import { grown, grownInts } from './grow.js';
+import { unbareLane } from './crowd/bare.js';
+import { grown, grownInts } from './subjects/grow.js';
 
 /** One laned channel: its arithmetic, and every numbered subject's folded value, `axes` per subject. */
 export interface Laned {

@@ -1,4 +1,4 @@
-import type { Store } from '../history/store.js';
+import type { Store } from '../history/seek/store.js';
 
 /** Past this many, a subject is looked up in a map of places rather than down the list. */
 const FEW = 8;

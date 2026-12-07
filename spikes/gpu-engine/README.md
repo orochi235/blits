@@ -25,7 +25,7 @@ compute every subject's folded pose.
 
 `dense` and the shader use blits' own fold rules (`src/engine/fold/channels.ts`: mul folds `1 + (v − 1)·w`, max
 folds `v·w` against the pose, sum adds `v·w`), its weight clamp, fade envelope and cubic-bezier
-solver (`src/values/motion/easing.ts`). Before each (N, V), every variant is compared against the mix for 32
+solver (`src/values/motion/easing/easing.ts`). Before each (N, V), every variant is compared against the mix for 32
 subjects at seven times from mid-fade to 12 s in; the line printed is the max absolute error.
 
 ## How to run

@@ -6,7 +6,7 @@ import {
   vouch,
 } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
-import { movesIn, type Space } from '../motion/spaces.js';
+import { movesIn, type Space } from '../motion/laws/spaces.js';
 import { closedSphere, landsAfterSphere, placedSphere } from './sphere.js';
 import { shortWay } from './turns.js';
 

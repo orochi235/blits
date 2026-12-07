@@ -1,6 +1,6 @@
+import type { Change, Segment } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
-import type { Change, Segment } from '../../values/motion/stretch.js';
-import { type Cut, within } from './cut.js';
+import { type Cut, within } from './seek/cut.js';
 import { lastIndex } from './sorted.js';
 
 /** Whether `c` was made by frame `cut`; one made with no mix playing its patch was. */

@@ -1,13 +1,13 @@
-import { lit } from '../mix/bound.js';
+import { lit } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
 import type { Voice } from '../voice/voice.js';
-import { Flag, Hot } from './crowd.js';
+import { Flag, Hot } from './crowd/crowd.js';
+import { reportedRow, unplace } from './crowd/rows.js';
+import { seatOf } from './crowd/seat.js';
 import { type Lane, Per, Row } from './lane.js';
 import type { Lanes } from './lanes.js';
 import { reach } from './meet.js';
-import { reportedRow, unplace } from './rows.js';
-import { seatOf } from './seat.js';
 
 // What the lanes are told of a voice, and report of one, installed on `Lanes` as methods: see the
 // foot of `lanes.ts`.

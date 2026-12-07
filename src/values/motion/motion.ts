@@ -1,5 +1,5 @@
 import { sampleThen } from '../../engine/history/then.js';
-import { reading } from '../../engine/mix/reading.js';
+import { reading } from '../../engine/mix/signals/reading.js';
 import { release } from '../../shared.js';
 import type {
   Glide,
@@ -14,6 +14,7 @@ import type {
   Value,
 } from '../../types/motion.js';
 import type { Easing, MotionSpec, Setting } from '../../types.js';
+import { type Curve, curve } from './easing/easing.js';
 import {
   BOUND,
   backs,
@@ -26,11 +27,10 @@ import {
   SPEED,
   STOP,
   walked,
-} from './closed.js';
-import { type Curve, curve } from './easing.js';
-import { settleLaw, slowing, springLaw } from './laws.js';
+} from './laws/closed.js';
+import { settleLaw, slowing, springLaw } from './laws/laws.js';
+import type { Shape } from './laws/stretch.js';
 import { Motions, readScratch } from './motions.js';
-import type { Shape } from './stretch.js';
 
 export type {
   Glide,

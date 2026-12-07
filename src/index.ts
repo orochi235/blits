@@ -1,16 +1,16 @@
 export type { LastOptions, NumberOptions, NumberTuple, Vec } from './engine/fold/channels.js';
 export { kit, last, max, mul, sum, vec } from './engine/fold/channels.js';
-export type { RoleFold } from './engine/fold/rolefold.js';
-export { role } from './engine/fold/rolefold.js';
+export type { RoleFold } from './engine/fold/roles/rolefold.js';
+export { role } from './engine/fold/roles/rolefold.js';
 export { fold } from './engine/fold/stack.js';
-export type { VecOf } from './engine/fold/vec.js';
+export type { VecOf } from './engine/fold/vec/vec.js';
 export { HistoryMiss } from './engine/history/paging.js';
-export type { LagOptions, SlewOptions } from './engine/mix/follow.js';
-export { gate, lag, slew, slewStep } from './engine/mix/follow.js';
+export { watched } from './engine/mix/debug/watch.js';
 export { mix, mixer } from './engine/mix/mixer.js';
-export type { Input, Level, ScaleOptions } from './engine/mix/signals.js';
-export { input, level, peak, scale, share } from './engine/mix/signals.js';
-export { watched } from './engine/mix/watch.js';
+export type { LagOptions, SlewOptions } from './engine/mix/signals/follow.js';
+export { gate, lag, slew, slewStep } from './engine/mix/signals/follow.js';
+export type { Input, Level, ScaleOptions } from './engine/mix/signals/signals.js';
+export { input, level, peak, scale, share } from './engine/mix/signals/signals.js';
 export { passAt, passesOf, phaseAt } from './engine/time/clock.js';
 export type {
   Claim,
@@ -32,9 +32,9 @@ export {
   plain,
   shed,
 } from './engine/time/fit.js';
-export type { Ticked, Ticker, TickerOptions } from './engine/time/ticker.js';
-export { ticker } from './engine/time/ticker.js';
-export { transport } from './engine/time/transport.js';
+export type { Ticked, Ticker, TickerOptions } from './engine/time/transport/ticker.js';
+export { ticker } from './engine/time/transport/ticker.js';
+export { transport } from './engine/time/transport/transport.js';
 export type { Binding } from './engine/voice/bind.js';
 export { bind } from './engine/voice/bind.js';
 export type {
@@ -163,8 +163,15 @@ export type { MatrixParts } from './values/geometry/affine.js';
 export { affine, matrix, partsOf } from './values/geometry/affine.js';
 export type { AngleOptions } from './values/geometry/rotation.js';
 export { angle, quat } from './values/geometry/rotation.js';
-export type { Curve } from './values/motion/easing.js';
-export { curve } from './values/motion/easing.js';
+export type { Curve } from './values/motion/easing/easing.js';
+export { curve } from './values/motion/easing/easing.js';
+export type { PennerName } from './values/motion/easing/penner.js';
+export { penner } from './values/motion/easing/penner.js';
+export { remapLength, sourceAt } from './values/motion/easing/remap.js';
+export type { WaveOptions, WaveShape } from './values/motion/easing/wave.js';
+export { wave, waveAt } from './values/motion/easing/wave.js';
+export type { SolveSpringOptions, SpringRun } from './values/motion/laws/solve.js';
+export { solveSpring } from './values/motion/laws/solve.js';
 export type {
   Glide,
   GlideEdge,
@@ -182,10 +189,3 @@ export type {
 export { glide, spring, tween } from './values/motion/motion.js';
 export type { KeysOptions, PatchOptions } from './values/motion/patch.js';
 export { keys, patch } from './values/motion/patch.js';
-export type { PennerName } from './values/motion/penner.js';
-export { penner } from './values/motion/penner.js';
-export { remapLength, sourceAt } from './values/motion/remap.js';
-export type { SolveSpringOptions, SpringRun } from './values/motion/solve.js';
-export { solveSpring } from './values/motion/solve.js';
-export type { WaveOptions, WaveShape } from './values/motion/wave.js';
-export { wave, waveAt } from './values/motion/wave.js';

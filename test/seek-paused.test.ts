@@ -2,7 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import { transport } from '../src/engine/time/transport.js';
+import { transport } from '../src/engine/time/transport/transport.js';
 import { patch } from '../src/values/motion/patch.js';
 
 interface Pose {

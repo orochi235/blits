@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { kit, last, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { level } from '../../../src/engine/mix/signals.js';
+import { level } from '../../../src/engine/mix/signals/signals.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
 interface S {

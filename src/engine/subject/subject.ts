@@ -1,5 +1,5 @@
 import type { Ends } from '../../values/motion/patch.js';
-import type { Stamp } from '../history/restored.js';
+import type { Stamp } from '../history/seek/restored.js';
 
 /**
  * A subject's record as it left a voice, faded out of it or dropped: the mix time and frame it

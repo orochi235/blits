@@ -3,7 +3,7 @@ import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Easing, Keyframe } from '../../../src/types.js';
 import { mixHex } from '../../../src/values/color/color.js';
-import { curve } from '../../../src/values/motion/easing.js';
+import { curve } from '../../../src/values/motion/easing/easing.js';
 import { evalKeys, keys, patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {

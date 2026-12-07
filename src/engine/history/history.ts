@@ -1,17 +1,17 @@
-import { childTimeFor } from '../../values/motion/remap.js';
+import { childTimeFor } from '../../values/motion/easing/remap.js';
 import { scoreTouched } from '../marks/scored.js';
-import { clone } from '../mix/clone.js';
+import { clone } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { BandMark, Snap, Subject } from '../subject/subject.js';
 import { elapsedWith } from '../time/clock.js';
 import { nowSoFar } from '../time/now.js';
 import { schedule } from '../voice/due.js';
-import type { WholeRecord } from '../voice/record.js';
+import type { WholeRecord } from '../voice/records/record.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
-import { type Cut, within } from './cut.js';
-import { Leavings } from './leavings.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
+import { type Cut, within } from './seek/cut.js';
+import { Leavings } from './seek/leavings.js';
 import { last } from './sorted.js';
 
 /**

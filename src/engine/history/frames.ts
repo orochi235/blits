@@ -1,4 +1,4 @@
-import type { Frame } from '../time/transport.js';
+import type { Frame } from '../time/transport/transport.js';
 import { lastIndex } from './sorted.js';
 
 /** Past this many frames let go of at the front, the list is closed up, once they are half of it. */

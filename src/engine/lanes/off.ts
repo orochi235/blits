@@ -1,5 +1,5 @@
-import type { Places } from '../history/places.js';
-import { type Bound, findIn } from '../mix/bound.js';
+import type { Places } from '../history/seek/places.js';
+import { type Bound, findIn } from '../mix/signals/bound.js';
 import { absent } from '../subject/numbers.js';
 import type { Voice } from '../voice/voice.js';
 import type { Lanes } from './lanes.js';

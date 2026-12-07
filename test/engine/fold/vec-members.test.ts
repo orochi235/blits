@@ -9,7 +9,7 @@ import {
   vec,
 } from '../../../src/engine/fold/channels.js';
 import { restsAt } from '../../../src/engine/fold/fold.js';
-import { role } from '../../../src/engine/fold/rolefold.js';
+import { role } from '../../../src/engine/fold/roles/rolefold.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';

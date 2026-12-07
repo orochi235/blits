@@ -1,5 +1,5 @@
-import { COAST, closed } from '../motion/closed.js';
-import type { Curve } from '../motion/easing.js';
+import type { Curve } from '../motion/easing/easing.js';
+import { COAST, closed } from '../motion/laws/closed.js';
 
 /** Below this chroma a color is gray and its hue is noise, so it takes the other end's. */
 export const GRAY = 1e-4;

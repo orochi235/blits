@@ -3,7 +3,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { kit } from '../../src/engine/fold/channels.js';
 import { mix } from '../../src/engine/mix/mixer.js';
-import { transport } from '../../src/engine/time/transport.js';
+import { transport } from '../../src/engine/time/transport/transport.js';
 import type { Transport } from '../../src/types.js';
 import { rng } from './rng.js';
 

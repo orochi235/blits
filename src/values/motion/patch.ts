@@ -1,7 +1,7 @@
 import { endsKept, type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
-import { arrayCopy } from '../../engine/mix/clone.js';
+import { arrayCopy } from '../../engine/mix/debug/clone.js';
 import type { Channel, Easing, Keyframe, Kit, Patch, Setting, Velocities } from '../../types.js';
-import { type Curve, curve, startSlope } from './easing.js';
+import { type Curve, curve, startSlope } from './easing/easing.js';
 
 /**
  * What `patch` takes besides its duration and its function.

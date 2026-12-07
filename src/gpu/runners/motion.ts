@@ -1,5 +1,5 @@
-import { BOUND, COAST, EASED, REFLECT, SPEED } from '../../values/motion/closed.js';
-import { curveData } from '../../values/motion/easing.js';
+import { curveData } from '../../values/motion/easing/easing.js';
+import { BOUND, COAST, EASED, REFLECT, SPEED } from '../../values/motion/laws/closed.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { SECOND } from '../anchors.js';
 import { BOUND_AXES } from '../run-row.js';

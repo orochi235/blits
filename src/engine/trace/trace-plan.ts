@@ -1,8 +1,8 @@
-import { type Curve, stepsOf, straight } from '../../values/motion/easing.js';
-import { waveAt, wavePlanOf } from '../../values/motion/wave.js';
+import { type Curve, stepsOf, straight } from '../../values/motion/easing/easing.js';
+import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
 import type { Mixer } from '../mix/mixer.js';
 import { clampWeight, envelope, fadeMsFor } from '../time/clock.js';
-import { delayAhead } from '../voice/delay.js';
+import { delayAhead } from '../voice/stagger/delay.js';
 import type { Voice } from '../voice/voice.js';
 import type { Bent } from './trace-fit.js';
 

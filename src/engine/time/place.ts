@@ -4,14 +4,14 @@ import { noted } from '../history/history.js';
 import { markOf } from '../marks/marks.js';
 import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
-import { departedMatches } from '../voice/departed.js';
-import { reorigin } from '../voice/held.js';
+import { departedMatches } from '../voice/gone/departed.js';
+import { reorigin } from '../voice/records/held.js';
 import { none, type Voice } from '../voice/voice.js';
 import { fadeMsFor, same } from './clock.js';
 import { nowSoFar } from './now.js';
 import { mixTime, ownerReading } from './owner.js';
-import { markAt } from './pace.js';
 import { refloor } from './spans.js';
+import { markAt } from './transport/pace.js';
 
 /** What a voice's own owner's clock reads now: the mix clock for a voice no owner holds. */
 export function localNow<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {

@@ -3,7 +3,7 @@ import { elapsedThen, recordInput } from '../history/history.js';
 import { last, lastIndex } from '../history/sorted.js';
 import { Arg } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
-import { reading } from '../mix/reading.js';
+import { reading } from '../mix/signals/reading.js';
 import type { Subject } from '../subject/subject.js';
 import { type Clock, elapsedWith, voiceEnvelope, weighed } from '../time/clock.js';
 import { ownersWeight } from '../time/owner.js';

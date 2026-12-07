@@ -3,14 +3,14 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
-import { copy as copyValue, first } from '../mix/clone.js';
+import { copy as copyValue, first } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
-import type { Share } from '../voice/everyone.js';
+import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { foldAxesApart } from './axes.js';
 import { foldNumber, isVec, numericOf } from './channels.js';
-import { restsIn } from './members.js';
+import { foldAxesApart } from './vec/axes.js';
+import { restsIn } from './vec/members.js';
 
 export type Key<O> = keyof O & string;
 

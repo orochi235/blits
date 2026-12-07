@@ -364,7 +364,7 @@ const frames = Number(process.env.FRAMES ?? 300);
 const windowed = Number(process.env.WINDOW ?? 0);
 // SHARE_FRAMES=<n> has a voice over every subject share one record for n frames, where the build can.
 if (process.env.SHARE_FRAMES !== undefined) {
-  const everyone = await import('../dist/engine/voice/everyone.js');
+  const everyone = await import('../dist/engine/voice/records/everyone.js');
   everyone.setShareFrames?.(Number(process.env.SHARE_FRAMES));
 }
 // CALLS_OFF=0 runs a crowd of fn voices on lanes where nothing else would lane its channels.

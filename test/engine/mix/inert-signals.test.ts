@@ -1,10 +1,10 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
-import { gate, lag, slew } from '../../../src/engine/mix/follow.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { input, level, peak, scale, share } from '../../../src/engine/mix/signals.js';
-import { ticker } from '../../../src/engine/time/ticker.js';
+import { gate, lag, slew } from '../../../src/engine/mix/signals/follow.js';
+import { input, level, peak, scale, share } from '../../../src/engine/mix/signals/signals.js';
+import { ticker } from '../../../src/engine/time/transport/ticker.js';
 import type { Signal } from '../../../src/types.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 

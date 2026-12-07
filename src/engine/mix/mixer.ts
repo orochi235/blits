@@ -29,10 +29,9 @@ import type {
   VoiceFade,
   VoiceSpec,
 } from '../../types.js';
+import { channelUnder, rateOf, velocityUnder } from '../../values/motion/easing/velocity.js';
+import type { MotionOwner } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
-import type { MotionOwner } from '../../values/motion/stretch.js';
-import { channelUnder, rateOf, velocityUnder } from '../../values/motion/velocity.js';
-import { turnOf } from '../fold/axes.js';
 import { blanks } from '../fold/blank.js';
 import { type LerpInto, lerpInto, reusesHeld, STOCK_BAND, scalarOp } from '../fold/channels.js';
 import {
@@ -58,8 +57,9 @@ import {
   passes,
   shared,
 } from '../fold/fold.js';
-import { foldRole, type RoleScratch } from '../fold/role.js';
-import { foldRoles } from '../fold/roles.js';
+import { foldRole, type RoleScratch } from '../fold/roles/role.js';
+import { foldRoles } from '../fold/roles/roles.js';
+import { turnOf } from '../fold/vec/axes.js';
 import {
   base,
   capped,
@@ -73,55 +73,55 @@ import {
   weigh,
   weighOwned,
 } from '../fold/weigh.js';
-import { call, listen, onSeek } from '../history/onseek.js';
 import { Keys } from '../history/paging.js';
-import type { Places } from '../history/places.js';
-import { projectAll } from '../history/project.js';
-import { seek } from '../history/seek.js';
-import { Store } from '../history/store.js';
-import { record } from '../history/tape.js';
+import type { Places } from '../history/seek/places.js';
+import { seek } from '../history/seek/seek.js';
+import { Store } from '../history/seek/store.js';
+import { call, listen, onSeek } from '../history/tape/onseek.js';
+import { projectAll } from '../history/tape/project.js';
+import { record } from '../history/tape/tape.js';
 import { Lanes } from '../lanes/lanes.js';
-import type { Column } from '../lanes/pull.js';
-import { keep, pull } from '../lanes/pull.js';
-import type { Probes, Trail } from '../lanes/trail.js';
+import type { Column } from '../lanes/pull/pull.js';
+import { keep, pull } from '../lanes/pull/pull.js';
+import type { Probes, Trail } from '../lanes/pull/trail.js';
 import { type Arc, cueArc } from '../marks/arcs.js';
 import { MarkIndex } from '../marks/marked.js';
 import { hostOf, listed, readingAt } from '../marks/marks.js';
 import { ScoreIndex } from '../marks/scored.js';
 import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
-import type { Book } from '../time/book.js';
-import type { Dozed, Woke } from '../time/doze.js';
 import { ownerPatch } from '../time/owner.js';
-import type { Pace } from '../time/pace.js';
 import { Fitting, refit } from '../time/spans.js';
-import { throwLater } from '../time/ticker.js';
-import { type Announced, announce, Transport } from '../time/transport.js';
+import type { Book } from '../time/transport/book.js';
+import type { Dozed, Woke } from '../time/transport/doze.js';
+import type { Pace } from '../time/transport/pace.js';
+import { throwLater } from '../time/transport/ticker.js';
+import { type Announced, announce, Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
-import { aims, chain, linkable, relink } from '../voice/chain.js';
 import { checkFitted, checkPatch, cue, roleOf, roleTags } from '../voice/cue.js';
-import { DepartedIndex } from '../voice/departed.js';
 import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
-import type { Share } from '../voice/everyone.js';
 import { fadeVoice, parting } from '../voice/fade.js';
-import { Filed } from '../voice/filed.js';
-import { GoneIndex } from '../voice/gone.js';
+import { DepartedIndex } from '../voice/gone/departed.js';
+import { Filed } from '../voice/gone/filed.js';
+import { GoneIndex } from '../voice/gone/gone.js';
+import { Outs } from '../voice/gone/revive.js';
 import type { HandleHost } from '../voice/handle.js';
-import { held, shownOf, sinceOf, unreachedOf } from '../voice/held.js';
-import { Steps } from '../voice/relink.js';
-import { Outs } from '../voice/revive.js';
+import { aims, chain, linkable, relink } from '../voice/records/chain.js';
+import type { Share } from '../voice/records/everyone.js';
+import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
+import { Steps } from '../voice/records/relink.js';
 import { none, type Voice } from '../voice/voice.js';
-import { around } from './around.js';
-import { blended, blendOf, laneRead, shareKept } from './blend.js';
+import { gave, historyFor, register, unregister } from './debug/watch.js';
 import { describe } from './describe.js';
 import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
-import { atRest, restful, rests, restsKey, restsLaned, still } from './rests.js';
-import { awaitInput, stopWaiting, wokenAt } from './signals.js';
+import { around } from './signals/around.js';
+import { blended, blendOf, laneRead, shareKept } from './signals/blend.js';
+import { atRest, restful, rests, restsKey, restsLaned, still } from './signals/rests.js';
+import { awaitInput, stopWaiting, wokenAt } from './signals/signals.js';
 import { touch } from './touch.js';
-import { gave, historyFor, register, unregister } from './watch.js';
 
 /**
  * What a mix takes where its options say nothing. Not exported from the package: the suite turns

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, max, mul, sum } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
-import { input, level, peak } from '../src/engine/mix/signals.js';
+import { input, level, peak } from '../src/engine/mix/signals/signals.js';
 import { spring, tween } from '../src/values/motion/motion.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 import { diverge, type SceneOptions, scene } from './fuzz/scene.js';

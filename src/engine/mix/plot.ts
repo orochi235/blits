@@ -1,8 +1,8 @@
 import type { PlotOptions } from '../../types.js';
 import { production, warnOnce } from '../../warn.js';
-import { Places } from '../history/places.js';
-import { confine } from './bound.js';
+import { Places } from '../history/seek/places.js';
 import type { Mixer } from './mixer.js';
+import { confine } from './signals/bound.js';
 
 const NUMBERS = ['', 'one number', 'two numbers', 'three numbers'];
 
