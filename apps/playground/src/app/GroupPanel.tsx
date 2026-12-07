@@ -1,6 +1,7 @@
 import type { FitResult, Placement } from '@msb235/blits';
 import type { Composition, Expr, Group } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
+import { spanFault } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f, type LeafRenderer } from '@weasel-js/labkit';
@@ -34,16 +35,19 @@ const spanned = when<{ spanned: boolean }>((c) => c.spanned);
 const unspanned = when<{ spanned: boolean }>((c) => !c.spanned);
 /** Errors on fields that have no row of their own, shown in a list at the top. */
 /** Errors on fields with a plain row, by the row's path; the rest are listed loose. A span's start
- *  and anchor rows hide under the span that refuses them. */
+ *  row hides under the span that refuses it. */
 const ROWED = { name: 'name', rate: 'rate' };
 const LOOSE = new Set(['cue', 'start', 'anchor']);
 
-/** Owner or span; a span holds no owner and runs forward, and a group under a span can only be a span. */
+/**
+ * Owner or span; a span holds no owner or motion voice and runs forward, and a group under a span
+ * can only be a span.
+ */
 const kindRow: LeafRenderer = (row) => <KindRow row={row} />;
 
 function KindRow({ row }: { row: LeafContext }) {
   const { x, comp, spanned } = useSpec();
-  const holdsOwner = comp.groups?.some((o) => o.owner === x.id && o.kind === 'owner') ?? false;
+  const held = spanFault(comp, x.id);
   const backward = x.rate < 0;
   return (
     <Row row={row}>
@@ -59,12 +63,8 @@ function KindRow({ row }: { row: LeafContext }) {
           },
           {
             value: 'span',
-            label: holdsOwner
-              ? 'span (a span cannot hold an owner)'
-              : backward
-                ? 'span (a span cannot run back)'
-                : 'span',
-            disabled: holdsOwner || backward,
+            label: held ? `span (${held})` : backward ? 'span (a span cannot run back)' : 'span',
+            disabled: held !== null || backward,
           },
         ]}
         onChange={(kind) => row.setValue(kind)}
@@ -115,9 +115,8 @@ function schemaOf(kind: Group['kind']) {
       .label('anchor')
       .describe(d('anchor'))
       .section('placement')
-      .showIf(unspanned)
       .render(anchorRow),
-    hints: hintsGroup(spanned).section('placement'),
+    hints: hintsGroup(spanned, 'span').section('placement'),
     ...(kind === 'span' ? { span: spanGroup.section('span') } : {}),
     ...Object.fromEntries(
       Object.entries(marksNodes(false, doc)).map(([k, n]) => [k, n.section('tags and marks')]),
@@ -167,7 +166,7 @@ function written(g: Group, path: string, value: unknown): Group {
 export interface GroupPanelProps {
   group: Group;
   comp: Composition;
-  /** Under a span, which places it: no start or anchor of its own, and hints for the span's fit. */
+  /** Under a span, which places it: no start or start anchor, and hints for the span's fit. */
   spanned: boolean;
   errors: FieldError[];
   /** Faults by voice or group id, and by `fitFaultKey` for each code fit step. */

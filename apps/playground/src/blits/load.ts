@@ -1,6 +1,7 @@
 import { MARKS, placementFault } from './anchor';
 import {
   type Composition,
+  inPass,
   type Level,
   MAX_AHEAD,
   MAX_ANNOUNCED,
@@ -28,6 +29,8 @@ type Rec = Record<string, unknown>;
 const obj = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const str = (v: unknown): v is string => typeof v === 'string';
+/** An id the panels' owner menus can tell from `''`, which they write for the mix. */
+const id = (v: unknown) => str(v) && v !== '';
 const opt = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v);
 const expr = (v: unknown) => obj(v) && str(v.code);
 const count = (v: unknown, max = Infinity) =>
@@ -95,9 +98,6 @@ function patch(p: unknown): boolean {
 const fade = (v: unknown) => obj(v) && opt(v.in, num) && opt(v.out, num) && opt(v.ease, isEase);
 const placement = (v: unknown) => placementFault(v) === null;
 const texts = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every(str);
-/** Whether ms `at` falls in a pass `pass` long, as blits checks a hit or a mark; 0 or on without one. */
-const inPass = (at: unknown, pass: number | undefined) =>
-  num(at) && at >= 0 && (pass === undefined || at < pass);
 const hit = (pass?: number) => (v: unknown) => obj(v) && inPass(v.at, pass) && str(v.event);
 const announced = (v: unknown) =>
   obj(v) && str(v.name) && num(v.at) && opt(v.score, str) && opt(v.tags, texts(MAX_TAGS));
@@ -131,7 +131,7 @@ const marked = (v: Rec, pass?: number) =>
 
 const voice = (v: unknown) =>
   obj(v) &&
-  str(v.id) &&
+  id(v.id) &&
   str(v.name) &&
   num(v.hue) &&
   num(v.start) &&
@@ -171,7 +171,7 @@ const spanSettings = (v: unknown) =>
 
 const group = (v: unknown) =>
   obj(v) &&
-  str(v.id) &&
+  id(v.id) &&
   str(v.name) &&
   num(v.hue) &&
   oneOf('owner', 'span')(v.kind) &&

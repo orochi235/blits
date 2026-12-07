@@ -12,6 +12,9 @@ const str = (v: unknown): v is string => typeof v === 'string';
 export const placesStart = (a: { start?: unknown; in?: unknown } | undefined): boolean =>
   a?.start !== undefined || a?.in !== undefined;
 
+/** Why blits refuses a start anchor on what a span holds. */
+export const SPAN_PLACES_START = 'a span places it, so it takes no start anchor';
+
 /**
  * Whether blits finds `x` for an anchor of `asker`'s, as `timeOf` does: on the query's `score`, or
  * the asker's, and where the query names none, only among the asker's siblings.
@@ -272,11 +275,14 @@ export const PLACEMENTS: Record<string, Preset> = {
 };
 
 /** Why `x` cannot use `preset`, or null when it can: one waiting on an unscored "beat" needs an
- *  asker that hears it. */
+ *  asker that hears it, and one under a span, which places it, takes no start anchor. */
 export const presetFault = (
   x: { score?: string; owner?: string },
   preset: Preset,
+  spanned = false,
 ): string | null =>
-  preset.beat && markQueryFor(x, 'beat', undefined) !== 'beat'
-    ? 'in a group or on a score, an unscored "beat" is never heard'
-    : null;
+  spanned && placesStart(preset.make('it'))
+    ? SPAN_PLACES_START
+    : preset.beat && markQueryFor(x, 'beat', undefined) !== 'beat'
+      ? 'in a group or on a score, an unscored "beat" is never heard'
+      : null;

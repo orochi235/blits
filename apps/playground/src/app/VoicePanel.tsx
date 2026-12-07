@@ -5,6 +5,7 @@ import type { Faults } from '@pg/blits/expr';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ControlPanel, f } from '@weasel-js/labkit';
+import { useRef } from 'react';
 import { anchorRow } from './AnchorRow';
 import s from './App.module.css';
 import { blendRow } from './BlendField';
@@ -41,6 +42,8 @@ interface Is {
   role: boolean;
   /** Its role is a blend, whose signal stands in for its weight. */
   blended: boolean;
+  /** Its patch is keys, the only kind `from: 'current'` plays. */
+  keyed: boolean;
 }
 const is = (test: (i: Is) => boolean) => when<{ is: Is }>((c) => test(c.is));
 
@@ -52,17 +55,28 @@ const shared = sharedNodes(doc);
 const ROWED = { name: 'name', start: 'start', loop: 'repeat', role: 'role' };
 const LOOSE = new Set(['cue', 'anchor']);
 
-const SCHEMA = specSchema({
+export const SCHEMA = specSchema({
   name: shared.name,
   errors: f.label('voice errors').render(looseErrorsRow(LOOSE)),
   start: shared.start
     .section('timing')
-    .enableIf(is((i) => !i.spanned))
-    .render(noted(undefined, 'a span places it')),
+    .enableIf(when<{ is: Is; anchored: boolean }>((c) => !c.is.spanned && !c.anchored)),
   // A voice plays backward below 0.
   rate: f.number(1).range(-4, 4).step(0.05).describe(d('rate')).section('timing'),
-  repeat: f.boolean(true).describe(d('loop')).section('timing'),
-  passes: f.number(1).step(1).describe(d('loop')).section('timing'),
+  // Under a span, offered only to clear: a span fits a voice that ends.
+  repeat: f
+    .boolean(true)
+    .describe(d('loop'))
+    .section('timing')
+    .enableIf(when<{ is: Is; repeat: boolean }>((c) => !c.is.spanned || c.repeat))
+    .render(noted(undefined, 'a span needs it to end')),
+  passes: f
+    .number(1)
+    .step(1)
+    .describe(d('loop'))
+    .section('timing')
+    .enableIf(when<{ repeat: boolean }>((c) => !c.repeat))
+    .render(noted(undefined, 'it repeats for good; this count comes back with repeat off')),
   seek: shared.seek.section('timing').render(
     optionalNumber({
       placeholder: ({ x }) => (x.rate < 0 ? 'its end' : '0'),
@@ -98,7 +112,14 @@ const SCHEMA = specSchema({
   fadeEase: shared.fadeEase.section('fade'),
   freeze: shared.freeze.section('blending'),
   role: f.string('').describe(d('role')).section('blending'),
-  fromCurrent: f.boolean(false).label("from: 'current'").describe(d('from')).section('blending'),
+  // Offered only to clear on another patch, which blits refuses it on.
+  fromCurrent: f
+    .boolean(false)
+    .label("from: 'current'")
+    .describe(d('from'))
+    .section('blending')
+    .enableIf(when<{ is: Is; fromCurrent: boolean }>((c) => c.is.keyed || c.fromCurrent))
+    .render(noted(undefined, 'needs a keys patch')),
   blend: f
     .custom<Expr | undefined>('blend', undefined)
     .label('blend')
@@ -142,12 +163,15 @@ const SCHEMA = specSchema({
     .render(deleteRow('delete voice')),
 });
 
-/** The panel's values for `v`. */
-function configOf(v: Voice, comp: Composition, spanned: boolean) {
+/** Each voice's last pass count by id, which Repeat on overwrites and Repeat off brings back. */
+type Kept = ReadonlyMap<string, number>;
+
+/** The panel's values for `v`; while it repeats, its passes are the count it had before. */
+export function configOf(v: Voice, comp: Composition, spanned: boolean, kept: Kept) {
   return {
     ...sharedConfig(v),
     repeat: v.loop === true,
-    passes: typeof v.loop === 'number' ? v.loop : 1,
+    passes: typeof v.loop === 'number' ? v.loop : (kept.get(v.id) ?? 1),
     stepMs: v.stepMs,
     catchUp: v.catchUp ?? 'exact',
     role: v.role ?? '',
@@ -164,21 +188,28 @@ function configOf(v: Voice, comp: Composition, spanned: boolean) {
       stepped: v.patch.kind === 'fn' && v.patch.step !== undefined,
       role: v.role !== undefined,
       blended: blendOf(comp, v) !== undefined,
+      keyed: v.patch.kind === 'keys',
     } satisfies Is,
   };
 }
 
 const code = (text: unknown): Expr | undefined => (text ? { code: text as string } : undefined);
 
+/** Remembers `v`'s pass count in `kept` before Repeat on overwrites it. */
+export function keep(kept: Map<string, number>, v: Voice, path: string, value: unknown): void {
+  if (path === 'repeat' && value && typeof v.loop === 'number') kept.set(v.id, v.loop);
+}
+
 /** One edited row, written back into the voice it came from. */
-function written(v: Voice, path: string, value: unknown): Voice {
+export function written(v: Voice, path: string, value: unknown, kept: Kept): Voice {
   const shared = writtenShared(v, path, value) ?? writtenMarks(v, path, value);
   if (shared) return shared;
   if (path.startsWith('hints.'))
     return withKey(v, 'hints', writtenHints(v.hints, path.slice('hints.'.length), value));
   switch (path) {
     case 'repeat':
-      return { ...v, loop: value ? true : typeof v.loop === 'number' ? v.loop : 1 };
+      if (value) return { ...v, loop: true };
+      return { ...v, loop: typeof v.loop === 'number' ? v.loop : (kept.get(v.id) ?? 1) };
     case 'passes':
       return Number.isFinite(value) ? { ...v, loop: Math.max(1, Math.round(value as number)) } : v;
     case 'stepMs': {
@@ -220,10 +251,14 @@ export interface VoicePanelProps {
 
 export function VoicePanel(p: VoicePanelProps) {
   const { voice: v, spanned } = p;
+  const kept = useRef(new Map<string, number>()).current;
   const write = (path: string, value: unknown) => {
     if (path === 'owner') p.onJoin((value as string) || null);
     else if (path === 'blend') p.onBlend(value as Expr | undefined);
-    else p.onChange(written(v, path, value));
+    else {
+      keep(kept, v, path, value);
+      p.onChange(written(v, path, value, kept));
+    }
   };
   const draft = useDraft(write);
   return (
@@ -241,7 +276,7 @@ export function VoicePanel(p: VoicePanelProps) {
         <ControlPanel
           title={`voice · ${v.name}`}
           schema={SCHEMA}
-          config={configOf(v, p.comp, spanned)}
+          config={configOf(v, p.comp, spanned, kept)}
           setConfig={write}
           draftConfig={draft}
           errors={rowErrors(p.errors, v.id, ROWED)}

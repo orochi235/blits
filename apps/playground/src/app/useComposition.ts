@@ -31,6 +31,23 @@ export function openLink(
   return 'opened';
 }
 
+/**
+ * Opens a composition as one edit on `edits`, after recording the drafts on screen as their own
+ * step, so undo brings back what was showing when it opened.
+ */
+export const openAsEdit =
+  (edits: { settle(): void; set(c: Composition): void }) =>
+  (c: Composition): void => {
+    edits.settle();
+    edits.set(c);
+  };
+
+/** The link that opens `comp` at `at`, keeping its query, such as the `?panel` that mounts the debug panel. */
+export const shareUrl = (
+  at: Pick<Location, 'origin' | 'pathname' | 'search'>,
+  comp: Composition,
+): string => `${at.origin}${at.pathname}${at.search}#${toHash(comp)}`;
+
 export function useComposition(initial: Composition) {
   const [comp, setComp] = useState<Composition>(() => kept(initial));
   const [refusedLink, setRefusedLink] = useState(false);
@@ -40,20 +57,20 @@ export function useComposition(initial: Composition) {
   // address bar, where it would overrule every edit on reload. One that fails stays to retry.
   useEffect(() => {
     const take = () => {
-      const how = openLink(location.hash, set);
+      const how = openLink(location.hash, openAsEdit(edits));
       setRefusedLink(how === 'refused');
       if (how === 'opened') history.replaceState(null, '', location.pathname + location.search);
     };
     take();
     window.addEventListener('hashchange', take);
     return () => window.removeEventListener('hashchange', take);
-  }, [set]);
+  }, [edits]);
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(comp));
     } catch {}
   }, [comp]);
-  const share = useCallback(() => `${location.origin}${location.pathname}#${toHash(comp)}`, [comp]);
+  const share = useCallback(() => shareUrl(location, comp), [comp]);
   return {
     comp,
     set,

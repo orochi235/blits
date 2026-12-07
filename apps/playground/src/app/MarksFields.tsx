@@ -1,9 +1,18 @@
 import { MARKS } from '@pg/blits/anchor';
-import { type Group, MAX_HITS, MAX_MARKS, MAX_TAGS, type Voice } from '@pg/blits/composition';
+import {
+  type Group,
+  inPass,
+  MAX_HITS,
+  MAX_MARKS,
+  MAX_TAGS,
+  passOf,
+  type Voice,
+} from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
 import { f } from '@weasel-js/labkit';
 import { type LeafContext, ListEditor, PropertyControl } from '@weasel-js/ui';
 import g from './Group.module.css';
+import { useSpec } from './SpecFields';
 
 type Hit = NonNullable<Voice['hits']>[number];
 type Mark = [name: string, at: number];
@@ -26,6 +35,24 @@ function markFault(marks: readonly Mark[], i: number, name: string): string | nu
   return null;
 }
 
+/** What a hit's or mark's `at` takes in a pass `pass` long, which blits refuses one past; any time 0 or on without one. */
+export function atIn(pass: number | undefined) {
+  const last = pass === undefined ? undefined : Math.max(0, pass - 1);
+  return {
+    max: last,
+    clamp: (at: number) => Math.min(Math.max(0, at), last ?? Number.POSITIVE_INFINITY),
+    fault: (at: number) => (inPass(at, pass) ? null : `past its ${pass} ms pass`),
+  };
+}
+
+const usePass = () => atIn(passOf(useSpec().x));
+
+/** The first `mark<n>` no mark in `marks` is named, as `markFault` compares names: trimmed. */
+export function freeMarkName(marks: readonly Mark[]): string {
+  for (let n = marks.length + 1; ; n++)
+    if (!marks.some(([m]) => m.trim() === `mark${n}`)) return `mark${n}`;
+}
+
 function TagsDialog({ row }: { row: LeafContext }) {
   return (
     <ListEditor
@@ -42,6 +69,7 @@ function TagsDialog({ row }: { row: LeafContext }) {
 
 function HitsDialog({ row, note }: { row: LeafContext; note: string }) {
   const draft = (row.value as Hit[] | undefined) ?? [];
+  const pass = usePass();
   return (
     <div className={g.dialog}>
       <ListEditor<Hit>
@@ -52,28 +80,33 @@ function HitsDialog({ row, note }: { row: LeafContext; note: string }) {
         empty="no hits"
         addLabel="add hit"
         newEntry={() => ({ at: 0, event: `hit ${draft.length + 1}` })}
-        renderEntry={(h, set, name) => (
-          <span className={`${g.entry} ${g.hit}`}>
-            at
-            <span>
+        renderEntry={(h, set, name) => {
+          const fault = pass.fault(h.at);
+          return (
+            <span className={`${g.entry} ${g.hit}`}>
+              at
+              <span>
+                <PropertyControl
+                  kind="number"
+                  name={`${name} at`}
+                  min={0}
+                  max={pass.max}
+                  step={10}
+                  value={h.at}
+                  onChange={(at) => set({ ...h, at: pass.clamp(at) })}
+                />
+              </span>
+              ms sends
               <PropertyControl
-                kind="number"
-                name={`${name} at`}
-                min={0}
-                step={10}
-                value={h.at}
-                onChange={(at) => set({ ...h, at: Math.max(0, at) })}
+                kind="string"
+                name={`${name} event`}
+                value={h.event}
+                onChange={(event) => set({ ...h, event })}
               />
+              {fault && <span className={g.error}>{fault}</span>}
             </span>
-            ms sends
-            <PropertyControl
-              kind="string"
-              name={`${name} event`}
-              value={h.event}
-              onChange={(event) => set({ ...h, event })}
-            />
-          </span>
-        )}
+          );
+        }}
       />
       <p className={g.note}>{note}</p>
     </div>
@@ -97,10 +130,7 @@ function marksOf(draft: unknown): Record<string, number> | undefined {
 
 function MarksDialog({ row, note }: { row: LeafContext; note: string }) {
   const draft = marksIn(row.value);
-  const free = () => {
-    for (let n = draft.length + 1; ; n++)
-      if (!draft.some(([m]) => m === `mark${n}`)) return `mark${n}`;
-  };
+  const pass = usePass();
   return (
     <div className={g.dialog}>
       <ListEditor<Mark>
@@ -110,9 +140,10 @@ function MarksDialog({ row, note }: { row: LeafContext; note: string }) {
         maxItems={MAX_MARKS}
         empty="no marks"
         addLabel="add mark"
-        newEntry={() => [free(), 0]}
+        newEntry={() => [freeMarkName(draft), 0]}
         renderEntry={([markName, at], set, name, i) => {
           const fault = markFault(draft, i, markName);
+          const late = pass.fault(at);
           return (
             <span className={`${g.entry} ${g.mark}`}>
               <PropertyControl
@@ -127,13 +158,15 @@ function MarksDialog({ row, note }: { row: LeafContext; note: string }) {
                   kind="number"
                   name={`${name} at`}
                   min={0}
+                  max={pass.max}
                   step={10}
                   value={at}
-                  onChange={(ms) => set([markName, Math.max(0, ms)])}
+                  onChange={(ms) => set([markName, pass.clamp(ms)])}
                 />
               </span>
               ms
               {fault && <span className={g.error}>{fault}: left out</span>}
+              {!fault && late && <span className={g.error}>{late}</span>}
             </span>
           );
         }}
@@ -192,7 +225,7 @@ export function marksNodes(voice: boolean, doc: (member: string) => string | und
             row={row}
             note={
               voice
-                ? 'Named for anchors, in voice ms; reached once, on the first pass.'
+                ? 'Named for anchors, in voice ms; reached once, the first time a pass plays through it.'
                 : 'Named for anchors, in ms on its clock.'
             }
           />

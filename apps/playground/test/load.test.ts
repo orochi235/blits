@@ -388,6 +388,11 @@ describe('load groups', () => {
     expect(load(nested([grp(), span(), span({ id: 't', owner: 's' })]))).not.toBeNull();
   });
 
+  it('refuses an empty id, which the owner menus read as the mix', () => {
+    expect(load({ ...copy(), groups: [grp({ id: '' })] })).toBeNull();
+    expect(load({ ...copy(), voices: [{ ...voice(), id: '' }] })).toBeNull();
+  });
+
   it('refuses an id a voice and a group share, or two groups share', () => {
     expect(load(nested([grp(), span({ id: voice().id })]))).toBeNull();
     expect(load({ ...copy(), groups: [grp(), grp()] })).toBeNull();

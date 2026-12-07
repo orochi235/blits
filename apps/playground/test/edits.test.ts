@@ -43,6 +43,18 @@ describe('createEdits', () => {
     expect(e.now()).toBe(1);
   });
 
+  it('keeps routing to `draft` after a nested `drafting` returns', () => {
+    const { e } = track(1);
+    e.drafting(() => {
+      e.drafting(() => e.set(2));
+      e.set(3);
+    });
+    expect(e.now()).toBe(3);
+    e.set(3.5);
+    e.undo();
+    expect(e.now()).toBe(1);
+  });
+
   it('records nothing when a drag settles where it began, and shows that value again', () => {
     const { e } = track(1);
     e.draft(2);

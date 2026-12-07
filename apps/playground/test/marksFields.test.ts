@@ -1,0 +1,24 @@
+import { atIn, freeMarkName } from '@pg/app/MarksFields';
+import { inPass } from '@pg/blits/composition';
+import { describe, expect, it } from 'vitest';
+
+describe('the marks and hits dialogs', () => {
+  it("hold a typed time inside the voice's pass, which blits refuses one at its end", () => {
+    const at = atIn(400);
+    expect(inPass(at.clamp(400), 400)).toBe(true);
+    expect(at.clamp(250)).toBe(250);
+    expect(at.clamp(-5)).toBe(0);
+    expect(at.fault(400)).toBe('past its 400 ms pass');
+    expect(at.fault(399)).toBeNull();
+  });
+
+  it("leave a group's times unbounded, since its clock has no pass", () => {
+    expect(atIn(undefined).clamp(90_000)).toBe(90_000);
+    expect(atIn(undefined).fault(90_000)).toBeNull();
+  });
+
+  it('name an added mark after none already taken once names are trimmed', () => {
+    expect(freeMarkName([[' mark2 ', 0]])).toBe('mark3');
+    expect(freeMarkName([['peak', 0]])).toBe('mark2');
+  });
+});

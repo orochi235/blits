@@ -1,4 +1,5 @@
 import type { FitResult } from '@msb235/blits';
+import { placesStart } from '@pg/blits/anchor';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
 import { withKey } from '@pg/blits/keyed';
@@ -145,6 +146,14 @@ function NotedRow({ row, hint, off }: { row: LeafContext; hint?: string; off?: s
       </PropertyRow>
     </RowScope>
   );
+}
+
+/** The start row, disabled with why while a span or a start anchor places it instead. */
+const startRow: LeafRenderer = (row) => <StartRow row={row} />;
+
+function StartRow({ row }: { row: LeafContext }) {
+  const { spanned } = useSpec();
+  return <NotedRow row={row} off={spanned ? 'a span places it' : 'its anchor places it'} />;
 }
 
 export interface OptionalNumber {
@@ -311,7 +320,12 @@ export function sharedNodes(doc: (member: string) => string | undefined) {
   const d = (member: string) => doc(member) ?? '';
   return {
     name: f.string('').describe(d('name')),
-    start: f.number(0).step(10).describe(d('start')),
+    start: f
+      .number(0)
+      .step(10)
+      .describe(d('start'))
+      .enableIf(when<{ anchored: boolean }>((c) => !c.anchored))
+      .render(startRow),
     seek: optional().label('seek').describe(d('seek')),
     // Unset differs from 0: a `rise` with no `over` takes `fade.out` where `fade.in` is unset.
     fadeIn: optional()
@@ -339,6 +353,8 @@ export function sharedNodes(doc: (member: string) => string | undefined) {
 export const sharedConfig = (x: Timed) => ({
   name: x.name,
   start: x.start,
+  /** A start anchor places it, so blits ignores its `start`. */
+  anchored: placesStart(x.anchor),
   rate: x.rate,
   seek: x.seek,
   fadeIn: x.fade.in,
