@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify that an arc’s coast marks the end of its hold, while its played promise follows the exit.
+
 - Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
 - Spatial queries exclude nonfinite positions on every axis, even after a move or in an unbounded ball.
 - Grid queries and rings include points accepted at rounded distance boundaries.

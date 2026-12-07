@@ -1,10 +1,10 @@
 /**
  * One of the five times a voice is known by on the mix clock. They are when its fade in begins
  * (`start`), when it is fully in (`in`), when its last pass ends (`coast`), when its fade out
- * begins (`out`), and when it is gone (`end`). A voice coasts when {@link Handle.played | `played`} resolves true, for its
+ * begins (`out`), and when it is gone (`end`). An ordinary voice coasts when {@link Handle.played | `played`} resolves true, for its
  * latest-staggered subject: at its `out` where it does not freeze, and where it starts showing its
  * last frame where it does. A voice that loops for good, or fades before its last pass ends, never
- * coasts.
+ * coasts. An arc's `coast` marks the end of its hold, and its `played` resolves when its exit ends.
  *
  * @category score
  */
