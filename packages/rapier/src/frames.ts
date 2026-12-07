@@ -45,7 +45,8 @@ export class FrameLog implements Pages {
       .filter((r) => r.at < first)
       .sort((a, b) => a.at - b.at)
       .map((r) => ({ ...(r.data as Omit<Frame, 'at' | 'seq'>), at: r.at, seq: r.seq }));
-    this.list.unshift(...older);
+    // Not spread into `unshift`: hours of frames outnumber the arguments an engine takes.
+    if (older.length > 0) this.list = older.concat(this.list);
   };
 
   /** The first frame at or after `t`, else the last. */

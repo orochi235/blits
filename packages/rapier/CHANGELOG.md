@@ -4,6 +4,13 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `rapier-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- A seek past memory through a store holding hours of frames no longer throws a `RangeError`
+  while it takes the frames back.
+
 ## 0.7.13
 
 ### Changed
