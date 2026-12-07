@@ -22,14 +22,17 @@ export function stops(
   return out;
 }
 
-/** `values` stretched to fill 0..1 from their lowest to their highest. */
+/** `values` stretched to fill 0..1 from their lowest to their highest; a gap (NaN) stays one. */
 export function spread(values: readonly number[]): number[] {
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  return values.map((v) => (hi > lo ? (v - lo) / (hi - lo) : 0.5));
+  const known = values.filter(Number.isFinite);
+  const lo = Math.min(...known);
+  const hi = Math.max(...known);
+  return values.map((v) =>
+    !Number.isFinite(v) ? Number.NaN : hi > lo ? (v - lo) / (hi - lo) : 0.5,
+  );
 }
 
-/** A curve through 0..1 values, kept `inset` from the box's top and bottom. */
+/** A curve through 0..1 values, kept `inset` from the box's top and bottom, broken where one is NaN. */
 export function curve(
   values: readonly number[],
   at: readonly number[],
@@ -37,9 +40,17 @@ export function curve(
   inset = 0.1,
 ): string {
   const y = (v: number) => 1 - Math.min(1, Math.max(0, v)) * (1 - 2 * inset) - inset;
-  return values
-    .map((v, k) => `${k === 0 ? 'M' : 'L'}${xOf(at, length, k).toFixed(5)},${y(v).toFixed(3)}`)
-    .join(' ');
+  const out: string[] = [];
+  let gap = true;
+  for (const [k, v] of values.entries()) {
+    if (!Number.isFinite(v)) {
+      gap = true;
+      continue;
+    }
+    out.push(`${gap ? 'M' : 'L'}${xOf(at, length, k).toFixed(5)},${y(v).toFixed(3)}`);
+    gap = false;
+  }
+  return out.join(' ');
 }
 
 /** The area under a weight curve, `inset` as `curve` takes it, filled to the box's foot. */

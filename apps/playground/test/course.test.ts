@@ -159,3 +159,48 @@ describe('coursesOf, for a voice that writes a clear color', () => {
     expect(coursesOf(c, subjects, 0, 21).get('clear')?.channel).toBeUndefined();
   });
 });
+
+describe('coursesOf, with gaps', () => {
+  it('picks a last channel that moves only once its voice starts', () => {
+    const c = {
+      ...comp([
+        voice({
+          id: 'spin',
+          start: 500,
+          patch: { kind: 'fn', period: 1000, writes: ['turn'], at: '(p) => ({ turn: p })' },
+        }),
+      ]),
+      rules: { turn: { rule: 'last' as const } },
+    };
+    const t = coursesOf(c, subjects, 0, 21).get('spin');
+    expect(t?.channel).toBe('turn');
+    expect(Number.isNaN(t?.values?.[0])).toBe(true);
+  });
+
+  it('leaves a blank sample where a solo throws on its probe, and still draws the rest', () => {
+    const c = comp([held('a')]);
+    let throws = false;
+    const probe = mix(KIT);
+    const real = Object.getPrototypeOf(probe).probe;
+    const spy = vi.spyOn(Object.getPrototypeOf(probe), 'probe').mockImplementation(function (
+      this: unknown,
+      ...a: unknown[]
+    ) {
+      if (throws) throw new Error('refused');
+      return real.apply(this, a);
+    });
+    probe.close();
+    try {
+      throws = true;
+      const t = coursesOf(c, subjects, 0, 21).get('a');
+      expect(t?.weights).toHaveLength(21);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('breaks a curve at a gap and spreads around it', () => {
+    expect(spread([0, Number.NaN, 2])).toEqual([0, Number.NaN, 1]);
+    expect(curve([0, Number.NaN, 1], [0, 50, 100], 100, 0)).toBe('M0.00000,1.000 M1.00000,0.000');
+  });
+});

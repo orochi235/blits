@@ -61,12 +61,20 @@ export function coursesOf(
         }
         if (one === undefined) continue;
         for (const [id, m] of solos) {
-          const pose = m.probe(one);
+          // A solo whose pull failed this frame can throw again here; its sample is left blank.
+          let pose: Mixed | undefined;
+          try {
+            pose = m.probe(one);
+          } catch {
+            pose = undefined;
+          }
           const rows = values.get(id);
           NUMBERS.forEach(([, read], j) => {
-            rows?.[j]?.push(read(pose));
+            // A `last` channel nothing writes yet reads undefined: a gap, as a blank sample is.
+            const v = pose === undefined ? Number.NaN : read(pose);
+            rows?.[j]?.push(Number.isFinite(v) ? v : Number.NaN);
           });
-          colors.get(id)?.push(pose.color ? css(pose.color) : CLEAR);
+          colors.get(id)?.push(pose?.color ? css(pose.color) : CLEAR);
         }
       }
       mix.drain();
@@ -80,7 +88,8 @@ export function coursesOf(
       NUMBERS.forEach(([name], j) => {
         const row = rows?.[j];
         if (!row || row.length === 0) return;
-        const r = Math.max(...row) - Math.min(...row);
+        const known = row.filter(Number.isFinite);
+        const r = known.length === 0 ? 0 : Math.max(...known) - Math.min(...known);
         if (!(r > range)) return;
         range = r;
         track.channel = name;
