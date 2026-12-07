@@ -8,6 +8,7 @@ import {
   type Widen,
   widen,
 } from '../../engine/fold/channels.js';
+import { shared } from '../../shared.js';
 import type { Channel } from '../../types.js';
 import { warnOnce } from '../../warn.js';
 import { blendCss, blendHex, blending, blendRuleOf, modeOf } from './blend-modes.js';
@@ -86,6 +87,8 @@ const PAIR = new Float64Array(8);
 
 /** Two OKLab colors with coverage, interpolated in OKLCH: color by `u`, coverage by `u` alongside. */
 function lerpLch(x: number[], y: number[], u: number): number[] {
+  if (u === 0) return x.slice();
+  if (u === 1) return y.slice();
   const p = PAIR;
   lchPair(x, 0, y, 0, p);
   const w = lerpNumber(p[3] as number, p[7] as number, u);
@@ -130,13 +133,16 @@ function lerpInk(x: number[], y: number[], u: number): number[] {
   ];
 }
 
+const hueLerps = shared<object, true>('hue-lerp@1');
+hueLerps.set(lerpLch, true);
+hueLerps.set(lerpInk, true);
+
 /**
  * Whether `channel` travels round the hue, as `ink` does, so a motion patch cued on it moves round
  * the hue too.
  */
 export function roundsHue(channel: Channel<unknown>): boolean {
-  const lerp = channel.lerp as unknown;
-  return lerp === lerpLch || lerp === lerpInk || blendRuleOf(channel)?.round === true;
+  return hueLerps.has(channel.lerp) || blendRuleOf(channel)?.round === true;
 }
 
 /** Whether `of` asks a color channel to average: absent, or a stock `sum` with no turn or bounds. */
@@ -270,6 +276,10 @@ export function ink(of?: Channel<number> | Channel<unknown>): Channel<number[]> 
  */
 export function oklab(rgb: number): number[] {
   lab(rgb);
+  // Equal sRGB channels are neutral. Conversion roundoff must not vote on an ink pose's hue.
+  const byte = rgb & 0xff;
+  if (((rgb >>> 8) & 0xff) === byte && ((rgb >>> 16) & 0xff) === byte)
+    return [LAB[0] as number, 0, 0, 1];
   return [LAB[0] as number, LAB[1] as number, LAB[2] as number, 1];
 }
 
@@ -328,8 +338,10 @@ export function toHex(pose: ArrayLike<number>, under = 0x000000): number {
 }
 
 /**
- * A `color` or `ink` pose as a CSS `oklab()` color, its coverage as the alpha. The coverage is
- * capped at 1. For a host that lets the browser lay it over what is under it.
+ * A pose as a CSS `oklab()` color for a browser to lay over the backdrop. An averaged or
+ * replacing color uses coverage as alpha, capped at 1. A commuting blend mode such as
+ * `multiply()` already encodes partial coverage in its channels and emits an opaque color.
+ * Use `blendMode` for its CSS blend mode, or `layersOf` to draw an ordered mode layer by layer.
  *
  * @category channel
  */

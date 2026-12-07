@@ -14,6 +14,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
+
+- Hue interpolation preserves authored endpoints and keeps hue motion on ink channels from another loaded copy. Neutral sRGB colors contribute no hue to an ink pose.
+
 - The playground can wire timing links across owners on a named score, and a host announcement can break a timing cycle. Invalid group weights record a fault and fold as zero. A blend selector that fails to compile marks every omitted member.
 
 - The playground timing graph follows placement clocks and waits for queries and joins to resolve. Score links preserve multiline IDs and meet fade marks at their visible boundaries.
