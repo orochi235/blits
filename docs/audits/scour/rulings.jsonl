@@ -827,3 +827,4 @@
 {"area":"core.gpu.wgsl","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D6","ruling":"fixed","why":"The WGSL Bézier helper handles the flat curve.","in":"7b1122b5","date":"2026-12-07T20:14:28.198Z"}
 {"area":"core.gpu.wgsl","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D9","ruling":"fixed","why":"Generated helper identifiers are scoped to avoid collisions.","in":"0805a0d8","date":"2026-12-07T20:14:29.491Z"}
 {"area":"site.src.live.guides.three","commit":"96a19e5b5c02007d7440e7b6c87c972656c121f1","id":"D16","ruling":"fixed","why":"The existing canvas bounds guard rejects picking outside the element.","in":"545fbd67","date":"2026-12-07T20:16:13.867Z"}
+{"area":"core.types.place","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D11","ruling":"fixed","why":"Show handles expose arc handles with release in their cue union.","in":"480ece27","date":"2026-12-07T20:26:25.517Z"}
