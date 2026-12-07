@@ -2,7 +2,7 @@ import type { Anchor, MarkName, Query } from '@msb235/blits';
 import type { FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { answers, hears as hearsHost, MARKS } from './anchor';
 import type { Composition, Group, Voice } from './composition';
-import { rowsOf, treeFault } from './groups';
+import { orderedItems } from './cueOrder';
 import { markId } from './markNode';
 import type { QueryPick, Slot, TimingEdge } from './timing';
 import { writesOf } from './writes';
@@ -47,11 +47,7 @@ export class Builder {
     private readonly c: Composition,
     faulted: ReadonlySet<string>,
   ) {
-    const authored = [...c.voices, ...(c.groups ?? [])];
-    const byId = new Map(authored.map((item) => [item.id, item]));
-    const ordered =
-      treeFault(c) === null ? rowsOf(c).flatMap(({ id }) => byId.get(id) ?? []) : authored;
-    this.items = ordered.filter((x) => !faulted.has(x.id));
+    this.items = orderedItems(c).filter((x) => !faulted.has(x.id));
   }
 
   node(n: FlowNode): string {
@@ -95,7 +91,7 @@ export class Builder {
       query.tag === undefined && query.writes === undefined && query.resolver === undefined;
     const name = query.name;
     if (plain && name !== undefined) {
-      const x = this.items.find((x) => x.name === name && answers(asker, x, score));
+      const x = this.items.findLast((x) => x.name === name && answers(asker, x, score));
       if (x) return nodeOf(x);
       // A name alone asks for the last announcement of it, as blits' default resolver picks.
       const on = score ?? asker.score;

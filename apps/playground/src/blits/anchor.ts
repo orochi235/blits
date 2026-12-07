@@ -1,6 +1,6 @@
 import type { Anchor, Mark, Placement, Query } from '@msb235/blits';
 import type { Composition, Group, Voice } from './composition';
-import { rowsOf } from './groups';
+import { orderedItems } from './cueOrder';
 import { writesOf } from './writes';
 
 type Rec = Record<string, unknown>;
@@ -123,9 +123,7 @@ type Side = 'start' | 'out';
 /** Whether an edited placement has no way to resolve without its own start or end. */
 export function waitsOnSelf(c: Composition, x: Item, placement: Placement): boolean {
   const self: Item = { ...x, anchor: placement };
-  const items = itemsOf(c).map((y) => (y.id === x.id ? self : y));
-  const order = new Map(rowsOf(c).map((r, i) => [r.id, i]));
-  const at = (y: Item) => order.get(y.id) ?? 0;
+  const items = orderedItems(c).map((y) => (y.id === x.id ? self : y));
   let from: Side = 'start';
   const seen = { start: new Map<Item, boolean>(), out: new Map<Item, boolean>() };
   const waits = (y: Item, side: Side): boolean => {
@@ -153,10 +151,8 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
       mark === 'out' || mark === 'end' || (mark === 'coast' && plainOwner(y)) ? 'out' : 'start';
     const resolver = query.resolver ?? 'last';
     if (resolver === 'first' || resolver === 'last') {
-      const picked = met.reduce((p, y) =>
-        (resolver === 'last' ? at(y) > at(p) : at(y) < at(p)) ? y : p,
-      );
-      return waits(picked, sideOf(picked));
+      const picked = resolver === 'first' ? met[0] : met.at(-1);
+      return picked !== undefined && waits(picked, sideOf(picked));
     }
     return !announced(c, asker, query) && met.every((y) => waits(y, sideOf(y)));
   };

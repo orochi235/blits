@@ -1,11 +1,11 @@
 import type { Handle, Kit, Mix, Patch, Signal, SpanSpec } from '@msb235/blits';
 import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
-import { type Blend, blendOf, strayOf } from './blend';
+import { type Blend, strayOf } from './blend';
 import { type Composition, type Group, inPass, isExpr, isMotion, type Voice } from './composition';
 import { cueBlend } from './cueBlend';
+import { cueOrder } from './cueOrder';
 import { compileExpr, compileFit, type Faults, type Scope } from './expr';
 import { fitOf } from './fit';
-import { rowsOf } from './groups';
 import type { Mixed } from './kit';
 import { type FieldError, markInto, messageOf, type Spec, specOf } from './spec';
 import type { Subject } from './stage';
@@ -137,7 +137,6 @@ interface Ready<S = Spec | GroupSpec> {
  * and so is everything under a group left out.
  */
 export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): Voices {
-  const voices = new Map(c.voices.map((v) => [v.id, v]));
   const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
   const out: Voices = {
     handles: new Map(),
@@ -148,7 +147,6 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     fitFaults: new Map(),
   };
   const named = new Map<string, 'voice' | 'group'>();
-  const blended = new Set<string>();
   const report = (...e: FieldError[]) => {
     if (cx.only === null) cx.errors.push(...e);
   };
@@ -254,13 +252,9 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     }
   };
 
-  for (const row of rowsOf(c)) {
-    const x = row.kind === 'voice' ? voices.get(row.id) : groups.get(row.id);
-    if (!x) continue;
-    const blend = 'patch' in x ? blendOf(c, x) : undefined;
-    if (blend) {
-      if (!blended.has(blend.role)) cueMembers(blend);
-      blended.add(blend.role);
+  for (const x of cueOrder(c)) {
+    if ('members' in x) {
+      cueMembers(x);
       continue;
     }
     const r = ready(x);
