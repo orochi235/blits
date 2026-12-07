@@ -38,6 +38,27 @@ const m = createShow();
 const sky = createSky(canvas);
 const sparks = driveSparks(m, { kit: KIT, bursts: BURSTS });
 
+// The slider shows the mix's rate, which a seek back or the panel also sets, except mid-drag and
+// while the mix ramps to it, when the live rate would snap the thumb back a step. It listens before
+// the show starts: a ramp asked for then runs from the first sync.
+const RAMP_MS = 200;
+let dragging = false;
+rate.addEventListener('pointerdown', () => {
+  dragging = true;
+});
+const drop = () => {
+  dragging = false;
+};
+window.addEventListener('pointerup', drop);
+window.addEventListener('pointercancel', drop);
+rate.addEventListener('input', () => {
+  m.ramp(rate.valueAsNumber, RAMP_MS);
+});
+const showRate = () => {
+  rateOut.value = `${m.rate.toFixed(2)}×`;
+  if (!dragging && m.ramping === null && rate.valueAsNumber !== m.rate) rate.valueAsNumber = m.rate;
+};
+
 start.addEventListener('click', async () => {
   // A second click while the audio context resumes would start a second show.
   start.disabled = true;
@@ -87,28 +108,6 @@ start.addEventListener('click', async () => {
     const { x, y } = sky.toWorld(event.clientX, event.clientY);
     launch(shell(x, Math.max(2.5, y)));
   });
-  // The slider shows the mix's rate, which a seek back or the panel also sets, except mid-drag
-  // and while its own ramp runs, when the live rate would snap the thumb back a step.
-  const RAMP_MS = 200;
-  let dragging = false;
-  let ramping = Number.NEGATIVE_INFINITY;
-  rate.addEventListener('pointerdown', () => {
-    dragging = true;
-  });
-  const drop = () => {
-    dragging = false;
-  };
-  window.addEventListener('pointerup', drop);
-  window.addEventListener('pointercancel', drop);
-  rate.addEventListener('input', () => {
-    ramping = performance.now() + RAMP_MS;
-    m.ramp(Number(rate.value), RAMP_MS);
-  });
-  const showRate = () => {
-    rateOut.value = `${m.rate.toFixed(2)}×`;
-    const settled = !dragging && performance.now() >= ramping;
-    if (settled && rate.valueAsNumber !== m.rate) rate.valueAsNumber = m.rate;
-  };
 
   // The box shows whether the voice that keeps launching plays, which a seek back also sets.
   const showAuto = () => {

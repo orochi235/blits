@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { type Mix, watched } from '@msb235/blits';
 import { describe, expect, it, vi } from 'vitest';
 
 const audio = vi.hoisted(() => {
@@ -50,6 +51,26 @@ describe('the fireworks page', () => {
     await Promise.resolve();
     expect(audio.sounds).toBe(1);
     expect(start.hidden).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it('starts the show at a speed set before "Start the show"', async () => {
+    vi.resetModules();
+    const html = readFileSync(resolve(import.meta.dirname, '../index.html'), 'utf8');
+    document.body.innerHTML = html.slice(html.indexOf('<main'), html.indexOf('</main>') + 7);
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    await import('../src/main.js');
+    const rate = document.getElementById('rate') as HTMLInputElement;
+    rate.value = '2';
+    rate.dispatchEvent(new Event('input'));
+    (document.getElementById('start') as HTMLButtonElement).click();
+    await audio.started;
+    await Promise.resolve();
+    const shows = watched()
+      .entries()
+      .filter((e) => e.name === 'show');
+    const m = shows[shows.length - 1]?.mix as Mix<unknown, unknown>;
+    expect(m.ramping?.to ?? m.rate).toBe(2);
     vi.unstubAllGlobals();
   });
 });
