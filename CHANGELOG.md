@@ -8,6 +8,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `fling` takes `axis: 'xy'` for a two-axis subject and only `'x'` or `'y'` for a one-axis one, in
+  its types and on a press, which throws a `RangeError` before it captures or moves anything; it
+  used to send scalar commands to a two-axis glide. A press whose pointer capture fails leaves it
+  ready for the next. It samples the pointer only where the followed axis moved, so motion on the
+  other axis no longer revives a fling from a pointer held still, and a release past a hard edge
+  counts in the velocity. A subject caught farther past an edge than `give` reaches stays where it
+  is on a release rather than jumping in. Tearing it down mid-drag releases the pointer capture
+  (`PointerTarget` takes an optional `releasePointerCapture`) and lets go at rest. An infinite
+  `give` throws instead of holding the subject at `NaN`.
 - `track` keeps one sample per time, the latest, so repeated samples at one timestamp no longer
   grow it without bound. It throws a `RangeError` for a sample of another width than the ones it
   holds, which used to read a `NaN` velocity, and for an infinite `ms`, which kept every sample.

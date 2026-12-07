@@ -300,3 +300,105 @@ describe('fling', () => {
     for (const set of fns.values()) expect(set.size).toBe(0);
   });
 });
+
+/** A motion that records what fling tells it, held at `value` until `set` moves it. */
+function stub<V extends number | number[]>(value: V, bounds?: readonly [V, V]) {
+  const pushed: V[] = [];
+  const motion = {
+    value,
+    read: () => ({ value: motion.value }) as never,
+    set: (_s: unknown, v: V) => {
+      motion.value = v;
+    },
+    push: (_s: unknown, v: V) => {
+      pushed.push(v);
+    },
+    ...(bounds && { bounds: () => bounds }),
+  };
+  return { motion, pushed };
+}
+
+describe('fling, pointer by pointer', () => {
+  it('refuses a subject as wide as its axis is not, before it captures or moves anything', () => {
+    const { motion, pushed } = stub([10, 20]);
+    const { target, fire, captured } = stage();
+    // @ts-expect-error: a two-axis subject takes axis 'xy'.
+    fling(target, motion, page);
+    expect(() => fire('pointerdown', 0, 0)).toThrow(RangeError);
+    expect(captured).toEqual([]);
+    expect(pushed).toEqual([]);
+    // @ts-expect-error: and a one-axis subject never takes it.
+    fling(stage().target, stub<number>(0).motion, page, { axis: 'xy' });
+  });
+
+  it('takes the next press after a capture that failed', () => {
+    const { motion } = stub<number>(0);
+    const { target, fire } = stage();
+    let refuse = true;
+    target.setPointerCapture = (id) => {
+      if (refuse) throw new Error(`no pointer ${id}`);
+    };
+    fling(target, motion, page);
+    expect(() => fire('pointerdown', 0, 0, 0, 7)).toThrow();
+    refuse = false;
+    fire('pointerdown', 10, 0, 0, 8);
+    fire('pointermove', 20, 30, 0, 8);
+    expect(motion.value).toBe(30);
+  });
+
+  it('samples only where the followed axis moved', () => {
+    const { motion, pushed } = stub<number>(0);
+    const { target, fire } = stage();
+    fling(target, motion, page, { stop: 40 });
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 20, 60);
+    fire('pointermove', 80, 60, 50);
+    fire('pointerup', 85, 60, 50);
+    expect(pushed.at(-1)).toBe(0);
+  });
+
+  it('samples a release past a hard edge, where the pointer moved and the subject could not', () => {
+    const { motion, pushed } = stub<number>(50, [0, 100]);
+    const { target, fire } = stage();
+    fling(target, motion, page, { give: 0 });
+    fire('pointerdown', 0, 0);
+    fire('pointermove', 20, 50);
+    fire('pointerup', 30, 80);
+    expect(motion.value).toBe(100);
+    expect(pushed.at(-1)).toBeLessThan(2500);
+  });
+
+  it('holds a subject caught past its reach where it is, and follows the drag in from there', () => {
+    const { motion } = stub<number>(1200, [0, 1000]);
+    const { target, fire } = stage();
+    fling(target, motion, page, { give: 120 });
+    fire('pointerdown', 0, 0);
+    fire('pointerup', 10, 0);
+    expect(motion.value).toBe(1200);
+    fire('pointerdown', 20, 0);
+    fire('pointermove', 30, 40);
+    expect(motion.value).toBe(1200);
+    fire('pointermove', 40, -50);
+    expect(motion.value).toBe(1150);
+    fire('pointermove', 50, -400);
+    expect(motion.value).toBeLessThan(1000 + 120);
+  });
+
+  it('lets go at rest and releases the capture when torn down mid-drag', () => {
+    const { motion, pushed } = stub<number>(0, [0, 100]);
+    const { target, fire } = stage();
+    const released: number[] = [];
+    target.releasePointerCapture = (id) => {
+      released.push(id);
+    };
+    const off = fling(target, motion, page);
+    fire('pointerdown', 0, 0, 0, 3);
+    fire('pointermove', 10, -50, 0, 3);
+    pushed.length = 0;
+    off();
+    expect(released).toEqual([3]);
+    expect(pushed).toEqual([0]);
+    off();
+    expect(pushed).toEqual([0]);
+  });
+});
