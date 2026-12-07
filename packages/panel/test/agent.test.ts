@@ -117,6 +117,7 @@ describe('the agent', () => {
 
   it('reports whether the held mix can step at its own rate', () => {
     const m = mix<unknown, Pose>(K, { name: 'agent-step-rate' });
+    m.cue({ patch: clock, start: 0 });
     m.sync(0);
     m.sync(100);
     m.rate = 0;
