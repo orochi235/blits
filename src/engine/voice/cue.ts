@@ -27,7 +27,7 @@ import { type Blend, blendOf } from '../mix/signals/blend.js';
 import { checkWithin, confine } from '../mix/signals/bound.js';
 import { checkPlacement } from '../time/check.js';
 import { rampTime } from '../time/clock.js';
-import { adopt, Holding, ownerPatch, ownerReading } from '../time/owner.js';
+import { adopt, Holding, ownerPatch, ownerReading, starts, startsOn } from '../time/owner.js';
 import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { checkChild, checkPatchChild, refit } from '../time/spans.js';
@@ -41,7 +41,7 @@ import { cuedById, motionOwner } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
 
 export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
-  const spec = checkCue(mix, given);
+  const spec = checkCue(mix, { ...given });
   const patch = spec.patch;
   const anchor = spec.anchor;
   const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
@@ -68,8 +68,8 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
       spec,
       !anchored &&
         !owner?.fitting &&
-        ((spec.start === undefined && start === Number.POSITIVE_INFINITY) ||
-          start <= (Number.isNaN(local) ? 0 : local)),
+        ((spec.start === undefined && owner === null) ||
+          startsOn(owner, start, Number.isNaN(local) && owner === null ? 0 : local, mix.now)),
     );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),
@@ -85,6 +85,7 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
     owner,
     mix.recent,
   );
+  if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = mix.offset;
   if (voice.named?.ordered != null) mix.delayed?.(voice);
   if (patch === ownerPatch && mix.fitting !== null) voice.fitting = mix.fitting;
@@ -98,6 +99,7 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
   // A child held for its owner to place it, as an open arc's exit is, waits for that, not a wake.
   if (
     start === Number.POSITIVE_INFINITY &&
+    spec.start === undefined &&
     owner === null &&
     !anchored &&
     Number.isNaN(voice.pinned)
@@ -152,7 +154,7 @@ function recordCue<I, O>(mix: Mixer<I, O>, h: VoiceHandle<I, O>): void {
 /** Refuses a patch writing a channel `kit` lacks, or holds as another kind than it was written for. */
 export function fitsKit<I, O, S, H>(patch: Patch<I, O, S, H>, kit: Kit<O>): void {
   for (const channel of patch.writes) {
-    if (!(channel in (kit as object)))
+    if (!Object.hasOwn(kit, channel))
       throw new Error(`blits: kit has no channel ${String(channel)}, which this patch writes`);
     const wanted = patch.kit?.[channel] as Channel<unknown> | undefined;
     const here = kit[channel] as Channel<unknown>;
@@ -282,14 +284,28 @@ function motionChannel<I, O>(mix: Mixer<I, O>, patch: Patch<I, O, unknown>, appl
   else motion.checkChannel(String(channel), scalar, ownSpace);
 }
 
+function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number): boolean {
+  if (starts(voice, local, mix.now)) return true;
+  const owner = voice.owner;
+  // A backward owner just cued at zero carries its zero-start child out on the first pass.
+  return (
+    voice.start === 0 &&
+    local === 0 &&
+    owner !== null &&
+    owner.cuedSeq === mix.transport.seq &&
+    owner.spec.seek === undefined &&
+    (owner.spec.rate ?? 1) < 0 &&
+    owner.seeks === 0
+  );
+}
+
 /**
  * A voice parked by a seek, cued again as the mix plays past its cue, on the handle it had. A span's
  * child waits for the fit its cue makes again, as it did when first cued: its start is the last fit's.
  */
 function recue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const owner = voice.owner;
-  if (!owner?.fitting && (owner === null ? mix.now : ownerReading(owner, mix.now)) >= voice.start)
-    voice.state = 'live';
+  if (!owner?.fitting && startsAtCue(mix, voice, localNow(mix, voice))) voice.state = 'live';
   enter(mix, voice);
 }
 
@@ -369,7 +385,11 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (spec.from === 'current') mix.wantsPose = true;
   if (anchor) {
     place(mix);
-    if (!Number.isNaN(mix.now) && voice.state === 'pending' && localNow(mix, voice) >= voice.start)
+    if (
+      !Number.isNaN(mix.now) &&
+      voice.state === 'pending' &&
+      startsAtCue(mix, voice, localNow(mix, voice))
+    )
       begin(mix, voice, mix.now);
   }
   if (owner?.fitting) refit(mix, owner);

@@ -48,6 +48,9 @@ export interface HandleHost<I, O> {
   settled(voice: Voice<I, O>): void;
   /** Throws for a voice of a mix taken off its transport, which takes no more writes. */
   attached(): void;
+  /** Defers wake listeners until a handle write and its tape record are complete. */
+  hush(): void;
+  unhush(): void;
 }
 
 /** Refuses a voice rate no clock can run at. */
@@ -141,13 +144,18 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return;
-    voice.written = true;
-    voice.weight = w;
-    this.#host.changed(voice);
-    if (this.#host.taping())
-      this.#host.record(this, 'weight', (h) => {
-        h.weight = w;
-      });
+    this.#host.hush();
+    try {
+      voice.written = true;
+      voice.weight = w;
+      this.#host.changed(voice);
+      if (this.#host.taping())
+        this.#host.record(this, 'weight', (h) => {
+          h.weight = w;
+        });
+    } finally {
+      this.#host.unhush();
+    }
   }
 
   get elapsed(): number {
@@ -159,7 +167,9 @@ export class VoiceHandle<I, O> implements Handle<I> {
 
   get rate(): number {
     const voice = this.#voice;
-    return voice === null ? 0 : voice.rateAt(this.#host.nowFor(voice));
+    if (voice === null) return 0;
+    if (voice.state === 'pending') return voice.ramp?.from ?? voice.rate;
+    return voice.rateAt(this.#host.nowFor(voice));
   }
 
   set rate(r: number) {
@@ -172,27 +182,32 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return;
-    voice.written = true;
-    if (voice.state === 'pending') {
-      // Its clock is anchored at its start, wherever that comes, and its rate is taken from there.
-      const from = voice.ramp === null ? voice.rate : voice.ramp.from;
-      voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
-      voice.rate = r;
-    } else if (voice.ramp === null && voice.rate === r) {
-      // Its clock runs on unchanged, and only a change it would take again going forward goes.
-      voice.later = null;
-    } else {
-      const now = this.#host.nowFor(voice);
-      // An owner running back over the write takes the clock from before it, as a fit's change.
-      // Writes at one moment keep only the clock from before the first.
-      if (voice.owner !== null && voice.anchorNow !== now) rewriting(voice);
-      leave(voice, now);
-      retime(voice, now, r, over);
-      this.#host.anchored(voice, now);
+    this.#host.hush();
+    try {
+      voice.written = true;
+      if (voice.state === 'pending') {
+        // Its clock is anchored at its start, wherever that comes, and its rate is taken from there.
+        const from = voice.ramp === null ? voice.rate : voice.ramp.from;
+        voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
+        voice.rate = r;
+      } else if (voice.ramp === null && voice.rate === r) {
+        // Its clock runs on unchanged, and only a change it would take again going forward goes.
+        voice.later = null;
+      } else {
+        const now = this.#host.nowFor(voice);
+        // An owner running back over the write takes the clock from before it, as a fit's change.
+        // Writes at one moment keep only the clock from before the first.
+        if (voice.owner !== null && voice.anchorNow !== now) rewriting(voice);
+        leave(voice, now);
+        retime(voice, now, r, over);
+        this.#host.anchored(voice, now);
+      }
+      this.#host.changed(voice);
+      this.#host.settled(voice);
+      if (this.#host.taping()) this.#host.record(this, 'rate', (h) => h.ramp(r, over));
+    } finally {
+      this.#host.unhush();
     }
-    this.#host.changed(voice);
-    this.#host.settled(voice);
-    if (this.#host.taping()) this.#host.record(this, 'rate', (h) => h.ramp(r, over));
   }
 
   seek(elapsed: number, opts?: SeekOptions): Doubt {
@@ -201,50 +216,73 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return 'exact';
-    voice.written = true;
-    // A pending voice's clock is anchored at its start, so it starts there on time.
-    let ahead = false;
-    if (voice.state !== 'pending') {
-      const u = this.#host.nowFor(voice);
-      leave(voice, u, true, opts?.state === 'keep');
-      voice.rebase(u);
-      this.#host.anchored(voice, u);
-      ahead = elapsed > voice.anchorElapsed;
+    const options = opts === undefined ? undefined : { ...opts };
+    this.#host.hush();
+    try {
+      voice.written = true;
+      // A pending voice's clock is anchored at its start, so it starts there on time.
+      let ahead = false;
+      if (voice.state !== 'pending') {
+        const u = this.#host.nowFor(voice);
+        leave(voice, u, true, options?.state === 'keep');
+        voice.rebase(u);
+        this.#host.anchored(voice, u);
+        ahead = elapsed > voice.anchorElapsed;
+      }
+      voice.anchorElapsed = elapsed;
+      voice.seeks++;
+      const doubt = this.#host.sought(voice, options?.state !== 'keep', ahead);
+      this.#host.changed(voice);
+      this.#host.settled(voice);
+      if (this.#host.taping()) this.#host.record(this, 'seek', (h) => h.seek(elapsed, options));
+      return doubt;
+    } finally {
+      this.#host.unhush();
     }
-    voice.anchorElapsed = elapsed;
-    voice.seeks++;
-    const doubt = this.#host.sought(voice, opts?.state !== 'keep', ahead);
-    this.#host.changed(voice);
-    this.#host.settled(voice);
-    if (this.#host.taping()) this.#host.record(this, 'seek', (h) => h.seek(elapsed, opts));
-    return doubt;
   }
 
   fade(opts?: FadeOptions<I>): void {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return;
-    voice.written = true;
-    this.#host.fade(voice, opts);
-    if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.fade(opts));
+    const options = opts === undefined ? undefined : { ...opts };
+    this.#host.hush();
+    try {
+      voice.written = true;
+      this.#host.fade(voice, options);
+      if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.fade(options));
+    } finally {
+      this.#host.unhush();
+    }
   }
 
   rise(opts?: RiseOptions): void {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return;
-    voice.written = true;
-    this.#host.rise(voice, opts);
-    if (this.#host.taping()) this.#host.record(this, 'rise', (h) => h.rise(opts));
+    const options = opts === undefined ? undefined : { ...opts };
+    this.#host.hush();
+    try {
+      voice.written = true;
+      this.#host.rise(voice, options);
+      if (this.#host.taping()) this.#host.record(this, 'rise', (h) => h.rise(options));
+    } finally {
+      this.#host.unhush();
+    }
   }
 
   release(): void {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return;
-    voice.written = true;
-    this.#host.release(voice);
-    if (this.#host.taping()) this.#host.record(this, 'release', (h) => h.release());
+    this.#host.hush();
+    try {
+      voice.written = true;
+      this.#host.release(voice);
+      if (this.#host.taping()) this.#host.record(this, 'release', (h) => h.release());
+    } finally {
+      this.#host.unhush();
+    }
   }
 
   get landed(): boolean {
@@ -266,27 +304,25 @@ export class VoiceHandle<I, O> implements Handle<I> {
   // voice's patch has no mix to record to, and a seek back that brings it back would apply the call.
   to(subject: I, target: Value, at?: number): void {
     this.#host.attached();
-    const voice = this.#voice;
-    if (voice !== null && voice.state !== 'done')
-      moves(voice.patch, 'to', 'a spring or a tween').to(subject, target, at);
+    const voice = this.#cued;
+    if (voice !== null) moves(voice.patch, 'to', 'a spring or a tween').to(subject, target, at);
   }
 
   push(subject: I, velocity: Value, at?: number): void {
     this.#host.attached();
-    const voice = this.#voice;
-    if (voice !== null && voice.state !== 'done')
+    const voice = this.#cued;
+    if (voice !== null)
       moves(voice.patch, 'push', 'a spring or a glide').push(subject, velocity, at);
   }
 
   set(subject: I, value: Value, at?: number): void {
     this.#host.attached();
-    const voice = this.#voice;
-    if (voice !== null && voice.state !== 'done')
-      moves(voice.patch, 'set', 'a motion patch').set(subject, value, at);
+    const voice = this.#cued;
+    if (voice !== null) moves(voice.patch, 'set', 'a motion patch').set(subject, value, at);
   }
 
   read(subject: I, at?: number): Motion<Value> | undefined {
-    const voice = this.#voice;
+    const voice = this.#cued;
     return voice === null ? undefined : this.#host.read(voice, subject, at);
   }
 }

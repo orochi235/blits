@@ -1,6 +1,6 @@
 import { byId } from '../history/sorted.js';
 import type { Mixer } from '../mix/mixer.js';
-import { riseEnd } from '../time/clock.js';
+import { ended, riseEnd } from '../time/clock.js';
 import type { Voice } from './voice.js';
 
 /**
@@ -85,6 +85,11 @@ export class DueQueue<I, O> {
     return every;
   }
 
+  /** Lets go of the last batch after its caller has visited it. */
+  finishEvery(): void {
+    this.spare.length = 0;
+  }
+
   /** Takes off the earliest entry, giving its voice where it is current and undefined where stale. */
   pop(): Voice<I, O> | undefined {
     const voice = this.voices[0] as Voice<I, O>;
@@ -156,7 +161,7 @@ export class DueQueue<I, O> {
     let n = 0;
     for (let i = 0; i < every.length; i++) {
       const voice = every[i] as Voice<I, O>;
-      if (tokens[i] !== voice.dueToken) continue;
+      if (tokens[i] !== voice.dueToken || voice.state === 'done') continue;
       every[n] = voice;
       tokens[n++] = tokens[i] as number;
     }
@@ -170,7 +175,7 @@ export class DueQueue<I, O> {
     let n = 0;
     for (let k = 0; k < this.size; k++) {
       const voice = this.voices[k] as Voice<I, O>;
-      if (this.tokens[k] !== voice.dueToken) continue;
+      if (this.tokens[k] !== voice.dueToken || voice.state === 'done') continue;
       if (n !== k) this.move(k, n);
       n++;
     }
@@ -219,7 +224,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
     // Frozen at its end, it goes live again once its clock is back before it: by a seek, by a
     // subject staggered later than any before, or by running back, which is checked each frame
     // while it can.
-    if (voice.rate <= 0 || r !== null) return Number.NEGATIVE_INFINITY;
+    if (voice.rate <= 0 || !ended(voice, mix.now)) return Number.NEGATIVE_INFINITY;
     if (at < voice.span + voice.latest) return Number.NEGATIVE_INFINITY;
   }
   if (voice.state === 'live') due = Math.min(due, voice.endsAt());

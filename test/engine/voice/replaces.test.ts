@@ -320,3 +320,41 @@ describe('replaces', () => {
     expect(() => m.cue({ patch: met, subjects: [a], replaces: 'k' })).toThrow(/afresh/);
   });
 });
+
+it.each(['before the first sync', 'while paused'])('refuses a future replacement %s', (when) => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'a' };
+  if (when === 'while paused') {
+    m.sync(0);
+    m.rate = 0;
+  }
+  const previous = m.cue({
+    patch: spring<Part, Pose>('x', { from: 0, to: 1 }),
+    subjects: [a],
+    tags: ['previous'],
+  });
+  expect(() =>
+    m.cue({
+      patch: spring<Part, Pose>('x', { from: 0, to: 2 }),
+      subjects: [a],
+      replaces: 'previous',
+      start: 500,
+    }),
+  ).toThrow(/starts at its cue/);
+  expect(previous.state).not.toBe('done');
+});
+
+it('takes each voice target at cue when callers reuse the spec', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const spec = {
+    patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 1 } }]),
+    target: (part: Part) => part.id.startsWith('a'),
+  };
+  m.cue(spec);
+  expect(m.probe({ id: 'a-1' }).x).toBe(1);
+  spec.target = (part) => part.id.startsWith('b');
+  m.cue(spec);
+  expect(m.probe({ id: 'a-2' }).x).toBe(1);
+  expect(m.probe({ id: 'b' }).x).toBe(1);
+});

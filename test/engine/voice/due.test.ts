@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../../../src/types.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
@@ -141,4 +141,48 @@ describe('the due queue', () => {
     const due = (m as unknown as { due: { size: number } }).due;
     expect(due.size).toBeLessThan(2 * rows.length + 64);
   });
+});
+
+it('does not retain a batch once the scheduled voices have been visited', () => {
+  const m = mix<Row, Pose>(K) as unknown as Mixer<Row, Pose>;
+  m.sync(0);
+  const p = patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] });
+  for (let i = 0; i < 12; i++) m.cue({ patch: p }).fade({ at: 'rest', deadline: 40 });
+  m.sync(60);
+  expect(Reflect.get(m.due, 'spare')).toHaveLength(0);
+});
+
+it('discards the stale long fade deadlines of regularly replaced voices', () => {
+  const m = mix<Row, Pose>(K) as unknown as Mixer<Row, Pose>;
+  const subject = { id: 0 };
+  m.sync(0);
+  let current = m.cue({
+    patch: spring<Row, Pose>('x', { to: 1 }),
+    subjects: [subject],
+    tags: ['active'],
+  });
+  for (let i = 0; i < 160; i++) {
+    current.fade({ over: 30_000 });
+    current = m.cue({
+      patch: spring<Row, Pose>('x', { to: i + 2 }),
+      subjects: [subject],
+      tags: ['active'],
+      replaces: 'active',
+    });
+  }
+  expect(m.due.size).toBeLessThan(64);
+});
+
+it('lets a voice frozen at its end leave the due queue after its rate ramp', () => {
+  const m = mix<Row, Pose>(K) as unknown as Mixer<Row, Pose>;
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Row, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    loop: false,
+    freeze: 'after',
+  });
+  h.ramp(2, 30);
+  m.sync(120);
+  expect(h.state).toBe('frozen');
+  expect(m.due.first()).toBe(Infinity);
 });

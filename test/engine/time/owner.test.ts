@@ -542,3 +542,11 @@ it('includes a rewind of an owner in the child motion history horizon', () => {
   expect(child).toBeDefined();
   expect(raw.horizonFor(child as NonNullable<typeof child>, 0, 100)).toBeLessThan(0);
 });
+
+it('leaves a new child pending at the exact start on a backward owner clock', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ seek: 100, rate: -1 });
+  const child = m.cue({ owner, patch: clock, start: 100 });
+  expect(child.state).toBe('pending');
+});
