@@ -14,7 +14,7 @@ import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
 import { parse, USAGE } from '@stress/flags';
 import { isKnown } from '@stress/known';
-import { scenarios } from '@stress/registry';
+import { defaultFrames, playable, scenarios } from '@stress/registry';
 import type { Finding } from '@stress/scenario';
 
 export interface RunOptions {
@@ -79,6 +79,8 @@ function stamp(now: Date): string {
 export async function run(o: RunOptions): Promise<string> {
   const entry = scenarios[o.name];
   if (!entry) throw new Error(`no scenario "${o.name}"; have ${Object.keys(scenarios).join(', ')}`);
+  if (!playable(o.frames))
+    throw new Error(`frames must be a positive safe integer, not ${o.frames}`);
   const root = o.root ?? DEFAULT_ROOT;
   mkdirSync(root, { recursive: true });
   prune(root, o.name);
@@ -208,10 +210,15 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
   const size = flags.size ?? entry.size;
+  const frames = flags.frames ?? defaultFrames(entry, size);
+  if (!playable(frames)) {
+    console.error(`--size ${size} makes ${frames} frames, not a count a run can play`);
+    return 2;
+  }
   const dir = await run({
     name,
     size,
-    frames: flags.frames ?? entry.framesFor?.(size) ?? entry.frames,
+    frames,
     seed: flags.seed ?? 1,
     window: flags.window ?? entry.window,
     lanes: flags.lanes,

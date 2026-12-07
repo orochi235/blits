@@ -21,7 +21,7 @@ const positive: Rule = (v) => {
 };
 const count: Rule = (v) => {
   const n = Number(v);
-  return Number.isInteger(n) && n > 0 ? n : undefined;
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
 };
 const RULES: Record<keyof Flags, Rule> = {
   size: positive,

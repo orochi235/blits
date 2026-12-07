@@ -8,6 +8,14 @@ import { kiosk } from '@stress/scenarios/kiosk/scenario';
 import { rig } from '@stress/scenarios/rig/scenario';
 import { timeline } from '@stress/scenarios/timeline/scenario';
 
+/** Frames a run of `entry` at `size` plays when it isn't told how many. */
+export function defaultFrames(entry: Entry, size: number): number {
+  return entry.framesFor?.(size) ?? entry.frames;
+}
+
+/** A count of frames a run can step through one at a time. */
+export const playable = (frames: number) => Number.isSafeInteger(frames) && frames > 0;
+
 export const scenarios: Record<string, Entry> = {
   idle: {
     make: idle,
