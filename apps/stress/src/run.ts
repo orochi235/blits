@@ -18,10 +18,15 @@ export interface RunOptions extends RunName, PlayOptions {
 
 const CAP_BYTES = 50 * 1024 * 1024;
 const DEFAULT_ROOT = fileURLToPath(new URL('../runs', import.meta.url));
+const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 
 function git(...args: string[]): string | null {
   try {
-    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return execFileSync('git', args, {
+      cwd: REPO,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
   } catch {
     return null;
   }
