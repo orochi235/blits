@@ -67,7 +67,7 @@ it('keeps the angular rate of a small nonzero affine axis finite', () => {
   m.cue({ patch: motion });
   m.sync(0);
   expect(m.probe(subject).transform.every(Number.isFinite)).toBe(true);
-  expect((motion.read(subject)?.velocity as number[])[1]).toBe(1e-170);
+  expect((motion.read(subject)?.velocity as number[] | undefined)?.[1]).toBe(1e-170);
 });
 
 it.each([true, false])('checks large finite bounds and distance weights with lanes %s', (lanes) => {
