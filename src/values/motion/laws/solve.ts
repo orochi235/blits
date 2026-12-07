@@ -1,5 +1,5 @@
 import type { SpringOptions } from '../../../types/motion.js';
-import { COAST, closed, coastRest, DRIFT, landsAfter, velocityFor } from './closed.js';
+import { COAST, closed, coastRest, DRIFT, landsAfter, SPEED, velocityFor } from './closed.js';
 import { springLaw } from './laws.js';
 
 /**
@@ -28,12 +28,12 @@ export interface SpringRun {
   readonly axes: number;
   /**
    * Its value and velocity `t` ms in, into `value` and `velocity` (units per second); true once it
-   * has landed, when `value` is where it rests and `velocity` is 0.
+   * has landed, when `value` is where it rests and `velocity` is 0, and from then on.
    */
   at(t: number, value: Float64Array, velocity: Float64Array): boolean;
   /**
-   * The fewest ms after `t` before it can have landed: never past the landing, 0 once landed, and
-   * Infinity for a motion that never lands.
+   * The ms after `t` before it lands, which `at` agrees with: 0 once landed, and Infinity for a
+   * motion that never lands.
    */
   landsIn(t: number): number;
 }
@@ -56,22 +56,84 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
   const v0 = velocityFor(law, opts.velocity ? opts.velocity.slice() : new Array<number>(n).fill(0));
   if (x0.length !== n || v0.length !== n)
     throw new RangeError('blits: a solved spring takes from, to and velocity on as many axes');
-  // As a voice aims one: with no stiffness, toward where damping stops it.
+  // As a voice aims one: with no stiffness, toward where damping stops it. Solved as distances
+  // from there, so a rest that rounds in world numbers keeps the distance and speed left to it.
+  const home = new Array<number>(n).fill(0);
+  const off = law[0] === COAST ? coastRest(law, home, v0) : null;
   const to =
-    law[0] === COAST ? coastRest(law, x0, v0) : law[0] === DRIFT ? x0.slice() : opts.to.slice();
+    off !== null
+      ? x0.map((xi, i) => xi + (off[i] as number))
+      : law[0] === DRIFT
+        ? x0.slice()
+        : opts.to.slice();
+  const y0 = off !== null ? off.map((o) => -o) : x0.map((xi, i) => xi - (to[i] as number));
   const solved = Float64Array.from(law);
-  const x = new Float64Array(n);
-  const v = new Float64Array(n);
+  // Before it lands it follows the exact curve; a coast on speed stops each axis by its settle.
+  const free = Float64Array.from(law);
+  if (!(law[0] === COAST && law[3] === SPEED)) free[1] = 0;
   const y = new Float64Array(n);
-  const at = (t: number, xo: Float64Array, vo: Float64Array): boolean =>
-    closed(solved, undefined, n, 0, 0, x0, 0, v0, 0, to, 0, t, xo, vo);
+  const v = new Float64Array(n);
+  const still = (t: number): boolean =>
+    closed(solved, undefined, n, 0, 0, y0, 0, v0, 0, home, 0, t, y, v);
+  let lands = Number.NaN;
+  const landsAt = (): number => {
+    if (Number.isNaN(lands)) lands = landing(still, n, y, v, solved);
+    return lands;
+  };
   return {
     axes: n,
-    at,
+    at(t, xo, vo) {
+      if (t >= landsAt()) {
+        for (let i = 0; i < n; i++) {
+          xo[i] = to[i] as number;
+          vo[i] = 0;
+        }
+        return true;
+      }
+      closed(free, undefined, n, 0, 0, y0, 0, v0, 0, home, 0, t, xo, vo);
+      for (let i = 0; i < n; i++) xo[i] = (to[i] as number) + (xo[i] as number);
+      return false;
+    },
     landsIn(t) {
-      if (at(t, x, v)) return 0;
-      for (let i = 0; i < n; i++) y[i] = (x[i] as number) - (to[i] as number);
-      return landsAfter(solved, n, y, v);
+      return Math.max(0, landsAt() - t);
     },
   };
+}
+
+/** A ms step taken where `landsAfter` cannot rule out landing sooner, and the most taken. */
+const STEP = 1;
+const STEPS = 100_000;
+
+/**
+ * The first ms a run is found still at, stepping from 0 by `landsAfter`'s bound, a ms where it has
+ * none, and closing in on the first still time between the last two steps; Infinity where it never
+ * lands. `still(t)` leaves the distance and velocity at `t` in `y` and `v`.
+ */
+function landing(
+  still: (t: number) => boolean,
+  n: number,
+  y: Float64Array,
+  v: Float64Array,
+  law: Float64Array,
+): number {
+  let before = Number.NaN;
+  let t = 0;
+  for (let i = 0; i < STEPS; i++) {
+    if (still(t)) {
+      if (Number.isNaN(before)) return t;
+      let lo = before;
+      let hi = t;
+      for (let j = 0; j < 60 && hi - lo > 1e-9 * Math.max(1, hi); j++) {
+        const mid = (lo + hi) / 2;
+        if (still(mid)) hi = mid;
+        else lo = mid;
+      }
+      return hi;
+    }
+    const d = landsAfter(law, n, y, v);
+    if (!(d < Number.POSITIVE_INFINITY)) return Number.POSITIVE_INFINITY;
+    before = t;
+    t += Math.max(d, STEP);
+  }
+  return Number.POSITIVE_INFINITY;
 }

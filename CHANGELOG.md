@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `solveSpring`'s run stays landed once `at` has found it landed, where its settle test could read
+  it moving again a moment later, and its `landsIn` gives the time it lands at rather than a bound
+  short of it, worked out from the distance left rather than a rounded sample.
 - `solveSpring` stops a drift's axes within settle at release, as a cued drift does, where it kept
   them moving.
 - A coast (a `glide`, or a `spring` with no stiffness) reports the speed it was released at even
