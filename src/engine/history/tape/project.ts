@@ -146,9 +146,12 @@ export function projectAll(
         stages === undefined
           ? null
           : (subject: I) => {
-              if (stages.met.get(subject)) return;
-              stages.met.set(subject, true);
-              for (const stage of stages.at) stage.fold(subject);
+              // Counted as each stop is read, so a read that throws leaves the rest for a retry.
+              const at = stages.at;
+              for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
+                (at[i] as Mixer<unknown, unknown>).fold(subject);
+                stages.met.set(subject, i + 1);
+              }
             };
       return {
         timestamp: t,

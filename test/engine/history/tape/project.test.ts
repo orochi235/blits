@@ -521,3 +521,40 @@ describe('a read ahead before the first sync', () => {
     expect(build().project(112).probe(a).x).toBeCloseTo(want, 9);
   });
 });
+
+describe('a read ahead that throws while warming a subject', () => {
+  it('reads the stops it did not finish when the subject is asked again', () => {
+    const a = { id: 'a' };
+    let boom = false;
+    const run = (throwing: boolean) => {
+      const stepped = patch<Part, Pose, { x: number }>(
+        0,
+        (_p, _s, st) => {
+          if (boom && st.timestamp === 100) {
+            boom = false;
+            throw new Error('not yet');
+          }
+          return { x: st.state.x };
+        },
+        {
+          writes: ['x'],
+          state: () => ({ x: 0 }),
+          step: (s, dt) => {
+            s.x += (50 - s.x) * Math.min(1, dt / 200);
+          },
+        },
+      );
+      const m = mix<Part, Pose>(K, { name: 'm' });
+      m.cue({ patch: stepped });
+      m.cue({ patch: wave, start: 100 });
+      m.cue({ patch: wave, start: 200 });
+      m.sync(0);
+      m.probe(a);
+      const p = m.project(300);
+      boom = throwing;
+      if (throwing) expect(() => p.probe(a)).toThrow('not yet');
+      return p.probe(a).x;
+    };
+    expect(run(true)).toBe(run(false));
+  });
+});

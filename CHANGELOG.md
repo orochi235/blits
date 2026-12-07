@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read ahead whose patch throws partway through warming a subject reads the stops it did not
+  finish when that subject is asked again, where it skipped straight to the time read.
 - A projection read across known events no longer holds on to every object subject it was asked
   about until the projection itself is let go.
 - A read ahead made before the first sync stops at each known start and mark on the way, so a signal

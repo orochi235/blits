@@ -22,7 +22,8 @@ import { hostAhead, nextStamp, replay, takeFramed } from './tape.js';
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
   at: Mixer<unknown, unknown>[];
-  met: Store<unknown, true>;
+  /** How many of `at` each subject has been read at. */
+  met: Store<unknown, number>;
 }
 
 /**
