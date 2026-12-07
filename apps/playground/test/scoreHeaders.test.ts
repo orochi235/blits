@@ -70,3 +70,13 @@ describe('a span header’s budget', () => {
     expect(clipsOf(c, subjects).headers[0]?.budget).toBe(400);
   });
 });
+
+describe('a group header’s hits', () => {
+  it('include one its seek passed, which the player books late', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, owner: 'o' })],
+      [group({ id: 'o', start: 1000, seek: 300, hits: [{ at: 100, event: 'x' }] })],
+    );
+    expect(laid(c).headers[0]?.ticks).toEqual([800]);
+  });
+});
