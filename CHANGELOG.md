@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keep representable GPU norm results finite even when the unscaled powers overflow.
+
 - Preserve small full-weight values when a GPU minimum has a large rest value.
 
 - Fold angles on the CPU when their turn is too small to survive f32 conversion.

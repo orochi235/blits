@@ -168,7 +168,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     return {
       axes: 1,
       rest: [0],
-      fold: `let s = v[0] * w; if (acc[0] == 0.0) { acc[0] = s; } else if (s != 0.0) { let u = sign(acc[0]) * pow(abs(acc[0]), ${p}) + sign(s) * pow(abs(s), ${p}); acc[0] = sign(u) * pow(abs(u), ${q}); }`,
+      fold: `let s = v[0] * w; if (acc[0] == 0.0) { acc[0] = s; } else if (s != 0.0) { let scale = max(abs(acc[0]), abs(s)); let u = sign(acc[0]) * pow(abs(acc[0]) / scale, ${p}) + sign(s) * pow(abs(s) / scale, ${p}); acc[0] = sign(u) * pow(abs(u), ${q}) * scale; }`,
       lerp: STRAIGHT,
     };
   }
