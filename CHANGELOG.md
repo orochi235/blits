@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A watched `drain` of more messages than a call takes arguments hands them to the host, where it
+  used to throw after taking them off the queue.
 - Watching a mix no longer reads the whole of an iterable `pull` is given: it reads as far as
   `pull` does, one past the room there is, so a long or endless generator throws the capacity error
   as it does unwatched.

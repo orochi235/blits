@@ -111,7 +111,9 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       swap(mix, 'drain', (tag?: string) => {
         const out = drain.call(mix, tag);
         const t = out.length > 0 ? readyFrame(mix) : undefined;
-        if (t !== undefined) (t.frame as Frame).sent.push(...(out as Sent<unknown, unknown>[]));
+        // One at a time: spread, a batch past the argument limit would throw once drained.
+        if (t !== undefined)
+          for (const e of out) (t.frame as Frame).sent.push(e as Sent<unknown, unknown>);
         return out;
       }),
     ];
