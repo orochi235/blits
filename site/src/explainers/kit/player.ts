@@ -73,6 +73,11 @@ export class Player<I, O, C> {
    */
   private stalled = false;
   /**
+   * Set where a debugger may hold the mix's clock: something else woke it, or a sync left its time
+   * where it stood. Until a sync moves it, no event runs, since the frame it is due on may not come.
+   */
+  private held = false;
+  /**
    * Explainer ms from the first frame to where the run ends, which the main mix announces then as
    * `end`; null once announced, and for an unlisted run.
    */
@@ -120,6 +125,9 @@ export class Player<I, O, C> {
         const i = p.seqs.findIndex((seq) => seq > s.frame);
         if (i >= 0) p.seqs.length = i;
       });
+    this.main.mix.onWake(() => {
+      if (!this.own) this.held = true;
+    });
     if (!listed) this.main.mix.close();
     this.events = [...(scene.events?.(config) ?? [])].sort((a, b) => a.at - b.at);
     this.poses = this.subjects.map(() => ({}) as O);
@@ -203,9 +211,10 @@ export class Player<I, O, C> {
     const { scene, config } = this;
     const k = this.k + 1;
     const t = k * FRAME;
-    const ran = this.due(k);
+    const held = this.held;
+    const ran = !held && this.due(k);
     this.k = k;
-    this.reached = Math.max(this.reached, k);
+    if (!held) this.reached = Math.max(this.reached, k);
     // A hidden frame passes on the host's clock too; only the sync is missing.
     this.wall += FRAME;
     if (scene.syncing && !scene.syncing(t, config)) {
@@ -215,10 +224,14 @@ export class Player<I, O, C> {
     }
     this.hidden = false;
     const before = this.lastNow(k - 1);
+    const was = this.main.mix.now;
     for (const p of [this.main, ...this.solos]) {
       p.mix.sync(this.wall);
       p.seqs[k] = p.mix.seq;
     }
+    const moved = this.main.mix.now !== was;
+    if (moved) this.held = false;
+    else if (!Number.isNaN(was)) this.held = true;
     // Announced once, in the first frame, so every seek back keeps it and nothing plays it twice.
     if (this.end !== null) {
       this.main.mix.announce('end', { at: this.wall + this.end - t });
@@ -228,6 +241,11 @@ export class Player<I, O, C> {
     const lead = this.nows[k]?.lead ?? (ran || before === undefined ? now - t : before.lead);
     if (frameOf(now - lead) !== k) return this.follow(now);
     this.nows[k] = { now, lead };
+    // Let go and on the frame it was due, the events held back run now, late by this sync alone.
+    if (held && moved) {
+      this.due(k);
+      this.reached = Math.max(this.reached, k);
+    }
     this.read(t);
     this.keep(t);
     return true;

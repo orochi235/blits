@@ -223,4 +223,26 @@ describe('the explainer player', () => {
     expect(m.now).toBeCloseTo(first, 3);
     p.close();
   });
+
+  it('runs no event while a debugger holds the mix, and runs it once let go', () => {
+    const at: number[] = [];
+    const counted: Scene<string, Pose, object> = {
+      ...scene,
+      events: () => [{ at: 300, run: (m) => at.push(m.now) }],
+    };
+    const p = new Player(counted, {}, { name: 'player-held-event', duration: 1000 });
+    const m = mixOf(p);
+    for (let t = 0; t <= 300 - FRAME; t += FRAME) p.at(t);
+    const entry = watched()
+      .entries()
+      .find((e) => e.mix === (m as unknown));
+    const h = (entry as NonNullable<typeof entry>).hold();
+    for (let t = 300 - FRAME; t <= 400; t += FRAME) p.at(t);
+    expect(at).toEqual([]);
+    h.free();
+    for (let t = 300; t <= 600; t += FRAME) p.at(t);
+    expect(at).toHaveLength(1);
+    expect(at[0] as number).toBeGreaterThanOrEqual(300 - FRAME);
+    p.close();
+  });
 });
