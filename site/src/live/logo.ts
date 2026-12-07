@@ -73,8 +73,9 @@ const REACH = 5;
 
 /**
  * Plays the wordmark on `canvas` as a bree sign at up to 30 frames a second. Once the page has
- * had no input for `IDLE`, or lost focus, it stops drawing at its next standing scene, till there is
- * input again: drawn for good, it would cost a tab left open a share of the GPU.
+ * had no input for `IDLE`, it stops drawing at its next standing scene, till there is input again:
+ * drawn for good, it would cost a tab left open a share of the GPU. Losing focus, it settles to rest
+ * as every demo does, and rises again on focus.
  * Its hue turns on a voice of its own, apart from the program moving its dots, and `logoAt` tells
  * other mixes where in its pass of hues it is. Pointing at it, or focusing its link, runs a rainbow across it,
  * and a halo of lit dots follows the pointer. On a
@@ -194,7 +195,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     };
     const frame = (now: number) => {
       if (now - drawn < EVERY) return;
-      if ((!document.hasFocus() || performance.now() - there > IDLE) && standing()) {
+      if (performance.now() - there > IDLE && standing()) {
         halt?.();
         halt = null;
         return;
@@ -205,7 +206,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
       for (const fn of fns) fn(now);
     };
     const go = () => {
-      halt = loop(m, canvas, frame, { focus: false, sleep: false });
+      halt = loop(m, canvas, frame, { sleep: false });
     };
     const awake = () => {
       there = performance.now();
