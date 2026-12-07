@@ -1,4 +1,4 @@
-import { css, mix } from '@msb235/blits';
+import { css, mix, patch } from '@msb235/blits';
 import { hashKey, onlineManager, QueryClient } from '@tanstack/react-query';
 import {
   LIGHT,
@@ -16,12 +16,6 @@ const QUERIES = [
   { name: 'inbox', wait: 700 },
   { name: 'builds', wait: 3200 },
 ] as const;
-
-/** A reply on its way, sent by the frame loop once the mix reaches `due`. */
-interface Reply {
-  due: number;
-  send(): void;
-}
 
 function button(label: string): HTMLButtonElement {
   const b = document.createElement('button');
@@ -56,7 +50,17 @@ export default demo((d) => {
   const client = new QueryClient();
   const byQuery = new Map<string, Light>();
   const states = new Map<string, HTMLElement>();
-  const replies = new Set<Reply>();
+  const booker = m.book<() => void>({
+    clock: () => performance.now(),
+    ahead: 0,
+    late: Number.POSITIVE_INFINITY,
+    tag: 'reply',
+    take: (item) => {
+      if ('hit' in item) item.event();
+      return undefined;
+    },
+  });
+  d.stops(() => booker.cancel());
   let fails = false;
 
   const fetchIt = (name: string, wait: number) => {
@@ -67,11 +71,14 @@ export default demo((d) => {
         gcTime: Number.POSITIVE_INFINITY,
         queryFn: () =>
           new Promise<number>((resolve, reject) => {
-            const reply: Reply = {
-              due: m.now + wait,
-              send: () => (fails ? reject(new Error('the server said no')) : resolve(m.now)),
-            };
-            replies.add(reply);
+            const send = () => (fails ? reject(new Error('the server said no')) : resolve(m.now));
+            m.cue({
+              patch: patch<Light, LightPose>(wait, () => ({}), { writes: [] }),
+              subjects: [],
+              tags: ['reply'],
+              name: `${name} reply`,
+              hits: [{ at: wait, event: send }],
+            });
           }),
       })
       .catch(() => {});
@@ -132,21 +139,20 @@ export default demo((d) => {
   });
 
   const pose = m.pose();
-  d.frame(m, (now) => {
-    m.sync(now);
-    for (const reply of replies)
-      if (m.now >= reply.due) {
-        replies.delete(reply);
-        reply.send();
+  d.frame(
+    m,
+    (now) => {
+      m.sync(now);
+      for (const light of byQuery.values()) {
+        const { el } = light;
+        m.probe(light, pose);
+        el.style.setProperty('--tint', css(pose.tint));
+        el.style.setProperty('--gain', `${pose.gain}`);
+        el.style.setProperty('--flash', `${pose.flash}`);
       }
-    for (const light of byQuery.values()) {
-      const { el } = light;
-      m.probe(light, pose);
-      el.style.setProperty('--tint', css(pose.tint));
-      el.style.setProperty('--gain', `${pose.gain}`);
-      el.style.setProperty('--flash', `${pose.flash}`);
-    }
-  });
+    },
+    { sleep: false },
+  );
 
   for (const { name, wait } of QUERIES) fetchIt(name, wait);
 });
