@@ -8,6 +8,8 @@ import type { Subject } from './stage';
 export interface Laying {
   built?: Built;
   placed?: Map<string, Placed>;
+  /** The composition reduces motion, so blits snaps every fade. */
+  reduce?: boolean;
 }
 
 /** Group `g`'s header: its extent where blits put it, its fades, and a span's budget and fit. */
@@ -32,8 +34,8 @@ export function headerOf(
     end: p?.end ?? p?.coast ?? Number.POSITIVE_INFINITY,
     folded,
   };
-  if (g.fade.in) h.fadeIn = g.fade.in;
-  if (g.fade.out) h.fadeOut = g.fade.out;
+  if (g.fade.in && !o.reduce) h.fadeIn = g.fade.in;
+  if (g.fade.out && !o.reduce) h.fadeOut = g.fade.out;
   const ticks = hitTimes(g, start, h.end, clock);
   if (ticks.length > 0) h.ticks = ticks;
   const inner = p ? innerOf(g.marks, p) : [];

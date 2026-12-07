@@ -84,7 +84,10 @@ export function clipsOf(
   opts: ScoreOptions = {},
 ): Score {
   const scope = opts.built?.scope ?? scopeOf(c.levels);
-  const o: Laying = opts.built ? { built: opts.built, placed: placedOf(opts.built) } : {};
+  const o: Laying = {
+    ...(opts.built ? { built: opts.built, placed: placedOf(opts.built) } : {}),
+    ...(c.mix?.reduce ? { reduce: true } : {}),
+  };
   const voices = new Map(c.voices.map((v) => [v.id, v]));
   const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
   const clips: Clip[] = [];
@@ -111,6 +114,7 @@ export function clipsOf(
       if (row.depth > 0) clip.depth = row.depth;
       if (underSpan(c, v.id)) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
+      if (o.reduce) [clip.fadeIn, clip.fadeOut] = [0, 0];
       if (h && p) placeFrom(clip, v, h, p, above.at(-1)?.start);
       const cut = cutUnder(above);
       if (cut && !(clip.cut && clip.cut.at < cut.at)) clip.cut = cut;

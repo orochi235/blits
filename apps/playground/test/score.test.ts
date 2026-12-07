@@ -103,6 +103,13 @@ describe('clipsOf', () => {
     const clip = clipsOf(d, subjects, { built: compile(d, subjects, { listed: false }) }).clips[0];
     expect(clip?.spread).toBeGreaterThan(0);
   });
+  it('draws no fades when the composition reduces motion, as blits snaps them', () => {
+    const g = group({ id: 'g', fade: { in: 300, out: 300 } });
+    const d = { ...c, mix: { reduce: true }, groups: [g], voices: [v({ id: 'x', owner: 'g' })] };
+    const score = clipsOf(d, subjects);
+    expect(score.clips[0]).toMatchObject({ fadeIn: 0, fadeOut: 0 });
+    expect(score.headers[0]).not.toHaveProperty('fadeIn');
+  });
   it('a stagger that fails to compile spreads nothing', () => {
     const d = { ...c, voices: [v({ id: 'x', stagger: { code: '(s) =>' } })] };
     expect(clipsOf(d, subjects).clips[0]?.spread).toBe(0);
