@@ -1,5 +1,5 @@
 import type { Handle, Kit, Mix, Patch, Signal, SpanSpec } from '@msb235/blits';
-import { placesStart } from './anchor';
+import { placesStart, SPAN_PLACES_START } from './anchor';
 import { type Blend, blendOf, strayOf } from './blend';
 import { type Composition, type Group, isExpr, isMotion, type Voice } from './composition';
 import { cueBlend } from './cueBlend';
@@ -88,8 +88,7 @@ function groupSpecOf(
 function spanRefusals(x: Voice | Group): FieldError[] {
   const out: FieldError[] = [];
   const no = (field: string, error: string) => out.push({ voice: x.id, field, error, line: null });
-  if (x.anchor?.start !== undefined || x.anchor?.in !== undefined)
-    no('anchor', 'a span places it, so it takes no start anchor');
+  if (placesStart(x.anchor)) no('anchor', SPAN_PLACES_START);
   if (x.start !== 0) no('start', 'a span places it, so it takes no start');
   if ('patch' in x) {
     if (isMotion(x.patch)) no('patch', 'a span cannot fit a motion voice, which never ends');

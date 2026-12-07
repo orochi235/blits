@@ -1,4 +1,11 @@
-import { PLACEMENTS, parsePlacement, presetFault, waitableOf } from '@pg/blits/anchor';
+import {
+  PLACEMENTS,
+  parsePlacement,
+  placesStart,
+  presetFault,
+  SPAN_PLACES_START,
+  waitableOf,
+} from '@pg/blits/anchor';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
 import { useState } from 'react';
@@ -7,7 +14,7 @@ import { ExprRow, Row, useSpec } from './SpecFields';
 
 /**
  * The anchor, blits' `Placement` typed as JSON, with a menu of ones to start from that point at
- * "it", another voice's name; under a span, which places it, the hint says so.
+ * "it", another voice's name. Under a span, which places it, it takes only an end or out anchor.
  */
 export const anchorRow: LeafRenderer = (row) => <AnchorRow row={row} />;
 
@@ -16,15 +23,17 @@ function AnchorRow({ row }: { row: LeafContext }) {
   const [error, setError] = useState<string | null>(null);
   const it = waitableOf(comp, x)?.name;
   const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-    const fault = presetFault(x, preset);
+    const fault = presetFault(x, preset, spanned);
     return fault === null
       ? { value: k, label: k }
       : { value: k, label: k, disabled: true, disabledReason: fault };
   });
   const commit = (text: string) => {
     const r = parsePlacement(text);
-    setError('error' in r ? r.error : null);
-    if (!('error' in r)) row.setValue(r.placement);
+    const error =
+      'error' in r ? r.error : spanned && placesStart(r.placement) ? SPAN_PLACES_START : null;
+    setError(error);
+    if (error === null && !('error' in r)) row.setValue(r.placement);
   };
   return (
     <Row
@@ -48,7 +57,7 @@ function AnchorRow({ row }: { row: LeafContext }) {
           disabledReason="no voice to wait on"
           onAction={(k) => {
             const preset = PLACEMENTS[k];
-            if (it === undefined || !preset || presetFault(x, preset) !== null) return;
+            if (it === undefined || !preset || presetFault(x, preset, spanned) !== null) return;
             commit(JSON.stringify(preset.make(it)));
           }}
         />

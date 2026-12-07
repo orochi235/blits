@@ -1,6 +1,13 @@
 import { newest } from '@pg/app/EventsPanel';
 import { tagsOf } from '@pg/app/MarksFields';
-import { PLACEMENTS, parsePlacement, placementFault, presetFault } from '@pg/blits/anchor';
+import {
+  PLACEMENTS,
+  parsePlacement,
+  placementFault,
+  placesStart,
+  presetFault,
+  SPAN_PLACES_START,
+} from '@pg/blits/anchor';
 import { compile } from '@pg/blits/compile';
 import type { Composition, PatchSource } from '@pg/blits/composition';
 import { load } from '@pg/blits/load';
@@ -53,6 +60,16 @@ describe('a placement typed as JSON', () => {
     expect(presetFault({ owner: 'g' }, beat)).not.toBeNull();
     expect(presetFault({ score: 'song' }, beat)).not.toBeNull();
     expect(presetFault({ owner: 'g' }, after)).toBeNull();
+  });
+
+  it('offers what a span holds only the presets that leave its start to the span', () => {
+    for (const [name, preset] of Object.entries(PLACEMENTS)) {
+      const fault = presetFault({ owner: 's' }, preset, true);
+      expect(fault === SPAN_PLACES_START, name).toBe(placesStart(preset.make('a')));
+    }
+    const out = PLACEMENTS['fade out when it starts'];
+    if (!out) throw new Error('presets renamed');
+    expect(presetFault({ owner: 's' }, out, true)).toBeNull();
   });
 
   it.each([
