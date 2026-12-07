@@ -233,6 +233,9 @@ describe('mix rate', () => {
       pointer.set(1);
       m.sync(20);
       expect(m.probe(a).gain).not.toBe(low);
+      // The paused frame has read the change: it sleeps until the level reports another.
+      expect(m.inert).toBe(true);
+      pointer.set(0.5);
       expect(m.inert).toBe(false);
     });
 

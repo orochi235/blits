@@ -28,6 +28,7 @@ import { cuedById } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
+import { UNREAD } from './signals/blend.js';
 import { reading } from './signals/reading.js';
 import { landed, landsIn } from './signals/rests.js';
 import { heard } from './signals/signals.js';
@@ -103,8 +104,8 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     signal: (voice, subject, held, slot) => {
       const arg = (mix.lanes as Lanes<I, O>).arg;
       // A blend member after the first takes the read already made, with no setting to fill.
-      const read = voice.blend === null ? Number.NaN : mix.laneRead(voice, slot);
-      if (!Number.isNaN(read)) {
+      const read = voice.blend === null ? UNREAD : mix.laneRead(voice, slot);
+      if (read !== UNREAD) {
         arg[Arg.WEIGHT] = read * voice.weight;
         return;
       }

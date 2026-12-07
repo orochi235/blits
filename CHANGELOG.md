@@ -8,6 +8,50 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `slew`, `lag` or `gate` weighting voices in two mixes on their own clocks keeps what it
+  notes for `inert` per mix: one mix waking no longer stalls the follower in the other, and one
+  mix's read no longer lets the other sleep while its follower is still moving.
+- A `slew` or `lag` with `from` keeps its mix from going `inert` on the frame it first meets a
+  subject away from its input, where the mix could sleep with that subject stuck at `from`.
+- A `slew` or `lag` that follows at once, or reads an infinite `dt` as under reduced motion,
+  takes its input on a second read at the same mix time, as while the clock is paused, where it
+  kept the value it read first.
+- A `slew` or `lag` whose input reads NaN for a while takes its input again once it reads a
+  number, where it stayed NaN for good.
+- `lag` with `floor: 0` keeps the exact curve's tail across a long step, where it could land on
+  its input early.
+- A `gate` switches on an input changed while its mix's clock is paused, where it waited for mix
+  time to move.
+- A mix with a fade booked for later (`fade({ at })`) on a frozen or held voice no longer goes
+  `inert` before the fade begins, where a sleeping frame loop never ran it.
+- A mix closed while asleep on a signal weight stops waiting for its inputs, so a later change no
+  longer wakes it, and mixes dropped while asleep no longer pile up until some input changes.
+- A `mix.blend` no longer holds on to a subject after `drop`, which kept a dropped object from
+  being collected.
+- A `mix.blend` on lanes whose signal reads NaN calls it once per subject and frame, as for any
+  other reading, where each member after the first called it again.
+- A mix asleep on a signal weight wakes only for a change reported by an input under its own
+  weights, where any `level` set or `input` touched anywhere woke every sleeping mix, and kept it
+  from going `inert` again that frame.
+- A `mix.blend` lets go of a member once it retires, with its records for every subject, where
+  the members still playing kept it alive; a seek that brings the member back puts it back in.
+- A `mix.blend` whose signal keeps state shares only that state among its members: a patch
+  keeping state of its own keeps it per member, where two members playing it shared one, and a
+  member whose patch kept state first still takes the signal's over, where it started the signal
+  afresh when it took over.
+- A paused mix weighted by a signal goes `inert` once its frames have read an input changed while
+  it was paused, where it stayed awake for good.
+- `atRest` asked by a patch while another subject's `atRest` folds no longer overwrites that
+  subject's pose.
+- `atRest` after a probe in the same frame answers for the pose that probe gave where lanes serve
+  the subject too, where an input changed since could make it answer for a newer fill.
+- A `mix.blend` probed again after its signal's input reports a change in the same frame reads
+  the input afresh, lanes on or off, where it kept the shares it read first.
+- A projection probed from inside another projection's read leaves the outer read's context as
+  it found it, where the outer read went on as a live one and could commit motion state.
+- `scale` with a `curve` holds 0 at and below `from` and 1 at and above `to`, and keeps NaN, where
+  a stepped or custom curve used to move an end or answer for NaN. A range wider than the largest
+  number, such as -1e308 to 1e308, no longer reads NaN at its top half.
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
 - `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an

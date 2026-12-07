@@ -12,15 +12,23 @@ export interface Blend<I, O> {
   by: Signal<I>;
   stops: number;
   members: Voice<I, O>[];
-  /** The general path's last read: its frame, its subject, and the value. */
+  /** The general path's last read: its frame, `reading.inputs` then, its subject, and the value. */
   frame: number;
+  heard: number;
   subject: I | undefined;
   value: number;
   /** The general path's read of each subject, for one probed again after another in its frame. */
-  reads: Store<I, { frame: number; value: number }>;
-  /** Lanes' reads by subject number: the frame each is from, and the value. */
+  reads: Store<I, Read>;
+  /** Lanes' reads by subject number: the frame each is from, `reading.inputs` then, and the value. */
   frames: Float64Array;
+  inputs: Float64Array;
   values: Float64Array;
+}
+
+interface Read {
+  frame: number;
+  heard: number;
+  value: number;
 }
 
 export function blendOf<I, O>(by: Signal<I>, stops: number): Blend<I, O> {
@@ -29,10 +37,12 @@ export function blendOf<I, O>(by: Signal<I>, stops: number): Blend<I, O> {
     stops,
     members: [],
     frame: 0,
+    heard: 0,
     subject: undefined,
     value: 0,
     reads: new Store(),
     frames: new Float64Array(0),
+    inputs: new Float64Array(0),
     values: new Float64Array(0),
   };
 }
@@ -52,6 +62,42 @@ export function ownBlends<I, O>(voices: Voice<I, O>[]): void {
   }
 }
 
+/** Takes a retired voice out of its blend, which holds only the members still on the mix. */
+export function unjoin<I, O>(voice: Voice<I, O>): void {
+  const members = (voice.blend as { of: Blend<I, O> }).of.members;
+  const i = members.indexOf(voice);
+  if (i >= 0) members.splice(i, 1);
+}
+
+/**
+ * After a seek, clears every blend's reads and lists as its members the voices back on the mix,
+ * `kept`, in cue order; `gone` are those that left.
+ */
+export function rejoin<I, O>(kept: Voice<I, O>[], gone: Voice<I, O>[]): void {
+  const seen = new Set<Blend<I, O>>();
+  for (const voice of [...kept, ...gone]) {
+    const of = voice.blend?.of;
+    if (of === undefined || seen.has(of)) continue;
+    seen.add(of);
+    of.frame = 0;
+    of.subject = undefined;
+    of.reads = new Store();
+    of.frames = new Float64Array(0);
+    of.inputs = new Float64Array(0);
+    of.values = new Float64Array(0);
+    of.members = [];
+  }
+  for (const voice of kept) voice.blend?.of.members.push(voice);
+}
+
+/** Forgets a dropped subject's reads, the last one's included, so the blend holds it no longer. */
+export function unread<I, O>(of: Blend<I, O>, subject: I): void {
+  of.reads.delete(subject);
+  if (of.subject !== subject) return;
+  of.subject = undefined;
+  of.frame = Number.NaN;
+}
+
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
@@ -62,50 +108,67 @@ export function blended<I, O>(
 ): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   const frame = this.frame;
-  let cell: { frame: number; value: number } | undefined;
+  // A read stands for its frame until an input reports a change, as a lane fill's does.
+  const heard = reading.inputs;
+  let cell: Read | undefined;
   if (slot < 0) {
-    if (of.frame === frame && of.subject === subject) return shareOf(of.value, i, of.stops);
+    if (of.frame === frame && of.heard === heard && of.subject === subject)
+      return shareOf(of.value, i, of.stops);
     cell = of.reads.get(subject);
-    if (cell?.frame === frame) return shareOf(cell.value, i, of.stops);
+    if (cell?.frame === frame && cell.heard === heard) return shareOf(cell.value, i, of.stops);
   } else if (slot >= of.frames.length) {
     const size = Math.max(slot + 1, of.frames.length * 2, 64);
     const frames = new Float64Array(size);
+    const inputs = new Float64Array(size);
     const values = new Float64Array(size);
     frames.set(of.frames);
+    inputs.set(of.inputs);
     values.set(of.values);
     of.frames = frames;
+    of.inputs = inputs;
     of.values = values;
   }
   const kept = reading.kept;
   const k = of.by(subject, voice.setting as Setting);
-  if (reading.kept !== kept && !this.projecting) this.shareKept(of, voice, subject, held);
+  if (reading.kept !== kept && !this.projecting)
+    this.shareKept(of, voice, subject, held, reading.kept - kept);
   if (slot < 0) {
     of.frame = frame;
+    of.heard = heard;
     of.subject = subject;
     of.value = k;
-    if (cell === undefined) of.reads.set(subject, { frame, value: k });
+    if (cell === undefined) of.reads.set(subject, { frame, heard, value: k });
     else {
       cell.frame = frame;
+      cell.heard = heard;
       cell.value = k;
     }
   } else {
     of.frames[slot] = frame;
+    of.inputs[slot] = heard;
     of.values[slot] = k;
   }
   return shareOf(k, i, of.stops);
 }
 
-/** A blend member's share of the read lanes made of its signal for subject `slot` this frame; NaN for none. */
+/** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */
+export const UNREAD = -1;
+
+/** A blend member's share of the read lanes made of its signal for subject `slot` this frame; `UNREAD` for none. */
 export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: number): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
-  return slot < of.frames.length && of.frames[slot] === this.frame
+  // An input reported since the read refills the lanes, which take it afresh.
+  return slot < of.frames.length &&
+    of.frames[slot] === this.frame &&
+    of.inputs[slot] === reading.inputs
     ? shareOf(of.values[slot] as number, i, of.stops)
-    : Number.NaN;
+    : UNREAD;
 }
 
 /**
- * A blend's signal kept state on one member's record: the others' records for the subject hold
- * the same, so whichever member reads next steps it, and every member leaves its lane.
+ * A blend's signal kept state on one member's record, its last `added` entries: the others'
+ * records for the subject take those same entries, and only those, so whichever member reads next
+ * steps it, every member leaves its lane, and each member's patch keeps its own state.
  */
 export function shareKept<I, O>(
   this: Mixer<I, O>,
@@ -113,10 +176,15 @@ export function shareKept<I, O>(
   voice: Voice<I, O>,
   subject: I,
   held: Subject<unknown>,
+  added: number,
 ): void {
+  const entries = held.kept === null ? [] : [...held.kept].slice(-added);
   for (const m of of.members) {
     const h = m === voice ? undefined : (m.subjects.get(subject) as Subject<unknown> | undefined);
-    if (h?.reaches && h.kept === null) h.kept = held.kept;
+    if (h?.reaches) {
+      h.kept ??= new Map();
+      for (const [owner, state] of entries) if (!h.kept.has(owner)) h.kept.set(owner, state);
+    }
     stateful(this, m);
   }
 }

@@ -192,3 +192,63 @@ describe('inert under a signal weight', () => {
     expect(queue.length).toBe(1);
   });
 });
+
+describe('a mix closed while asleep on a signal weight', () => {
+  it('stops waiting for its inputs', () => {
+    const k = level<Part>(0.5);
+    const { m, frame } = rig(k);
+    frame(200);
+    expect(m.inert).toBe(true);
+    let woke = 0;
+    m.onWake(() => woke++);
+    m.close();
+    k.set(1);
+    expect(woke).toBe(0);
+  });
+});
+
+describe('a paused mix weighted by a level', () => {
+  it('goes inert once its frames have read a change made while paused', () => {
+    const k = level<Part>(0.5);
+    const { m, frame } = rig(k);
+    frame(200);
+    m.rate = 0;
+    frame(216);
+    frame(232);
+    k.set(0.3);
+    expect(frame(248)).toBeCloseTo(3, 9);
+    frame(264);
+    expect(m.inert).toBe(true);
+  });
+});
+
+describe('mixes asleep on different levels', () => {
+  it('wakes only the mix whose level changed', () => {
+    const ka = level<Part>(0.5);
+    const kb = level<Part>(0.5);
+    const a = rig(ka);
+    const b = rig(kb);
+    a.frame(200);
+    b.frame(200);
+    expect(a.m.inert).toBe(true);
+    expect(b.m.inert).toBe(true);
+    let wokeA = 0;
+    let wokeB = 0;
+    a.m.onWake(() => wokeA++);
+    b.m.onWake(() => wokeB++);
+    kb.set(0.7);
+    expect(wokeA).toBe(0);
+    expect(wokeB).toBe(1);
+    expect(a.m.inert).toBe(true);
+    ka.set(0.2);
+    expect(wokeA).toBe(1);
+  });
+
+  it('still sees a change to its own level reported after its last sync', () => {
+    const k = level<Part>(0.5);
+    const { m, frame } = rig(k);
+    frame(200);
+    k.set(0.6);
+    expect(m.inert).toBe(false);
+  });
+});

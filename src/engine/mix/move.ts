@@ -21,6 +21,7 @@ import { begin, reorigin } from '../voice/records/held.js';
 import { unplay } from '../voice/stagger/strays.js';
 import type { Controls, Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
+import { unjoin } from './signals/blend.js';
 import { reading } from './signals/reading.js';
 
 /** Numbers every mix's frames apart, so a blend's read is never taken for another mix's or frame's. */
@@ -535,6 +536,7 @@ function leave<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   unplay(mix, voice);
   changed(mix, voice);
   delist(mix, voice);
+  if (voice.blend !== null) unjoin(voice);
   return voice.named === null;
 }
 

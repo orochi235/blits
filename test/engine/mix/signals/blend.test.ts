@@ -1,0 +1,160 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { mix } from '../../../../src/engine/mix/mixer.js';
+import type { Blend } from '../../../../src/engine/mix/signals/blend.js';
+import { slew } from '../../../../src/engine/mix/signals/follow.js';
+import { level } from '../../../../src/engine/mix/signals/signals.js';
+import type { Voice } from '../../../../src/engine/voice/voice.js';
+import type { Signal } from '../../../../src/types.js';
+import { patch } from '../../../../src/values/motion/patch.js';
+
+interface Pose {
+  crawl: number;
+}
+const K = kit<Pose>({ crawl: sum() });
+interface Part {
+  id: string;
+}
+const holds = (v: number) => patch<Part, Pose>(0, () => ({ crawl: v }), { writes: ['crawl'] });
+
+/** The blend the mix's first voice belongs to. */
+const blendIn = (m: unknown): Blend<Part, Pose> =>
+  (m as { cued: Voice<Part, Pose>[] }).cued[0]?.blend?.of as Blend<Part, Pose>;
+
+describe('a blend after a drop', () => {
+  it('holds the dropped subject no longer', () => {
+    const m = mix<Part, Pose>(K, { lanes: false });
+    m.sync(0);
+    m.blend([holds(0), holds(10)], level<Part>(0.5));
+    const a = { id: 'a' };
+    m.sync(16);
+    expect(m.probe(a).crawl).toBe(5);
+    expect(blendIn(m).subject).toBe(a);
+    m.drop(a);
+    expect(blendIn(m).subject).toBeUndefined();
+    expect(m.probe(a).crawl).toBe(5);
+  });
+});
+
+describe('a blend on lanes', () => {
+  it('reads its signal once a frame for a subject, NaN reads included', () => {
+    const calls = (v: number) => {
+      let n = 0;
+      const m = mix<Part, Pose>(K, { name: 'calls' });
+      m.sync(0);
+      m.blend([holds(0), holds(10)], () => {
+        n++;
+        return v;
+      });
+      const a = { id: 'a' };
+      for (let t = 16; t <= 64; t += 16) {
+        m.sync(t);
+        m.probe(a);
+      }
+      return n;
+    };
+    expect(calls(Number.NaN)).toBe(calls(0.5));
+  });
+});
+
+describe('a blend whose level is set between two probes of one frame', () => {
+  for (const lanes of [true, false])
+    it(`reads the level afresh, as a voice weighted by it alone does (lanes ${lanes})`, () => {
+      const m = mix<Part, Pose>(K, { name: 'set', lanes });
+      const k = level<Part>(0);
+      m.sync(0);
+      m.blend([holds(0), holds(10)], k);
+      const a = { id: 'a' };
+      m.sync(16);
+      expect(m.probe(a).crawl).toBe(0);
+      m.sync(32);
+      expect(m.probe(a).crawl).toBe(0);
+      k.set(1);
+      expect(m.probe(a).crawl).toBe(10);
+    });
+});
+
+describe('a blend whose signal keeps state', () => {
+  /** A patch counting its own reads under one owner, whatever voice plays it. */
+  const counting = () => {
+    const owner = {};
+    return patch<Part, Pose>(
+      0,
+      (_p, _s, setting) => {
+        const c = setting.keep(owner, () => ({ n: 0 }));
+        c.n++;
+        return { crawl: c.n };
+      },
+      { writes: ['crawl'] },
+    );
+  };
+
+  it('leaves each member’s patch its own state', () => {
+    const m = mix<Part, Pose>(K, { name: 'own', lanes: false });
+    m.sync(0);
+    const p = counting();
+    m.blend([p, p], slew<Part>(level<Part>(0.5), { riseMs: 100 }));
+    m.sync(16);
+    expect(m.probe({ id: 'a' }).crawl).toBe(1);
+  });
+
+  it('hands its state to a member whose patch kept state first', () => {
+    let keeps = false;
+    const by = (_s: Part, setting: Parameters<Signal<Part>>[1]) => {
+      if (!keeps) return 0.5;
+      const st = setting.keep(by, () => ({ n: 0 }));
+      return ++st.n / 10;
+    };
+    const m = mix<Part, Pose>(K, { name: 'handed', lanes: false });
+    m.sync(0);
+    const [first, second] = m.blend([counting(), counting()], by);
+    const a = { id: 'a' };
+    m.sync(16);
+    m.probe(a);
+    keeps = true;
+    m.sync(32);
+    m.probe(a);
+    m.sync(48);
+    m.probe(a);
+    first?.fade({ over: 0 });
+    m.sync(64);
+    m.probe(a);
+    // Read once a frame from 32 on: 0.1, 0.2, then 0.3 on the second member alone.
+    expect(second?.weightOf(a)).toBeCloseTo(0.3, 9);
+  });
+});
+
+describe('a blend after a member retires', () => {
+  it('lets go of the retired member, and takes it back where a seek brings it back', () => {
+    const m = mix<Part, Pose>(K, { name: 'retire', history: { ms: 10_000, tape } });
+    m.sync(0);
+    const [first] = m.blend([holds(0), holds(10)], level<Part>(0.5));
+    const a = { id: 'a' };
+    m.sync(16);
+    m.probe(a);
+    m.sync(32);
+    m.probe(a);
+    // Faded in the frame at 32, so a seek to 16 lands before it.
+    first?.fade({ over: 0 });
+    m.sync(48);
+    m.probe(a);
+    m.sync(64);
+    expect(blendIn(m).members.length).toBe(1);
+    m.seek(16);
+    expect(blendIn(m).members.length).toBe(2);
+    expect(m.probe(a).crawl).toBe(5);
+  });
+
+  it('lets go of the retired member without history', () => {
+    const m = mix<Part, Pose>(K, { name: 'retire-plain' });
+    m.sync(0);
+    const [first] = m.blend([holds(0), holds(10)], level<Part>(0.5));
+    m.sync(16);
+    m.probe({ id: 'a' });
+    first?.fade({ over: 0 });
+    m.sync(32);
+    m.sync(48);
+    expect(blendIn(m).members.length).toBe(1);
+  });
+});

@@ -2,6 +2,7 @@ import type { Subject } from '../subject/subject.js';
 import { headOf } from '../voice/records/chain.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
+import { reading } from './signals/reading.js';
 
 /**
  * What `Mix.touch` does: makes stale every delta read this frame, for one subject or for all, so
@@ -26,4 +27,14 @@ export function touch<I, O>(mix: Mixer<I, O>, subject?: I): void {
   }
   mix.lanes?.refill();
   mix.stir();
+}
+
+/**
+ * Begins a frame at the mix time the last one read, which asks every weight signal again: what an
+ * input reported before it is read in it, as after a move.
+ */
+export function standStill<I, O>(mix: Mixer<I, O>): void {
+  mix.frame = nextFrame();
+  mix.lanes?.refill();
+  mix.inputs = reading.inputs;
 }

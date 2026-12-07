@@ -1,6 +1,6 @@
 import type { Band, Setting, Signal } from '../../../types.js';
 import { reading } from './reading.js';
-import { type Followed, following } from './signals.js';
+import { type Followed, following, notesOf } from './signals.js';
 
 interface Slewed {
   value: number;
@@ -21,22 +21,35 @@ const firstSight = (
     ? { value: target, seen: Number.NaN }
     : { value: from, seen: setting.timestamp };
 
-const notes = (): Followed => ({
-  readAt: Number.NaN,
-  movedAt: Number.NaN,
-  wokeAt: Number.NEGATIVE_INFINITY,
-});
-
 /** Notes a read that left a follower at `value`, heading for `target`. */
-function note(f: Followed, value: number, target: number, timestamp: number): void {
-  if (!reading.live) return;
+function note(f: Followed | undefined, value: number, target: number, timestamp: number): void {
+  if (f === undefined || !reading.live) return;
   f.readAt = timestamp;
   if (!Object.is(value, target)) f.movedAt = timestamp;
 }
 
 /** Ms since a follower last moved on, less any its mix slept through. */
-const gapOf = (f: Followed, seen: number, setting: Setting<void, unknown>): number =>
-  Math.max(0, Math.min(setting.timestamp - Math.max(seen, f.wokeAt), setting.dt));
+const gapOf = (f: Followed | undefined, seen: number, setting: Setting<void, unknown>): number =>
+  Math.max(
+    0,
+    Math.min(setting.timestamp - Math.max(seen, f?.wokeAt ?? Number.NEGATIVE_INFINITY), setting.dt),
+  );
+
+/**
+ * Whether a follower takes its input at once, at any read, even a second one in a frame: where it
+ * follows this way at once, `dt` is infinite, as under reduced motion, or it holds a NaN its input
+ * read, which no step could leave.
+ */
+const snaps = (
+  held: Slewed,
+  target: number,
+  riseMs: number,
+  fallMs: number,
+  setting: Setting<void, unknown>,
+): boolean =>
+  !((target > held.value ? riseMs : fallMs) > 0) ||
+  !Number.isFinite(setting.dt) ||
+  Number.isNaN(held.value);
 
 /**
  * What `slew` takes.
@@ -85,25 +98,27 @@ export function slew<I, H = unknown>(
   of: Signal<I, H>,
   { riseMs = 0, fallMs = 0, from }: SlewOptions = {},
 ): Signal<I, H> {
-  const f = notes();
   const read = (subject: I, setting: Setting<void, H>): number => {
+    const f = notesOf(read);
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) return held.value;
+    const at = snaps(held, target, riseMs, fallMs, setting);
+    if (!at && setting.timestamp === held.seen) {
+      // A subject seen first at `from` this frame counts as moving if `from` is off its input.
+      note(f, held.value, target, setting.timestamp);
+      return held.value;
+    }
     // No longer than `dt`, which `maxDt` caps, as every step is.
     const next =
-      !Number.isNaN(held.seen) && Number.isFinite(setting.dt)
-        ? slewStep(held.value, target, gapOf(f, held.seen, setting), {
-            riseMs,
-            fallMs,
-          })
-        : target;
+      at || Number.isNaN(held.seen)
+        ? target
+        : slewStep(held.value, target, gapOf(f, held.seen, setting), { riseMs, fallMs });
     held.value = next;
     held.seen = setting.timestamp;
     note(f, next, target, setting.timestamp);
     return next;
   };
-  return following(read, of, f);
+  return following(read, of);
 }
 
 /**
@@ -137,31 +152,34 @@ export function lag<I, H = unknown>(
   of: Signal<I, H>,
   { riseMs = 0, fallMs = 0, floor = 1e-6, from }: LagOptions = {},
 ): Signal<I, H> {
-  const f = notes();
   const read = (subject: I, setting: Setting<void, H>): number => {
+    const f = notesOf(read);
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) return held.value;
+    const at = snaps(held, target, riseMs, fallMs, setting);
+    if (!at && setting.timestamp === held.seen) {
+      // A subject seen first at `from` this frame counts as moving if `from` is off its input.
+      note(f, held.value, target, setting.timestamp);
+      return held.value;
+    }
     let next = target;
-    if (!Number.isNaN(held.seen) && Number.isFinite(setting.dt)) {
+    if (!at && !Number.isNaN(held.seen)) {
       const ms = target > held.value ? riseMs : fallMs;
-      if (ms > 0) {
-        const gap = gapOf(f, held.seen, setting);
-        next = held.value + (target - held.value) * (1 - Math.exp(-gap / ms));
-        if (Math.abs(target - next) <= floor) next = target;
-      }
+      const gap = gapOf(f, held.seen, setting);
+      // From the target, so a tail too small to add back to the start still shows.
+      next = target - (target - held.value) * Math.exp(-gap / ms);
+      if (Math.abs(target - next) <= floor) next = target;
     }
     held.value = next;
     held.seen = setting.timestamp;
     note(f, next, target, setting.timestamp);
     return next;
   };
-  return following(read, of, f);
+  return following(read, of);
 }
 
 interface Gated {
   on: boolean;
-  seen: number;
 }
 
 /**
@@ -174,16 +192,15 @@ interface Gated {
 export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Signal<I, H> {
   const on = typeof band === 'number' ? band : band.on;
   const off = typeof band === 'number' ? band : band.off;
-  const f = notes();
   const read = (subject: I, setting: Setting<void, H>): number => {
+    const f = notesOf(read);
     const input = of(subject, setting);
-    const held = setting.keep<Gated>(read, () => ({ on: input >= on, seen: Number.NaN }));
-    if (setting.timestamp !== held.seen) {
-      held.on = input >= on ? true : input <= off ? false : held.on;
-      held.seen = setting.timestamp;
-    }
+    // Every read updates it, a second one at the same mix time too: a read with the same input
+    // changes nothing, and a paused clock repeats its time across frames.
+    const held = setting.keep<Gated>(read, () => ({ on: input >= on }));
+    held.on = input >= on ? true : input <= off ? false : held.on;
     note(f, 0, 0, setting.timestamp);
     return held.on ? 1 : 0;
   };
-  return following(read, of, f);
+  return following(read, of);
 }

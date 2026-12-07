@@ -5,7 +5,6 @@ import type {
   Booker,
   BookOptions,
   Channel,
-  Columns,
   Engine,
   Handle,
   Kit,
@@ -82,7 +81,7 @@ import { projectAll } from '../history/tape/project.js';
 import { record } from '../history/tape/tape.js';
 import { Lanes } from '../lanes/lanes.js';
 import type { Column } from '../lanes/pull/pull.js';
-import { keep, pull } from '../lanes/pull/pull.js';
+import { keep } from '../lanes/pull/pull.js';
 import type { Probes, Trail } from '../lanes/pull/trail.js';
 import { cueArc } from '../marks/arc-cue.js';
 import type { Arc } from '../marks/arcs.js';
@@ -120,10 +119,12 @@ import { describe } from './describe.js';
 import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
+import { probe, pull } from './probe.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, shareKept } from './signals/blend.js';
-import { atRest, restful, rests, restsKey, restsLaned, still } from './signals/rests.js';
-import { awaitInput, stopWaiting, wokenAt } from './signals/signals.js';
+import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
+import { wokenAt } from './signals/signals.js';
+import { stopWaiting } from './signals/sleepers.js';
 import { touch } from './touch.js';
 
 /**
@@ -281,7 +282,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   roused(): void {
     this.unwait();
     for (const v of this.cued)
-      if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.now);
+      if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.now, this);
   }
 
   /** Something a host call changed while the mix slept waits for the next sync to count from. */
@@ -671,28 +672,6 @@ export class Mixer<I, O> implements Mix<I, O> {
     return book(this, opts as BookOptions<unknown, I>);
   }
 
-  probe(subject: I, out?: O): O {
-    this.looked = true;
-    const head = this.linked(subject);
-    const folded = this.foldWith(subject, out ?? this.pose(), head, this.linkedLaned, false);
-    const pose = (
-      this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
-    ) as O;
-    this.keep(subject, pose, out, head);
-    // Where the lanes answer `atRest` from their own values, there is nothing to keep.
-    if (
-      this.restStamps !== null &&
-      !(this.linkedLaned && this.restsLaned((head as Subject<unknown>).slot))
-    )
-      this.restStamps.set(subject, 2 * this.restsKey() + (this.rests(pose) ? 1 : 0));
-    return pose;
-  }
-
-  pull(subjects: Iterable<I>, into: Columns<O>): void {
-    this.looked = true;
-    pull(this, subjects, into);
-  }
-
   seek(to: number | { readonly frame: number }): void {
     if (this.projecting) throw new Error('blits: a projection does not seek');
     seek(this.own('seek'), to);
@@ -782,10 +761,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     const inert = this.restful();
     if (inert && !Number.isNaN(this.now)) {
       this.asleep = true;
-      if (this.cued.some((v) => v.state !== 'done' && typeof v.spec.weight === 'function')) {
-        this.self ??= new WeakRef(this);
-        awaitInput(this.self);
-      }
+      this.self ??= new WeakRef(this);
+      sleepOn(this, this.self);
     }
     return inert;
   }
@@ -807,6 +784,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   close(): void {
+    this.unwait();
     unregister(this as unknown as Mixer<unknown, unknown>);
   }
 
@@ -903,6 +881,8 @@ const methods = {
   sinceOf,
   shownOf,
   keep,
+  probe,
+  pull,
   foldRole,
   atRest,
   rests,

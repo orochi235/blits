@@ -4,6 +4,7 @@ import { Masked } from '../history/seek/store.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
+import { unread } from '../mix/signals/blend.js';
 import type { Subject } from '../subject/subject.js';
 import { leaveVoice, unrecord } from './fade.js';
 import { goneIndex } from './gone/gone.js';
@@ -92,7 +93,7 @@ export function dropIn<I, O>(
   if (voice.motion !== undefined) this.releaseIn(voice.motion, subject, kept);
   voice.parts?.delete(subject);
   voice.parted?.delete(subject);
-  voice.blend?.of.reads.delete(subject);
+  if (voice.blend !== null) unread(voice.blend.of, subject);
 }
 
 // A motion patch's state is the live mix's alone: a read ahead cannot start a subject afresh in it.

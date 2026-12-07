@@ -7,6 +7,8 @@ import type { Cut } from '../../history/seek/cut.js';
 export const reading = {
   /** False while a projection reads: a patch must not commit anything then. */
   live: true,
+  /** The mix whose probe or pull is reading, whose notes a follower keeps; null outside one. */
+  mix: null as object | null,
   /**
    * The earliest voice time a read may still ask for; a patch keeping a history may drop what is
    * older. Infinity where the mix keeps none, so only what plays now is kept. Set before a motion

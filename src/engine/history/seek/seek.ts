@@ -7,6 +7,7 @@ import { moveEach } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { move, nextFrame } from '../../mix/move.js';
+import { rejoin } from '../../mix/signals/blend.js';
 import type { Snap, Subject } from '../../subject/subject.js';
 import { place } from '../../time/place.js';
 import { HELD } from '../../time/transport/stamps.js';
@@ -519,14 +520,8 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   for (const voice of [...kept, ...gone]) {
     voice.unreached = null;
     voice.unreachedBits = null;
-    const blend = voice.blend?.of;
-    if (blend !== undefined) {
-      blend.frame = 0;
-      blend.reads = new Store();
-      blend.frames = new Float64Array(0);
-      blend.values = new Float64Array(0);
-    }
   }
+  rejoin(kept, gone);
 
   // A motion patch is asked for its time by the latest voice playing it.
   mix.playing.clear();

@@ -2,6 +2,7 @@ import type { Easing, Setting, Signal } from '../../../types.js';
 import { curve as curveOf } from '../../../values/motion/easing/easing.js';
 import { clampWeight } from '../../time/clock.js';
 import { reading } from './reading.js';
+import { changedSince, report } from './sleepers.js';
 
 /** Input signals whose every change bumps `reading.inputs`: `input`'s, and those built only on them. */
 const told = new WeakSet<object>();
@@ -15,7 +16,7 @@ const reports = new WeakSet<object>();
 /** Combinators reading nothing but the signals they are built on. */
 const pure = new WeakSet<object>();
 
-/** What a follower (`slew`, `lag`, `gate`) notes of its reads, for `steadyAt`. */
+/** What a follower (`slew`, `lag`, `gate`) notes of its reads in one mix, for `steadyAt`. */
 export interface Followed {
   /** Mix time of the last frame that read it. */
   readAt: number;
@@ -25,30 +26,58 @@ export interface Followed {
   wokeAt: number;
 }
 
-const follows = new WeakMap<object, Followed>();
+/** Each follower's notes, by the mix reading it: two mixes on their own clocks keep their own. */
+const follows = new WeakMap<object, WeakMap<object, Followed>>();
+
+/** The mix a projection's copy stands in for, whose notes the copy's reads count from. */
+const stands = new WeakMap<object, object>();
+
+/** Has the reads of projection copy `copy` count from the notes of `mix`. */
+export const standsFor = (copy: object, mix: object): void => {
+  stands.set(copy, mix);
+};
+
+function notesIn(signal: object, mix: object): Followed | undefined {
+  const byMix = follows.get(signal);
+  if (byMix === undefined) return undefined;
+  let f = byMix.get(mix);
+  if (f === undefined) {
+    f = { readAt: Number.NaN, movedAt: Number.NaN, wokeAt: Number.NEGATIVE_INFINITY };
+    byMix.set(mix, f);
+  }
+  return f;
+}
+
+/** Follower `signal`'s notes in the mix reading it now; undefined outside a mix's probe or pull. */
+export function notesOf(signal: object): Followed | undefined {
+  const mix = reading.mix;
+  return mix === null ? undefined : notesIn(signal, stands.get(mix) ?? mix);
+}
 
 /** Marks `read` a follower of `of`. */
 export function following<I, H>(
   read: (subject: I, setting: Setting<void, H>) => number,
   of: Signal<I, H>,
-  notes: Followed,
 ): Signal<I, H> {
   const signal = marked<I, H>(read, [of]);
-  follows.set(signal, notes);
+  follows.set(signal, new WeakMap());
   return signal;
 }
 
 /**
- * Whether `signal` reads the same from mix time `now` until an input reports a change. A
- * follower has to have been read in that frame and found on its input.
+ * Whether `signal` reads the same in `mix` from mix time `now` until an input reports a change. No
+ * input under it may have reported one since `reading.inputs` stood at `since`, and a follower has
+ * to have been read by that mix in that frame and found on its input.
  */
-export function steadyAt(signal: object, now: number): boolean {
-  if (reports.has(signal)) return true;
+export function steadyAt(signal: object, now: number, mix: object, since: number): boolean {
+  if (reports.has(signal)) return !changedSince(signal, since);
   const of = parts.get(signal);
   if (of === undefined) return false;
-  const f = follows.get(signal);
-  if (f === undefined ? !pure.has(signal) : f.readAt !== now || f.movedAt === now) return false;
-  return of.every((s) => steadyAt(s, now));
+  if (follows.has(signal)) {
+    const f = follows.get(signal)?.get(mix);
+    if (f === undefined || f.readAt !== now || f.movedAt === now) return false;
+  } else if (!pure.has(signal)) return false;
+  return of.every((s) => steadyAt(s, now, mix, since));
 }
 
 /** Whether a follower lies anywhere under `signal`, itself included. */
@@ -56,28 +85,21 @@ export function followed(signal: object): boolean {
   return follows.has(signal) || (parts.get(signal) ?? []).some(followed);
 }
 
-/** Has every follower under `signal` count its next step from mix time `now`, when its mix woke. */
-export function wokenAt(signal: object, now: number): void {
-  const f = follows.get(signal);
+/** Has every follower under `signal` count its next step in `mix` from mix time `now`, when it woke. */
+export function wokenAt(signal: object, now: number, mix: object): void {
+  const f = notesIn(signal, mix);
   if (f !== undefined) f.wokeAt = now;
-  for (const s of parts.get(signal) ?? []) wokenAt(s, now);
+  for (const s of parts.get(signal) ?? []) wokenAt(s, now, mix);
 }
 
-/** A mix asleep with a signal on a weight, which a reported change wakes. */
-interface Sleeper {
-  nudge(): void;
+/** The inputs under `signal`, itself included, that report their changes, which wake a mix asleep on it. */
+export function* reporters(signal: object): Generator<object> {
+  if (reports.has(signal)) {
+    yield signal;
+    return;
+  }
+  for (const s of parts.get(signal) ?? []) yield* reporters(s);
 }
-
-const sleepers = new Set<WeakRef<Sleeper>>();
-
-/** Wakes the mix behind `ref` at the next reported change, unless `stopWaiting` takes it off. */
-export const awaitInput = (ref: WeakRef<Sleeper>): void => {
-  sleepers.add(ref);
-};
-
-export const stopWaiting = (ref: WeakRef<Sleeper>): void => {
-  sleepers.delete(ref);
-};
 
 const asPure = <S extends object>(signal: S): S => {
   pure.add(signal);
@@ -147,14 +169,6 @@ export function share<I, H = unknown>(by: Signal<I, H>, i: number, n: number): S
   return asPure(marked<I, H>((subject, setting) => shareOf(by(subject, setting), i, n - 1), [by]));
 }
 
-const touch = (): void => {
-  reading.inputs++;
-  if (sleepers.size === 0) return;
-  const waiting = [...sleepers];
-  sleepers.clear();
-  for (const ref of waiting) ref.deref()?.nudge();
-};
-
 /**
  * The signal `input` returns, with `touch` to report a change.
  *
@@ -185,13 +199,16 @@ export function input<I, H = unknown>(
   read: (subject: I, setting: Setting<void, H>) => number,
   of?: readonly Signal<I, H>[],
 ): Input<I, H> {
-  if (of !== undefined) return Object.assign(marked(read, of), { touch });
+  if (of !== undefined) {
+    const signal = marked(read, of);
+    return Object.assign(signal, { touch: () => report(reporters(signal)) });
+  }
   told.add(read);
   return Object.assign(read, {
     input: true,
     touch() {
       reports.add(read);
-      touch();
+      report([read]);
     },
   });
 }
@@ -221,7 +238,7 @@ export function level<I, H = unknown>(initial = 0): Level<I, H> {
     set(v: number) {
       if (Object.is(v, value)) return;
       value = v;
-      touch();
+      report([read]);
     },
   });
 }
@@ -256,15 +273,24 @@ export function scale<I, H = unknown>(
 ): Signal<I, H> {
   if (!Number.isFinite(from) || !Number.isFinite(to))
     throw new Error(`blits: scale wants a finite range, not ${from} to ${to}`);
+  // Halved where the span overflows, as -1e308..1e308 would.
+  const half = !Number.isFinite(to - from);
+  const span = half ? to / 2 - from / 2 : to - from;
   const unit =
     from === to
       ? (v: number) => (Number.isNaN(v) ? v : v >= to ? 1 : 0)
-      : (v: number) => clampWeight((v - from) / (to - from));
+      : half
+        ? (v: number) => clampWeight((v / 2 - from / 2) / span)
+        : (v: number) => clampWeight((v - from) / span);
   const bend = curve === undefined || curve === 'linear' ? undefined : curveOf(curve);
+  // The ends and NaN pass the curve untouched: a stepped curve would move an end, and any NaN.
   const read = marked<I, H>(
     bend === undefined
       ? (subject, setting) => unit(of(subject, setting))
-      : (subject, setting) => clampWeight(bend(unit(of(subject, setting)))),
+      : (subject, setting) => {
+          const u = unit(of(subject, setting));
+          return u > 0 && u < 1 ? clampWeight(bend(u)) : u;
+        },
     [of],
   );
   if (alike.has(of)) alike.add(read);

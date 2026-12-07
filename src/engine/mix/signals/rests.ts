@@ -7,27 +7,41 @@ import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from './reading.js';
-import { followed, steadyAt } from './signals.js';
+import { followed, reporters, steadyAt } from './signals.js';
+import { awaitInputs } from './sleepers.js';
 
 export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
-  this.restStamps ??= new Store<I, number>();
-  const head = this.linked(subject);
-  const laned = this.linkedLaned;
-  const lanes = this.lanes as Lanes<I, O>;
+  const outer = reading.mix;
+  reading.mix = this;
+  try {
+    return restsNow(this, subject);
+  } finally {
+    reading.mix = outer;
+  }
+}
+
+function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
+  mix.restStamps ??= new Store<I, number>();
+  const head = mix.linked(subject);
+  const laned = mix.linkedLaned;
+  const lanes = mix.lanes as Lanes<I, O>;
+  // A probe this frame answers for the pose it gave the host.
+  const since = (mix.restStamps.get(subject) ?? Number.NaN) - 2 * mix.restsKey();
+  if (since >= 0) return since === 1;
   // No voice off lanes reaching it and nothing to clamp: the pose a fold would make is the lanes' values.
   if (laned) {
     const slot = (head as Subject<unknown>).slot;
-    if (this.restsLaned(slot) && !lanes.owes(slot)) return lanes.rests(slot);
+    if (mix.restsLaned(slot) && !lanes.owes(slot)) return lanes.rests(slot);
   }
-  // A probe this frame answers for the pose it gave the host.
-  const since = (this.restStamps.get(subject) ?? Number.NaN) - 2 * this.restsKey();
-  if (since >= 0) return since === 1;
-  this.restScratch ??= this.pose();
-  const pose = this.foldWith(subject, this.restScratch, head, laned, true) as Record<
-    string,
-    unknown
-  >;
-  return this.rests((this.bounded.length === 0 ? pose : this.clamp(pose)) as O);
+  // Taken while it folds, so an `atRest` a patch asks mid-fold folds into a pose of its own.
+  const scratch = mix.restScratch ?? mix.pose();
+  mix.restScratch = undefined;
+  try {
+    const pose = mix.foldWith(subject, scratch, head, laned, true) as Record<string, unknown>;
+    return mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
+  } finally {
+    mix.restScratch = scratch;
+  }
 }
 
 export function rests<I, O>(this: Mixer<I, O>, pose: O): boolean {
@@ -54,16 +68,14 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
 
 /**
  * Whether a voice's weight changes only by a call the mix hears of: a number, or a signal whose
- * inputs report their changes and whose followers have landed. Under `history` no follower counts:
+ * inputs report their changes, have reported none since the last sync, and whose followers have landed. Under `history` no follower counts:
  * a replay steps it through the time a sleeping loop skipped.
  */
 export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   const w = voice.spec.weight;
   return (
     typeof w !== 'function' ||
-    (reading.inputs === mix.inputs &&
-      steadyAt(w, mix.now) &&
-      (mix.opts.history === undefined || !followed(w)))
+    (steadyAt(w, mix.now, mix, mix.inputs) && (mix.opts.history === undefined || !followed(w)))
   );
 }
 
@@ -71,7 +83,9 @@ export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolea
 export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
   if (voice.state === 'done') return true;
   if (voice.state !== 'frozen' && voice.state !== 'live') return false;
-  if (!steadyWeight(this, voice) || voice.parts !== null) return false;
+  // A fade booked for later begins only at a frame, which a sleeping ticker would never run.
+  if (!steadyWeight(this, voice) || voice.parts !== null || Number.isFinite(voice.outAt))
+    return false;
   const fadeIn = this.reducedNow ? 0 : (voice.fade.in ?? 0);
   if (fadeIn > 0 && now - this.sinceOf(voice, voice.latest) < fadeIn) return false;
   if (voice.state === 'frozen' || voice.holding !== null) return true;
@@ -141,4 +155,14 @@ export function restsKey<I, O>(this: Mixer<I, O>): number {
     this.restsStirs = this.stirs;
   }
   return this.restsEpoch;
+}
+
+/** Has the mix behind `ref` wake at the next change reported by an input under a weight it plays. */
+export function sleepOn<I, O>(mix: Mixer<I, O>, ref: WeakRef<Mixer<I, O>>): void {
+  const inputs = new Set<object>();
+  for (const v of mix.cued) {
+    const w = v.spec.weight;
+    if (v.state !== 'done' && typeof w === 'function') for (const s of reporters(w)) inputs.add(s);
+  }
+  if (inputs.size > 0) awaitInputs(ref, inputs);
 }
