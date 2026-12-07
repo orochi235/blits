@@ -3,7 +3,7 @@ import { ThemeProvider } from '@weasel-js/theme/react';
 import '@weasel-js/labkit/styles.css';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { coursesOver } from './courses';
-import { useFocused, useReducedMotion, useVisible, useWidth } from './hooks';
+import { useDark, useFocused, useReducedMotion, useVisible, useWidth } from './hooks';
 import { type Ink, readInk } from './ink';
 import { Ledger } from './Ledger';
 import { Player } from './player';
@@ -158,6 +158,10 @@ function ExplainerBody<I, O, C>({
 
   const reduced = useReducedMotion();
   const [playing, setPlaying] = useState(!reduced);
+  // Asking for reduced motion stops one playing; it plays again only when asked to.
+  useEffect(() => {
+    if (reduced) setPlaying(false);
+  }, [reduced]);
   const [t, setT] = useState(0);
   const way = useRef<1 | -1>(1);
   // The time as of the last render, which the frame loop steps from.
@@ -233,6 +237,8 @@ function ExplainerBody<I, O, C>({
     return () => cancelAnimationFrame(id);
   }, [player, playing, visible]);
 
+  const dark = useDark();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `dark` changes the colors `readInk` reads.
   useEffect(() => {
     const f = frame;
     const el = canvas.current;
@@ -254,7 +260,7 @@ function ExplainerBody<I, O, C>({
       config,
       other && settled(built.kit, other, shown, off),
     );
-  }, [frame, second, size, draw, config, built, shown]);
+  }, [frame, second, size, draw, config, built, shown, dark]);
 
   // Paused by the window losing focus reads as paused, though it plays again on its own when focus returns.
   const running = playing && focused;

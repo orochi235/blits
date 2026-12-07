@@ -1,13 +1,28 @@
-import { type RefObject, useEffect, useState } from 'react';
+import { type RefObject, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Size } from './Explainer';
 
-export function useReducedMotion(): boolean {
-  const [r] = useState(
-    () =>
-      typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
+/** Whether media query `query` matches, as it changes. */
+export function useMedia(query: string): boolean {
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      if (typeof matchMedia === 'undefined') return () => undefined;
+      const list = matchMedia(query);
+      list.addEventListener('change', changed);
+      return () => list.removeEventListener('change', changed);
+    },
+    [query],
   );
-  return r;
+  return useSyncExternalStore(
+    subscribe,
+    () => typeof matchMedia !== 'undefined' && matchMedia(query).matches,
+    () => false,
+  );
 }
+
+export const useReducedMotion = (): boolean => useMedia('(prefers-reduced-motion: reduce)');
+
+/** Whether the page is dark, which a canvas reading the site's colors redraws for. */
+export const useDark = (): boolean => useMedia('(prefers-color-scheme: dark)');
 
 /** A stage, its controls, and its caption fit a window about 800 px tall together. */
 const MAX_STAGE_H = 400;
