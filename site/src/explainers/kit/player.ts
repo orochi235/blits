@@ -469,8 +469,9 @@ export function coursesOver<I, O, C>(scene: Scene<I, O, C>, config: C, duration:
   const voices = scene.voices(config);
   const weights = voices.map(() => [] as number[]);
   const channels = scene.ledger?.channels ?? [];
-  // Per voice, per ledger channel: its numeric values, or null once one was not a number.
-  const values = voices.map(() => channels.map((): number[] | null => []));
+  // Per voice, per ledger channel: its values, undefined where the voice wrote none, or null once
+  // one was not a number.
+  const values = voices.map(() => channels.map((): (number | undefined)[] | null => []));
   const tinted = channels.filter((c) => /^(color|ink)\(/.test(scene.kit[c].kind ?? ''));
   const colors = voices.map(() => tinted.map(() => [] as string[]));
   for (let k = 0; k < n; k++) {
@@ -484,8 +485,8 @@ export function coursesOver<I, O, C>(scene: Scene<I, O, C>, config: C, duration:
         const row = values[i]?.[j];
         if (row === null || row === undefined) return;
         const v = alone[c];
-        if (typeof v === 'number') row.push(v);
-        else if (v !== undefined) (values[i] as (number[] | null)[])[j] = null;
+        if (typeof v === 'number' || v === undefined) row.push(v);
+        else (values[i] as ((number | undefined)[] | null)[])[j] = null;
       });
       tinted.forEach((c, j) => {
         const v = alone[c];
@@ -496,8 +497,8 @@ export function coursesOver<I, O, C>(scene: Scene<I, O, C>, config: C, duration:
   return voices.map((_, i) => {
     let best: { channel: string; values: number[]; range: number } | undefined;
     channels.forEach((c, j) => {
-      const row = values[i]?.[j];
-      if (!row || row.length < n) return;
+      const row = held(values[i]?.[j]);
+      if (!row) return;
       const range = Math.max(...row) - Math.min(...row);
       if (range > 1e-9 && (best === undefined || range > best.range))
         best = { channel: c, values: row, range };
@@ -515,6 +516,20 @@ export function coursesOver<I, O, C>(scene: Scene<I, O, C>, config: C, duration:
       }
     }
     return out;
+  });
+}
+
+/**
+ * `row` with each sample the voice wrote nothing at holding the nearest value it did write, before
+ * or after; undefined where it wrote none at all.
+ */
+function held(row: (number | undefined)[] | null | undefined): number[] | undefined {
+  if (!row) return undefined;
+  let last = row.find((v) => v !== undefined);
+  if (last === undefined) return undefined;
+  return row.map((v) => {
+    if (v !== undefined) last = v;
+    return last as number;
   });
 }
 

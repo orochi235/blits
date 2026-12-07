@@ -1,6 +1,6 @@
-import { kit, type Mix, patch, sum, watched } from '@msb235/blits';
+import { kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
-import { Player } from './player';
+import { coursesOver, Player } from './player';
 import { FRAME, type Scene } from './scene';
 
 type Pose = { x: number };
@@ -388,5 +388,28 @@ describe('the explainer player', () => {
     for (let k = 1; k <= 18; k++) expect(p.at(k * FRAME).t).toBeCloseTo(k * FRAME);
     expect(m.now).toBeCloseTo(first, 3);
     p.close();
+  });
+
+  it("draws a voice's channel on its track where the voice starts late", () => {
+    type Late = { x: number };
+    const late: Scene<string, Late, object> = {
+      kit: kit<Late>({ x: last<number>() }),
+      subjects: () => ['s'],
+      voices: () => [
+        {
+          name: 'late',
+          color: 'v1',
+          spec: {
+            patch: patch(500, (p) => ({ x: p }), { writes: ['x'] }),
+            subjects: ['s'],
+            start: 300,
+          },
+        },
+      ],
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    const [course] = coursesOver(late, {}, 1000);
+    expect(course?.channel).toBe('x');
+    expect(course?.values).toHaveLength(course?.at.length ?? -1);
   });
 });
