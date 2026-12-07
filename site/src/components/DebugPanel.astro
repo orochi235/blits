@@ -31,5 +31,27 @@
   if (on)
     void preamble()
       .then(() => import('@msb235/blits-panel'))
-      .then(({ mount }) => mount());
+      .then(({ mount }) => mount())
+      .catch(() => {
+        const note = document.createElement('p');
+        note.className = 'debug-panel-error';
+        note.setAttribute('role', 'status');
+        note.textContent = 'The debug panel could not load.';
+        document.body.append(note);
+      });
 </script>
+
+<style is:global>
+  .debug-panel-error {
+    position: fixed;
+    inset-inline-end: 1rem;
+    bottom: 1rem;
+    z-index: 100;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+</style>
