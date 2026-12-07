@@ -16,6 +16,7 @@ import {
 } from '@msb235/blits/gpu';
 import { demo } from '../demo';
 import { type Grid, gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 
 interface Cell {
   x: number;
@@ -136,25 +137,31 @@ export default demo((d) => {
 
   function start(device: GpuDevice | null): void {
     const show = transport({ history: d.history(4 * EVERY) });
+    show.sync(frameTime());
     let m: Mix<Cell, Flash> | undefined;
     let draw = () => {};
     let grid: Grid | undefined;
     const ctx = device === null ? (el.getContext('2d') as CanvasRenderingContext2D) : undefined;
     const image = ctx?.createImageData(COLS, ROWS);
     const pose: Flash = {};
+    const layers = 8;
     const choose = (mode: Mode) => {
-      const on = m === undefined || autoOn();
-      m?.close();
-      grid?.destroy();
+      const previous = m;
+      const on = previous === undefined || autoOn();
       // Room for eight flashes laid on one cell at once.
       const made = mix<Cell, Flash>(
-        kit<Flash>({ hit: color(MODES[mode]({ layers: 8 })) }),
+        kit<Flash>({ hit: color(MODES[mode]({ layers })) }),
         d.options('hit-flash', {
           transport: show,
           ...(device === null ? {} : { engine: gpu({ device }) }),
         }),
       );
       m = made;
+      if (previous !== undefined) {
+        show.drop(previous);
+        previous.close();
+      }
+      grid?.destroy();
       if (device !== null) {
         // The GPU folds the flashes for every cell, and lays their stack over the scene.
         gpuOf(made).subjects(cells, (c) => ({ cov: c.cov, who: c.who }));
@@ -189,8 +196,11 @@ export default demo((d) => {
     // the pass ends. A later `start` is on the host's clock, not the mix's.
     const hit = (who: number, after = 0) => {
       if (m === undefined) return;
+      const active = m.voices('hit').filter((voice) => voice.state !== 'done');
+      for (const oldest of active.slice(0, Math.max(0, active.length - (layers - 2))))
+        oldest.fade({ over: 0 });
       const at = after > 0 ? { start: show.timestamp + after } : {};
-      m.cue({ patch: flash.with({ who }), subjects: cells, ...at });
+      m.cue({ patch: flash.with({ who }), subjects: cells, tags: ['hit'], ...at });
     };
     for (const { n, b } of modeButtons) d.on(b, 'click', () => choose(n));
     d.on(double, 'click', () => {
@@ -201,6 +211,10 @@ export default demo((d) => {
     // mix, which a seek back puts as it was.
     const autoOn = () => m?.voices('auto').some((v) => v.state !== 'fading') ?? false;
     const autoHits = () => {
+      for (const voice of m?.voices('auto') ?? []) {
+        if (voice.state === 'fading') voice.rise({ over: 0 });
+        voice.fade({ over: 0 });
+      }
       m?.cue({
         patch: rounds,
         subjects: cells,

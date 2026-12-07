@@ -134,6 +134,27 @@ describe('the agent', () => {
     expect(last('hold')?.hold.canStep).toBe(true);
   });
 
+  it('keeps a held transport selected when its old mix is replaced', () => {
+    const show = transport({ history: { ms: 1000, tape } });
+    const old = mix<unknown, Pose>(K, { transport: show, name: 'old-held' });
+    old.cue({ patch: clock });
+    show.sync(0);
+    show.sync(100);
+    const { a, last } = setup();
+    const idOf = (name: string) => last('mixes')?.mixes.find((x) => x.name === name)?.id as number;
+    a.send({ kind: 'mix', id: idOf('old-held') });
+    a.send({ kind: 'hold', on: true });
+    const next = mix<unknown, Pose>(K, { transport: show, name: 'new-held' });
+    next.cue({ patch: clock });
+    show.drop(old);
+    old.close();
+    expect(last('picked')?.mix).toBe(idOf('new-held'));
+    expect(last('hold')?.hold.state).toBe('held');
+    show.sync(200);
+    expect(show.now).toBe(100);
+    next.close();
+  });
+
   it('holds a transport: seeks and steps every mix on it, and keeps the hold across them', () => {
     const t = transport({ history: { ms: 1000, tape } });
     const m = mix<unknown, Pose>(K, { transport: t, name: 'agent-t1' });

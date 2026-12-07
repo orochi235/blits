@@ -348,7 +348,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const offRegistry = registry.on((change) => {
     sendMixes();
-    if (change.kind === 'gone' && curId === change.id) pickMix(null);
+    if (change.kind === 'gone' && curId === change.id) {
+      const members = hold?.mixes;
+      const replacement = members && entries().find((entry) => members.includes(entry.mix));
+      pickMix(replacement?.id ?? null);
+    }
     try {
       pickOnly();
     } catch {}

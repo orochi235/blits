@@ -203,32 +203,36 @@ export default demo((d) => {
   let mode: Mode = 'overlay';
   let order: Name[] = ['C', 'A', 'B'];
 
+  const tag = document.createElement('span');
+  tag.className = 'rig-label';
+  tag.textContent = 'Right-hand order';
+  orderRow.append(tag);
+  const chips = order.map((_, i) => {
+    const chip = document.createElement('span');
+    orderRow.append(chip);
+    const swap = i < order.length - 1 ? button('⇄') : undefined;
+    if (swap !== undefined) {
+      d.on(swap, 'click', () => {
+        const next = [...order];
+        [next[i], next[i + 1]] = [next[i + 1] as Name, next[i] as Name];
+        order = next;
+        refresh();
+      });
+      orderRow.append(swap);
+    }
+    return { chip, swap };
+  });
+  orderRow.append(play);
+
   // The picks live out here, so one made before the device is ready still counts.
   let refresh = () => drawOrder();
   const drawOrder = () => {
-    orderRow.replaceChildren();
-    const tag = document.createElement('span');
-    tag.className = 'rig-label';
-    tag.textContent = 'Right-hand order';
-    orderRow.append(tag);
-    order.forEach((n, i) => {
-      const chip = document.createElement('span');
+    chips.forEach(({ chip, swap }, i) => {
+      const n = order[i] as Name;
       chip.className = `rig-chip rig-chip-${n.toLowerCase()}`;
       chip.textContent = n;
-      orderRow.append(chip);
-      if (i < order.length - 1) {
-        const swap = button('⇄');
-        swap.ariaLabel = `Swap ${n} and ${order[i + 1]}`;
-        swap.addEventListener('click', () => {
-          const next = [...order];
-          [next[i], next[i + 1]] = [next[i + 1] as Name, next[i] as Name];
-          order = next;
-          refresh();
-        });
-        orderRow.append(swap);
-      }
+      if (swap !== undefined) swap.ariaLabel = `Swap ${n} and ${order[i + 1]}`;
     });
-    orderRow.append(play);
   };
 
   for (const { n, b } of modeButtons)
@@ -314,18 +318,27 @@ export default demo((d) => {
   let ea = round(blits_encode(a) * 255.0);
   let eb = round(blits_encode(b) * 255.0);
   if (any(abs(ea - eb) > vec3f(2.0))) { shown = blits_decode(vec3f(236.0, 64.0, 122.0) / 255.0); }
-  else { shown = blits_decode(vec3f(floor((ea.x + ea.y + ea.z) / 6.0)) / 255.0); }`,
+  else {
+    let sum = u32(ea.x + ea.y + ea.z);
+    let whole = sum / 6u;
+    let part = sum % 6u;
+    let gray = whole + select(0u, 1u, part > 3u || (part == 3u && whole % 2u == 1u));
+    shown = blits_decode(vec3f(f32(gray)) / 255.0);
+  }`,
         cpu: probed(left as Mix<Cell, Tint>, CELLS),
       });
 
-    let drawn = '';
-    let counted = Number.NaN;
+    let drawn = -1;
+    let drawnAt = Number.NaN;
+    let countedAt = Number.NaN;
+    let sought = false;
     const rebuild = () => {
-      left?.close();
-      right?.close();
-      for (const g of grids) g.destroy();
+      const before = [left, right].filter((m) => m !== undefined);
       left = build(['A', 'B', 'C'], 'stack-order-cued');
       right = build(order, 'stack-order-yours');
+      for (const m of before) show.drop(m);
+      for (const m of before) m.close();
+      for (const g of grids) g.destroy();
       grids =
         device === null
           ? []
@@ -333,8 +346,8 @@ export default demo((d) => {
       yoursCaption.textContent = `cued ${order.join(', ')}`;
       for (const { n, b } of modeButtons) b.ariaPressed = String(n === mode);
       drawOrder();
-      drawn = '';
-      counted = Number.NaN;
+      drawn = -1;
+      countedAt = Number.NaN;
     };
     refresh = rebuild;
 
@@ -355,19 +368,29 @@ export default demo((d) => {
       left?.close();
       right?.close();
     });
+    d.stops(
+      show.onSeek(() => {
+        sought = true;
+      }),
+    );
     d.frame(
       show,
       (now) => {
         show.sync(now);
         relabel();
-        const key = `${show.seq}`;
-        if (key === drawn) return;
-        drawn = key;
-        // The share is counted from probes, so on the GPU it is counted four times a second of mix
-        // time rather than every frame.
-        const count = device === null || !(Math.floor(show.now / 250) === counted);
+        const at = show.now;
+        const stopped = show.rate === 0 || at === drawnAt;
+        const count =
+          sought ||
+          (drawn !== show.seq && device === null) ||
+          Math.floor(at / 250) !== Math.floor(countedAt / 250) ||
+          (stopped && at !== countedAt);
+        if (!count && show.seq === drawn) return;
+        drawn = show.seq;
+        drawnAt = at;
+        sought = false;
         if (count) {
-          counted = Math.floor(show.now / 250);
+          countedAt = at;
           probe(left, fixed);
           probe(right, yours);
         }

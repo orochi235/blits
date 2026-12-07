@@ -1,0 +1,109 @@
+// @vitest-environment happy-dom
+import { watched } from '@msb235/blits';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fakeClock } from '../test-clock';
+import flash from './hit-flash';
+import stack from './stack-order';
+
+vi.mock('../gpu-grid', async (load) => ({
+  ...(await load<object>()),
+  gpuDevice: () => Promise.resolve(null),
+}));
+
+const image = (width: number, height: number) => ({
+  width,
+  height,
+  data: new Uint8ClampedArray(4 * width * height),
+});
+let restore: () => void;
+let stop: (() => void) | undefined;
+
+beforeEach(() => {
+  restore = fakeClock();
+  vi.stubGlobal(
+    'ImageData',
+    class {
+      readonly width: number;
+      readonly height: number;
+      readonly data: Uint8ClampedArray;
+      constructor(width: number, height: number) {
+        this.width = width;
+        this.height = height;
+        this.data = image(width, height).data;
+      }
+    },
+  );
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+    createImageData: image,
+    putImageData: vi.fn(),
+  } as never);
+});
+afterEach(() => {
+  stop?.();
+  restore();
+  vi.unstubAllGlobals();
+});
+
+const entry = (name: string) =>
+  watched()
+    .entries()
+    .find((e) => e.name === name);
+async function start(demo: typeof stack) {
+  const root = document.body.appendChild(document.createElement('div'));
+  stop = demo(root);
+  await Promise.resolve();
+  return {
+    root,
+    button(name: string) {
+      const button = [...root.querySelectorAll('button')].find((b) => b.textContent === name);
+      if (!button) throw new Error(`missing ${name} button`);
+      return button;
+    },
+  };
+}
+
+it('accepts Double hit before the first frame and starts Auto at setup time', async () => {
+  vi.advanceTimersByTime(3100);
+  const { button } = await start(flash);
+  const clock = entry('hit-flash')?.mix;
+  if (!clock) throw new Error('missing hit flashes');
+  button('Double hit').click();
+  expect(clock.voices('hit')).toHaveLength(2);
+  vi.advanceTimersByTime(32);
+  expect(clock.voices('auto')[0]?.elapsed).toBeLessThan(100);
+});
+
+it('makes room for the latest Double hit bursts and stops syncing the replaced mix', async () => {
+  const { button } = await start(flash);
+  vi.advanceTimersByTime(32);
+  const old = entry('hit-flash')?.mix;
+  if (!old) throw new Error('missing original hit flashes');
+  button('Auto').click();
+  for (let i = 0; i < 5; i++) button('Double hit').click();
+  const hits = old.voices('hit');
+  expect(hits).toHaveLength(7);
+  expect(hits.at(-1)?.id).toBeGreaterThan(hits[0]?.id ?? 0);
+  const at = old.now;
+  button('colorDodge').click();
+  vi.advanceTimersByTime(32);
+  expect(old.now).toBe(at);
+  expect(entry('hit-flash')?.mix).not.toBe(old);
+});
+
+it('keeps neighboring swap buttons focused and drops both original mixes', async () => {
+  const { button } = await start(stack);
+  vi.advanceTimersByTime(32);
+  const old = [entry('stack-order-cued')?.mix, entry('stack-order-yours')?.mix];
+  const times = old.map((mix) => mix?.now);
+  expect(old.every((mix) => mix !== undefined)).toBe(true);
+  const swap = button('⇄');
+  expect(swap.ariaLabel).toBe('Swap C and A');
+  swap.focus();
+  swap.click();
+  expect(document.activeElement).toBe(swap);
+  expect(swap.ariaLabel).toBe('Swap A and C');
+  swap.click();
+  expect(swap.ariaLabel).toBe('Swap C and A');
+  vi.advanceTimersByTime(32);
+  expect(old.map((mix) => mix?.now)).toEqual(times);
+});
