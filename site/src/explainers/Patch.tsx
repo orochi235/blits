@@ -319,7 +319,7 @@ export default function Patch() {
         });
 
         const ease = curve(easingOf(c));
-        const seg = keysAt < 0.5 ? keysAt / 0.5 : (keysAt - 0.5) / 0.5;
+        const seg = keysAt <= 0.5 ? keysAt / 0.5 : (keysAt - 0.5) / 0.5;
         const box = { x: size.w - side - pad, y: top, w: side, h: side };
         plot(ctx, box, ink, {
           fn: ease,
