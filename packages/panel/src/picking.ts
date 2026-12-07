@@ -18,12 +18,14 @@ export function picking(
   hooks: Hooks,
 ) {
   const box = new Outline();
-  const outline = (s: unknown) => {
+  const outline = (selected: { subject: unknown } | null) => {
     let rect: DOMRect | undefined;
-    if (s !== undefined)
+    if (selected !== null) {
+      const { subject } = selected;
       rect =
-        (opts.outline ?? offered().outline)?.(s) ??
-        (s instanceof Element ? s.getBoundingClientRect() : undefined);
+        (opts.outline ?? offered().outline)?.(subject) ??
+        (subject instanceof Element ? subject.getBoundingClientRect() : undefined);
+    }
     box.show(rect);
   };
 
@@ -53,7 +55,8 @@ export function picking(
 
   const onMove = (ev: PointerEvent) => {
     if (inPanel(ev)) return;
-    outline(at(ev.clientX, ev.clientY)?.[0]);
+    const hit = at(ev.clientX, ev.clientY);
+    outline(hit === undefined ? null : { subject: hit[0] });
   };
   const onClick = (ev: MouseEvent) => {
     if (inPanel(ev)) return;
@@ -78,7 +81,7 @@ export function picking(
       document.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
-      outline(undefined);
+      outline(null);
     }
     hooks.arming(on);
   };

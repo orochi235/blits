@@ -35,6 +35,11 @@ export class Ids {
       }
   }
 
+  has(id: number): boolean {
+    const b = this.back.get(id);
+    return b instanceof WeakRef ? b.deref() !== undefined : b !== undefined;
+  }
+
   get(id: number): unknown {
     const b = this.back.get(id);
     if (b === undefined) return undefined;

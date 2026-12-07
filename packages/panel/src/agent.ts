@@ -56,7 +56,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const registry = watched();
   // The picked mix by id, looked up each time: holding its entry would keep it alive.
   let curId: number | null = null;
-  let subject: unknown;
+  let picked: { subject: unknown } | null = null;
   let unwatch: (() => void) | null = null;
   let hold: Hold | null = null;
   /** The highest `seq` of the seeks handled. */
@@ -130,9 +130,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         v.within = e.voice(h)?.within;
       }
       let weight = Number.NaN;
-      if (subject !== undefined)
+      if (picked !== null)
         try {
-          weight = h.weightOf(subject);
+          weight = h.weightOf(picked.subject);
         } catch {}
       return {
         id: h.id,
@@ -188,7 +188,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
     if (e !== null) for (const s of e.subjects()) next.set(s, e.id);
     owners = next;
-    ids.prune((s) => next.has(s) || s === subject);
+    ids.prune((s) => next.has(s) || (picked !== null && s === picked.subject));
     if (e === null) return;
     const list = subjectList(e);
     const text = JSON.stringify(list);
@@ -197,7 +197,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     emit({ kind: 'subjects', subjects: list });
   };
 
-  const sampleOf = (e: Watched, frame: WatchedFrame<unknown, unknown>): Sample | null => {
+  const sampleOf = (
+    e: Watched,
+    frame: WatchedFrame<unknown, unknown>,
+    subject: unknown,
+  ): Sample | null => {
     let pose: unknown;
     for (const p of frame.probed) if (p.subject === subject) pose = p.pose;
     const read = pose === undefined;
@@ -215,7 +219,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     return { now: frame.now, ...readPose(pose, e), weights, read };
   };
 
-  const backfill = (e: Watched): Sample[] => {
+  const backfill = (e: Watched, subject: unknown): Sample[] => {
     const h = e.history;
     const now = e.mix.now;
     if (h === undefined || !Number.isFinite(now)) return [];
@@ -231,8 +235,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const onFrame = (frame: WatchedFrame<unknown, unknown>) => {
     const e = current();
     if (e === null) return;
-    if (subject !== undefined) {
-      const s = sampleOf(e, frame);
+    if (picked !== null) {
+      const s = sampleOf(e, frame, picked.subject);
       if (s !== null) emit({ kind: 'samples', samples: [s], reset: false });
     }
     if (Date.now() - voicesAt >= VOICES_MS) sendVoices();
@@ -253,7 +257,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     unwatch?.();
     unwatch = null;
     curId = e?.id ?? null;
-    subject = undefined;
+    picked = null;
     lastList = '';
     lastMarks = '';
     named.clear();
@@ -267,12 +271,12 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
 
   const pickSubject = (id: number | null) => {
-    subject = id === null ? undefined : ids.get(id);
+    picked = id === null || !ids.has(id) ? null : { subject: ids.get(id) };
     const e = current();
-    emit({ kind: 'picked', mix: e?.id ?? null, subject: subject === undefined ? null : id });
+    emit({ kind: 'picked', mix: e?.id ?? null, subject: picked === null ? null : id });
     emit({
       kind: 'samples',
-      samples: e !== null && subject !== undefined ? backfill(e) : [],
+      samples: e !== null && picked !== null ? backfill(e, picked.subject) : [],
       reset: true,
     });
     sendVoices();
@@ -341,7 +345,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         circle(c.on);
         return;
       case 'outline':
-        outline(c.subject === null ? undefined : ids.get(c.subject));
+        outline(c.subject === null || !ids.has(c.subject) ? null : { subject: ids.get(c.subject) });
         return;
     }
   };
@@ -365,7 +369,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     unwatch = null;
     clearInterval(timer);
     offRegistry();
-    outline(undefined);
+    outline(null);
     circles.clear();
     fns.clear();
   };
@@ -385,7 +389,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       fn({
         kind: 'picked',
         mix: curId,
-        subject: subject === undefined ? null : ids.of(subject),
+        subject: picked === null ? null : ids.of(subject),
       });
       fn({ kind: 'hold', hold: holdInfo() });
       fn({ kind: 'circles', on: circling });

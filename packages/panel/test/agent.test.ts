@@ -361,3 +361,21 @@ it('reports the held rate after rejecting a negative rate command', () => {
   expect(() => a.send({ kind: 'rate', rate: -1 })).not.toThrow();
   expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0 });
 });
+
+it('selects and samples an undefined subject from the mix list', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-undefined' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [undefined] });
+  const { a, last } = setup();
+  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  const id = last('subjects')?.subjects.find((x) => x.label === 'undefined')?.id as number;
+  a.send({ kind: 'subject', id });
+  expect(last('picked')?.subject).toBe(id);
+  m.sync(0);
+  m.probe(undefined);
+  m.sync(16);
+  expect(last('samples')?.samples[0]?.read).toBe(false);
+  const seen: Event[] = [];
+  a.subscribe((e) => seen.push(e))();
+  expect(seen.find((e) => e.kind === 'picked')).toMatchObject({ subject: id });
+});

@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- A mix can list, select, sample, and outline an undefined subject.
+
 - The panel reports the current clock rate if a rate command is rejected.
 
 - Function subjects keep their IDs while they live, including when they temporarily leave a mix’s subject list.
