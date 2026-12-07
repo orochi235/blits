@@ -8,6 +8,9 @@ section here.
 
 ### Fixed
 
+- A transport seek listener reads the body pose at the seek destination, and seeking to a frame
+  before the world was added hides it even when both frames share a time.
+
 - Calling `physicsStore` again on the same wrapper preserves its worlds' frame records.
 
 - A seek past memory through a store holding hours of frames no longer throws a `RangeError`

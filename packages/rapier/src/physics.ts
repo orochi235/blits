@@ -245,6 +245,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const read = () => {
     if (closed) return;
     stale = false;
+    seen = undefined;
     m.probe(WORLD);
     readSeq = m.seq;
     readPlayed = m.played;
@@ -255,7 +256,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     worlds.keep(live);
   };
   const fresh = () => {
-    if (stale) read();
+    if (stale || (m.seq !== readSeq && m.played === readPlayed)) read();
   };
   // Apart from `body`, so the closures a body keeps do not hold its description once the tape lets go.
   const adding =
@@ -398,9 +399,6 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     step,
     world: () => {
       if (closed) return undefined;
-      // A new frame with no time played is a seek this driver may not have heard yet, since a
-      // transport tells its own listeners first.
-      if (m.seq !== readSeq && m.played === readPlayed) stale = true;
       fresh();
       return live === undefined ? undefined : worlds.of(live);
     },
