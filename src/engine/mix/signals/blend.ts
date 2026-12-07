@@ -52,6 +52,14 @@ export function ownBlends<I, O>(voices: Voice<I, O>[]): void {
   }
 }
 
+/** Forgets a dropped subject's reads, the last one's included, so the blend holds it no longer. */
+export function unread<I, O>(of: Blend<I, O>, subject: I): void {
+  of.reads.delete(subject);
+  if (of.subject !== subject) return;
+  of.subject = undefined;
+  of.frame = Number.NaN;
+}
+
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
