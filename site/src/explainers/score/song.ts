@@ -237,6 +237,7 @@ function notesOf(l: Line, s: Syllable, c: SongConfig): number[] {
 
 /** How long the reverb rings on after the last note, in ms. */
 const TAIL = 1500;
+const OUT = 120;
 
 /** Where the song starts, in ms. */
 const OPEN = 300;
@@ -247,7 +248,7 @@ export function songMs(c: Pick<SongConfig, 'tempo' | 'lag'>): number {
   const sung = LINES.filter((l) => l.part !== 'chords');
   const answers = sung.filter((l) => l.part === 'chorus').length;
   const beats = sung.reduce((n, l) => n + l.beats, 0) + answers * c.lag;
-  return OPEN + beats * beat + TAIL;
+  return OPEN + beats * beat + (sung.length - 1) * OUT + TAIL;
 }
 
 const COLOR: Record<Part, string> = { count: 'v3', lead: 'v1', chorus: 'v2', chords: 'v4' };
@@ -277,7 +278,7 @@ export function voices(c: SongConfig): VoiceDef<Syllable, Pose>[] {
         tags: [l.part],
         subjects: l.syllables,
         loop: false,
-        fade: { out: 120 },
+        fade: { out: OUT },
         patch: sung(l, beat),
         hits: l.syllables.map((s) => ({
           at: s.onset * beat,
