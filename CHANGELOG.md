@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A spring or glide settled by `settleBy: 'length'` measures its distance and speed without squaring
+  each axis: very large or very small values no longer overflow to an infinite wait, land early on a
+  distance that underflowed, or place a speed-settled coast's samples away from its rest, and a
+  coast over very many axes no longer throws.
 - A strongly overdamped `spring` keeps its slow decay, where its slower rate could round to 0 and
   leave it standing short of its target for good.
 - A `spring` whose stiffness and mass multiply past the range of a double, or below it, keeps its

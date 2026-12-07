@@ -33,7 +33,17 @@ import {
   retime,
   rewind,
 } from './laws/changes.js';
-import { BOUND, COAST, closed, DRIFT, EASED, landsAfter, REFLECT, SPEED } from './laws/closed.js';
+import {
+  BOUND,
+  COAST,
+  closed,
+  DRIFT,
+  EASED,
+  landsAfter,
+  lengthOf,
+  REFLECT,
+  SPEED,
+} from './laws/closed.js';
 import type { LandsAfterIn, Space } from './laws/spaces.js';
 import {
   type Change,
@@ -220,7 +230,7 @@ export class Motions<I> {
     const law = this.shape.law;
     if (law[0] !== DRIFT) return v;
     const by = law[1] as number;
-    if (by < 0) return Math.hypot(...v) <= -by ? v.map(() => 0) : v;
+    if (by < 0) return lengthOf(v, 0, v.length) <= -by ? v.map(() => 0) : v;
     return v.map((vi) => (Math.abs(vi) <= by ? 0 : vi));
   }
 

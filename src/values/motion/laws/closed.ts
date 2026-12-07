@@ -24,6 +24,19 @@ export const STOP = 1;
 export const SPEED = 1;
 
 /**
+ * The length of the `n` numbers of `a` from `at`, each scaled by the largest first, so no square
+ * overflows or underflows where the length itself does not.
+ */
+export function lengthOf(a: ArrayLike<number>, at: number, n: number): number {
+  let top = 0;
+  for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(a[at + i] as number));
+  if (!(top > 0 && top < Number.POSITIVE_INFINITY)) return top;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += ((a[at + i] as number) / top) ** 2;
+  return top * Math.sqrt(sum);
+}
+
+/**
  * Where a coast released at `x` moving at `v` comes to rest under `law`: `v·τ` on, or with
  * `settleOn: 'speed'` short of that by `τ·settle` along its speed, where it has slowed to settle.
  */
@@ -36,7 +49,7 @@ export function coastRest(
   if (law[3] !== SPEED) return x.map((xi, i) => xi + (v[i] as number) * tau);
   const by = law[1] as number;
   const settle = by < 0 ? -by : by;
-  const speed = by < 0 ? Math.hypot(...v) : 0;
+  const speed = by < 0 ? lengthOf(v, 0, v.length) : 0;
   return x.map((xi, i) => {
     const vi = v[i] as number;
     const s = by < 0 ? speed : Math.abs(vi);
@@ -291,6 +304,10 @@ function solveReflect(
   solved.dy = walked.v;
 }
 
+/** Where `closed` keeps each axis's distance and speed to measure them as one length. */
+let ys = new Float64Array(4);
+let dys = new Float64Array(4);
+
 /**
  * A stretch at voice time `t`, released at `at` from `x0` moving at `v0` toward `to` (each read
  * from its offset), into `xo` and `vo`: the one copy of the closed forms, which `law` (a patch's
@@ -327,8 +344,10 @@ export function closed(
   if (law[0] === COAST && law[3] === SPEED)
     return coastSlowing(law[2] as number, length, settle, n, v0, v, to, g, xo, vo, dt);
   let still = settle > 0;
-  let far = 0;
-  let fast = 0;
+  if (length && ys.length < n) {
+    ys = new Float64Array(n);
+    dys = new Float64Array(n);
+  }
   prepare(law, dt);
   for (let i = 0; i < n; i++) {
     const goal = to[g + i] as number;
@@ -341,11 +360,11 @@ export function closed(
     xo[i] = goal + solved.y;
     vo[i] = solved.dy;
     if (length) {
-      far += solved.y * solved.y;
-      fast += solved.dy * solved.dy;
+      ys[i] = solved.y;
+      dys[i] = solved.dy;
     } else if (Math.abs(solved.y) > settle || Math.abs(solved.dy) > settle) still = false;
   }
-  if (length && (Math.sqrt(far) > settle || Math.sqrt(fast) > settle)) still = false;
+  if (length && (lengthOf(ys, 0, n) > settle || lengthOf(dys, 0, n) > settle)) still = false;
   if (still)
     for (let i = 0; i < n; i++) {
       xo[i] = to[g + i] as number;
@@ -373,11 +392,7 @@ function coastSlowing(
   dt: number,
 ): boolean {
   const e = Math.exp(-dt / tau);
-  let speed = 0;
-  if (length) {
-    for (let i = 0; i < n; i++) speed += (v0[v + i] as number) ** 2;
-    speed = Math.sqrt(speed);
-  }
+  const speed = length ? lengthOf(v0, v, n) : 0;
   let still = true;
   for (let i = 0; i < n; i++) {
     const vi = v0[v + i] as number;
@@ -417,23 +432,13 @@ export function landsAfter(
   const settle = length ? -by : by;
   if (form === BOUND || form === REFLECT || form === EASED) return 0;
   if (form === COAST || form === DRIFT) {
-    let far = 0;
-    let fast = 0;
-    for (let i = 0; i < n; i++) {
-      const yi = y[i] as number;
-      const vi = v[i] as number;
-      if (length) {
-        far += yi * yi;
-        fast += vi * vi;
-      } else {
-        far = Math.max(far, Math.abs(yi));
-        fast = Math.max(fast, Math.abs(vi));
+    let far = length ? lengthOf(y, 0, n) : 0;
+    let fast = length ? lengthOf(v, 0, n) : 0;
+    if (!length)
+      for (let i = 0; i < n; i++) {
+        far = Math.max(far, Math.abs(y[i] as number));
+        fast = Math.max(fast, Math.abs(v[i] as number));
       }
-    }
-    if (length) {
-      far = Math.sqrt(far);
-      fast = Math.sqrt(fast);
-    }
     // A coast on speed alone is still once slow; under reach, its distance left falls with it.
     const top = law[3] === SPEED ? fast : Math.max(far, fast);
     if (top <= settle) return 0;
