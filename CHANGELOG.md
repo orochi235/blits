@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `Mix.played` counts a sync that plays forward toward calls still ahead on the tape after a seek
+  back, which it used to skip.
 - A transport with no mix on it lands a mark announced before its first sync at that sync, where
   it never used to show in `marks`, and lets go of announced marks once history no longer reaches
   them.

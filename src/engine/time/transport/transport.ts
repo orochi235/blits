@@ -288,8 +288,10 @@ export class Transport implements TransportApi {
     const members = [...this.members];
     for (const m of members) m.syncing = true;
     this.syncing = true;
+    const before = this.now;
     try {
       this.syncAt(timestamp);
+      if (!Number.isNaN(before) && this.now > before) this.played(this.now - before);
       // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
       // rate one of their callbacks sets is the last word.
       this.unheld();
@@ -299,6 +301,14 @@ export class Transport implements TransportApi {
       // A replay may have dropped some of them, or put others back.
       for (const m of members) m.syncing = false;
       for (const m of this.members) m.syncing = false;
+    }
+  }
+
+  /** Counts `dt` ms a sync moved the clock on into each mix's `played`, capped by its `maxDt`. */
+  private played(dt: number): void {
+    for (const m of this.members) {
+      const cap = m.opts.maxDt;
+      m.played += cap !== undefined && dt > cap ? cap : dt;
     }
   }
 
@@ -340,7 +350,6 @@ export class Transport implements TransportApi {
       driven(this, timestamp);
       return;
     }
-    const before = this.now;
     // A rebase carries `u` over the gap as it stands: worked out through the offset, it can land an
     // ulp behind, under where the mix was born. With a tape it steps `u` on by `HELD` while the
     // mix clock holds, as rate 0 would, so the tape tells calls in this frame from the last one's.
@@ -398,11 +407,6 @@ export class Transport implements TransportApi {
       // With no mix on it yet, its clock still moves, so one joining later starts from there.
       this.now = now;
     }
-    if (!Number.isNaN(before) && this.now > before)
-      for (const m of this.members) {
-        const cap = m.opts.maxDt;
-        m.played += cap !== undefined && this.now - before > cap ? cap : this.now - before;
-      }
     const history = this.history;
     this.kept();
     const reach = this.keepsFrom();
