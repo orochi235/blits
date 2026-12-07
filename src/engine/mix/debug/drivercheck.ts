@@ -127,15 +127,22 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
  */
 export function checkDriver(scene: DriverScene): string[] {
   const made: DriverRun[] = [];
-  const tracked: DriverScene = Object.create(scene, {
-    make: {
-      value(opts: DriverMixOptions) {
-        const r = scene.make(opts);
-        made.push(r);
-        return r;
-      },
+  const tracked: DriverScene = {
+    get tape() {
+      return scene.tape;
     },
-  });
+    get restores() {
+      return scene.restores;
+    },
+    get frames() {
+      return scene.frames;
+    },
+    make(opts) {
+      const r = scene.make(opts);
+      made.push(r);
+      return r;
+    },
+  };
   try {
     return checks(tracked);
   } finally {
