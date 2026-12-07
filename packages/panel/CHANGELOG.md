@@ -10,6 +10,9 @@ section here.
 
 ### Fixed
 
+- The panel's circles button and a voice's ◯ marker count only bounds it can draw: a voice bounded
+  by a finder no longer enables a toggle that draws nothing. `VoiceInfo` gains `circled`, which
+  says so.
 - The panel lists a voice with an `around` weight cued before the mix's first `plot` as bounded
   once the mix is plotted, so the circles button can be turned on to draw it.
 - The panel's pick button stays enabled while picking is armed, so it can be turned off after the

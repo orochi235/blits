@@ -286,6 +286,7 @@ describe('the agent', () => {
       id: last('mixes')?.mixes.find((x) => x.name === 'agent-h')?.id as number,
     });
     expect(last('voices')?.voices.map((v) => v.bounded)).toEqual([true, false, true]);
+    expect(last('voices')?.voices.map((v) => v.circled)).toEqual([true, false, false]);
     const svg = () => document.querySelector('[data-blits-panel="circles"]');
     expect(svg()).toBeNull();
     a.send({ kind: 'circles', on: true });

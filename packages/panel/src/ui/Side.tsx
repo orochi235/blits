@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Command, Source, SubjectInfo } from '../protocol.js';
+import type { Command, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
 import type { State } from './state.js';
 
 /**
@@ -54,6 +54,7 @@ export function Side({
   send: (c: Command) => void;
 }) {
   const mix = s.mixes.find((m) => m.id === s.mix);
+  const circled = (v: VoiceInfo) => v.circled ?? v.bounded;
   return (
     <div className="bp-side">
       <div className="bp-row">
@@ -94,7 +95,7 @@ export function Side({
         <button
           type="button"
           className={s.circles ? 'bp-on' : ''}
-          disabled={!s.circles && !s.voices.some((v) => v.bounded)}
+          disabled={!s.circles && !s.voices.some(circled)}
           title="draw each bounded voice's circle on the page"
           onClick={() => send({ kind: 'circles', on: !s.circles })}
         >
@@ -106,7 +107,7 @@ export function Side({
           <li key={v.id} className="bp-voice">
             <span>
               {v.name ?? `#${v.id}`}
-              {v.bounded && (
+              {circled(v) && (
                 <span className="bp-muted" title="bounded to a circle">
                   {' ◯'}
                 </span>
