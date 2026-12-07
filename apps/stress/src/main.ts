@@ -66,12 +66,20 @@ function start(resetSize: boolean): void {
     }
     blurb.textContent = `${name} could not start: ${why}`;
   };
-  if (!seedIn.validity.valid)
-    return refuse(`seed ${seedIn.value || '(empty)'}: ${seedIn.validationMessage}`);
+  if (!seedIn.validity.valid) {
+    refuse(`seed ${seedIn.value || '(empty)'}: ${seedIn.validationMessage}`);
+    return;
+  }
   const fault = sizeFault(next, size);
-  if (fault !== null) return refuse(fault);
+  if (fault !== null) {
+    refuse(fault);
+    return;
+  }
   const frames = defaultFrames(next, size);
-  if (!playable(frames)) return refuse(`size ${size} makes ${frames} frames, not a playable count`);
+  if (!playable(frames)) {
+    refuse(`size ${size} makes ${frames} frames, not a playable count`);
+    return;
+  }
   try {
     replace({ name, size, seed: seedIn.valueAsNumber, frames });
   } catch (error) {
