@@ -74,6 +74,29 @@ describe('the registry', () => {
     expect(heard).toEqual(['heard']);
   });
 
+  it('tells every listener of a mix made and closed, past one that throws', () => {
+    const heard: string[] = [];
+    const offs = [
+      watched().on(() => {
+        throw new Error('listener');
+      }),
+      watched().on((c) => heard.push(c.kind)),
+    ];
+    let m: Mix<Part, Pose> | undefined;
+    const errors = thrownLater(() => {
+      m = mix<Part, Pose>(K, { name: 'past a throw' });
+      m.close();
+    });
+    for (const off of offs) off();
+    expect(heard).toEqual(['add', 'gone']);
+    expect(messages(errors)).toEqual(['listener', 'listener']);
+    expect(
+      watched()
+        .entries()
+        .some((e) => e.mix === m),
+    ).toBe(false);
+  });
+
   it("gives a mix the registry's history where it names none, and says so", () => {
     watched().history = { ms: 5000 };
     expect(entryOf(mix<Part, Pose>(K)).history).toEqual({ ms: 5000, tape: false, added: true });

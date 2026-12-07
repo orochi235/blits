@@ -1,5 +1,6 @@
 import { release } from '../../../shared.js';
 import type { MixOptions, Registry, Watched } from '../../../types.js';
+import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { hold, reachOf } from './hold.js';
 import { ctlOf, tap, taps, untap } from './tap.js';
@@ -47,7 +48,7 @@ function registry(): Shared {
     history: undefined,
     gone: new FinalizationRegistry((id) => {
       refs.delete(id);
-      for (const fn of [...fns]) fn({ kind: 'gone', id });
+      tell(fns, { kind: 'gone', id });
     }),
     entries() {
       const out: Watched[] = [];
@@ -67,6 +68,16 @@ function registry(): Shared {
   };
   slot[KEY] = r;
   return r;
+}
+
+/** A listener that throws stops neither the host's call nor the other listeners. */
+function tell(fns: Set<(change: Change) => void>, change: Change): void {
+  for (const fn of [...fns])
+    try {
+      fn(change);
+    } catch (err) {
+      throwLater(err);
+    }
 }
 
 /** The transports whose history the registry's default gave. */
@@ -134,7 +145,7 @@ export function register(mix: Any): void {
   r.entries_.set(mix, entry);
   r.refs.set(id, new WeakRef(mix));
   r.gone.register(mix, id, mix);
-  for (const fn of [...r.fns]) fn({ kind: 'add', entry });
+  tell(r.fns, { kind: 'add', entry });
 }
 
 /** Unlists a mix, telling every listener it is gone; one not listed is left alone. */
@@ -149,7 +160,7 @@ export function unregister(mix: Any): void {
   const held = ctlOf(t).held;
   const listed = (m: object) => r.refs.has(r.entries_.get(m)?.id ?? -1);
   if (held !== null && !t.members.some(listed)) held.free();
-  for (const fn of [...r.fns]) fn({ kind: 'gone', id: entry.id });
+  tell(r.fns, { kind: 'gone', id: entry.id });
 }
 
 function labelOf(mix: Any, subject: unknown): string {

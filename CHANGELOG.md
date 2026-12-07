@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `watched()` listener that throws no longer stops a mix being made or closed, or the listeners
+  after it hearing of it; its error is thrown on a later microtask.
 - What history keeps of a pose is copied as `structuredClone` copies it: a getter in it runs once,
   even beside a `Date` or typed array, an array element hidden from enumeration is left out, and two
   properties sharing an object still share it where a getter between them copies something itself.
