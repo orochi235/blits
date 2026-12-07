@@ -77,9 +77,8 @@ answer whichever ones we can".
 - Next: the delve is still filing. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists what arrived
   since; rule it the same way (ledger at `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, code at
   HEAD), and send engine defects that change public behavior to Mike as questions.
-- Fix runs here ran their fixers on this Mac ("on local" in the log), not the fleet; check the config
-  before starting the queued ones. The Codex delve (`scripts/skulkr-delve.mjs`) ran ~300 `codex exec`
-  processes locally and pinned the machine.
+- Agent runs (reviewers, fixers, the Codex delve) stay on this Mac; test runs (verifies, gates, a
+  fixer's vitest) go to the fleet. `skulkr scour fix` without `--fleet` already splits it that way.
 
 ## Traps
 
