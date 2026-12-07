@@ -205,7 +205,7 @@ test('a scene still plays its clips at stress size three', () => {
   try {
     t.m.sync(0);
     t.m.sync(1000);
-    expect(t.voices.slice(0, 30).some((voice) => voice.state === 'playing')).toBe(true);
+    expect(t.voices.slice(0, 30).some((voice) => voice.state === 'live')).toBe(true);
   } finally {
     t.m.close();
   }
@@ -239,8 +239,8 @@ test('keeps a negative-position bar on the canvas and inside its row', () => {
       fillRect(x: number, y: number, w: number, h: number) {
         if (this.globalAlpha === 0.5) bars.push([x, y, w, h]);
       },
-    } as unknown as CanvasRenderingContext2D;
-    draw(t, canvas, 1200, 400, 0);
+    };
+    draw(t, canvas as unknown as CanvasRenderingContext2D, 1200, 400, 0);
     const [x, y, w, h] = bars[0] as [number, number, number, number];
     const row = 400 / t.clips.length;
     expect(y).toBeGreaterThanOrEqual(row);
