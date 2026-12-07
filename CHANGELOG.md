@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An undamped `spring` that never comes within its settle answers `landsIn` with Infinity, where one
+  swinging or orbiting with little enough energy answered 0.
 - A spring or glide settled by `settleBy: 'length'` measures its distance and speed without squaring
   each axis: very large or very small values no longer overflow to an infinite wait, land early on a
   distance that underflowed, or place a speed-settled coast's samples away from its rest, and a

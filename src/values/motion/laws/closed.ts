@@ -459,7 +459,49 @@ export function landsAfter(
   for (let i = 0; i < n; i++) energy += w2 * (y[i] as number) ** 2 + (v[i] as number) ** 2;
   // Still, every axis is within settle in both, or with `length` each length is.
   const still = (w2 + 1) * settle * settle * (length ? 1 : n);
+  if (!(rate > 0)) return everStill(w2, settle, length, n, y, v) ? 0 : Number.POSITIVE_INFINITY;
   if (!(energy > still)) return 0;
-  if (!(rate > 0)) return Number.POSITIVE_INFINITY;
   return ((1000 * Math.log(energy / still)) / rate) * SOONER;
+}
+
+/**
+ * Whether an undamped spring of ω₀² `w2`, `y` from its goal moving at `v`, is ever within `settle`:
+ * each axis keeps its energy, and with `length` the squared distance swings between C − R and C + R.
+ */
+function everStill(
+  w2: number,
+  settle: number,
+  length: boolean,
+  n: number,
+  y: ArrayLike<number>,
+  v: ArrayLike<number>,
+): boolean {
+  const s2 = settle * settle;
+  const slack = 1 + 1e-12;
+  if (!length) {
+    for (let i = 0; i < n; i++) {
+      const yi = y[i] as number;
+      const vi = v[i] as number;
+      if (!(w2 * yi * yi + vi * vi <= (1 + w2) * s2 * slack)) return false;
+    }
+    return true;
+  }
+  let energy = 0;
+  let c = 0;
+  let cos = 0;
+  let sin = 0;
+  for (let i = 0; i < n; i++) {
+    const yi = y[i] as number;
+    const vi = v[i] as number;
+    energy += w2 * yi * yi + vi * vi;
+    c += yi * yi + (vi * vi) / w2;
+    cos += yi * yi - (vi * vi) / w2;
+    sin += (2 * yi * vi) / Math.sqrt(w2);
+  }
+  const r = Math.hypot(cos, sin) / 2;
+  c /= 2;
+  // Still where the squared distance is at most settle² and leaves the speed within it too.
+  const lo = Math.max(c - r, (energy - s2) / w2);
+  const hi = Math.min(c + r, s2);
+  return lo <= hi * slack;
 }

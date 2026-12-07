@@ -70,6 +70,21 @@ describe('solveSpring', () => {
     expect(x[0]).toBe(3);
   });
 
+  it('answers Infinity for an undamped orbit that never comes within settle', () => {
+    const orbit = solveSpring({
+      from: [2, 0],
+      to: [0, 0],
+      velocity: [0, 0.2],
+      stiffness: 0.01,
+      damping: 0,
+      settle: 1,
+      settleBy: 'length',
+    });
+    expect(orbit.landsIn(0)).toBe(Number.POSITIVE_INFINITY);
+    const swing = solveSpring({ from: [1.2], to: [0], stiffness: 0.25, damping: 0, settle: 1 });
+    expect(swing.landsIn(0)).toBeLessThan(Number.POSITIVE_INFINITY);
+  });
+
   it('throws on axes that disagree and on a spring blits refuses', () => {
     expect(() => solveSpring({ from: [0, 0], to: [1] })).toThrow(RangeError);
     expect(() => solveSpring({ to: [1], mass: 0 })).toThrow(RangeError);
