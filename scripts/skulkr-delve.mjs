@@ -59,41 +59,44 @@ async function supervise(dir, parallel, passes, areas) {
     return;
   }
 
-  const groups = Array.from({ length: parallel }, () => []);
-  for (const [index, area] of areas.entries()) groups[index % parallel].push(area);
   const passArgs = passes ? ['--by', 'spread', '--passes', passes, '--force'] : [];
-  const children = groups.map((group) =>
-    spawn(
-      process.execPath,
-      [bin, 'scour', 'run', '--root', root, '--config', config, ...passArgs, ...group],
-      {
-        cwd: root,
-        stdio: 'inherit',
-      },
-    ),
-  );
+  const active = new Set();
+  const outcomes = [];
+  let nextArea = 0;
   let stopRequested = false;
   const poll = setInterval(() => {
     if (!stopRequested && existsSync(stop)) {
       stopRequested = true;
-      for (const child of children) child.kill('SIGTERM');
+      for (const child of active) child.kill('SIGTERM');
     }
   }, 250);
-  const outcomes = await Promise.all(
-    children.map(
-      (child) =>
-        new Promise((resolve) => {
-          child.once('close', (code, signal) => resolve({ code, signal }));
-          child.once('error', (error) => console.error(error.message));
-        }),
-    ),
-  );
-  clearInterval(poll);
-  const state = stopRequested
-    ? 'stopped'
-    : outcomes.every(({ code }) => code === 0)
-      ? 'completed'
-      : 'failed';
+  const work = async () => {
+    while (!stopRequested && !existsSync(stop) && nextArea < areas.length) {
+      const area = areas[nextArea++];
+      const child = spawn(
+        process.execPath,
+        [bin, 'scour', 'run', '--root', root, '--config', config, ...passArgs, area],
+        { cwd: root, stdio: 'inherit' },
+      );
+      active.add(child);
+      const outcome = await new Promise((resolve) => {
+        child.once('close', (code, signal) => resolve({ area, code, signal }));
+        child.once('error', (error) => console.error(`${area}: ${error.message}`));
+      });
+      active.delete(child);
+      outcomes.push(outcome);
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: parallel }, () => work()));
+  } finally {
+    clearInterval(poll);
+  }
+  const failed = outcomes.filter(({ code }) => code !== 0).map(({ area }) => area);
+  const stopped = stopRequested || existsSync(stop);
+  const state = stopped ? 'stopped' : failed.length ? 'failed' : 'completed';
+  console.log(`Batch ${state}. Processed ${outcomes.length} of ${areas.length} areas.`);
+  if (failed.length) console.log(`Areas with unsuccessful runs: ${failed.join(', ')}`);
   writeFileSync(result, JSON.stringify({ state, outcomes }));
 }
 
