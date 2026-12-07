@@ -147,7 +147,11 @@ function shapeOf<I, O>(
     const last = Math.min(Math.ceil(voice.passes) - 1, Math.floor(own(to) / duration));
     if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return false;
     let stops = 0;
-    for (const track of built.tracks) stops += track.all.length + 1;
+    for (const track of built.tracks) {
+      stops += track.all.length + 1;
+      for (const point of track.all)
+        if (point.ease !== undefined) stops += (stepsOf(point.ease) ?? 1) - 1;
+    }
     if ((last - first + 1) * stops > MOST) return false;
     for (let pass = first; pass <= last; pass++) {
       const base = pass * duration;
