@@ -1,0 +1,223 @@
+{
+ "run": 97,
+ "area": "apps.playground.blits.flow",
+ "commit": "79d1ce58d203b7acaee97c16c7dea03130caada8",
+ "on": "main",
+ "ledgerCommit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T22:45:56.621Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "79d1ce58d203b7acaee97c16c7dea03130caada8",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/both.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/both.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/both.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/both.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/flowSignals.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/flowSignals.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/flowSignals.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/flowSignals.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/params.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/params.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/params.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/params.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/flow.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/ast.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 260fbe6e5e (guided)",
+     "sha": "260fbe6e5e"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour97-apps.playground.blits.flow-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 45,
+     "total": 45
+    },
+    "tip": "fd24312522ab6b7045595c32cbea0176b362754c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.1451,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T22:53:10.212Z",
+ "relanded": "2026-12-07T22:56:07.182Z"
+}
