@@ -24,6 +24,12 @@ describe('load', () => {
     expect(load(copy())).toEqual(DEFAULT);
   });
 
+  it('loads an aperiodic function patch', () => {
+    const patch = { kind: 'fn', period: 0, writes: ['glow'], at: '() => ({ glow: 1 })' };
+    expect(load(withVoice({ patch }))?.voices[0]?.patch).toEqual(patch);
+    expect(load(withVoice({ patch: { ...patch, period: -1 } }))).toBeNull();
+  });
+
   it('accepts every patch kind and the optional voice fields', () => {
     const kinds = [
       { kind: 'fn', period: 500, writes: ['glow'], at: '(p) => ({ glow: p })', state: '(s) => 0' },

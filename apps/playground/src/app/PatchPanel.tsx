@@ -112,21 +112,16 @@ const isKind = (kind: Kind) => ({ path: 'kind', is: kind });
 /** Every patch kind's rows; a kind's own show only while it is picked. */
 function schemaOf() {
   const custom = (kind: string) => f.custom<null>(kind, null);
+  const period = (min: number) =>
+    f.number(1000).label('period').range(min, 1e9).input().step(10).suffix('ms');
   return resolveConfigSchema(
     f.schema({
       kind: f
         .enum<Kind>('keys', KINDS)
         .label('kind')
         .describe('Switching starts a blank patch of that kind.'),
-      period: f
-        .number(1000)
-        .label('period')
-
-        .range(1, 1e9)
-        .input()
-        .step(10)
-        .suffix('ms')
-        .showIf({ not: MOTION }),
+      period: period(1).showIf({ not: { path: 'kind', in: [...MOTIONS, 'fn'] } }),
+      fnPeriod: period(0).showIf(isKind('fn')),
       channel: f.enum<ChannelName>('offset', CHANNELS).label('channel').showIf(MOTION),
       keys: f
         .group({
@@ -199,6 +194,7 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
   const config = {
     kind: p.kind,
     period: isMotion(p) ? 1000 : p.period,
+    fnPeriod: p.kind === 'fn' ? p.period : 1000,
     channel: isMotion(p) ? p.channel : 'offset',
     fn: {
       writes: Object.fromEntries(
@@ -211,8 +207,10 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
   const setConfig = (path: string, value: unknown) => {
     const [head, ...rest] = path.split('.');
     if (path === 'kind') return set(blank(value as Kind));
-    if (path === 'period' && !isMotion(p)) {
-      if (Number.isFinite(value) && (value as number) >= 0) set({ ...p, period: value as number });
+    if ((path === 'period' || path === 'fnPeriod') && !isMotion(p)) {
+      const min = p.kind === 'fn' ? 0 : 1;
+      if (Number.isFinite(value) && (value as number) >= min)
+        set({ ...p, period: value as number });
       return;
     }
     if (path === 'channel' && isMotion(p)) return set({ ...p, channel: value as ChannelName });

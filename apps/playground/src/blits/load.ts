@@ -71,7 +71,8 @@ function patch(p: unknown): boolean {
       );
     case 'fn':
       return (
-        positive(p.period) &&
+        num(p.period) &&
+        p.period >= 0 &&
         Array.isArray(p.writes) &&
         p.writes.length > 0 &&
         p.writes.every(channel) &&
