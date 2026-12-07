@@ -273,6 +273,15 @@ describe('gpu eligibility', () => {
     expect(e.reasons[0]?.why).toMatch(/axes apart/);
   });
 
+  it('keeps a turn that rounds away in f32 from becoming a GPU divisor', () => {
+    const m = mix<C, P>(kit<P>({ y: angle({ turn: 1e-50 }) }));
+    m.cue({ patch: wave, subjects: cells, loop: true });
+    m.sync(0);
+    const e = elig(m);
+    expect(e.channels.has('y')).toBe(false);
+    expect(e.reasons[0]?.why).toMatch(/rounds to zero in f32/);
+  });
+
   it('keeps a channel bounded past the largest f32 on the CPU, saying why', () => {
     const m = mix<C, P>(kit<P>({ y: sum({ bounds: [0, 1e39] }) }));
     m.cue({ patch: wave, subjects: cells, loop: true });

@@ -5,6 +5,7 @@ import {
   angle,
   type Channel,
   darken,
+  keys,
   kit,
   max,
   min,
@@ -129,3 +130,25 @@ test('a channel named with a hyphen leaves the kernel folding the others', async
     close(got[i] as number, c.probe(s).v, `subject ${i}`);
   });
 });
+
+for (const [name, rule, values, want] of [
+  ['large rest', min({ bounds: [0, 1e9] }), [1], 1],
+  ['high power', norm({ power: 128 }), [2, 2], 2 * 2 ** (1 / 128)],
+] as const) {
+  test(`numeric gpu folds preserve a representable result with a ${name}`, async (device) => {
+    const subjects = [{}];
+    const m = mix<object, P>(kit({ v: rule }), { engine: gpu({ device }), name });
+    const side = gpuOf(m);
+    side.subjects(subjects, () => ({}));
+    m.sync(0);
+    for (const v of values) m.cue({ patch: keys(1000, [{ at: 0, delta: { v } }]), subjects });
+    side.channel('v');
+    await side.ready;
+    m.sync(100);
+    const ch = side.channel('v');
+    if (!ch) throw new Error('missing gpu value');
+    const got = await readBack(device, ch.buffer, ch.offset, 4);
+    close(got[0] as number, want, name);
+    m.close();
+  });
+}
