@@ -131,7 +131,9 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   if (!pageable(voice)) return false;
   const keys = mix.keys as Keys;
   pageSends(mix, voice, keys, reach);
-  if (voice.motion !== undefined) flushReleased(voice.motion);
+  const motion = voice.motion;
+  if (motion !== undefined && !mix.playing.has(motion) && motion.ownerId === voice.id)
+    flushReleased(motion);
   const data = packVoice(voice, keys);
   pageOut(
     mix,
