@@ -1,6 +1,15 @@
 import type { Hit, Placement } from '@msb235/blits';
 import { placesStart } from './anchor';
-import type { Expr, Group, Hints, Level, PatchSource, SpanSettings, Voice } from './composition';
+import type {
+  Expr,
+  FitStep,
+  Group,
+  Hints,
+  Level,
+  PatchSource,
+  SpanSettings,
+  Voice,
+} from './composition';
 import type { Ease } from './easing';
 
 /** One parameter as a node shows it: its name, then its value. */
@@ -87,6 +96,9 @@ function scoreParams(x: { tags?: string[]; score?: string; hits?: Hit<string>[] 
   return out;
 }
 
+const fitText = (f: FitStep) =>
+  f.kind === 'overrun' && f.cap !== undefined ? `overrun cap ${f.cap}` : f.kind;
+
 function spanParams(s: SpanSettings | undefined): Param[] {
   if (s === undefined) return [];
   const out: Param[] = [];
@@ -95,7 +107,7 @@ function spanParams(s: SpanSettings | undefined): Param[] {
   if (s.share !== undefined) out.push(['share', String(s.share)]);
   if (s.priority !== undefined) out.push(['priority', String(s.priority)]);
   if (s.spill !== undefined) out.push(['spill', s.spill]);
-  if (s.fit) out.push(['fit', s.fit.map((f) => f.kind).join(' → ') || 'none']);
+  if (s.fit) out.push(['fit', s.fit.map(fitText).join(' → ') || 'none']);
   return out;
 }
 

@@ -109,6 +109,10 @@ describe('levelParams and paramLine', () => {
       groupParams(group({ id: 's', kind: 'span', span: fit === undefined ? {} : { fit } }));
     expect(span([])).toContainEqual(['fit', 'none']);
     expect(span().find(([k]) => k === 'fit')).toBeUndefined();
+    expect(span([{ kind: 'shed' }, { kind: 'overrun', cap: 1.1 }])).toContainEqual([
+      'fit',
+      'shed → overrun cap 1.1',
+    ]);
   });
 
   it('gives a level its value and range, and a line of params', () => {
