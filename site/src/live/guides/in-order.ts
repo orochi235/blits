@@ -165,11 +165,14 @@ export default demo((d) => {
     draw();
   };
   const onRelease = () => {
+    if (!held) return;
     held = false;
     m.rebase();
   };
   d.on(scrub, 'input', onInput);
   d.on(scrub, 'change', onRelease);
+  d.on(scrub, 'pointercancel', onRelease);
+  d.on(scrub, 'blur', onRelease);
 
   let far = start;
   d.frame(
