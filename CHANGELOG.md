@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Taking a debugger hold calls each held mix's `onWake` listeners, as the hold's rate and its free
+  do, where it used to call only the transport's.
 - A debugger's `hold` through the entry of a mix dropped from its transport throws, where it used to
   pause the other mixes there and leave the dropped one out.
 - A debugger's `read` of a mix dropped from its transport reads it at the time it stopped, where it
