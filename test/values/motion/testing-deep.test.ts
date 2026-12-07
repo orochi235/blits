@@ -48,8 +48,11 @@ describe('checkPatch on the subject', () => {
       }
     }
     class Leaf extends Base {
-      // A field is defined, not assigned, so it may cover a getter with no setter.
-      override readonly id: string = 'leaf';
+      constructor() {
+        super();
+        // As a JavaScript class field is: defined, not assigned, so it may cover the getter.
+        Object.defineProperty(this, 'id', { value: 'leaf', enumerable: true, writable: true });
+      }
     }
     expect(checkPatch(touching(), { subject: new Leaf() })).toEqual([]);
   });
