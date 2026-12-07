@@ -1,6 +1,7 @@
 import type { FadeOptions } from '../../types/voice.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { leave, noted, releasing } from '../history/history.js';
+import { beforeRead, noteDone } from '../history/seek/cut.js';
 import { markOf } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -440,6 +441,7 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   voice.doneAt = at ?? now;
   voice.decidedAt = now;
   voice.doneSeq = mix.transport.seq;
+  noteDone(voice, beforeRead(mix));
   // The frames up to this one showed it, though its fade ended before: it leaves the list now.
   mix.transport.settle();
   closed(mix, voice, voice.doneAt);

@@ -701,3 +701,20 @@ describe('a read of a numbered frame after a cue in it', () => {
     expect(m.project({ frame }).probe(a).x).toBe(shown);
   });
 });
+
+describe('a read of a numbered frame after a fade in it', () => {
+  it('shows a voice faded out after the frame was read', () => {
+    const a = { id: 'a' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 } });
+    const h = m.cue({ patch: still });
+    m.sync(0);
+    m.sync(100);
+    const frame = m.seq;
+    const shown = m.probe(a).x;
+    h.fade({ over: 0 });
+    m.sync(200);
+    expect(shown).toBe(1);
+    expect(m.project({ frame }).probe(a).x).toBe(shown);
+  });
+});

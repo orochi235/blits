@@ -10,7 +10,7 @@ import { freshOf, meet, origin, originate } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
-import { type Cut, cuedEarly, within } from '../seek/cut.js';
+import { type Cut, cuedEarly, doneEarly, within } from '../seek/cut.js';
 import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
 import { playAhead, type Stages } from './ahead.js';
@@ -189,7 +189,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
   if (was) c.hostThen = was;
   const voices = byId(
     [...mix.cued, ...mix.gone].filter(
-      (v) => within(cut, v.cuedSeq, cuedEarly(v)) && !within(cut, v.doneSeq, true),
+      (v) => within(cut, v.cuedSeq, cuedEarly(v)) && !within(cut, v.doneSeq, doneEarly(v)),
     ),
   );
   // Not pinned again: the controls kept give each start where the mix's rate had moved it.

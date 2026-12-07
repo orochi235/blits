@@ -2,7 +2,7 @@ import type { Described, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
 import { type Key, type Keys, pageOut } from '../../history/paging.js';
-import { cuedEarly, noteCue } from '../../history/seek/cut.js';
+import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
 import { handle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -44,6 +44,8 @@ interface PackedVoice {
   begunSeq?: number;
   doneAt: number;
   doneSeq: number;
+  /** Absent from a store written before a voice kept it. */
+  doneEarly?: boolean;
   opened: number;
   pinned: number;
   /** Absent from a store written before a voice kept it. */
@@ -170,6 +172,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     begunSeq: voice.begunSeq,
     doneAt: voice.doneAt,
     doneSeq: voice.doneSeq,
+    doneEarly: doneEarly(voice),
     opened: voice.opened,
     pinned: voice.pinned,
     offset: voice.offset,
@@ -229,6 +232,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.begunSeq = d.begunSeq ?? Number.POSITIVE_INFINITY;
   voice.doneAt = d.doneAt;
   voice.doneSeq = d.doneSeq;
+  noteDone(voice, d.doneEarly ?? true);
   voice.opened = d.opened;
   voice.pinned = d.pinned;
   voice.offset = d.offset ?? 0;

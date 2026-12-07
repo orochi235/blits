@@ -31,3 +31,17 @@ export function noteCue(voice: object, early: boolean): void {
 export function cuedEarly(voice: object): boolean {
   return !cuedLate.has(voice);
 }
+
+/** Voices that left after their frame was read, as `cuedLate` holds those cued after it. */
+const doneLate = new WeakSet<object>();
+
+/** Notes whether a voice's leaving came before its frame's read. */
+export function noteDone(voice: object, early: boolean): void {
+  if (early) doneLate.delete(voice);
+  else doneLate.add(voice);
+}
+
+/** Whether a voice's leaving came before its frame's read. */
+export function doneEarly(voice: object): boolean {
+  return !doneLate.has(voice);
+}
