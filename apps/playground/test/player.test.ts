@@ -419,12 +419,15 @@ describe('Player', () => {
     p.seek(500);
     expect(p.handleOf('o')).toBe(p.built.groupHandles.get('o'));
     const heard: boolean[] = [];
-    p.live('o', (h, patch, loud) => {
+    const full: boolean[] = [];
+    p.live('o', (h, patch, loud, main) => {
       expect(patch).toBeUndefined();
       heard.push(loud);
+      full.push(main);
       h.weight = 0;
     });
     expect(heard).toEqual([true, true, true]);
+    expect(full).toEqual([true, false, false]);
     p.seek(1000);
     expect(p.columns.glow[0]).toBe(0);
     expect(p.columns.turn[0]).toBeGreaterThan(0);

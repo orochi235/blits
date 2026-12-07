@@ -21,6 +21,18 @@ it('offers auto mode on both fields with engine defaults', () => {
       fade: fadeNodes({ whole: false, picked: true, one: false, onFade() {}, onRise() {} }),
     }),
   );
-  const paths = JSON.stringify(schema);
-  expect(paths).toContain('"auto"');
+  expect(schema.group.children.fade).toMatchObject({
+    children: { over: { auto: {} }, deadline: { auto: {} } },
+  });
+});
+
+it('keeps the subject mode reversible while its fade and rise are unavailable', () => {
+  const schema = resolveConfigSchema(
+    f.schema({
+      fade: fadeNodes({ whole: false, picked: false, one: true, onFade() {}, onRise() {} }),
+    }),
+  );
+  expect(schema.enableIf?.get('fade.one')?.({})).toBe(true);
+  expect(schema.enableIf?.get('fade.act.fade')?.({})).toBe(false);
+  expect(schema.enableIf?.get('fade.act.rise')?.({})).toBe(false);
 });
