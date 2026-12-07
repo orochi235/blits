@@ -278,6 +278,8 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.decidedAt = d.decidedAt ?? Number.NEGATIVE_INFINITY;
   voice.opened = d.opened;
   voice.pinned = d.pinned;
+  const anchor = spec.anchor;
+  voice.placing = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   voice.offset = d.offset ?? 0;
   voice.latest = d.latest;
   voice.soonest = d.soonest ?? 0;
