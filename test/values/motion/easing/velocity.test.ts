@@ -276,3 +276,30 @@ it('reports velocity where remap source time advances beyond the patch duration'
   frame(m, 75, a);
   expect(h.read(a)).toEqual({ value: 125, velocity: 1000 });
 });
+
+it('shares new keep entries with the velocity callback in the same explicit read', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'shared-read-state' };
+  const key = {};
+  let made = 0;
+  const init = () => {
+    made++;
+    return { derivative: 0 };
+  };
+  const moving = patch<Part, Pose>(
+    100,
+    (u, _s, setting) => {
+      setting.keep(key, init).derivative = 4;
+      return { x: 4 * u };
+    },
+    {
+      writes: ['x'],
+      velocity: (_u, _s, setting) => ({ x: setting.keep(key, init).derivative }),
+    },
+  );
+  const h = m.cue({ patch: moving, subjects: [a] });
+  m.sync(0);
+  expect(h.read(a, 50)).toEqual({ value: 2, velocity: 4 });
+  expect(h.read(a, 25)).toEqual({ value: 1, velocity: 4 });
+  expect(made).toBe(2);
+});

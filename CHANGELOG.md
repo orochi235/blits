@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A function patch’s value and velocity callbacks share state initialized by keep during the same explicit read.
+
 - Function-patch velocity follows a remap’s elapsed time even when the patch’s phase is clamped.
 
 - A function patch’s velocity is zero from the exact moment its final freeze starts.
