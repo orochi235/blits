@@ -73,6 +73,8 @@ export class Book<I, O> implements Booker {
   private last = Number.NaN;
   /** The mix clock at the previous sync, where a voice's clock change counts from. */
   private prev = Number.NaN;
+  /** What the outside clock read at this sync, unsmoothed. */
+  private reads = Number.NaN;
   private round = 0;
   private canceled = false;
   /** Counts cancels and seeks, so a batch of takes knows one of its takes made one. */
@@ -98,6 +100,7 @@ export class Book<I, O> implements Booker {
     const host = this.host;
     const now = host.timestamp;
     const c = this.opts.clock();
+    this.reads = c;
     if (Number.isNaN(this.est)) this.est = c;
     else {
       const est = this.est + (now - this.last);
@@ -195,6 +198,15 @@ export class Book<I, O> implements Booker {
     return Math.abs(this.est + (time - this.last) - b.at) <= RETIME_MS;
   }
 
+  /**
+   * Whether a booking come due at its old host time has yet to play: the outside clock has not passed
+   * it, and a clock change since puts it at host time `time`, after now. A rebase moves host time
+   * alone, so what the outside clock already played is not played again.
+   */
+  private unplayed(b: Booking, time: number | undefined): boolean {
+    return !(b.at < this.reads) && time !== undefined && time > this.last;
+  }
+
   private fits(score: string | undefined, tags: readonly string[]): boolean {
     const { tag, score: wants } = this.opts;
     return (wants === undefined || score === wants) && (tag === undefined || tags.includes(tag));
@@ -212,8 +224,7 @@ export class Book<I, O> implements Booker {
       const b = marked.get(key);
       if (b !== undefined) {
         if (b.played || this.stands(b, m.timestamp)) continue;
-        // Come due at its old time, it played unless a clock change since put it after now.
-        if (b.time <= now && m.timestamp <= now) continue;
+        if (b.time <= now && !this.unplayed(b, m.timestamp)) continue;
         retract(b);
         marked.delete(key);
       }
@@ -293,8 +304,7 @@ export class Book<I, O> implements Booker {
       if (b.played) continue;
       const time = this.timeOfHit(voice, hits, Math.floor(key / n), key % n, end);
       if (this.stands(b, time)) continue;
-      // Come due at its old time, it played unless a clock change since put it after now.
-      if (b.time <= now && !(time !== undefined && time > now)) continue;
+      if (b.time <= now && !this.unplayed(b, time)) continue;
       retract(b);
       t.booked.delete(key);
       moved = true;
