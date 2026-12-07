@@ -206,6 +206,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const shown = m.pose();
   const authored = new Authored<Body<O, H>>({
     keep,
+    eps: EPS,
     bodyOf: (key) => bodies.get(key),
     present: (body) => live?.handles.has(body.key) ?? false,
     shownOf: (body) => m.probe(body, shown) as unknown as Placed,
@@ -304,7 +305,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     if (Number.isNaN(startAt)) startAt = at;
     const first = frames.list[again];
     if (first !== undefined) ({ pushes, goals } = first);
-    else frames.record({ at, seq, pushes, holds: authored.holding, goals }, from);
+    // A frame taking no step, paused or synced at the time just sought, leaves the frame logged at
+    // its time standing: the step ending there read that one.
+    else if (!(Math.abs(at - from) < EPS && frames.has(at, EPS)))
+      frames.record({ at, seq, pushes, holds: authored.holding, goals }, from);
     from = at;
     // Stepped before older frames are paged, since a world behind after a seek steps through them.
     read();

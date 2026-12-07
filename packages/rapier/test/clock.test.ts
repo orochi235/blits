@@ -174,3 +174,23 @@ it('steps the world under reduced motion as it does at full motion', () => {
   expect(full[120]?.[1]).toBeGreaterThan(0.5);
   expect(run(true)).toEqual(full);
 });
+
+it('replays a step through a frame paused at its end with the push it took', () => {
+  const { sim, ball, sync } = stepped();
+  const h = ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [10, 0] }), { writes: ['force'] }),
+  });
+  const pose = () => {
+    const b = (sim.world() as unknown as R2.World).getRigidBody(0);
+    return { x: b.translation().x, vx: b.linvel().x };
+  };
+  for (let ms = 0; ms <= 320; ms += 16) sync(ms);
+  const want = pose();
+  sim.mix.rate = 0;
+  h.weight = 0;
+  sync(336);
+  sim.mix.rate = 1;
+  for (let ms = 352; ms <= 640; ms += 16) sync(ms);
+  sim.mix.seek(1320);
+  expect(pose()).toEqual(want);
+});

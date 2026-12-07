@@ -62,6 +62,12 @@ export class FrameLog implements Pages {
     return list[lo] ?? list[list.length - 1];
   }
 
+  /** Whether a frame is logged within `eps` of `t`. */
+  has(t: number, eps: number): boolean {
+    const f = this.at(t - eps);
+    return f !== undefined && Math.abs(f.at - t) < eps;
+  }
+
   /** Lets go of every frame after `from`, which is from a future the host has left. */
   cut(from: number): void {
     const list = this.list;

@@ -15,6 +15,8 @@ interface Held {
 export interface AuthoredOptions<B> {
   /** How far back a seek reaches from memory, in mix ms: 0 for no history. */
   keep: number;
+  /** Two frames' mix times this close are one time. */
+  eps: number;
   bodyOf(key: number): B | undefined;
   /** Whether the live world has the body. */
   present(body: B): boolean;
@@ -101,7 +103,11 @@ export class Authored<B extends Held> {
       }
       const now = { position: [...p.position], rotation: copyOf(p.rotation) };
       const last = this.held.get(body);
-      holds[body.key] = { now, before: last?.pose, dt: last === undefined ? 0 : at - last.at };
+      const prior = this.holding[body.key];
+      // A frame taking no time keeps the speed the hold had, as it moves the body no further.
+      if (last !== undefined && Math.abs(at - last.at) < this.opts.eps)
+        holds[body.key] = { now, before: prior?.before, dt: prior?.dt ?? 0 };
+      else holds[body.key] = { now, before: last?.pose, dt: last === undefined ? 0 : at - last.at };
       this.held.set(body, { pose: now, at });
     }
     this.holding = holds;

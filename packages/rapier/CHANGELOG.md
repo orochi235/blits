@@ -38,6 +38,9 @@ section here.
   step could apply twice.
 - Under reduced motion the world takes the same steps it does at full motion, where it took one
   step of infinite length a frame and skipped every `impulse`, `drop` and `body` call.
+- A frame that takes no step, paused at rate 0 or synced at the time just sought, no longer
+  replaces the record of the frame before it at that time: a later seek back replays the step
+  ending there with the push it took, and an authored hold keeps its speed through the pause.
 
 ## 0.7.13
 

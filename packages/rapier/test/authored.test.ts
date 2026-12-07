@@ -139,3 +139,50 @@ it('holds a body for a voice a tag puts in the role', () => {
   // Without the hold, the ball would stay at x 0.
   expect(state(sim).x).toBeCloseTo(4, 6);
 });
+
+/**
+ * A ball carried by an authored voice and handed back to the simulation at frame 60, as the world
+ * has it each frame from there; given `pause`, synced once more at frame 59's mix time, paused.
+ */
+function handed(pause: boolean) {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    history: { ms: 10_000, every: 250, tape },
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  let shift = 0;
+  const out = [];
+  for (let f = 0; f <= 70; f++) {
+    if (pause && f === 60) {
+      sim.mix.rate = 0;
+      shift += 1000 / 60;
+      sim.sync(at(f) + shift - 1000 / 60);
+      sim.mix.rate = 1;
+    }
+    sim.sync(at(f) + shift);
+    if (f === 0) {
+      ball.simulated.weight = 0;
+      ball.cue({
+        patch: patch<object, Pose2>(480, (u) => ({ position: [u * 2, 0] }), {
+          writes: ['position'],
+        }),
+        role: sim.role,
+        loop: true,
+      });
+    }
+    if (f === 60) ball.simulated.weight = 1;
+    if (f >= 60) out.push(state(sim));
+  }
+  return out;
+}
+
+it('keeps the speed of a hold through a paused frame', () => {
+  const want = handed(false);
+  expect(want[0]?.vx).toBeGreaterThan(0);
+  const got = handed(true);
+  got.forEach((s, i) => {
+    expect(s.vx).toBeCloseTo(want[i]?.vx as number, 6);
+    expect(s.x).toBeCloseTo(want[i]?.x as number, 6);
+  });
+});
