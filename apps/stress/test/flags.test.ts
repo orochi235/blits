@@ -12,3 +12,7 @@ test('takes a seed only within the generator’s 32 bits', () => {
   for (const bad of ['', '   ', '4294967296', '1e21'])
     expect(typeof parse(['--seed', bad])).toBe('string');
 });
+
+test('rejects an empty output root', () => {
+  expect(parse(['--root', ''])).toBe('--root cannot be ""');
+});
