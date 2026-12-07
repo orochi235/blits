@@ -47,10 +47,9 @@ export function signalScene(c: SignalConfig): Scene<typeof subject, Pose, Signal
       },
     ],
     // The host writes its level once a frame, before it syncs; this is that host.
-    syncing: (t) => {
+    beforeSync: (t) => {
       written = input(c.input, t);
       host.set(written);
-      return true;
     },
     record: ({ poses }) => [written, poses[0]?.glow ?? 0, poses[0]?.lit ?? 0],
   };

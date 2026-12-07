@@ -38,6 +38,8 @@ export interface Scene<I, O, C> {
   events?(config: C): SceneEvent<I, O>[];
   /** Whether the host syncs at this time. False models a hidden tab: no frames at all. */
   syncing?(t: number, config: C): boolean;
+  /** Writes host input for a frame the player is about to sync. */
+  beforeSync?(t: number, config: C): void;
   /** Whether the host probes this subject at this time. False leaves it unasked. */
   probing?(t: number, subject: I, config: C): boolean;
   /**

@@ -307,6 +307,7 @@ export class Player<I, O, C> {
     this.hidden = false;
     const before = this.lastNow(k - 1);
     const was = this.main.mix.now;
+    if (!held) this.scene.beforeSync?.(t, this.config);
     this.clock.sync(this.wall);
     this.seqs[k] = this.main.mix.seq;
     const moved = this.main.mix.now !== was;
@@ -318,7 +319,10 @@ export class Player<I, O, C> {
     this.nows[k] = { now, lead };
     if (moved) {
       // When the clock is released, run the events the held frame could not accept.
-      if (held) this.due(k, previous, false);
+      if (held) {
+        this.scene.beforeSync?.(t, this.config);
+        this.due(k, previous, false);
+      }
       if (this.due(k, previous, true)) this.seqs[k] = this.main.mix.seq;
       this.reached = Math.max(this.reached, k);
     }
