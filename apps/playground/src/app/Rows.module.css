@@ -54,3 +54,10 @@
   max-width: 100%;
   min-width: 0;
 }
+
+:global(.lk-shell-header-actions) :has(.header) {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
