@@ -1,3 +1,4 @@
+import { syncBlend } from './blend';
 import { type Composition, type Group, isMotion, type Voice } from './composition';
 import { groupsFull } from './edit';
 import { ancestorsOf, rowsOf } from './groups';
@@ -109,7 +110,10 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
   }
   return inCueOrder(
     v
-      ? { ...c, voices: c.voices.map((x) => (x.id === id ? placedUnder(x, target) : x)) }
+      ? syncBlend(
+          { ...c, voices: c.voices.map((x) => (x.id === id ? placedUnder(x, target) : x)) },
+          id,
+        )
       : { ...c, groups: c.groups?.map((x) => (x.id === id ? placedUnder(x, target) : x)) },
   );
 }

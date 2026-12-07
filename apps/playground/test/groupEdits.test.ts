@@ -56,6 +56,18 @@ describe('joinGroup', () => {
     loads(top);
   });
 
+  it('moves a whole blend in cue order without reversing its stops', () => {
+    const owner = group({ id: 'g' });
+    const members = [vv('a', { role: 'blend' }), vv('b', { role: 'blend' })] as const;
+    const blends = { blend: { code: '() => 0' } };
+    const c = { ...comp([vv('c', { owner: 'g' }), ...members], [owner]), blends };
+    expect(ids(joinGroup(c, 'b', 'g'))).toEqual(['c', 'a', 'b']);
+    const split = { ...comp([members[0], vv('x'), members[1]], [owner]), blends };
+    const joined = joinGroup(split, 'a', 'g');
+    expect(ids(joined)).toEqual(['a', 'b', 'x']);
+    expect(vo(joined, 'b')?.owner).toBe('g');
+  });
+
   it('joining a span drops the start and the start anchor, keeping the end anchor', () => {
     const c = comp(
       [vv('a', { start: 300, anchor: { in: 50, end: { after: 'b' } } }), vv('b')],
