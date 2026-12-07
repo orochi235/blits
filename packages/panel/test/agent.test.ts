@@ -416,3 +416,21 @@ it('finishes backfilling when consecutive desired sample times round to the same
   a.send({ kind: 'subject', id: last('subjects')?.subjects[0]?.id as number });
   expect(last('samples')?.samples.map((s) => s.now)).toContain(2 ** 60 - 1024);
 });
+
+it('uses recorded host pull rows from oversized and partial column buffers', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-pull-rows' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: ['left', 'right'] });
+  const { a, last } = setup();
+  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  const id = last('subjects')?.subjects.find((x) => x.label === 'right')?.id as number;
+  a.send({ kind: 'subject', id });
+  m.sync(0);
+  m.pull(['left', 'right'], { x: new Float64Array(6).fill(-1) });
+  m.pull(['left', 'right'], { at: new Float64Array(12).fill(-2) });
+  m.sync(16);
+  expect(last('samples')?.samples[0]).toMatchObject({
+    read: false,
+    values: { x: 0, 'at[0]': 1, 'at[1]': 2 },
+  });
+});

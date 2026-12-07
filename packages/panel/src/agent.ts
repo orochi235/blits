@@ -4,7 +4,7 @@ import { Ids } from './ids.js';
 import { marksOf } from './marks.js';
 import { offered } from './offer.js';
 import { picking } from './picking.js';
-import { readPose } from './pose.js';
+import { pulledPose, readPose } from './pose.js';
 import type {
   Command,
   Event,
@@ -206,6 +206,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   ): Sample | null => {
     let pose: unknown;
     for (const p of frame.probed) if (sameSubject(p.subject, subject)) pose = p.pose;
+    pose ??= pulledPose(e, frame.pulled, subject);
     const read = pose === undefined;
     if (read)
       try {

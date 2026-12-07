@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Plots use host pull rows when a subject was read through pull, including when a host pulls channels separately.
+
 - Selecting a subject at a very large mix timestamp no longer stalls the panel’s history backfill.
 
 - The panel recognizes host probes for NaN subjects and keeps their selection IDs after the list expires.

@@ -163,6 +163,8 @@ export interface Pulled<I> {
   subjects: I[];
   /** Copies of the columns it wrote, by channel. */
   columns: Record<string, Float64Array>;
+  /** Numbers per subject in each column. Older copies of blits may omit this. */
+  axes?: Record<string, number>;
 }
 
 /**
