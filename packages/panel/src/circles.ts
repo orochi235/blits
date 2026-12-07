@@ -37,19 +37,21 @@ export class Circles {
     const svg = this.svg;
     while (svg.childNodes.length > rings.length) svg.lastChild?.remove();
     rings.forEach((ring, i) => {
-      let c = svg.childNodes[i] as SVGCircleElement | undefined;
+      let c = svg.childNodes[i] as SVGEllipseElement | undefined;
       if (c === undefined) {
-        c = document.createElementNS(SVG, 'circle');
+        c = document.createElementNS(SVG, 'ellipse');
         c.setAttribute('fill', 'none');
         c.setAttribute('stroke-width', '1.5');
         c.setAttribute('stroke-dasharray', '6 4');
         svg.appendChild(c);
       }
       const at = screen(ring.x, ring.y);
-      const edge = screen(ring.x + ring.r, ring.y);
+      const right = screen(ring.x + ring.r, ring.y);
+      const down = screen(ring.x, ring.y + ring.r);
       c.setAttribute('cx', String(at.x));
       c.setAttribute('cy', String(at.y));
-      c.setAttribute('r', String(Math.hypot(edge.x - at.x, edge.y - at.y)));
+      c.setAttribute('rx', String(Math.hypot(right.x - at.x, right.y - at.y)));
+      c.setAttribute('ry', String(Math.hypot(down.x - at.x, down.y - at.y)));
       c.setAttribute('stroke', hueColor(voiceHue(ring.voice)));
     });
   }

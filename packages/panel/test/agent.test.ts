@@ -284,7 +284,7 @@ describe('the agent', () => {
     m.cue({ patch: clock, weight: () => 1, within: area });
     m.cue({ patch: clock, subjects: [dot] });
     m.cue({ patch: clock, weight: () => 1, within: { find: () => 0 } });
-    const { a, last } = setup({ screen: (x, y) => ({ x: x * 2, y: y * 2 }) });
+    const { a, last } = setup({ screen: (x, y) => ({ x: x * 2, y: y * 3 }) });
     a.send({
       kind: 'mix',
       id: last('mixes')?.mixes.find((x) => x.name === 'agent-h')?.id as number,
@@ -295,13 +295,14 @@ describe('the agent', () => {
     expect(svg()).toBeNull();
     a.send({ kind: 'circles', on: true });
     expect(last('circles')?.on).toBe(true);
-    const c = () => svg()?.querySelector('circle');
-    expect([c()?.getAttribute('cx'), c()?.getAttribute('cy'), c()?.getAttribute('r')]).toEqual([
-      '20',
-      '40',
-      '10',
-    ]);
-    expect(svg()?.querySelectorAll('circle').length).toBe(1);
+    const c = () => svg()?.querySelector('ellipse');
+    expect([
+      c()?.getAttribute('cx'),
+      c()?.getAttribute('cy'),
+      c()?.getAttribute('rx'),
+      c()?.getAttribute('ry'),
+    ]).toEqual(['20', '60', '10', '15']);
+    expect(svg()?.querySelectorAll('ellipse').length).toBe(1);
     area.x = 15;
     m.sync(0);
     m.probe(dot);

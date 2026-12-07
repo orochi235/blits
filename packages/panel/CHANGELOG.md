@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Bounds overlays follow the horizontal and vertical scales of the host’s screen coordinates.
+
 - Custom outlines display across the full rectangle even when a projected axis is flipped.
 
 - A throwing custom picker disarms and leaves the original click available to the page.
