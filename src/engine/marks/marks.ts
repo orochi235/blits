@@ -51,7 +51,8 @@ export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed
 /** Every mark of every mix on a transport and every one announced on it, earliest first. */
 export function listedAll(transport: Transport, from: number, to: number): Listed[] {
   const out: Listed[] = [];
-  for (const m of transport.members) out.push(...marksOf(m, from, to));
+  // One at a time: a spread of a mix's marks can pass the engine's limit on arguments.
+  for (const m of transport.members) for (const k of marksOf(m, from, to)) out.push(k);
   // A mix's announcements leave with it; a read back to before its drop has it on again.
   for (const a of announcedMarks(transport, from, to))
     if (a.slot < 0 || transport.members.some((m) => m.slot === a.slot)) out.push(a.listed);

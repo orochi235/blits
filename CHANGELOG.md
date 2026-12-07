@@ -174,6 +174,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   over.
 - `marks` with an upper bound of `Infinity` leaves out a mark the mix clock will never reach, as a
   paused mix's voice's end, as it does for any finite bound; it used to list it at `Infinity`.
+- A transport's `marks` returns a window holding hundreds of thousands of one mix's marks, where it
+  used to throw a `RangeError` from spreading them into one call.
 
 ## 1.8.2
 
