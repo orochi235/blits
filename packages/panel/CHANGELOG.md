@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Switching the mounted panel to a different page clears the old outline without clearing any outline on the new page.
+
 - Subject search matches both forms of lowercase Greek sigma and canonically equivalent accented labels.
 
 - Dragging a floating panel by touch moves the panel instead of scrolling the page.
