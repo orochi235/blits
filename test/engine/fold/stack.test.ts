@@ -161,3 +161,12 @@ it('preserves a small nonzero factor at full weight, with and without lanes', ()
     expect(m.probe('a').x).toBe(1e-17);
   }
 });
+
+it('refuses fractional bounds with no representable integer value', () => {
+  const channels = kit<{ x: Int16Array }>({
+    x: { ...last<Int16Array>(), bounds: [0.25, 0.75] },
+  });
+  const input = Int16Array.of(0);
+  expect(() => fold(channels, [{ x: input }])).toThrow(/no value this typed array can store/);
+  expect(input[0]).toBe(0);
+});
