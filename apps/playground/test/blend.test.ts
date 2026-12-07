@@ -8,6 +8,7 @@ import { KIT, type Mixed } from '@pg/blits/kit';
 import { load } from '@pg/blits/load';
 import { applyEdit, clipsOf } from '@pg/blits/score';
 import type { Subject } from '@pg/blits/stage';
+import { timingOf } from '@pg/blits/timing';
 import { describe, expect, it } from 'vitest';
 import { comp, same, subjects, voice } from './helpers';
 
@@ -15,7 +16,7 @@ const stopsOf = (scale: number) => [
   { at: 0, delta: { scale: 1 } },
   { at: 1, delta: { scale } },
 ];
-const patchOf = (scale: number): PatchSource => ({
+const patchOf = (scale: number): Extract<PatchSource, { kind: 'keys' }> => ({
   kind: 'keys',
   period: 400,
   stops: stopsOf(scale),
@@ -44,6 +45,34 @@ describe('a blend', () => {
     expect([...built.handles.keys()]).toEqual(['m0', 'm1', 'm2']);
     expect(built.blendMembers.get('tone')).toEqual(['m0', 'm1', 'm2']);
     expect(built.handles.get('m2')?.state).toBe(handles[2]?.state);
+  });
+
+  it('shows nonadjacent blend stops in cue order and uses that order for tag queries', () => {
+    const ordinary = voice({ id: 'middle', patch: patchOf(2), loop: false, tags: ['lead'] });
+    const a = member(0, { loop: false });
+    const short = member(1, { patch: { ...patchOf(3), period: 150 }, tags: ['lead'], loop: false });
+    const waiting = voice({
+      id: 'waiting',
+      patch: patchOf(2),
+      loop: false,
+      anchor: { start: { after: { tag: 'lead' } } },
+    });
+    const c = blended([a, ordinary, short, waiting]);
+    const built = compile(c, subjects);
+    expect(built.errors).toEqual([]);
+    expect([...built.handles.keys()]).toEqual(['m0', 'm1', 'middle', 'waiting']);
+    expect(clipsOf(c, subjects).clips.map((clip) => clip.id)).toEqual([
+      'm0',
+      'm1',
+      'middle',
+      'waiting',
+    ]);
+    expect(Object.values(timingOf(c).picks)[0]?.from).toEqual(['voice:m1', 'voice:middle']);
+    for (let at = 0; at <= 500; at += 10) built.transport.sync(at);
+    expect(
+      built.mix.marks(0, 500).find((mark) => mark.name === 'waiting' && mark.mark === 'start')
+        ?.timestamp,
+    ).toBe(400);
   });
 
   it('plays each member alone in its solo mix, the solos folding to the blend', () => {
@@ -98,6 +127,16 @@ describe('a blend', () => {
     expect(built.faults.get('m1')?.count).toBe(0);
   });
 
+  it('reports an out-of-pass blend hit on the member that owns it', () => {
+    const c = blended([member(0), member(1, { hits: [{ at: 600, event: 'late' }] })]);
+    const built = compile(c, subjects);
+    expect(built.handles.size).toBe(0);
+    expect(built.errors.map((error) => [error.voice, error.field])).toEqual([
+      ['m1', 'hits'],
+      ['m0', 'role'],
+    ]);
+  });
+
   it('errors on its signal, and on a member whose spec strays', () => {
     const bad = compile(blended([member(0), member(1)], '(s) => ('), subjects);
     expect(bad.errors.map((e) => [e.voice, e.field])).toEqual([['m0', 'blend']]);
@@ -144,6 +183,25 @@ describe('editing a blend', () => {
     expect(next.voices[0]?.patch).toBe(c.voices[0]?.patch);
   });
 
+  it('uses the shortest pass for new shared marks and reopens saved marks outside it', () => {
+    const long = member(0, { patch: { ...patchOf(2), period: 1000 }, marks: { peak: 800 } });
+    const short = member(1);
+    const plain = comp([long, short]);
+    expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
+
+    const active = blended([{ ...long, marks: undefined }, short]);
+    expect(withVoice(active, long)).toBe(active);
+
+    const saved = blended([long, { ...short, marks: long.marks }]);
+    const reopened = load(JSON.parse(JSON.stringify(saved)));
+    expect(reopened).toEqual(saved);
+    if (!reopened) throw new Error('saved blend failed to open');
+    expect(compile(reopened, subjects).errors.map((error) => [error.voice, error.field])).toEqual([
+      ['m1', 'marks'],
+      ['m0', 'role'],
+    ]);
+  });
+
   it("makes one member's marks every member's, since blits gives a blend member no marks of its own", () => {
     const next = withVoice(three(), { ...member(1), marks: { peak: 200 } });
     expect(next.voices.map((v) => v.marks)).toEqual([{ peak: 200 }, { peak: 200 }, { peak: 200 }]);
@@ -166,12 +224,37 @@ describe('editing a blend', () => {
     ]);
   });
 
+  it('refuses joining a blend when the shared anchor would name the joining voice', () => {
+    const sibling = voice({ id: 'b', patch: patchOf(3), loop: false });
+    const lead = member(0, { loop: false, anchor: { start: { after: 'b' } } });
+    const c = blended([lead, sibling]);
+    expect(withVoice(c, { ...sibling, role: 'tone' })).toBe(c);
+    expect(applyEdit(c, { clip: 'b', kind: 'group', with: 'm0' })).toBe(c);
+    const plain = comp([lead, { ...sibling, role: 'tone' }]);
+    expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
+  });
+
   it('follows a score edit, and drops a blend left with no voices', () => {
     const moved = applyEdit(three(), { clip: 'm2', kind: 'move', start: 250 });
     expect(moved.voices.map((v) => v.start)).toEqual([250, 250, 250]);
     const c = blended([member(0)]);
     expect(withVoice(c, { ...member(0), role: undefined }).blends).toBeUndefined();
     expect(syncBlend({ ...c, voices: [] }, 'm0').blends).toBeUndefined();
+  });
+
+  it('refuses adding shared current-value capture to a blend with a non-key patch', () => {
+    const capture = member(0, { from: 'current' });
+    const fn = member(1, {
+      patch: { kind: 'fn', period: 500, writes: ['glow'], at: '() => ({ glow: 1 })' },
+    });
+    const plain = comp([capture, fn]);
+    expect(compile(plain, subjects).errors).toEqual([]);
+    expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
+    const active = blended([member(0), fn]);
+    expect(withVoice(active, capture)).toBe(active);
+    const ordinary = { ...fn, role: undefined };
+    const joined = blended([capture, ordinary]);
+    expect(applyEdit(joined, { clip: ordinary.id, kind: 'group', with: capture.id })).toBe(joined);
   });
 
   it('blends a role from its first voice, and unblends it', () => {

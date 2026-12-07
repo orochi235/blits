@@ -169,8 +169,9 @@ export interface GroupPanelProps {
   /** Under a span, which places it: no start or start anchor, and hints for the span's fit. */
   spanned: boolean;
   errors: FieldError[];
-  /** Faults by voice or group id, and by `fitFaultKey` for each code fit step. */
+  /** Faults by voice or group id. */
   faultsOf(key: string): Faults | undefined;
+  fitFaults?: ReadonlyMap<number, Faults>;
   /** For a running span, how it last fitted its children. */
   result: FitResult | undefined;
   onChange(g: Group): void;
@@ -194,6 +195,7 @@ export function GroupPanel(p: GroupPanelProps) {
           spanned,
           errors: p.errors,
           faultsOf: p.faultsOf,
+          fitFaults: p.fitFaults,
           result: p.result,
           onDelete: p.onDelete,
         }}

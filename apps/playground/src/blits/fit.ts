@@ -20,7 +20,15 @@ export function fitOf(
     if ('error' in made) return { ...made, step: i };
     fits.push(made.fn);
   }
-  return pipe(...fits);
+  // Keep pipe's stopping rule while bounding the number of arguments in each call.
+  const width = 512;
+  let stages = fits;
+  while (stages.length > width) {
+    const chunks: Fit[] = [];
+    for (let i = 0; i < stages.length; i += width) chunks.push(pipe(...stages.slice(i, i + width)));
+    stages = chunks;
+  }
+  return pipe(...stages);
 }
 
 /** Whether two step lists ask the fit compiler to run the same pipeline. */

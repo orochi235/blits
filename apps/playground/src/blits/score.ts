@@ -8,8 +8,8 @@ import {
   linkKey,
   type ScoreMark,
 } from '@pg/widgets/ScoreLanes';
-import { answers, findsOnly, waitOn, waitsOnSelf } from './anchor';
-import { blendOf, syncBlend } from './blend';
+import { answers, findsOnly, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
+import { blendOf, introducesBlendFault, syncBlend } from './blend';
 import {
   clipOf,
   enteredAt,
@@ -280,8 +280,11 @@ function startOf(c: Composition, v: Voice, to: number, built: Built | undefined)
 
 /** `edit` applied to `c`; `built` is the build `clipsOf` drew from, so a move is read as it was. */
 export function applyEdit(c: Composition, edit: ClipEdit, built?: Built): Composition {
-  if (edit.kind === 'group')
-    return syncBlend(regrouped(c, edit.clip, edit.with), edit.with ?? edit.clip);
+  if (edit.kind === 'group') {
+    const next = syncBlend(regrouped(c, edit.clip, edit.with), edit.with ?? edit.clip);
+    const role = next.voices.find((voice) => voice.id === edit.clip)?.role;
+    return introducesBlendFault(c, next, role) || waitsOnSelfIn(c, next) ? c : next;
+  }
   let changed = false;
   const voices = c.voices.map((v) => {
     if (v.id !== edit.clip) return v;
@@ -289,7 +292,9 @@ export function applyEdit(c: Composition, edit: ClipEdit, built?: Built): Compos
     changed ||= next !== v;
     return next;
   });
-  return changed ? syncBlend({ ...c, voices }, edit.clip) : c;
+  if (!changed) return c;
+  const next = syncBlend({ ...c, voices }, edit.clip);
+  return edit.kind === 'link' && waitsOnSelfIn(c, next) ? c : next;
 }
 
 /**

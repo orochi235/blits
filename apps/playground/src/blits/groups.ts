@@ -54,7 +54,7 @@ export function treeFault(c: Composition): string | null {
 
 /**
  * The score's and the cue's order: depth-first, a group just before its first member, groups with
- * no members at the end. Each row is a voice or a group with its depth (0 at the top).
+ * no members at the end. Sibling blend members occupy consecutive slots at the first member.
  */
 export function rowsOf(c: Composition): Row[] {
   const groups = groupsOf(c);
@@ -72,11 +72,33 @@ export function rowsOf(c: Composition): Row[] {
   for (const v of c.voices) place('voice', v.id, v.owner);
   for (const g of groups.values()) place('group', g.id, g.owner);
 
+  const roles = new Map(c.voices.map((v) => [v.id, v.role]));
+  const roleOf = (row: Omit<Row, 'depth'>) => {
+    const role = row.kind === 'voice' ? roles.get(row.id) : undefined;
+    return role !== undefined && c.blends !== undefined && Object.hasOwn(c.blends, role)
+      ? role
+      : undefined;
+  };
   const rows: Row[] = [];
   const emit = (parent: string | undefined, depth: number) => {
-    for (const k of kids.get(parent) ?? []) {
-      rows.push({ ...k, depth });
-      if (k.kind === 'group') emit(k.id, depth + 1);
+    const siblings = kids.get(parent) ?? [];
+    const blends = new Map<string, Omit<Row, 'depth'>[]>();
+    for (const row of siblings) {
+      const role = roleOf(row);
+      if (role === undefined) continue;
+      const members = blends.get(role);
+      if (members) members.push(row);
+      else blends.set(role, [row]);
+    }
+    for (const row of siblings) {
+      const role = roleOf(row);
+      if (role !== undefined) {
+        for (const member of blends.get(role) ?? []) rows.push({ ...member, depth });
+        blends.delete(role);
+      } else {
+        rows.push({ ...row, depth });
+        if (row.kind === 'group') emit(row.id, depth + 1);
+      }
     }
   };
   emit(undefined, 0);

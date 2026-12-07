@@ -1,4 +1,4 @@
-import { blendOf, stopOf } from '@pg/blits/blend';
+import { blendActivationFault, blendOf, stopOf } from '@pg/blits/blend';
 import type { Voice } from '@pg/blits/composition';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext } from '@weasel-js/ui';
@@ -17,14 +17,16 @@ function BlendRow({ row }: { row: LeafContext }) {
   const { x, comp, errors, blendMembers, blendFaults } = useSpec();
   const v = x as Voice;
   const blend = blendOf(comp, v);
-  if (!blend)
+  if (!blend) {
+    const fault = blendActivationFault(comp, v.role);
     return (
-      <Row row={row} hint="one signal in place of a weight each">
-        <Button size="sm" onClick={() => row.setValue({ code: FRESH })}>
+      <Row row={row} hint={fault ?? 'one signal in place of a weight each'}>
+        <Button size="sm" disabled={fault !== null} onClick={() => row.setValue({ code: FRESH })}>
           blend role “{v.role}”
         </Button>
       </Row>
     );
+  }
   const cued = blendMembers?.get(blend.role) ?? [];
   const i = cued.indexOf(v.id);
   const n = cued.length;

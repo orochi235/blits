@@ -11,7 +11,6 @@ import {
 import { wholeErrors } from '@pg/app/PatchPanel';
 import { compile } from '@pg/blits/compile';
 import type { PatchSource, Voice } from '@pg/blits/composition';
-import { fitFaultKey } from '@pg/blits/cueGroups';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, type Mixed } from '@pg/blits/kit';
 import { load } from '@pg/blits/load';
@@ -210,7 +209,11 @@ describe('compiling groups', () => {
   it("counts a group's weight and fit faults under the group's id", () => {
     const built = compile(
       comp(
-        [once('a', { owner: 'o' }), once('b', { owner: 's' })],
+        [
+          once('a', { owner: 'o' }),
+          once('b', { owner: 's' }),
+          once('s span.fit.1', { weight: { code: '() => { throw new Error("voice"); }' } }),
+        ],
         [
           group({ id: 'o', weight: { code: '(s) => { throw new Error("w"); }' } }),
           group({
@@ -236,8 +239,9 @@ describe('compiling groups', () => {
     expect(built.faults.get('o')).toMatchObject({ first: 'w' });
     expect(built.faults.get('o')?.count).toBeGreaterThan(0);
     expect(built.faults.get('s')).toMatchObject({ first: 'f' });
-    expect(built.faults.get(fitFaultKey('s', 1))).toMatchObject({ first: 'f' });
-    expect(built.faults.has(fitFaultKey('s', 0))).toBe(false);
+    expect(built.fitFaults.get('s')?.get(1)).toMatchObject({ first: 'f' });
+    expect(built.fitFaults.get('s')?.get(0)).toBeUndefined();
+    expect(built.faults.get('s span.fit.1')).toMatchObject({ first: 'voice' });
   });
 
   it('a name is unique across voices and groups', () => {

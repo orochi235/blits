@@ -31,8 +31,9 @@ export interface Spec {
   spanned: boolean;
   /** Every compile error of the composition. */
   errors: FieldError[];
-  /** Faults by voice or group id, and by `fitFaultKey` for each code fit step. */
+  /** Faults by voice or group id. */
   faultsOf(key: string): Faults | undefined;
+  fitFaults?: ReadonlyMap<number, Faults>;
   blendMembers?: ReadonlyMap<string, readonly string[]>;
   blendFaults?: ReadonlyMap<string, Faults>;
   /** For a running span, how it last fitted its children. */

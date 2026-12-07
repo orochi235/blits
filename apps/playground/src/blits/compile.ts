@@ -32,6 +32,7 @@ export interface Built {
   groupHandles: Map<string, Handle<Subject>>;
   blendMembers: Voices['blendMembers'];
   blendFaults: Voices['blendFaults'];
+  fitFaults: Voices['fitFaults'];
   levels: Map<string, { set(v: number): void }>;
   /** By voice or group id. */
   faults: Map<string, Faults>;
@@ -119,6 +120,7 @@ export function compile(
     groupHandles: full.groupHandles,
     blendMembers: full.blendMembers,
     blendFaults: full.blendFaults,
+    fitFaults: full.fitFaults,
     levels: scope.levels,
     faults,
     errors,

@@ -1,7 +1,7 @@
 import type { Handle, Kit, Mix, Patch, Signal, SpanSpec } from '@msb235/blits';
-import { placesStart, SPAN_PLACES_START } from './anchor';
+import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
 import { type Blend, blendOf, strayOf } from './blend';
-import { type Composition, type Group, isExpr, isMotion, type Voice } from './composition';
+import { type Composition, type Group, inPass, isExpr, isMotion, type Voice } from './composition';
 import { cueBlend } from './cueBlend';
 import { compileExpr, compileFit, type Faults, type Scope } from './expr';
 import { fitOf } from './fit';
@@ -19,6 +19,7 @@ export interface Voices {
   /** The members actually cued, in blend stop order, and the faults of their shared signal. */
   blendMembers: Map<string, readonly string[]>;
   blendFaults: Map<string, Faults>;
+  fitFaults: Map<string, ReadonlyMap<number, Faults>>;
 }
 
 export interface CueContext {
@@ -34,9 +35,6 @@ export interface CueContext {
 
 type GroupSpec = SpanSpec<Subject>;
 type Made<S> = { spec: S } | { errors: FieldError[] };
-
-/** Where `faults` keeps code fit step `step` of group `id`'s own count, beside the group's total. */
-export const fitFaultKey = (id: string, step: number) => `${id} span.fit.${step}`;
 
 /** One group's spec, or the errors that kept it from being built; each code fit step's faults by step. */
 function groupSpecOf(
@@ -100,6 +98,21 @@ function spanRefusals(x: Voice | Group): FieldError[] {
   return out;
 }
 
+function blendPatchFault(v: Voice, spec: Spec): { field: string; error: string } | undefined {
+  const pass = spec.patch.duration > 0 ? spec.patch.duration : undefined;
+  if (spec.from === 'current' && v.patch.kind !== 'keys')
+    return { field: 'from', error: "from: 'current' needs a keys patch" };
+  const hit = spec.hits?.find((hit) => !inPass(hit.at, pass));
+  if (hit !== undefined)
+    return { field: 'hits', error: `hit at ${hit.at} ms falls outside its pass` };
+  const mark = Object.entries(spec.marks ?? {}).find(
+    ([name, at]) => MARKS.includes(name) || !inPass(at, pass),
+  );
+  if (mark !== undefined)
+    return { field: 'marks', error: `mark "${mark[0]}" is reserved or outside its pass` };
+  return undefined;
+}
+
 /** Sums every fault list `id`'s expressions keep into one. */
 const faultsOf = (list: Faults[]): Faults => ({
   get count() {
@@ -132,6 +145,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     groupHandles: new Map(),
     blendMembers: new Map(),
     blendFaults: new Map(),
+    fitFaults: new Map(),
   };
   const named = new Map<string, 'voice' | 'group'>();
   const blended = new Set<string>();
@@ -185,7 +199,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     named.set(x.name, 'patch' in x ? 'voice' : 'group');
     if (cx.only !== null) return;
     cx.faults.set(x.id, faultsOf(list));
-    for (const [i, f] of steps) cx.faults.set(fitFaultKey(x.id, i), f);
+    if (steps.size > 0) out.fitFaults.set(x.id, steps);
   };
 
   const cueMembers = (blend: Blend) => {
@@ -204,7 +218,13 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
       names.add(v.name);
       // The blend's signal stands in for a member's weight, so a weight it throws away is not compiled.
       const r = ready({ ...v, weight: 1 });
-      return r && 'patch' in r.spec ? { ...r, id: v.id, spec: r.spec } : undefined;
+      if (!r || !('patch' in r.spec)) return undefined;
+      const fault = blendPatchFault(v, r.spec);
+      if (fault !== undefined) {
+        fail(v, fault.field, fault.error);
+        return undefined;
+      }
+      return { ...r, id: v.id, spec: r.spec };
     });
     const members = made.filter((r) => r !== undefined);
     // Members sit at stops spread over them all, so the rest are never re-spaced without one.
@@ -230,7 +250,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
         keep(r);
       });
     } catch (err) {
-      fail(first.x, 'cue', messageOf(err));
+      for (const r of members) fail(r.x, 'cue', messageOf(err));
     }
   };
 

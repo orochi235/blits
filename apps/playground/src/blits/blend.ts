@@ -1,4 +1,5 @@
-import type { Composition, Expr, Voice } from './composition';
+import { waitsOnSelfIn } from './anchor';
+import { type Composition, type Expr, inPass, periodOf, type Voice } from './composition';
 import { sameJson } from './same';
 
 /**
@@ -64,7 +65,7 @@ const follow = (v: Voice, lead: Voice): Voice => {
 };
 
 /** `c` with every blend's members holding voice `from`'s shared fields, and no blend left without voices. */
-export function syncBlend(c: Composition, from: string): Composition {
+export function syncBlend(c: Composition, from?: string): Composition {
   const lead = c.voices.find((v) => v.id === from);
   const blend = lead && blendOf(c, lead);
   let voices = c.voices;
@@ -81,15 +82,61 @@ export function syncBlend(c: Composition, from: string): Composition {
   return { ...rest, voices, ...(kept.length > 0 ? { blends: Object.fromEntries(kept) } : {}) };
 }
 
+/** Why this role cannot take a first voice's current-value capture as a shared option. */
+function blendFromFault(c: Composition, role: string | undefined): string | null {
+  const members = c.voices.filter((voice) => voice.role === role);
+  return members[0]?.from === 'current' && members.some((v) => v.patch.kind !== 'keys')
+    ? "every blend member needs a keys patch to use from: 'current'"
+    : null;
+}
+
+/** A shared mark must fit the shortest finite pass in the blend. */
+export function blendMarkPass(members: readonly Voice[]): number | undefined {
+  let min = Number.POSITIVE_INFINITY;
+  for (const member of members) {
+    const pass = periodOf(member.patch);
+    if (pass !== undefined && pass > 0 && pass < min) min = pass;
+  }
+  return Number.isFinite(min) ? min : undefined;
+}
+
+function blendMarkFault(c: Composition, role: string | undefined): string | null {
+  const members = c.voices.filter((voice) => voice.role === role);
+  const pass = blendMarkPass(members);
+  const marks = members[0]?.marks ?? {};
+  return Object.values(marks).some((at) => !inPass(at, pass))
+    ? `shared marks must fit every member's pass (shortest: ${pass} ms)`
+    : null;
+}
+
+export const blendActivationFault = (c: Composition, role: string | undefined): string | null =>
+  blendFromFault(c, role) ?? blendMarkFault(c, role);
+
+/** Whether a blend edit introduces a shared option that one of its patches cannot play. */
+export function introducesBlendFault(
+  before: Composition,
+  next: Composition,
+  role: string | undefined,
+): boolean {
+  if (blendBy(next, role) === undefined) return false;
+  const hadBlend = blendBy(before, role) !== undefined;
+  return [blendFromFault, blendMarkFault].some(
+    (fault) => fault(next, role) !== null && (!hadBlend || fault(before, role) === null),
+  );
+}
+
 /** Role `role` blended by `by`, its voices taking the first one's shared fields; undefined unblends it. */
 export function setBlend(c: Composition, role: string, by: Expr | undefined): Composition {
+  if (by !== undefined && blendBy(c, role) === undefined && blendActivationFault(c, role) !== null)
+    return c;
   // Built from entries, so a role such as `__proto__` is a key of its own, not the prototype.
   const blends = Object.fromEntries([
     ...Object.entries(c.blends ?? {}).filter(([r]) => r !== role),
     ...(by === undefined ? [] : [[role, by] as const]),
   ]);
   const lead = c.voices.find((v) => v.role === role);
-  return syncBlend({ ...c, blends }, lead?.id ?? '');
+  const synced = syncBlend({ ...c, blends }, lead?.id);
+  return by !== undefined && waitsOnSelfIn(c, synced) ? c : synced;
 }
 
 /**
@@ -101,5 +148,8 @@ export function withVoice(c: Composition, next: Voice): Composition {
   const placed = { ...c, voices: c.voices.map((v) => (v.id === next.id ? next : v)) };
   const joined = was?.role !== next.role;
   const lead = joined ? placed.voices.find((v) => v.role === next.role && v.id !== next.id) : next;
-  return syncBlend(placed, (lead ?? next).id);
+  const synced = syncBlend(placed, (lead ?? next).id);
+  if (introducesBlendFault(c, synced, next.role)) return c;
+  if (blendBy(synced, next.role) !== undefined && waitsOnSelfIn(c, synced)) return c;
+  return synced;
 }
