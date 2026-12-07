@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@msb235/blits': at('../../src/index.ts'),
+      '@msb235/blits-panel': at('../../packages/panel/src/index.ts'),
       '@stress': at('./src'),
     },
   },

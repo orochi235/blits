@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest } from '@stress/digest';
 import { parse } from '@stress/flags';
+import { scenarios } from '@stress/registry';
 import { main, run } from '@stress/run';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -73,6 +74,23 @@ test('names a run by size and lanes, so variants run at once land apart', async 
   expect(off).toMatch(/-idle-s2-off-3$/);
 });
 
+test('gives runs of one name started in one second directories of their own', async () => {
+  const root = scratch();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 0, 1, 12));
+  try {
+    const o = { name: 'idle', size: 1, seed: 1, root, quiet: true };
+    const [a, b] = await Promise.all([run({ ...o, frames: 2 }), run({ ...o, frames: 3 })]);
+    expect(a).not.toBe(b);
+    expect(b).toMatch(/-idle-s1-1~2$/);
+    const records = (d: string) => readFileSync(join(d, 'frames.jsonl'), 'utf8').trim().split('\n');
+    expect(records(a)).toHaveLength(3);
+    expect(records(b as string)).toHaveLength(4);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('refuses flags it does not know or cannot read', async () => {
   expect(parse(['--frames', '30', '--seed', '0', '--lanes', 'off'])).toEqual({
     frames: 30,
@@ -100,6 +118,56 @@ test('refuses flags it does not know or cannot read', async () => {
   }
 });
 
+test('finds no scenario named for an object property', async () => {
+  const err = console.error;
+  console.error = () => {};
+  try {
+    expect(await main(['constructor'])).toBe(2);
+  } finally {
+    console.error = err;
+  }
+  await expect(
+    run({ name: 'toString', size: 1, frames: 1, seed: 1, root: scratch(), quiet: true }),
+  ).rejects.toThrow(/no scenario/);
+});
+
+test('closes the scenario and flushes its records when a step throws', async () => {
+  const root = scratch();
+  let closed = 0;
+  scenarios.throws = {
+    size: 1,
+    frames: 10,
+    blurb: '',
+    make: () => ({
+      name: 'throws',
+      frameMs: 16,
+      width: 0,
+      step(f) {
+        if (f === 3) throw new Error('step 3');
+      },
+      read() {},
+      stats: () => ({}),
+      check: () => [],
+      close() {
+        closed++;
+      },
+    }),
+  };
+  try {
+    await expect(
+      run({ name: 'throws', size: 1, frames: 10, seed: 1, root, quiet: true }),
+    ).rejects.toThrow('step 3');
+  } finally {
+    delete scenarios.throws;
+  }
+  expect(closed).toBe(1);
+  const [dir] = readdirSync(root);
+  const lines = readFileSync(join(root, dir as string, 'frames.jsonl'), 'utf8')
+    .trim()
+    .split('\n');
+  expect(lines).toHaveLength(4);
+});
+
 test('digests windows as the maxima and quantiles of window figures', async () => {
   const root = scratch();
   const out = await run({
@@ -114,4 +182,42 @@ test('digests windows as the maxima and quantiles of window figures', async () =
   const text = digest(out);
   expect(text).toMatch(/step max, max of windows/);
   expect(text).toMatch(/step p50, median of windows/);
+});
+
+test('keeps a scenario’s window stats apart from the runner’s own fields', async () => {
+  const root = scratch();
+  scenarios.counts = {
+    size: 1,
+    frames: 4,
+    blurb: '',
+    make: () => ({
+      name: 'counts',
+      frameMs: 16,
+      width: 0,
+      step() {},
+      read() {},
+      stats: () => ({ f: 7, heap: 0 }),
+      check: () => [],
+      close() {},
+    }),
+  };
+  try {
+    const out = await run({
+      name: 'counts',
+      size: 1,
+      frames: 4,
+      seed: 1,
+      root,
+      window: 2,
+      quiet: true,
+    });
+    expect(digest(out)).toMatch(/step p50, median of windows/);
+    const rec = JSON.parse(
+      readFileSync(join(out, 'frames.jsonl'), 'utf8').split('\n')[1] as string,
+    );
+    expect(rec.heap).toBeGreaterThan(0);
+    expect(rec.stats).toEqual({ f: 7, heap: 0 });
+  } finally {
+    delete scenarios.counts;
+  }
 });

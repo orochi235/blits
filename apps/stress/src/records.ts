@@ -1,0 +1,43 @@
+import { once } from 'node:events';
+import type { Writable } from 'node:stream';
+import { finished } from 'node:stream/promises';
+
+/** Bytes the cap marker takes at most, kept free under the cap. */
+const MARKER_ROOM = Buffer.byteLength(`${JSON.stringify({ capped: Number.MAX_SAFE_INTEGER })}\n`);
+
+export interface Recorder {
+  /** Writes `rec` as one JSON line, or once the cap is reached, a marker naming frame `f`. */
+  write(rec: unknown, f?: number): void;
+  /** Resolves once the stream has written enough of what it holds to take more. */
+  drain(): Promise<void>;
+  /** Ends the stream; resolves once it is flushed. */
+  end(): Promise<void>;
+}
+
+/** Writes records to `out` until they would pass `cap` bytes, marker included; then calls `onCap` once. */
+export function createRecorder(out: Writable, cap: number, onCap?: () => void): Recorder {
+  let bytes = 0;
+  let capped = false;
+  return {
+    write(rec, f = 0) {
+      if (capped) return;
+      const line = `${JSON.stringify(rec)}\n`;
+      const size = Buffer.byteLength(line);
+      if (bytes + size + MARKER_ROOM > cap) {
+        capped = true;
+        out.write(`${JSON.stringify({ capped: f })}\n`);
+        onCap?.();
+        return;
+      }
+      bytes += size;
+      out.write(line);
+    },
+    async drain() {
+      if (out.writableNeedDrain) await once(out, 'drain');
+    },
+    async end() {
+      out.end();
+      await finished(out);
+    },
+  };
+}

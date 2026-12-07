@@ -10,6 +10,9 @@ export interface Flags {
   root?: string;
 }
 
+/** `rng` keeps 32 bits of state, so a larger seed would replay a smaller one's workload. */
+export const MAX_SEED = 0xffff_ffff;
+
 type Rule = (v: string) => number | boolean | string | undefined;
 
 const positive: Rule = (v) => {
@@ -18,7 +21,7 @@ const positive: Rule = (v) => {
 };
 const count: Rule = (v) => {
   const n = Number(v);
-  return Number.isInteger(n) && n > 0 ? n : undefined;
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
 };
 const RULES: Record<keyof Flags, Rule> = {
   size: positive,
@@ -26,7 +29,7 @@ const RULES: Record<keyof Flags, Rule> = {
   window: count,
   seed: (v) => {
     const n = Number(v);
-    return Number.isInteger(n) && n >= 0 ? n : undefined;
+    return Number.isInteger(n) && n >= 0 && n <= MAX_SEED ? n : undefined;
   },
   lanes: (v) => (v === 'off' ? false : v === 'on' ? true : undefined),
   root: (v) => v,
@@ -41,8 +44,8 @@ export function parse(args: readonly string[]): Flags | string {
     if (!flag.startsWith('--')) return `unexpected argument "${flag}"`;
     if (flag.includes('=')) return `write "${flag.replace('=', ' ')}", not "${flag}"`;
     const name = flag.slice(2);
+    if (!Object.hasOwn(RULES, name)) return `unknown flag ${flag}`;
     const rule = RULES[name as keyof Flags];
-    if (!rule) return `unknown flag ${flag}`;
     if (value === undefined || value.startsWith('--')) return `${flag} needs a value`;
     const v = rule(value);
     if (v === undefined) return `${flag} cannot be "${value}"`;
