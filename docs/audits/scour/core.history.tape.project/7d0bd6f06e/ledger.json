@@ -1,0 +1,1188 @@
+{
+ "area": "core.history.tape.project",
+ "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+ "files": [
+  "src/engine/history/tape/ahead.ts",
+  "src/engine/history/tape/copy.ts",
+  "src/engine/history/tape/doubt.ts",
+  "src/engine/history/tape/project.ts",
+  "src/engine/history/tape/standing.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.47713000000000005,
+   "minutes": 3.6261666666666668,
+   "at": "2026-12-07T16:59:19.985Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5740944,
+   "minutes": 6.924633333333333,
+   "at": "2026-12-07T17:06:17.076Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.5007231999999999,
+   "minutes": 3.2670833333333333,
+   "at": "2026-12-07T17:09:34.013Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Projecting a subject fade during sleep changes the live fade's start",
+   "where": "src/engine/history/tape/ahead.ts:199 (copyAhead)",
+   "severity": "medium",
+   "scenario": "Let a mix with a steady voice go inert, then fade one subject over 100 ms while it sleeps. Before the next sync, project to a later time with no taped calls due. The copied voice shares the live `parts` map. Moving the copy wakes the fade and writes its projection-time start and cleared waking flag into that map. The next live sync then uses the projected start instead of starting the fade at the live wake.",
+   "size": "function",
+   "cause": "fade map is copied only before tape replay, while ordinary moves also write it",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/time/transport/doze.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D3",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A read ahead loses a pending forward seek on a reversed owner",
+   "where": "src/engine/history/tape/ahead.ts:233 (copyVoices)",
+   "severity": "medium",
+   "scenario": "Reverse a span owner's clock and seek its handle forward across waiting children. Project the next frame before syncing it. The live move uses the pending owner in `mix.leapt` to settle the crossed children in forward order before restoring the reversed clock. The projection copies and rewires the voices but loses that pending work, so it can skip children or fit them differently from the next sync.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "pending owner leaps are neither mapped to copies nor queued when a handle seek replays on a copy",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D4",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The final projection replay keeps live mixes reachable after teardown",
+   "where": "src/engine/history/tape/ahead.ts:69 (playAhead)",
+   "severity": "low",
+   "scenario": "Seek back, then project exactly to a taped cue made before its frame was read. The final replay adds the live mix to the module-level `shown` set, but the projection only drains that set at intermediate stops. Close the mix and release the projection and transport. The live mix remains reachable from the set until another read ahead drains it. An error on a replayed operation can leave the same references behind.",
+   "size": "function",
+   "cause": "frame tracking is drained between stops but never at exit",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A projection before the first sync skips every known start and mark.",
+   "where": "src/engine/history/tape/ahead.ts:125 (nextEvent)",
+   "severity": "medium",
+   "scenario": "Before syncing, cue a long-lived patch with explicit start 96 and a slew weight that rises from zero, then project to 112. The copied clock's now is NaN, so even the known start at 96 fails the at > now guard. The subject first meets the slew at 112 instead of meeting it at 96 and carrying 16 ms of rise forward.",
+   "size": "line",
+   "cause": "NaN clock used as the lower bound for known events",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D9",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Read ahead folds separately recorded paused frames into one stop.",
+   "where": "src/engine/history/tape/ahead.ts:148 (playTo)",
+   "severity": "medium",
+   "scenario": "Hold mix time with rate zero, ask a voice to fade at rest while its patch shows rest, and probe it. At a later host frame with the same mix time, change the handle's phase to one that shows motion, then resume the mix clock. A projection from before the pause redoes both paused frames before making one stage to probe, so the voice misses the earlier resting read and can still contribute after resumption.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "replay stops by mix time alone and unions frame-read markers across distinct frames",
+   "confidence": "likely",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D10",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D6",
+   "claim": "Projecting beyond a paused clock prematurely starts host-pinned cues.",
+   "where": "src/engine/history/tape/ahead.ts:150 (playTo)",
+   "severity": "medium",
+   "scenario": "Pause a mix, cue a voice for a host time still in the future, then project to a mix time beyond the paused position. The inverse pace returns Infinity, which playTo installs as the copy's host time. move then repins the voice as though its host deadline has already passed and starts it on the paused plateau. The live seek to the same mix time jumps by a held step and leaves that future cue pending.",
+   "size": "function",
+   "cause": "unreachable mix time becomes an infinite host clock reading",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D11",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A replayed rate change can hide a host-pinned start from the event scan.",
+   "where": "src/engine/history/tape/ahead.ts:54 (playAhead)",
+   "severity": "medium",
+   "scenario": "At rate 2, cue a stateful voice for host time 100, mapping its start to mix time 200. Record a change to rate 1 at host time 20, which puts the start at mix time 120. Project from before the rate change to mix time 150. After replaying the write, the pending cue still has the previous start because repin only runs on move. The event scan sees 200, and the final move fixes the start too late to read the voice at 120.",
+   "size": "function",
+   "cause": "event scan uses pending starts cached before the replayed pace change",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D12",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An ahead copy loses anchor targets that finished before the copy was made.",
+   "where": "src/engine/history/tape/ahead.ts:192 (copyAhead)",
+   "severity": "medium",
+   "scenario": "Let a named lead voice finish, then cue a follower anchored after the lead by a positive offset. Seek back to after the lead finished but before the follower was cued, then project through the follower cue and past its start. Live placement can resolve the departed or retained lead's end. The projection copies only current voices and gives its mixer an empty gone list and departed index, so the follower stays pending.",
+   "fix": [
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "design",
+   "cause": "projection drops completed voices' placement data",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D13",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D9",
+   "claim": "Read ahead applies a rest fade recorded after a probe at the earlier probe time.",
+   "where": "src/engine/history/tape/ahead.ts:62 (playAhead)",
+   "severity": "medium",
+   "scenario": "In a recorded frame, make an unrelated cue, probe, then cue a ramp at its resting start and fade it at rest. Seek back and project past the frame. The earlier cue adds the mix to shown, so the stop reads after both cues and removes the ramp at rest. Live, its first read is on the next frame when it has left rest. A projection exactly to a frame also misses the cutoff because the final playTo skips the stop flag entirely.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "frame-read cutoff collapsed to one boolean after replaying every call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D14",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A nested projection clears the outer projection's read context",
+   "where": "src/engine/history/tape/project.ts:118 (projectAll)",
+   "severity": "medium",
+   "scenario": "A patch sampled by a historical projection probes a second projection in its callback, then reads an around signal. The inner probe resets reading.back to null, so the outer signal sees the live spatial index instead of the historical one. The outer cut and other read settings should resume after the inner probe returns.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "resetting shared read context instead of restoring it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "History-free backward projections accept voices driven by live inputs",
+   "where": "src/engine/history/tape/standing.ts:14 (unfit)",
+   "severity": "medium",
+   "scenario": "Cue a constant numeric patch on a channel with a rest and give it a level signal as weight. Probe with the level at 0.25, change it to 0.75, then sync without otherwise changing the mix. Project back to the earlier frame. The voice passes the eligibility check and reads 0.75. The no-history backward path promises to reject reads whose earlier result cannot be reconstructed. A stateless patch with declared host reads has the same problem when its host field changes.",
+   "fix": [
+    "src/engine/history/tape/standing.ts"
+   ],
+   "size": "function",
+   "cause": "eligibility checks statefulness but misses external inputs",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D12",
+   "claim": "History-free projections across a transport drop silently omit the dropped mix",
+   "where": "src/engine/history/tape/standing.ts:44 (stands)",
+   "severity": "medium",
+   "scenario": "Sync a transport with two stateless mixes, drop one, then sync the remaining mix and project back to a time before the drop. Transport.drop does not advance settled or keep the dropped member without history. The read passes the eligibility check and the returned projection cannot read the mix that was present then. The backward read should reject the missing history.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "line",
+   "cause": "transport membership change does not advance the history-free cutoff",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D3",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A historical projection can apply a subject fade before it was requested",
+   "where": "src/engine/history/tape/project.ts:194 (copyBack)",
+   "severity": "medium",
+   "scenario": "Probe a subject, start a long per-subject fade at a later frame, then enable the mix's dynamic reduce option and sync before the ramp's scheduled end. Project back to the frame before the fade request. The copy imports the live ramp without checking its sequence. Its reduced-motion envelope returns zero even before the ramp's start, so the projection drops a subject that was visible. The copy should omit ramps outside the historical cut.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/voice/records/chain.ts",
+    "src/engine/subject/subject.ts"
+   ],
+   "size": "design",
+   "cause": "subject ramps copied without applying the historical cut",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D14",
+   "claim": "Assessment marks channels held when the uncertain patch never wrote them in the sampled frame",
+   "where": "src/engine/history/tape/project.ts:287 (doubts)",
+   "severity": "medium",
+   "scenario": "Give a patch a live input weight and declare x and y in writes. Return only x for the probed subject, while y comes from rest or an exact voice. Fold skips the missing y value, but assess marks y held because it walks every declared slot of the uncertain voice. Only a channel that voice fed should inherit its doubt.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/roles/roles.ts"
+   ],
+   "size": "design",
+   "cause": "declared slots used as actual contributors",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D5",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D15",
+   "claim": "A recorded getter-only host field makes historical projection throw",
+   "where": "src/engine/history/tape/project.ts:175 (copyBack)",
+   "severity": "medium",
+   "scenario": "Supply a host with a getter-only x property and a patch that declares reads: ['x']. With input history enabled, probe a frame and advance past it. Cue validation and recording both accept the getter, but historical project calls Object.assign on an object inheriting that getter, so assigning the recorded x throws. The copy should expose the recorded value as its own property.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "line",
+   "cause": "assignment through a getter-only prototype property",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Projecting to positive infinity can hang a fixed-step patch",
+   "where": "src/engine/history/tape/project.ts:34 (projectAll)",
+   "severity": "low",
+   "scenario": "Cue a looping patch with a step function on a mix with stepMs, sync it, then probe a projection at Infinity. The projection accepts the time and the fixed-step loop has an infinite upper bound. Like seek and sync, projection should reject a time it cannot advance to.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "line",
+   "cause": "missing finite-time validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A warm-up callback that throws leaves its subject marked as fully warmed",
+   "where": "src/engine/history/tape/project.ts:146 (projectAll)",
+   "severity": "medium",
+   "scenario": "Read ahead across multiple known marks with a stateful patch. Have the patch throw once at the first intermediate mark, for example while an input buffer is temporarily unavailable. Catch the exception and retry the same subject on the same projection. The retry skips all intermediate folds, including marks never attempted, so the final fold can miss the state changes it would carry on a successful read. A failed warm-up should leave the unread stages eligible for retry.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "recording completion before intermediate folds succeed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D8",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A capped fixed-step replay reports exact after skipping steps",
+   "where": "src/engine/history/tape/project.ts:313 (doubtOf)",
+   "severity": "medium",
+   "scenario": "Configure stepMs: 10, maxDt: 20, and snapshots 200 ms apart. Use a patch whose state increments once per step and probe every 10 ms. After advancing beyond 100 ms, project back to 100 ms. Replaying from the initial snapshot in one call skips all but the last two steps because of maxDt, yet assess reports exact solely because the interval is fixed. The read should reproduce the recorded progression or report its uncertainty.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "function",
+   "cause": "fixed interval treated as sufficient for exact replay across a capped gap",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D9",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D19",
+   "claim": "A patch that reads host fields can pass the no-history exactness check.",
+   "where": "src/engine/history/tape/standing.ts:16 (unfit)",
+   "severity": "medium",
+   "scenario": "Cue a stateless patch that returns setting.host.pointer.x and declares reads: ['pointer']. Change pointer.x between two synced frames and project back to the first one without history. The standing check allows the read and the patch sees the new pointer value. The no-history read should reject this voice because the old host field was never saved.",
+   "size": "line",
+   "cause": "declared host dependencies omitted from standing check",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D10",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D20",
+   "claim": "A voice cued after a frame was read appears in that frame's historical pose.",
+   "where": "src/engine/history/tape/project.ts:179 (copyBack)",
+   "severity": "medium",
+   "scenario": "Sync and probe a mix with history, then cue a constant patch in that same frame after the probe. Sync again and project the earlier frame by number. The new voice has the earlier frame's sequence number and its initial controls place its start at that frame's time, so it contributes to the old pose. A strict historical read should include same-frame cues only if they were made before the frame's read.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/voice.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "cue filter ignores strict frame ordering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D11",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Input recorded in later paused frames replaces the input used for an earlier frame.",
+   "where": "src/engine/history/tape/project.ts:246 (recall)",
+   "severity": "medium",
+   "scenario": "Enable history.inputs, pause a mix at rate 0, and probe the same subject in two numbered frames at the same mix time with an input weight set to 0.2 and then 0.8. Project the first frame. The later record overwrites the earlier one in recordInput, and recall supplies replay data without the requested frame cut. The old frame uses 0.8 and assess reports exact instead of reproducing 0.2.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/fold/weigh.ts",
+    "src/engine/history/tape/doubt.ts"
+   ],
+   "size": "design",
+   "cause": "recorded input keyed by mix time alone",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D12",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D22",
+   "claim": "Reading across a known event retains every object subject queried.",
+   "where": "src/engine/history/tape/project.ts:146 (projectAll)",
+   "severity": "low",
+   "scenario": "Keep one projection valid while using it to sample a stream of temporary object subjects, with a stateful voice and an intermediate event so warm runs. Even after the caller drops every subject, stages.met retains each one strongly until the projection is collected. The engine's per-subject stores use weak keys for objects, and warm-up tracking should allow those subjects to be collected too.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "line",
+   "cause": "strong subject keys in warm-up tracking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D13",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Projection accepts a time before the first recorded frame as historical.",
+   "where": "src/engine/history/tape/project.ts:51 (projectAll)",
+   "severity": "medium",
+   "scenario": "Make a mix with history, sync it at 0 and 20, and call project(-10) while the history window is still longer than 30 ms. cover checks the time window and passes, but frames.at finds no frame and the code silently keeps the live sequence cut. The caller receives a pose for a time before any recorded frame instead of the out-of-history error specified for historical reads.",
+   "size": "line",
+   "cause": "missing frame falls back to the live sequence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D15",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A voice faded out after a frame's probe is omitted from that frame's historical projection.",
+   "where": "src/engine/history/tape/project.ts:179 (copyBack)",
+   "severity": "medium",
+   "scenario": "Probe a nonzero contribution at 100, call its handle's fade with over 0, then sync to 200. Projecting the frame at 100 omits the voice because the retirement is treated as early even though it happened after the probe.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "retirement is unconditionally treated as early",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A numbered frame can restore state from a later frame at the same mix time.",
+   "where": "src/engine/history/tape/project.ts:238 (recall)",
+   "severity": "medium",
+   "scenario": "Enable history with every: 0 and pause the mix clock across two syncs. Use a patch that keeps a value through setting.keep and updates it from a host input on each probe. After the second probe, project the first frame by number. The two snapshots share a mix timestamp and the lookup takes the later frame's state, even though each snapshot carries its sequence.",
+   "size": "line",
+   "cause": "snapshot lookup ignores the frame sequence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D17",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Historical replay applies the current reduced-motion setting to earlier fades.",
+   "where": "src/engine/history/tape/project.ts:208 (copyBack)",
+   "severity": "medium",
+   "scenario": "Start a 200 ms fade-in with reduce() false and probe halfway through it. Switch reduce() to true and sync again, then project the earlier frame. The copy inherits reducedNow from the live mix and snaps that fade to full weight, even though the earlier frame showed the intermediate weight.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "reduced-motion mode is copied from the present instead of the frame",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D18",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D27",
+   "claim": "Retiming a sleeping subject's fade during projection mutates the live fade.",
+   "where": "src/engine/history/tape/project.ts:93 (projectAll)",
+   "severity": "medium",
+   "scenario": "Let a mix sleep, schedule a subject-specific fade with a positive duration, and project to a future time before syncing again. The ahead copy shares the live voice's parts map. Waking the copy replaces the map entry with a ramp timed at the projected sync and clears its waking flag. The real next sync then uses that projected start time instead of retiming the fade to its own frame.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "function",
+   "cause": "the ahead copy shares a mutable map of sleeping fades",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D35",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D19",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A historical projection restores a mix that had already been dropped when the frame was read.",
+   "where": "src/engine/history/tape/project.ts:72 (projectAll)",
+   "severity": "medium",
+   "scenario": "On a transport with history, sync to 100 and drop one mix before probing the surviving mix. Sync to 200, then project the frame at 100 by number. The projection restores the dropped mix because its drop is unconditionally treated as late on a strict cut. Calling of with the dropped mix returns a projection for a mix that was already absent from that frame.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "drop membership ignores whether the frame was read before removal",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.project",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D29",
+   "claim": "A nested projection of the same tape can spin forever.",
+   "where": "src/engine/history/tape/ahead.ts:41 (playAhead)",
+   "severity": "high",
+   "scenario": "After a seek back, use a reduction callback that conditionally asks the same mix for a projection beyond the next taped call. If an outer projection's replay invokes that callback while moving to a recorded frame, the nested projection finds a due entry. Replay returns immediately because that tape is already being walked, leaving the same entry due. The nested loop keeps trying without advancing the tape and the outer replay cannot resume.",
+   "size": "function",
+   "cause": "replay loop assumes the due entry always advances",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ]
+  },
+  {
+   "id": "D30",
+   "claim": "Read-ahead stages lose a role's switch state when they hand off the chain head.",
+   "where": "src/engine/history/tape/copy.ts:194 (handOn)",
+   "severity": "medium",
+   "scenario": "Put a stateful voice first in a subject's chain and have its role write a channel with no rest. The role crosses the on threshold at one projected mark, then its weight is between the on and off thresholds at the target. Handing the first record to the next stage clears its `roles` map, which is also the previous stage's chain-head map that `rolesAhead` reads. The channel switches off even though the role crossed the on threshold and never crossed the off threshold.",
+   "size": "function",
+   "cause": "handoff erases the source of role hysteresis",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A numbered frame returns a different result after the next sync makes it historical.",
+   "where": "src/engine/history/tape/project.ts:46 (projectAll)",
+   "severity": "medium",
+   "scenario": "Probe a frame, then fade a whole voice immediately with `over: 0` and project that frame by its sequence number before the next sync. The projection copies the live done state and omits the voice that was shown. Project the same frame number after the next sync and the strict historical cut restores the voice.",
+   "size": "function",
+   "cause": "the current numbered frame bypasses the strict historical cut",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "A carried delayed record retains its old step origin when its start moves earlier.",
+   "where": "src/engine/history/tape/copy.ts:229 (carry)",
+   "severity": "medium",
+   "scenario": "Probe a stepped voice for a subject with a long stagger before its delay runs out. Record a voice-rate increase that brings the subject's start forward, then seek to before the increase and project just past the new start, while still before the original start. The copy can change the record's `since` without moving `stepped`, causing a variable-step patch to receive a negative first `dt` instead of the time since the new start.",
+   "size": "line",
+   "cause": "carrying a waiting record recalculates its start without retiming its initial step",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A voice contributes doubt to a channel even when the channel's band gates it out.",
+   "where": "src/engine/history/tape/doubt.ts:27 (doubts)",
+   "severity": "low",
+   "scenario": "Configure a band with `on: 0.6, off: 0.4` and give a voice writing a channel without a rest an external-input weight of 0.2. The fold leaves the channel untouched, but `assess` returns `held` because the voice had positive weight and supplied a delta. The channel should reflect only the voices that actually fed it.",
+   "fix": [
+    "src/engine/fold/fold.ts",
+    "src/engine/fold/roles/roles.ts"
+   ],
+   "size": "design",
+   "cause": "doubt is inferred from weights and deltas before channel-level gating",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Projecting a sleeping cue's wake writes to the live voice's initial controls.",
+   "where": "src/engine/history/tape/copy.ts:46 (copyAhead)",
+   "severity": "medium",
+   "scenario": "Put a mix with history to sleep by reading it as inert, cue a voice with the default start, and project ahead without syncing. The copy wakes at the projected time and writes that time to the original voice's `first.start` and `first.anchorNow`. This changes the saved cue controls despite the read-only projection.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "line",
+   "cause": "the projection shares the cue's mutable initial controls",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A backward projection uses the reduced-motion result from the last sync.",
+   "where": "src/engine/history/tape/project.ts:101 (projectAll)",
+   "severity": "medium",
+   "scenario": "Use a `reduce` callback and a stateful patch with fixed steps. After syncing with reduction off, switch the callback to return true and project a past time that requires catch-up. The copy uses fixed steps because it inherits the value sampled at the last sync. The documented current reduced-motion setting should make it take one step instead.",
+   "fix": [
+    "src/engine/history/tape/copy.ts"
+   ],
+   "size": "line",
+   "cause": "historical copies inherit the live frame's cached reduced-motion flag",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "A projection's weight followers ignore the mix's last wake time.",
+   "where": "src/engine/history/tape/project.ts:164 (projectAll)",
+   "severity": "medium",
+   "scenario": "Use a slew or lag weight that has read a subject before the mix sleeps. Change its input to wake the mix, then compare a projection and the next live probe at the same later time. The follower normally limits its advance using the mix's wokeAt note. Projection probes and stage warming call fold directly, so reading.mix is never set to the copy and the follower counts the sleeping gap, or uses an unrelated mix's note in a nested read.",
+   "fix": [
+    "src/engine/history/tape/copy.ts",
+    "src/engine/mix/signals/signals.ts"
+   ],
+   "size": "function",
+   "cause": "projection folds omit the current-mix signal context",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "Read-ahead stages lose the live pose history used by from-current cues.",
+   "where": "src/engine/history/tape/copy.ts:87 (mirror)",
+   "severity": "medium",
+   "scenario": "Probe an animating subject on a live mix, so its pose is kept on its chain head. After seeking back, project across a known event that creates a stage and then across a taped from: 'current' cue for that subject. The first copy can look up the live probe samples, but the following copy points poseHost at the preceding copy, which holds neither those samples nor the original pull trail. The new cue can take its base from a fold at the projected time instead of the earlier pose.",
+   "size": "function",
+   "cause": "successive copies replace the original pose host",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "A no-history projection accepts a patch whose output depends on the previous probe.",
+   "where": "src/engine/history/tape/standing.ts:64 (copyStanding)",
+   "severity": "medium",
+   "scenario": "Use a stateless function patch that returns setting.dt and probe the same subject at mix times 0, 20, 40, and 60. Without history, projecting back to 40 passes the standing check. recall creates a fresh record and counts from the voice's start at 0, so the patch sees dt = 40 instead of the live frame's dt = 20. The read cannot reconstruct a patch's use of dt from the voice clock alone.",
+   "fix": [
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "stateless patch assumed independent of probe intervals",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape.project",
+    "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.history.tape",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": []
+ },
+ "lines": 859
+}
