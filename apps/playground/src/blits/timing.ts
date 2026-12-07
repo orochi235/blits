@@ -107,12 +107,22 @@ class Builder {
         (query.writes === undefined ||
           (isVoice(x) && (writesOf(x.patch) as string[]).includes(query.writes))),
     );
+    const on = score ?? asker.score;
+    const heard = hears
+      ? (this.c.announced ?? []).filter(
+          (a) =>
+            a.score === on &&
+            (query.name === undefined || a.name === query.name) &&
+            (query.tag === undefined || (a.tags ?? []).includes(query.tag)),
+        )
+      : [];
     const id = this.node({
       id: `query:${path}`,
       kind: 'query',
       label: queryText(query),
-      ...(found.length === 0 ? { detail: 'no voice yet' } : {}),
+      ...(found.length + heard.length === 0 ? { detail: 'no voice yet' } : {}),
     });
+    for (const a of heard) this.edge({ from: this.mark(on, a.name), to: id, mark, dashed: true });
     for (const x of found) this.edge({ from: nodeOf(x), to: id, mark, dashed: true });
     return id;
   }

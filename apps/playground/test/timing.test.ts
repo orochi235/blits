@@ -107,6 +107,27 @@ describe('timingOf', () => {
     expect(edges(c)).toContainEqual(['group:g', 'query:x:start', '']);
   });
 
+  it('feeds a query from an announcement it matches, where blits hears the host', () => {
+    const c: Composition = {
+      ...comp(
+        [
+          voice({ id: 'x', patch: keys, anchor: { start: { with: { tag: 'rhythm' } } } }),
+          voice({
+            id: 'y',
+            patch: keys,
+            owner: 'g',
+            anchor: { start: { with: { tag: 'rhythm' } } },
+          }),
+        ],
+        [group({ id: 'g' })],
+      ),
+      announced: [{ name: 'Beat', at: 500, tags: ['rhythm'] }],
+    };
+    expect(edges(c)).toContainEqual(['mark::Beat', 'query:x:start', '']);
+    expect(timingOf(c).nodes.find((n) => n.id === 'query:x:start')).not.toHaveProperty('detail');
+    expect(edges(c).filter(([, to]) => to === 'query:y:start')).toEqual([]);
+  });
+
   it('draws a join as a node its anchors feed', () => {
     expect(edges(anchors)).toEqual(
       expect.arrayContaining([
