@@ -673,13 +673,13 @@ export class Motions<I> {
     const b = this.base(s);
     const flags = this.runs[b + RunField.FLAGS] as number;
     const at0 = this.runs[b + RunField.AT] as number;
-    sloped(true);
+    const was = sloped(true);
     try {
       if ((flags & PENDING) === 0 && this.dueTo(s) === undefined && !(flags & OLDER && when < at0))
         this.evaluateRun(at0, this.runs[b + RunField.MS] as number, b + RunField.X0, when, x, v);
       else this.peek(s, when, x, v);
     } finally {
-      sloped(false);
+      sloped(was);
     }
     return s;
   }

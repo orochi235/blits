@@ -11,8 +11,10 @@ let slope = false;
 const memo = { u: Number.NaN, ease: undefined as Curve | undefined, left: 0 };
 
 /** Turns the velocity `eased` works out on or off. */
-export function sloped(on: boolean): void {
+export function sloped(on: boolean): boolean {
+  const was = slope;
   slope = on;
+  return was;
 }
 
 /** How far through a stretch released at `at` and lasting `ms` voice time `t` is, from 0. */

@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Motion reads inside a custom easing preserve the outer tween’s velocity calculation.
+
 - CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
 
 - Tiny positive signal weights commit motion changes consistently with a CPU probe, even when the shader rounds them to zero.
