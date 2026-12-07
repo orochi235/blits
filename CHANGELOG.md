@@ -8,6 +8,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Calling a watcher's stop again no longer stops a later `watch` made with the same callback.
 - A watched `drain` of more messages than a call takes arguments hands them to the host, where it
   used to throw after taking them off the queue.
 - Watching a mix no longer reads the whole of an iterable `pull` is given: it reads as far as

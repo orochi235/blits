@@ -260,6 +260,23 @@ describe('watching', () => {
     off();
   });
 
+  it('leaves a later watch with the same callback to its own stop', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    const e = entryOf(m);
+    const nows: number[] = [];
+    const fn = (f: WatchedFrame<Part, Pose>) => nows.push(f.now);
+    const first = e.watch(fn);
+    first();
+    const second = e.watch(fn);
+    first();
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    expect(nows).toEqual([0]);
+    second();
+  });
+
   it('puts the methods back once the last watcher stops', () => {
     const m = mix<Part, Pose>(K);
     const e = entryOf(m);

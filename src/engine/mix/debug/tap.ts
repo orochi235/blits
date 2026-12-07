@@ -69,7 +69,8 @@ export function proto(o: object): Record<string, unknown> {
 }
 
 interface Tap {
-  fns: Set<(frame: WatchedFrame<unknown, unknown>) => void>;
+  /** Each watcher beside the subscription that made it, so only that one's stop removes it. */
+  fns: Map<(frame: WatchedFrame<unknown, unknown>) => void, object>;
   frame: WatchedFrame<unknown, unknown> | null;
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
   seen: Set<unknown>;
@@ -118,7 +119,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       }),
     ];
     t = {
-      fns: new Set(),
+      fns: new Map(),
       frame: null,
       seen: new Set(),
       was: new Set(),
@@ -130,8 +131,9 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
     ctlOf(mix.transport).tapped++;
     fit(mix.transport);
   }
-  t.fns.add(fn);
-  return stopper(new WeakRef(mix), fn);
+  const sub = {};
+  t.fns.set(fn, sub);
+  return stopper(new WeakRef(mix), fn, sub);
 }
 
 function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
@@ -148,12 +150,14 @@ function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
 function stopper(
   ref: WeakRef<Any>,
   fn: (frame: WatchedFrame<unknown, unknown>) => void,
+  sub: object,
 ): () => void {
   return () => {
     const m = ref.deref();
     const own = m === undefined ? undefined : taps.get(m);
-    if (m === undefined || own === undefined || !own.fns.delete(fn) || own.fns.size > 0) return;
-    untap(m);
+    if (m === undefined || own === undefined || own.fns.get(fn) !== sub) return;
+    own.fns.delete(fn);
+    if (own.fns.size === 0) untap(m);
   };
 }
 
@@ -198,7 +202,7 @@ function flush(mix: Any): void {
   if (t === undefined || frame == null) return;
   t.frame = null;
   // A debugger's watcher that throws stops neither the host's call nor the other watchers.
-  for (const fn of [...t.fns])
+  for (const fn of [...t.fns.keys()])
     try {
       fn(frame);
     } catch (err) {
