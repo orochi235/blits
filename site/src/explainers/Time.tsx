@@ -295,8 +295,8 @@ function sweeper(
 ): void {
   const from = 72;
   const to = w - 64;
-  const y = h * 0.6;
-  label(ctx, name, from, y - 22, ink.ink, 'left');
+  const y = h - 14;
+  label(ctx, name, from, 13, ink.ink, 'left');
   ctx.strokeStyle = ink.rule;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -305,11 +305,19 @@ function sweeper(
   ctx.stroke();
   const sweep = pose?.sweep;
   if (sweep === undefined || Number.isNaN(sweep)) {
-    label(ctx, 'The pass is over: no sweep', (from + to) / 2, y - 18, ink.soft, 'center');
+    if (!hidden)
+      label(
+        ctx,
+        sweep === undefined ? 'Waiting for the first frame' : 'The pass is over: no sweep',
+        (from + to) / 2,
+        y - 6,
+        ink.soft,
+        'center',
+      );
   } else {
     lamp(ctx, ink, from + sweep * (to - from), y, 12, pose?.level ?? 0, ink.voice('v1'));
   }
-  if (hidden) label(ctx, 'Hidden: no frames', to, y - 22, ink.soft, 'right');
+  if (hidden) label(ctx, 'Hidden: no frames', to, 29, ink.soft, 'right');
 }
 
 /** One run's trace of sweep and fade over the timeline, with the hidden stretch shaded. */
@@ -359,11 +367,12 @@ export default function HideTab() {
       }
       draw={(ctx, frame, size, ink, c, twin) => {
         const span = hiddenOf(c);
-        const lane = Math.round(size.h * 0.13);
-        sweeper(ctx, size.w, lane, ink, frame.poses[0], frame.hidden, 'Without rebase()');
+        const lane = Math.max(54, Math.round(size.h * 0.13));
+        const hidden = frame.t >= span.from && frame.t < span.to;
+        sweeper(ctx, size.w, lane, ink, frame.poses[0], hidden, 'Without rebase()');
         ctx.save();
         ctx.translate(0, lane);
-        sweeper(ctx, size.w, lane, ink, twin?.poses[0], frame.hidden, 'With rebase()');
+        sweeper(ctx, size.w, lane, ink, twin?.poses[0], hidden, 'With rebase()');
         ctx.restore();
         const top = lane * 2 + 16;
         const gap = 36;
