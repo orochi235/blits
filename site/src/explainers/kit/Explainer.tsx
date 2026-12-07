@@ -20,6 +20,8 @@ export interface ExplainerProps<I, O, C> {
   /** Builds the scene from the current config. Called again whenever a control moves. */
   scene: (config: C) => Scene<I, O, C>;
   schema?: Schema<C>;
+  /** Supplies control limits that depend on the current config. */
+  schemaFor?(config: C): Schema<C>;
   /** Applies constraints shared by several controls after a panel edit. */
   normalize?(config: C, edited: string): C;
   /** Explainer ms one play-through lasts before it repeats, or that worked out from the config. */
@@ -102,6 +104,7 @@ export function Explainer<I, O, C>(props: ExplainerProps<I, O, C>) {
 function ExplainerBody<I, O, C>({
   scene,
   schema,
+  schemaFor,
   normalize,
   duration: length,
   aspect = 0.4,
@@ -115,8 +118,9 @@ function ExplainerBody<I, O, C>({
   names,
 }: ExplainerProps<I, O, C>) {
   const s = (schema ?? noConfig) as Schema<C>;
-  const resolved = useMemo(() => (schema ? resolveConfigSchema(schema) : null), [schema]);
   const [config, setConfig] = useState<C>(() => s.defaults());
+  const controls = schemaFor?.(config) ?? schema;
+  const resolved = useMemo(() => (controls ? resolveConfigSchema(controls) : null), [controls]);
   const [switches, setSwitches] = useState<Record<string, boolean>>({});
   const built = useMemo(() => scene(config), [scene, config]);
   const duration = typeof length === 'function' ? length(config) : length;

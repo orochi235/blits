@@ -251,6 +251,14 @@ export function songMs(c: Pick<SongConfig, 'tempo' | 'lag'>): number {
   return OPEN + beats * beat + (sung.length - 1) * OUT + TAIL;
 }
 
+/** The natural fade-out time of line 2, after the count, first line, and first answer. */
+export function cutEnd(c: Pick<SongConfig, 'tempo' | 'lag'>): number {
+  const sung = LINES.filter((l) => l.part !== 'chords');
+  const line = sung.findIndex((l) => l.name === 'line 2');
+  const beats = sung.slice(0, line + 1).reduce((n, l) => n + l.beats, c.lag);
+  return OPEN + beats * (60_000 / c.tempo) + line * OUT;
+}
+
 const COLOR: Record<Part, string> = { count: 'v3', lead: 'v1', chorus: 'v2', chords: 'v4' };
 
 /**
