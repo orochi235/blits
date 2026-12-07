@@ -75,6 +75,19 @@ describe('holding', () => {
     m.close();
   });
 
+  it('can hold and resume a mix with a frozen tape adapter', () => {
+    const m = mix<object, Pose>(K, {
+      history: { ms: 1000, tape: (adapter, opts) => Object.freeze(tape(adapter, opts)) },
+    });
+    m.sync(0);
+    m.sync(100);
+    const h = entryOf(m).hold();
+    m.rate = 2;
+    h.free();
+    expect(m.rate).toBe(2);
+    m.close();
+  });
+
   it("wakes the mix's own listeners when taken", () => {
     const { m, e } = setup();
     let woke = 0;

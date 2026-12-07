@@ -87,6 +87,9 @@ const walking = new Set<Tape>();
 /** Transports running a `Mix.call` callback, whose calls are the call's own, not taped apart. */
 export const calling = new Set<Transport>();
 
+/** When a debugger is holding the clock, its seeks and calls made behind the tape are not taped. */
+export const muteHeldTape = new WeakMap<Transport, () => boolean>();
+
 /** Whether `record` keeps a call made on `on` now, so a caller can skip making one it would drop. */
 export function taping(on: Recorder): boolean {
   if (on.tape === undefined || on.replaying || on.projecting) return false;
@@ -105,6 +108,8 @@ export function record(
 ): void {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return;
+  const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
+  if (muteHeldTape.get(t)?.()) return;
   const slept = on.members === undefined ? (on as unknown as Mixer<unknown, unknown>) : null;
   if (slept !== null && dozing(slept)) {
     slept.woke ??= { at: Number.NaN };
@@ -132,7 +137,6 @@ export function record(
     },
     invert: () => undone,
   };
-  const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   const early = before.length > 0;
   t.stamps.mint(madeTo(tape), { at: t.now, u: t.u, seq: t.seq, jump, early });
   tape.recordEntry([op], label);
