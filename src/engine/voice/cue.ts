@@ -19,7 +19,7 @@ import { adopt, Holding, ownerPatch, ownerReading } from '../time/owner.js';
 import { checkPlacement, pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { checkChild, checkPatchChild, refit } from '../time/spans.js';
-import { checkHits } from '../time/transport/book.js';
+import { checkHits } from '../time/transport/book-items.js';
 import { schedule } from './due.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
 import { changed } from './records/chain.js';
