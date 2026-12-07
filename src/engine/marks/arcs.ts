@@ -156,7 +156,7 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     // Under history a part stays with its arc, quiet, so a seek of the arc back can bring it in.
     if (mix.opts.history !== undefined) continue;
     const segs = playingSegments(voice, hold);
-    const half = mix.reduced ? 0 : arc.blend / 2;
+    const half = arc.blend / 2;
     for (const child of [...(voice.holding?.children ?? [])]) {
       const s = segs[child.part];
       if (s == null || s[1] === end || child.state === 'done') continue;
