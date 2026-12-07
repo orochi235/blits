@@ -2,6 +2,7 @@ import type { Channel, Columns } from '../../../types.js';
 import { axesOf } from '../../fold/channels.js';
 import type { Values } from '../../fold/fold.js';
 import { copy } from '../../mix/debug/clone.js';
+import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
@@ -269,6 +270,7 @@ function readAll<I, O>(
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     mix.keep(subject, pose as O, scratch, head);
     for (const c of columns) writeValue(c, pose[c.key], n);
+    if (!live && !mix.projecting) readEarly(mix, subject);
   }
 }
 

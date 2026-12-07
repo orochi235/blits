@@ -37,16 +37,11 @@ export function coverFrame(transport: Transport, seq: number): Frame {
   let frame = transport.frames.numbered(seq);
   const pager = transport.pager;
   if (frame === undefined && pager !== null && seq <= transport.seq) {
-    const paged = pager.loaded?.records.find(
-      (r) => r.stream === 'frame' && r.mix === '' && r.seq === seq,
-    );
+    const paged = preparedFrame(transport, seq);
     if (paged !== undefined) {
       cover(transport, paged.at);
       frame = transport.frames.numbered(seq);
-    } else if (seq < (transport.frames.all()[0]?.seq ?? Number.POSITIVE_INFINITY))
-      throw new Error(
-        `blits: frame ${seq} reaches past memory; await prepare with its mix time first`,
-      );
+    }
   }
   if (frame === undefined) throw unheld(seq);
   cover(transport, frame.at);
@@ -88,7 +83,22 @@ export function seekable(transport: Transport, t: number): void {
 /** Throws, before anything moves, where a seek to frame `seq` could not be made. */
 export function seekableFrame(transport: Transport, seq: number): void {
   whole(seq);
-  if (!reachable(transport, seq)) throw unheld(seq);
+  const at = transport.frames.numbered(seq)?.at ?? preparedFrame(transport, seq)?.at;
+  if (at === undefined) throw unheld(seq);
+  if (!transport.reaches(at)) covering(transport, at);
+}
+
+function preparedFrame(transport: Transport, seq: number): Paged | undefined {
+  const pager = transport.pager;
+  if (pager === null || seq > transport.seq) return undefined;
+  const paged = pager.loaded?.records.find(
+    (r) => r.stream === 'frame' && r.mix === '' && r.seq === seq,
+  );
+  if (paged === undefined && seq < (transport.frames.first?.seq ?? Number.POSITIVE_INFINITY))
+    throw new Error(
+      `blits: frame ${seq} reaches past memory; await prepare with its mix time first`,
+    );
+  return paged;
 }
 
 function whole(seq: number): void {

@@ -56,6 +56,58 @@ describe('clone copies what structuredClone copies', () => {
     expect(1 in (clone(holey) as unknown[])).toBe(false);
   });
 
+  it('preserves numeric-looking names and holes created by getters', () => {
+    const named = Object.assign(new Array(1), { '00': 42 });
+    const after = clone(named);
+    expect(after['00']).toBe(42);
+    expect(Object.hasOwn(after, 0)).toBe(false);
+
+    const deleted = [0, 1];
+    Object.defineProperty(deleted, 0, {
+      enumerable: true,
+      get() {
+        delete deleted[1];
+        return 0;
+      },
+    });
+    const copied = clone(deleted);
+    expect(copied).toHaveLength(2);
+    expect(Object.hasOwn(copied, 1)).toBe(false);
+  });
+
+  it('ignores an inherited enumerable property on a plain record', () => {
+    Object.defineProperty(Object.prototype, 'cloneInherited', {
+      configurable: true,
+      enumerable: true,
+      value: 42,
+    });
+    let keys: string[];
+    try {
+      keys = Object.keys(clone({ x: 1 }));
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'cloneInherited');
+    }
+    expect(keys).toEqual(['x']);
+  });
+
+  it('copies a buffer when first read and keeps views sharing that copy', () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const tail = new DataView(bytes.buffer, 1);
+    const record = clone({
+      bytes,
+      get change() {
+        bytes.fill(4);
+        return true;
+      },
+      tail,
+      buffer: bytes.buffer,
+    });
+    expect([...record.bytes]).toEqual([1, 2, 3]);
+    expect(record.tail.getUint8(0)).toBe(2);
+    expect(record.bytes.buffer).toBe(record.buffer);
+    expect(record.tail.buffer).toBe(record.buffer);
+  });
+
   it('leaves out an element hidden from enumeration, as structuredClone does', () => {
     const hidden = Object.assign([1, 2], { tag: 'x' });
     Object.defineProperty(hidden, 0, { enumerable: false });
@@ -107,6 +159,35 @@ describe('copy and arrayCopy', () => {
       expect(c).toBeInstanceOf(DataView);
       expect(c.buffer).not.toBe(v.buffer);
       expect([...new Uint8Array(c.buffer, c.byteOffset, c.byteLength)]).toEqual([2, 3, 4, 5]);
+    }
+  });
+
+  it('copies typed array bytes without calling slice or consulting species', () => {
+    const sliced = new Uint8Array([1]);
+    Object.defineProperty(sliced, 'slice', { value: () => sliced });
+    const species = new Uint8Array([1]);
+    Object.defineProperty(species, 'constructor', {
+      value: {
+        [Symbol.species]: () => species,
+      },
+    });
+    for (const source of [sliced, species]) {
+      for (const copied of [copy(source), arrayCopy(source)] as Uint8Array[]) {
+        expect(copied).toEqual(new Uint8Array([1]));
+        copied[0] = 2;
+        expect(source[0]).toBe(1);
+      }
+    }
+  });
+
+  it('copies a subclass backed by shared memory onto independent bytes', () => {
+    class Bytes extends Uint8Array<SharedArrayBuffer> {}
+    const source = new Bytes(new SharedArrayBuffer(2), 1);
+    source[0] = 1;
+    for (const copied of [copy(source), arrayCopy(source)] as Uint8Array[]) {
+      expect(copied).toEqual(new Uint8Array([1]));
+      copied[0] = 2;
+      expect(source[0]).toBe(1);
     }
   });
 

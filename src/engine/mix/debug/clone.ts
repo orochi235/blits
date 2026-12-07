@@ -14,9 +14,7 @@ export function clone<T>(v: T): T {
   s.busy = true;
   try {
     const quick = copied(v, 2, s);
-    if (quick === slow) return structuredClone(v);
-    // Its leaves copied over what was read once, so a getter runs once, as under structuredClone.
-    return s.leaves ? structuredClone(quick as T) : (quick as T);
+    return quick === slow ? structuredClone(v) : (quick as T);
   } finally {
     for (let i = 0; i < s.count; i++) {
       s.from[i] = undefined;
@@ -24,7 +22,6 @@ export function clone<T>(v: T): T {
     }
     s.count = 0;
     s.index = null;
-    s.leaves = false;
     s.busy = false;
   }
 }
@@ -40,8 +37,6 @@ interface Scratch {
   count: number;
   /** The same pairs by object, once there are too many to scan: a long log would take n² looks. */
   index: Map<object, unknown> | null;
-  /** Whether the copy holds a leaf `structuredClone` has still to copy. */
-  leaves: boolean;
   busy: boolean;
 }
 
@@ -50,7 +45,6 @@ const fresh = (): Scratch => ({
   to: [],
   count: 0,
   index: null,
-  leaves: false,
   busy: false,
 });
 
@@ -76,36 +70,27 @@ function met(s: Scratch, v: object): unknown {
 
 const none: unique symbol = Symbol('none');
 
-/** A value holding no other object `copied` might meet elsewhere, kept as is for `structuredClone`. */
-function leaf(v: object): boolean {
-  return v instanceof Date || ArrayBuffer.isView(v) || v instanceof ArrayBuffer;
-}
-
 function copied(v: unknown, depth: number, s: Scratch): unknown {
   if (typeof v === 'symbol' || typeof v === 'function') return slow;
   if (typeof v !== 'object' || v === null) return v;
   const had = met(s, v);
   if (had !== none) return had;
-  if (leaf(v)) {
-    s.leaves = true;
-    meet(s, v, v);
-    return v;
+  if (ArrayBuffer.isView(v)) return clonedView(v, s);
+  if (v instanceof Date || isBuffer(v)) {
+    const out = structuredClone(v);
+    meet(s, v, out);
+    return out;
   }
   if (depth === 0) return slow;
   if (Array.isArray(v)) {
     if (Object.getPrototypeOf(v) !== Array.prototype) return slow;
-    // Its own enumerable keys are its elements in order and nothing else, or `structuredClone`
-    // copies it: a hole, an element hidden from enumeration, or a property besides the elements.
-    const n = v.length;
-    let keys = 0;
-    for (const k in v) if (keys === n || Number(k) !== keys++) return slow;
-    if (keys !== n) return slow;
-    const out: unknown[] = [];
+    const out: unknown[] = new Array(v.length);
     meet(s, v, out);
-    for (let i = 0; i < n; i++) {
-      const x = copied(v[i], depth - 1, s);
+    for (const k of Object.keys(v)) {
+      if (!Object.hasOwn(v, k)) continue;
+      const x = copied((v as unknown as Record<string, unknown>)[k], depth - 1, s);
       if (x === slow) return slow;
-      out.push(x);
+      put(out, k, x);
     }
     return out;
   }
@@ -113,13 +98,26 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
   if (proto !== Object.prototype && proto !== null) return slow;
   const out: Record<string, unknown> = {};
   meet(s, v, out);
-  for (const k in v) {
-    if (k === '__proto__') return slow;
+  for (const k of Object.keys(v)) {
+    if (!Object.hasOwn(v, k)) continue;
     const x = copied((v as Record<string, unknown>)[k], depth - 1, s);
     if (x === slow) return slow;
-    out[k] = x;
+    put(out, k, x);
   }
   return out;
+}
+
+function put(out: object, key: string, value: unknown): void {
+  if (key in out) {
+    Object.defineProperty(out, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  } else {
+    (out as Record<string, unknown>)[key] = value;
+  }
 }
 
 /** A copy a fold may write into: arrays, typed arrays and plain objects copied, the rest as is. */
@@ -140,14 +138,65 @@ export function arrayCopy(v: unknown): unknown {
 
 const typedArray = Object.getPrototypeOf(Uint8Array.prototype) as object;
 
+function getter<T>(proto: object, key: PropertyKey): (this: object) => T {
+  return Object.getOwnPropertyDescriptor(proto, key)?.get as (this: object) => T;
+}
+
+interface TypedArrayConstructor {
+  new (source: ArrayBufferView): ArrayBufferView;
+  new (buffer: ArrayBufferLike, offset: number, length: number): ArrayBufferView;
+}
+const typedArrayName = getter<string | undefined>(typedArray, Symbol.toStringTag);
+const typedArrayKinds = globalThis as unknown as Record<string, TypedArrayConstructor>;
+
+const dataViewBuffer = getter<ArrayBufferLike>(DataView.prototype, 'buffer');
+const dataViewLength = getter<number>(DataView.prototype, 'byteLength');
+const dataViewOffset = getter<number>(DataView.prototype, 'byteOffset');
+
+const typedArrayBuffer = getter<ArrayBufferLike>(typedArray, 'buffer');
+const typedArrayLength = getter<number>(typedArray, 'length');
+const typedArrayOffset = getter<number>(typedArray, 'byteOffset');
+
+function isBuffer(v: object): v is ArrayBufferLike {
+  return (
+    v instanceof ArrayBuffer ||
+    (typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer)
+  );
+}
+
+function clonedView(v: ArrayBufferView, s: Scratch): unknown {
+  const name = typedArrayName.call(v);
+  const buffer = name === undefined ? dataViewBuffer.call(v) : typedArrayBuffer.call(v);
+  // Only the native clone can preserve whether a view tracks a resizable buffer's length.
+  const flexible = buffer as ArrayBufferLike & { resizable?: boolean; growable?: boolean };
+  if (flexible.resizable || flexible.growable) return slow;
+  const had = met(s, buffer);
+  const outBuffer = had === none ? structuredClone(buffer) : (had as ArrayBufferLike);
+  if (had === none) meet(s, buffer, outBuffer);
+  const out =
+    name === undefined
+      ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))
+      : new (typedArrayKinds[name] as TypedArrayConstructor)(
+          outBuffer,
+          typedArrayOffset.call(v),
+          typedArrayLength.call(v),
+        );
+  meet(s, v, out);
+  return out;
+}
+
 function viewCopy(v: ArrayBufferView): unknown {
-  const proto = Object.getPrototypeOf(v) as object;
-  if (proto === DataView.prototype)
-    return new DataView(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
-  if (Object.getPrototypeOf(proto) === typedArray)
-    return (v as unknown as { slice(): unknown }).slice();
-  // A subclass, whose `slice` may share its bytes as Node's `Buffer` does, or a view from another realm.
-  return structuredClone(v);
+  const name = typedArrayName.call(v);
+  if (name !== undefined) {
+    const kind = typedArrayKinds[name] as TypedArrayConstructor;
+    return new kind(v);
+  }
+  const bytes = new Uint8Array(
+    dataViewBuffer.call(v),
+    dataViewOffset.call(v),
+    dataViewLength.call(v),
+  );
+  return new DataView(new Uint8Array(bytes).buffer);
 }
 
 /**

@@ -5,6 +5,7 @@ import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import type { Mix, Watched } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
+import { memoryStore } from '../../../store.js';
 
 interface Pose {
   x: number;
@@ -28,6 +29,79 @@ function setup() {
 }
 
 describe('holding', () => {
+  it('rejects an unprepared paged frame while accepting it after prepare', async () => {
+    const store = memoryStore();
+    const m = mix<object, Pose>(K, { history: { ms: 100, tape, store } });
+    m.sync(0);
+    m.sync(20);
+    const frame = m.seq;
+    m.sync(500);
+    m.sync(1000);
+    const h = entryOf(m).hold();
+    expect(() => m.seek({ frame })).toThrow(/await prepare/);
+    await m.prepare(20);
+    m.seek({ frame });
+    h.free();
+    expect(m.now).toBe(20);
+    m.close();
+  });
+
+  it('rejects unsupported reverse playback when the host asks for it on a held mix', () => {
+    const m = mix<object, Pose>(K, { history: { ms: 1000 } });
+    m.sync(0);
+    const h = entryOf(m).hold();
+    expect(() => {
+      m.rate = -1;
+    }).toThrow(/only under history with a tape/);
+    m.rate = 2;
+    h.free();
+    expect(m.rate).toBe(2);
+    m.close();
+  });
+
+  it('hands off forward playback from a reverse drive during a running hold', () => {
+    const { m, e } = setup();
+    m.rate = -1;
+    m.sync(150);
+    m.rate = 2;
+    const h = e.hold();
+    h.rate = 1;
+    m.sync(175);
+    expect(m.rate).toBe(2);
+    const now = m.now;
+    m.sync(200);
+    expect(m.now - now).toBe(50);
+    h.free();
+    m.close();
+  });
+
+  it('can hold and resume a mix with a frozen tape adapter', () => {
+    const m = mix<object, Pose>(K, {
+      history: { ms: 1000, tape: (adapter, opts) => Object.freeze(tape(adapter, opts)) },
+    });
+    m.sync(0);
+    m.sync(100);
+    const h = entryOf(m).hold();
+    m.rate = 2;
+    h.free();
+    expect(m.rate).toBe(2);
+    m.close();
+  });
+
+  it('keeps one history frame across idle syncs while the debugger is paused', () => {
+    const { m, e } = setup();
+    const h = e.hold();
+    m.sync(110);
+    const seq = m.seq;
+    for (let t = 120; t < 1000; t += 10) m.sync(t);
+    expect(m.seq).toBe(seq);
+    m.cue({ patch: clock, start: m.now });
+    m.sync(1000);
+    expect(m.seq).toBeGreaterThan(seq);
+    h.free();
+    m.close();
+  });
+
   it("wakes the mix's own listeners when taken", () => {
     const { m, e } = setup();
     let woke = 0;

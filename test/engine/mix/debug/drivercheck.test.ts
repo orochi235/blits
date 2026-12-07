@@ -59,6 +59,39 @@ describe('checkDriver', () => {
     expect(open.size).toBe(0);
   });
 
+  it('distinguishes outputs with different own fields or different sparse array lengths', () => {
+    for (const [alone, shared] of [
+      [{ x: undefined }, { y: undefined }],
+      [new Array(2), new Array(3)],
+    ]) {
+      const problems = checkDriver({
+        tape,
+        frames: 4,
+        restores: false,
+        make(opts) {
+          return { mix: mixFor(opts), frame() {}, output: () => (opts.transport ? shared : alone) };
+        },
+      });
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toMatch(/^on a shared transport/);
+    }
+  });
+
+  it('accepts matching cyclic outputs and unavailable numbers', () => {
+    expect(
+      checkDriver({
+        tape,
+        frames: 4,
+        restores: false,
+        make(opts) {
+          const result: { x: number; self?: unknown } = { x: Number.NaN };
+          result.self = result;
+          return { mix: mixFor(opts), frame() {}, output: () => result };
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it('passes a driver that owes by mix.played and keeps a bounded log', () => {
     expect(checkDriver(scene('played'))).toEqual([]);
   });

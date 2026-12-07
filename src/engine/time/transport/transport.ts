@@ -403,7 +403,7 @@ export class Transport implements TransportApi {
       now = pace === null ? u : pace.reading(u);
     }
     if (!begun) {
-      this.tick(now);
+      if (!this.idleHeldFrame(now)) this.tick(now);
       const moved = now !== this.now;
       // A sync at the host time it stood at lands what was asked for since, as the next would.
       moveEach(this.members, now, (m) => moved || ((lands || !later) && waits(m)));
@@ -443,6 +443,19 @@ export class Transport implements TransportApi {
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
     if (still) for (const m of this.members) standStill(m);
+  }
+
+  /** A stopped debugger hold has no new history frame until there is something to land. */
+  private idleHeldFrame(now: number): boolean {
+    if (!this.heldStill || this.history === undefined) return false;
+    const frame = this.frames.numbered(this.seq);
+    return (
+      frame !== undefined &&
+      frame.at === now &&
+      frame.u === this.u &&
+      Object.is(frame.k, madeTo(this.tape)) &&
+      !this.members.some((m) => waits(m) || m.bookers !== null)
+    );
   }
 
   /**
@@ -651,14 +664,18 @@ export class Transport implements TransportApi {
     this.ramp(r, 0);
   }
 
-  ramp(rate: number, over: number): void {
+  checkRamp(rate: number, over: number): void {
     if (!Number.isFinite(rate))
       throw new RangeError(`blits: a mix's rate is a finite number, not ${rate}`);
     rampTime(over);
+    if (!this.replaying && rate < 0 && !this.bare) steerable(this, rate);
+  }
+
+  ramp(rate: number, over: number): void {
+    this.checkRamp(rate, over);
     // Put off only while the whole transport sleeps: a member still playing is synced each frame.
     const members = this.members;
     if (!this.replaying && !this.projecting && members.length > 0 && members.every(dozing)) {
-      if (rate < 0 && !this.bare) steerable(this, rate);
       this.dozedRamp = { rate, over };
       for (const m of this.members) m.stir();
       return;
@@ -669,7 +686,12 @@ export class Transport implements TransportApi {
       steer(this, rate, over);
       return;
     }
-    // The host's latest rate stands over one it asked for in a sleep.
+    this.rampPaced(rate, over);
+  }
+
+  /** Sets the live clock after routing host requests through any reverse drive or debug hold. */
+  rampPaced(rate: number, over: number): void {
+    // The latest rate stands over one the host asked for in a sleep.
     if (!this.replaying) this.dozedRamp = null;
     const reach = this.history === undefined ? markedFrom(this, this.now) : this.keepsFrom();
     this.paced().change(this.u, rate, over, reach, this.seq);

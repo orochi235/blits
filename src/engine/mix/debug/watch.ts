@@ -2,6 +2,7 @@ import { release } from '../../../shared.js';
 import type { MixOptions, Registry, Watched } from '../../../types.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
+import { wasReadEarly } from './early-reads.js';
 import { hold, reachOf } from './hold.js';
 import { ctlOf, proto, recentReads, tap, untap } from './tap.js';
 
@@ -163,7 +164,8 @@ export function register(mix: Any): void {
       return tap(mix, fn);
     },
     subjects: () => subjectsOf(mix),
-    knows: (subject) => mix.chains.has(subject) || subjectsOf(mix).includes(subject),
+    knows: (subject) =>
+      mix.chains.has(subject) || wasReadEarly(mix, subject) || subjectsOf(mix).includes(subject),
     read: (subject, at = mix.now) =>
       // A projection reads the mixes on the transport; one dropped from it reads itself where it stopped.
       mix.dropped && at === mix.now

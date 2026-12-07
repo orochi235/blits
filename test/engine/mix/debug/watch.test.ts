@@ -840,3 +840,15 @@ describe('closing a mix', () => {
     expect(() => h.seek(0)).toThrow(/freed/);
   });
 });
+
+it('knows subjects read before the first sync without a watcher', () => {
+  const m = mix<Part | string, Pose>(K);
+  const e = entryOf(m);
+  expect(e.knows?.(a)).toBe(false);
+  m.probe(a);
+  m.pull(['pulled'], { x: new Float64Array(1) });
+  expect(e.knows?.(a)).toBe(true);
+  expect(e.knows?.('pulled')).toBe(true);
+  expect(e.knows?.('unread')).toBe(false);
+  m.close();
+});

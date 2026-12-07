@@ -16,6 +16,7 @@ export interface Held {
 /** What one transport has swapped while watched or held. */
 interface Ctl {
   tapped: number;
+  pending: Set<WeakRef<Any>>;
   held: Held | null;
   /** Puts `sync` back; null while it is the prototype's. */
   unsync: (() => void) | null;
@@ -26,7 +27,7 @@ const ctls = new WeakMap<Transport, Ctl>();
 export function ctlOf(t: Transport): Ctl {
   let c = ctls.get(t);
   if (c === undefined) {
-    c = { tapped: 0, held: null, unsync: null };
+    c = { tapped: 0, pending: new Set(), held: null, unsync: null };
     ctls.set(t, c);
   }
   return c;
@@ -56,7 +57,12 @@ export function fit(t: Transport): void {
 /** Hands each watcher the frame its mix read, as one begins: a sync, or a hold's seek or step. */
 export function flushEach(t: Transport): void {
   // A copy, as a watcher may drop its mix from the transport.
-  for (const m of [...t.members]) flush(m);
+  const members = new Set(t.members);
+  for (const ref of ctlOf(t).pending) {
+    const m = ref.deref();
+    if (m !== undefined) members.add(m);
+  }
+  for (const m of members) flush(m);
 }
 
 /** Lets go of the subjects each mix read that the frame just begun leaves behind. */
@@ -86,6 +92,7 @@ interface Tap {
   /** Each subscription's watcher, so a stop removes its own though another shares the callback. */
   fns: Map<object, (frame: WatchedFrame<unknown, unknown>) => void>;
   frame: WatchedFrame<unknown, unknown> | null;
+  ref: WeakRef<Any>;
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
   seen: Set<unknown>;
   was: Set<unknown>;
@@ -101,12 +108,16 @@ export const taps = new WeakMap<object, Tap>();
  * A tapped mix collected unstopped lets go of its transport's sync, as `untap` would. The
  * transport is held weakly: a mix alone is a member of its own, which would keep it alive.
  */
-const collected = new FinalizationRegistry<WeakRef<Transport>>((ref) => {
-  const transport = ref.deref();
-  if (transport === undefined) return;
-  ctlOf(transport).tapped--;
-  fit(transport);
-});
+const collected = new FinalizationRegistry<{ transport: WeakRef<Transport>; mix: WeakRef<Any> }>(
+  (held) => {
+    const transport = held.transport.deref();
+    if (transport === undefined) return;
+    const ctl = ctlOf(transport);
+    ctl.pending.delete(held.mix);
+    ctl.tapped--;
+    fit(transport);
+  },
+);
 
 export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => void): () => void {
   let t = taps.get(mix);
@@ -153,6 +164,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
     t = {
       fns: new Map(),
       frame: null,
+      ref: new WeakRef(mix),
       seen: new Set(),
       was: new Set(),
       seenAt: Number.NaN,
@@ -162,7 +174,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       },
     };
     taps.set(mix, t);
-    collected.register(mix, new WeakRef(mix.transport), t);
+    collected.register(mix, { transport: new WeakRef(mix.transport), mix: t.ref }, t);
     ctlOf(mix.transport).tapped++;
     fit(mix.transport);
   }
@@ -220,7 +232,9 @@ export function untap(mix: Any): void {
   own.untap();
   taps.delete(mix);
   collected.unregister(own);
-  ctlOf(mix.transport).tapped--;
+  const ctl = ctlOf(mix.transport);
+  ctl.pending.delete(own.ref);
+  ctl.tapped--;
   fit(mix.transport);
 }
 
@@ -253,6 +267,7 @@ function readyFrame(mix: Any): Tap | undefined {
     sent: [],
     voices: mix.voices() as Handle<unknown>[],
   };
+  ctlOf(mix.transport).pending.add(t.ref);
   return t;
 }
 
@@ -261,6 +276,7 @@ function flush(mix: Any): void {
   const frame = t?.frame;
   if (t === undefined || frame == null) return;
   t.frame = null;
+  ctlOf(mix.transport).pending.delete(t.ref);
   // A debugger's watcher that throws stops neither the host's call nor the other watchers.
   const watchers = [...t.fns.values()];
   for (const [i, fn] of watchers.entries())

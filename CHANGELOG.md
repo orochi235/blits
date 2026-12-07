@@ -37,6 +37,27 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   defaults and values supplied by getters.
 
 - GPU shader fields can have whitespace around their member access dots.
+- The debugger recognizes subjects read before a mix’s first sync, even without an active watch.
+
+- Watchers receive a pending frame even if its mix leaves the transport before the next sync.
+
+- A paused debugger hold no longer grows history on idle syncs at the same clock reading.
+
+- The debugger can hold a mix whose tape adapter is frozen.
+
+- A mix that resumes forward playback while held carries its new rate into the live clock.
+
+- A debugger hold reports an unsupported reverse rate when the host sets it.
+
+- Seeking to an unprepared paged frame throws immediately while a debugger holds the mix.
+
+- Debugger snapshots keep the bytes they first read before another property changes the buffer.
+
+- Folds get independent copies of typed arrays, including views backed by shared memory.
+
+- Driver checks compare the keys and lengths of outputs and handle cycles and matching NaN values.
+
+- Debugger snapshots keep sparse array slots and custom array properties, and skip inherited fields.
 
 - A seek back from a history store finds every motion stretch where changes made in two frames
   land in time order between each other, where the store could keep only the last of a frame's.

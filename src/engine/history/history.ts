@@ -43,13 +43,30 @@ export function controlsAt(log: readonly Controls[], cut: Cut): Controls {
 
 /** Deep equality over plain data, for telling whether a host field changed. */
 export function same(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
+  return equal(a, b);
+}
+
+function equal(a: unknown, b: unknown, pairs?: Map<object, Set<object>>): boolean {
+  if (a === b || (Number.isNaN(a) && Number.isNaN(b))) return true;
   if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) ? !Array.isArray(b) || a.length !== b.length : Array.isArray(b))
+    return false;
   const ka = Object.keys(a);
-  const kb = Object.keys(b);
-  if (ka.length !== kb.length) return false;
+  if (ka.length !== Object.keys(b).length) return false;
+  pairs ??= new Map();
+  let seen = pairs.get(a);
+  if (seen?.has(b)) return true;
+  if (seen === undefined) {
+    seen = new Set();
+    pairs.set(a, seen);
+  }
+  seen.add(b);
   for (const k of ka)
-    if (!same((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k])) return false;
+    if (
+      !Object.prototype.propertyIsEnumerable.call(b, k) ||
+      !equal((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], pairs)
+    )
+      return false;
   return true;
 }
 

@@ -68,7 +68,7 @@ export function driven(transport: Transport, timestamp: number): void {
     transport.offset = transport.last - transport.u;
     // A ramp the mix's own clock has under way would carry on from here, so it is replaced too.
     if (rate !== transport.pacedRate || (transport.pace?.rampAt(transport.u) ?? null) !== null)
-      transport.ramp(rate, 0);
+      transport.rampPaced(rate, 0);
   }
 }
 

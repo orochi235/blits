@@ -1,9 +1,9 @@
-import type { Hold, Tape } from '../../../types.js';
+import type { Hold } from '../../../types.js';
 import { seekUntold } from '../../history/seek/entry.js';
 import { checkSeek } from '../../history/seek/seek.js';
-import { calling, hostAhead } from '../../history/tape/tape.js';
+import { calling, hostAhead, muteHeldTape } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
-import { checkHostTime, rampTime } from '../../time/clock.js';
+import { checkHostTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
@@ -83,23 +83,15 @@ export function hold(t: Transport): Hold {
   };
 
   const puts: (() => void)[] = [];
-  const tape = t.tape as (Tape & Record<string, unknown>) | undefined;
+  const tape = t.tape;
   if (tape !== undefined) {
-    const record = tape.recordEntry;
-    // Behind the tape's last call, a call the host makes would cut the calls after it; it acts
-    // on the mix but goes unrecorded, so they play on.
-    puts.push(
-      swap(tape, 'recordEntry', (...args: Parameters<Tape['recordEntry']>) => {
-        if (quiet || tape.timestampAt(tape.undoDepth()) !== undefined) return;
-        record.apply(tape, args);
-      }),
-    );
+    // Behind its last call, leave the tape's future alone.
+    muteHeldTape.set(t, () => quiet || tape.timestampAt(tape.undoDepth()) !== undefined);
+    puts.push(() => muteHeldTape.delete(t));
   }
   puts.push(
     swap(t, 'ramp', (r: number, over: number) => {
-      if (!Number.isFinite(r))
-        throw new RangeError(`blits: a mix's rate is a finite number, not ${r}`);
-      rampTime(over);
+      t.checkRamp(r, over);
       later(() => ramp.call(t, r, over));
     }),
     swap(t, 'rebase', () => later(() => rebase.call(t))),
