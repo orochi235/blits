@@ -56,7 +56,13 @@ const typed = lines.map(
 
 // Against a moment only the host knows.
 m.cue({ patch: shine, subjects: [badge], anchor: { start: { with: 'loaded' } } });
-fetch('/data.json').then(() => m.announce('loaded'));
+fetch('/data.json').then(
+  (res) => {
+    if (res.ok) m.announce('loaded');
+  },
+  // Offline: the data never loaded, so the badge never shines.
+  () => {},
+);
 
 // When it has finished: each last pass played, since a frozen voice stays on.
 if (await title.played) heading.dataset.shown = '';
