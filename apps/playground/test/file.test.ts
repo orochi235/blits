@@ -22,6 +22,12 @@ describe('file', () => {
     expect(fileName({ ...DEFAULT, title: 'Café Noël' })).toBe('café-noël.blits.json');
   });
 
+  it('fits multibyte titles and the full suffix in a filename component', () => {
+    const name = fileName({ ...DEFAULT, title: '東'.repeat(100) });
+    expect(name).toBe(`${'東'.repeat(81)}.blits.json`);
+    expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(255);
+  });
+
   describe('saving', () => {
     afterEach(() => {
       vi.useRealTimers();

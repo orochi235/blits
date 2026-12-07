@@ -8,7 +8,16 @@ export function fileName(c: Composition): string {
     .normalize('NFC')
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
     .replace(/^-|-$/g, '');
-  return `${stem || 'composition'}.blits.json`;
+  const suffix = '.blits.json';
+  const encoder = new TextEncoder();
+  let name = '';
+  let bytes = suffix.length;
+  for (const char of stem) {
+    bytes += encoder.encode(char).length;
+    if (bytes > 255) break;
+    name += char;
+  }
+  return `${name.replace(/-$/, '') || 'composition'}${suffix}`;
 }
 
 export function toFile(c: Composition): string {
