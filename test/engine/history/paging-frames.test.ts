@@ -22,7 +22,7 @@ it('prepares paged frames even when their paused time is still in memory', async
 
   expect([...store.held.values()].some((p) => p.stream === 'frame' && p.seq === frame)).toBe(true);
   await m.prepare(100);
-  expect(m.project({ frame }).now).toBe(100);
+  expect(m.project({ frame }).timestamp).toBe(100);
   m.seek({ frame });
   expect(m.seq).toBe(frame);
 });
@@ -51,7 +51,7 @@ it('prepares frames paged after the store took its asynchronous snapshot', async
   expect([...disk.held.values()].some((p) => p.stream === 'frame' && p.seq === frame)).toBe(true);
   finish(snapshot);
   await pending;
-  expect(m.project({ frame }).now).toBe(300);
+  expect(m.project({ frame }).timestamp).toBe(300);
 });
 
 it('keeps outgoing frames when the store rejects a page', () => {
