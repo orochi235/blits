@@ -14,7 +14,10 @@ export function useScore(
   subjects: readonly Subject[],
 ): Score & { built: Built; fold(id: string, on: boolean): void } {
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
-  const built = useMemo(() => compile(comp, subjects, { listed: false }), [comp, subjects]);
+  const built = useMemo(
+    () => compile(comp, subjects, { listed: false, name: 'score placement' }),
+    [comp, subjects],
+  );
   const score = useMemo(
     () => clipsOf(comp, subjects, { built, folded }),
     [comp, subjects, built, folded],

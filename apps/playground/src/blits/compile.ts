@@ -59,12 +59,13 @@ export function compile(
   c: Composition,
   subjects: readonly Subject[],
   /**
-   * `name` names the full mix and, after it, each solo, so the debug panel lists them. `listed:
+   * `name`, default the title, names the full mix and, after it, each solo, so the debug panel lists them. `listed:
    * false` keeps them off the panel, for a compile that is only read, never played.
    */
   opts: { solos?: boolean; name?: string; listed?: boolean } = {},
 ): Built {
   const scope = scopeOf(c.levels);
+  const base = opts.name ?? (c.title || 'composition');
   const kit = kitOf(c.rules);
   const errors: FieldError[] = [];
   const faults = new Map<string, Faults>();
@@ -78,10 +79,10 @@ export function compile(
   // Specs are built afresh per mix: a motion patch keeps its state on itself and plays on one voice.
   const make = (only: string | null, cued?: ReadonlySet<string>) => {
     const voice = only === null ? undefined : c.voices.find((v) => v.id === only);
-    const name = opts.name && (voice ? `${opts.name} · solo ${voice.name}` : opts.name);
+    const name = voice ? `${base} · solo ${voice.name}` : base;
     const m = mix<Subject, Mixed>(kit, {
       ...mixOptionsOf(c.mix),
-      ...(name ? { name } : {}),
+      name,
       transport: clock,
     });
     if (xy !== null) m.plot(subjects, xy);

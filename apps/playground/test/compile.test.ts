@@ -648,3 +648,15 @@ describe('compile, solos on named scores', () => {
     expect(beats).toHaveLength(1);
   });
 });
+
+it('names every mix of a compile given no name, solos too', () => {
+  const b = compile(
+    comp([voice({ id: 'a', patch: { kind: 'keys', period: 1000, stops: [] } })]),
+    subjects,
+    {
+      solos: true,
+    },
+  );
+  expect(b.mix.name).toBe('t');
+  expect(b.solos.get('a')?.name).toBe('t · solo a');
+});
