@@ -33,7 +33,8 @@ const constant = (key: keyof Pose) =>
   patch<typeof subject, Pose>(0, () => ({ [key]: 1 }), { writes: [key] });
 
 function scene(c: Config): Scene<typeof subject, Pose, Config> {
-  const host = level<typeof subject>();
+  let written = 0;
+  const host = level<typeof subject>(written);
   return {
     kit: kit<Pose>({ glow: sum(), lit: sum() }),
     subjects: () => [subject],
@@ -51,10 +52,11 @@ function scene(c: Config): Scene<typeof subject, Pose, Config> {
     ],
     // The host writes its level once a frame, before it syncs; this is that host.
     syncing: (t) => {
-      host.set(input(c.input, t));
+      written = input(c.input, t);
+      host.set(written);
       return true;
     },
-    record: ({ t, poses }) => [input(c.input, t), poses[0]?.glow ?? 0, poses[0]?.lit ?? 0],
+    record: ({ poses }) => [written, poses[0]?.glow ?? 0, poses[0]?.lit ?? 0],
   };
 }
 
@@ -112,7 +114,7 @@ export default function Signal() {
         label(ctx, `last ${SPAN / 1000} s`, box.x, size.h - 10, ink.soft);
         label(ctx, 'now', box.x + box.w, size.h - 10, ink.soft, 'right');
 
-        const level = input(c.input, frame.t);
+        const level = frame.history.at(-1)?.values[0] ?? 0;
         const pose = frame.poses[0];
         const lamps = [
           { name: 'Level', value: level, color: ink.soft },
