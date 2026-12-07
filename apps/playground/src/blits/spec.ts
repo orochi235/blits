@@ -239,28 +239,30 @@ function patchOf(
       const authored = at as unknown as (...a: unknown[]) => Partial<Pose>;
       const writes = [...new Set(p.writes)];
       const checks = writes.map((ch) => [ch, refusalOf(ch, 'to', kit)] as const);
-      // A wrong value would reach the mix's pull, which throws on it; it rests instead.
       const mixed = (...a: unknown[]) => {
         const out: unknown = authored(...a);
         if (typeof out !== 'object' || out === null) {
           fault('at takes an object');
           return {};
         }
-        let d = mixedDelta(out as Partial<Pose>) as Record<string, unknown>;
-        // `oklab` coerces bitwise, so a color that is no 0xrrggbb is refused before it reads as black.
-        const rgb = (out as { color?: unknown }).color;
-        if (typeof rgb === 'number' && !isPackedRgb(rgb)) d = { ...d, color: null };
+        const delta: Record<string, unknown> = {};
         for (const [ch, refusal] of checks) {
-          if (d[ch] === undefined) continue;
-          const wrong = refusal(d[ch]);
-          if (wrong === null) continue;
-          fault(`at ${ch} ${wrong}`);
-          // A channel without a rest (a `last` rule) rests by going unwritten.
-          const { [ch]: _, ...others } = d;
-          const rest = kit[ch].rest;
-          d = rest === undefined ? others : { ...others, [ch]: rest };
+          try {
+            const value = (out as Record<string, unknown>)[ch];
+            if (value === undefined) continue;
+            if (ch === 'color') {
+              if (isPackedRgb(value)) delta.color = oklab(value as number);
+              else fault('at color takes an integer from 0x000000 to 0xffffff');
+            } else {
+              const wrong = refusal(value);
+              if (wrong === null) delta[ch] = value;
+              else fault(`at ${ch} ${wrong}`);
+            }
+          } catch (err) {
+            fault(`at ${ch}: ${messageOf(err)}`);
+          }
         }
-        return d;
+        return delta;
       };
       return patch<Subject, Mixed, unknown>(p.period, mixed as never, {
         writes,
