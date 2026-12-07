@@ -1,0 +1,356 @@
+{
+ "run": 16,
+ "area": "core.marks",
+ "commit": "dc0afa37a127ca25d14e359ae5b2e4321cf41e25",
+ "on": "main",
+ "ledgerCommit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+ "size": 24,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T14:42:54.156Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "dc0afa37a127ca25d14e359ae5b2e4321cf41e25",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/hosts.ts",
+      "src/engine/voice/fade.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts",
+      "src/engine/voice/fade.ts",
+      "src/engine/history/history.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/hosts.ts",
+      "src/engine/time/place.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/place.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts",
+      "src/engine/voice/gone/gone.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/owner.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marked.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/scored.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 67879863cb (guided)",
+     "sha": "67879863cb"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 825b4796ae (guided)",
+     "sha": "825b4796ae"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e514f7ee44 (guided)",
+     "sha": "e514f7ee44"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d404aff5c1 (guided)",
+     "sha": "d404aff5c1"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 67879863cb (guided)",
+     "sha": "67879863cb"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 6a275d32e8 (guided)",
+     "sha": "6a275d32e8"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 515e49a519 (guided)",
+     "sha": "515e49a519"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 5ee71b01c3 (guided)",
+     "sha": "5ee71b01c3"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d404aff5c1 (guided)",
+     "sha": "d404aff5c1"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 2a33b54ab2 (guided)",
+     "sha": "2a33b54ab2"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed a67d9035c7 (guided)",
+     "sha": "a67d9035c7"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 2c1673a432 (guided)",
+     "sha": "2c1673a432"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed a59cb71537 (guided)",
+     "sha": "a59cb71537"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 6a275d32e8 (guided)",
+     "sha": "6a275d32e8"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 91a5af619a (guided)",
+     "sha": "91a5af619a"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed bf2a65e9c7 (guided)",
+     "sha": "bf2a65e9c7"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 4b99cadbec (guided)",
+     "sha": "4b99cadbec"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed c1fc385334 (guided)",
+     "sha": "c1fc385334"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed ba8ec748cf (guided)",
+     "sha": "ba8ec748cf"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed a189822e62 (guided)",
+     "sha": "a189822e62"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 5fc5b16c52 (guided)",
+     "sha": "5fc5b16c52"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 46ce9efa9c (guided)",
+     "sha": "46ce9efa9c"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 368a60aea8 (guided)",
+     "sha": "368a60aea8"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 7cb206de42 (guided)",
+     "sha": "7cb206de42"
+    }
+   ],
+   "commits": 25,
+   "branch": "scour16-core.marks-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 280,
+     "total": 280
+    },
+    "tip": "8a2c6f089b2136aa1feeb0c007c5ac71a05f282a"
+   },
+   "repairs": 0,
+   "costUsd": 7.373961999999998,
+   "minutes": 19.1073,
+   "guided": true
+  }
+ ]
+}

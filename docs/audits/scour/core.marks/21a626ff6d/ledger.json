@@ -1,0 +1,589 @@
+{
+ "area": "core.marks",
+ "commit": "21a626ff6d4927b88148d152e70875fbcb9aedb2",
+ "files": [
+  "src/engine/marks/arcs.ts",
+  "src/engine/marks/marked.ts",
+  "src/engine/marks/marks.ts",
+  "src/engine/marks/scored.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3384012,
+   "minutes": 2.852116666666667,
+   "at": "2026-12-07T03:35:59.541Z",
+   "findings": 16
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.400296,
+   "minutes": 3.582966666666667,
+   "at": "2026-12-07T03:39:35.659Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.31326560000000003,
+   "minutes": 2.5587,
+   "at": "2026-12-07T03:42:09.988Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An open arc can start its exit clock before release",
+   "where": "src/engine/marks/arcs.ts:149 (cueArc)",
+   "severity": "high",
+   "scenario": "Cue an arc with an open hold and an exit at mix time 0. Its exit is cued with start Infinity, which the ordinary cue path registers as waiting for the mix to wake. Sync at 200 and then release at 300. Wake has already moved the exit start to 200 and begun it, so release skips it because it is live. A time-varying exit starts partway through its patch at the handoff.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "unknown exit start shares the wake sentinel",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Cueing an arc wakes observers before its children are installed",
+   "where": "src/engine/marks/arcs.ts:144 (cueArc)",
+   "severity": "medium",
+   "scenario": "On a synced transport register a transport onWake listener that reads marks or probes, then cue an arc with a named enter voice. The owner's inner cue unhushes the transport before the children exist, so the listener cannot see the enter voice. The transport suppresses subsequent wakes until sync.",
+   "size": "function",
+   "cause": "missing transaction around the composite cue",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A rejected arc part leaves a partially cued arc behind",
+   "where": "src/engine/marks/arcs.ts:162 (cueArc)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a valid enter patch followed by an active patch writing a channel absent from the mix's kit. The call throws after adding the owner and enter, so the enter still affects probes and the caller has no arc handle with which to remove it. An open hold can retain the partial arc indefinitely.",
+   "size": "function",
+   "cause": "child validation after committing the owner and earlier children",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "An empty part array fades through a silent part",
+   "where": "src/engine/marks/arcs.ts:140 (cueArc)",
+   "severity": "low",
+   "scenario": "Cue an enter and exit with active: [], hold: 300, and blend: 40. The active interval claims the arc's weight despite having no child, so the enter fades to silence and retires. Omitting active extends the enter until the exit crossfade, as an arc with no active voices should.",
+   "size": "line",
+   "cause": "empty arrays count as present parts",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Arc end marks ignore a fade scheduled during the exit",
+   "where": "src/engine/marks/arcs.ts:240 (arcMark)",
+   "severity": "medium",
+   "scenario": "Cue an arc whose exit starts at 200 and ends at 400, then schedule a zero-duration fade at 250. Before sync reaches 250, the end mark still reports 400, although the explicit fade removes the arc at 250. A voice anchored after the arc initially gets the wrong start.",
+   "size": "function",
+   "cause": "explicit fade considered only before the hold boundary",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Adding a child leaves its owner's indexed end and coast stale",
+   "where": "src/engine/marks/marked.ts:51 (MarkIndex.touch)",
+   "severity": "medium",
+   "scenario": "Cue a plain owner with one 100 ms child, then call marks() to populate the index. Cue a second child with a 200 ms duration under that owner and call marks() again. The owner still reports its old 100 ms coast, out, and end because only the added child was dirtied. A direct mark calculation reads both children and returns 200.",
+   "size": "design",
+   "cause": "index invalidation misses dependencies from owners to children",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/history/history.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Changing an owner's rate leaves its children's indexed marks stale",
+   "where": "src/engine/marks/marked.ts:51 (MarkIndex.touch)",
+   "severity": "medium",
+   "scenario": "At mix time 0 cue an owner with a child scheduled to start at owner time 100. Query marks(), set the owner's rate to 2, and query again before syncing. The indexed child start is still at 100, though its owner's new clock puts it at 50. Retiming reorigins child records without touching their mark entries.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "index invalidation misses inherited clocks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An unbounded mark query lists unreachable marks at Infinity",
+   "where": "src/engine/marks/marked.ts:240 (walk)",
+   "severity": "low",
+   "scenario": "Pause the mix clock at 20 with a voice whose end is fixed at mix time 100, then call marks(0, Infinity). The end appears with timestamp Infinity because the clock inverse returns Infinity and the inclusive upper bound accepts it. The same unreachable mark is omitted with a large finite upper bound. The fallback scan also accepts Infinity.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "line",
+   "cause": "clock inversion's unreachable sentinel passes the window filter",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A fade scheduled after a voice naturally ends overrides its earlier out and end marks",
+   "where": "src/engine/marks/marks.ts:178 (markOf)",
+   "severity": "medium",
+   "scenario": "Cue a nonfreezing 100 ms voice with no fade out, then schedule fade({ at: 300 }). Before the next sync its out and end are listed at 300, although the mover lets the voice end naturally at 100. A mark-based anchor or booker can therefore act on the wrong time.",
+   "size": "function",
+   "cause": "scheduled fade takes precedence without comparing the natural end",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A child playing backward through its owner can advertise a forward-only inner mark",
+   "where": "src/engine/marks/marks.ts:219 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue a forward-rate child at owner time 0 with an inner mark at 50. At owner time 80 set the owner rate to -1. A fresh mark computation still lists the child's inner mark, since voice.backs only sees the child's own positive rate. Its computed mark time is then clamped to the future time the owner reaches the child's start, even though the child will not approach the mark while playing forward.",
+   "size": "function",
+   "cause": "direction check ignores owner clocks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "One cross-mix query can hide departed voices from later queries on their score",
+   "where": "src/engine/marks/scored.ts:53 (unhold)",
+   "severity": "medium",
+   "scenario": "On a shared transport without history, let mix A's only voice on score S, named hit, finish. From mix B query a different name on S. The holder scan sees no matching departed voice and removes A from S's holder list even though A still retains hit's departed marks. A later cross-mix anchor to hit on S cannot find it until another voice on S is cued.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "function",
+   "cause": "holder eviction uses query-specific matches to judge score membership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Score version entries survive the removal of all voices and departed marks on the score",
+   "where": "src/engine/marks/scored.ts:84 (scoreTouched)",
+   "severity": "low",
+   "scenario": "On a long-lived mix without history, repeatedly create an unnamed owner and cue a short child with a fresh score ID. When the owner retires, the child leaves and its departed scope is dropped. Even if subsequent queries take the mix off each score's holder list, versions retains every score string forever.",
+   "size": "design",
+   "cause": "version map has no eviction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/voice/gone/gone.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "An arc can resolve played true during its hold and then be cut short",
+   "where": "src/engine/marks/arcs.ts:208 (settleArcs)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a 100 ms active patch, loop: false, hold: 1000, and no exit. At 100 the child freezes and reports played, and the generic owner counter then resolves the arc's played promise true. Fade the arc off at 200. The promise still says it played even though it left 800 ms before its arc end.",
+   "fix": [
+    "src/engine/time/owner.ts"
+   ],
+   "size": "line",
+   "cause": "arc shares the plain owner's child-driven played settlement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A voice can advertise full fade-in after it has already been cut off",
+   "where": "src/engine/marks/marks.ts:170 (markOf)",
+   "severity": "low",
+   "scenario": "Cue a long voice with a 100 ms fade-in and schedule an immediate fade-out at timestamp 25. A mark query before the cutoff reports in at 100, even though the voice will leave at 25 without ever reaching full fade-in. A booker can schedule this unreachable event.",
+   "size": "function",
+   "cause": "the in mark ignores an earlier fade-out",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Resetting the mark index keeps a whole obsolete snapshot alive until the next query",
+   "where": "src/engine/marks/marked.ts:72 (MarkIndex.reset)",
+   "severity": "medium",
+   "scenario": "Query marks once with thousands of live voices, then let them all leave without history and stop querying marks. Unread drops trigger reset, which clears the dirty queue and switches to rebuild mode but keeps base and fresh. The mix continues retaining the old voice objects and their patches through those arrays even when no voices remain.",
+   "size": "line",
+   "cause": "rebuild invalidation retains obsolete entry arrays",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A durationless arc part collapses to zero instead of playing indefinitely",
+   "where": "src/engine/marks/arcs.ts:98 (lengthOf)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a durationless active patch and no explicit hold or part duration. The ordinary voice clock treats that patch as endless, but the arc calculates a zero hold and retires it immediately. The same calculation allows a durationless enter or exit without the documented rejection for a part that never ends.",
+   "size": "line",
+   "cause": "zero patch duration interpreted as zero play span",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An arc cannot show a discarded part after a backward handle seek",
+   "where": "src/engine/marks/arcs.ts:216 (settleArcs)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms enter and a 300 ms active with history enabled, sync to 200, then seek the arc handle to 50. The enter was retired and orphaned when the clock passed 100. The handle seek visits only the remaining children, so the enter stays missing. The active has zero share at local time 50 and the arc contributes nothing where the enter should play.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "design",
+   "cause": "elapsed parts permanently detached from the arc",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A fade during exit produces different arc end times at different frame rates",
+   "where": "src/engine/marks/arcs.ts:198 (settleArcs)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms hold and 100 ms exit, then start a 100 ms fade at 150. Syncing at 210 retires the arc at its natural end of 200. Syncing straight to 260 lets the regular fade visitor retire it at 250 before settleArcs runs. With history the end mark and the recorded departure differ for the same commands.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "fade completion and arc end compete in frame processing order",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Fading an arc during its hold can still play the exit",
+   "where": "src/engine/marks/arcs.ts:77 (arcShare)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a 200 ms hold and a 200 ms exit. Fade it at 150 over 100 ms, then probe at 225. The owner is still fading but arcShare switches to the exit at 200 and gives the exit weight until the fade completes. ArcHandle.fade is documented to take the arc out with no exit.",
+   "size": "function",
+   "cause": "part selection ignores a fade that interrupts the hold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A wide transport mark query can throw when one mix returns too many marks",
+   "where": "src/engine/marks/marks.ts:54 (listedAll)",
+   "severity": "low",
+   "scenario": "Keep tens of thousands of finite voices in one mix and ask transport.marks for the window covering all their marks. A mix can return enough marks to exceed the engine's argument limit when listedAll spreads the array into push. The transport should return the combined results as the mix does.",
+   "size": "line",
+   "cause": "unbounded spread into a function call",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A mix restored after a drop loses cross-mix lookup of its departed marks",
+   "where": "src/engine/marks/scored.ts:64 (scoredJoin)",
+   "severity": "medium",
+   "scenario": "On a transport with history, let a scored voice in mix A expire from the retained history into the departed index. Drop A and seek to a retained frame after the expiry and before the drop. A rejoins with the departed record but no cued or gone voice for that score. Mix B's score anchor then skips A, although the same query could find the departed mark before the drop.",
+   "size": "function",
+   "cause": "join does not register scores of departed voices",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "An arc part advertises named marks that occur after the part leaves",
+   "where": "src/engine/marks/marks.ts:230 (insideOf)",
+   "severity": "medium",
+   "scenario": "Cue an arc with an enter patch lasting 300 ms, an explicit enter duration of 100 ms, a named enter mark at 200, and an active part. With zero blend, settleArcs always retires the enter at 100, but before that happens marks and anchors can see its named mark at 200. The child's forced freeze leaves its predicted end undefined, so insideOf never checks the part's actual cutoff.",
+   "fix": [
+    "src/engine/marks/arcs.ts"
+   ],
+   "size": "function",
+   "cause": "mark reachability omits arc part retirement",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Named marks disappear from an infinite-duration patch's first pass",
+   "where": "src/engine/marks/marks.ts:227 (insideOf)",
+   "severity": "low",
+   "scenario": "Cue a patch with duration Infinity and a named mark at 100. Validation accepts that mark and passAt treats the patch as always on pass zero. insideOf computes the elapsed mark time as 0 times Infinity plus 100, which is NaN, and drops the mark.",
+   "size": "line",
+   "cause": "infinite duration multiplied by zero",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A long explicit fade can make the arc report an end time after it actually retires.",
+   "where": "src/engine/marks/arcs.ts:205 (settleArcs)",
+   "severity": "medium",
+   "scenario": "Cue an arc with a 100 ms hold and a 100 ms exit. Fade it at 50 over 300 ms. The arc advertises end at 350, but settling retires it at the original end of 200, while the envelope is still above zero. The scheduled fade end and actual retirement should agree.",
+   "size": "function",
+   "cause": "natural settlement ignores an explicit fade already in progress",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 964
+}
