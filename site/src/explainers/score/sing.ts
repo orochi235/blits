@@ -47,21 +47,25 @@ export function soundWanted(): boolean {
  */
 export function primeOn(label: string): void {
   if (typeof document === 'undefined') return;
+  const unlock = (wanted: boolean) => {
+    if (!wanted) return;
+    const e = engine();
+    if (e.state() !== 'running') void e.unlock().catch(() => undefined);
+  };
   document.addEventListener(
     'click',
     (event) => {
       const box = event.target;
-      if (!(box instanceof HTMLInputElement) || box.getAttribute('aria-label') !== label) return;
-      try {
-        localStorage.setItem(SOUND_KEY, box.checked ? 'on' : 'off');
-      } catch {}
-      if (box.checked)
-        void engine()
-          .unlock()
-          .catch(() => undefined);
+      if (box instanceof HTMLInputElement && box.getAttribute('aria-label') === label) {
+        try {
+          localStorage.setItem(SOUND_KEY, box.checked ? 'on' : 'off');
+        } catch {}
+        unlock(box.checked);
+      } else unlock(soundWanted());
     },
     { capture: true },
   );
+  document.addEventListener('keydown', () => unlock(soundWanted()), { capture: true });
 }
 
 /**
