@@ -3,10 +3,17 @@ import { sameSubject } from './ids.js';
 
 const DEPTH = 3;
 
+/** Keeps an own data field even when its name is Object.prototype's setter. */
+function write<T>(out: Record<string, T>, key: string, value: T): void {
+  if (key === '__proto__')
+    Object.defineProperty(out, key, { value, configurable: true, enumerable: true, writable: true });
+  else out[key] = value;
+}
+
 /** Each numeric part of a pose under a flat key: `x`, `position[1]`, `color.l`. */
 export function flatten(pose: unknown, out: Record<string, number> = {}, key = '', depth = 0) {
   if (typeof pose === 'number') {
-    if (key !== '') out[key] = pose;
+    if (key !== '') write(out, key, pose);
   } else if (Array.isArray(pose) || ArrayBuffer.isView(pose)) {
     if (depth < DEPTH)
       Array.from(pose as ArrayLike<unknown>).forEach((v, i) => {
@@ -41,10 +48,11 @@ export function readPose(
   const fields = pose as Record<string, unknown>;
   const named = new Set(entry.channels);
   entry.channels.forEach((name, i) => {
+    if (!Object.hasOwn(fields, name)) return;
     const v = fields[name];
     if (v === undefined) return;
     const kind = entry.kinds[i];
-    if (isColor(kind) && isNumbers(v)) colors[name] = colorsOf(v);
+    if (isColor(kind) && isNumbers(v)) write(colors, name, colorsOf(v));
     else if (kind === 'affine' && isNumbers(v))
       for (const [part, n] of Object.entries(partsOf(v))) values[`${name}.${part}`] = n;
     else flatten(v, values, name, 1);
