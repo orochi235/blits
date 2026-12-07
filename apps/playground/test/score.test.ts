@@ -450,9 +450,11 @@ function sameEdits(clip: Clip, all: ReturnType<typeof clipsOf>): ClipEdit[] {
     (o) => o.id !== clip.id && o.group !== undefined && o.group === clip.group,
   );
   if (mate) edits.push({ clip: clip.id, kind: 'group', with: mate.id });
-  // A joined link is drawn, not dragged: dragging one replaces the join with that one anchor.
+  // A joined link, or one meeting a mark, is drawn, not dragged: a drag meets an edge, and
+  // replaces the anchor with one waiting on that edge.
   for (const link of all.links)
-    if (link.from.clip === clip.id && !link.join) edits.push({ clip: clip.id, kind: 'link', link });
+    if (link.from.clip === clip.id && !link.join && !link.to.mark)
+      edits.push({ clip: clip.id, kind: 'link', link });
   return edits;
 }
 
