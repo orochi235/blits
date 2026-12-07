@@ -146,8 +146,9 @@ export class Builder {
     return found;
   }
 
-  field(v: { id: string }, field: (typeof STEPS)[number], expr: Expr): string {
-    const path = `${v.id}:${field}`;
+  /** The node of `expr`, which `field` of `owner` is: a voice's, a group's or a blend's node id. */
+  field(owner: string, field: (typeof STEPS)[number], expr: Expr): string {
+    const path = `${owner}:${field}`;
     const root = parse(expr.code);
     const whole = root && this.signal(root, expr.code, `${path}:0`);
     if (whole) return whole;

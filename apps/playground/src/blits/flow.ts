@@ -59,7 +59,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       ...(faulted.has(g.id) ? { faulted: true } : {}),
     });
     const steps: [Step, string][] = isExpr(g.weight)
-      ? [['weight', b.field(g, 'weight', g.weight)]]
+      ? [['weight', b.field(id, 'weight', g.weight)]]
       : [];
     out.set(g.id, chain(id, g.hue, steps));
   }
@@ -84,9 +84,8 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
     const steps: [Step, string][] = [];
     for (const field of STEPS) {
       const e = v[field];
-      if (field === 'weight' && by)
-        steps.push(['blend', b.field({ id: `blend:${v.role}` }, 'weight', by)]);
-      else if (isExpr(e)) steps.push([field, b.field(v, field, e)]);
+      if (field === 'weight' && by) steps.push(['blend', b.field(`blend:${v.role}`, 'weight', by)]);
+      else if (isExpr(e)) steps.push([field, b.field(id, field, e)]);
     }
     const end = chain(id, v.hue, steps);
     const owner = ownerOf(v);
