@@ -20,7 +20,9 @@ export function touch<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
       }
   } else {
     // No voice's `seeks` is below 0, so no record stamped with it reads as current.
-    const head = headOf(mix, subjects[0] as I);
+    const subject = subjects[0] as I;
+    const was = headOf(mix, subject);
+    const head = was !== undefined && was.version !== mix.version ? mix.chain(subject) : was;
     for (let held: Subject<unknown> | null = head ?? null; held !== null; held = held.next)
       held.seeks = -1;
     const slot = head?.slot ?? -1;
