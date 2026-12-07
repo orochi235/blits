@@ -103,12 +103,20 @@ export class GpuSide<I> {
       if (mix.delayed === delayed) mix.delayed = null;
       if (mix.unseen === unseen) mix.unseen = null;
     };
-    void device.lost.then(() => {
-      this.readback.close(false);
-      this.release();
-      this.kernels.ready = Promise.reject(new Error('blits: the GPU device was lost'));
-      this.kernels.ready.catch(() => {});
-    });
+    this.watchLoss();
+  }
+
+  private watchLoss(): void {
+    const ref = new WeakRef(this);
+    void this.device.lost.then(() => ref.deref()?.lost());
+  }
+
+  private lost(): void {
+    if (this.off) return;
+    this.readback.close(false);
+    this.release();
+    this.kernels.ready = Promise.reject(new Error('blits: the GPU device was lost'));
+    this.kernels.ready.catch(() => {});
   }
 
   /** Destroys the GPU buffers and lets go of the patches and the mix; the side folds nothing after. */

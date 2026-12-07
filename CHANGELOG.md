@@ -526,6 +526,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   resolves undelivered reads with null, even if the staging buffer had already mapped.
 - A GPU channel that temporarily stops folding gets a fresh read when it returns. Reads of
   unavailable channels no longer build up a queue of names.
+- A shared GPU device no longer keeps closed mixes alive while it waits to report device loss.
 
 ## 1.8.2
 

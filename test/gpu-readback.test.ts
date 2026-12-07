@@ -288,6 +288,15 @@ describe('gpu read', () => {
     expect(every(r?.values as Float32Array, 2)).toBe(true);
   });
 
+  it('leaves closed GPU sides alone when their shared device is later lost', async () => {
+    const { fake, m, side } = await folding();
+    m.close();
+    const ready = side.ready;
+    fake.lose();
+    await fake.device.lost;
+    expect(side.ready).toBe(ready);
+  });
+
   it('close() destroys the staging buffers; device loss destroys nothing', async () => {
     const closed = await folding();
     closed.m.sync(16);
