@@ -24,8 +24,12 @@ it('a frozen span keeps its lines typed and its played resolves', async () => {
     anchor: { start: { with: 'title' } },
     freeze: 'after',
   });
-  m.cue({ patch: p, owner: intro, subjects: ['a'] });
-  m.cue({ patch: p, owner: intro, subjects: ['b'] });
+  const la = m.cue({ patch: p, owner: intro, subjects: ['a'] });
+  const lb = m.cue({ patch: p, owner: intro, subjects: ['b'] });
+  let lines: boolean[] | undefined;
+  void Promise.all([la.played, lb.played]).then((v) => {
+    lines = v;
+  });
   let played: boolean | undefined;
   void intro.played.then((v) => {
     played = v;
@@ -35,6 +39,7 @@ it('a frozen span keeps its lines typed and its played resolves', async () => {
   expect(m.probe('a').r).toBe(1);
   for (let t = 5150; t <= 5800; t += 16) m.sync(t);
   await new Promise((r) => setTimeout(r, 0));
+  expect(lines).toEqual([true, true]);
   expect(played).toBe(true);
   expect(m.probe('a').r).toBe(1);
   expect(m.probe('b').r).toBe(1);
