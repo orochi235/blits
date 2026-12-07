@@ -116,7 +116,6 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     outer === undefined ? undefined : transport === undefined ? physicsStore(outer) : outer;
   const frames = new FrameLog(name);
   const keep = history === undefined ? 0 : history.ms + (history.every ?? 200) + 2 * stepMs;
-  if (store !== undefined) paging.get(store)?.add(frames);
   // Every subject is the driver's own: the world, each body and each body's controls.
   const keys = new WeakMap<object, string>();
   const m = mix<object, O, H>(kit, {
@@ -129,6 +128,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     keyOf: (subject: object) => keys.get(subject) as string,
     labelOf: rest.labelOf ?? ((subject: object) => keys.get(subject)),
   });
+  // Only once the mix is made, so a mix its transport refuses pages nothing in.
+  if (store !== undefined) paging.get(store)?.add(frames);
   const log: Entry[] = [];
   let seen: State | undefined;
   let live: State | undefined;

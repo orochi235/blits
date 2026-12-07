@@ -10,6 +10,8 @@ section here.
 
 - A seek past memory through a store holding hours of frames no longer throws a `RangeError`
   while it takes the frames back.
+- A physics mix its transport refuses, as it does a second mix under a name already taken, no
+  longer stays subscribed to the transport's store, where every load paged frames into it.
 
 ## 0.7.13
 
