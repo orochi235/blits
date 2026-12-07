@@ -8,6 +8,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkPatch` reads a patch as a mix plays it: one `setting.keep` store runs from `step` to `at`,
+  `elapsed` counts through the steps, a channel written as a number in `writes` counts as declared,
+  and `pack`/`unpack` round-trip through `structuredClone`, as a history store keeps them, rather
+  than JSON. It compares by contents, so it sees a change inside a `Map`, `Set`, `Date` or typed
+  array, takes `NaN` as equal to itself, and handles a subject with functions or cycles in it. It
+  names a `clone` or `pack` that changes the state it was given and a `clone` that shares a nested
+  object with it. A callback that throws is reported as `step() threw: …` (or `at()`, `state()`,
+  `clone()`, `pack()`, `unpack()`) instead of escaping, and a `steps` or `stepMs` it cannot run
+  throws a `RangeError` before calling the patch.
 - A mix held by the debug panel at rate 0 now reads `inert`, so a host's loop sleeps under the
   hold rather than drawing the same frame over and over. Setting the hold's rate, or freeing it,
   wakes the loop.

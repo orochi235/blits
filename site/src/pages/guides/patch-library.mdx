@@ -39,7 +39,8 @@ Make blits a peer dependency of your package, as `@msb235/blits-quarks` does, so
 - [`at`](Patch.at) or [`step`](Patch.step) changes the subject.
 - [`state()`](Patch.state) hands every subject the same object, so they would share state.
 - [`step`](Patch.step) lands somewhere else from the same start.
-- [`clone`](Patch.clone), or [`pack`](Patch.pack) then [`unpack`](Patch.unpack) through JSON, gives back a state unequal to the one it was given.
+- [`clone`](Patch.clone), or [`pack`](Patch.pack) then [`unpack`](Patch.unpack) through `structuredClone`, gives back a state unequal to the one it was given, or changes the state it was given; or `clone` shares a nested object with it.
+- A callback throws.
 - The patch [`reads`](Patch.reads) a field the `host` you passed lacks.
 - Given a `kit`, `cue` would refuse the patch.
 
