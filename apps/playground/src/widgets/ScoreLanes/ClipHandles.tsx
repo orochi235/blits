@@ -29,6 +29,8 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
     const bounded = Number.isFinite(room);
     const value = Math.round(c[handle]);
     return (
+      // biome-ignore lint/a11y/noStaticElementInteractions: both dynamic roles are interactive
+      // biome-ignore lint/a11y/useAriaPropsSupportedByRole: both roles support the numeric value
       <circle
         className={s.handle}
         cx={x}
