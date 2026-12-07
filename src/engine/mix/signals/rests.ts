@@ -32,9 +32,15 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
     const slot = (head as Subject<unknown>).slot;
     if (mix.restsLaned(slot) && !lanes.owes(slot)) return lanes.rests(slot);
   }
-  mix.restScratch ??= mix.pose();
-  const pose = mix.foldWith(subject, mix.restScratch, head, laned, true) as Record<string, unknown>;
-  return mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
+  // Taken while it folds, so an `atRest` a patch asks mid-fold folds into a pose of its own.
+  const scratch = mix.restScratch ?? mix.pose();
+  mix.restScratch = undefined;
+  try {
+    const pose = mix.foldWith(subject, scratch, head, laned, true) as Record<string, unknown>;
+    return mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
+  } finally {
+    mix.restScratch = scratch;
+  }
 }
 
 export function rests<I, O>(this: Mixer<I, O>, pose: O): boolean {
