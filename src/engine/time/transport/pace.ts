@@ -186,12 +186,22 @@ export class Pace {
     else this.log[this.log.length - 1] = next;
   }
 
+  private firstKept(reach: number): number {
+    let drop = 0;
+    while (drop + 1 < this.log.length && (this.log[drop + 1] as Paced).anchorElapsed <= reach)
+      drop++;
+    return drop;
+  }
+
+  /** The clocks `shed` would let go, while memory still holds them. */
+  outgoing(reach: number): Paced[] {
+    return this.log.slice(0, this.firstKept(reach));
+  }
+
   /** Lets go of the clocks over before mix time `reach`, and answers them. */
   shed(reach: number): Paced[] {
-    const log = this.log;
-    let drop = 0;
-    while (drop + 1 < log.length && (log[drop + 1] as Paced).anchorElapsed <= reach) drop++;
-    return drop > 0 ? log.splice(0, drop) : [];
+    const drop = this.firstKept(reach);
+    return drop > 0 ? this.log.splice(0, drop) : [];
   }
 
   /** Puts back clocks a history store kept, ahead of the oldest still held. */

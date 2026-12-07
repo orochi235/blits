@@ -2,6 +2,7 @@ import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Transport } from '../time/transport/transport.js';
+import { endMarks } from './paged-marks.js';
 
 /**
  * A `seek` or `project` reached past memory into records `prepare` had not loaded. Thrown before
@@ -141,72 +142,52 @@ export function pageTransport(transport: Transport): void {
   if (history === undefined || pager === null) return;
   const reach = transport.now - history.ms;
   const records: Paged[] = [];
-  transport.frames.shed(reach, (f) =>
-    records.push({ mix: '', stream: 'frame', at: f.at, seq: f.seq, data: { u: f.u, k: f.k } }),
-  );
+  const frames = transport.frames.outgoing(reach);
+  for (const f of frames)
+    records.push({ mix: '', stream: 'frame', at: f.at, seq: f.seq, data: { u: f.u, k: f.k } });
   const pace = transport.pace;
   const timeOf = (a: Announced) => a.t ?? (pace === null ? a.at : pace.reading(a.at));
+  let kept: Announced[] | undefined;
+  const marked: Announced[] = [];
   if (transport.announced.some((a) => !pager.marks.has(a) && timeOf(a) < reach)) {
-    // An anchor cued later still picks among marks behind memory, and only an end can answer it.
-    const ends = endMarks(transport.announced, timeOf);
-    const kept: Announced[] = [];
+    const first = transport.frames.at(reach) ?? transport.frames.first;
+    const ends = endMarks(transport.announced, timeOf, first?.seq ?? transport.seq);
+    kept = [];
     for (const a of transport.announced) {
       const t = timeOf(a);
       if (!(t < reach)) {
         kept.push(a);
         continue;
       }
-      // The clocks it is read through are shed below.
-      a.t = t;
-      if (!pager.marks.has(a))
+      // Freeze only the archived copy. Tape replay reads the timestamp through its own clock.
+      const paged = pager.marks.has(a);
+      const saved = paged ? a : { ...a, t };
+      if (!paged)
         records.push({
           mix: '',
           stream: 'mark',
           subject: a.order,
           at: t,
           seq: a.seq,
-          data: a,
+          data: saved,
         });
       if (ends.has(a)) {
-        pager.marks.add(a);
-        kept.push(a);
+        marked.push(saved);
+        kept.push(saved);
       }
     }
+  }
+  const paces = pace?.outgoing(reach) ?? [];
+  for (const c of paces)
+    records.push({ mix: '', stream: 'pace', at: c.anchorElapsed, seq: c.seq, data: c });
+  if (records.length === 0) return;
+  page(transport, records, reach);
+  if (frames.length > 0) transport.frames.shed(reach);
+  if (paces.length > 0) pace?.shed(reach);
+  if (kept !== undefined) {
     transport.announced = kept;
+    for (const a of marked) pager.marks.add(a);
   }
-  if (pace !== null)
-    for (const c of pace.shed(reach))
-      records.push({ mix: '', stream: 'pace', at: c.anchorElapsed, seq: c.seq, data: c });
-  if (records.length > 0) page(transport, records, reach);
-}
-
-/**
- * The marks some query could pick: for every name and tag, and for none, within one score (or one
- * mix's unnamed score), the first and last announced and the earliest and latest in time.
- */
-function endMarks(marks: readonly Announced[], timeOf: (a: Announced) => number): Set<Announced> {
-  const ends = new Map<string, Announced[]>();
-  const take = (key: string, a: Announced) => {
-    const e = ends.get(key);
-    if (e === undefined) {
-      ends.set(key, [a, a, a, a]);
-      return;
-    }
-    const t = timeOf(a);
-    if (a.order < (e[0] as Announced).order) e[0] = a;
-    if (a.order > (e[1] as Announced).order) e[1] = a;
-    if (t < timeOf(e[2] as Announced)) e[2] = a;
-    if (t > timeOf(e[3] as Announced)) e[3] = a;
-  };
-  for (const a of marks) {
-    const scope = a.score === undefined ? `#${a.slot}` : `:${a.score}`;
-    take(scope, a);
-    take(`${scope}\0n${a.name}`, a);
-    for (const tag of a.tags) take(`${scope}\0t${tag}`, a);
-  }
-  const out = new Set<Announced>();
-  for (const e of ends.values()) for (const a of e) out.add(a);
-  return out;
 }
 
 /** Loads what a seek or read to `t` needs where it reaches past memory. */

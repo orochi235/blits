@@ -48,14 +48,22 @@ export class Frames {
     if (start < keep) list.splice(start, keep - start);
   }
 
+  private firstKept(reach: number): number {
+    let head = this.head;
+    while (head + 1 < this.list.length && (this.list[head + 1] as Frame).at <= reach) head++;
+    return head;
+  }
+
+  /** The frames `shed` would let go, while memory still holds them. */
+  outgoing(reach: number): Frame[] {
+    return this.list.slice(this.head, this.firstKept(reach));
+  }
+
   /** Lets go of every frame before the last one at or before `reach`, giving each to `each`. */
   shed(reach: number, each?: (frame: Frame) => void): void {
     const list = this.list;
-    let head = this.head;
-    while (head + 1 < list.length && (list[head + 1] as Frame).at <= reach) {
-      each?.(list[head] as Frame);
-      head++;
-    }
+    let head = this.firstKept(reach);
+    if (each !== undefined) for (let i = this.head; i < head; i++) each(list[i] as Frame);
     if (head >= SLACK && head * 2 >= list.length) {
       list.splice(0, head);
       this.run = Math.max(0, this.run - head);

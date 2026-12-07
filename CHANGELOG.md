@@ -14,6 +14,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paged announcements preserve combined name and tag queries and the marks a retained frame
+  can still resolve after a rewind. Replaying announcements reads them through the replay's clock.
+- A failed store write leaves transport frames, rate changes, and announcements in memory for retry.
+
 - Prepared history includes records paged during a store load, rejects NaN times, and
   discards in-flight results when a seek cuts the future.
 - Numbered frames paged at the memory boundary can be prepared and read at that boundary.
