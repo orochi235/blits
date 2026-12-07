@@ -100,3 +100,40 @@ it('projects the early control value when early and late weights share a paged f
   await m.prepare(16);
   expect(m.project({ frame }).probe('a').x).toBe(early);
 });
+
+it('keeps a mark selected by the combination of name and tag on its score', () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store: memoryStore() } });
+  m.sync(0);
+  for (const [at, name, tag] of [
+    [100, 'beat', 'blue'],
+    [200, 'pulse', 'red'],
+    [300, 'beat', 'red'],
+    [400, 'beat', 'blue'],
+    [500, 'pulse', 'red'],
+  ] as const) {
+    m.sync(at);
+    m.announce(name, { at, score: 'song', tags: [tag] });
+  }
+  m.sync(750);
+  const h = m.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    score: 'song',
+    anchor: { start: { with: { score: 'song', name: 'beat', tag: 'red' } } },
+  });
+  expect(h.elapsed).toBe(450);
+});
+
+it('keeps the latest mark known at a recent frame after rewinding to it', () => {
+  const m = mix<string, { x: number }>(K, { history: { ms: 150, tape, store: memoryStore() } });
+  m.sync(0);
+  for (const at of [550, 580, 610, 700, 720, 800]) {
+    m.sync(at);
+    if (at !== 700 && at !== 800) m.announce('beat', { at });
+  }
+  m.seek(700);
+  const h = m.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    anchor: { start: { with: 'beat' } },
+  });
+  expect(h.elapsed).toBe(90);
+});
