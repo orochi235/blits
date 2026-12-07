@@ -98,6 +98,7 @@ export class Player {
   private lastNow: number | null = null;
   private follows = false;
   private shownSeq = -1;
+  private shownNow = Number.NaN;
   private offSeek: (() => void) | undefined;
   // A rebase waits in the transport until the next sync, whatever ops come between.
   private rebased = false;
@@ -433,6 +434,7 @@ export class Player {
   private shown(): void {
     const { now, seq } = this.built.transport;
     this.shownSeq = seq;
+    this.shownNow = now;
     const t = Math.max(0, now);
     if (t < this.t) {
       this.events.cut(now);
@@ -549,8 +551,9 @@ export class Player {
         // The player draws its own seeks before this microtask. A debugger seek may happen
         // between frames, including while the playground's playback is paused.
         queueMicrotask(() => {
-          if (!this.isListed || this.built !== built || this.shownSeq === built.transport.seq)
-            return;
+          if (!this.isListed || this.built !== built) return;
+          const { seq, now } = built.transport;
+          if (this.shownSeq === seq && this.shownNow === now) return;
           this.shown();
           this.emit();
         });
