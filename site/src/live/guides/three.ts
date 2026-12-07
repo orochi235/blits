@@ -161,6 +161,11 @@ export default demo((d) => {
   };
   d.on(canvas, 'pointermove', point);
   d.on(canvas, 'pointerleave', leave);
+  // Clear the pointer before the loop chooses the voices it will raise again on focus.
+  d.on(window, 'blur', () => {
+    pointer = undefined;
+    hover();
+  });
 
   // Lets the debug panel's pick find a part, or an instance by its index, under the pointer.
   const matrix = new Matrix4();
