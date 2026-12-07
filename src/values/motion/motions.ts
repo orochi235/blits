@@ -33,16 +33,7 @@ import {
   retime,
   rewind,
 } from './laws/changes.js';
-import {
-  BOUND,
-  COAST,
-  closed,
-  DRIFT,
-  EASED,
-  REFLECT,
-  SPEED,
-  velocityFor,
-} from './laws/closed.js';
+import { BOUND, COAST, closed, DRIFT, EASED, REFLECT, SPEED, velocityFor } from './laws/closed.js';
 import type { Space } from './laws/spaces.js';
 import {
   type Bounds,
@@ -102,7 +93,11 @@ const wrongKind = (channel: string, holdsNumber: boolean): Error =>
 const notIn = (channel: string, space: Space): Error =>
   new Error(`blits: channel ${channel} ${space.is}, and a motion on it moves ${space.values}`);
 
-function unwrapped(x: readonly number[], target: readonly number[], turns: readonly number[]): number[] {
+function unwrapped(
+  x: readonly number[],
+  target: readonly number[],
+  turns: readonly number[],
+): number[] {
   return target.map((to, i) => {
     const from = x[i] as number;
     const turn = turns[i] ?? 0;
@@ -196,11 +191,7 @@ export class Motions<I> {
    * where every subject's value is one kind, else on the first sample of a subject whose value is not.
    * `space` for a channel whose values lie in one, `turns` for one holding angles.
    */
-  checkChannel(
-    channel: string,
-    holdsNumber: boolean,
-    space: Space | null = null,
-  ): void {
+  checkChannel(channel: string, holdsNumber: boolean, space: Space | null = null): void {
     const form = this.shape.law[0];
     if (space !== null && (form === BOUND || form === REFLECT))
       throw new Error(
@@ -621,7 +612,10 @@ export class Motions<I> {
    * Position and velocity at `at`, default the latest frame, or undefined until there is a frame.
    * A subject playing its latest stretch with nothing waiting is read from its run.
    */
-  read(subject: I, at?: number): { value: number | number[]; velocity: number | number[] } | undefined {
+  read(
+    subject: I,
+    at?: number,
+  ): { value: number | number[]; velocity: number | number[] } | undefined {
     const s = this.known(subject);
     if (s === undefined) return undefined;
     const when = at ?? this.frame(subject);
@@ -629,7 +623,10 @@ export class Motions<I> {
     const depth = readDepth;
     let scratch = readScratch[depth];
     if (scratch === undefined || scratch.x.length < this.n) {
-      scratch = { x: new Float64Array(Math.max(4, this.n)), v: new Float64Array(Math.max(4, this.n)) };
+      scratch = {
+        x: new Float64Array(Math.max(4, this.n)),
+        v: new Float64Array(Math.max(4, this.n)),
+      };
       readScratch[depth] = scratch;
     }
     const { x, v } = scratch;

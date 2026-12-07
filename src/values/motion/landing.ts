@@ -20,9 +20,15 @@ export function motionLanded<I>(motion: Motions<I>, reaches: (subject: I) => boo
     const flags = runs[b + RunField.FLAGS] as number;
     if (flags & RunFlag.PENDING) return false;
     const at = runs[b + RunField.AT] as number;
-    if (t < at && (flags & RunFlag.OLDER)) {
+    if (t < at && flags & RunFlag.OLDER) {
       const earlier = motion.playing(s, t);
-      if (t < earlier.at || (steppedEnd < 1 ? t < earlier.at + earlier.ms * steppedEnd : !motion.evaluateSegment(earlier, t, xs, vs))) return false;
+      if (
+        t < earlier.at ||
+        (steppedEnd < 1
+          ? t < earlier.at + earlier.ms * steppedEnd
+          : !motion.evaluateSegment(earlier, t, xs, vs))
+      )
+        return false;
     } else if (steppedEnd < 1) {
       if (t < at + (runs[b + RunField.MS] as number) * steppedEnd) return false;
     } else if (t < at || !motion.evaluateLatest(s, t, xs, vs)) return false;

@@ -1,5 +1,5 @@
-import { motionLanded, motionLandsIn } from '../../../values/motion/landing.js';
 import type { Channel } from '../../../types.js';
+import { motionLanded, motionLandsIn } from '../../../values/motion/landing.js';
 import { restsAt } from '../../fold/fold.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
