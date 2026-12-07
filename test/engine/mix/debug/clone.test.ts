@@ -56,6 +56,38 @@ describe('clone copies what structuredClone copies', () => {
     expect(1 in (clone(holey) as unknown[])).toBe(false);
   });
 
+  it('preserves numeric-looking names and holes created by getters', () => {
+    const named = Object.assign(new Array(1), { '00': 42 });
+    const after = clone(named);
+    expect(after['00']).toBe(42);
+    expect(Object.hasOwn(after, 0)).toBe(false);
+
+    const deleted = [0, 1];
+    Object.defineProperty(deleted, 0, {
+      enumerable: true,
+      get() {
+        delete deleted[1];
+        return 0;
+      },
+    });
+    const copied = clone(deleted);
+    expect(copied).toHaveLength(2);
+    expect(Object.hasOwn(copied, 1)).toBe(false);
+  });
+
+  it('ignores an inherited enumerable property on a plain record', () => {
+    Object.defineProperty(Object.prototype, 'cloneInherited', {
+      configurable: true,
+      enumerable: true,
+      value: 42,
+    });
+    try {
+      expect(Object.keys(clone({ x: 1 }))).toEqual(['x']);
+    } finally {
+      Reflect.deleteProperty(Object.prototype, 'cloneInherited');
+    }
+  });
+
   it('leaves out an element hidden from enumeration, as structuredClone does', () => {
     const hidden = Object.assign([1, 2], { tag: 'x' });
     Object.defineProperty(hidden, 0, { enumerable: false });

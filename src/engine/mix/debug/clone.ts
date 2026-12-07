@@ -94,18 +94,13 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
   if (depth === 0) return slow;
   if (Array.isArray(v)) {
     if (Object.getPrototypeOf(v) !== Array.prototype) return slow;
-    // Its own enumerable keys are its elements in order and nothing else, or `structuredClone`
-    // copies it: a hole, an element hidden from enumeration, or a property besides the elements.
-    const n = v.length;
-    let keys = 0;
-    for (const k in v) if (keys === n || Number(k) !== keys++) return slow;
-    if (keys !== n) return slow;
-    const out: unknown[] = [];
+    const out: unknown[] = new Array(v.length);
     meet(s, v, out);
-    for (let i = 0; i < n; i++) {
-      const x = copied(v[i], depth - 1, s);
+    for (const k of Object.keys(v)) {
+      if (!Object.hasOwn(v, k)) continue;
+      const x = copied((v as unknown as Record<string, unknown>)[k], depth - 1, s);
       if (x === slow) return slow;
-      out.push(x);
+      put(out, k, x);
     }
     return out;
   }
@@ -113,13 +108,26 @@ function copied(v: unknown, depth: number, s: Scratch): unknown {
   if (proto !== Object.prototype && proto !== null) return slow;
   const out: Record<string, unknown> = {};
   meet(s, v, out);
-  for (const k in v) {
-    if (k === '__proto__') return slow;
+  for (const k of Object.keys(v)) {
+    if (!Object.hasOwn(v, k)) continue;
     const x = copied((v as Record<string, unknown>)[k], depth - 1, s);
     if (x === slow) return slow;
-    out[k] = x;
+    put(out, k, x);
   }
   return out;
+}
+
+function put(out: object, key: string, value: unknown): void {
+  if (key in out) {
+    Object.defineProperty(out, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  } else {
+    (out as Record<string, unknown>)[key] = value;
+  }
 }
 
 /** A copy a fold may write into: arrays, typed arrays and plain objects copied, the rest as is. */
