@@ -33,9 +33,20 @@ import {
   retime,
   rewind,
 } from './laws/changes.js';
-import { BOUND, COAST, closed, DRIFT, EASED, landsAfter, REFLECT, SPEED } from './laws/closed.js';
+import {
+  BOUND,
+  COAST,
+  closed,
+  DRIFT,
+  EASED,
+  landsAfter,
+  REFLECT,
+  SPEED,
+  velocityFor,
+} from './laws/closed.js';
 import type { LandsAfterIn, Space } from './laws/spaces.js';
 import {
+  type Bounds,
   type Change,
   type MotionOwner,
   numbers,
@@ -217,15 +228,18 @@ export class Motions<I> {
    * here in doubles, since the GPU reads the stretch in floats and must not decide it again.
    */
   moving(v: number[]): number[] {
-    const law = this.shape.law;
-    if (law[0] !== DRIFT) return v;
-    const by = law[1] as number;
-    if (by < 0) return Math.hypot(...v) <= -by ? v.map(() => 0) : v;
-    return v.map((vi) => (Math.abs(vi) <= by ? 0 : vi));
+    return velocityFor(this.shape.law, v);
   }
 
-  aim(x: number[], v: number[], was: number[] | null, subject: I, put: boolean): number[] {
-    const to = this.shape.aim(x, v, was, subject, put);
+  aim(
+    x: number[],
+    v: number[],
+    was: number[] | null,
+    subject: I,
+    put: boolean,
+    box?: Bounds,
+  ): number[] {
+    const to = this.shape.aim(x, v, was, subject, put, box);
     const turns = this.turns;
     if (turns === null) return to;
     const form = this.shape.law[0];
@@ -270,7 +284,8 @@ export class Motions<I> {
   fresh(subject: I): Segment {
     const x = this.shape.from(subject);
     const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x)));
-    const to = this.aim(x, v, null, subject, false);
+    const box = this.shape.bounds?.(x, subject);
+    const to = this.aim(x, v, null, subject, false, box);
     const n = this.n < 0 ? x.length : this.n;
     this.check(x, n);
     this.check(v, n);
@@ -282,7 +297,7 @@ export class Motions<I> {
     this.grow(1);
     this.freshFlags = scalar ? SCALAR : 0;
     const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
-    const edges = this.shape.edges?.(x, subject, false);
+    const edges = this.shape.edges?.(x, subject, false, box);
     if (edges !== undefined) seg.edges = edges;
     return seg;
   }
@@ -795,9 +810,9 @@ export class Motions<I> {
   }
 
   /**
-   * The one stretch a read ahead finds `subject` playing at every voice time from `t` on, as `peek`
-   * reads it: the changes due by `t` applied, one no read has stamped counting from when it was
-   * made. Undefined where a change lands after `t`, or an earlier stretch plays at `t`.
+   * The one stretch a read ahead finds `subject` playing at every voice time from `t` on: the
+   * changes due by `t` applied. Undefined where a change lands after `t` or before the stretch it
+   * plays, or an earlier stretch plays at `t`.
    */
   ahead(subject: I, t: number): Segment | undefined {
     const s = this.known(subject);
@@ -810,10 +825,13 @@ export class Motions<I> {
       return undefined;
     let seg = this.latest(s);
     for (const change of this.dueTo(s) ?? []) {
+      // Unlike `peek`, read for every time from `t` on, so one no read has stamped counts from when
+      // it was made, as a read that frame would stamp it.
       const a = change.at ?? change.made;
       if (a === undefined || Number.isNaN(a)) break;
-      if (!(a <= t)) return undefined;
-      if (a >= seg.at) seg = this.applied(subject, seg, change, a);
+      // One landing before the stretch it plays reshapes the run, which takes `peek` to read.
+      if (!(a <= t) || a < seg.at) return undefined;
+      seg = this.applied(subject, seg, change, a);
     }
     return seg;
   }

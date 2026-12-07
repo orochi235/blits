@@ -44,19 +44,28 @@ describe('solveSpring', () => {
       const run = solveSpring(opts);
       const x = new Float64Array(2);
       const v = new Float64Array(2);
+      // The mix lands at the first frame it finds still; the run at the first time it is still.
+      let landed = false;
       for (let t = 0; t <= 20_000; t += 16) {
         m.sync(t);
         m.probe(a);
         const still = run.at(t, x, v);
-        const read = patch.read(a, t) as { value: number[]; velocity: number[] };
-        for (let i = 0; i < 2; i++) {
-          expect(x[i]).toBeCloseTo(read.value[i] as number, 9);
-          expect(v[i]).toBeCloseTo(read.velocity[i] as number, 9);
+        if (landed) expect(still).toBe(true);
+        landed = still;
+        if (!still && !h.landed) {
+          const read = patch.read(a, t) as { value: number[]; velocity: number[] };
+          for (let i = 0; i < 2; i++) {
+            expect(x[i]).toBeCloseTo(read.value[i] as number, 9);
+            expect(v[i]).toBeCloseTo(read.velocity[i] as number, 9);
+          }
+          expect(run.landsIn(t)).toBeGreaterThanOrEqual(h.landsIn * (1 - 1e-9) - 1e-6);
         }
-        expect(still).toBe(h.landed);
-        expect(run.landsIn(t)).toBeCloseTo(h.landsIn, 6);
-        if (still) break;
+        if (still && h.landed) break;
       }
+      const lands = run.landsIn(0);
+      if (lands === Number.POSITIVE_INFINITY) continue;
+      expect(run.at(lands, x, v)).toBe(true);
+      if (lands > 0) expect(run.at(lands * (1 - 1e-6), x, v)).toBe(false);
     }
   });
 
@@ -68,6 +77,47 @@ describe('solveSpring', () => {
     const x = new Float64Array(1);
     expect(still.at(0, x, new Float64Array(1))).toBe(true);
     expect(x[0]).toBe(3);
+  });
+
+  it('stays landed once landed, even where its settle test would read it moving again', () => {
+    const run = solveSpring({ from: [0.00009], to: [0] });
+    const x = new Float64Array(1);
+    const v = new Float64Array(1);
+    expect(run.at(0, x, v)).toBe(true);
+    expect(run.at(50, x, v)).toBe(true);
+    expect([x[0], v[0]]).toEqual([0, 0]);
+    expect(run.landsIn(50)).toBe(0);
+  });
+
+  it('stops a drift axis within settle at release, as a cued drift does', () => {
+    const drift = solveSpring({
+      from: [0, 0],
+      to: [0, 0],
+      velocity: [0.05, 1],
+      stiffness: 0,
+      damping: 0,
+      settle: 0.1,
+    });
+    const x = new Float64Array(2);
+    const v = new Float64Array(2);
+    drift.at(1000, x, v);
+    expect([...x]).toEqual([0, 1]);
+    expect([...v]).toEqual([0, 1]);
+  });
+
+  it('answers Infinity for an undamped orbit that never comes within settle', () => {
+    const orbit = solveSpring({
+      from: [2, 0],
+      to: [0, 0],
+      velocity: [0, 0.2],
+      stiffness: 0.01,
+      damping: 0,
+      settle: 1,
+      settleBy: 'length',
+    });
+    expect(orbit.landsIn(0)).toBe(Number.POSITIVE_INFINITY);
+    const swing = solveSpring({ from: [1.2], to: [0], stiffness: 0.25, damping: 0, settle: 1 });
+    expect(swing.landsIn(0)).toBeLessThan(Number.POSITIVE_INFINITY);
   });
 
   it('throws on axes that disagree and on a spring blits refuses', () => {

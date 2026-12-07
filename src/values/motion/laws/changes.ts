@@ -1,6 +1,7 @@
 import { reading } from '../../../engine/mix/signals/reading.js';
 import { absent } from '../../../engine/subject/numbers.js';
 import { type Motions, RunField } from '../motions.js';
+import { type Due, dueBy, land, rebuild, retimedOf } from './chain.js';
 import { type Change, numbers, RunFlag, type Segment } from './stretch.js';
 
 const PENDING = RunFlag.PENDING;
@@ -19,19 +20,41 @@ function ordOf(motions: object, seq: number): number {
   return m.n++;
 }
 
-/** Where `applied` reads a stretch at the time a change lands; copied out before it returns. */
-let landing = { x: new Float64Array(4), v: new Float64Array(4) };
+interface Landing {
+  x: Float64Array;
+  v: Float64Array;
+}
+
+/**
+ * Where `applied` reads a stretch at the time a change lands, copied out before it returns: one
+ * pair per depth, since an easing or callback it runs may read another patch's changes.
+ */
+const landings: Landing[] = [];
+let depth = 0;
+
+/** The pair at the current depth, grown to `n` axes. */
+function landingFor(n: number): Landing {
+  let l = landings[depth];
+  if (l === undefined || l.x.length < n) {
+    l = { x: new Float64Array(Math.max(n, 4)), v: new Float64Array(Math.max(n, 4)) };
+    landings[depth] = l;
+  }
+  return l;
+}
 
 /**
  * Queues a retarget, set or push, untimed at the latest frame, for `subject`'s next read past its time.
  * The queue keeps the changes with a time in time order, ahead of any still waiting for one.
  */
 export function change<I>(this: Motions<I>, subject: I, c: Change): void {
-  const back = this.owner === null ? Number.NaN : this.owner.revive(this.ownerId, subject);
+  if (c.at !== undefined && Number.isNaN(c.at))
+    throw new RangeError('blits: a motion change takes a time that is a number, not NaN');
   const s = this.slot(subject);
   this.check(c.to, this.n);
   this.check(c.x, this.n);
   this.check(c.v, this.n);
+  // Brought back only once the change is known good: a refused one leaves it faded out.
+  const back = this.owner === null ? Number.NaN : this.owner.revive(this.ownerId, subject);
   c.made = this.owner === null ? Number.NaN : this.owner.now();
   c.seq = this.owner === null ? Number.NaN : this.owner.seq();
   c.early = this.owner?.early() === true;
@@ -68,13 +91,13 @@ export function queue<I>(this: Motions<I>, list: Change[], c: Change, at: number
 
 /**
  * Puts `item` into `list`, which is in `at` order, after every item at `at` or before; one with no
- * time stays after it.
+ * time stays after it. Answers where it went.
  */
 export function insertByAt<T extends { readonly at?: number | undefined }>(
   list: T[],
   item: T,
   at: number,
-): void {
+): number {
   let i = list.length;
   while (i > 0) {
     const before = (list[i - 1] as T).at;
@@ -82,6 +105,7 @@ export function insertByAt<T extends { readonly at?: number | undefined }>(
     i--;
   }
   list.splice(i, 0, item);
+  return i;
 }
 
 /** Every change due by `t` applied to a copy of the stretch playing then, committing nothing. */
@@ -92,24 +116,25 @@ export function peek<I>(
   xo: Float64Array,
   vo: Float64Array,
 ): void {
-  let seg = this.playing(s, t);
   const retimed = reading.retimed;
-  const moved = retimed === null || seg.change === undefined ? undefined : retimed.get(seg.change);
-  if (moved !== undefined) seg = { ...seg, at: moved };
+  let seg = retimedOf(this.playing(s, t), retimed);
   const list = this.dueTo(s);
-  if (list !== undefined)
-    for (const change of list) {
-      // A change no read has stamped counts from when it was made, as a read that frame would stamp it.
-      const later = retimed?.get(change);
-      const a = later ?? change.at ?? change.made;
-      if (a === undefined) break;
-      if (!(a <= t)) {
-        // Moved past `t`, it leaves the changes after it in time order.
-        if (later !== undefined) continue;
-        break;
-      }
-      if (a >= seg.at) seg = this.applied(this.numbers.subject(s), seg, change, a);
+  if (list !== undefined) {
+    const subject = this.numbers.subject(s);
+    const due = dueBy(list, t, retimed);
+    let k = 0;
+    for (; k < due.length && (due[k] as Due).a >= seg.at; k++) {
+      const { a, change } = due[k] as Due;
+      seg = this.applied(subject, seg, change, a);
     }
+    // One landing before the stretch playing at `t` reshapes the run from there on.
+    if (k < due.length) {
+      const older = this.older?.[s] ?? [];
+      const chain = [...older, this.latest(s)].map((st) => retimedOf(st, retimed));
+      chain.sort((p, q) => p.at - q.at);
+      seg = land(this, subject, chain, due, k, t);
+    }
+  }
   this.evaluateSegment(seg, t, xo, vo);
 }
 
@@ -122,10 +147,13 @@ export function dueTo<I>(this: Motions<I>, s: number): readonly Change[] | undef
   const made = subject === absent ? undefined : (ahead.get(subject) as Change[] | undefined);
   if (made === undefined) return own;
   if (own === undefined) return made;
-  // The patch's own were made first, and a stable sort keeps them first at one time.
-  return [...own.filter((c) => c.at !== undefined), ...made].sort(
-    (a, b) => (a.at as number) - (b.at as number),
-  );
+  // The patch's own were made first, and a stable sort keeps them first at one time; those no
+  // read has stamped yet wait after every one with a time, as in the queue.
+  const all = [...own, ...made];
+  return [
+    ...all.filter((c) => c.at !== undefined).sort((a, b) => (a.at as number) - (b.at as number)),
+    ...all.filter((c) => c.at === undefined),
+  ];
 }
 
 /**
@@ -170,10 +198,17 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): void {
   const pending = this.pending?.[s];
   const current = this.latest(s);
   const stretches = older === undefined ? [current] : [...older, current];
+  const by = (c: Change | undefined): boolean =>
+    c === undefined || c.seq === undefined || !(c.seq > seq);
+  // It plays again from its earliest stretch made by then: one set earlier since goes too.
+  const first = Math.max(
+    0,
+    stretches.findIndex((seg) => by(seg.change)),
+  );
   const kept: Change[] = [];
-  let cut = false;
-  for (const c of [...stretches.slice(1).map((seg) => seg.change), ...(pending ?? [])])
-    if (c === undefined || c.seq === undefined || !(c.seq > seq)) {
+  let cut = first > 0;
+  for (const c of [...stretches.slice(first + 1).map((seg) => seg.change), ...(pending ?? [])])
+    if (by(c)) {
       if (c !== undefined) kept.push(c);
     } else cut = true;
   if (!cut) return;
@@ -181,7 +216,7 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): void {
     (this.older as (Segment[] | undefined)[])[s] = undefined;
     this.flag(s, OLDER, false);
   }
-  this.write(s, stretches[0] as Segment);
+  this.write(s, stretches[first] as Segment);
   // Applied again in the order they take effect; one never stamped waits for the next read.
   const timed = kept
     .filter((c) => c.at !== undefined)
@@ -207,10 +242,14 @@ export function applied<I>(
   change: Change,
   at: number,
 ): Segment {
-  const n = this.n;
-  if (landing.x.length < n) landing = { x: new Float64Array(n), v: new Float64Array(n) };
-  this.evaluateSegment(seg, at, landing.x, landing.v);
-  return released(this, subject, change, at, seg.ms, change.to ?? seg.to);
+  const landing = landingFor(this.n);
+  depth++;
+  try {
+    this.evaluateSegment(seg, at, landing.x, landing.v);
+    return released(this, subject, change, at, seg.ms, change.to ?? seg.to, landing);
+  } finally {
+    depth--;
+  }
 }
 
 /** `applied` to the stretch subject `s` plays now, read from its run without building it. */
@@ -222,12 +261,17 @@ function appliedLatest<I>(
   at: number,
 ): Segment {
   const n = motions.n;
-  if (landing.x.length < n) landing = { x: new Float64Array(n), v: new Float64Array(n) };
-  motions.evaluateLatest(s, at, landing.x, landing.v);
-  const runs = motions.runs;
-  const b = motions.base(s);
-  const to = change.to ?? numbers(runs, b + RunField.X0 + 2 * n, n);
-  return released(motions, subject, change, at, runs[b + RunField.MS] as number, to);
+  const landing = landingFor(n);
+  depth++;
+  try {
+    motions.evaluateLatest(s, at, landing.x, landing.v);
+    const runs = motions.runs;
+    const b = motions.base(s);
+    const to = change.to ?? numbers(runs, b + RunField.X0 + 2 * n, n);
+    return released(motions, subject, change, at, runs[b + RunField.MS] as number, to, landing);
+  } finally {
+    depth--;
+  }
 }
 
 /** The stretch `change` releases at `at` from where `landing` holds the one it lands on. */
@@ -238,16 +282,19 @@ function released<I>(
   at: number,
   ms: number,
   to: number[],
+  landing: Landing,
 ): Segment {
   const n = motions.n;
   const xs = change.x ?? numbers(landing.x, 0, n);
   const vs = motions.moving(change.v ?? numbers(landing.v, 0, n));
   const known = subject === absent ? (undefined as I) : subject;
   const put = change.x !== undefined && change.v === undefined;
-  const aimed = motions.aim(xs, vs, to, known, put);
+  // One read of the bounds for both, since a per-subject callback may answer anew each time.
+  const box = motions.shape.bounds?.(xs, known);
+  const aimed = motions.aim(xs, vs, to, known, put, box);
   const length = subject === absent ? ms : (motions.shape.ms?.(known) ?? 0);
   const seg: Segment = { at, ms: length, x0: xs, v0: vs, to: aimed, change };
-  const edges = motions.shape.edges?.(xs, known, put);
+  const edges = motions.shape.edges?.(xs, known, put, box);
   if (edges !== undefined) seg.edges = edges;
   return seg;
 }
@@ -269,15 +316,14 @@ export function commit<I>(this: Motions<I>, s: number, t: number): void {
     const change = list[0] as Change;
     const a = change.at as number;
     if (a > t || change.dozing === true) break;
-    list.shift();
     const latest =
       this.older?.[s] === undefined || a >= (this.runs[this.base(s) + RunField.AT] as number);
-    this.insert(
-      s,
-      latest
-        ? appliedLatest(this, subject, s, change, a)
-        : this.applied(subject, this.playing(s, a), change, a),
-    );
+    // Released before it leaves the queue, so a callback that throws leaves it waiting.
+    const seg = latest
+      ? appliedLatest(this, subject, s, change, a)
+      : this.applied(subject, this.playing(s, a), change, a);
+    list.shift();
+    this.insert(s, seg);
   }
   if (list.length === 0) {
     (this.pending as (Change[] | undefined)[])[s] = undefined;
@@ -305,5 +351,12 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
     this.write(s, seg);
     return;
   }
-  insertByAt(list, seg, seg.at);
+  // Each stretch after it was released from the one before, so each is released again on it.
+  const i = insertByAt(list, seg, seg.at);
+  const now = this.latest(s);
+  const chain = [...list, now];
+  rebuild(this, this.numbers.subject(s), chain, i + 1);
+  for (let j = i + 1; j < list.length; j++) list[j] = chain[j] as Segment;
+  const last = chain[chain.length - 1] as Segment;
+  if (last !== now) this.write(s, last);
 }

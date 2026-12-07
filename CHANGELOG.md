@@ -35,6 +35,48 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   whose owner has left; and a child's mark follows its owner's clock when that clock's rate changes.
 - A mix without history lets go of what it kept of an owner's children when that owner leaves in
   the same frame as its own owner, where it kept them for good.
+- An explicit `read` or a `project` shows a motion change still waiting as the next live read will
+  apply it: a change made in a sleep and one timed before its wake apply in time order; one set
+  before the stretch playing at that time shows, as does one set before the motion starts; and one
+  no read has stamped is kept beside a later change a seek back replays.
+- A motion change that lands before one already played, in a mix keeping history, releases each
+  later change again from where the earlier one leaves the subject, as queuing them in order does,
+  where the later ones kept starting from the motion it replaced.
+- A seek back takes out a motion change made after it even where the change was set at a time before
+  every stretch the motion kept, where the change stayed in the run.
+- A motion's `to`, `set`, or `push` given a time of NaN throws a `RangeError`, where it queued a
+  change that a live read and a projection disagreed on and that could leave the subject at NaN.
+- A motion change refused for having the wrong number of axes leaves a subject faded out of its
+  voice faded out, where it brought the subject back before throwing.
+- A motion change whose release throws, as a `tween` whose per-subject `ms` answers 0 does, stays
+  queued, so a later read releases it once the callback answers again, where every later read threw.
+- A change on a motion whose custom easing reads another patch's pending change starts from where
+  its own motion stood, where the nested read could swap in that other patch's position.
+- A reflecting `glide` whose `bounds` is a per-subject function asks it once per release, so the
+  rest it heads for and the edges it turns back at come from the same answer, where a function
+  answering differently each time could leave it never landing.
+- A motion on a `vec` holding an `ink` member beside a `quat` turns the `quat` on its sphere and
+  moves the `ink` member's numbers straight, where the `ink` member made the whole `vec` move
+  straight and the rotation leave the sphere.
+- `solveSpring`'s run stays landed once `at` has found it landed, where its settle test could read
+  it moving again a moment later, and its `landsIn` gives the time it lands at rather than a bound
+  short of it, worked out from the distance left rather than a rounded sample.
+- `solveSpring` stops a drift's axes within settle at release, as a cued drift does, where it kept
+  them moving.
+- A coast (a `glide`, or a `spring` with no stiffness) reports the speed it was released at even
+  where its rest rounds to its start, as far from 0 it can, where it reported 0.
+- A `glide` with `edge: 'stop'` and `settle: 0` lands once its edge stops it, where it never
+  reported landed.
+- An undamped `spring` that never comes within its settle answers `landsIn` with Infinity, where one
+  swinging or orbiting with little enough energy answered 0.
+- A spring or glide settled by `settleBy: 'length'` measures its distance and speed without squaring
+  each axis: very large or very small values no longer overflow to an infinite wait, land early on a
+  distance that underflowed, or place a speed-settled coast's samples away from its rest, and a
+  coast over very many axes no longer throws.
+- A strongly overdamped `spring` keeps its slow decay, where its slower rate could round to 0 and
+  leave it standing short of its target for good.
+- A `spring` whose stiffness and mass multiply past the range of a double, or below it, keeps its
+  damping ratio, where it could solve a critically damped spring as an undamped one.
 - A `slew`, `lag` or `gate` weighting voices in two mixes on their own clocks keeps what it
   notes for `inert` per mix: one mix waking no longer stalls the follower in the other, and one
   mix's read no longer lets the other sleep while its follower is still moving.

@@ -122,6 +122,9 @@ export interface Watcher {
   stretchChanged(id: number, s: number): void;
 }
 
+/** A bounded glide's least and greatest edge per axis. */
+export type Bounds = readonly [min: number[], max: number[]];
+
 export interface Shape<I> {
   from: (subject: I) => number[];
   /** How fast each axis starts moving, given where it starts: still unless the options say. */
@@ -130,12 +133,24 @@ export interface Shape<I> {
    * Where it heads when released from `x` at `v`, given where it was heading; `put` for a stretch a
    * `set` released.
    */
-  aim: (x: number[], v: number[], was: number[] | null, subject: I, put: boolean) => number[];
+  aim: (
+    x: number[],
+    v: number[],
+    was: number[] | null,
+    subject: I,
+    put: boolean,
+    box?: Bounds,
+  ) => number[];
   /**
    * A reflecting glide's edges for a stretch released from `x` (least per axis, then greatest),
    * which `aim` heads it inside of; undefined on every other shape.
    */
-  edges?: (x: number[], subject: I, put: boolean) => number[] | undefined;
+  edges?: (x: number[], subject: I, put: boolean, box?: Bounds) => number[] | undefined;
+  /**
+   * A bounded glide's least and greatest edge per axis for a stretch released from `x`, read once
+   * per release and handed to both `aim` and `edges`, so both see the same bounds.
+   */
+  bounds?: (x: number[], subject: I) => Bounds | undefined;
   /** `[form, settle, k1, k2, k3]`. */
   law: readonly number[];
   /** Whether a subject's value is a number rather than an array. */

@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, sum } from '../src/engine/fold/channels.js';
+import { kit, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../src/types.js';
 import { spring, tween } from '../src/values/motion/motion.js';
@@ -129,4 +129,81 @@ describe('a motion change given a time before the frame it was made in, read bac
         m.seek(240);
         expect(m.probe(a).x).toBeCloseTo(seen.get(240) as number, 9);
       });
+});
+
+describe('a change refused for its axes', () => {
+  it('leaves a subject faded out of its voice', () => {
+    interface Wide {
+      p: number[];
+    }
+    const m = mix<Part, Wide>(kit<Wide>({ p: vec(2, sum()) }));
+    const p = tween<Part, Wide, number[]>('p', { from: [0, 0], to: [100, 100], ms: 400 });
+    m.sync(0);
+    const h = m.cue({ patch: p });
+    m.probe(a);
+    m.sync(100);
+    h.fade({ subject: a, over: 0 });
+    m.probe(a);
+    m.sync(200);
+    expect(() => p.set(a, [1, 2, 3])).toThrow(/same number of axes/);
+    expect(m.probe(a).p).toEqual([0, 0]);
+    m.sync(220);
+    expect(m.probe(a).p).toEqual([0, 0]);
+  });
+});
+
+describe('a seek back past a backdated change', () => {
+  it('takes the change out of the run, though it lands before every stretch kept', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const p = tween<Part, Pose>('x', { from: 0, to: 100, ms: 400, ease: 'linear' });
+    m.sync(0);
+    m.cue({ patch: p });
+    m.probe(a);
+    for (let t = 20; t <= 100; t += 20) {
+      m.sync(t);
+      if (t === 100) p.set(a, 20, -50);
+      m.probe(a);
+    }
+    expect(p.read(a, -25)?.value).not.toBe(0);
+    m.seek(60);
+    expect(p.read(a, -25)?.value).toBe(0);
+  });
+});
+
+describe('a change set before one already played', () => {
+  it('starts the later change from where the earlier one has it, as queuing both does', () => {
+    const run = (late: boolean) => {
+      const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+      const p = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: 'linear' });
+      m.sync(0);
+      m.cue({ patch: p });
+      m.probe(a);
+      p.to(a, 200, 200);
+      if (!late) p.set(a, 0, 100);
+      m.sync(300);
+      m.probe(a);
+      if (late) {
+        p.set(a, 0, 100);
+        m.sync(320);
+        m.probe(a);
+      }
+      return p.read(a, 200)?.value as number;
+    };
+    expect(run(false)).toBeCloseTo(10, 9);
+    expect(run(true)).toBeCloseTo(10, 9);
+  });
+});
+
+describe('a change set before a motion starts', () => {
+  it('reads at a time before the start as it will once committed', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const p = tween<Part, Pose>('x', { from: 0, to: 100, ms: 400, ease: 'linear' });
+    m.sync(0);
+    m.cue({ patch: p });
+    p.set(a, 20, -50);
+    const pending = p.read(a, -25)?.value;
+    m.probe(a);
+    expect(pending).toBeCloseTo(p.read(a, -25)?.value as number, 9);
+    expect(pending).not.toBe(0);
+  });
 });

@@ -23,8 +23,9 @@ export function spaceOfMembers(
   let widest = 0;
   let any = false;
   for (const m of members) {
-    const space = spaceOf(m) ?? null;
-    if (space !== null && space.axes !== m.axes) return undefined;
+    // A member stored on more numbers than its space solves, as `ink` is, moves straight.
+    const own = spaceOf(m) ?? null;
+    const space = own !== null && own.axes === m.axes ? own : null;
     any ||= space !== null;
     const last = parts[parts.length - 1];
     if (space === null && last !== undefined && last.space === null) last.axes += m.axes;

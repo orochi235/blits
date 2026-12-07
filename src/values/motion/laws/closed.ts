@@ -24,6 +24,19 @@ export const STOP = 1;
 export const SPEED = 1;
 
 /**
+ * The length of the `n` numbers of `a` from `at`, each scaled by the largest first, so no square
+ * overflows or underflows where the length itself does not.
+ */
+export function lengthOf(a: ArrayLike<number>, at: number, n: number): number {
+  let top = 0;
+  for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(a[at + i] as number));
+  if (!(top > 0 && top < Number.POSITIVE_INFINITY)) return top;
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += ((a[at + i] as number) / top) ** 2;
+  return top * Math.sqrt(sum);
+}
+
+/**
  * Where a coast released at `x` moving at `v` comes to rest under `law`: `v·τ` on, or with
  * `settleOn: 'speed'` short of that by `τ·settle` along its speed, where it has slowed to settle.
  */
@@ -36,12 +49,23 @@ export function coastRest(
   if (law[3] !== SPEED) return x.map((xi, i) => xi + (v[i] as number) * tau);
   const by = law[1] as number;
   const settle = by < 0 ? -by : by;
-  const speed = by < 0 ? Math.hypot(...v) : 0;
+  const speed = by < 0 ? lengthOf(v, 0, v.length) : 0;
   return x.map((xi, i) => {
     const vi = v[i] as number;
     const s = by < 0 ? speed : Math.abs(vi);
     return s <= settle ? xi : xi + vi * tau * (1 - settle / s);
   });
+}
+
+/**
+ * The velocity a stretch under `law` released at `v` starts with: a drift stops each axis within
+ * settle, or with a length settle every axis where its speed as one length is within it.
+ */
+export function velocityFor(law: ArrayLike<number>, v: number[]): number[] {
+  if (law[0] !== DRIFT) return v;
+  const by = law[1] as number;
+  if (by < 0) return lengthOf(v, 0, v.length) <= -by ? v.map(() => 0) : v;
+  return v.map((vi) => (Math.abs(vi) <= by ? 0 : vi));
 }
 
 /** The most edges a reflecting coast meets; at the last it stops, as its rest does. */
@@ -115,7 +139,7 @@ function solve(law: Float64Array, y0: number, v0: number, t: number): void {
   else if (form === CRITICAL) solveCritical(law, y0, v0, t);
   else if (form === OVER) solveOver(law, y0, v0);
   else if (form === DRIFT) solveDrift(y0, v0, t);
-  else solveGlide(law, y0);
+  else solveGlide(y0, v0);
 }
 
 function solveUnder(law: Float64Array, y0: number, v0: number): void {
@@ -153,13 +177,13 @@ function solveOver(law: Float64Array, y0: number, v0: number): void {
 
 /**
  * Released at x moving at v, a glide comes to rest at x + v·τ; y is the distance still to go,
- * which friction closes as e^(−t/τ), and its derivative at release is v again.
+ * which friction closes as e^(−t/τ). Its speed is read from `v0`, not `y0`, which a rest rounded
+ * to `x` can leave at 0.
  */
-function solveGlide(law: Float64Array, y0: number): void {
-  const tau = law[2] as number;
+function solveGlide(y0: number, v0: number): void {
   const e = timed.e;
   solved.y = y0 * e;
-  solved.dy = (-y0 / tau) * e;
+  solved.dy = v0 * e;
 }
 
 /**
@@ -184,7 +208,7 @@ function solveBound(law: Float64Array, x0: number, goal: number, v0: number, t: 
   const y0 = x0 - goal;
   const over = x0 + v0 * tau - goal;
   if (over === 0) {
-    solveGlide(law, y0);
+    solveGlide(y0, v0);
     return;
   }
   const w0 = law[3] as number;
@@ -291,6 +315,10 @@ function solveReflect(
   solved.dy = walked.v;
 }
 
+/** Where `closed` keeps each axis's distance and speed to measure them as one length. */
+let ys = new Float64Array(4);
+let dys = new Float64Array(4);
+
 /**
  * A stretch at voice time `t`, released at `at` from `x0` moving at `v0` toward `to` (each read
  * from its offset), into `xo` and `vo`: the one copy of the closed forms, which `law` (a patch's
@@ -326,9 +354,12 @@ export function closed(
   const settle = length ? -by : by;
   if (law[0] === COAST && law[3] === SPEED)
     return coastSlowing(law[2] as number, length, settle, n, v0, v, to, g, xo, vo, dt);
-  let still = settle > 0;
-  let far = 0;
-  let fast = 0;
+  // With no settle only a glide a hard edge has stopped, exactly where it rests, reads still.
+  let still = settle > 0 || law[0] === BOUND;
+  if (length && ys.length < n) {
+    ys = new Float64Array(n);
+    dys = new Float64Array(n);
+  }
   prepare(law, dt);
   for (let i = 0; i < n; i++) {
     const goal = to[g + i] as number;
@@ -341,11 +372,11 @@ export function closed(
     xo[i] = goal + solved.y;
     vo[i] = solved.dy;
     if (length) {
-      far += solved.y * solved.y;
-      fast += solved.dy * solved.dy;
+      ys[i] = solved.y;
+      dys[i] = solved.dy;
     } else if (Math.abs(solved.y) > settle || Math.abs(solved.dy) > settle) still = false;
   }
-  if (length && (Math.sqrt(far) > settle || Math.sqrt(fast) > settle)) still = false;
+  if (length && (lengthOf(ys, 0, n) > settle || lengthOf(dys, 0, n) > settle)) still = false;
   if (still)
     for (let i = 0; i < n; i++) {
       xo[i] = to[g + i] as number;
@@ -373,11 +404,7 @@ function coastSlowing(
   dt: number,
 ): boolean {
   const e = Math.exp(-dt / tau);
-  let speed = 0;
-  if (length) {
-    for (let i = 0; i < n; i++) speed += (v0[v + i] as number) ** 2;
-    speed = Math.sqrt(speed);
-  }
+  const speed = length ? lengthOf(v0, v, n) : 0;
   let still = true;
   for (let i = 0; i < n; i++) {
     const vi = v0[v + i] as number;
@@ -417,23 +444,13 @@ export function landsAfter(
   const settle = length ? -by : by;
   if (form === BOUND || form === REFLECT || form === EASED) return 0;
   if (form === COAST || form === DRIFT) {
-    let far = 0;
-    let fast = 0;
-    for (let i = 0; i < n; i++) {
-      const yi = y[i] as number;
-      const vi = v[i] as number;
-      if (length) {
-        far += yi * yi;
-        fast += vi * vi;
-      } else {
-        far = Math.max(far, Math.abs(yi));
-        fast = Math.max(fast, Math.abs(vi));
+    let far = length ? lengthOf(y, 0, n) : 0;
+    let fast = length ? lengthOf(v, 0, n) : 0;
+    if (!length)
+      for (let i = 0; i < n; i++) {
+        far = Math.max(far, Math.abs(y[i] as number));
+        fast = Math.max(fast, Math.abs(v[i] as number));
       }
-    }
-    if (length) {
-      far = Math.sqrt(far);
-      fast = Math.sqrt(fast);
-    }
     // A coast on speed alone is still once slow; under reach, its distance left falls with it.
     const top = law[3] === SPEED ? fast : Math.max(far, fast);
     if (top <= settle) return 0;
@@ -454,7 +471,49 @@ export function landsAfter(
   for (let i = 0; i < n; i++) energy += w2 * (y[i] as number) ** 2 + (v[i] as number) ** 2;
   // Still, every axis is within settle in both, or with `length` each length is.
   const still = (w2 + 1) * settle * settle * (length ? 1 : n);
+  if (!(rate > 0)) return everStill(w2, settle, length, n, y, v) ? 0 : Number.POSITIVE_INFINITY;
   if (!(energy > still)) return 0;
-  if (!(rate > 0)) return Number.POSITIVE_INFINITY;
   return ((1000 * Math.log(energy / still)) / rate) * SOONER;
+}
+
+/**
+ * Whether an undamped spring of ω₀² `w2`, `y` from its goal moving at `v`, is ever within `settle`:
+ * each axis keeps its energy, and with `length` the squared distance swings between C − R and C + R.
+ */
+function everStill(
+  w2: number,
+  settle: number,
+  length: boolean,
+  n: number,
+  y: ArrayLike<number>,
+  v: ArrayLike<number>,
+): boolean {
+  const s2 = settle * settle;
+  const slack = 1 + 1e-12;
+  if (!length) {
+    for (let i = 0; i < n; i++) {
+      const yi = y[i] as number;
+      const vi = v[i] as number;
+      if (!(w2 * yi * yi + vi * vi <= (1 + w2) * s2 * slack)) return false;
+    }
+    return true;
+  }
+  let energy = 0;
+  let c = 0;
+  let cos = 0;
+  let sin = 0;
+  for (let i = 0; i < n; i++) {
+    const yi = y[i] as number;
+    const vi = v[i] as number;
+    energy += w2 * yi * yi + vi * vi;
+    c += yi * yi + (vi * vi) / w2;
+    cos += yi * yi - (vi * vi) / w2;
+    sin += (2 * yi * vi) / Math.sqrt(w2);
+  }
+  const r = Math.hypot(cos, sin) / 2;
+  c /= 2;
+  // Still where the squared distance is at most settle² and leaves the speed within it too.
+  const lo = Math.max(c - r, (energy - s2) / w2);
+  const hi = Math.min(c + r, s2);
+  return lo <= hi * slack;
 }

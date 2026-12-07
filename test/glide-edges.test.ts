@@ -57,6 +57,26 @@ describe("a glide's edge: 'stop'", () => {
     }
   });
 
+  it('lands once stopped on the edge, even with no settle', () => {
+    const g = glide<Part, Pose>('x', {
+      from: 0,
+      velocity: 1000,
+      ms: 325,
+      bounds: [0, 200],
+      edge: 'stop',
+      settle: 0,
+    });
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({ patch: g });
+    const a = { id: 'a' };
+    m.sync(0);
+    m.probe(a);
+    expect(h.landed).toBe(false);
+    m.sync(400);
+    expect(m.probe(a).x).toBe(200);
+    expect(h.landed).toBe(true);
+  });
+
   it('reads still on the edge once there', () => {
     const g = glide<Part, Pose>('x', {
       from: 0,
@@ -104,6 +124,27 @@ describe("a glide's edge: { reflect }", () => {
         expect(xs[i]).toBeCloseTo(walk(0, 3000, 0.325, -100, 100, r, at[i] as number), 1);
     });
   }
+
+  it('reads per-subject bounds once a release, so its rest and its edges agree', () => {
+    let calls = 0;
+    const g = glide<Part, Pose>('x', {
+      from: 0,
+      velocity: 300,
+      ms: 325,
+      bounds: () => (calls++ % 2 === 0 ? [0, 100] : [0, 40]),
+      edge: { reflect: 0.5 },
+    });
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({ patch: g });
+    const a = { id: 'a' };
+    m.sync(0);
+    m.probe(a);
+    m.sync(10_000);
+    const x = m.probe(a).x;
+    expect(h.landed).toBe(true);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x).toBeLessThanOrEqual(100);
+  });
 
   it('comes to rest where its coast ends, landing exactly there', () => {
     const g = glide<Part, Pose>('x', {

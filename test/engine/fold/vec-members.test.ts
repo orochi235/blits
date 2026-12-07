@@ -12,8 +12,10 @@ import { restsAt } from '../../../src/engine/fold/fold.js';
 import { role } from '../../../src/engine/fold/roles/rolefold.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
+import { ink } from '../../../src/values/color/color.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
+import { spaceOf } from '../../../src/values/motion/laws/spaces.js';
 import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -223,6 +225,27 @@ describe('a motion on a vec with a quat member', () => {
       }
     });
   }
+
+  it('keeps a quat on its sphere beside an ink member, whose numbers move straight', () => {
+    const W = vec([ink(), quat()]) as unknown as Channel<number[]>;
+    expect(spaceOf(W)).toBeDefined();
+    const m = mix<Part, Wide>(kit<Wide>({ v: W }));
+    const p = { id: 0 };
+    const paint = [0.5, 0.1, 0.1, 0.14, 1];
+    const s = spring<Part, Wide, number[]>('v', {
+      from: [...paint, 0, 0, 0, 1],
+      to: [...paint, 0, 0, 1, 0],
+      stiffness: 90,
+      damping: 12,
+    });
+    m.cue({ patch: s, subjects: [p] });
+    for (const t of [0, 40, 120, 300]) {
+      m.sync(t);
+      m.probe(p);
+      const got = (s.read(p, t) as { value: number[] }).value;
+      expect(norm(got.slice(5, 9))).toBeCloseTo(1, 9);
+    }
+  });
 
   it('refuses a glide with bounds, which box raw numbers', () => {
     const m = mix<Part, Wide>(KW);

@@ -29,7 +29,7 @@ import {
   walked,
 } from './laws/closed.js';
 import { settleLaw, slowing, springLaw } from './laws/laws.js';
-import type { Shape } from './laws/stretch.js';
+import type { Bounds, Shape } from './laws/stretch.js';
 import { Motions, readScratch } from './motions.js';
 
 export type {
@@ -228,10 +228,21 @@ class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
   spec(): MotionSpec {
     return this.motion;
   }
-  override aim(x: number[], v: number[], _was: number[] | null, s: I, put: boolean): number[] {
-    if (this.limits === undefined) return coastRest(this.law, x, v);
+  bounds(x: number[], s: I): Bounds | undefined {
+    return this.limits === undefined ? undefined : this.box(x, s);
+  }
+
+  override aim(
+    x: number[],
+    v: number[],
+    _was: number[] | null,
+    s: I,
+    put: boolean,
+    box = this.bounds(x, s),
+  ): number[] {
+    if (box === undefined) return coastRest(this.law, x, v);
     const rest = x.map((xi, i) => xi + (v[i] as number) * this.tau);
-    const [min, max] = this.box(x, s);
+    const [min, max] = box;
     const reflect = this.law[0] === REFLECT;
     return rest.map((r, i) => {
       const a = min[i] as number;
@@ -253,9 +264,9 @@ class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
     });
   }
 
-  edges(x: number[], s: I, put: boolean): number[] | undefined {
+  edges(x: number[], s: I, put: boolean, box = this.bounds(x, s)): number[] | undefined {
     if (this.law[0] !== REFLECT) return undefined;
-    const [min, max] = this.box(x, s);
+    const [min, max] = box as Bounds;
     const n = x.length;
     const out = new Array<number>(2 * n);
     for (let i = 0; i < n; i++) {
@@ -271,7 +282,7 @@ class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
   }
 
   /** Subject `s`'s least and greatest edge per axis. */
-  private box(x: number[], s: I): [number[], number[]] {
+  private box(x: number[], s: I): Bounds {
     const [lo, hi] = per(this.limits as PerSubject<I, readonly [min: V, max: V]>, s);
     const min = axes(lo);
     const max = axes(hi);

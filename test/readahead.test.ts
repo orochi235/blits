@@ -412,3 +412,23 @@ describe('a read ahead restaging at a stop', () => {
     }, 16);
   });
 });
+
+describe('a read ahead of an untimed change to a subject no frame has met', () => {
+  it('keeps it beside a later change a seek back replays', () => {
+    const run = () => {
+      const m = mix<Part, Pose>(K, kept());
+      const s = spring<Part, Pose>('x', { from: 0, to: 100 });
+      for (const t of [0, 25, 50, 75, 100]) {
+        m.sync(t);
+        if (t === 0) m.cue({ patch: s });
+        if (t === 50) s.set(a, 40);
+        if (t === 100) s.to(a, 10, 300);
+      }
+      return m;
+    };
+    const want = run().project(150).probe(a).x;
+    const m = run();
+    m.seek(75);
+    expect(m.project(150).probe(a).x).toBeCloseTo(want, 9);
+  });
+});
