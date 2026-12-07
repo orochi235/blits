@@ -135,17 +135,16 @@ export function hold(t: Transport): Hold {
 
   /** Moves the held mixes `ms` of mix time on. */
   const stepBy = (ms: number) => {
-    // Running back, a later host time is an earlier mix time, so the step is a seek on.
-    if (t.drive !== null) {
-      seekHeld(t.now + ms);
-      for (const m of t.members) m.stir();
-      return;
-    }
-    const u = hostAhead(t, t.now + ms);
-    if (!Number.isFinite(u))
+    const target = t.now + ms;
+    const u = t.drive === null ? hostAhead(t, target) : Number.POSITIVE_INFINITY;
+    if (Number.isFinite(u)) {
+      line = Math.max(line, u + t.offset);
+      at();
+    } else if (t.tape !== undefined) {
+      seekHeld(target);
+    } else {
       throw new RangeError("blits: the mix's own rate is 0, so it never moves");
-    line = Math.max(line, u + t.offset);
-    at();
+    }
     for (const m of t.members) m.stir();
   };
 
