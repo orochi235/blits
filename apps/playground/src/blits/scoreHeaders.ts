@@ -29,7 +29,8 @@ export function headerOf(
     label: `${g.name} · ${g.kind}${clock < 0 ? ' · backward' : ''}`,
     hue: g.hue,
     start,
-    end: p?.end ?? p?.coast ?? Number.POSITIVE_INFINITY,
+    // A coast is no end: a member that freezes there still plays after it.
+    end: p?.end ?? Number.POSITIVE_INFINITY,
     folded,
   };
   if (g.fade.in) h.fadeIn = g.fade.in;
