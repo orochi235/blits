@@ -266,7 +266,7 @@ test('a layered hue key preserves a near-neutral stop at zero easing progress', 
       {
         stops: [
           { at: 0, delta: { c: lab(0.5, 0.00009, 0) } },
-          { at: 1, delta: { c: lab(0.5, 0, 0.15) }, ease: 'step-end' },
+          { at: 1, delta: { c: lab(0.5, 0, 0.15) }, ease: { steps: 1 } },
         ],
       },
     ]),
