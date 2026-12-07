@@ -257,7 +257,8 @@ export function songMs(c: Pick<SongConfig, 'tempo' | 'lag'> & { cut?: number }):
   const end = cutEnd(c);
   const line = sung.find((l) => l.name === 'line 2');
   const at = c.cut ?? Number.POSITIVE_INFINITY;
-  const cut = Math.ceil(at / FRAME - 1e-6) * FRAME;
+  // The player syncs frame zero at FRAME and applies the cut after the first sync to reach it.
+  const cut = (Math.ceil(at / FRAME - 1e-6) + 1) * FRAME;
   const saved = line && cut >= end - line.beats * beat && cut < end ? end - cut : 0;
   return OPEN + beats * beat + sung.length * OUT - saved + TAIL;
 }
