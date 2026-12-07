@@ -77,7 +77,10 @@ export function FlowDiagram({
   portLabel,
   hold = false,
 }: FlowDiagramProps) {
-  const stood = useRef(new Map<string, { x: number; y: number }>());
+  const stood = useRef<{
+    direction: LayoutDirection;
+    at: ReadonlyMap<string, { x: number; y: number }>;
+  } | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const toggle = useCallback(
     (id: string) =>
@@ -91,11 +94,12 @@ export function FlowDiagram({
   const layout = useMemo(() => {
     const byId = new Map(flow.nodes.map((n) => [n.id, n]));
     const boxes = new Map((flow.boxes ?? []).map((b) => [b.id, b]));
+    const previous = stood.current?.direction === direction ? stood.current.at : undefined;
     const edges = edgesOf(flow.edges, direction, [...byId.keys(), ...boxes.keys()]);
     const built = diagramScene(
       {
         nodes: flow.nodes.map((n) => {
-          const at = positions?.get(n.id) ?? (hold ? stood.current.get(n.id) : undefined);
+          const at = positions?.get(n.id) ?? (hold ? previous?.get(n.id) : undefined);
           const labels = portLabel && labelsOf(n.id, portLabel);
           const folded = collapsed.has(n.id);
           const ports = nodePorts(n, direction, folded);
@@ -129,8 +133,8 @@ export function FlowDiagram({
     return { specs: built, at };
   }, [flow, direction, positions, hold, portLabel, collapsed]);
   useLayoutEffect(() => {
-    stood.current = layout.at;
-  }, [layout]);
+    stood.current = { direction, at: layout.at };
+  }, [direction, layout]);
   // DiagramView rebuilds its port layer when these change, so they read the latest props instead.
   const latest = useRef({ canConnect, portTone });
   latest.current = { canConnect, portTone };
