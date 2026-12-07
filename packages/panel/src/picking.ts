@@ -62,7 +62,7 @@ export function picking(
   };
 
   const onMove = (ev: PointerEvent) => {
-    if (inPanel(ev)) return;
+    if (inPanel(ev)) return outline(null);
     const hit = at(ev);
     outline(hit === undefined ? null : { subject: hit[0] });
   };

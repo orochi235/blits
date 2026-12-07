@@ -532,3 +532,19 @@ it('picks a registered child in an open shadow root', () => {
     hit.mockRestore();
   }
 });
+
+it('clears the page hover outline on entering the panel', () => {
+  const el = document.createElement('span');
+  const panel = document.createElement('div');
+  document.body.append(el, panel);
+  const m = mix<unknown, Pose>(K, { name: 'agent-panel-hover' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [el] });
+  const { a } = setup({ ignore: panel, pick: () => el });
+  a.send({ kind: 'arm', on: true });
+  el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+  const outline = () => document.querySelector('[data-blits-panel="outline"]');
+  expect(outline()).not.toBeNull();
+  panel.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+  expect(outline()).toBeNull();
+});

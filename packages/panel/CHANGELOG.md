@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Moving the pointer onto the panel clears the page picker’s hover outline.
+
 - Page picking finds tracked elements inside open shadow roots.
 
 - A disposed panel no longer keeps subjects from its last scene alive.
