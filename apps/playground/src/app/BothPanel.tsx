@@ -47,6 +47,10 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
     (node: string, port: string) => jobOf(flow.code, node, port),
     [flow.code],
   );
+  const portTone = useCallback(
+    (node: string, port: string) => toneOf(flow.code, node, port),
+    [flow.code],
+  );
   const [positions, setPositions] = useState(dragged);
   const place = (next: ReadonlyMap<string, At>) => {
     dragged = next;
@@ -113,7 +117,7 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
                     if (next) onComp(next);
                   },
                   canConnect: (a, b) => join(a, b) !== null,
-                  portTone: (node, port) => toneOf(flow.code, node, port),
+                  portTone,
                   ...(labeled ? { portLabel } : {}),
                 }
               : {})}

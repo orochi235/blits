@@ -147,32 +147,29 @@ export function FlowDiagram({
   useLayoutEffect(() => {
     stood.current = { direction, pins: positions, at: layout.at };
   }, [direction, positions, layout]);
-  // DiagramView rebuilds its port layer when these change, so they read the latest props instead.
-  const latest = useRef({ canConnect, portTone });
+  const latest = useRef(canConnect);
   useLayoutEffect(() => {
-    latest.current = { canConnect, portTone };
-  }, [canConnect, portTone]);
-  const ports = useMemo<Pick<DiagramViewProps, 'canConnect' | 'portOptions'>>(() => {
+    latest.current = canConnect;
+  }, [canConnect]);
+  const allows = useCallback<NonNullable<DiagramViewProps['canConnect']>>(
+    (a, b) =>
+      !isBodyEnd(a) &&
+      !isBodyEnd(b) &&
+      (latest.current?.({ node: a.nodeId, port: a.id }, { node: b.nodeId, port: b.id }) ??
+        (a.nodeId !== b.nodeId || a.id !== b.id)),
+    [],
+  );
+  const portOptions = useMemo<DiagramViewProps['portOptions']>(() => {
     const tone = (p: { nodeId: string; id: string }) =>
-      latest.current.portTone ? latest.current.portTone(p.nodeId, p.id) : 'flow';
+      portTone ? portTone(p.nodeId, p.id) : 'flow';
     return {
-      canConnect: (a, b) =>
-        !isBodyEnd(a) &&
-        !isBodyEnd(b) &&
-        (latest.current.canConnect?.(
-          { node: a.nodeId, port: a.id },
-          { node: b.nodeId, port: b.id },
-        ) ??
-          (a.nodeId !== b.nodeId || a.id !== b.id)),
-      portOptions: {
-        shape: 'circle',
-        sizePx: 9,
-        hitRadiusPx: 10,
-        showsPort: (p) => tone(p) !== null,
-        fill: (p) => ({ paint: { color: portColorOf(tone(p) ?? 'flow') } }),
-      },
+      shape: 'circle',
+      sizePx: 9,
+      hitRadiusPx: 10,
+      showsPort: (p) => tone(p) !== null,
+      fill: (p) => ({ paint: { color: portColorOf(tone(p) ?? 'flow') } }),
     };
-  }, []);
+  }, [portTone]);
   return (
     <DiagramView
       specs={layout.specs}
@@ -190,7 +187,8 @@ export function FlowDiagram({
                 { node: e.from, port: e.fromPort ?? '' },
                 { node: e.to, port: e.toPort ?? '' },
               ),
-            ...ports,
+            canConnect: allows,
+            portOptions,
           }
         : {})}
       onHeaderClick={toggle}
