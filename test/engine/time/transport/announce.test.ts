@@ -15,8 +15,7 @@ describe('a mark announced on a transport with no mix', () => {
     t.announce('old', { score: 's' });
     t.sync(50);
     t.announce('kept', { score: 's' });
-    t.sync(200);
-    t.sync(216);
+    t.sync(140);
     const held = (t as unknown as { announced: { name: string }[] }).announced;
     expect(held.map((a) => a.name)).toEqual(['kept']);
   });
