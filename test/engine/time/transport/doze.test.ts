@@ -222,3 +222,19 @@ describe('a read ahead of a sleeping mix', () => {
     expect(at(60_050)).toBeCloseTo(5, 6);
   });
 });
+
+describe('a seek back past a retarget made in a sleep', () => {
+  it('plays it again from where it was made, not from where the seek landed', () => {
+    const { m, at } = rig(true);
+    const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const h = m.cue({ patch: p, subjects: [part] });
+    at(500);
+    at(1000);
+    expect(m.inert).toBe(true);
+    h.to(part, 10);
+    m.seek(500);
+    // The seek leaves host time 500 behind mix time from here.
+    const run = [900, 1400, 1450, 1500].map((t) => Number(at(t).toFixed(6)));
+    expect(run).toEqual([0, 0, 5, 10]);
+  });
+});
