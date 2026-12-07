@@ -87,8 +87,10 @@ export function useGesture(o: GestureOptions) {
     if ('scrub' in drag) scrubTo(p.x);
     else if ('link' in drag) setDrag({ ...drag, x: p.x, y: p.y });
     else if ('group' in drag) setDrag({ ...drag, x: p.x, y: p.y });
-    else setPreview(dragEdit(drag.clip, drag.handle, scale.t(p.x) - scale.t(drag.x0)));
+    else setPreview(editAt(drag, p.x));
   };
+  const editAt = (d: { clip: Clip; handle: Handle; x0: number }, x: number) =>
+    dragEdit(d.clip, d.handle, scale.t(x) - scale.t(d.x0));
   const onUp = (e: PointerEvent) => {
     if (stray(e)) return;
     if (drag && 'scrub' in drag) scrubTo(local(e).x);
@@ -115,7 +117,11 @@ export function useGesture(o: GestureOptions) {
       const p = local(e);
       const edit = dropAt(drag.group, p.x, p.y);
       if (edit) o.onEdit(edit);
-    } else if (preview) o.onEdit(preview);
+    } else if (drag) {
+      const x = local(e).x;
+      const edit = preview || x !== drag.x0 ? editAt(drag, x) : null;
+      if (edit) o.onEdit(edit);
+    }
     reset();
   };
   const reset = (e?: PointerEvent) => {

@@ -171,6 +171,21 @@ describe('ScoreLanes', () => {
     expect(onEdit).toHaveBeenCalledWith({ clip: 'a', kind: 'group', with: 'b' });
   });
 
+  it('commits a clip drag where the pointer is let go', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({ clips: [clip({ pass: 1000, passes: 1 })], onEdit, labelWidth: 0 });
+    const body = () => svg.querySelector('[aria-label^="a,"]') as Element;
+    pointer(body(), 'pointerdown', 100);
+    pointer(svg, 'pointermove', 200);
+    pointer(svg, 'pointerup', 350);
+    expect(onEdit).toHaveBeenLastCalledWith({ clip: 'a', kind: 'move', start: 1000 });
+    pointer(body(), 'pointerdown', 100);
+    pointer(svg, 'pointerup', 150);
+    expect(onEdit).toHaveBeenLastCalledWith({ clip: 'a', kind: 'move', start: 200 });
+    expect(onEdit).toHaveBeenCalledTimes(2);
+  });
+
   it('draws a track whose samples share a time with no duplicate keys', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mount({
