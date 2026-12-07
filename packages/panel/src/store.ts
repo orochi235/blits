@@ -38,7 +38,8 @@ export class Samples {
     list.push(s);
     let drop = 0;
     while (drop < list.length && (list[drop] as Sample).now < s.now - this.windowMs) drop++;
-    drop = Math.max(drop, list.length - this.cap);
+    const cap = Number.isNaN(this.cap) ? CAP : this.cap;
+    drop = Math.max(drop, list.length - cap);
     if (drop > 0) list.splice(0, drop);
   }
 

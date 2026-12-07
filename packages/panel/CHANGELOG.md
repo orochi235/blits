@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- A nonnumeric plot frame cap falls back to the default without disabling time-based eviction.
 - Plot keys distinguish literal dots and brackets in field names from nested vector and affine paths.
 - Plots include numeric fields at any depth in a pose, while skipping circular references.
 - A numeric or color pose field named `__proto__` is included in plot samples.
