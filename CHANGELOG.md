@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Two watches of one mix with the same callback are each their own: stopping one no longer stops the
+  other.
 - A watched mix synced at a time that is not a finite number throws before handing its watchers the
   frame, which used to reach them ahead of the next sync that lands.
 - `DriverMixOptions` says to pass `transport` in place of `history` when it is set, as a mix given

@@ -73,8 +73,8 @@ export function proto(o: object): Record<string, unknown> {
 }
 
 interface Tap {
-  /** Each watcher beside the subscription that made it, so only that one's stop removes it. */
-  fns: Map<(frame: WatchedFrame<unknown, unknown>) => void, object>;
+  /** Each subscription's watcher, so a stop removes its own though another shares the callback. */
+  fns: Map<object, (frame: WatchedFrame<unknown, unknown>) => void>;
   frame: WatchedFrame<unknown, unknown> | null;
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
   seen: Set<unknown>;
@@ -141,8 +141,8 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
     fit(mix.transport);
   }
   const sub = {};
-  t.fns.set(fn, sub);
-  return stopper(new WeakRef(mix), fn, sub);
+  t.fns.set(sub, fn);
+  return stopper(new WeakRef(mix), sub);
 }
 
 function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
@@ -156,16 +156,12 @@ function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
  * What stops one watcher, holding the mix weakly so a debugger that keeps it does not keep the
  * mix alive. Made out here: a closure made inside `tap` would share the scope that holds the mix.
  */
-function stopper(
-  ref: WeakRef<Any>,
-  fn: (frame: WatchedFrame<unknown, unknown>) => void,
-  sub: object,
-): () => void {
+function stopper(ref: WeakRef<Any>, sub: object): () => void {
   return () => {
     const m = ref.deref();
     const own = m === undefined ? undefined : taps.get(m);
-    if (m === undefined || own === undefined || own.fns.get(fn) !== sub) return;
-    own.fns.delete(fn);
+    if (m === undefined || own === undefined || !own.fns.has(sub)) return;
+    own.fns.delete(sub);
     if (own.fns.size === 0) untap(m);
   };
 }
@@ -234,7 +230,7 @@ function flush(mix: Any): void {
   if (t === undefined || frame == null) return;
   t.frame = null;
   // A debugger's watcher that throws stops neither the host's call nor the other watchers.
-  for (const fn of [...t.fns.keys()])
+  for (const fn of [...t.fns.values()])
     try {
       fn(frame);
     } catch (err) {
