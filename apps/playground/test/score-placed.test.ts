@@ -1,7 +1,8 @@
 import { compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
-import { markAt } from '@pg/widgets/ScoreLanes';
+import { hatchOf, markAt } from '@pg/widgets/ScoreLanes';
+import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 import { describe, expect, it } from 'vitest';
 import { comp, group, subjects, voice } from './helpers';
 
@@ -147,4 +148,147 @@ it('draws a span child from the fitted start rather than the saved seek', () => 
   const { clip } = drawn(c);
   expect(clip('a')).toMatchObject({ pass: 400, passes: 1, ticks: [100], fadeOut: 0 });
   expect(clip('a')?.into).toBeUndefined();
+});
+
+it('draws reverse freeze edges in chronological order', () => {
+  expect(
+    drawn(comp([once('a', { start: 100, rate: -1, freeze: 'before' })])).clip('a'),
+  ).toMatchObject({
+    freezeBefore: false,
+    freezeAfter: true,
+  });
+});
+
+it('places a staggered reverse-owned clip where its earliest subject plays', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 100, stagger: { code: '(s) => (s.col ? 100 : 0)' } })],
+    [group({ id: 'o', rate: -1, seek: 550 })],
+  );
+  expect(drawn(c).clip('a')?.start).toBe(0);
+});
+
+it('keeps an empty reverse child within its owner', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 1000 })],
+    [group({ id: 'o', start: 1000, rate: -1, seek: 500 })],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({ start: 1000, passes: 0 });
+});
+
+it('preserves a reverse child’s engine start mark for links', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 100 })],
+    [group({ id: 'o', start: 50, rate: -1, seek: 700 })],
+  );
+  const clip = drawn(c).clip('a');
+  expect(clip?.start).toBe(250);
+  expect(clip && markAt(clip, 'start')).toBe(650);
+});
+
+it('shows a coincident explicit end as an instant', () => {
+  const clip = drawn(comp([once('a', { start: 100, anchor: { end: 100 } })])).clip('a');
+  expect(clip?.skipped).toBeUndefined();
+  expect(clip?.cut).toEqual({ at: 100, fade: 0 });
+});
+
+it('reserves a lane without a bar or hits for a waiting cue', () => {
+  const clip = drawn(
+    comp([
+      once('a', {
+        start: 100,
+        anchor: { start: { with: 'missing' } },
+        hits: [{ at: 50, event: 'hit' }],
+      }),
+    ]),
+  ).clip('a');
+  expect(clip?.pending).toBe(true);
+  expect(clip?.ticks).toBeUndefined();
+});
+
+it('uses the chronological entry of an inner owner under a reverse ancestor', () => {
+  const c = comp(
+    [
+      once('a', {
+        owner: 'inner',
+        start: 100,
+        patch: { kind: 'keys', period: 200, stops: [{ at: 0, delta: {} }] },
+      }),
+    ],
+    [
+      group({ id: 'outer', start: 100, rate: -1, seek: 600 }),
+      group({ id: 'inner', owner: 'outer', start: 200 }),
+    ],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({ start: 200, passes: 1 });
+});
+
+it('keeps its own earlier fade when ending with its owner', () => {
+  const c = comp(
+    [once('a', { owner: 'o', fade: { out: 200 }, anchor: { end: 300 } })],
+    [group({ id: 'o', anchor: { end: 300 } })],
+  );
+  expect(drawn(c).clip('a')?.cut).toEqual({ at: 300, fade: 200 });
+});
+
+it('links the anchor’s in mark to the successfully compiled name match', () => {
+  const c = comp([
+    once('a', { name: 'intro', start: 100, target: { code: '(s) =>' } }),
+    once('b', { name: 'intro', start: 500 }),
+    once('c', { fade: { in: 100 }, anchor: { in: { with: 'intro' } } }),
+  ]);
+  expect(clipsOf(c, subjects, { built: compile(c, subjects) }).links).toEqual([
+    { from: { clip: 'c', edge: 'start', mark: 'in' }, to: { clip: 'b', edge: 'start' } },
+  ]);
+});
+
+it('moves a clipped reverse clip to its requested position', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 500 })],
+    [group({ id: 'o', start: 50, seek: 800, rate: -1 })],
+  );
+  const moved = applyEdit(c, { clip: 'a', kind: 'move', start: 150 }, compile(c, subjects));
+  expect(moved.voices[0]?.start).toBe(300);
+  expect(drawn(moved).clip('a')?.start).toBe(150);
+});
+
+it('includes a hit the booker takes late after a positive seek', () => {
+  const { clip } = drawn(
+    comp([once('a', { start: 1000, seek: 200, hits: [{ at: 100, event: 'hit' }] })]),
+  );
+  const a = clip('a');
+  expect(a && tickTimes(a, 2000)).toEqual([900]);
+});
+
+it('omits broken cue targets from query links', () => {
+  const c = comp([
+    once('broken', { tags: ['intro'], target: { code: '(s) =>' } }),
+    once('good', { tags: ['intro'] }),
+    once('next', { anchor: { start: { with: { tag: 'intro' } } } }),
+  ]);
+  expect(clipsOf(c, subjects, { built: compile(c, subjects) }).links).toEqual([
+    { from: { clip: 'next', edge: 'start' }, to: { clip: 'good', edge: 'start' }, join: 'any' },
+  ]);
+});
+
+it('marks an effective reverse hatch as inherited until the voice overrides it', () => {
+  const c = comp([once('a', { owner: 'g', rate: -1 })], [group({ id: 'g', freeze: 'before' })]);
+  const inherited = drawn(c).clip('a');
+  expect(inherited).toMatchObject({ inheritedHatch: true, freezeAfter: true });
+  expect(inherited && hatchOf(inherited)).toBe('before');
+  const changed = applyEdit(c, { clip: 'a', kind: 'hatch', hatch: 'after' });
+  expect(drawn(changed).clip('a')?.inheritedHatch).toBeUndefined();
+  const cleared = applyEdit(changed, { clip: 'a', kind: 'hatch', hatch: null });
+  expect(drawn(cleared).clip('a')?.inheritedHatch).toBe(true);
+});
+
+it('uses the last eligible name in authored cue order before compilation', () => {
+  const c = comp([
+    once('first', { name: 'intro', start: 100 }),
+    once('last', { name: 'intro', start: 500 }),
+    once('next', { anchor: { start: { with: 'intro' } } }),
+  ]);
+  expect(clipsOf(c, subjects).links[0]?.to.clip).toBe('last');
+  const built = compile(c, subjects);
+  expect(built.handles.has('last')).toBe(false);
+  expect(clipsOf(c, subjects, { built }).links[0]?.to.clip).toBe('first');
 });

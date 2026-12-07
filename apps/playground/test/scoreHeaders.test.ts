@@ -80,3 +80,36 @@ describe('a group header’s hits', () => {
     expect(laid(c).headers[0]?.ticks).toEqual([800]);
   });
 });
+
+it('cuts off a subgroup’s hits at its enclosing end', () => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, owner: 'inner' })],
+    [
+      group({ id: 'outer', anchor: { end: 300 } }),
+      group({ id: 'inner', owner: 'outer', hits: [{ at: 500, event: 'hit' }] }),
+    ],
+  );
+  expect(laid(c).headers[1]?.end).toBe(300);
+  expect(laid(c).headers[1]?.ticks).toBeUndefined();
+});
+
+it('reads a fitted subgroup’s budget and hits from the seek its clock retains', () => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, loop: false, owner: 'inner' })],
+    [
+      group({ id: 'outer', kind: 'span', span: { duration: 800 } }),
+      group({
+        id: 'inner',
+        owner: 'outer',
+        kind: 'span',
+        seek: 100,
+        span: { duration: 500 },
+        hits: [{ at: 100, event: 'hit' }],
+      }),
+    ],
+  );
+  const built = compile(c, subjects);
+  const score = clipsOf(c, subjects, { built });
+  expect(built.groupHandles.get('inner')?.elapsed).toBe(100);
+  expect(score.headers[1]).toMatchObject({ budget: 400, ticks: [0] });
+});

@@ -1,14 +1,6 @@
-import type { Anchor, Mark, MarkName, Query } from '@msb235/blits';
-import {
-  type Clip,
-  type ClipEdit,
-  type Edge,
-  type Header,
-  type Link,
-  linkKey,
-  type ScoreMark,
-} from '@pg/widgets/ScoreLanes';
-import { answers, findsOnly, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
+import type { Mark, SpanHandle } from '@msb235/blits';
+import type { Clip, ClipEdit, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
+import { findsOnly, waitOn, waitsOnSelf, waitsOnSelfIn } from './anchor';
 import { blendOf, introducesBlendFault, syncBlend } from './blend';
 import {
   clipOf,
@@ -25,41 +17,14 @@ import {
 import type { Built } from './compile';
 import { type Composition, periodOf, type Voice } from './composition';
 import { scopeOf } from './expr';
-import { rowsOf, underSpan } from './groups';
+import { ancestorsOf, rowsOf, underSpan } from './groups';
 import { without } from './keyed';
 import { clockOf, placedOf } from './placed';
 import { sameJson } from './same';
 import { cutUnder, headerOf, type Laying } from './scoreHeaders';
-import type { Subject } from './stage';
-import { timingOf } from './timing';
-
-const edgeOfMark = (m: MarkName): Edge => (m === 'start' || m === 'in' ? 'start' : 'end');
-/** The mark a link meets in place of an edge: any but the voice's start and end. */
-const innerMark = (m: MarkName) => (m === 'start' || m === 'end' ? {} : { mark: m });
-
-/** The voice or group name, score, and edge an anchor points at, when it selects by name alone. */
-function targetOf(
-  a: number | Anchor | undefined,
-): { name: string; score?: string; edge: Edge; mark?: string } | null {
-  if (a === undefined || typeof a === 'number') return null;
-  let q: unknown;
-  let edge: Edge;
-  if ('after' in a) [q, edge] = [a.after, 'end'];
-  else if ('with' in a) [q, edge] = [a.with, 'start'];
-  else if ('before' in a) [q, edge] = [a.before, 'start'];
-  else if ('of' in a) [q, edge] = [a.of, edgeOfMark(a.mark)];
-  // A join waits on several voices, so it points at no one of them; `joinedLinks` draws those.
-  else return null;
-  const x = typeof q === 'string' ? { name: q } : (q as Query);
-  const filtered = x.tag !== undefined || x.writes !== undefined || x.resolver !== undefined;
-  if (x.name === undefined || filtered) return null;
-  return {
-    name: x.name,
-    ...(x.score !== undefined ? { score: x.score } : {}),
-    edge,
-    ...('of' in a ? innerMark(a.mark) : {}),
-  };
-}
+import { linksOf } from './scoreLinks';
+import { type Subject, subjectsOf } from './stage';
+import { delaysIn } from './stagger';
 
 export interface ScoreOptions {
   /**
@@ -105,7 +70,7 @@ export function clipsOf(
     const v = row.kind === 'voice' ? voices.get(row.id) : undefined;
     if (g) {
       const folded = opts.folded?.has(g.id) ?? false;
-      const header = headerOf(g, lane, row.depth, folded, o);
+      const header = headerOf(g, lane, row.depth, folded, o, above.at(-1));
       headers.push(header);
       above.push(header);
       if (folded) hideBelow = row.depth;
@@ -119,74 +84,31 @@ export function clipsOf(
       if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
       if (o.reduce) [clip.fadeIn, clip.fadeOut] = [0, 0];
-      if (h && p) placeFrom(clip, playing, h, p, above.at(-1)?.start);
+      const owner = above.at(-1);
+      if (h && p?.start !== undefined) {
+        const delays =
+          clockOf(h.owner) < 0 ? (delaysIn(playing, subjects, scope) ?? undefined) : undefined;
+        const fit = fitted ? (h.owner as SpanHandle<Subject> | undefined)?.result : undefined;
+        const shed =
+          (fit?.skipped ?? 0) > 0 && v.anchor?.end === undefined && v.anchor?.out === undefined;
+        placeFrom(clip, playing, h, p, owner?.entry ?? owner?.start, delays, shed);
+      } else if (h && o.placed !== undefined) {
+        clip.pending = true;
+        delete clip.ticks;
+        delete clip.tickStart;
+      }
       const cut = cutUnder(above);
-      if (cut && !(clip.cut && clip.cut.at < cut.at)) clip.cut = cut;
+      if (
+        cut &&
+        (!clip.cut || cut.at < clip.cut.at || (cut.at === clip.cut.at && cut.fade > clip.cut.fade))
+      )
+        clip.cut = cut;
       clips.push(clip);
     }
   }
-  const links: Link[] = [];
-  const named = [...c.voices, ...(c.groups ?? [])];
-  for (const v of named) {
-    for (const edge of ['start', 'end'] as const) {
-      const a =
-        edge === 'start' ? (v.anchor?.start ?? v.anchor?.in) : (v.anchor?.end ?? v.anchor?.out);
-      const t = targetOf(a);
-      const to = t && named.find((x) => x.name === t.name && answers(v, x, t.score));
-      if (t && to)
-        links.push({
-          from: { clip: v.id, edge },
-          to: { clip: to.id, edge: t.edge, ...(t.mark ? { mark: t.mark } : {}) },
-        });
-    }
-  }
-  links.push(...joinedLinks(c));
+  const links = linksOf(c, opts.built);
   const marks = (c.announced ?? []).map((a) => ({ at: a.at, label: a.name }));
   return { clips, links, headers, marks };
-}
-
-/**
- * A link from each voice an `all`, an `any`, or a query anchor could wait on, as the Timing tab
- * resolves them: `all` when every step on some path from the anchor to that voice is an `all`,
- * else `any`.
- */
-function joinedLinks(c: Composition): Link[] {
-  const t = timingOf(c);
-  const kinds = new Map(t.nodes.map((n) => [n.id, n]));
-  const into = new Map<string, typeof t.edges>();
-  for (const e of t.edges) into.set(e.to, [...(into.get(e.to) ?? []), e]);
-  const out = new Map<string, Link>();
-  const walk = (node: string, from: Link['from'], all: boolean) => {
-    const n = kinds.get(node);
-    const every = all && n?.kind === 'join' && n.label === 'all';
-    for (const e of into.get(node) ?? []) {
-      const item = /^(voice|group):(.*)$/.exec(e.from);
-      if (item) {
-        const to = {
-          clip: item[2] as string,
-          edge: edgeOfMark(e.mark),
-          ...innerMark(e.mark),
-        };
-        const link: Link = { from, to, join: every ? 'all' : 'any' };
-        const key = linkKey(link);
-        // A target some path requires is required, whichever path reaches it first.
-        if (to.clip !== from.clip && (every || !out.has(key))) out.set(key, link);
-      } else if (e.from.startsWith('join:') || e.from.startsWith('query:'))
-        walk(e.from, from, every);
-    }
-  };
-  const items = [
-    ...c.voices.map((v) => ['voice', v.id] as const),
-    ...(c.groups ?? []).map((g) => ['group', g.id] as const),
-  ];
-  for (const [kind, id] of items)
-    for (const e of into.get(`${kind}:${id}`) ?? []) {
-      if (e.sets === undefined || e.sets === 'turn') continue;
-      if (!e.from.startsWith('join:') && !e.from.startsWith('query:')) continue;
-      const edge: Edge = e.sets === 'start' || e.sets === 'in' ? 'start' : 'end';
-      walk(e.from, { clip: id, edge }, true);
-    }
-  return [...out.values()];
 }
 
 /** A role no voice holds and no saved blend is keyed by. */
@@ -216,9 +138,9 @@ function edited(
         const placed = placedOf(built);
         const start = placed.get(v.id)?.start;
         if (start === undefined) return v;
-        const g = c.groups?.find((group) => group.id === v.owner);
-        const from = g && (placed.get(g.id)?.start ?? g.start);
-        const stops = reverseStopsOf(v, h, start, from);
+        const from = ownerEntry(c, v, built, placed);
+        const delays = delaysIn(v, subjectsOf(c.stage), built.scope) ?? undefined;
+        const stops = reverseStopsOf(v, h, start, from, delays);
         if (v.loop !== true) {
           // Every loop whose interval is clipped to the same size shares one stop.
           const loop = passesOf(v);
@@ -272,10 +194,27 @@ function startOf(c: Composition, v: Voice, to: number, built: Built | undefined)
   const placed = built && placedOf(built);
   const start = placed?.get(v.id)?.start;
   if (!h || !placed || start === undefined) return to;
-  const g = c.groups?.find((x) => x.id === v.owner);
-  const from = g && (placed.get(g.id)?.start ?? g.start);
-  const drawn = enteredAt(v, h, start, from) ?? start;
-  return Math.max(0, v.start + (to - drawn) * clockOf(h.owner));
+  const ownerClock = clockOf(h.owner);
+  if (ownerClock >= 0) return Math.max(0, v.start + (to - start) * ownerClock);
+  const from = ownerEntry(c, v, built, placed);
+  const delays = delaysIn(v, subjectsOf(c.stage), built.scope) ?? undefined;
+  const drawn = enteredAt(v, h, start, from, delays) ?? start;
+  if (to === drawn) return v.start;
+  const entry = enteredAt(v, h, start, undefined, delays) ?? start;
+  return Math.max(0, v.start + (to - entry) * ownerClock);
+}
+
+function ownerEntry(
+  c: Composition,
+  v: Voice,
+  built: Built,
+  placed: ReturnType<typeof placedOf>,
+): number | undefined {
+  let header: Header | undefined;
+  for (const [depth, owner] of ancestorsOf(c, v.id).entries()) {
+    header = headerOf(owner, depth, depth, false, { built, placed }, header);
+  }
+  return header?.entry ?? header?.start;
 }
 
 /** `edit` applied to `c`; `built` is the build `clipsOf` drew from, so a move is read as it was. */

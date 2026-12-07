@@ -86,13 +86,17 @@ function Lanes(props: ScoreLanesProps) {
     const c = found && shown(found);
     const h = c ? undefined : headers.find((x) => x.id === id);
     const lane = c ?? h;
-    if (!lane) return null;
-    const at = mark === undefined ? undefined : markAt(lane, mark);
+    if (!lane || c?.pending) return null;
+    const name = mark ?? (edge === 'start' ? edge : undefined);
+    const at = name === undefined ? undefined : markAt(lane, name);
+    const shift = c && found ? c.start - found.start : 0;
     // An unfixed built-in mark meets the edge; a named mark the lane no longer has meets nothing.
     if (mark !== undefined && at === undefined && !isBuiltIn(mark)) return null;
     const end = c ? shownEnd(c) : (h?.end ?? 0);
     return {
-      x: scale.x(at ?? (edge === 'start' ? lane.start : Math.min(end, duration))),
+      x: scale.x(
+        at === undefined ? (edge === 'start' ? lane.start : Math.min(end, duration)) : at + shift,
+      ),
       y: RULER + lane.lane * laneH + laneH / 2,
     };
   };
@@ -223,7 +227,7 @@ function Lanes(props: ScoreLanesProps) {
         />
       ))}
       {links.map((l) => {
-        const a = edgeAt(l.from.clip, l.from.edge);
+        const a = edgeAt(l.from.clip, l.from.edge, l.from.mark);
         const b = edgeAt(l.to.clip, l.to.edge, l.to.mark);
         if (!a || !b) return null;
         const midY = (a.y + b.y) / 2;

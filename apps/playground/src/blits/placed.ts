@@ -45,7 +45,8 @@ export function innerOf(marks: Record<string, number> | undefined, p: Placed): S
 /** Where blits put a voice's or group's in, coast and out, those it has fixed. */
 export function builtInOf(p: Placed): BuiltIn {
   const out: BuiltIn = {};
-  for (const m of ['in', 'coast', 'out'] as const) if (p[m] !== undefined) out[m] = p[m];
+  for (const m of ['start', 'in', 'coast', 'out', 'end'] as const)
+    if (p[m] !== undefined) out[m] = p[m];
   return out;
 }
 
