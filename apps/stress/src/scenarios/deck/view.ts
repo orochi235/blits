@@ -13,6 +13,7 @@ export function draw(d: Deck, ctx: CanvasRenderingContext2D, w: number, h: numbe
   ctx.fillText(`slide ${slide + 1} of ${last + 1}`, 16, 26);
   const row = (h - 48) / Math.max(count, 1);
   mine.forEach((b, k) => {
+    if (d.m.now < b.start) return;
     const a = d.opacity[b.i] as number;
     const x = 16 + ((d.x[b.i] as number) / 260) * (w - 220);
     ctx.globalAlpha = Math.max(0, Math.min(1, a));
