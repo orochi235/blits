@@ -61,7 +61,7 @@ const GLOBALS = new Set([
   'parseInt',
   'undefined',
 ]);
-const OPS = new Set(['gate', 'lag', 'around', 'peak', 'share', 'slew']);
+const OPS = new Set(['input', 'gate', 'lag', 'around', 'peak', 'share', 'slew']);
 /** A voice's fields that act on what it plays, in the order they act: when, then who, then how much. */
 export const STEPS = ['stagger', 'target', 'weight'] as const;
 
