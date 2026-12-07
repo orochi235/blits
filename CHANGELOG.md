@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A host's `seek` on a held mix that could not seek at all, as one without history, throws at the
+  call, as it does unheld, rather than later from the hold's `free`.
 - A watched pose holding something that cannot be copied, such as a function, still has its other
   values copied, so changing an array in it after the read no longer changes what the watcher gets.
 - A watched entry's `subjects()` drops a subject the host read once two frames later, and lets go

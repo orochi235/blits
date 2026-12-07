@@ -728,6 +728,15 @@ describe('holding', () => {
     expect(() => entryOf(two).hold().free()).not.toThrow();
   });
 
+  it("refuses the host's seek on a mix without history at once, ahead or back", () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = entryOf(m).hold();
+    expect(() => m.seek(m.now + 100)).toThrow(/history/);
+    expect(() => m.seek({ frame: m.seq })).toThrow(/history/);
+    expect(thrownLater(() => h.free())).toEqual([]);
+  });
+
   it('without history, reaches only now and cannot seek back', () => {
     const { e } = setup({});
     const h = e.hold();

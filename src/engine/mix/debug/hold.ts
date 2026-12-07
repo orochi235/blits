@@ -1,5 +1,5 @@
 import type { Hold, Tape } from '../../../types.js';
-import { seek } from '../../history/seek/seek.js';
+import { checkSeek, seek } from '../../history/seek/seek.js';
 import { hostAhead } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { rampTime } from '../../time/clock.js';
@@ -59,8 +59,9 @@ export function hold(t: Transport): Hold {
    * meanwhile is gone, or numbers another, so it is sought by its time instead.
    */
   const pin = (to: number | { readonly frame: number }) => {
+    // Refused now, as an unheld seek is, rather than from `free`, where it would stop the rest.
+    checkSeek(t, to);
     if (typeof to === 'number') {
-      // Refused now, as an unheld seek is, rather than from `free`, where it would stop the rest.
       seekable(t, to);
       return () => to;
     }
