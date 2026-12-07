@@ -3,9 +3,10 @@ import { SLIDE_MS } from './build';
 
 /** The slide the mix clock is on: each of its builds a card sliding in to its `x` as its opacity comes up. */
 export function draw(d: Deck, ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  d.m.pull(d.elems, { x: d.x, opacity: d.opacity });
   const last = d.builds.at(-1)?.slide ?? 0;
-  const slide = Math.max(0, Math.min(last, Math.floor(d.m.now / SLIDE_MS)));
+  const slide = Math.floor(d.m.now / SLIDE_MS);
+  if (slide < 0 || slide > last) return;
+  d.m.pull(d.elems, { x: d.x, opacity: d.opacity });
   const mine = d.builds.filter((b) => b.slide === slide);
   const count = mine.length;
   ctx.fillStyle = '#e8eefc';
