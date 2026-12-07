@@ -226,3 +226,14 @@ it('samples turns as angles when the kit uses the angle rule', () => {
   const track = tracksOf(before, 1000, { kit })[0];
   expect(track?.interpolate?.(350, 10, 0.5)).toBe(kit.turn.lerp(350, 10, 0.5));
 });
+
+it('keeps coincident keys in order even when their eases differ', () => {
+  const before: Stop[] = [
+    { at: 0, delta: { scale: 1 } },
+    { at: 0.5, delta: { scale: 2 } },
+    { at: 0.5, delta: { scale: 3 }, ease: 'ease-in' },
+    { at: 0.5, delta: { scale: 4 } },
+    { at: 1, delta: { scale: 5 } },
+  ];
+  expect(stopsOf(tracksOf(before, 1000), 1000, before)).toEqual(before);
+});
