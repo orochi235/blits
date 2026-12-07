@@ -125,11 +125,20 @@ export function createShow(): Mix<Shell, Pose> {
   });
 }
 
-/** Cues a shell: it rises, then blooms. The handle is the bloom's, done when the shell is over. */
-export function cue(m: Mix<Shell, Pose>, shell: Shell): Handle<Shell> {
+/** A cued shell's two voices: its rise, which whistles, and its bloom, done when the shell is over. */
+export interface Cued {
+  rise: Handle<Shell>;
+  bloom: Handle<Shell>;
+}
+
+/** Whether a cued shell is still rising, and so whistles. Its rise's voice lasts as long as the bloom. */
+export const rising = (c: Cued): boolean => c.rise.state !== 'done' && c.rise.elapsed < RISE_MS;
+
+/** Cues a shell: it rises, then blooms. */
+export function cue(m: Mix<Shell, Pose>, shell: Shell): Cued {
   const owner = m.owns({});
-  m.cue({ owner, patch: rise, subjects: [shell] });
-  return m.cue({
+  const rising = m.cue({ owner, patch: rise, subjects: [shell] });
+  const bloomed = m.cue({
     owner,
     start: RISE_MS,
     patch: bloom,
@@ -137,6 +146,7 @@ export function cue(m: Mix<Shell, Pose>, shell: Shell): Handle<Shell> {
     tags: [BURSTS],
     hits: hits(),
   });
+  return { rise: rising, bloom: bloomed };
 }
 
 const COLORS: readonly (readonly [number, number, number])[] = [

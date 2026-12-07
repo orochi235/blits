@@ -53,14 +53,23 @@ describe('launching a shell', () => {
     expect(log).not.toContain('sparks off');
   });
 
-  it('lets a shell go once history can no longer reach its end', () => {
+  it('lets a shell go at the first launch after history can no longer reach its end', () => {
     const { log, launcher, until, free } = setup();
     launcher.launch(shell(0, 5));
-    until(2500);
-    expect(log).not.toContain('sparks off');
     until(2000 + HISTORY_MS + 200);
+    expect(log).not.toContain('sparks off');
+    launcher.launch(shell(0, 5));
     expect(log).toContain('sparks off');
-    expect(free()).toBe(1);
+    expect(free()).toBe(0);
+  });
+
+  it('gives its whistle back as the rise ends, for the next shell while it blooms', () => {
+    const { log, launcher, until } = setup();
+    launcher.launch(shell(0, 5));
+    until(1200);
+    log.length = 0;
+    launcher.launch(shell(0, 5));
+    expect(log).toContain('whistle on w1');
   });
 });
 
