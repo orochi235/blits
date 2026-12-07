@@ -382,6 +382,11 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   - `core.types.voice` D4: on a nested span, one `priority` field sets both how firmly its own budget
     holds and how firmly it holds against its parent's. Split it into two fields (a new public field:
     what name?), or keep one?
+  - `site.src.explainers.Home` D17 and `site.src.live.loop` D5, D15: the home page steers the logo's hue
+    by seeking it to the home explainer's time every frame, a second clock the demo rules forbid. Keep the
+    coupling with a shared `transport()` the logo's sign is remade onto (pausing or scrubbing the explainer
+    still holds or scrubs the logo), or drop the steering so the logo's Tint voice runs on its own clock
+    (the explainer no longer moves the logo)?
   - `rapier` D3: after a seek back, a replayed frame with no taped call reads the controls live and
     overwrites the recording, so live input (a keyboard) steers the world off its recorded path. Keep
     reading live input during replay (and say so in the README), or play the recorded samples until the

@@ -80,6 +80,9 @@ answer whichever ones we can".
   rapier, and the site's explainers and live examples, and filed three more questions.
 - A fifth ingest ruled 36 more (25 `fix`, 11 dismissed) across devtools, the mixer, placement, trace and
   the site's GPU grid and snippets, and filed two more questions (`place` D16, `types.voice` D4).
+- A sixth ingest ruled 34 more (31 `fix`, 3 dismissed) across paging, voices, the API reference, the
+  explainer kit's scenes, the site loop and logo, threshold-wipe and tone, and filed the logo-coupling
+  question (`Home` D17 with `loop` D5, D15).
 - Next: the delve is still filing. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists what arrived
   since; rule it the same way (ledger at `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, code at
   HEAD), and send engine defects that change public behavior to Mike as questions.
