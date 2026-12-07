@@ -99,7 +99,8 @@ export interface Transport {
   /**
    * Every mix on it read together at another time. The time is mix time `at`, or the frame
    * `{ frame }` names, and reading them together lets anchors across them answer. With history, a
-   * read back before a drop reads the dropped mix too, as a seek there puts it back.
+   * read back before or at the frame of a drop reads the dropped mix too, as a seek there puts it
+   * back, whether the frame was read before the drop or after it.
    */
   project(at: number | { readonly frame: number }): TransportProjection;
   /** Any mix on it live. */
@@ -119,7 +120,8 @@ export interface Transport {
   /**
    * Takes a mix off the transport. It is no longer synced and takes no more calls, and reads as it
    * stood at the drop: its clock stays at the transport's mix time then. With history, a
-   * seek back before the drop puts it back as it was then, and `project` reads it there; without,
+   * seek or projection before or at the frame of the drop reads the mix, whether the frame was
+   * read before the drop or after it. Without history,
    * it is let go. `marks` lists only the mixes on it now.
    */
   drop<I, O, H>(mix: Mix<I, O, H>): void;
