@@ -199,6 +199,7 @@ export default function Mix() {
         const r = Math.min(col * 0.32, 20);
         const lampY = 30 + r * 1.5;
         const pipY = lampY + r + 14;
+        const pipGap = Math.min(7, col / 5);
         const top = pipY + 22;
         const bottom = size.h - 28;
         const bar = col * 0.56;
@@ -238,7 +239,8 @@ export default function Mix() {
             const v = parts[k]?.v ?? 0;
             ctx.fillStyle = l.color;
             ctx.beginPath();
-            ctx.arc(cx + (k - 2) * 7, pipY, 1.2 + 2 * Math.min(1, v / 0.35), 0, TAU);
+            const radius = Math.min(pipGap * 0.45, 1.2 + 2 * Math.min(1, v / 0.35));
+            ctx.arc(cx + (k - 2) * pipGap, pipY, radius, 0, TAU);
             ctx.fill();
           });
           let base = 0;
