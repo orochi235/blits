@@ -1,3 +1,4 @@
+import { compile } from '@pg/blits/compile';
 import {
   type Composition,
   MAX_COLS,
@@ -11,6 +12,7 @@ import {
 import { fromHash, load, toHash } from '@pg/blits/load';
 import { DEFAULT } from '@pg/blits/presets';
 import { describe, expect, it } from 'vitest';
+import { subjects } from './helpers';
 
 const copy = (): Composition => JSON.parse(JSON.stringify(DEFAULT));
 const voice = () => copy().voices[0] as unknown as Record<string, unknown>;
@@ -137,14 +139,20 @@ describe('load', () => {
     expect(fade.ease).toBeTypeOf('function');
   });
 
-  it('refuses a mark or hit blits would not cue: a reserved name, or past the pass', () => {
+  it('reopens the out-of-pass marks and hits left by a shortened voice', () => {
     const keys = { kind: 'keys', period: 500, stops: [] };
-    const at = (over: Record<string, unknown>) => load(withVoice({ patch: keys, ...over }));
-    expect(at({ marks: { peak: 499 }, hits: [{ at: 499, event: 'x' }] })).not.toBeNull();
-    expect(at({ marks: { end: 200 } })).toBeNull();
-    expect(at({ marks: { peak: 600 } })).toBeNull();
-    expect(at({ marks: { peak: 500 } })).toBeNull();
-    expect(at({ hits: [{ at: 600, event: 'x' }] })).toBeNull();
+    for (const entry of [{ marks: { peak: 500 } }, { hits: [{ at: 600, event: 'x' }] }]) {
+      const reopened = load(withVoice({ patch: keys, ...entry }));
+      expect(reopened?.voices[0]).toMatchObject(entry);
+      if (!reopened) throw new Error('composition failed to load');
+      expect(compile(reopened, subjects).errors).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ field: 'cue', error: expect.stringContaining('pass') }),
+        ]),
+      );
+    }
+    expect(load(withVoice({ patch: keys, marks: { end: 200 } }))).toBeNull();
+    expect(load(withVoice({ patch: keys, hits: [{ at: -1, event: 'x' }] }))).toBeNull();
   });
 
   it('reads a color rule saved with a path or a lerp as its type', () => {

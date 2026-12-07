@@ -16,8 +16,6 @@ import {
   MAX_TAGS,
   MAX_TEXT,
   MAX_VOICES,
-  type PatchSource,
-  periodOf,
 } from './composition';
 import { isEase } from './easing';
 import { levelsOk } from './edit';
@@ -108,7 +106,7 @@ function patch(p: unknown): boolean {
 const fade = (v: unknown) => obj(v) && opt(v.in, num) && opt(v.out, num) && opt(v.ease, isEase);
 const placement = (v: unknown) => placementFault(v) === null;
 const texts = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every(str);
-const hit = (pass?: number) => (v: unknown) => obj(v) && inPass(v.at, pass) && str(v.event);
+const hit = (v: unknown) => obj(v) && inPass(v.at, undefined) && str(v.event);
 const announced = (v: unknown) =>
   obj(v) && str(v.name) && num(v.at) && opt(v.score, str) && opt(v.tags, texts(MAX_TAGS));
 
@@ -124,19 +122,19 @@ const hints = (v: unknown) =>
   opt(v.priority, strength);
 
 /**
- * A voice's or group's `tags`, `score`, `hits`, and `marks`, each hit and mark inside a pass `pass`
- * long where it has one, and no mark under one of a voice's own five names.
+ * A voice's or group's tags, score, hits, and marks. Cueing checks pass length because edits can
+ * shorten a pass without removing its authored hits and marks.
  */
-const marked = (v: Rec, pass?: number) =>
+const marked = (v: Rec) =>
   opt(v.tags, texts(MAX_TAGS)) &&
   opt(v.score, str) &&
-  opt(v.hits, (x) => Array.isArray(x) && x.length <= MAX_HITS && x.every(hit(pass))) &&
+  opt(v.hits, (x) => Array.isArray(x) && x.length <= MAX_HITS && x.every(hit)) &&
   opt(
     v.marks,
     (x) =>
       obj(x) &&
       Object.keys(x).length <= MAX_MARKS &&
-      Object.entries(x).every(([name, at]) => !MARKS.includes(name) && inPass(at, pass)),
+      Object.entries(x).every(([name, at]) => !MARKS.includes(name) && inPass(at, undefined)),
   );
 
 const voice = (v: unknown) =>
@@ -163,7 +161,7 @@ const voice = (v: unknown) =>
   opt(v.anchor, placement) &&
   opt(v.owner, str) &&
   opt(v.hints, hints) &&
-  marked(v, periodOf(v.patch as PatchSource));
+  marked(v);
 
 const fitStep = (v: unknown) =>
   obj(v) &&
@@ -267,9 +265,11 @@ export function load(raw: unknown): Composition | null {
     return null;
   if (!opt(raw.blends, (b) => obj(b) && Object.values(b).every(expr))) return null;
   const { levels, voices } = raw;
-  if (!Array.isArray(levels) || levels.length > MAX_LEVELS || !Array.from(levels).every(level)) return null;
+  if (!Array.isArray(levels) || levels.length > MAX_LEVELS || !Array.from(levels).every(level))
+    return null;
   if (!levelsOk(levels as Level[])) return null;
-  if (!Array.isArray(voices) || voices.length > MAX_VOICES || !Array.from(voices).every(voice)) return null;
+  if (!Array.isArray(voices) || voices.length > MAX_VOICES || !Array.from(voices).every(voice))
+    return null;
   const { groups } = raw;
   if (!opt(groups, (g) => Array.isArray(g) && g.length <= MAX_GROUPS && Array.from(g).every(group)))
     return null;
