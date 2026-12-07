@@ -1,5 +1,7 @@
 import { color, hue, kit, mix, oklab, patch, saturation, toHex, transport } from '@msb235/blits';
 import { demo } from '../demo';
+import { handoff } from '../handoff';
+import { frameTime } from '../loop';
 
 /** One color token of one element: the custom property it sets, and the color it was designed in. */
 interface Token {
@@ -117,7 +119,8 @@ export default demo((d) => {
   // and its unmute. Which brand is up and whether it is disabled are read from the mix, which a
   // seek back puts as it was: each voice is tagged with what it plays, and each change cues its
   // voice last, so the newest is in charge, fading or not, as the focus settle fades it.
-  const fade = { in: 700, out: 700 };
+  show.sync(frameTime());
+  const fade = 700;
   const shown = (tag: string, as: string) => {
     const v = m.voices(tag).at(-1);
     return v !== undefined && m.voices(as).includes(v);
@@ -138,18 +141,27 @@ export default demo((d) => {
     cycleButton.ariaPressed = String(i === -1);
     muteButton.ariaPressed = String(off);
   };
-  const pick = (i: number) => {
-    for (const v of m.voices('brand')) if (v.state !== 'fading') v.fade();
+  const scene = (i: number) => {
     const b = BRANDS[i];
-    m.cue({
+    const name = b?.name ?? 'Cycle';
+    return {
       patch: b === undefined ? cycle : brand(b.rgb),
-      subjects: tokens,
       role: 'brand',
-      name: b?.name ?? 'Cycle',
-      tags: ['brand', b?.name ?? 'Cycle'],
+      name,
+      tags: ['brand', name],
       loop: b === undefined,
+    };
+  };
+  const pick = (i: number) => {
+    const byBrand = BRANDS.map((b) => m.voices(b.name));
+    handoff(
+      m,
+      tokens,
+      m.voices('brand'),
+      (h) => scene(byBrand.findIndex((voices) => voices.includes(h))),
+      scene(i),
       fade,
-    });
+    );
     press();
   };
   brandButtons.forEach((el, i) => {
