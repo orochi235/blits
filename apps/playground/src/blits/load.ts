@@ -266,11 +266,11 @@ export function load(raw: unknown): Composition | null {
     return null;
   if (!opt(raw.blends, (b) => obj(b) && Object.values(b).every(expr))) return null;
   const { levels, voices } = raw;
-  if (!Array.isArray(levels) || levels.length > MAX_LEVELS || !levels.every(level)) return null;
+  if (!Array.isArray(levels) || levels.length > MAX_LEVELS || !Array.from(levels).every(level)) return null;
   if (!levelsOk(levels as Level[])) return null;
-  if (!Array.isArray(voices) || voices.length > MAX_VOICES || !voices.every(voice)) return null;
+  if (!Array.isArray(voices) || voices.length > MAX_VOICES || !Array.from(voices).every(voice)) return null;
   const { groups } = raw;
-  if (!opt(groups, (g) => Array.isArray(g) && g.length <= MAX_GROUPS && g.every(group)))
+  if (!opt(groups, (g) => Array.isArray(g) && g.length <= MAX_GROUPS && Array.from(g).every(group)))
     return null;
   if (!groupsOk(raw as unknown as Composition)) return null;
   return migrated(raw, voices as Rec[]) as unknown as Composition;
