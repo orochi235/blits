@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel's plan draws the arrow of a voice that plays on from its start, rather than before it,
+  when it starts at the right edge.
 - The panel's plan gives its rows to voices on its time axis, so voices that ended before it no
   longer fill every row and hide one still to come.
 - The panel's plan gives a voice with no track a lane of its own even when another voice plays on

@@ -148,7 +148,8 @@ function SpanBar({
 }) {
   const x0 = x(span.from);
   const open = !(span.to <= xMax);
-  const x1 = open ? x(xMax) - 6 : x(span.to);
+  // The arrow takes the last 6 px, or starts at the start where that is later.
+  const x1 = open ? Math.max(x0, x(xMax) - 6) : x(span.to);
   const ends =
     span.to === Number.POSITIVE_INFINITY
       ? 'no end known: plays on'
