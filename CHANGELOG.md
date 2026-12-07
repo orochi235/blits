@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Host history records changes to structured values such as dates and maps, signed zero, and
+  prototype-named fields.
+
 - Debugger snapshots retain shared channel values and read each ordinary output getter once.
 - Driver checks catch events emitted on the first paused frame, even in nested logs, and
   preserve array holes and named fields in their comparisons.

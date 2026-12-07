@@ -226,7 +226,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
 
 /** Recorded host fields as own properties, which a getter on the host they shadow cannot refuse. */
 function ownFields(fields: Record<string, unknown>): PropertyDescriptorMap {
-  const out: PropertyDescriptorMap = {};
+  const out: PropertyDescriptorMap = Object.create(null);
   for (const [k, value] of Object.entries(fields))
     out[k] = { value, writable: true, enumerable: true, configurable: true };
   return out;
