@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A finder uses the new plot’s subject indices immediately, including before the next sync.
+
 - Replacing a plot releases the old subject registrations even when the same objects stay live.
 
 - A mix with in-memory history releases dropped subjects and their positions once it can no longer seek to them.

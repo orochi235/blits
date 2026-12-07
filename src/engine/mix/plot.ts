@@ -2,6 +2,7 @@ import type { PlotOptions } from '../../types.js';
 import { production, warnOnce } from '../../warn.js';
 import { Places } from '../history/seek/places.js';
 import type { Mixer } from './mixer.js';
+import { nextFrame } from './move.js';
 import { confine } from './signals/bound.js';
 
 const NUMBERS = ['', 'one number', 'two numbers', 'three numbers'];
@@ -40,6 +41,7 @@ export function plot<I, O>(
   if (cell !== undefined && !(cell > 0 && cell < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: plot's cell is a size above 0, not ${cell}`);
   placesOf(this).set(subjects, xy, cell ?? Number.NaN, axes);
+  this.frame = nextFrame();
   this.moved();
 }
 
