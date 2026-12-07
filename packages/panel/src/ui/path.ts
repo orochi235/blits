@@ -25,14 +25,18 @@ export function rangeOf(series: readonly Series[]): [number, number] {
   return [lo - pad, hi + pad];
 }
 
-/** The time span a plot shows: `span` where given, else the samples', at least a second wide. */
+/**
+ * The time span a plot shows, in ms: `span` where it is given and not empty, else the samples', at
+ * least a second wide.
+ */
 export function timeSpan(
   times: readonly number[],
   span?: readonly [number, number],
 ): [number, number] {
+  if (span !== undefined && span[1] > span[0]) return [span[0], span[1]];
   const lo = span?.[0] ?? times[0] ?? 0;
-  const hi = span?.[1] ?? times[times.length - 1] ?? lo;
-  return [lo, hi - lo < 1 ? lo + 1000 : hi];
+  const hi = span === undefined ? (times[times.length - 1] ?? lo) : lo;
+  return [lo, Math.max(hi, lo + 1000)];
 }
 
 /** Widens [lo, hi] so `px` pixels of a `size`-pixel axis lie beyond each end. */

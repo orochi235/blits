@@ -18,6 +18,10 @@ describe('ChannelPlot paths', () => {
     expect(timeSpan([])).toEqual([0, 1000]);
     expect(timeSpan([0, 40, 3000])).toEqual([0, 3000]);
     expect(timeSpan([0, 40], [200, 800])).toEqual([200, 800]);
+    expect(timeSpan([0, 16])).toEqual([0, 1000]);
+  });
+  it('draws a given span as given, however short', () => {
+    expect(timeSpan([0, 16], [0, 0.5])).toEqual([0, 0.5]);
   });
   it('builds a polyline path, skipping non-finite values', () => {
     expect(

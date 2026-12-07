@@ -10,6 +10,9 @@ section here.
 
 ### Fixed
 
+- `ChannelPlot` and `ColorStrip` draw a `range` shorter than a millisecond as given, rather than
+  widening it to a second, and widen a span of samples shorter than a second to the second their
+  documentation promises.
 - A docked panel no longer keeps the floating window's 200 px minimum height, so in a pane shorter
   than that (a DevTools pane docked at the bottom, say) it fits the pane instead of clipping its lists
   and plots.
