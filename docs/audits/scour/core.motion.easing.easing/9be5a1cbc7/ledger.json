@@ -1,0 +1,462 @@
+{
+ "area": "core.motion.easing.easing",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "src/values/motion/easing/easing.ts",
+  "src/values/motion/easing/remap.ts",
+  "src/values/motion/easing/tweened.ts",
+  "src/values/motion/easing/velocity.ts",
+  "src/values/motion/easing/wave.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1944036,
+   "minutes": 1.9066833333333333,
+   "at": "2026-12-07T05:18:39.043Z",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.24433480000000002,
+   "minutes": 2.270166666666667,
+   "at": "2026-12-07T05:20:56.951Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.241564,
+   "minutes": 1.9302333333333332,
+   "at": "2026-12-07T05:22:53.988Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Inherited object properties pass easing-name validation",
+   "where": "src/values/motion/easing/easing.ts:228 (curve)",
+   "severity": "low",
+   "scenario": "A JavaScript caller supplies the unknown easing name `constructor` or `__proto__`. The lookup returns the Object constructor or prototype, so evaluation produces a nonnumeric result or throws later instead of rejecting the unknown name.",
+   "size": "line",
+   "cause": "inherited property lookup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A small CSS linear start jump is interpreted as a finite slope",
+   "where": "src/values/motion/easing/easing.ts:117 (startSlope)",
+   "severity": "low",
+   "scenario": "A retarget uses `{ linear: [0.0005, 1] }`. This easing starts halfway through the first tenth of a percent of the move, but the finite probe reports a slope of about 501. The retarget tries to match that finite slope even though the initial jump cannot be matched.",
+   "size": "function",
+   "cause": "CSS linear curves fall back to an amplitude threshold",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Inverting an owner remap misses the start of a final plateau",
+   "where": "src/values/motion/easing/remap.ts:93 (ownTime)",
+   "severity": "medium",
+   "scenario": "An owner remaps `[0, 1000]` over 1000 ms with `{ linear: [0, [1, 0.5], 1] }`. Its children first read 1000 ms at owner time 500 ms, but converting a child's start or end at 1000 ms back to owner time yields 1000 ms.",
+   "size": "function",
+   "cause": "endpoint shortcut bypasses the first-hit search",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An owner remap can pass validation while reversing its children's clock",
+   "where": "src/values/motion/easing/remap.ts:43 (forward)",
+   "severity": "medium",
+   "scenario": "Use `{ linear: [0, [0.5008, 0.5004], [0.5005, 0.5008], 1] }` for an owner. The check samples at 0.5 and 0.501953125 and misses the backwards segment between them. Children then run backwards in the segment, and inverting their clock assumes the predicate is monotone.",
+   "size": "design",
+   "cause": "fixed-interval sampling of arbitrary curves",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Bézier inversion can accept a point far from the requested output",
+   "where": "src/values/motion/easing/easing.ts:58 (bezier)",
+   "severity": "medium",
+   "scenario": "For `{ bezier: [0, 1, 0, 1] }` at progress 0.00000001, the first Newton iterate passes the absolute x error check and returns about 0.00000003. The actual solution is at the cube root of progress and returns about 0.00645.",
+   "size": "function",
+   "cause": "absolute input tolerance at a vertical tangent",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "src/gpu/wgsl/easing.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A tween can report that it landed while its easing still has motion ahead",
+   "where": "src/values/motion/easing/tweened.ts:65 (eased)",
+   "severity": "medium",
+   "scenario": "Tween from 0 to 100 over 1000 ms using `{ linear: [0, [1, 0.5], [1.2, 0.75], 1] }`. A landing check at 500 ms sees zero distance left and latches the subject as landed. At 750 ms the tween reads 120, but the handle continues to report it landed and a fade scheduled at rest can begin early.",
+   "size": "line",
+   "cause": "completion inferred from instantaneous position share",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Retrying a failed easing evaluation returns a stale sample",
+   "where": "src/values/motion/easing/tweened.ts:27 (left)",
+   "severity": "low",
+   "scenario": "A custom easing throws once and succeeds on retry. If the host catches the error and retries the same tween progress, the memo already has that easing and progress as its key, so it returns the last successful sample's remaining share without calling the easing again.",
+   "size": "line",
+   "cause": "cache key published before the value is computed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A frozen-before function patch cannot be read at negative voice time",
+   "where": "src/values/motion/easing/velocity.ts:79 (fnRead)",
+   "severity": "medium",
+   "scenario": "Use a function patch with a velocity and `freeze: 'before'`. Once a frame has sampled its held first value, read the handle explicitly at -50 ms. The early guard returns undefined even though the voice shows the value at 0 ms and its velocity is zero.",
+   "size": "function",
+   "cause": "negative time rejected before applying the voice's freeze",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A function patch's velocity method loses its receiver",
+   "where": "src/values/motion/easing/velocity.ts:112 (fnRead)",
+   "severity": "low",
+   "scenario": "A function patch with a method `velocity() { return { x: 1000 / this.duration }; }` uses its patch's duration. The handle calls it as a detached function and throws when it reads `this.duration`.",
+   "size": "line",
+   "cause": "callback detached from the patch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A remapped function patch can report zero velocity while its elapsed time moves",
+   "where": "src/values/motion/easing/velocity.ts:91 (fnRead)",
+   "severity": "medium",
+   "scenario": "A 100 ms function patch returns `{ x: setting.elapsed }` and supplies a velocity of 1000 units per second. With a remap window of `[50, 150]`, the patch keeps changing after source time 100 ms because only phase clamps. Its reported velocity drops to zero for the second half of the remap even though source time still advances at one ms per voice ms.",
+   "size": "line",
+   "cause": "phase clamping treated as elapsed-time clamping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Copying a wave with a different depth channel leaves its declared writes stale",
+   "where": "src/values/motion/easing/wave.ts:102 (wave)",
+   "severity": "medium",
+   "scenario": "Copy a wave with depth `{ x: 1 }` using a replacement `wave` option with depth `{ y: 1 }`, as the public patch type allows. The copied patch emits `y` but still declares just `x`, so folding drops the new contribution.",
+   "size": "design",
+   "cause": "declared channels captured from the original options",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/types/patch.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "A stepped remap lends a velocity spike just before its jump",
+   "where": "src/values/motion/easing/velocity.ts:126 (remapSlope)",
+   "severity": "low",
+   "scenario": "Play a linear 1000 ms function patch through a remap using `{ steps: 2 }`. At 499.9995 ms the output is still held at its initial value and its velocity is zero. The derivative probe straddles the 500 ms jump and multiplies the supplied patch velocity by about 250,000. A replacement cued at that time inherits the spike.",
+   "size": "function",
+   "cause": "centered derivative probe crosses a discontinuity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "An undefined optional wave depth produces NaN",
+   "where": "src/values/motion/easing/wave.ts:73 (planOf)",
+   "severity": "medium",
+   "scenario": "Build a wave with `depth: { x: enabled ? 1 : undefined }` while disabled. The key is counted as a write and its undefined depth is multiplied by the wave value, yielding NaN on every sample. An absent optional depth should emit no contribution.",
+   "size": "function",
+   "cause": "optional depth cast to number without filtering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A CSS linear easing extrapolates a doubled first stop from the wrong side",
+   "where": "src/values/motion/easing/easing.ts:207 (linearCurve)",
+   "severity": "medium",
+   "scenario": "`curve({linear: [[0, 0.25], [0.5, 0.25], 1]})(0.1)` returns `0.5`. Before a doubled first input the curve should hold the first output, `0`, so the jump occurs at `0.25`.",
+   "fix": [
+    "src/gpu/wgsl/easing.ts"
+   ],
+   "size": "function",
+   "cause": "equal-input extrapolation always picks the later stop",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A steep continuous linear easing is treated as a jump during retargeting",
+   "where": "src/values/motion/easing/easing.ts:123 (startSlope)",
+   "severity": "low",
+   "scenario": "A retarget uses `{linear: [0, [0.5, 0.00025], 1]}` on its first segment. The curve begins continuously with a finite slope of 2000. The probe returns `0.002`, classifies it as a jump and returns infinity, so the retarget skips the bend that preserves its incoming velocity even though the authored points give an exact finite slope.",
+   "size": "function",
+   "cause": "value threshold used in place of the authored segment slope",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A function patch reports motion on the first frame of an end freeze",
+   "where": "src/values/motion/easing/velocity.ts:89 (fnRead)",
+   "severity": "medium",
+   "scenario": "A 1000 ms function patch moves with constant nonzero velocity and is cued with `freeze: 'after'`. With no stagger, a read at exactly 1000 ms sees the voice in its frozen state but returns the patch's full rate because `shownAt(1000)` equals the raw time. A read just past 1000 ms returns zero, although both readings are at the held endpoint.",
+   "size": "line",
+   "cause": "freeze detection relies on elapsed time being changed by clamping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Latest-frame reads miss function patches running backward without a first pass",
+   "where": "src/values/motion/easing/velocity.ts:78 (fnRead)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms function patch with a velocity callback, infinite looping, and a negative rate, then advance and probe it at negative voice time → the patch displays a frame but its handle's untimed read returns undefined because the frame lookup discards negative time. Supplying that negative time explicitly reads the patch.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "function",
+   "cause": "latest-frame lookup treats beginless time as pre-start time",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A function-patch read loses shared keep state during initialization",
+   "where": "src/values/motion/easing/velocity.ts:103 (fnRead)",
+   "severity": "medium",
+   "scenario": "Explicitly read a function patch before its first probe. Its value callback stores its calculated derivative in a record returned by `setting.keep(key, init)`, and its velocity callback reads that same key → the velocity callback gets a fresh record and reports the initializer's derivative instead of the one calculated for this sample.",
+   "size": "function",
+   "cause": "the read setting never retains newly initialized keep entries",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Tween velocity spikes before a step that has yet to happen",
+   "where": "src/values/motion/easing/tweened.ts:57 (eased)",
+   "severity": "medium",
+   "scenario": "Read a tween from 0 to 100 over 1 second using `{ steps: 2 }` at 499.95 ms → the position is still constant at 0, but the derivative window straddles the jump at 500 ms and reports 250,000 units per second instead of zero.",
+   "size": "function",
+   "cause": "numerical differentiation smears a discrete step over neighboring samples",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 828
+}

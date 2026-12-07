@@ -1,0 +1,288 @@
+{
+ "run": 52,
+ "area": "core.motion.easing.easing",
+ "commit": "8e8c4d1c4539aaf58439a7349a28e5e1d64d1515",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T18:24:24.162Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8e8c4d1c4539aaf58439a7349a28e5e1d64d1515",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/velocity.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/velocity.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/velocity.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/velocity.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/velocity.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/velocity.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/easing.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/easing.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/easing.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/tweened.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/tweened.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/tweened.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/easing.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/easing.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/remap.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/remap.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/stagger/strays.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/easing/wave.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts",
+      "src/types/patch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 6dda6f064d (guided)",
+     "sha": "6dda6f064d"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 53d94085be (guided)",
+     "sha": "53d94085be"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 11e099ac8d (guided)",
+     "sha": "11e099ac8d"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed f2be420e3f (guided)",
+     "sha": "f2be420e3f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed f26d2d777f (guided)",
+     "sha": "f26d2d777f"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 4ff38fb7e7 (guided)",
+     "sha": "4ff38fb7e7"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed b5760a6440 (guided)",
+     "sha": "b5760a6440"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed b5760a6440 (guided)",
+     "sha": "b5760a6440"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c5c6106111 (guided)",
+     "sha": "c5c6106111"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed ab89912b26 (guided)",
+     "sha": "ab89912b26"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 6139198299 (guided)",
+     "sha": "6139198299"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 03d5b688fb (guided)",
+     "sha": "03d5b688fb"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 7b1122b53b (guided)",
+     "sha": "7b1122b53b"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed ea0f83b7c5 (guided)",
+     "sha": "ea0f83b7c5"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed abff9fd9e2 (guided)",
+     "sha": "abff9fd9e2"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 2f4967d158 (guided)",
+     "sha": "2f4967d158"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 2d3936cf97 (guided)",
+     "sha": "2d3936cf97"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 4894f86db5 (guided)",
+     "sha": "4894f86db5"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 2cb1a459d9 (guided)",
+     "sha": "2cb1a459d9"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour52-core.motion.easing.easing-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 333,
+     "total": 333
+    },
+    "tip": "2cb1a459d98e96169809626c96785b0f713374d9"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 17.603566666666666,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-07T18:42:01.958Z"
+}
