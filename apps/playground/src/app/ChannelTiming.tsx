@@ -1,5 +1,5 @@
-import type { Easing } from '@msb235/blits';
 import type { PatchSource } from '@pg/blits/composition';
+import type { Ease } from '@pg/blits/easing';
 import { withKey } from '@pg/blits/keyed';
 import type { ChannelName } from '@pg/blits/kit';
 import { writesOf } from '@pg/blits/writes';
@@ -29,7 +29,7 @@ function within<V>(
  * A channel's own ease from an EaseField, whose undefined is blits' default curve. A channel left
  * unset follows the patch instead, so it is written as `linear` unless the patch's ease is the default.
  */
-export const channelEase = (patch: Easing | undefined, e: Easing | undefined): Easing | undefined =>
+export const channelEase = (patch: Ease | undefined, e: Ease | undefined): Ease | undefined =>
   e ?? (patch === undefined || patch === 'linear' ? undefined : 'linear');
 
 const ROWS = [
@@ -41,7 +41,7 @@ const ROWS = [
 export function ChannelTiming({ patch: p, onChange }: { patch: Keys; onChange(p: Keys): void }) {
   const channels = writesOf(p);
   if (channels.length === 0) return null;
-  const easeOf = (column: string): Easing | undefined =>
+  const easeOf = (column: string): Ease | undefined =>
     column === 'patch' ? p.ease : (p.easeBy?.[column as ChannelName] ?? p.ease);
   const ease: LeafRenderer = (ctx) => {
     const column = ctx.path.split('.')[0] ?? 'patch';
@@ -82,7 +82,7 @@ export function ChannelTiming({ patch: p, onChange }: { patch: Keys; onChange(p:
   const setConfig = (path: string, value: unknown) => {
     const [col, key] = path.split('.') as [string, 'delay' | 'ease'];
     if (col === 'patch') {
-      if (key === 'ease') onChange(withKey(p, 'ease', value as Easing | undefined));
+      if (key === 'ease') onChange(withKey(p, 'ease', value as Ease | undefined));
       return;
     }
     const ch = col as ChannelName;
@@ -91,7 +91,7 @@ export function ChannelTiming({ patch: p, onChange }: { patch: Keys; onChange(p:
       if (!Number.isFinite(n) || n < 0) return;
       onChange(withKey(p, 'delayBy', within(p.delayBy, ch, n === 0 ? undefined : n)));
     } else {
-      const e = isAuto(value) ? undefined : (value as Easing | undefined);
+      const e = isAuto(value) ? undefined : (value as Ease | undefined);
       onChange(withKey(p, 'easeBy', within(p.easeBy, ch, e)));
     }
   };

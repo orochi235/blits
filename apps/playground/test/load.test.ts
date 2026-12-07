@@ -96,6 +96,14 @@ describe('load', () => {
       expect(load(fadeWith(ease)), JSON.stringify(ease)).toBeNull();
   });
 
+  it('types every ease as data, so a function, which no file carries, does not compile', () => {
+    const fade: Composition['voices'][number]['fade'] = {
+      // @ts-expect-error a function ease would be lost on export
+      ease: (u: number) => u * u,
+    };
+    expect(fade.ease).toBeTypeOf('function');
+  });
+
   it('reads a color rule saved with a path or a lerp as its type', () => {
     for (const [old, type] of [
       [{ path: 'hue' }, 'ink'],

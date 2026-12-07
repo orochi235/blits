@@ -1,7 +1,6 @@
-import type { Keyframe } from '@msb235/blits';
+import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { stopsOf, tracksOf } from '@pg/blits/keys';
-import type { Pose } from '@pg/blits/kit';
 import { resolveEasing } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 
@@ -30,8 +29,8 @@ describe('tracksOf / stopsOf', () => {
 });
 
 describe('stopsOf keeps eases weasel cannot express', () => {
-  const round = (ease: Keyframe<Pose>['ease']) => {
-    const before: Keyframe<Pose>[] = [
+  const round = (ease: Stop['ease']) => {
+    const before: Stop[] = [
       { at: 0, delta: { scale: 1 } },
       { at: 1, delta: { scale: 2 }, ease },
     ];
@@ -42,9 +41,8 @@ describe('stopsOf keeps eases weasel cannot express', () => {
     expect(round({ steps: 4, jump: 'start' })[1]?.ease).toEqual({ steps: 4, jump: 'start' });
   });
 
-  it('a function', () => {
-    const fn = (u: number) => u * u;
-    expect(round(fn)[1]?.ease).toBe(fn);
+  it('linear points', () => {
+    expect(round({ linear: [0, 0.3, 1] })[1]?.ease).toEqual({ linear: [0, 0.3, 1] });
   });
 
   it("explicit 'linear', which differs from no ease once the keys option sets one", () => {
@@ -52,7 +50,7 @@ describe('stopsOf keeps eases weasel cannot express', () => {
   });
 
   it('an ease the user set on the track wins over the previous one', () => {
-    const before: Keyframe<Pose>[] = [
+    const before: Stop[] = [
       { at: 0, delta: { scale: 1 } },
       { at: 1, delta: { scale: 2 }, ease: 'linear' },
     ];
@@ -88,7 +86,7 @@ describe('easing', () => {
   });
 
   it('keeps the old ease when the timeline picks a refused curve, and stays JSON', () => {
-    const before: Keyframe<Pose>[] = [
+    const before: Stop[] = [
       { at: 0, delta: { scale: 1 } },
       { at: 1, delta: { scale: 2 }, ease: 'ease-out' },
     ];

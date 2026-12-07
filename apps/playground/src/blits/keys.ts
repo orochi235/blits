@@ -1,7 +1,8 @@
-import { type Keyframe, mixHex } from '@msb235/blits';
+import { mixHex } from '@msb235/blits';
 import type { SampledTrack } from '@weasel-js/animator';
+import type { Stop } from './composition';
 import { toBlits, toWeasel } from './easing';
-import { CHANNELS, type ChannelName, type Pose } from './kit';
+import { CHANNELS, type ChannelName } from './kit';
 
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 const interpolateOf = (ch: ChannelName) =>
@@ -11,13 +12,10 @@ const interpolateOf = (ch: ChannelName) =>
       ? (a: number, b: number, u: number) => mixHex(a, b, u)
       : undefined;
 
-const firstAt = (stops: readonly Keyframe<Pose>[], ch: ChannelName) =>
+const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
   stops.find((s) => s.delta[ch] !== undefined)?.at ?? 1;
 
-export function tracksOf(
-  stops: readonly Keyframe<Pose>[],
-  period: number,
-): SampledTrack<unknown>[] {
+export function tracksOf(stops: readonly Stop[], period: number): SampledTrack<unknown>[] {
   const keyed = CHANNELS.filter((ch) => stops.some((s) => s.delta[ch] !== undefined));
   const ordered = [...keyed].sort(
     (a, b) => firstAt(stops, a) - firstAt(stops, b) || CHANNELS.indexOf(a) - CHANNELS.indexOf(b),
@@ -42,9 +40,9 @@ export function tracksOf(
 export function stopsOf(
   tracks: readonly SampledTrack<unknown>[],
   period: number,
-  previous: readonly Keyframe<Pose>[] = [],
-): Keyframe<Pose>[] {
-  const byAt = new Map<number, Keyframe<Pose>>();
+  previous: readonly Stop[] = [],
+): Stop[] {
+  const byAt = new Map<number, Stop>();
   const refused = new Set<number>();
   for (const track of tracks) {
     const ch = track.label as ChannelName;

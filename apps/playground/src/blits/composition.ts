@@ -1,4 +1,5 @@
-import type { Easing, Hit, Keyframe, Order, Placement, Strength, WaveShape } from '@msb235/blits';
+import type { Hit, Keyframe, Order, Placement, Strength, WaveShape } from '@msb235/blits';
+import type { Ease } from './easing';
 import type { ChannelName, Pose, Rules, SwingName } from './kit';
 
 /** Source of a function: `(s) => …` for a subject, a signal such as `slew(level('x'), …)`. */
@@ -17,14 +18,17 @@ export type StageSpec =
   | { kind: 'dots'; cols: number; rows: number }
   | { kind: 'letters'; text: string };
 
+/** One stop of a keys patch, its ease as data. */
+export type Stop = Omit<Keyframe<Pose>, 'ease'> & { ease?: Ease };
+
 export type PatchSource =
   | {
       kind: 'keys';
       period: number;
-      stops: Keyframe<Pose>[];
-      ease?: Easing;
+      stops: Stop[];
+      ease?: Ease;
       /** A curve for one channel, where it differs from `ease`. */
-      easeBy?: Partial<Record<ChannelName, Easing>>;
+      easeBy?: Partial<Record<ChannelName, Ease>>;
       /** Milliseconds a channel waits before it starts moving. */
       delayBy?: Partial<Record<ChannelName, number>>;
     }
@@ -42,7 +46,7 @@ export type PatchSource =
       channel: ChannelName;
       opts: Record<string, number | number[] | Expr>;
       /** A tween's curve; spring and glide have none. */
-      ease?: Easing;
+      ease?: Ease;
     };
 
 export interface Voice {
@@ -63,7 +67,7 @@ export interface Voice {
   target?: Expr;
   freeze?: 'before' | 'after' | 'both';
   weight: number | Expr;
-  fade: { in?: number; out?: number; ease?: Easing };
+  fade: { in?: number; out?: number; ease?: Ease };
   role?: string;
   from?: 'current';
   anchor?: Placement;
@@ -127,7 +131,7 @@ export interface Group {
   /** Where its clock starts, ms. Unset: 0, at any rate. */
   seek?: number;
   weight: number | Expr;
-  fade: { in?: number; out?: number; ease?: Easing };
+  fade: { in?: number; out?: number; ease?: Ease };
   freeze?: 'before' | 'after' | 'both';
   anchor?: Placement;
   /** Read only when the parent is a span. */

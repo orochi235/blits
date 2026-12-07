@@ -1,6 +1,7 @@
-import type { Easing, Hit, Placement } from '@msb235/blits';
+import type { Hit, Placement } from '@msb235/blits';
 import { placesStart } from './anchor';
 import type { Expr, Group, Hints, Level, PatchSource, SpanSettings, Voice } from './composition';
+import type { Ease } from './easing';
 
 /** One parameter as a node shows it: its name, then its value. */
 export type Param = readonly [label: string, value: string];
@@ -8,7 +9,7 @@ export type Param = readonly [label: string, value: string];
 const MAX_VALUE = 24;
 const clip = (s: string) => (s.length > MAX_VALUE ? `${s.slice(0, MAX_VALUE - 1)}…` : s);
 const ms = (n: number) => `${n} ms`;
-const easeName = (e: Easing) => (typeof e === 'string' ? e : 'custom');
+const easeName = (e: Ease) => (typeof e === 'string' ? e : 'custom');
 const code = (e: Expr) => clip(e.code.replace(/\s+/g, ' ').trim());
 const placed = (p: Placement[keyof Placement]) =>
   p === undefined ? undefined : typeof p === 'number' ? ms(p) : 'anchored';
