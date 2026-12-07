@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { referenceChecks } from './reference-checks.mjs';
 
 const root = process.env.BLITS_SITE_OUT
   ? `${resolve(fileURLToPath(new URL('..', import.meta.url)), process.env.BLITS_SITE_OUT)}/`
@@ -157,6 +158,13 @@ for (const f of new Map(dead.map((f) => [`${f.from} ${f.to}#${f.id}`, f])).value
   console.log(`FAIL  ${f.from} links to ${f.to}#${f.id}, which is not on that page`);
 }
 if (dead.length) failed++;
+try {
+  await referenceChecks(browser, origin + base, PHONE);
+  console.log('ok    reference navigation and search');
+} catch (error) {
+  console.log('FAIL  reference navigation and search', error);
+  failed++;
+}
 await browser.close();
 server.close();
 process.exit(failed ? 1 : 0);

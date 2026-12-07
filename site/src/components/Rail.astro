@@ -10,7 +10,7 @@ const link = (slug: string) => `${base}${slug ? `${slug}/` : ''}`;
 const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
 ---
 <nav class="rail" aria-label="Pages">
-  <a class="mark" href={link('')} aria-label="blits">
+  <a class="mark" href={link('')} aria-label="blits" aria-current={current('')}>
     <span class="still panel"><Fragment set:html={still(true)} /></span>
     <span class="still bare"><Fragment set:html={still(false)} /></span>
     <canvas aria-hidden="true"></canvas>
@@ -246,6 +246,7 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
       position: static;
       height: auto;
       display: block;
+      overflow: clip visible;
       border-bottom: 1px solid var(--rule);
       padding: 1rem;
     }
@@ -258,8 +259,13 @@ const current = (slug: string) => (here === link(slug) ? 'page' : undefined);
       margin-top: 0.5rem;
       padding-top: 0.5rem;
     }
+    .group > li:has(> .sub) {
+      flex-basis: 100%;
+    }
     .sub {
-      display: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 0.75rem;
     }
     .mark {
       --fill: 9.5rem;
