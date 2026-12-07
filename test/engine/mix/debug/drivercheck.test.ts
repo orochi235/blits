@@ -94,6 +94,29 @@ describe('checkDriver', () => {
     expect(checkDriver({ ...doubled, frames: 2400 })).toEqual([]);
   });
 
+  it('counts what a short run keeps once history has filled', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: false,
+        frames: 16,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          const kept: number[] = [];
+          return {
+            mix: m,
+            frame() {
+              kept.push(m.now);
+              while ((kept[0] as number) < m.now - 1000) kept.shift();
+            },
+            output: () => 0,
+            size: () => kept.length,
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it('plays a driver that does not restore on past a seek back, to a throw', () => {
     const problems = checkDriver({
       tape,

@@ -230,12 +230,14 @@ export function checkDriver(scene: DriverScene): string[] {
   if (scene.restores) problems.push(...seeksAgain(scene, ms, frames, want, first));
 
   try {
-    // A second of history, so what is kept for history's reach stops growing within the run.
+    // A second of history, so what is kept for history's reach stops growing within the run; the
+    // first count is taken past three of them, however few frames the scene asks for.
     const long = run(scene, false, 1000);
     if (long.r.size !== undefined) {
-      for (let f = 0; f <= frames; f++) long.frame(f);
+      const warm = Math.max(frames, Math.ceil(3000 / FRAME));
+      for (let f = 0; f <= warm; f++) long.frame(f);
       const before = long.r.size();
-      for (let f = frames + 1; f <= 3 * frames; f++) long.frame(f);
+      for (let f = warm + 1; f <= warm + 2 * frames; f++) long.frame(f);
       const later = long.r.size();
       if (later > before * 1.5 + 8)
         problems.push(
