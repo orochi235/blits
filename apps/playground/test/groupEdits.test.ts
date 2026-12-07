@@ -202,6 +202,14 @@ describe('setGroup', () => {
     loads(d);
   });
 
+  it('lets an imported backward span be edited without changing its rate', () => {
+    const raw = comp([], [span('s', { rate: -1 })]);
+    const c = load(raw) as Composition;
+    const renamed = setGroup(c, { ...g(c, 's'), name: 'renamed' });
+    expect(g(renamed, 's')).toMatchObject({ name: 'renamed', rate: -1 });
+    expect(setGroup(renamed, { ...g(renamed, 's'), rate: -2 })).toBe(renamed);
+  });
+
   it('refuses a span that runs back', () => {
     const c = comp([vv('a', { owner: 'o' })], [group({ id: 'o', rate: -1 })]);
     expect(setGroup(c, { ...g(c, 'o'), kind: 'span' })).toBe(c);

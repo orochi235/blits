@@ -124,7 +124,7 @@ export function setGroup(c: Composition, next: Group): Composition {
   if (!was) return c;
   const g: Group =
     next.kind === 'span' ? { ...next, span: next.span ?? {} } : without(next, 'span');
-  if (g.kind === 'span' && g.rate < 0) return c;
+  if (g.kind === 'span' && g.rate < 0 && (was.kind !== 'span' || was.rate !== g.rate)) return c;
   const moved = (g.owner ?? null) !== (was.owner ?? null);
   const parent = g.owner === undefined ? undefined : c.groups?.find((x) => x.id === g.owner);
   if (moved && g.owner !== undefined && !parent) return c;
