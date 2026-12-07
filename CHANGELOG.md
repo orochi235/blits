@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A development error about something blits already warned about is reported, where the earlier
+  warning used to silence it.
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
 - `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate
