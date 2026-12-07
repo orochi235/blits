@@ -15,7 +15,7 @@ export function marksOf(e: Watched, backMs: number): MarkInfo[] {
   const hi = now + AHEAD_CAP_MS;
   const ahead = mix.when(hi);
   const from = Math.min(timestamp, mix.when(lo));
-  const to = Number.isFinite(ahead) ? ahead : timestamp + AHEAD_CAP_MS;
+  const to = Number.isFinite(ahead) ? ahead : Number.POSITIVE_INFINITY;
   try {
     const out: MarkInfo[] = [];
     for (const k of mix.marks(from, to)) {
