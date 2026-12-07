@@ -57,7 +57,8 @@ export interface CheckOptions<I, O, H = unknown> {
 
 /**
  * What a patch does that a mix cannot rely on, one sentence per problem; empty when none. It reads
- * `at` across its phase, twice from fresh state, and checks that it writes only its `writes`, gives
+ * `at` across its phase, twice from fresh state, after the steps and with the timestamp running on
+ * from the last step's (at phase 0 alone for a patch with no duration), and checks that it writes only its `writes`, gives
  * the same delta each time, and leaves the subject alone; that `state` makes a new value per call,
  * that `step` lands the same from the same start, that `clone` gives back an equal state of its
  * own and `pack`/`unpack` an equal one through `structuredClone`, neither changing the state it is
@@ -131,14 +132,17 @@ export function checkPatch<I, O, S = void, H = unknown>(
     return { state, base };
   };
 
-  const phases = [0, 0.25, 0.5, 0.75, 1];
+  // A patch with no passes is only ever read at phase 0.
+  const phases = patch.duration > 0 ? [0, 0.25, 0.5, 0.75, 1] : [0];
   const read = () => {
     const r = run();
     if (r === failed) return failed;
     return attempt('at()', () =>
-      phases.map((phase) =>
-        snapshot(patch.at(phase, subject, { ...r.base, elapsed: phase * patch.duration })),
-      ),
+      phases.map((phase) => {
+        const elapsed = phase === 0 ? 0 : phase * patch.duration;
+        const timestamp = steps * tick + elapsed;
+        return snapshot(patch.at(phase, subject, { ...r.base, timestamp, elapsed }));
+      }),
     );
   };
   const first = read();

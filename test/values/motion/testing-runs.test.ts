@@ -38,6 +38,49 @@ describe('checkPatch on the subject', () => {
   });
 });
 
+describe('checkPatch reads at as a mix would', () => {
+  it('reads a patch with no duration at phase 0 alone', () => {
+    const p = patch<Part, Pose>(
+      0,
+      (phase) => {
+        if (phase !== 0) throw new Error(`phase ${phase}`);
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    );
+    expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
+  });
+
+  it('reads at no earlier than the last step', () => {
+    const p = patch<Part, Pose, { last: number }>(
+      100,
+      (_p, _s, st) => {
+        if (st.timestamp < st.state.last) throw new Error('read before the last step');
+        return { x: st.timestamp - st.state.last };
+      },
+      {
+        writes: ['x'],
+        state: () => ({ last: 0 }),
+        step: (s, _dt, _subject, st) => {
+          s.last = st.timestamp;
+        },
+      },
+    );
+    expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([]);
+  });
+
+  it('runs the timestamp on through the pass', () => {
+    const p = patch<Part, Pose & { y: number }>(
+      100,
+      (_p, _s, st) => (st.timestamp >= 50 ? { x: 1, y: 1 } : { x: 1 }),
+      { writes: ['x'] },
+    );
+    expect(checkPatch(p, { subject: { id: 'a' }, steps: 0 })).toEqual([
+      'at() writes y, which is not in writes',
+    ]);
+  });
+});
+
 describe('checkPatch on state', () => {
   it('calls step on its patch, as a mix does', () => {
     const base = patch<Part, Pose, { n: number }>(100, (_p, _s, st) => ({ x: st.state.n }), {
