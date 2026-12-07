@@ -1,6 +1,7 @@
 import { reading } from '../../../engine/mix/signals/reading.js';
 import { absent } from '../../../engine/subject/numbers.js';
 import { type Motions, RunField } from '../motions.js';
+import { rebuild } from './chain.js';
 import { type Change, numbers, RunFlag, type Segment } from './stretch.js';
 
 const PENDING = RunFlag.PENDING;
@@ -76,13 +77,13 @@ export function queue<I>(this: Motions<I>, list: Change[], c: Change, at: number
 
 /**
  * Puts `item` into `list`, which is in `at` order, after every item at `at` or before; one with no
- * time stays after it.
+ * time stays after it. Answers where it went.
  */
 export function insertByAt<T extends { readonly at?: number | undefined }>(
   list: T[],
   item: T,
   at: number,
-): void {
+): number {
   let i = list.length;
   while (i > 0) {
     const before = (list[i - 1] as T).at;
@@ -90,6 +91,7 @@ export function insertByAt<T extends { readonly at?: number | undefined }>(
     i--;
   }
   list.splice(i, 0, item);
+  return i;
 }
 
 /** Every change due by `t` applied to a copy of the stretch playing then, committing nothing. */
@@ -331,5 +333,12 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
     this.write(s, seg);
     return;
   }
-  insertByAt(list, seg, seg.at);
+  // Each stretch after it was released from the one before, so each is released again on it.
+  const i = insertByAt(list, seg, seg.at);
+  const now = this.latest(s);
+  const chain = [...list, now];
+  rebuild(this, this.numbers.subject(s), chain, i + 1);
+  for (let j = i + 1; j < list.length; j++) list[j] = chain[j] as Segment;
+  const last = chain[chain.length - 1] as Segment;
+  if (last !== now) this.write(s, last);
 }

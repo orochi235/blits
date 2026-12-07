@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion change that lands before one already played, in a mix keeping history, releases each
+  later change again from where the earlier one leaves the subject, as queuing them in order does,
+  where the later ones kept starting from the motion it replaced.
 - A seek back takes out a motion change made after it even where the change was set at a time before
   every stretch the motion kept, where the change stayed in the run.
 - A motion's `to`, `set`, or `push` given a time of NaN throws a `RangeError`, where it queued a

@@ -169,3 +169,27 @@ describe('a seek back past a backdated change', () => {
     expect(p.read(a, -25)?.value).toBe(0);
   });
 });
+
+describe('a change set before one already played', () => {
+  it('starts the later change from where the earlier one has it, as queuing both does', () => {
+    const run = (late: boolean) => {
+      const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+      const p = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: 'linear' });
+      m.sync(0);
+      m.cue({ patch: p });
+      m.probe(a);
+      p.to(a, 200, 200);
+      if (!late) p.set(a, 0, 100);
+      m.sync(300);
+      m.probe(a);
+      if (late) {
+        p.set(a, 0, 100);
+        m.sync(320);
+        m.probe(a);
+      }
+      return p.read(a, 200)?.value as number;
+    };
+    expect(run(false)).toBeCloseTo(10, 9);
+    expect(run(true)).toBeCloseTo(10, 9);
+  });
+});
