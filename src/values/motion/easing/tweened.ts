@@ -1,4 +1,4 @@
-import type { Curve } from './easing.js';
+import { type Curve, stepsOf } from './easing.js';
 
 /** How far a tween's slope is read either side of `u`, for an easing that is only a function. */
 const SPAN = 1e-4;
@@ -52,7 +52,7 @@ export function eased(
 ): boolean {
   const share = left(ease, u);
   let rate = 0;
-  if (slope && u < 1) {
+  if (slope && u < 1 && stepsOf(ease) === undefined) {
     const lo = Math.max(0, u - SPAN);
     const hi = Math.min(1, u + SPAN);
     rate = ((ease(hi) - ease(lo)) / (hi - lo)) * (1000 / ms);

@@ -990,3 +990,13 @@ describe('steps that jump at the start', () => {
     expect([0, 0.1, 0.25, 0.5, 0.99, 1].map(e)).toEqual([0, 0, 0.25, 0.5, 0.75, 1]);
   });
 });
+
+it('reports zero velocity just before a stepped tween jumps', () => {
+  const move = tween<Part, Pose>('x', { from: 0, to: 100, ms: 1000, ease: { steps: 2 } });
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: move, subjects: [a] });
+  m.probe(a);
+  expect(h.read(a, 499.95)).toEqual({ value: 0, velocity: 0 });
+  expect(h.read(a, 500)).toEqual({ value: 50, velocity: 0 });
+});

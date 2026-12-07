@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Stepped tweens report zero velocity instead of a spike next to a jump.
+
 - Retrying a tween sample after an easing throws evaluates the easing again.
 
 - A stepped remap no longer lends a velocity spike beside a jump.
