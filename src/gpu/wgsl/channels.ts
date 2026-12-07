@@ -152,7 +152,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
     return {
       axes: 1,
       rest: [x.top],
-      fold: `acc[0] = min(acc[0], ${literal(x.top)} + (v[0] - ${literal(x.top)}) * w);`,
+      fold: `if (w >= 1.0) { acc[0] = min(acc[0], v[0]); } else { acc[0] = min(acc[0], ${literal(x.top)} * (1.0 - w) + v[0] * w); }`,
       lerp: STRAIGHT,
     };
   if (x?.op === 'screen')
