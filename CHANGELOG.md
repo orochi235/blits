@@ -190,6 +190,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A score anchor that names a voice another mix on the transport let go of after it left still finds
   it after a query on the same score for some other name found nothing, where that query used to
   take the mix off the score's list.
+- A long-lived mix no longer keeps an entry for every score it ever cued a voice on: a score's entry
+  goes once the mix is found holding nothing on it.
 
 ## 1.8.2
 
