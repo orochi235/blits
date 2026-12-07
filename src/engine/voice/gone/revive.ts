@@ -41,6 +41,8 @@ interface PackedVoice {
   begunSeq?: number;
   doneAt: number;
   doneSeq: number;
+  /** Absent from a store written before a voice kept it. */
+  decidedAt?: number;
   opened: number;
   pinned: number;
   /** Absent from a store written before a voice kept it. */
@@ -77,6 +79,7 @@ export class Outs {
     if (this.out.get(id)?.handle.deref() === undefined) this.out.delete(id);
   });
 
+  /** Notes a paged voice's handle, and the latest mix time a seek finds that voice playing. */
   add(id: number, doneAt: number, h: object): void {
     this.out.set(id, { doneAt, handle: new WeakRef(h) });
     this.gone.register(h, id);
@@ -124,7 +127,7 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   );
   const h = voice.handle as VoiceHandle<I, O>;
   VoiceHandle.page(h, { weight: voice.weight, played: voice.settled.played === true });
-  (mix.outs as Outs).add(voice.id, voice.doneAt, h);
+  (mix.outs as Outs).add(voice.id, voice.reachedTo, h);
   mix.parters.delete(voice);
   return true;
 }
@@ -166,6 +169,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     begunSeq: voice.begunSeq,
     doneAt: voice.doneAt,
     doneSeq: voice.doneSeq,
+    decidedAt: voice.decidedAt,
     opened: voice.opened,
     pinned: voice.pinned,
     offset: voice.offset,
@@ -224,6 +228,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.begunSeq = d.begunSeq ?? Number.POSITIVE_INFINITY;
   voice.doneAt = d.doneAt;
   voice.doneSeq = d.doneSeq;
+  voice.decidedAt = d.decidedAt ?? Number.NEGATIVE_INFINITY;
   voice.opened = d.opened;
   voice.pinned = d.pinned;
   voice.offset = d.offset ?? 0;

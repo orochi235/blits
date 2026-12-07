@@ -248,3 +248,29 @@ describe('voices paged out with a descriptor', () => {
       expect(m.inert).toBe(true);
     });
 });
+
+describe('a voice whose leaving a later frame decided', () => {
+  // Its fade ends at 100, but no frame runs between 90 and 150, so 150 decided it had left.
+  const scene: Scene = (m, t, h) => {
+    if (t === 0) h.wave = cue(m, { kind: 'wave', data: { w: 1 } }).h;
+    if (t === 90) h.wave?.fade({ over: 10 });
+  };
+  const frames = [...every(0, 90, 10), ...every(150, 1200, 10)];
+
+  it('asks the store for it on a seek between its end and that frame', async () => {
+    const store = memoryStore();
+    const run = play(scene, frames, opts(store));
+    expect(gone(run.m)).toBe(0);
+    const load = store.load;
+    store.load = async (t) => (await load(t)).filter((p: Paged) => p.stream !== 'voice');
+    await run.m.prepare(125);
+    expect(() => run.m.seek(125)).toThrow(HistoryMiss);
+  });
+
+  it('is paged with that frame, which a revived voice reads its reach from', () => {
+    const store = memoryStore();
+    play(scene, frames, opts(store));
+    const paged = [...store.held.values()].find((p) => p.stream === 'voice');
+    expect((paged?.data as { doneAt: number; decidedAt: number }).decidedAt).toBe(150);
+  });
+});
