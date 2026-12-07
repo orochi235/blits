@@ -35,7 +35,7 @@ const spanned = when<{ spanned: boolean }>((c) => c.spanned);
 const unspanned = when<{ spanned: boolean }>((c) => !c.spanned);
 /** Errors on fields that have no row of their own, shown in a list at the top. */
 /** Errors on fields with a plain row, by the row's path; the rest are listed loose. A span's start
- *  and anchor rows hide under the span that refuses them. */
+ *  row hides under the span that refuses it. */
 const ROWED = { name: 'name', rate: 'rate' };
 const LOOSE = new Set(['cue', 'start', 'anchor']);
 
@@ -115,7 +115,6 @@ function schemaOf(kind: Group['kind']) {
       .label('anchor')
       .describe(d('anchor'))
       .section('placement')
-      .showIf(unspanned)
       .render(anchorRow),
     hints: hintsGroup(spanned).section('placement'),
     ...(kind === 'span' ? { span: spanGroup.section('span') } : {}),
@@ -167,7 +166,7 @@ function written(g: Group, path: string, value: unknown): Group {
 export interface GroupPanelProps {
   group: Group;
   comp: Composition;
-  /** Under a span, which places it: no start or anchor of its own, and hints for the span's fit. */
+  /** Under a span, which places it: no start or start anchor, and hints for the span's fit. */
   spanned: boolean;
   errors: FieldError[];
   /** Faults by voice or group id, and by `fitFaultKey` for each code fit step. */
