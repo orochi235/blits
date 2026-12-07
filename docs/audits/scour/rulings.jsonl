@@ -866,3 +866,4 @@
 {"area":"core.gpu.answers","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D12","ruling":"dismiss","why":"Duplicate of D6, which covers delayed reads while the GPU path is not ready.","date":"2026-12-07T21:45:15.901Z"}
 {"area":"core.gpu.answers","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D15","ruling":"dismiss","why":"The D8 ruling deliberately keeps CPU parity by committing motion changes at every positive f64 weight.","date":"2026-12-07T21:45:16.579Z"}
 {"area":"site.src.explainers.score","commit":"8ded0fb57200d7f28d64c1e10fbe90ac1a590f49","id":"D8","ruling":"fixed","why":"The cut already fades the lead note and backing chord together.","in":"9615bff269","date":"2026-12-07T21:49:17.721Z"}
+{"area":"site.src.explainers.score","commit":"8ded0fb57200d7f28d64c1e10fbe90ac1a590f49","id":"D10","ruling":"fixed","why":"The final lyric fits at 320 pixels.","in":"fadc737c","date":"2026-12-07T21:49:18.585Z"}
