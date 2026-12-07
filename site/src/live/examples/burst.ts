@@ -1,5 +1,6 @@
 import { type Handle, kit, mix, mul, patch, sum } from '@msb235/blits';
 import { demo, KEPT } from '../demo';
+import { frameTime } from '../loop';
 
 interface Spark {
   /** Where its burst went off, as a share of the canvas's width. */
@@ -25,6 +26,7 @@ const EVERY = 1400;
 const ROUNDS = 6;
 
 const FLY = 1200;
+const MAX_CLICKS = 32;
 const GONE = { dx: 0, dy: 0, alpha: 0 };
 /**
  * Out along its angle, pulled down, fading as it goes, over `FLY` ms of a pass `ms` long, starting
@@ -68,6 +70,7 @@ export default demo((d) => {
 
   const m = mix<Spark, SparkPose>(SPARK, d.options('burst'));
   d.closes(m);
+  m.sync(frameTime());
   const bursts = new Set<{ sparks: Spark[]; handle: Handle<Spark>; at: number }>();
 
   // Auto is one voice looping for good over a few bursts' sparks, each round a burst later.
@@ -82,7 +85,12 @@ export default demo((d) => {
 
   // One voice per click, for one pass: when it ends the voice leaves the mix. Its sparks are kept
   // while history reaches back to its pass, so a seek back finds them, and drawn while it plays.
+  const prune = () => {
+    for (const burst of bursts) if (burst.at + FLY < m.now - KEPT) bursts.delete(burst);
+  };
   d.on(canvas, 'click', (e) => {
+    prune();
+    if (bursts.size > MAX_CLICKS) return;
     const box = canvas.getBoundingClientRect();
     const sparks = sparksAt((e.clientX - box.left) / box.width, e.clientY - box.top);
     bursts.add({ sparks, handle: m.cue({ patch: fly, subjects: sparks }), at: m.now });
@@ -96,9 +104,9 @@ export default demo((d) => {
     canvas.height = HEIGHT * devicePixelRatio;
     ctx.scale(devicePixelRatio, devicePixelRatio);
     ctx.fillStyle = getComputedStyle(root).color;
+    prune();
     const playing = new Set(m.voices());
     for (const b of bursts) {
-      if (b.at + FLY < m.now - KEPT) bursts.delete(b);
       if (!playing.has(b.handle) || b.handle.state === 'pending') continue;
       for (const s of b.sparks) {
         m.probe(s, pose);

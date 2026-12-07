@@ -12,7 +12,7 @@ import Listing from '../../components/Listing.astro';
 
 ## Staggered text reveal
 
-Each letter is a subject. One voice reaches all of them, and its [`stagger`](VoiceSpec.stagger) delays each letter by its place in the line. [`freeze`](VoiceSpec.freeze) holds a letter's first frame before its turn and its last frame after, until the voice fades out. See [Voice](../voice/).
+Each letter is a subject. One voice reaches all of them, and its [`stagger`](VoiceSpec.stagger) delays each letter by its place in the line. The voice loops a patch with a rise, a hold, a fade, and a gap before each letter rises again. See [Voice](../voice/).
 
 <Live client:only="react" of="examples/reveal.ts" />
 
@@ -63,7 +63,7 @@ Drag the slider. Three voices are placed on the mix's [score](../score/): the se
 - [Number rules](./number-rules/): the same three layers as numbers, folded by each number channel's rule.
 - [Order matters](./stack-order/): three discs cued in two orders under one blend mode, and where the two differ.
 - [Light board](./light-board/): a stage lit by voices, a gel on `colorMode`, spots on `colorDodge`, and a master on `multiply`.
-- [Retheme](./retheme/): a mock interface's color tokens through one `hue` voice, recolored without losing contrast.
+- [Retheme](./retheme/): a mock interface’s color tokens recolored by one `hue` voice.
 - [Threshold wipe](./threshold-wipe/): a hard-edged wipe from one voice on `hardMix` over a map.
 - [Hit flash](./hit-flash/): each hit one short voice that inverts a creature for a moment.
 - [White balance](./white-balance/): a colored light on `multiply`, corrected by a voice on `divide` by the same color.

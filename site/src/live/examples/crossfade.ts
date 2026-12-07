@@ -1,5 +1,7 @@
 import { color, css, kit, mix, mul, oklab, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
+import { handoff } from '../handoff';
+import { frameTime } from '../loop';
 
 interface Dot {
   el: HTMLElement;
@@ -52,15 +54,16 @@ export default demo((d) => {
   // Both loops share a role, so mid-crossfade a dot is a blend of the two, not both stacked.
   const m = mix<Dot, DotPose>(DOT, d.options('crossfade'));
   d.closes(m);
-  const fade = { in: 1200, out: 1200 };
-  m.cue({
-    patch: wave,
+  const fade = 1200;
+  const scene = (name: 'wave' | 'pulse') => ({
+    patch: name === 'wave' ? wave : pulse,
     loop: true,
     role: 'motion',
-    name: 'wave',
-    tags: ['wave'],
-    fade: { out: fade.out },
+    name,
+    tags: [name],
   });
+  m.sync(frameTime());
+  m.cue({ ...scene('wave'), subjects: dots, fade: { out: fade } });
   // What is playing is read from the mix, which a seek back puts as it was: each switch cues the
   // new loop last, so the newest voice is in charge, fading or not, as the focus settle fades it.
   const playing = () => {
@@ -75,9 +78,15 @@ export default demo((d) => {
 
   d.on(button, 'click', () => {
     const to = playing() === 'wave' ? 'pulse' : 'wave';
-    for (const v of m.voices()) if (v.state !== 'fading') v.fade();
-    const patch = to === 'wave' ? wave : pulse;
-    m.cue({ patch, loop: true, role: 'motion', name: to, tags: [to], fade });
+    const pulsing = m.voices('pulse');
+    handoff(
+      m,
+      dots,
+      m.voices(),
+      (h) => scene(pulsing.includes(h) ? 'pulse' : 'wave'),
+      scene(to),
+      fade,
+    );
     label();
   });
 

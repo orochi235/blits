@@ -3,6 +3,7 @@ import { demo } from '../demo';
 
 interface Card {
   el: HTMLElement;
+  hit: HTMLElement;
 }
 interface CardPose {
   lift: number;
@@ -20,17 +21,20 @@ export default demo((d) => {
   row.className = 'cards';
   root.append(row);
   const cards: Card[] = ['Channel', 'Patch', 'Voice', 'Mix'].map((name) => {
+    const hit = document.createElement('div');
+    hit.className = 'card-hit';
     const el = document.createElement('div');
     el.className = 'card';
     el.textContent = name;
-    row.append(el);
-    return { el };
+    hit.append(el);
+    row.append(hit);
+    return { el, hit };
   });
 
   let hovered: Card | undefined;
   const over = input<Card>((card) => (card === hovered ? 1 : 0));
   d.on(row, 'pointerover', (e) => {
-    hovered = cards.find((c) => c.el === e.target);
+    hovered = cards.find((c) => c.hit === e.target);
     over.touch();
   });
   d.on(row, 'pointerleave', () => {

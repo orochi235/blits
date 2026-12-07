@@ -23,6 +23,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A seek from a history store distinguishes paused frames when looking up retired voices, puts
   same-frame stretches back in the life they belonged to, and restores stagger answers and pending
   start anchors.
+- A seek queued by the host while the debugger holds the clock lands at the earliest reachable time if its target has expired when the hold ends.
 
 - A GPU kernel can run shader patches whose private helpers use the same names.
 

@@ -13,11 +13,20 @@ interface LetterPose {
 
 const LETTER = kit<LetterPose>({ rise: sum(), show: max() });
 
+const RISE = 600;
+const HOLD = 1000;
+const FADE = 500;
+const GAP = 2200;
+const PERIOD = RISE + HOLD + FADE + GAP;
+
 const reveal = keys<Letter, LetterPose>(
-  600,
+  PERIOD,
   [
     { at: 0, delta: { rise: 18, show: 0 } },
-    { at: 1, delta: { rise: 0, show: 1 }, ease: 'ease-out' },
+    { at: RISE / PERIOD, delta: { rise: 0, show: 1 }, ease: 'ease-out' },
+    { at: (RISE + HOLD) / PERIOD, delta: { rise: 0, show: 1 } },
+    { at: (RISE + HOLD + FADE) / PERIOD, delta: { rise: 0, show: 0 } },
+    { at: 1, delta: { rise: 18, show: 0 } },
   ],
   {},
 );
@@ -36,31 +45,15 @@ export default demo((d) => {
 
   const m = mix<Letter, LetterPose>(LETTER, d.options('reveal'));
   d.closes(m);
-  // Synced once before the first cue, or its one pass is over by the first frame.
+  // Start the first pass when the demo opens.
   m.sync(frameTime());
-  let stopped = false;
-  let round = 0;
-
-  // Each letter waits its turn and holds its last frame. Each pass starts 2.2 s after the one
-  // before has landed, and that one fades out 700 ms before it.
-  const play = () => {
-    round += 1;
-    const h = m.cue({
-      patch: reveal,
-      name: `pass ${round}`,
-      stagger: (letter) => letter.index * 40,
-      freeze: 'after',
-      fade: { out: 500 },
-      anchor: {
-        ...(round > 1 ? { start: { of: `pass ${round - 1}`, mark: 'coast', by: 2200 } } : {}),
-        out: { before: `pass ${round + 1}`, by: 700 },
-      },
-    });
-    void h.played.then(() => {
-      if (!stopped) play();
-    });
-  };
-  play();
+  m.cue({
+    patch: reveal,
+    subjects: letters,
+    name: 'reveal',
+    stagger: (letter) => letter.index * 40,
+    loop: true,
+  });
 
   const pose = { rise: 0, show: 0 };
   d.frame(m, (now) => {
@@ -70,8 +63,5 @@ export default demo((d) => {
       letter.el.style.opacity = String(pose.show);
       letter.el.style.transform = `translateY(${pose.rise}px)`;
     }
-  });
-  d.stops(() => {
-    stopped = true;
   });
 });

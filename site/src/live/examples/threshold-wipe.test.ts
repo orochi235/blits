@@ -1,0 +1,100 @@
+// @vitest-environment happy-dom
+import { watched } from '@msb235/blits';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fakeClock } from '../test-clock';
+import wipe from './threshold-wipe';
+
+const device = vi.hoisted(() => ({ request: vi.fn<() => Promise<null>>() }));
+vi.mock('../gpu-grid', async (load) => ({
+  ...(await load<object>()),
+  gpuDevice: device.request,
+}));
+
+let restore: () => void;
+let stop: (() => void) | undefined;
+beforeEach(() => {
+  restore = fakeClock();
+  device.request.mockResolvedValue(null);
+  const context = {
+    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: vi.fn(),
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as never);
+});
+afterEach(() => {
+  stop?.();
+  restore();
+});
+
+const entry = () =>
+  watched()
+    .entries()
+    .find((e) => e.name === 'threshold-wipe');
+const start = () => {
+  const root = document.body.appendChild(document.createElement('div'));
+  stop = wipe(root);
+  const slider = root.querySelector('input') as HTMLInputElement;
+  const button = (name: string) =>
+    [...root.querySelectorAll('button')].find((b) => b.textContent === name);
+  return { root, slider, button };
+};
+const ready = async () => {
+  await Promise.resolve();
+};
+
+it('keeps the wipe controls disabled while awaiting the device', async () => {
+  let resolve: (v: null) => void = () => {};
+  device.request.mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  const { slider, button } = start();
+  expect(slider.disabled).toBe(true);
+  expect(button('Play')?.disabled).toBe(true);
+  resolve(null);
+  await ready();
+  expect(slider.disabled).toBe(false);
+  expect(button('Pause')?.disabled).toBe(false);
+});
+
+it('shows an unavailable fallback canvas without registering a mix', async () => {
+  vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
+  const { root } = start();
+  await ready();
+  expect(root.querySelector('.live-failed')?.textContent).toContain('canvas context');
+  expect(entry()).toBeUndefined();
+});
+
+it('starts at the beginning of the sweep when the page is already running', async () => {
+  vi.advanceTimersByTime(3100);
+  const { slider } = start();
+  await ready();
+  vi.advanceTimersByTime(32);
+  expect(Number(slider.value)).toBeLessThan(40);
+});
+
+it('drops the old mode and restores its sweep when the debugger seeks back', async () => {
+  const { button } = start();
+  await ready();
+  vi.advanceTimersByTime(32);
+  const old = entry()?.mix;
+  if (!old) throw new Error('missing first mode');
+  const before = old.now;
+  vi.advanceTimersByTime(32);
+  const dropped = old.now;
+  button('linearLight')?.click();
+  vi.advanceTimersByTime(32);
+  expect(old.now).toBe(dropped);
+  const current = entry();
+  if (!current) throw new Error('missing picked mode');
+  const hold = current.hold();
+  try {
+    hold.seek(before);
+    expect(button('hardMix')?.ariaPressed).toBe('true');
+    expect(old.voices()).toHaveLength(1);
+    expect(old.now).toBe(before);
+  } finally {
+    hold.free();
+  }
+});

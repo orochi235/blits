@@ -16,6 +16,7 @@ import {
 } from '@msb235/blits/gpu';
 import { demo } from '../demo';
 import { type Grid, gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 import { scrubbed } from '../play';
 
 interface Cell {
@@ -113,11 +114,15 @@ export default demo((d) => {
   controls.className = 'rig-row';
   const play = document.createElement('button');
   play.type = 'button';
+  play.disabled = true;
+  play.textContent = 'Play';
   const scrub = document.createElement('input');
   scrub.type = 'range';
+  scrub.disabled = true;
   scrub.min = '0';
   scrub.max = String(PERIOD);
   scrub.step = 'any';
+  scrub.value = '0';
   scrub.ariaLabel = 'Where the level is in its sweep';
   controls.append(play, scrub);
   wrap.append(el, maps.r, modes.r, controls);
@@ -139,17 +144,21 @@ export default demo((d) => {
     });
     onMap();
   };
-  const pickMode = (next: Mode) => {
+  const pressMode = (next: Mode) => {
     mode = next;
     modes.buttons.forEach((b) => {
       b.ariaPressed = String(b.textContent === mode);
     });
+  };
+  const pickMode = (next: Mode) => {
+    if (mode === next) return;
+    pressMode(next);
     onMode();
   };
   for (const b of maps.buttons) d.on(b, 'click', () => paintMap(b.textContent ?? ''));
   for (const b of modes.buttons) d.on(b, 'click', () => pickMode(b.textContent as Mode));
   paintMap('iris');
-  pickMode(mode);
+  pressMode(mode);
 
   let gone = false;
   d.stops(() => {
@@ -160,6 +169,15 @@ export default demo((d) => {
   });
 
   function start(device: GpuDevice | null): void {
+    const ctx = device === null ? el.getContext('2d') : null;
+    if (device === null && ctx === null) {
+      const note = document.createElement('p');
+      note.className = 'live-failed';
+      note.textContent =
+        'This demo could not start: the browser could not provide a canvas context.';
+      wrap.replaceWith(note);
+      return;
+    }
     let grid: Grid | undefined;
     // With the GPU, it folds the level and lays it over the map; the grid holds the map's colors,
     // so a new map or a new mix makes it again.
@@ -182,22 +200,63 @@ export default demo((d) => {
 
     // Pausing stops the transport; dragging seeks the level's voice.
     const show = transport({ history: d.history(2 * PERIOD) });
+    show.sync(frameTime());
     let m: Mix<Cell, Wipe> | undefined;
     let sweep: Handle | undefined;
+    type Pick = { at: number; seq: number; mode: Mode; mix: Mix<Cell, Wipe>; sweep: Handle };
+    const picks: Pick[] = [];
+    // History restores old mixes to the transport. Some future mixes can still be on it as well.
+    const detach = (mix: Mix<Cell, Wipe>) => {
+      try {
+        show.drop(mix);
+      } catch {
+        // It was already dropped in the history that is being shown.
+      } finally {
+        mix.close();
+      }
+    };
+    let current: Pick | undefined;
+    const restore = (pick: Pick) => {
+      if (pick === current) return;
+      current = pick;
+      pressMode(pick.mode);
+      m = pick.mix;
+      sweep = pick.mix.voices().find((h) => h.id === pick.sweep.id) ?? pick.sweep;
+      regrid();
+      drawn = -1;
+    };
+    const pickAt = (at: number, seq: number) => {
+      for (let i = picks.length - 1; i >= 0; i--) {
+        const pick = picks[i];
+        if (pick && (pick.at < at || (pick.at === at && pick.seq <= seq))) return pick;
+      }
+      return picks[0];
+    };
     const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep]);
+    play.disabled = false;
+    scrub.disabled = false;
     const choose = () => {
       const at = place();
-      m?.close();
-      m = mix<Cell, Wipe>(
+      const previous = m;
+      const next = mix<Cell, Wipe>(
         kit<Wipe>({ w: color(MODES[mode]()) }),
         d.options('threshold-wipe', {
           transport: show,
           ...(device === null ? {} : { engine: gpu({ device }) }),
         }),
       );
-      sweep = m.cue({ patch: level, subjects: cells, loop: true, seek: at });
-      regrid();
-      drawn = -1;
+      const voice = next.cue({ patch: level, subjects: cells, loop: true, seek: at });
+      const then = current;
+      // A pick made after seeking back replaces the future picks the tape cuts.
+      if (then !== undefined)
+        for (const discarded of picks.splice(picks.indexOf(then) + 1)) detach(discarded.mix);
+      if (previous !== undefined) {
+        show.drop(previous);
+        previous.close();
+      }
+      const pick = { at: show.now, seq: show.seq, mode, mix: next, sweep: voice };
+      picks.push(pick);
+      restore(pick);
     };
     onMode = choose;
     onMap = () => {
@@ -208,9 +267,8 @@ export default demo((d) => {
     let drawn = -1;
     choose();
     let draw: () => void;
-    if (device !== null) draw = () => grid?.draw();
+    if (ctx === null) draw = () => grid?.draw();
     else {
-      const ctx = el.getContext('2d') as CanvasRenderingContext2D;
       const image = ctx.createImageData(COLS, ROWS);
       const pose: Wipe = {};
       draw = () => {
@@ -222,20 +280,35 @@ export default demo((d) => {
         ctx.putImageData(image, 0, 0);
       };
     }
+    const render = () => {
+      scrub.value = String(place());
+      if (show.seq === drawn) return;
+      drawn = show.seq;
+      draw();
+    };
+    const unseek = show.onSeek(({ at, frame }) => {
+      const pick = pickAt(at, frame);
+      if (pick !== undefined) restore(pick);
+      render();
+    });
     d.stops(() => {
       onMap = () => {};
       onMode = () => {};
+      unseek();
       grid?.destroy();
-      m?.close();
+      for (const pick of picks) detach(pick.mix);
+      picks.length = 0;
     });
     d.frame(
       show,
       (t) => {
         show.sync(t);
-        scrub.value = String(place());
-        if (show.seq === drawn) return;
-        drawn = show.seq;
-        draw();
+        const pick = pickAt(show.now, show.seq);
+        if (pick?.mix.now === show.now && pick.mix.voices().some((h) => h.id === pick.sweep.id))
+          restore(pick);
+        const earliest = pickAt(show.horizon, Number.POSITIVE_INFINITY);
+        if (earliest !== undefined) picks.splice(0, picks.indexOf(earliest));
+        render();
       },
       { settle: () => (m ? [m] : []) },
     );
