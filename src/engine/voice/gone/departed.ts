@@ -259,9 +259,7 @@ function membersOf(b: Bucket): Set<Departed> {
 
 /** A departure's name and tags as one key, tags in order so any order of the same tags matches. */
 function keyOf(d: Departed): string {
-  const name = d.name === undefined ? '\u0000' : `=${d.name}`;
-  if (d.tags.length === 0) return name;
-  return `${name}\u0000${[...d.tags].sort().join('\u0001')}`;
+  return JSON.stringify([d.name ?? null, [...d.tags].sort()]);
 }
 
 function sameWrites(a: readonly unknown[], b: readonly unknown[]): boolean {
