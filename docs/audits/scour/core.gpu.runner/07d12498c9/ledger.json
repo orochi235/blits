@@ -1,0 +1,532 @@
+{
+ "area": "core.gpu.runner",
+ "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "files": [
+  "src/gpu/bounds.ts",
+  "src/gpu/columns.ts",
+  "src/gpu/compile.ts",
+  "src/gpu/kernel.ts",
+  "src/gpu/kernels.ts",
+  "src/gpu/reasons.ts",
+  "src/gpu/runner.ts",
+  "src/gpu/shader-patch.ts",
+  "src/gpu/stand-in.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.19214,
+   "minutes": 1.7307833333333333,
+   "at": "2026-12-07T02:54:41.190Z",
+   "findings": 15
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2253564,
+   "minutes": 2.1428833333333333,
+   "at": "2026-12-07T02:56:50.630Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.18691439999999998,
+   "minutes": 1.5923166666666666,
+   "at": "2026-12-07T02:58:26.929Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Stand-in kernels can move a role past an intervening voice",
+   "where": "src/gpu/stand-in.ts:56 (standIn)",
+   "severity": "high",
+   "scenario": "A new non-hostable runner writes only y and leads a role, an independent voice writes an ordered color channel, and a later member of the same role writes that color. While compiling, the stand-in drops y and removes the leader. The role's color layer then goes after the independent layer instead of before it.",
+   "fix": [
+    "src/gpu/kernel.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "pruning voices without preserving role placement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Revisiting a cached kernel leaves ready pointing at another pipeline",
+   "where": "src/gpu/kernels.ts:77 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Request a kernel for 100 subjects, request one for 200, then switch back to 100 while the two compile. Awaiting ready waits on the 200-subject pipeline, which can still be pending after the current pipeline is usable or resolve while the current pipeline is pending.",
+   "size": "function",
+   "cause": "readiness assigned only on cache misses",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A compilation completing after clear repopulates the discarded kernel list",
+   "where": "src/gpu/kernels.ts:86 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Close the GPU side while a pipeline is compiling. The close clears the kernel cache, but a successful completion inserts the kernel into compiledOnes and invokes the invalidation callback again.",
+   "size": "function",
+   "cause": "pending completion survives cache clear",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Compiled pipelines accumulate for every distinct subject count",
+   "where": "src/gpu/kernels.ts:72 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "A long-lived GPU mix repeatedly registers subject lists of different lengths. Every length retains its pipeline and shader metadata for the side's lifetime, and each later pending compile scans all the successful entries.",
+   "size": "design",
+   "cause": "kernel cache has no eviction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Stock runner layouts remain cached after all their mixes close",
+   "where": "src/gpu/runner.ts:32 (cachedRunner)",
+   "severity": "medium",
+   "scenario": "An editor opens and closes projects whose GPU mixes use different numeric channel names. Each host layout remains in the module-level map after the project closes, so visiting more layouts keeps increasing retained runner metadata.",
+   "size": "design",
+   "cause": "process-wide strong cache of caller-defined layouts",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/gpu/hosted.ts",
+    "src/gpu/runners/keys.ts",
+    "src/gpu/runners/motion.ts",
+    "src/gpu/runners/wave.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Retired shaders keep increasing the subject buffer's required width",
+   "where": "src/gpu/bounds.ts:21 (overBinding)",
+   "severity": "medium",
+   "scenario": "Run a shader that reads many fields with a short subject list, retire it, then register enough subjects that current numeric patches fit but the retired shader's fields do not. The binding check uses every runner ever seen and rejects the entire GPU fold, even though none of the active runners reads those fields.",
+   "fix": [
+    "src/gpu/kernels.ts",
+    "src/gpu/side.ts",
+    "src/gpu/kernel.ts"
+   ],
+   "size": "design",
+   "cause": "historical runners determine the active subject layout",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A retired shader that fails compilation can keep later shaders off the GPU",
+   "where": "src/gpu/kernels.ts:74 (Kernels.choose)",
+   "severity": "high",
+   "scenario": "Cue a shader with a WGSL typo, let compilation fail, then retire it and cue a corrected shader. The new pipeline still includes the invalid runner from known, so it fails with the same typo. Removing the offending voice does not restore GPU output.",
+   "size": "design",
+   "cause": "all previously encountered shader bodies are compiled together",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Independently valid shader helpers can collide when combined",
+   "where": "src/gpu/kernel.ts:102 (kernel)",
+   "severity": "medium",
+   "scenario": "Two shader patches provide different definitions of a helper named gain. Each compiles alone. Using both in the same mix emits both module-scope declarations, so the pipeline fails and every channel falls back.",
+   "fix": [
+    "src/gpu/shader-patch.ts"
+   ],
+   "size": "design",
+   "cause": "helper deduplication compares whole source strings and shares one namespace",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Whitespace around a WGSL member dot breaks shader field rewriting",
+   "where": "src/gpu/kernel.ts:50 (prefixed)",
+   "severity": "medium",
+   "scenario": "A formatter writes out . x or subject. x. WGSL accepts whitespace between these tokens, but the rewriter leaves the reference unchanged while the generated structs have o_x or s_x, so compilation fails.",
+   "size": "function",
+   "cause": "member rewriting requires adjoining tokens",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Table-call parsing rejects valid coordinate expressions",
+   "where": "src/gpu/shader-patch.ts:113 (callArgs)",
+   "severity": "medium",
+   "scenario": "Use table_grid(array<f32, 2>(0.0, 1.0)[0], 0.0), or put a trailing comma after the second coordinate in a multiline call. The parser counts the type argument comma or trailing comma as another argument and shaderPatch throws.",
+   "size": "function",
+   "cause": "argument splitting tracks only parentheses",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Commented-out table calls can make shaderPatch throw",
+   "where": "src/gpu/shader-patch.ts:136 (withTables)",
+   "severity": "medium",
+   "scenario": "Leave a comment such as // Example: table_grid(x, y in a patch with a grid table. The matcher enters the comment and attempts to parse the text as a call, potentially consuming the next statement or throwing for the missing parenthesis.",
+   "size": "function",
+   "cause": "table rewriting scans comment contents",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Unbound shader parameters have different CPU and GPU defaults",
+   "where": "src/gpu/shader-patch.ts:230 (shaderPatch)",
+   "severity": "medium",
+   "scenario": "Cue a shader patch declaring gain before calling with(), with JS and WGSL each assigning gain to x. The GPU packs 0 for gain, but the JS parameter object has no gain property, so CPU fallback gives undefined.",
+   "size": "function",
+   "cause": "scalar defaults are applied only when packing GPU values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Delayed voices can wrap their pass index after the base is clamped",
+   "where": "src/gpu/columns.ts:51 (passBits)",
+   "severity": "low",
+   "scenario": "Seek a repeating 1 ms shader voice with nonuniform subject delays beyond pass 2147483647, with a subject advanced by two passes. The CPU clock returns the actual pass, and the GPU clamps the base to the i32 maximum but then adds the per-subject offset as i32, producing a negative pass for that subject instead of saturating.",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts"
+   ],
+   "size": "function",
+   "cause": "pass saturation precedes the subject offset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Stand-in scoring counts hosted voices it has already removed",
+   "where": "src/gpu/stand-in.ts:60 (standIn)",
+   "severity": "low",
+   "scenario": "One cached kernel can give x directly and cannot give y or z, whose new voices would need hosting. Another cached kernel can give y by hosting its voice. The first candidate counts two hosted voices even though it runs neither, so the equal-channel comparison picks the second candidate and does CPU work that the first candidate needs none of.",
+   "size": "function",
+   "cause": "returned hosting set includes pruned voices",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A failed kernel leaves reasons empty while all GPU channels are unavailable",
+   "where": "src/gpu/kernels.ts:92 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Cue a shader whose WGSL fails compilation while all voices pass eligibility. channel() returns null for every channel, but reasons() stays empty because choose reports the same null as an in-progress compile and the GPU side records no reason for it.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/reasons.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "kernel selection discards the distinction between failure and pending",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A stand-in can be selected even when its hosted values cannot fit.",
+   "where": "src/gpu/kernels.ts:104 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Two compiled kernels for the same subject count can stand in. The one that covers more channels needs to host a newly seen shader, whose per-subject payload exceeds the buffer limit, while the narrower choice omits the shader's channel and needs no hosting. choose returns only the wider choice, and dispatch gives up on an unhosted preparation instead of using the narrower kernel.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/prepare.ts"
+   ],
+   "size": "design",
+   "cause": "stand-in ranking ignores whether preparation can succeed",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A voice's first warning suppresses later warnings about different CPU fallback reasons.",
+   "where": "src/gpu/reasons.ts:38 (Reasons.note)",
+   "severity": "low",
+   "scenario": "A GPU voice is first kept on the CPU because its role blends three angle contributors, then later trips a different exclusion such as buffer room. The new reason appears in the list and is recorded as told, but warnOnce still sees the same voice object and suppresses it. A later voice with the same channels and new reason cannot warn either.",
+   "size": "line",
+   "cause": "warning deduplication keyed by voice instead of reason",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Pending stand-ins leave missing GPU channels unexplained.",
+   "where": "src/gpu/kernels.ts:92 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "A shader passes eligibility but its pipeline fails to compile, or a newly pending kernel has no stand-in for one of its channels. The channel is unavailable on the GPU, yet reasons() can return an empty list because the selector only returns null or the surviving outputs and supplies no fallback reason.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "kernel fallback bypasses reason reporting",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Kernels from superseded runner generations remain cached for the lifetime of the mix.",
+   "where": "src/gpu/kernels.ts:76 (Kernels.choose)",
+   "severity": "medium",
+   "scenario": "Repeatedly register the current members of a changing collection, or play a succession of new shader patches. Every distinct subject count and runner generation retains its shader source and pipeline in built, with successful builds also held in compiledOnes. No entry is retired while the mix runs, and every stand-in search visits all completed builds.",
+   "size": "design",
+   "cause": "unbounded historical pipeline cache",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Collecting compile diagnostics can replace the original pipeline error.",
+   "where": "src/gpu/compile.ts:65 (compile)",
+   "severity": "low",
+   "scenario": "Pipeline creation rejects and getCompilationInfo also rejects, for example when the implementation cannot retrieve diagnostics. The diagnostic await exits before the log and throw, so ready reports the diagnostic error instead of the original pipeline failure.",
+   "size": "function",
+   "cause": "diagnostic retrieval can interrupt error propagation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The CPU patch drops scalar parameters supplied by prototype getters.",
+   "where": "src/gpu/shader-patch.ts:229 (shaderPatch)",
+   "severity": "low",
+   "scenario": "Pass an object with a numeric gain getter on its prototype to with(). Validation and descriptor packing both read the getter successfully. The CPU parameters use object spread, which drops the inherited property, so the CPU reads undefined while the GPU gets the supplied gain.",
+   "size": "function",
+   "cause": "CPU and GPU capture parameters through different property lookups",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 992
+}

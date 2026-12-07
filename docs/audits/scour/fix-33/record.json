@@ -1,0 +1,324 @@
+{
+ "run": 33,
+ "area": "core.gpu.runner",
+ "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 21,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T16:58:56.625Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernels.ts",
+      "src/gpu/side.ts",
+      "src/gpu/kernel.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernel.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/reasons.ts",
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/prepare.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/gpu/reasons.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernel.ts",
+      "src/gpu/prepare.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/gpu/row-clock.ts",
+      "src/gpu/wgsl/timing.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/gpu/compile.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/gpu/hosted.ts",
+      "src/gpu/runners/keys.ts",
+      "src/gpu/runners/motion.ts",
+      "src/gpu/runners/wave.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/gpu/stand-in.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/gpu/shader-patch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 4dd9eece75 (guided)",
+     "sha": "4dd9eece75"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed cd76bc87d6 (guided)",
+     "sha": "cd76bc87d6"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 4dd9eece75 (guided)",
+     "sha": "4dd9eece75"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 4dd9eece75 (guided)",
+     "sha": "4dd9eece75"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 4dd9eece75 (guided)",
+     "sha": "4dd9eece75"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 4dd9eece75 (guided)",
+     "sha": "4dd9eece75"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 4dd9eece75 (guided)",
+     "sha": "4dd9eece75"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 29b6cfac40 (guided)",
+     "sha": "29b6cfac40"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 29b6cfac40 (guided)",
+     "sha": "29b6cfac40"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 75d4260732 (guided)",
+     "sha": "75d4260732"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 8723359660 (guided)",
+     "sha": "8723359660"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 4eaa696b57 (guided)",
+     "sha": "4eaa696b57"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8742d8ff0c (guided)",
+     "sha": "8742d8ff0c"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 2cfdfe4dcf (guided)",
+     "sha": "2cfdfe4dcf"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 3bbca6f618 (guided)",
+     "sha": "3bbca6f618"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 9f64571a2d (guided)",
+     "sha": "9f64571a2d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 0805a0d84f (guided)",
+     "sha": "0805a0d84f"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 7ddfbb79bd (guided)",
+     "sha": "7ddfbb79bd"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 7ddfbb79bd (guided)",
+     "sha": "7ddfbb79bd"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 8efe5a7f5e (guided)",
+     "sha": "8efe5a7f5e"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 8efe5a7f5e (guided)",
+     "sha": "8efe5a7f5e"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour33-core.gpu.runner-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 25,
+     "total": 25
+    },
+    "tip": "5083541f78142403599b177c7677851bb6c5dd4b"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 21.56515,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-07T17:20:31.711Z"
+}
