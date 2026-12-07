@@ -3,18 +3,11 @@ import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
-import { COLOR_AXES, type Mixed } from './kit';
-import { messageOf } from './spec';
+import type { Mixed } from './kit';
+import { type Columns, columnsFor, copied, tryPull } from './playerColumns';
 import type { Subject } from './stage';
 
-export interface Columns {
-  offset: Float64Array;
-  turn: Float64Array;
-  scale: Float64Array;
-  color: Float64Array;
-  opacity: Float64Array;
-  glow: Float64Array;
-}
+export { type Columns, copied, tryPull } from './playerColumns';
 
 /** How much history the picked subject keeps, ms of score time. */
 export const WINDOW = 3000;
@@ -30,30 +23,6 @@ interface Sample {
 export interface History {
   picked: number | null;
   samples: readonly Sample[];
-}
-
-/** A probe's pose, copied: probes write into a pose the mix reuses. */
-export const copied = (p: Mixed): Mixed => ({
-  ...p,
-  offset: [...p.offset],
-  ...(p.color ? { color: [...p.color] } : {}),
-});
-
-/**
- * Pulls `m`'s frame into `out`, and gives what it threw on a value it cannot pull, or null. A mix
- * that throws leaves `out` holding the last frame.
- */
-export function tryPull(
-  m: Mix<Subject, Mixed>,
-  subjects: readonly Subject[],
-  out: Columns,
-): string | null {
-  try {
-    m.pull(subjects, out);
-    return null;
-  } catch (err) {
-    return messageOf(err);
-  }
 }
 
 /**
@@ -115,16 +84,7 @@ export class Player {
   private readonly listeners = new Set<() => void>();
   private isListed: boolean;
 
-  static columnsFor(n: number): Columns {
-    return {
-      offset: new Float64Array(n * 2),
-      turn: new Float64Array(n),
-      scale: new Float64Array(n),
-      color: new Float64Array(n * COLOR_AXES),
-      opacity: new Float64Array(n),
-      glow: new Float64Array(n),
-    };
-  }
+  static columnsFor = columnsFor;
 
   constructor(
     /** Compiles the composition; `listed` says whether its mixes go on the debug panel's list. */
@@ -208,16 +168,26 @@ export class Player {
     return ok;
   }
 
+  /** Corrects a final playback overshoot using retained history, without dropping live changes. */
+  finishAt(t: number): void {
+    if (this.built.transport.now > t && this.seekBack(t)) this.emit();
+  }
+
   /**
-   * Starts the score over at `t` after a loop `length` ms long, as a seek back would, but keeps the
+   * Wraps the score around its loop of `length` ms, as a seek back would, but keeps the
    * picked subject's history: the plots carry on from the lap before rather than starting empty.
    * The rate playing at the end of the lap carries on through the next, and a ramp under way runs on.
    */
-  lap(t: number, length: number): void {
+  lap(length: number): void {
+    if (!(length > 0)) {
+      this.seek(0);
+      return;
+    }
+    const t = this.t % length;
     const kept = this.samples;
     const rate = this.rate;
     const ramp = this.ramping();
-    this.lapped += length;
+    this.lapped += Math.floor(this.t / length) * length;
     this.seek(t);
     // Even unchanged: the seek back restored the rate recorded there, and this one plays the tape on.
     this.apply({ kind: 'rate', rate, over: 0 });
@@ -231,9 +201,8 @@ export class Player {
   }
 
   /**
-   * Whether the last frame's clock was moved by something other than the player, such as blits'
-   * debug panel holding, stepping or seeking it. The score then shows where the mix is, and does
-   * not loop.
+   * Whether the player is following a clock moved outside its own sync. A clock held in place
+   * continues following until the player advances it itself.
    */
   get following(): boolean {
     return this.follows;
@@ -298,7 +267,8 @@ export class Player {
    * plays silent beside the soloed one but still keeps time for whatever is anchored to it. `heard`
    * is true for the copies that sound: a voice's in the full mix and its own solo, a group's in
    * every mix, since each solo plays every group at its own weight. A weight belongs only on those;
-   * a group has no patch. The change lasts until the next rebuild: an edit, or a seek back by
+   * a group has no patch. `full` distinguishes the main handle even when a solo is heard.
+   * The change lasts until the next rebuild: an edit, or a seek back by
    * replay. A seek back by `transport.seek` keeps it, as the transport's tape plays it again.
    */
   live(
@@ -307,17 +277,20 @@ export class Player {
       handle: Handle<Subject>,
       patch: Patch<Subject, Mixed, unknown> | undefined,
       heard: boolean,
+      full: boolean,
     ) => void,
   ): void {
     const handle = this.handleOf(id);
     if (!handle) return;
     const group = this.built.groupHandles.has(id);
-    act(handle, this.built.patches.get(id), true);
+    act(handle, this.built.patches.get(id), true, true);
     for (const [solo, cued] of this.built.soloVoices) {
       const h = cued.handles.get(id) ?? cued.groupHandles.get(id);
-      if (h) act(h, cued.patches.get(id), group || solo === id);
+      if (h) act(h, cued.patches.get(id), group || solo === id, false);
     }
     this.isLive = true;
+    this.shown();
+    this.emit();
   }
 
   /** Acts on the full mix and every solo mix as they run; lasts as long as `live`'s changes. */
@@ -325,6 +298,8 @@ export class Player {
     act(this.built.mix);
     for (const m of this.built.solos.values()) act(m);
     this.isLive = true;
+    this.shown();
+    this.emit();
   }
 
   /** Host time at the last sync. */
@@ -392,10 +367,11 @@ export class Player {
       // The booker reads the host's clock during the sync.
       this.lastHost = op.at;
       transport.sync(op.at);
-      this.follows = movedElsewhere(this.lastNow, before, expect, transport.now);
+      const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
+      this.follows = moved || (this.follows && transport.now === before);
       this.lastNow = transport.now;
       this.popHeld();
-      if (this.follows) op = { kind: 'land', at: op.at, to: transport.now };
+      if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
       transport.rebase();
       this.rebased = false;

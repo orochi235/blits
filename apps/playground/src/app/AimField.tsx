@@ -1,12 +1,6 @@
 import type { Value } from '@msb235/blits';
-import {
-  type Composition,
-  isMotion,
-  type Level,
-  type Motion,
-  type PatchSource,
-} from '@pg/blits/composition';
-import { compileExpr, scopeOf } from '@pg/blits/expr';
+import { isMotion, type Motion, type PatchSource } from '@pg/blits/composition';
+import { compileExpr, type Scope } from '@pg/blits/expr';
 import type { Player } from '@pg/blits/player';
 import { refusalOf } from '@pg/blits/spec';
 import type { Subject } from '@pg/blits/stage';
@@ -15,7 +9,6 @@ import { Button } from '@weasel-js/ui';
 import { useState } from 'react';
 
 export interface AimFieldProps {
-  comp: Composition;
   player: Player;
   /** The motion voice's id. */
   id: string;
@@ -29,13 +22,13 @@ export interface AimFieldProps {
  */
 export function aimOf(
   p: PatchSource,
-  levels: readonly Level[],
+  scope: Scope,
   subjects: readonly Subject[],
   src: string,
 ): { error: string | null; values?: (Value | undefined)[] } {
   if (!isMotion(p) || src.trim() === '') return { error: null };
   const key = p.kind === 'glide' ? 'velocity' : 'to';
-  const r = compileExpr<(s: Subject) => unknown>({ code: src }, scopeOf(levels), undefined);
+  const r = compileExpr<(s: Subject) => unknown>({ code: src }, scope, undefined);
   if ('error' in r) return { error: r.error };
   const refuse = refusalOf(p.channel, key);
   let wrong: string | null = null;
@@ -45,16 +38,26 @@ export function aimOf(
     wrong ??= why;
     return why === null ? (out as Value | undefined) : undefined;
   });
-  return { error: wrong ? `${key} ${wrong}` : r.faults.first, values };
+  return {
+    error: wrong ? `${key} ${wrong}` : r.faults.first,
+    ...(values.some((value) => value !== undefined) ? { values } : {}),
+  };
+}
+
+export function aimExample(p: Motion): string {
+  const push = p.kind === 'glide';
+  if (p.channel === 'offset') return push ? '(s) => [200, 0]' : '(s) => [0, 40]';
+  if (p.channel === 'color') return push ? '(s) => [0, 0.1, 0, 0]' : '(s) => [0.5, 0, 0, 1]';
+  return push ? '(s) => 0.5' : '(s) => 1';
 }
 
 /** A per-subject `to` for a motion voice as it runs, or a glide's `velocity` by `push`. */
-export function AimField({ comp, player, id, patch: p, act }: AimFieldProps) {
+export function AimField({ player, id, patch: p, act }: AimFieldProps) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const key = p.kind === 'glide' ? 'velocity' : 'to';
   const aim = (src: string) => {
-    const { error, values } = aimOf(p, comp.levels, player.subjects, src);
+    const { error, values } = aimOf(p, player.built.scope, player.subjects, src);
     setError(error);
     if (!values) return;
     act(id, (handle) => {
@@ -70,7 +73,7 @@ export function AimField({ comp, player, id, patch: p, act }: AimFieldProps) {
     <>
       <ExprInput
         label={key === 'to' ? 'retarget' : 'push'}
-        placeholder={key === 'to' ? '(s) => [0, 40]' : '(s) => [200, 0]'}
+        placeholder={aimExample(p)}
         value={code}
         error={error}
         onCommit={(next) => {

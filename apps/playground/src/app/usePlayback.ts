@@ -1,5 +1,4 @@
 import type { Composition } from '@pg/blits/composition';
-import { FRAME } from '@pg/blits/frame';
 import type { Player } from '@pg/blits/player';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
 
@@ -27,12 +26,12 @@ export function usePlayback(
       // While something else moves the mix's clock, the score follows it and never loops.
       if (player.t >= end && !player.following) {
         if (!loop) {
-          player.seek(end);
+          player.finishAt(end);
           tick();
           setPlaying(false);
           return;
         }
-        player.lap(end > 0 ? player.t % end : 0, end);
+        player.lap(end);
       }
       tick();
       id = requestAnimationFrame(step);
@@ -59,7 +58,7 @@ export function usePlayback(
 
   const play = useCallback(
     (on: boolean) => {
-      if (on && player.t >= comp.current.length - FRAME) player.seek(0);
+      if (on && player.t >= comp.current.length) player.seek(0);
       setPlaying(on);
     },
     [player, comp],
@@ -72,15 +71,19 @@ export function usePlayback(
       e.preventDefault();
       if (!e.repeat) play(!playing);
     };
-    // A handle that takes space itself cancels it first; a button's own use of it is canceled.
+    // Controls keep the browser’s own Space action, along with custom controls that cancel it.
     const key = (e: KeyboardEvent) => {
       if (!space(e) || e.defaultPrevented) return;
-      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest('button, input, textarea, select, [role="button"], [contenteditable]')
+      )
+        return;
       toggle(e);
     };
     // A tab swallows space without using it, so it is heard on the way down.
     const tab = (e: KeyboardEvent) => {
-      if (space(e) && (e.target as HTMLElement).closest('[role="tab"]')) toggle(e);
+      if (space(e) && e.target instanceof Element && e.target.closest('[role="tab"]')) toggle(e);
     };
     window.addEventListener('keydown', key);
     window.addEventListener('keydown', tab, true);

@@ -29,18 +29,20 @@ export interface FadeNodesProps {
   whole: boolean;
   /** Whether a subject is picked on the stage, which a fade can take out of the voice alone. */
   picked: boolean;
+  one: boolean;
   onFade(): void;
   onRise(): void;
 }
 
 /** `handle.fade` with every option it takes, and `rise` to turn a fade back, as a group of live panel rows. */
-export function fadeNodes({ whole, picked, onFade, onRise }: FadeNodesProps) {
+export function fadeNodes({ whole, picked, one, onFade, onRise }: FadeNodesProps) {
   // An empty `all` holds: a whole owner has no `one` row to read.
   const many = whole ? { all: [] } : { path: 'fade.one', is: false };
   return f
     .group({
       over: f
         .number(FADE.over)
+        .auto()
         .label('over')
         .range(0, 1e6)
         .input()
@@ -55,7 +57,7 @@ export function fadeNodes({ whole, picked, onFade, onRise }: FadeNodesProps) {
               .label('only the picked subject')
               .describe(described('subject'))
 
-              .enableIf(() => picked),
+              .enableIf(() => picked || one),
           }),
       when: f
         .enum<When>('now', [
@@ -81,6 +83,7 @@ export function fadeNodes({ whole, picked, onFade, onRise }: FadeNodesProps) {
         : {
             deadline: f
               .number(FADE.deadline)
+              .auto()
               .label('deadline')
               .range(0, 1e9)
               .input()
@@ -94,10 +97,12 @@ export function fadeNodes({ whole, picked, onFade, onRise }: FadeNodesProps) {
           fade: f
             .action(onFade)
             .label('fade')
+            .enableIf(() => !one || picked)
             .describe(docOf('Handle.fade') ?? ''),
           rise: f
             .action(onRise)
-            .label('rise')
+            .label('rise voice')
+            .enableIf(() => !one)
             .describe(docOf('Handle.rise') ?? ''),
         })
         .as('bar'),
@@ -111,9 +116,9 @@ export function fadeOptions(
   c: FadeConfig,
   auto: ReadonlySet<string>,
   subject: Subject | undefined,
-): FadeOptions<Subject> {
+): FadeOptions<Subject> | null {
   const over = auto.has('fade.over') ? {} : { over: c.over };
-  if (c.one && subject !== undefined) return { subject, ...over };
+  if (c.one) return subject === undefined ? null : { subject, ...over };
   return {
     ...over,
     ...(c.when === 'rest' ? { at: 'rest' as const } : {}),

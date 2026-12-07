@@ -28,7 +28,7 @@ export function LiveMix({
         unit="ms"
         placeholder="at once"
         value={over ?? null}
-        onChange={(v) => onOver(Number.isFinite(v) && v > 0 ? v : undefined)}
+        onChange={(v) => onOver(Number.isFinite(v) && v >= 0 ? v : undefined)}
         onClear={() => onOver(undefined)}
       />
       <Button tooltip={docOf('Mix.mute')} onClick={onMute}>

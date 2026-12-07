@@ -137,7 +137,8 @@ describe('Player', () => {
     expect(p.rate).toBe(1);
     p.seek(400);
     expect(p.rate).toBe(2);
-    p.lap(0, 3000);
+    p.seek(3000);
+    p.lap(3000);
     expect(p.t).toBe(0);
     expect(p.rate).toBe(2);
   });
@@ -152,7 +153,7 @@ describe('Player', () => {
       const rate = p.rate;
       expect(rate).toBeGreaterThan(1);
       expect(rate).toBeLessThan(3);
-      p.lap(p.t % 3000, 3000);
+      p.lap(3000);
       expect(p.rate).toBeCloseTo(rate, 9);
       step(p, 60);
       expect(p.rate).toBe(3);
@@ -166,7 +167,7 @@ describe('Player', () => {
     play(p, 1000);
     p.setRate(1);
     play(p, 3000);
-    p.lap(0, 3000);
+    p.lap(3000);
     while (p.t < 1500) {
       step(p);
       expect(p.rate).toBe(1);
@@ -196,7 +197,7 @@ describe('Player', () => {
     p.rebuild();
     p.sync(host + FRAME);
     expect(p.t).toBeCloseTo(t + FRAME, 6);
-    p.lap(p.t % 2000, 2000);
+    p.lap(2000);
     const at = p.t;
     p.sync(host + 2 * FRAME);
     expect(p.t).toBeCloseTo(at + FRAME, 6);
@@ -223,7 +224,7 @@ describe('Player', () => {
     const p = player();
     p.seekBy = 'replay';
     play(p, 2000);
-    p.lap(p.t % 2000, 2000);
+    p.lap(2000);
     step(p);
     expect(p.following).toBe(false);
   });
@@ -418,12 +419,15 @@ describe('Player', () => {
     p.seek(500);
     expect(p.handleOf('o')).toBe(p.built.groupHandles.get('o'));
     const heard: boolean[] = [];
-    p.live('o', (h, patch, loud) => {
+    const full: boolean[] = [];
+    p.live('o', (h, patch, loud, main) => {
       expect(patch).toBeUndefined();
       heard.push(loud);
+      full.push(main);
       h.weight = 0;
     });
     expect(heard).toEqual([true, true, true]);
+    expect(full).toEqual([true, false, false]);
     p.seek(1000);
     expect(p.columns.glow[0]).toBe(0);
     expect(p.columns.turn[0]).toBeGreaterThan(0);
@@ -485,9 +489,9 @@ describe('Player', () => {
   it('carries the history on through a lap, its clock still rising', () => {
     const p = player();
     p.pick(0);
-    p.seek(c.length);
+    play(p, c.length + 5 * FRAME);
     const before = p.getSnapshot().samples;
-    p.lap(5 * FRAME, c.length);
+    p.lap(c.length);
     const after = p.getSnapshot().samples;
     const times = after.map((s) => s.t);
     expect(times).toEqual([...times].sort((a, b) => a - b));
@@ -495,4 +499,70 @@ describe('Player', () => {
     expect(after[0]?.t).toBeGreaterThanOrEqual((after.at(-1)?.t ?? 0) - WINDOW);
     expect(before).toContain(after[0]);
   });
+});
+
+it('refreshes the columns and plots after an immediate live change while paused', () => {
+  const source = compOf([
+    voice({
+      id: 'lit',
+      loop: true,
+      patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+    }),
+  ]);
+  const p = new Player((listed) => compile(source, subjects, { listed }), subjects);
+  p.pick(0);
+  expect(p.columns.glow[0]).toBe(1);
+  const before = p.t;
+  p.live('lit', (h) => {
+    h.weight = 0;
+  });
+  expect(p.t).toBe(before);
+  expect(p.columns.glow[0]).toBe(0);
+  expect(p.getSnapshot().samples.at(-1)?.full.glow).toBe(0);
+  p.list(false);
+});
+
+it('keeps following an external seek at an endpoint while the clock stands still', () => {
+  const p = player();
+  p.setRate(0);
+  p.built.transport.seek(c.length);
+  step(p);
+  expect(p.following).toBe(true);
+  step(p, 3);
+  expect(p.following).toBe(true);
+  expect(p.t).toBe(c.length);
+  p.setRate(1);
+  step(p);
+  expect(p.following).toBe(false);
+  p.list(false);
+});
+
+it('corrects playback overshoot without rebuilding by the user’s scrub policy', () => {
+  const p = player();
+  p.seekBy = 'replay';
+  p.seek(550);
+  const handle = p.handleOf('sp');
+  p.live('sp', (h) => {
+    h.weight = 0;
+  });
+  p.seek(600);
+  p.finishAt(599);
+  expect(p.t).toBe(599);
+  expect(p.handleOf('sp')).toBe(handle);
+  expect(handle?.weight).toBe(0);
+  expect(p.livened).toBe(true);
+  p.list(false);
+});
+
+it('includes all the loops crossed between two frames in plot time', () => {
+  const p = player();
+  p.pick(0);
+  p.setRate(4);
+  step(p);
+  const elapsed = p.t;
+  expect(elapsed).toBeGreaterThan(60);
+  p.lap(10);
+  expect(p.t).toBeCloseTo(elapsed % 10, 9);
+  expect(p.getSnapshot().samples.at(-1)?.t).toBeCloseTo(elapsed, 9);
+  p.list(false);
 });

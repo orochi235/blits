@@ -64,11 +64,9 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
     player.live(at, fn);
     onActed();
   };
-  // A voice plays backward below 0; a group's rate does not go below it.
   const rate = (def: number) =>
-    v ? f.number(def).step(0.05) : f.number(def).range(0, 1000).input().step(0.05);
+    v ? f.number(def).step(0.05) : f.number(def).range(-1000, 1000).input().step(0.05);
 
-  const rated = `rate · now ${handle.rate.toFixed(2)}`;
   const schema = resolveConfigSchema(
     f.schema({
       weight: f
@@ -81,7 +79,11 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
       fade: fadeNodes({
         whole: !v,
         picked: subject !== undefined,
-        onFade: () => act(id, (h) => h.fade(fadeOptions(held.fade, auto, subject))),
+        one: v !== undefined && held.fade.one,
+        onFade: () => {
+          const options = fadeOptions(v ? held.fade : { ...held.fade, one: false }, auto, subject);
+          if (options !== null) act(id, (h) => h.fade(options));
+        },
         onRise: () => act(id, (h) => h.rise(riseOptions(held.fade, auto))),
       }),
       seek: f
@@ -96,9 +98,9 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
           keep: f.boolean(false).label('keep state'),
           go: f
             .action(() =>
-              act(id, (h, _, heard) => {
+              act(id, (h, _, _heard, full) => {
                 const d = h.seek(held.seek.ms, held.seek.keep ? { state: 'keep' } : {});
-                if (heard) setDoubt(d);
+                if (full) setDoubt(d);
               }),
             )
             .label('seek'),
@@ -110,6 +112,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
             doubt: f.label(`doubt: ${doubt}`).section('seek', ONE_UP),
           }
         : {}),
+      currentRate: f.label(`now ${handle.rate.toFixed(2)}`).section('rate', ONE_UP),
       rate: f
         .group({
           to: rate(HELD.rate.to)
@@ -124,7 +127,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
             .label('set'),
         })
         .as('bar')
-        .section(rated, ONE_UP),
+        .section('rate', ONE_UP),
       ramp: f
         .group({
           to: rate(HELD.ramp.to)
@@ -141,7 +144,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
           go: f.action(() => act(id, (h) => h.ramp(held.ramp.to, held.ramp.over))).label('ramp'),
         })
         .as('bar')
-        .section(rated, ONE_UP),
+        .section('rate', ONE_UP),
       ...(v && isMotion(v.patch)
         ? {
             aim: f
@@ -181,7 +184,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
           aim: () =>
             v && isMotion(v.patch) ? (
               <div className={m.wide}>
-                <AimField comp={comp} player={player} id={id} patch={v.patch} act={act} />
+                <AimField player={player} id={id} patch={v.patch} act={act} />
               </div>
             ) : null,
         }}
