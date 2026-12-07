@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Replacing a plot releases the old subject registrations even when the same objects stay live.
+
 - A mix with in-memory history releases dropped subjects and their positions once it can no longer seek to them.
 
 - A handle seek reports held state when a motion rebuild depends on an owner’s external weight input.

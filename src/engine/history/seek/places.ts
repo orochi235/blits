@@ -66,6 +66,7 @@ export class Places<I> extends Grid {
     this.slots = new Int32Array(Math.max(n, 16)).fill(-1);
     this.placeOf.fill(-1);
     this.refs = this.keepRefs ? [] : null;
+    for (const token of this.tokens) if (token !== undefined) this.registry?.unregister(token);
     this.tokens = [];
     this.free = [];
     this.parked = [];
