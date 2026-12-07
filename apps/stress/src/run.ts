@@ -4,7 +4,7 @@ import { cpus, hostname, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { claim, prune, type RunName } from '@stress/dirs';
+import { claim, prune, type RunName, touch } from '@stress/dirs';
 import { parse, USAGE } from '@stress/flags';
 import { isKnown } from '@stress/known';
 import { createRecorder } from '@stress/records';
@@ -123,9 +123,12 @@ export async function run(o: RunOptions): Promise<string> {
     await records.drain();
     recent.push(step);
     if (recent.length > every) recent.shift();
-    if (!o.quiet && (f + 1) % every === 0) {
-      const p50 = quantile([...recent], 0.5);
-      console.error(`frame ${f + 1}/${o.frames}  step p50 ${p50.toFixed(2)} ms`);
+    if ((f + 1) % every === 0) {
+      touch(dir);
+      if (!o.quiet) {
+        const p50 = quantile([...recent], 0.5);
+        console.error(`frame ${f + 1}/${o.frames}  step p50 ${p50.toFixed(2)} ms`);
+      }
     }
   }
 

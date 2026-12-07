@@ -1,4 +1,4 @@
-import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** What a run directory is named for. */
@@ -12,6 +12,15 @@ export interface RunName {
 const KEEP = 5;
 /** A directory touched this recently may belong to a run still going, so prune leaves it. */
 const IN_FLIGHT_MS = 10 * 60_000;
+
+/**
+ * Marks a run directory as still in flight, so prune leaves it. Appending to a file inside never
+ * moves the directory's own mtime, which is all prune reads.
+ */
+export function touch(dir: string): void {
+  const now = new Date();
+  utimesSync(dir, now, now);
+}
 
 /** Removes `name`'s runs under `root` past the newest few, leaving any still in flight. */
 export function prune(root: string, name: string): void {
