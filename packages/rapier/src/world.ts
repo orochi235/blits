@@ -137,7 +137,13 @@ export function applyLog(
     if (e.kind === 'add') {
       if (handle !== undefined) continue;
       const body = world.createRigidBody(e.desc as never);
-      for (const c of e.colliders) world.createCollider(c as never, body as never);
+      try {
+        for (const c of e.colliders) world.createCollider(c as never, body as never);
+      } catch (err) {
+        // Half made, the body has no key to be dropped by, and a retry would make another.
+        world.removeRigidBody(body as never);
+        throw err;
+      }
       state.handles.set(e.key, body.handle);
     } else if (handle === undefined) {
     } else if (e.kind === 'drop') {

@@ -21,6 +21,8 @@ section here.
   returned the world from before the seek, future bodies included.
 - A transport's `onSeek` listener reading `world()` sees the world at the time sought, where it
   saw the world from before the seek.
+- A body whose collider Rapier refuses to make is taken back out of the world, where it stayed
+  half made with no key to drop it by.
 
 ## 0.7.13
 
