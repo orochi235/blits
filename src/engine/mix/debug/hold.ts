@@ -184,7 +184,7 @@ export function hold(t: Transport): Hold {
       if (t.heldStill !== (r === 0)) {
         t.heldStill = r === 0;
         // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
-        for (const m of t.members) m.wake();
+        for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
       }
     },
     seek(to) {
@@ -230,7 +230,7 @@ export function hold(t: Transport): Hold {
         t.heldStill = false;
         fit(t);
         t.woke();
-        if (still) for (const m of t.members) m.wake();
+        if (still) for (const m of [...t.members]) if (!m.dropped) m.wake();
       }
     },
   };

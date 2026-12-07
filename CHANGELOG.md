@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Changing a shared debugger hold’s rate wakes every remaining mix even if a wake callback drops another mix.
 - Paused debugger holds keep their clock finite even across very large host timestamp gaps.
 - A debugger hold can step a taped mix forward even while its own rate is zero.
 - A rate requested while the mix sleeps survives debugger seeks and takes effect when the hold is released.
