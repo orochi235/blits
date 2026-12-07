@@ -233,8 +233,10 @@ export interface Patch<I, O, S = void, H = unknown> {
   /** Per-subject state, created on the first frame this patch sees a subject. */
   state?(subject: I): S;
   /**
-   * Advances state once per subject per sampled frame. It advances by the whole gap since it last
-   * advanced; or, where the mix sets {@link MixOptions.stepMs | `stepMs`}, once per whole interval of that length.
+   * Advances a subject's state once per whole interval when its effective `stepMs` is positive.
+   * A voice's `stepMs` overrides the {@link MixOptions.stepMs | mix default}. With no interval,
+   * with a zero interval, or under reduced motion, state advances once per sampled frame by the
+   * gap since it last advanced, as {@link Setting.dt | `dt`} describes.
    */
   step?(state: S, dt: number, subject: I, setting: Setting<S, H>): void;
   /** Present when the patch was authored as keyframes, so an engine that reads data can. */
