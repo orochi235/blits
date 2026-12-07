@@ -59,3 +59,20 @@ describe('a motion subject sought back past memory', () => {
     expect(shown).toBe(played);
   });
 });
+
+describe('a motion subject read back within memory', () => {
+  it('finds a release made under -0 for subject 0', () => {
+    const m = mix<number, P>(K, { history: { ms: 10_000, tape } });
+    m.sync(0);
+    const h = m.cue({ patch: spring<number, P>('x', { from: 1, to: 2 }), subjects: [0] });
+    let at80 = Number.NaN;
+    for (let t = 16; t <= 320; t += 16) {
+      m.sync(t);
+      if (t === 32) h.set(0, 5);
+      const x = m.probe(0).x;
+      if (t === 80) at80 = x;
+      if (t === 96) m.drop(-0);
+    }
+    expect(m.project(80).probe(0).x).toBe(at80);
+  });
+});

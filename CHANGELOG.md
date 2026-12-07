@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion subject numbered 0 and dropped as `-0`, or the reverse, is one subject to a read or seek
+  back across the drop, as it is to play.
 - A voice a history store pages out takes with it what it still kept in memory: subjects it
   released and not yet paged, subjects changed and never read, the steps it has sent, and its
   band state frame by frame, so a seek back from the store plays them as they were. A subject

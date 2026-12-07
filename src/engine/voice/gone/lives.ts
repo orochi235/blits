@@ -191,7 +191,7 @@ export function runThen<I>(this: Motions<I>, subject: I, cut: Cut): Run | undefi
   let life: Released<I> | undefined;
   for (const e of this.released)
     if (
-      Object.is(e.subject, subject) &&
+      sameSubject(e.subject, subject) &&
       !within(cut, e.seq, e.early) &&
       (life === undefined || e.seq < life.seq)
     )
@@ -207,7 +207,7 @@ export function runThen<I>(this: Motions<I>, subject: I, cut: Cut): Run | undefi
  */
 export function restretch<I>(this: Motions<I>, subject: I, back: readonly Paging[]): void {
   const lives = this.released
-    .filter((e) => Object.is(e.subject, subject))
+    .filter((e) => sameSubject(e.subject, subject))
     .sort((x, y) => x.seq - y.seq);
   let from = Number.NEGATIVE_INFINITY;
   // A record holds every stretch in force by its frame; one written before that, a single one.
