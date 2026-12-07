@@ -102,7 +102,8 @@ export type OutlineLane = { readonly on: true } | { readonly on: false; readonly
  * - `'lerp'`: a `keys` patch whose `lerpBy` is not the channel's own lerp.
  * - `'last'`: it writes a `last` channel while playing a motion, in a role (a blend's members
  *   among them), or naming one subject.
- * - `'role'`: another member of its role is off, which takes every member with it.
+ * - `'role'`: it plays a motion in a role, or another member of its role is off lanes, which
+ *   takes every member with it.
  * - `'calls'`: an `fn` voice writing only vecs, where no voice but its like writes them, which
  *   runs faster off lanes than on, where a fill walks its subjects a second time.
  * - `'kind'`: it writes a channel no lane folds, such as a custom one.

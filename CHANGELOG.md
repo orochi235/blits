@@ -26,6 +26,33 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   until the frame or inputs change.
 - Fixed steps read their own elapsed time and pass. Seek catch-up preserves state held through
   `setting.keep`, and nested reads preserve the outer patch's event attribution.
+- Allow separately declared void-returning book callbacks when no cancellation is needed.
+
+- Reject mixed kind and arc cue options in TypeScript, including cues assigned from variables.
+
+- Reject an owner remap on ArcSpec at typecheck time. Arc parts still accept remaps.
+
+- Document the finite-number requirement for serialized show parameters.
+
+- Clarify that a kind cue’s requested end limits playback and a finite patch can finish sooner.
+
+- Explain that the role lane reason can come from the voice itself when it plays a motion.
+
+- Clarify that an arc’s in mark also waits for its own fade-in.
+
+- Clarify how remapped passes contribute to the duration of an arc’s parts.
+
+- Clarify that a retimed booking is taken again only once its new time enters the booking window.
+
+- Clarify that hit offsets must fit the pass after remapping.
+
+- Clarify which unresolved placement anchors keep a voice pending.
+
+- Clarify which clock numeric placement uses for top-level and owned voices.
+
+- Explain when score queries match siblings and how a named score reaches across owners and mixes.
+
+- Clarify that an arc’s coast marks the end of its hold, while its played promise follows the exit.
 
 - Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
 - Spatial queries exclude nonfinite positions on every axis, even after a move or in an unbounded ball.

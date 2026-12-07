@@ -1,10 +1,10 @@
 /**
  * One of the five times a voice is known by on the mix clock. They are when its fade in begins
  * (`start`), when it is fully in (`in`), when its last pass ends (`coast`), when its fade out
- * begins (`out`), and when it is gone (`end`). A voice coasts when {@link Handle.played | `played`} resolves true, for its
+ * begins (`out`), and when it is gone (`end`). An ordinary voice coasts when {@link Handle.played | `played`} resolves true, for its
  * latest-staggered subject: at its `out` where it does not freeze, and where it starts showing its
  * last frame where it does. A voice that loops for good, or fades before its last pass ends, never
- * coasts.
+ * coasts. An arc's `coast` marks the end of its hold, and its `played` resolves when its exit ends.
  *
  * @category score
  */
@@ -18,15 +18,17 @@ export type Mark = 'start' | 'in' | 'coast' | 'out' | 'end';
 export type MarkName = Mark | (string & {});
 
 /**
- * Selects voices by what the plan knows of them, never by a channel's value. It looks within the
- * asking voice's own score unless it names another. Where several match, the resolver picks one:
+ * Selects voices by what the plan knows of them, never by a channel's value. Without `score`,
+ * it looks on the asker's score among siblings in the same mix and with the same owner, if any.
+ * Naming a score looks across owners and mixes on the transport, even when the named score is
+ * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
  * `earliest` or `latest` by the mark's time.
  *
  * @category score
  */
 export interface Query {
-  /** The score to look in. Default: the asking voice's own. */
+  /** The score to search across owners and mixes. Unset searches only the asker's siblings. */
   score?: string;
   name?: string;
   tag?: string;
@@ -54,9 +56,11 @@ export type Anchor =
 
 /**
  * Where a voice sits on the mix clock. It sets at most one of `start` and `in`, and at most one of
- * `out` and `end`, each a timestamp on the host's clock or an anchor to another voice. A voice
- * whose anchor has no answer yet waits pending; one whose anchored mark is already past starts
- * partway through, as playback does from the middle of a region. A fade out begins no earlier than
+ * `out` and `end`. A number is a timestamp on the host's clock for a top-level voice, or ms on its
+ * owner's clock for an owned voice. An anchor reads another voice's mark. An unresolved `start`
+ * or `in` anchor keeps the voice pending. A voice whose start was placed in the past starts partway
+ * through. An unresolved `out` or `end` anchor leaves playback going without fixing that edge.
+ * A fade out begins no earlier than
  * the voice starts: an `end` that leaves less room than `fade.out` shortens the fade to fit, and
  * one before the start makes the voice an instant, which starts and ends at its start and shows
  * nothing.
@@ -103,8 +107,8 @@ export interface Marked {
  */
 export interface Hit<E = unknown> {
   /**
-   * Voice ms into each pass. It runs from 0 up to the patch's {@link Patch.duration | `duration`}, or any time from 0 for a
-   * patch with none.
+   * Voice ms into each pass, from 0 up to but excluding the pass length after
+   * {@link VoiceSpec.remap | `remap`}. Without a finite pass, any finite time from 0 is allowed.
    */
   at: number;
   event: E;
@@ -155,11 +159,13 @@ export interface BookOptions<E = unknown, I = unknown> {
    * `lateBy` is how many host ms past the item was when first seen, which is then taken at the
    * clock's now; it is 0 for one booked ahead. Return a {@link Taken.cancel | `cancel`} to hear about a booking whose time moved by
    * more than 1 ms or that went away (a seek, a rate or ramp on the voice or the mix, a fade, a
-   * {@link Mix.rebase | `rebase`}, an anchor's target moving, the voice leaving); the item is then booked again, at its
-   * new time, at the same sync. A take that throws stops neither the sync nor the takes after it,
+   * {@link Mix.rebase | `rebase`}, an anchor's target moving, the voice leaving). A moved item is
+   * taken again at the same sync if still within the booking window, or later when it comes into
+   * range. A take that throws stops neither the sync nor the takes after it,
    * and its item is not taken again; its error is thrown again on a microtask.
    */
-  take(item: Marked | BookedHit<E, I>, when: number, lateBy: number): Taken | undefined;
+  // biome-ignore lint/suspicious/noConfusingVoidType: separately typed callbacks can return void.
+  take(item: Marked | BookedHit<E, I>, when: number, lateBy: number): Taken | void;
   /** Book only the voices, and announced marks, carrying this tag. */
   tag?: string;
   /** Book only this score's voices and marks. */

@@ -23,8 +23,9 @@ export interface ArcVoice<I, O, H = unknown>
     | 'rank'
   > {
   /**
-   * How long the part holds the arc, ms on the arc's clock. Default: the patch's duration times
-   * its passes, which leaves out a `stagger`, so a part whose last subject lands later says so here.
+   * How long the part holds the arc, ms on the arc's clock. The default is the pass length after
+   * {@link VoiceSpec.remap | `remap`} times its passes. This excludes stagger, so a part whose
+   * last subject lands later can give its own duration.
    */
   duration?: number;
 }
@@ -43,8 +44,11 @@ export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | readonly ArcVoice<I
  *
  * @category score
  */
-export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze'> {
-  /** What plays as it arrives. Its end is the arc's `in` mark. */
+export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze' | 'remap'> {
+  /** Remap individual parts rather than the arc's own clock. */
+  remap?: never;
+  /** What plays as it arrives. The arc's `in` mark is at the later of this part's end and the
+   * arc's own fade-in completing, if the arc makes it fully in. */
   enter?: ArcPart<I, O, H>;
   /** What plays between the two, over the hold. Its end is the arc's `coast` mark. */
   active?: ArcPart<I, O, H>;

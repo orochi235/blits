@@ -4,7 +4,8 @@ import type { Anchor } from './place.js';
 import type { FadeSpec, Handle } from './voice.js';
 
 /**
- * A value that survives `JSON.stringify` and `JSON.parse` unchanged.
+ * Data a show can serialize as JSON. Numeric parameters must be finite to round-trip:
+ * serialization turns `NaN` and infinities into `null` and loses the sign of zero.
  *
  * @category show
  */
@@ -53,17 +54,23 @@ export interface CueBase {
  * @category show
  */
 export interface KindCue extends CueBase {
+  enter?: never;
+  active?: never;
+  exit?: never;
+  hold?: never;
+  blend?: never;
   /** Which of `play`'s kinds makes its voices. */
   kind: string;
   /** What the kind is handed. */
   params?: { readonly [key: string]: Json };
   /**
-   * How long it lasts, ms from its start, its fade out ending there. At most one of this and
-   * `end`. With neither it lasts to the show's `duration` where its start is a number, and
-   * otherwise as long as its patch.
+   * A limit on playback, ms from the cue's start. The scheduled fade out ends there when the
+   * voice plays that long, and a patch that ends naturally may finish sooner. At most one of
+   * this and `end`. With neither, a numeric start takes the show's `duration` as its limit
+   * where the show gives one. Otherwise the patch provides its own duration.
    */
   length?: number;
-  /** Where it ends, on the show's clock or as an anchor, its fade out ending there. */
+  /** The scheduled end on the show's clock or as an anchor. A patch may finish earlier on its own. */
   end?: number | Anchor;
   /**
    * The curve its phase runs through: its voices' {@link VoiceSpec.remap | `remap`} curve. Any patch
@@ -95,6 +102,12 @@ export interface Piece {
  * @category show
  */
 export interface ArcCue extends CueBase {
+  kind?: never;
+  params?: never;
+  length?: never;
+  end?: never;
+  ease?: never;
+  freeze?: never;
   enter?: Piece | readonly Piece[];
   active?: Piece | readonly Piece[];
   exit?: Piece | readonly Piece[];

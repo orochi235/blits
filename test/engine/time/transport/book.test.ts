@@ -336,6 +336,18 @@ describe('book', () => {
     });
   }
 
+  it('accepts a separately declared take handler returning void', () => {
+    const m = mix<Part, Pose>(K);
+    const names: string[] = [];
+    const take = (item: Marked | BookedHit<unknown, Part>): void => {
+      if (item.name !== undefined) names.push(item.name);
+    };
+    m.book({ clock: () => 0, ahead: 100, late: 0, take });
+    m.announce('pulse', { at: 60 });
+    m.sync(0);
+    expect(names).toEqual(['pulse']);
+  });
+
   it('books nothing from a projection, and splits by tag', () => {
     const { m, sync, took } = booked({ tag: 'sound' });
     cue(m);
