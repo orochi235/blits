@@ -140,7 +140,10 @@ function leftOf<I, O>(child: Voice<I, O>, local: number, by: number): number {
     child.fitting !== null ? child.fitting.end : child.arc !== null ? arcEnd(child) : child.span;
   const elapsed = elapsedIn(child, local, by);
   if (begun(child, by) && goingBack(child)) return Math.max(0, elapsed - child.soonest);
-  return Math.max(0, length + child.latest - elapsed);
+  // A replayed cue still carries later stagger answers for playback. A fit placing it
+  // afresh has only the named delays established at the cue.
+  const stagger = begun(child, by) ? child.latest : (child.named?.latest ?? 0);
+  return Math.max(0, length + stagger - elapsed);
 }
 
 function goingBack<I, O>(child: Voice<I, O>): boolean {
@@ -233,7 +236,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number): void {
     let moved = false;
     if (!playing) {
       const start = local + time;
-      const elapsed = skipped ? c.span + c.latest : initial;
+      const elapsed = skipped ? c.span + (c.named?.latest ?? 0) : initial;
       if (c.start !== start || c.rate !== rate || c.anchorElapsed !== elapsed || c.ramp !== ramp) {
         c.start = start;
         c.anchorNow = start;
