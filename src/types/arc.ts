@@ -1,4 +1,4 @@
-import type { Handle, OwnerSpec, VoiceSpec } from './voice.js';
+import type { OwnerHandle, OwnerSpec, VoiceSpec } from './voice.js';
 
 /**
  * One voice of an arc's part. It is a voice's spec, less what the arc sets for it. The arc places
@@ -66,7 +66,7 @@ export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freez
  *
  * @category score
  */
-export interface ArcHandle<I = unknown> extends Handle<I> {
+export interface ArcHandle<I = unknown> extends OwnerHandle<I> {
   /**
    * Ends the hold now and plays the exit. Its blend starts here; where the enter is still
    * playing, the exit follows it. Nothing once the exit has begun or the arc is fading.

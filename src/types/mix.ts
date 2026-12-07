@@ -11,6 +11,7 @@ import type {
   Ball,
   BlendMember,
   Handle,
+  OwnerHandle,
   OwnerSpec,
   SpanHandle,
   SpanSpec,
@@ -184,7 +185,7 @@ export interface Mix<I, O, H = unknown> {
    * last voice, and a fade that ends takes the rest with it. One that never holds a voice stays until
    * faded. Owners nest. Throws for a `loop`: a pass would have to restart its children.
    */
-  owns(spec: OwnerSpec<I, H>): Handle<I>;
+  owns(spec: OwnerSpec<I, H>): OwnerHandle<I>;
   /**
    * Cues a span, an owner that fits the voices it holds into its {@link SpanSpec.duration | `duration`}. It lays them out in
    * {@link SpanSpec.order | `order`}, again each time one joins or leaves early. A child's start and rate are the span's to

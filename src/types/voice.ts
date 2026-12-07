@@ -291,7 +291,7 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * owner's, so the owner's rate, ramp and seeks move it, and its weight is multiplied by the
    * owner's weight and fade. Without a `freeze` of its own it takes the owner's.
    */
-  owner?: Handle<I>;
+  owner?: OwnerHandle<I>;
 }
 
 /**
@@ -402,7 +402,7 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
   /** Named marks at times on its own clock, as a voice's `marks`. */
   marks?: Readonly<Record<string, number>>;
   /** The owner it plays under, so owners nest. */
-  owner?: Handle<I>;
+  owner?: OwnerHandle<I>;
 }
 
 /**
@@ -412,6 +412,8 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
  * @category score
  */
 export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
+  /** A span lays out its children on its own clock and takes no remap. */
+  remap?: never;
   /** Its budget, ms on its own clock. Default: none, so its children only keep their order. */
   duration?: number;
   /** How hard the budget holds against its children's own lengths. Default `strong`. */
@@ -452,11 +454,20 @@ export interface FitResult {
 }
 
 /**
+ * An owner handle. A fade applies to the owner and all its children together.
+ *
+ * @category score
+ */
+export interface OwnerHandle<I = unknown> extends Handle<I> {
+  fade(opts?: { over?: number; at?: number; subject?: never; deadline?: never }): void;
+}
+
+/**
  * A span's handle. It is an owner's, and reports how its children were last fitted.
  *
  * @category score
  */
-export interface SpanHandle<I = unknown> extends Handle<I> {
+export interface SpanHandle<I = unknown> extends OwnerHandle<I> {
   readonly result: FitResult;
 }
 

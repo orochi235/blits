@@ -12,6 +12,7 @@ import type {
   Mix,
   MixOptions,
   Outline,
+  OwnerHandle,
   OwnerSpec,
   Patch,
   Projection,
@@ -640,7 +641,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     }
   }
 
-  owns(spec: OwnerSpec<I>): Handle<I> {
+  owns(spec: OwnerSpec<I>): OwnerHandle<I> {
     if ((spec as { loop?: unknown }).loop !== undefined)
       throw new Error('blits: an owner does not loop: a pass would have to restart its children');
     return this.cue({ ...spec, patch: ownerPatch as Patch<I, O, unknown> });
