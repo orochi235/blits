@@ -13,7 +13,7 @@ it.each([
     channel: 'color',
   },
   { name: 'retheme', show: retheme, choices: ['Teal', 'Coral', 'Plum'], channel: 'brand' },
-])('preserves coverage after rapid choices in $name', ({ name, show, choices, channel }) => {
+])('preserves coverage after rapid choices in $name', ({ name, show, choices, tag }) => {
   const undo = fakeClock();
   const root = document.body.appendChild(document.createElement('section'));
   const stop = show(root);
@@ -30,8 +30,9 @@ it.each([
       vi.advanceTimersByTime(i === 0 && name === 'retheme' ? 960 : 320);
     }
     const s = e.subjects()[0];
-    const pose = e.mix.probe(s) as Record<string, number[]>;
-    expect(pose[channel]?.[3]).toBeCloseTo(1, 6);
+    e.mix.probe(s);
+    const voices = tag === undefined ? e.mix.voices() : e.mix.voices(tag);
+    expect(voices.reduce((n, voice) => n + voice.weightOf(s), 0)).toBeCloseTo(1, 6);
   } finally {
     stop();
     undo();
