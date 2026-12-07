@@ -261,7 +261,8 @@ export class Player<I, O, C> {
     const k = this.k + 1;
     const t = k * FRAME;
     const held = this.held;
-    const ran = !held && this.due(k);
+    const previous = this.reached;
+    const ran = !held && this.due(k, previous, false);
     this.k = k;
     if (!held) this.reached = Math.max(this.reached, k);
     // A hidden frame passes on the host's clock too; only the sync is missing.
@@ -283,9 +284,10 @@ export class Player<I, O, C> {
     const lead = this.nows[k]?.lead ?? (ran || before === undefined ? now - t : before.lead);
     if (frameOf(now - lead) !== k) return this.follow(now);
     this.nows[k] = { now, lead };
-    // Let go and on the frame it was due, the events held back run now, late by this sync alone.
-    if (held && moved) {
-      this.due(k);
+    if (moved) {
+      // When the clock is released, run the events the held frame could not accept.
+      if (held) this.due(k, previous, false);
+      if (this.due(k, previous, true)) this.seqs[k] = this.main.mix.seq;
       this.reached = Math.max(this.reached, k);
     }
     // The tape replays the mark where a seek back went before it; announced again only where a
@@ -307,18 +309,19 @@ export class Player<I, O, C> {
   }
 
   /**
-   * Runs the events due before frame `k` syncs; true where any ran. Past the furthest frame
+   * Runs the events due in this phase of frame `k`; true where any ran. Past the furthest frame
    * played, that is every event since it, so one a debugger's seek jumped over runs late rather than
    * never; that bound is the top an earlier frame used, so none runs twice. On a frame played
    * before, the tape replays the rest, and only those it does not keep run again.
    */
-  private due(k: number): boolean {
+  private due(k: number, previous: number, afterSync: boolean): boolean {
     const t = k * FRAME;
-    const first = k > this.reached;
-    const from = (first ? this.reached : k - 1) * FRAME;
+    const first = k > previous;
+    const from = (first ? previous : k - 1) * FRAME;
     let ran = false;
     for (const e of this.events) {
-      if (e.at <= from || e.at > t || !(first || e.replays)) continue;
+      if (Boolean(e.afterSync) !== afterSync || e.at <= from || e.at > t || !(first || e.replays))
+        continue;
       ran = true;
       e.run(this.main.mix, this.main.handles);
       this.solos.forEach((solo, i) => {

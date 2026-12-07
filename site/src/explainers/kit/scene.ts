@@ -11,8 +11,10 @@ export interface VoiceDef<I, O> {
 }
 
 export interface SceneEvent<I, O> {
-  /** Explainer ms at which this runs, once, before that frame's sync. */
+  /** Explainer ms at which this runs, once. */
   at: number;
+  /** Runs on the accepted frame's mix time, after the sync and before probing. */
+  afterSync?: true;
   /**
    * Runs against the main mix with `solo` undefined, then against each voice's solo mix with its
    * index; there `handles` holds that voice's handle at its own index and inert ones elsewhere.

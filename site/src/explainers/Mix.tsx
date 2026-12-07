@@ -175,7 +175,9 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
       },
     ],
     events: () =>
-      c.muteAt <= LAST_MUTE ? [{ at: c.muteAt, run: (m) => m.mute({ over: MUTE_OVER }) }] : [],
+      c.muteAt <= LAST_MUTE
+        ? [{ at: c.muteAt, afterSync: true, run: (m) => m.mute({ at: m.now, over: MUTE_OVER }) }]
+        : [],
     ledger: { subject: (s) => (s[c.focus] ?? s[0]) as Subject, channels: ['height'] },
   };
 }
