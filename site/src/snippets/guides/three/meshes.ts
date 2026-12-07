@@ -11,7 +11,9 @@ interface Material {
   dispose(): void;
 }
 declare const meshes: Mesh[];
-declare const renderer: { render(): void };
+declare const scene: object;
+declare const camera: object;
+declare const renderer: { render(scene: object, camera: object): void };
 // The instanced field's step, from the next listing.
 declare function drawField(): void;
 
@@ -100,7 +102,7 @@ function frame(now: number) {
     part.mesh.material.color.setHex(toHex(pose.tint, 0x8899aa));
   }
   drawField();
-  renderer.render();
+  renderer.render(scene, camera);
   id = requestAnimationFrame(frame);
 }
 let id = requestAnimationFrame(frame);
