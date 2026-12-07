@@ -11,6 +11,7 @@ import type { Parted, Parting } from '../../subject/subject.js';
 import { leftCount, type Past } from '../../time/origin.js';
 import { playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
+import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { type Controls, type Earlier, type Ramp, type Rise, Voice } from '../voice.js';
 import { flushReleased, subjectsOf } from './lives.js';
@@ -300,7 +301,10 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   const keys = mix.keys as Keys;
   const subjectOf = (key: Key) => keys.subject(key) as I;
   voice.keyed = new Set();
-  if (d.staggers !== undefined) voice.staggers = Staggers.unpack(d.staggers, subjectOf);
+  if (d.staggers !== undefined) {
+    voice.staggers = Staggers.unpack(d.staggers, subjectOf);
+    if (voice.staggers.size > 0) trackStaggers(mix, voice.staggers);
+  }
   for (const [key, p] of d.records) {
     voice.subjects.set(subjectOf(key), unpackHeld(voice, p));
     voice.keyed.add(key);

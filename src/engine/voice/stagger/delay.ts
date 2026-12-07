@@ -1,9 +1,14 @@
 import { Store } from '../../history/seek/store.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Voice } from '../voice.js';
+import { trackStaggers } from './ledger.js';
 import { Staggers } from './staggers.js';
 
 const reserved = new WeakMap<object, Store<unknown, number>>();
+
+export function clearReserved(voice: object, subject: unknown): void {
+  reserved.get(voice)?.delete(subject);
+}
 
 export function reservedDelay(voice: object, subject: unknown): number | undefined {
   return reserved.get(voice)?.get(subject);
@@ -35,11 +40,18 @@ export function staggerMet<I, O>(
   const kept = staggersOf(mix, voice);
   if (kept === null) {
     const delay = reservedDelay(voice, subject);
-    if (delay !== undefined) reserved.get(voice)?.delete(subject);
+    if (delay !== undefined) clearReserved(voice, subject);
     return delay ?? had ?? ask(voice, subject);
   }
   const delay = kept.take(subject) ?? had ?? ask(voice, subject);
-  kept.give(subject, mix.now, mix.transport.seq, delay, mix.transport.memoryFrom());
+  kept.give(
+    subject,
+    mix.now,
+    mix.transport.seq,
+    delay,
+    mix.transport.memoryFrom(),
+    mix.transport.frames.first?.seq,
+  );
   return delay;
 }
 
@@ -61,7 +73,14 @@ export function delayAhead<I, O>(
   const delay = asked(voice, subject);
   const into = hold ? staggersOf(mix, voice) : null;
   if (into !== null)
-    into.hold(subject, mix.now, mix.transport.seq, delay, mix.transport.memoryFrom());
+    into.hold(
+      subject,
+      mix.now,
+      mix.transport.seq,
+      delay,
+      mix.transport.memoryFrom(),
+      mix.transport.frames.first?.seq,
+    );
   else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
     let waits = reserved.get(voice);
     if (waits === undefined) {
@@ -86,9 +105,13 @@ function asked<I, O>(voice: Voice<I, O>, subject: I): number {
 /** The voice's kept answers, made on first need under history; null where a seek can never come. */
 function staggersOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): Staggers<I> | null {
   const kept = voice.staggers;
-  if (kept !== null) return kept;
+  if (kept !== null) {
+    trackStaggers(mix, kept);
+    return kept;
+  }
   if (mix.projecting || mix.opts.history === undefined || voice.spec.stagger === undefined)
     return null;
   voice.staggers = new Staggers();
+  trackStaggers(mix, voice.staggers);
   return voice.staggers;
 }

@@ -1,7 +1,7 @@
 import type { Motions } from '../../values/motion/motions.js';
 import { releasing } from '../history/history.js';
 import { Masked } from '../history/seek/store.js';
-import { record, taping, unplayable } from '../history/tape/tape.js';
+import { forkStaggers, record, taping, unplayable } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
 import { unread } from '../mix/signals/blend.js';
@@ -16,6 +16,7 @@ const maskedPoses = new WeakSet<object>();
 
 export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
   this.attached();
+  forkStaggers(this);
   this.frame = nextFrame();
   const head = headOf(this, subject);
   // Nothing that kept this head, such as `pull`'s remembered list, may take it as current again.
@@ -74,7 +75,11 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
     if (voice.parts === null && voice.parted === null) this.parters.delete(voice);
   }
   const strays = this.strays.get(subject);
-  if (strays !== undefined) for (const motion of strays) this.releaseIn(motion, subject, kept);
+  if (strays !== undefined)
+    for (const motion of strays) {
+      this.straySubjects.get(motion)?.delete(subject);
+      this.releaseIn(motion, subject, kept);
+    }
   this.strays.delete(subject);
   for (const motion of this.strayAll) this.releaseIn(motion, subject, kept);
   if (taping(this)) this.recordDrop(subject);

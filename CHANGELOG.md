@@ -23,6 +23,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Replacements with a future start are refused before the first sync. Projected replacements keep borrowed velocities in the projection.
 
 - Projected subject drops preserve the earlier stages' poses.
+- Preserve a pending stagger until its first probe, ask again after a drop or tape fork, and release expired answers and retired shared motions. A shared motion keeps its clock when another voice still plays it.
 
 - A `within` finder is read once per live frame and skips invalid indices. Nested probes and
   projections do not overwrite another read's finder result.
@@ -56,6 +57,24 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Reading another motion inside an easing cannot replace the outer motion’s position or velocity.
 
 - Motion reads inside a custom easing preserve the outer tween’s velocity calculation.
+- Shared function patches preserve each subject's frame gap when touched or projected, and keep state saved on the first call from a lane.
+
+- Dropping a subject releases its waiting patch state and updates the shared voice's count for fading at rest.
+
+- Target answers already seen by a voice remain consistent in trace plans and when seeking through history.
+
+- A failed subject callback keeps its lane number available for retry or drop. Cues made during a callback appear on the next read.
+
+- Retired voices release successor records when chains relink and no longer retain their patch state through the chain change log.
+- Paged history keeps a frame's step rebuild marker and the early and late versions of its voice controls.
+
+- Paged announcements preserve combined name and tag queries and the marks a retained frame
+  can still resolve after a rewind. Replaying announcements reads them through the replay's clock.
+- A failed store write leaves transport frames, rate changes, and announcements in memory for retry.
+
+- Prepared history includes records paged during a store load, rejects NaN times, and
+  discards in-flight results when a seek cuts the future.
+- Numbered frames paged at the memory boundary can be prepared and read at that boundary.
 
 - CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
 

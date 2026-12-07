@@ -1,0 +1,138 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { VoiceHandle } from '../../../../src/engine/voice/handle.js';
+import { patch } from '../../../../src/values/motion/patch.js';
+
+interface Part {
+  enabled?: boolean;
+}
+interface Pose {
+  x: number;
+}
+const K = kit<Pose>({ x: sum() });
+const one = patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] });
+const zero = patch<Part, Pose>(1000, () => ({ x: 0 }), { writes: ['x'] });
+
+describe('voice records', () => {
+  it('retains the number across a failed first link so drop can release it', () => {
+    const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+    const a = {};
+    m.cue({
+      patch: one,
+      target: () => {
+        throw new Error('target');
+      },
+    });
+    m.sync(0);
+    for (let i = 0; i < 8; i++) expect(() => m.probe(a)).toThrow('target');
+    expect(m.lanes?.live).toBe(1);
+    m.drop(a);
+    expect(m.lanes?.live).toBe(0);
+  });
+
+  it.each([true, false])('uses the first target answer on lookups (lanes: %s)', (lanes) => {
+    const m = mix<Part, Pose>(K, { lanes }) as Mixer<Part, Pose>;
+    const a = { enabled: true };
+    const b = { enabled: false };
+    let calls = 0;
+    const h = m.cue({
+      patch: one,
+      target: (s) => {
+        calls++;
+        return s.enabled === true;
+      },
+    });
+    m.sync(0);
+    expect(m.probe(a).x).toBe(1);
+    expect(m.probe(b).x).toBe(0);
+    a.enabled = false;
+    b.enabled = true;
+    const voice = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+    expect(voice).toBeDefined();
+    if (voice === null) return;
+    expect(m.aims(voice, a)).toBe(true);
+    expect(m.aims(voice, b)).toBe(false);
+    expect(calls).toBe(2);
+  });
+
+  it.each([true, false])(
+    'restores a target rejection already seen at the cut (lanes: %s)',
+    (lanes) => {
+      const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+      const a = { enabled: false };
+      m.cue({ patch: one, target: (s) => s.enabled === true });
+      m.sync(0);
+      m.sync(16);
+      expect(m.probe(a).x).toBe(0);
+      m.sync(32);
+      m.probe(a);
+      m.sync(48);
+      a.enabled = true;
+      m.seek(32);
+      expect(m.probe(a).x).toBe(0);
+      m.seek(0);
+      expect(m.probe(a).x).toBe(1);
+    },
+  );
+
+  it.each([false, true])('relinks a cue added inside a target callback (named: %s)', (named) => {
+    const m = mix<Part, Pose>(K, { lanes: false });
+    const a = {};
+    m.sync(0);
+    if (!named) for (let i = 0; i < 32; i++) m.cue({ patch: zero });
+    m.probe(a);
+    if (!named) for (let i = 0; i < 31; i++) m.cue({ patch: zero });
+    m.cue({
+      patch: one,
+      target: () => {
+        m.cue(named ? { patch: one, subjects: [a] } : { patch: one });
+        return true;
+      },
+    });
+    m.probe(a);
+    expect(m.probe(a).x).toBe(2);
+  });
+
+  it('releases a retired voice from its steps and releases the successor from its record', () => {
+    const m = mix<Part, Pose>(K, { lanes: false }) as Mixer<Part, Pose>;
+    const a = {};
+    const first = m.cue({ patch: patch<Part, Pose>(24, () => ({ x: 1 }), { writes: ['x'] }) });
+    m.cue({ patch: one });
+    m.sync(0);
+    m.sync(16);
+    m.probe(a);
+    const voice = VoiceHandle.voiceOf(first as VoiceHandle<Part, Pose>);
+    const held = voice?.subjects.get(a);
+    expect(held?.next).toBeTruthy();
+    m.sync(32);
+    m.probe(a);
+    expect(held?.next).toBeNull();
+    expect((m.steps as unknown as { list: unknown[] }).list).not.toContain(voice);
+  });
+
+  it('keeps one early record through rebuilds and removes it on drop', () => {
+    const m = mix<Part, Pose>(K, { lanes: false });
+    const a = {};
+    const h = m.cue({
+      patch: patch<Part, Pose, { n: number }>(1000, (_p, _s, setting) => ({ x: setting.state.n }), {
+        state: () => ({ n: 1 }),
+        writes: ['x'],
+      }),
+      stagger: () => 500,
+      freeze: 'before',
+    });
+    m.sync(0);
+    m.probe(a);
+    h.rate = 0;
+    for (let i = 0; i < 8; i++) {
+      h.seek(0);
+      m.probe(a);
+    }
+    const voice = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+    expect(voice?.early?.size).toBe(1);
+    m.drop(a);
+    expect(voice?.early).toBeNull();
+  });
+});

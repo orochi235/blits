@@ -10,21 +10,29 @@ const AHEAD = 1;
 /** Made again by a replay, or let go of. */
 const SPENT = 2;
 
-/** A `stagger` answer, or, with a NaN delay, the subject leaving the voice: faded out or dropped. */
+/** A `stagger` answer, or, with `leaves`, the subject leaving the voice: faded out or dropped. */
 interface Entry<I> {
   readonly subject: I;
   readonly at: number;
   readonly seq: number;
   readonly delay: number;
+  readonly leaves: boolean;
   state: typeof GIVEN | typeof AHEAD | typeof SPENT;
 }
 
 export interface PackedStaggers<K> {
-  entries: { key: K; at: number; seq: number; delay: number | null; ahead: boolean }[];
+  entries: {
+    key: K;
+    at: number | null;
+    seq: number;
+    delay: number | null | string;
+    ahead: boolean;
+    reserved?: true;
+  }[];
   sought?: number;
 }
 
-const isLeaving = (e: Entry<unknown>): boolean => Number.isNaN(e.delay);
+const isLeaving = (e: Entry<unknown>): boolean => e.leaves;
 
 /**
  * A voice's `stagger` answers under history, and when each subject left it, in the order made, so a
@@ -35,7 +43,9 @@ const isLeaving = (e: Entry<unknown>): boolean => Number.isNaN(e.delay);
  */
 export class Staggers<I> {
   /** Every entry kept, in the order made; let go of from the front as history lets go of its moment. */
-  private list: Entry<I>[] = [];
+  private list: (Entry<I> | undefined)[] = [];
+  private ordered = true;
+  private reserved = new Map<I, Entry<I>>();
   private head = 0;
   /** By subject, the entries a replay has still to make, next first. */
   private ahead = new Store<I, Entry<I>[]>();
@@ -49,17 +59,21 @@ export class Staggers<I> {
   /** Keeps the journal and each entry's replay state when a voice leaves memory. */
   pack<K>(keyOf: (subject: I) => K): PackedStaggers<K> {
     const entries: PackedStaggers<K>['entries'] = [];
-    for (let i = this.head; i < this.list.length; i++) {
-      const e = this.list[i] as Entry<I>;
-      if (e.state === SPENT) continue;
+    const packEntry = (e: Entry<I>, reserved?: true) => {
       entries.push({
         key: keyOf(e.subject),
-        at: e.at,
+        at: Number.isNaN(e.at) ? null : e.at,
         seq: e.seq,
-        delay: isLeaving(e) ? null : e.delay,
+        delay: e.leaves ? null : Number.isFinite(e.delay) ? e.delay : String(e.delay),
         ahead: e.state === AHEAD,
+        ...(reserved ? { reserved } : {}),
       });
+    };
+    for (let i = this.head; i < this.list.length; i++) {
+      const e = this.list[i];
+      if (e !== undefined && e.state !== SPENT) packEntry(e);
     }
+    for (const e of this.reserved.values()) packEntry(e, true);
     return { entries, ...(Number.isFinite(this.sought) ? { sought: this.sought } : {}) };
   }
 
@@ -68,9 +82,24 @@ export class Staggers<I> {
     journal.sought = packed.sought ?? Number.NEGATIVE_INFINITY;
     for (const e of packed.entries) {
       const subject = subjectOf(e.key);
-      const delay = e.delay ?? Number.NaN;
-      if (e.ahead) journal.hold(subject, e.at, e.seq, delay, Number.NEGATIVE_INFINITY);
-      else journal.give(subject, e.at, e.seq, delay, Number.NEGATIVE_INFINITY);
+      const delay = e.delay === null ? Number.NaN : Number(e.delay);
+      const at = e.at ?? Number.NaN;
+      const reach = Number.NEGATIVE_INFINITY;
+      if (e.reserved) journal.hold(subject, at, e.seq, delay, reach);
+      else {
+        const entry = journal.push(
+          subject,
+          at,
+          e.seq,
+          delay,
+          e.ahead ? AHEAD : GIVEN,
+          reach,
+          -Infinity,
+          e.delay === null,
+        );
+        if (e.ahead) journal.enqueue(entry);
+        else journal.last.set(subject, entry);
+      }
     }
     return journal;
   }
@@ -84,7 +113,7 @@ export class Staggers<I> {
     const had = this.standing(subject);
     if (had !== undefined) return had;
     const queue = this.ahead.get(subject);
-    if (queue === undefined) return undefined;
+    if (queue === undefined) return this.takeReservation(subject);
     let found: number | undefined;
     while (found === undefined && queue.length > 0) {
       const e = queue.shift() as Entry<I>;
@@ -92,7 +121,7 @@ export class Staggers<I> {
       if (!isLeaving(e)) found = e.delay;
     }
     if (queue.length === 0) this.ahead.delete(subject);
-    return found;
+    return found ?? this.takeReservation(subject);
   }
 
   /**
@@ -105,12 +134,11 @@ export class Staggers<I> {
       if (had !== undefined) return had;
     }
     const queue = this.ahead.get(subject);
-    if (queue === undefined) return undefined;
     let past = !left;
-    for (const e of queue)
+    for (const e of queue ?? [])
       if (isLeaving(e)) past = true;
       else if (past) return e.delay;
-    return undefined;
+    return past ? this.reserved.get(subject)?.delay : undefined;
   }
 
   /** The answer a seek back left standing for a subject whose record it could not put back. */
@@ -122,8 +150,8 @@ export class Staggers<I> {
   }
 
   /** Keeps an answer given at mix time `at` in frame `seq`, letting go of those from before `reach`. */
-  give(subject: I, at: number, seq: number, delay: number, reach: number): void {
-    this.last.set(subject, this.push(subject, at, seq, delay, GIVEN, reach));
+  give(subject: I, at: number, seq: number, delay: number, reach: number, first = -Infinity): void {
+    this.last.set(subject, this.push(subject, at, seq, delay, GIVEN, reach, first));
   }
 
   /**
@@ -131,7 +159,8 @@ export class Staggers<I> {
    * afresh. A replay's leaving makes the one ahead again, and with it any answer before it that a
    * record put back already holds.
    */
-  leave(subject: I, at: number, seq: number, reach: number): void {
+  leave(subject: I, at: number, seq: number, reach: number, first = -Infinity, met = false): void {
+    this.takeReservation(subject);
     const queue = this.ahead.get(subject);
     let again = false;
     if (queue?.some(isLeaving)) {
@@ -144,29 +173,54 @@ export class Staggers<I> {
       if (queue.length === 0) this.ahead.delete(subject);
     }
     const had = this.last.get(subject);
-    if (again || (had !== undefined && !isLeaving(had)))
-      this.last.set(subject, this.push(subject, at, seq, Number.NaN, GIVEN, reach));
+    if (again || (had === undefined ? met : !isLeaving(had)))
+      this.last.set(subject, this.push(subject, at, seq, Number.NaN, GIVEN, reach, first, true));
   }
 
   /** Keeps an answer for the next meeting of `subject` to take, as a replay's would be. */
-  hold(subject: I, at: number, seq: number, delay: number, reach: number): void {
-    const e = this.push(subject, at, seq, delay, AHEAD, reach);
-    const queue = this.ahead.get(subject);
-    if (queue === undefined) this.ahead.set(subject, [e]);
+  hold(subject: I, at: number, seq: number, delay: number, reach: number, first = -Infinity): void {
+    this.prune(reach, first);
+    this.takeReservation(subject);
+    this.reserved.set(subject, { subject, at, seq, delay, state: AHEAD, leaves: false });
+    this.size++;
+  }
+
+  private takeReservation(subject: I): number | undefined {
+    const e = this.reserved.get(subject);
+    if (e === undefined) return undefined;
+    this.reserved.delete(subject);
+    this.spend(e);
+    return e.delay;
+  }
+
+  private enqueue(e: Entry<I>): void {
+    const queue = this.ahead.get(e.subject);
+    if (queue === undefined) this.ahead.set(e.subject, [e]);
     else queue.push(e);
+  }
+
+  /** Discards answers from the future that the host call replaces. */
+  fork(seq = this.sought): void {
+    for (let i = this.head; i < this.list.length; i++) {
+      const e = this.list[i];
+      if (e?.state === AHEAD && e.seq > seq) this.remove(i, e);
+    }
+  }
+
+  private discardReservations(seq: number): void {
+    for (const [subject, e] of this.reserved) if (e.seq > seq) this.takeReservation(subject);
   }
 
   /** A seek back to the end of frame `seq`: every entry made after it is ahead, before those already. */
   back(seq: number): void {
     this.sought = seq;
+    this.discardReservations(seq);
     const list = this.list;
-    let i = list.length - 1;
-    while (i >= this.head && (list[i] as Entry<I>).seq > seq) i--;
     const moved = new Store<I, Entry<I>[]>();
     const touched: I[] = [];
-    for (let j = i + 1; j < list.length; j++) {
-      const e = list[j] as Entry<I>;
-      if (e.state !== GIVEN) continue;
+    for (let j = this.head; j < list.length; j++) {
+      const e = list[j];
+      if (e?.state !== GIVEN || e.seq <= seq) continue;
       e.state = AHEAD;
       const m = moved.get(e.subject);
       if (m !== undefined) m.push(e);
@@ -183,9 +237,9 @@ export class Staggers<I> {
     }
     // Each subject touched stands where its latest entry by the frame sought left it.
     let open = touched.length;
-    for (let j = i; j >= this.head && open > 0; j--) {
-      const e = list[j] as Entry<I>;
-      if (e.state !== GIVEN || moved.get(e.subject) === undefined) continue;
+    for (let j = list.length - 1; j >= this.head && open > 0; j--) {
+      const e = list[j];
+      if (e?.state !== GIVEN || moved.get(e.subject) === undefined) continue;
       if (this.last.get(e.subject) !== undefined) continue;
       this.last.set(e.subject, e);
       open--;
@@ -206,32 +260,45 @@ export class Staggers<I> {
     delay: number,
     state: Entry<I>['state'],
     reach: number,
+    first: number,
+    leaves = false,
   ): Entry<I> {
-    this.shed(reach);
-    const e: Entry<I> = { subject, at, seq, delay, state };
+    this.prune(reach, first);
+    const tail = this.list.at(-1);
+    if (tail !== undefined && (at < tail.at || seq < tail.seq || Number.isNaN(at)))
+      this.ordered = false;
+    const e: Entry<I> = { subject, at, seq, delay, state, leaves };
     this.list.push(e);
     this.size++;
     return e;
   }
 
-  /** Lets go of every entry made at or before mix time `reach`, which no seek back reaches past. */
-  private shed(reach: number): void {
+  /** Lets go of entries no longer covered by either the time or frame window. */
+  prune(reach: number, first = -Infinity): void {
     const list = this.list;
-    let head = this.head;
-    while (head < list.length && (list[head] as Entry<I>).at <= reach) {
-      const e = list[head] as Entry<I>;
-      head++;
-      if (e.state === AHEAD) {
-        const queue = this.ahead.get(e.subject) as Entry<I>[];
+    for (let i = this.head; i < list.length; i++) {
+      const e = list[i];
+      if (e === undefined) continue;
+      if (e.state === SPENT || Number.isNaN(e.at) || e.at <= reach || e.seq < first)
+        this.remove(i, e);
+      else if (this.ordered) break;
+    }
+    while (this.head < list.length && list[this.head] === undefined) this.head++;
+    if (!this.ordered || (this.head >= SLACK && this.head * 2 >= list.length)) {
+      this.list = list.filter((e) => e !== undefined);
+      this.head = 0;
+    }
+  }
+
+  private remove(index: number, e: Entry<I>): void {
+    this.list[index] = undefined;
+    if (e.state === AHEAD) {
+      const queue = this.ahead.get(e.subject);
+      if (queue !== undefined) {
         queue.splice(queue.indexOf(e), 1);
         if (queue.length === 0) this.ahead.delete(e.subject);
-      } else if (e.state === GIVEN && this.last.get(e.subject) === e) this.last.delete(e.subject);
-      this.spend(e);
-    }
-    if (head >= SLACK && head * 2 >= list.length) {
-      list.splice(0, head);
-      head = 0;
-    }
-    this.head = head;
+      }
+    } else if (e.state === GIVEN && this.last.get(e.subject) === e) this.last.delete(e.subject);
+    this.spend(e);
   }
 }

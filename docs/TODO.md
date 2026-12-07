@@ -16,6 +16,12 @@ Owner tags:
 
 ## Engine
 
+- **[maintainer] Should bound cues reject target predicates in their public type?**
+  (2026-12-07, `core.voice.fade` D14, guided fix 96): `Binding.cue` accepts
+  `target` in TypeScript, but the binding supplies its own subject and the engine
+  rejects the combination. Decide whether to narrow the type in a compatibility
+  release or deprecate the unsupported option first.
+
 - **[maintainer] Should shows reject nonfinite cue parameters?** (2026-12-07,
   `core.types.place` D12, guided fix 74): direct playback can pass `NaN` or
   `Infinity` to a cue factory, but JSON serialization turns them into `null`.

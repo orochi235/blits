@@ -3,19 +3,41 @@ import type { Change, MotionOwner } from '../../../values/motion/laws/stretch.js
 import type { Motions } from '../../../values/motion/motions.js';
 import { pageOut } from '../../history/paging.js';
 import { beforeRead } from '../../history/seek/cut.js';
-import { record, taping, unplayable } from '../../history/tape/tape.js';
+import { forkStaggers, record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import { dozing } from '../../time/transport/doze.js';
 import { unpart } from '../fade.js';
 import type { Voice } from '../voice.js';
 import { delayAhead } from './delay.js';
+import { StraySubjects } from './stray-subjects.js';
 
 /** Notes a motion patch that may hold state for a subject no voice playing it reaches. */
 export function stray<I, O>(mix: Mixer<I, O>, motion: Motions<I>, subject: I): void {
   const list = mix.strays.get(subject);
+  if (list?.includes(motion)) return;
   if (list === undefined) mix.strays.set(subject, [motion]);
-  else if (!list.includes(motion)) list.push(motion);
+  else list.push(motion);
+  let subjects = mix.straySubjects.get(motion);
+  if (subjects === undefined) {
+    subjects = new StraySubjects();
+    mix.straySubjects.set(motion, subjects);
+  }
+  subjects.add(subject);
+}
+
+export function clearStrays<I, O>(mix: Mixer<I, O>, motion: Motions<I>): void {
+  mix.strayAll.delete(motion);
+  const subjects = mix.straySubjects.get(motion);
+  if (subjects === undefined) return;
+  for (const subject of subjects) {
+    const list = mix.strays.get(subject);
+    if (list === undefined) continue;
+    const index = list.indexOf(motion);
+    if (index >= 0) list.splice(index, 1);
+    if (list.length === 0) mix.strays.delete(subject);
+  }
+  mix.straySubjects.delete(motion);
 }
 
 /** A motion voice left the list: if its patch plays on, its subjects' state there may stray. */
@@ -25,7 +47,7 @@ export function unplay<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const left = (mix.playing.get(motion) ?? 1) - 1;
   if (left <= 0) {
     mix.playing.delete(motion);
-    mix.strayAll.delete(motion);
+    clearStrays(mix, motion);
     return;
   }
   mix.playing.set(motion, left);
@@ -96,6 +118,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
       if (v.motion !== undefined && v.named !== null && !v.named.has(subject as I))
         stray(m, v.motion, subject as I);
       if (v.parted?.has(subject as I) !== true) return Number.NaN;
+      forkStaggers(m);
       unpart(m, v, subject as I);
       // Its record is gone until it is next read, so its stagger is asked here as it will be there.
       return timeIn(m, v, delayAhead(m, v, subject as I, true));

@@ -6,8 +6,10 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import { delayAhead, delayOf } from '../../../src/engine/voice/stagger/delay.js';
 import { Staggers } from '../../../src/engine/voice/stagger/staggers.js';
+import { unplay } from '../../../src/engine/voice/stagger/strays.js';
 import type { Voice } from '../../../src/engine/voice/voice.js';
 import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
+import { tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 // A `stagger` that answers anew on every ask, so a replay that asked again would place a subject
@@ -187,4 +189,155 @@ it('restores given stagger answers and answers still waiting to replay', () => {
   expect(restored.take('a')).toBeUndefined();
   restored.back(1);
   expect(restored.take('a')).toBe(20);
+});
+
+it('keeps a precue reservation without blocking journal expiry, and spends it on departure', () => {
+  const journal = new Staggers<string>();
+  journal.hold('a', Number.NaN, 0, 20, -1);
+  journal.give('b', 10, 1, 30, -1);
+  journal.give('c', 110, 2, 40, 100);
+  expect(journal.size).toBe(2);
+  expect(journal.next('a')).toBe(20);
+  journal.leave('a', 110, 2, 100);
+  expect(journal.take('a')).toBeUndefined();
+  expect(journal.size).toBe(1);
+});
+
+it('prunes by frame age and records departures after the original answer has expired', () => {
+  const journal = new Staggers<string>();
+  journal.give('a', 0, 1, 10, -1);
+  journal.prune(-1, 2);
+  expect(journal.size).toBe(0);
+  journal.leave('a', 0, 3, -1, 2, true);
+  journal.give('a', 0, 4, 20, -1, 2);
+  journal.back(2);
+  expect(journal.next('a', true)).toBe(20);
+});
+
+it('prunes a stagger journal on sync without a new meeting', () => {
+  const m = mix<Part, Pose>(K, kept(100));
+  m.sync(0);
+  const v = voiceOf(m.cue({ patch: saw, stagger: () => 0 }));
+  m.sync(16);
+  m.probe(a);
+  m.drop(a);
+  expect(v.staggers?.size).toBe(2);
+  m.sync(160);
+  expect(v.staggers?.size).toBe(0);
+});
+
+it('asks for a new stagger after a live drop forks the tape', () => {
+  let delay = 0;
+  const m = mix<Part, Pose>(K, kept());
+  m.sync(0);
+  const v = voiceOf(m.cue({ patch: saw, stagger: () => delay }));
+  m.sync(40);
+  m.probe(a);
+  const at = m.now;
+  m.sync(100);
+  m.drop(a);
+  delay = 20;
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+
+  m.seek(at);
+  delay = 40;
+  m.drop(a);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(40);
+});
+
+it.each([false, true])('discards an unprobed revival on drop (history=%s)', (history) => {
+  const m = mix<Part, Pose>(K, history ? kept() : undefined);
+  let delay = 0;
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const handle = m.cue({ patch: motion, stagger: () => delay });
+  const v = voiceOf(handle);
+  m.sync(40);
+  m.probe(a);
+  handle.fade({ subject: a, over: 0 });
+  m.sync(100);
+  delay = 20;
+  motion.to(a, 30);
+  m.drop(a);
+  delay = 40;
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(40);
+});
+
+it('moves a shared motion clock to the surviving voice as soon as its owner retires', () => {
+  const m = mix<Part, Pose>(K);
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const older = voiceOf(m.cue({ patch: motion }));
+  const latest = m.cue({ patch: motion });
+  expect(older.motion?.ownerId).toBe(voiceOf(latest).id);
+  latest.fade({ over: 0 });
+  expect(older.motion?.ownerId).toBe(older.id);
+  expect(older.motion?.owner).not.toBeNull();
+});
+
+it('replays a revival with its own delay before replaying a later drop', () => {
+  const m = mix<Part, Pose>(K, kept());
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  let delay = 0;
+  m.sync(0);
+  const handle = m.cue({ patch: motion, stagger: () => delay });
+  const v = voiceOf(handle);
+  m.sync(40);
+  m.probe(a);
+  handle.fade({ subject: a, over: 0 });
+  m.sync(60);
+  const parted = m.now;
+  m.sync(100);
+  delay = 20;
+  motion.to(a, 30);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+  m.sync(140);
+  m.drop(a);
+  delay = 40;
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(40);
+
+  m.seek(parted);
+  m.sync(180);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(20);
+  m.sync(220);
+  m.probe(a);
+  expect(v.subjects.get(a)?.delay).toBe(40);
+});
+
+it('removes every stray subject entry once a shared motion has stopped playing', () => {
+  const m = mix<Part, Pose>(K) as unknown as Mixer<Part, Pose>;
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  const first = m.cue({ patch: motion, subjects: [a] });
+  const second = m.cue({ patch: motion, subjects: [b] });
+  first.fade({ over: 0 });
+  m.sync(40);
+  expect(m.strays.get(a)).toEqual([voiceOf(second).motion]);
+  second.fade({ over: 0 });
+  m.sync(80);
+  expect(m.strays.get(a)).toBeUndefined();
+});
+
+it('removes a broad stray after seeking behind all its shared motion cues', () => {
+  const m = mix<Part, Pose>(K, kept(100)) as unknown as Mixer<Part, Pose>;
+  const motion = tween<Part, Pose>('x', { from: 0, to: 10, ms: 1000 });
+  m.sync(0);
+  m.sync(20);
+  const first = m.cue({ patch: motion });
+  const second = m.cue({ patch: motion });
+  m.sync(40);
+  first.fade({ over: 0 });
+  const patch = voiceOf(second).motion;
+  if (patch === undefined) throw new Error('expected a motion patch');
+  // Simulate an outgoing voice that has left the active list. A short rewind may still reach its cue.
+  unplay(m, voiceOf(first));
+  expect(m.strayAll.has(patch)).toBe(true);
+  m.seek(0);
+  expect(m.strayAll.has(patch)).toBe(false);
 });

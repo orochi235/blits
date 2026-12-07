@@ -2,6 +2,7 @@ import type { HistoryStore, Paged, PagedStream } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Announced } from '../time/transport/announce.js';
 import type { Transport } from '../time/transport/transport.js';
+import { endMarks } from './paged-marks.js';
 
 /**
  * A `seek` or `project` reached past memory into records `prepare` had not loaded. Thrown before
@@ -33,6 +34,10 @@ export class Pager {
   loaded: { t: number; now: number; records: Paged[] } | null = null;
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
+  /** The latest numbered frame paged, including one at the time memory still reaches. */
+  frame: { at: number; seq: number } | null = null;
+  /** Collects writes that an asynchronous store snapshot might miss. */
+  readonly pending = new Set<Paged[]>();
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
 
@@ -96,15 +101,40 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
   if (pager === null || out.length === 0) return;
   const name = mix.name ?? '';
   const records: Paged[] = [];
-  for (let i = 0; i < out.length; i++) {
-    const e = out[i] as E;
-    if (i + 1 < out.length && (out[i + 1] as E).seq === e.seq) continue;
-    const r: Paged = { mix: name, stream, at: e.at, seq: e.seq, data: data(e) };
+  for (let from = 0; from < out.length; ) {
+    let end = from + 1;
+    const seq = (out[from] as E).seq;
+    while (end < out.length && (out[end] as E).seq === seq) end++;
+    const e = out[end - 1] as E;
+    const payload = pageValue(stream, out, from, end, data);
+    const r: Paged = { mix: name, stream, at: e.at, seq, data: payload };
     if (voice !== undefined) r.voice = voice;
     if (subject !== undefined) r.subject = subject;
     records.push(r);
+    from = end;
   }
   page(mix.transport, records, reach);
+}
+
+/** A store keeps one record per frame key. Pack the entries that convey separate events together. */
+function pageValue<E>(
+  stream: PagedStream,
+  entries: readonly E[],
+  from: number,
+  end: number,
+  data: (e: E) => unknown,
+): unknown {
+  const last = data(entries[end - 1] as E);
+  if (stream === 'sent' && typeof last === 'number' && last > 0) {
+    for (let i = end - 2; i >= from; i--) if (data(entries[i] as E) === 0) return [0, last];
+  }
+  if (stream === 'controls' && !(last as { sync?: boolean }).sync) {
+    for (let i = end - 2; i >= from; i--) {
+      const early = data(entries[i] as E) as { sync?: boolean };
+      if (early.sync) return [early, last];
+    }
+  }
+  return last;
 }
 
 /** Gives records to the store; memory now reaches back no further than `reach`. */
@@ -115,7 +145,12 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   if (loaded !== null) {
     // Left unread for longer than memory reaches, it is let go: the store still has it all.
     if (transport.now - loaded.now > (transport.history?.ms ?? 0)) pager.loaded = null;
-    else loaded.records.push(...records);
+    else for (const r of records) loaded.records.push(r);
+  }
+  for (const r of records) {
+    for (const pending of pager.pending) pending.push(r);
+    if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))
+      pager.frame = { at: r.at, seq: r.seq };
   }
   const last = records[records.length - 1] as Paged;
   pager.last = { mix: last.mix, stream: last.stream };
@@ -132,78 +167,79 @@ export function pageTransport(transport: Transport): void {
   if (history === undefined || pager === null) return;
   const reach = transport.now - history.ms;
   const records: Paged[] = [];
-  transport.frames.shed(reach, (f) =>
-    records.push({ mix: '', stream: 'frame', at: f.at, seq: f.seq, data: { u: f.u, k: f.k } }),
-  );
+  const frames = transport.frames.outgoing(reach);
+  for (const f of frames)
+    records.push({ mix: '', stream: 'frame', at: f.at, seq: f.seq, data: { u: f.u, k: f.k } });
   const pace = transport.pace;
   const timeOf = (a: Announced) => a.t ?? (pace === null ? a.at : pace.reading(a.at));
-  if (transport.announced.some((a) => !pager.marks.has(a) && timeOf(a) < reach)) {
-    // An anchor cued later still picks among marks behind memory, and only an end can answer it.
-    const ends = endMarks(transport.announced, timeOf);
-    const kept: Announced[] = [];
+  const isPaged = (a: Announced) => a.t !== undefined && pager.marks.has(a);
+  let kept: Announced[] | undefined;
+  const marked: Announced[] = [];
+  if (transport.announced.some((a) => !isPaged(a) && timeOf(a) < reach)) {
+    const first = transport.frames.at(reach) ?? transport.frames.first;
+    const ends = endMarks(transport.announced, timeOf, first?.seq ?? transport.seq);
+    kept = [];
     for (const a of transport.announced) {
       const t = timeOf(a);
       if (!(t < reach)) {
         kept.push(a);
         continue;
       }
-      // The clocks it is read through are shed below.
-      a.t = t;
-      if (!pager.marks.has(a))
+      // Freeze only the archived copy. Tape replay reads the timestamp through its own clock.
+      const paged = isPaged(a);
+      const saved = paged ? a : { ...a, t };
+      if (!paged)
         records.push({
           mix: '',
           stream: 'mark',
           subject: a.order,
           at: t,
           seq: a.seq,
-          data: a,
+          data: saved,
         });
       if (ends.has(a)) {
-        pager.marks.add(a);
-        kept.push(a);
+        marked.push(saved);
+        kept.push(saved);
       }
     }
+  }
+  const paces = pace?.outgoing(reach) ?? [];
+  for (const c of paces)
+    records.push({ mix: '', stream: 'pace', at: c.anchorElapsed, seq: c.seq, data: c });
+  if (records.length === 0) return;
+  page(transport, records, reach);
+  if (frames.length > 0) transport.frames.shed(reach);
+  if (paces.length > 0) pace?.shed(reach);
+  if (kept !== undefined) {
     transport.announced = kept;
+    for (const a of marked) pager.marks.add(a);
   }
-  if (pace !== null)
-    for (const c of pace.shed(reach))
-      records.push({ mix: '', stream: 'pace', at: c.anchorElapsed, seq: c.seq, data: c });
-  if (records.length > 0) page(transport, records, reach);
-}
-
-/**
- * The marks some query could pick: for every name and tag, and for none, within one score (or one
- * mix's unnamed score), the first and last announced and the earliest and latest in time.
- */
-function endMarks(marks: readonly Announced[], timeOf: (a: Announced) => number): Set<Announced> {
-  const ends = new Map<string, Announced[]>();
-  const take = (key: string, a: Announced) => {
-    const e = ends.get(key);
-    if (e === undefined) {
-      ends.set(key, [a, a, a, a]);
-      return;
-    }
-    const t = timeOf(a);
-    if (a.order < (e[0] as Announced).order) e[0] = a;
-    if (a.order > (e[1] as Announced).order) e[1] = a;
-    if (t < timeOf(e[2] as Announced)) e[2] = a;
-    if (t > timeOf(e[3] as Announced)) e[3] = a;
-  };
-  for (const a of marks) {
-    const scope = a.score === undefined ? `#${a.slot}` : `:${a.score}`;
-    take(scope, a);
-    take(`${scope}\0n${a.name}`, a);
-    for (const tag of a.tags) take(`${scope}\0t${tag}`, a);
-  }
-  const out = new Set<Announced>();
-  for (const e of ends.values()) for (const a of e) out.add(a);
-  return out;
 }
 
 /** Loads what a seek or read to `t` needs where it reaches past memory. */
 export async function prepare(transport: Transport, t: number): Promise<void> {
+  if (Number.isNaN(t)) throw new RangeError('blits: prepare takes a mix time, not NaN');
   const pager = transport.pager;
-  if (pager === null || transport.reaches(t)) return;
-  const records = await pager.store.load(t);
-  pager.loaded = { t, now: transport.now, records: [...records] };
+  if (pager === null || (transport.reaches(t) && (pager.frame === null || t > pager.frame.at)))
+    return;
+  const pending: Paged[] = [];
+  pager.pending.add(pending);
+  try {
+    const records = await pager.store.load(t);
+    if (!pager.pending.has(pending)) return;
+    if (pager.loaded !== null && pager.loaded.t <= t) return;
+    pager.loaded = { t, now: transport.now, records: merged(records, pending) };
+  } finally {
+    pager.pending.delete(pending);
+  }
+}
+
+/** A store may include writes that arrived while it loaded. Keep one record per key and frame. */
+function merged(records: readonly Paged[], pending: readonly Paged[]): Paged[] {
+  if (pending.length === 0) return [...records];
+  const byKey = new Map<string, Paged>();
+  for (const list of [records, pending])
+    for (const r of list)
+      byKey.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
+  return [...byKey.values()];
 }

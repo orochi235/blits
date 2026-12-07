@@ -7,6 +7,8 @@ import { elapsedWith } from '../time/clock.js';
 import { nowSoFar } from '../time/now.js';
 import { schedule } from '../voice/due.js';
 import type { WholeRecord } from '../voice/records/record.js';
+import { clearReserved } from '../voice/stagger/delay.js';
+import { trackStaggers } from '../voice/stagger/ledger.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
 import type { Frames } from './frames.js';
 import { same as sameFields } from './host-equal.js';
@@ -94,9 +96,13 @@ export function noted<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, mix.moving || !mix.looked);
   const reach = mix.now - (mix.opts.history as { ms: number }).ms;
-  prunePaused(log, mix.transport.frames, mix.now);
-  const drop = past(log, reach);
-  if (drop > 0) pageOut(mix, 'controls', voice.id, undefined, log.splice(0, drop), copied, reach);
+  prunePaused(log, mix.transport.frames, mix.now, true);
+  let drop = past(log, reach);
+  while (drop > 0 && log[drop - 1]?.seq === log[drop]?.seq) drop--;
+  if (drop > 0) {
+    pageOut(mix, 'controls', voice.id, undefined, log.slice(0, drop), copied, reach);
+    log.splice(0, drop);
+  }
 }
 
 const copied = <T extends object>(e: T): T => ({ ...e });
@@ -114,12 +120,14 @@ function prunePaused<T extends { at: number; seq: number }>(
   log: T[],
   frames: Frames,
   at: number,
+  wholeFrame = false,
 ): void {
   const first = frames.firstAt(at);
   if (first === undefined) return;
   const start = lastIndex(log, at, false) + 1;
   let end = start;
   while (log[end + 1]?.at === at && (log[end + 1] as T).seq <= first.seq) end++;
+  if (wholeFrame) while (end > start && log[end - 1]?.seq === log[end]?.seq) end--;
   if (end > start) log.splice(start, end - start);
 }
 
@@ -481,10 +489,26 @@ export function leave<I, O>(
   voice: Voice<I, O>,
   subject: I,
   held: Subject<unknown> | undefined,
+  departing = true,
 ): void {
+  if (departing && !mix.projecting) {
+    clearReserved(voice, subject);
+    const journal = voice.staggers;
+    if (journal !== null) {
+      const { transport } = mix;
+      journal.leave(
+        subject,
+        mix.now,
+        transport.seq,
+        transport.memoryFrom(),
+        transport.frames.first?.seq,
+        held?.reaches === true,
+      );
+      if (journal.size > 0) trackStaggers(mix, journal);
+    }
+  }
   const history = mix.opts.history;
   if (history === undefined) return;
-  voice.staggers?.leave(subject, mix.now, mix.transport.seq, mix.transport.memoryFrom());
   const ramp = voice.parts?.get(subject) ?? null;
   const parted = voice.parted?.get(subject) ?? null;
   if (held === undefined && ramp === null && parted === null) return;

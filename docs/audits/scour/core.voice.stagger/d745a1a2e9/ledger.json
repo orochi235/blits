@@ -1,0 +1,390 @@
+{
+ "area": "core.voice.stagger",
+ "commit": "d745a1a2e9a394bf8fa8a65791225d3dc681aae1",
+ "files": [
+  "src/engine/voice/stagger/asked.ts",
+  "src/engine/voice/stagger/delay.ts",
+  "src/engine/voice/stagger/staggers.ts",
+  "src/engine/voice/stagger/strays.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.22168960000000001,
+   "minutes": 1.87715,
+   "at": "2026-12-07T04:20:41.201Z",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.24424800000000002,
+   "minutes": 2.2186,
+   "at": "2026-12-07T04:22:55.248Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2917056,
+   "minutes": 1.9551333333333334,
+   "at": "2026-12-07T04:24:53.194Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Reviving an unnamed motion subject without history can use two different staggers",
+   "where": "src/engine/voice/stagger/delay.ts:50 (delayAhead)",
+   "severity": "medium",
+   "scenario": "Probe a subject of an unnamed motion voice, fade it out, then retarget it at voice time 100 while its stagger callback now returns 20 on the first call and 40 on the second. Revive uses 20 to stamp the change at 80, but without history the next probe asks again and reads at subject time 60. The retarget should be stamped using the same delay the revived subject reads with.",
+   "size": "design",
+   "cause": "the pending answer is stored only in the history journal",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "A held revive delay can expire before the subject's first probe",
+   "where": "src/engine/voice/stagger/staggers.ts:184 (shed)",
+   "severity": "medium",
+   "scenario": "With 100 ms of history, revive a faded subject with an untimed retarget and a stagger of 20, then leave it unprobed. Advance 101 ms and probe a different new subject of the same voice. The new entry expires the revived subject's still-unused delay. If its callback now gives 40, the first probe uses 40 even though the retarget was stamped using 20.",
+   "size": "design",
+   "cause": "unused live reservations expire like replay history",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Replay treats NaN stagger answers as subject departures",
+   "where": "src/engine/voice/stagger/staggers.ts:22 (isLeaving)",
+   "severity": "low",
+   "scenario": "An unnamed voice's stagger callback yields NaN for a subject with missing layout data. After filling that data in, seek back to before the meeting and replay it. The journal skips its saved NaN as a departure and asks again or consumes a different saved delay. It should replay the answer it recorded.",
+   "size": "design",
+   "cause": "NaN is both a callback result and a departure marker",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Expired stagger answers retain dropped objects until another journal write",
+   "where": "src/engine/voice/stagger/staggers.ts:176 (push)",
+   "severity": "medium",
+   "scenario": "Probe and drop a large batch of object subjects of a long-lived staggered voice within one history window. Keep syncing and reading already-met subjects after the window passes. The journal still strongly references the dropped objects in its list because neither syncing nor existing-record reads run its pruning. The expired entries should release those references once history moves past them.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "pruning runs only when appending an entry",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Dropping an unprobed revived subject leaves its reserved delay behind",
+   "where": "src/engine/voice/stagger/staggers.ts:101 (leave)",
+   "severity": "medium",
+   "scenario": "Under history, probe a subject, fade it out, then retarget it to revive it and reserve a delay. Drop it before probing it again. The ahead queue only has the reserved answer and the last given entry is already a departure, so drop leaves the reservation intact. The next probe reuses that answer after the drop instead of asking for the subject's new delay.",
+   "size": "design",
+   "cause": "a live reservation and a replay answer share the same queue state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Read ahead misses a new stagger after dropping a long-lived subject",
+   "where": "src/engine/voice/stagger/staggers.ts:115 (leave)",
+   "severity": "medium",
+   "scenario": "In a stateless staggered voice, meet A, let its first answer age out by meeting B, then drop and re-probe A within the history window. Seek to just before the drop and project past it. A's old subject record is restored by the seek, but the stagger journal never recorded the drop because the old answer had expired. The projection asks for the answer after the next departure, finds no departure marker, and falls back to A's old delay even though the new answer is in the replay queue.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "departure logging depends on a retained answer rather than the departing record",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Retired shared motion patches accumulate in the stray registry",
+   "where": "src/engine/voice/stagger/strays.ts:25 (unplay)",
+   "severity": "medium",
+   "scenario": "Repeatedly cue two overlapping named voices on a fresh motion patch for the same long-lived string subject, then retire them in order. The first retirement adds the patch to the subject's stray list, and the second clears only the patch's playing count and broad stray flag. The subject keeps every retired patch alive and its eventual drop scans the whole list.",
+   "size": "design",
+   "cause": "per-subject stray entries have no final-patch cleanup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/voice/drop.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A new tape branch can consume a discarded branch's stagger answers",
+   "where": "src/engine/voice/stagger/staggers.ts:103 (leave)",
+   "severity": "medium",
+   "scenario": "Meet a subject, drop it at 100 ms, and meet it again with delay 20. Seek to before the drop, change the data the stagger callback reads so it would now give 40, and issue a new drop before 100 ms. The new drop consumes the old branch's queued departure, and the subsequent meeting takes its queued delay of 20 even though the new host call cut that future off the tape.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "ahead queues do not distinguish replayed calls from a new tape branch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Seeking before a shared motion cue can strand its patch in the broad stray set",
+   "where": "src/engine/voice/stagger/strays.ts:31 (unplay)",
+   "severity": "medium",
+   "scenario": "Cue two overlapping unnamed voices on one motion patch and retire one while the other plays. Seek to before both cues and make a new host call that cuts them off the tape. The seek rebuilds playing counts without those voices, but their patch remains strongly held in the broad stray set. No surviving voice can retire and remove it, and every subsequent subject drop still visits it.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "broad stray membership survives rewind independently of playing counts",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Seeking backward past a stagger reservation leaves the future reservation in place.",
+   "where": "src/engine/voice/stagger/staggers.ts:126 (Staggers.back)",
+   "severity": "medium",
+   "scenario": "Revive a faded-out subject with an untimed retarget, but do not probe it, so its stagger stays in the ahead queue as a reservation. Seek back to a frame where the subject was already faded out and issue a different retarget that forks the tape. Its revival reads the abandoned retarget's reserved delay even if the callback now gives a different answer.",
+   "size": "design",
+   "cause": "speculative reservations and replay answers share the same state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A replayed revival can consume the next drop and skip its own delay.",
+   "where": "src/engine/voice/stagger/staggers.ts:103 (Staggers.leave)",
+   "severity": "medium",
+   "scenario": "Fade out a subject, retarget to revive it, probe for a new delay, then drop it and probe for a third delay. Seek to after the fade and before the revival, with no subject record retained there, and replay. Reviving calls `leave` to save the already-parted state. The queue contains the revival's answer followed by the later drop. `leave` consumes both, so the revival uses the post-drop delay instead.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "saving an already-parted state consumes a future departure",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Stagger history grows without bound while the mix clock is paused.",
+   "where": "src/engine/voice/stagger/staggers.ts:187 (Staggers.shed)",
+   "severity": "medium",
+   "scenario": "Pause a mix with a finite history window at rate zero, keep syncing it, and repeatedly probe and drop subjects of an unnamed staggered voice. Transport history trims old frames while the clock is held, but the stagger entries all have the same mix time and none expire. They keep accumulating for the duration of the pause.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts",
+    "src/engine/history/history.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "eviction ignores the retained frame range",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A shared motion loses its clock when its newest voice retires.",
+   "where": "src/engine/voice/stagger/strays.ts:30 (unplay)",
+   "severity": "medium",
+   "scenario": "Cue the same tween in two voices and let both play, then retire the newer voice while the older one continues. Retirement clears the patch's owner, and unplay only decrements the count. Untimed reads on the patch lose their frame and untimed retargets wait for a later probe. A seek rebuild of the same surviving voice assigns it as the motion owner and restores the frame.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "owner is cleared without falling back to a surviving voice",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Disabling history causes read-ahead to discard a held stagger answer.",
+   "where": "src/engine/voice/stagger/delay.ts:39 (delayAhead)",
+   "severity": "medium",
+   "scenario": "With no history, retarget a subject that faded out of a motion voice. The revival asks stagger to stamp the change in subject time, passing hold=true. The next probe calls stagger again, so a callback reading a mutable delay can make the change land at a different point in that subject's animation. The probe should use the delay already used to stamp the change.",
+   "size": "function",
+   "cause": "one-meeting reservation tied to availability of seek history",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A stagger reservation made before the first sync prevents all subsequent stagger history eviction.",
+   "where": "src/engine/voice/stagger/staggers.ts:184 (Staggers.shed)",
+   "severity": "medium",
+   "scenario": "With history, cue a motion with a dynamic stagger, fade a subject out instantly and retarget it before the first sync. The revival reserves a delay at mix.now, which is NaN. Even after the first probe spends that reservation, shed stops at its NaN timestamp on every write. Continued probes and drops accumulate history for the lifetime of the voice.",
+   "fix": [
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "size": "function",
+   "cause": "an unordered timestamp blocks prefix eviction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 530
+}

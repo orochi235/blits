@@ -2,6 +2,7 @@ import type { FadeOptions } from '../../types/voice.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { leave, noted, releasing } from '../history/history.js';
 import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
+import { forkStaggers } from '../history/tape/tape.js';
 import { arcFadePart, retireArc } from '../marks/arcs.js';
 import { markOf } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
@@ -43,6 +44,7 @@ export function fadeVoice<I, O>(
   if (voice.holding !== null && (bySubject || at === 'rest'))
     throw new Error('blits: an owner fades as a whole, not by subject or at rest');
   if (opts?.over !== undefined) rampTime(opts.over);
+  forkStaggers(mix);
   if (bySubject) {
     if (voice.state !== 'fading') fadeSubject(mix, voice, opts.subject as I, opts.over);
   } else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
@@ -129,9 +131,9 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
 export function unpart<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
   if (voice.parted?.has(subject) !== true) return;
   // `letGo` keeps the subject's own record for a read back; without one, keep the voice's.
-  if (voice.subjects.get(subject) === undefined) leaveVoice(mix, voice, subject);
+  if (voice.subjects.get(subject) === undefined) leaveVoice(mix, voice, subject, undefined, false);
   // Left with its parting still on, which a seek back to before this puts back.
-  letGo(mix, voice, subject);
+  letGo(mix, voice, subject, false);
   voice.parted.delete(subject);
   if (voice.parted.size === 0) voice.parted = null;
   if (!mix.projecting) mix.forgot?.(voice, subject);
@@ -148,9 +150,11 @@ export function leaveVoice<I, O>(
   voice: Voice<I, O>,
   subject: I,
   held = voice.subjects.get(subject) as Subject<unknown> | undefined,
+  departing = true,
 ): void {
-  if (held !== undefined || voice.parted?.has(subject) !== true) leave(mix, voice, subject, held);
-  else leave(mix, voice, subject, voice.unreached ?? mix.unreachedOf(voice, mix.now));
+  if (held !== undefined || voice.parted?.has(subject) !== true)
+    leave(mix, voice, subject, held, departing);
+  else leave(mix, voice, subject, voice.unreached ?? mix.unreachedOf(voice, mix.now), departing);
 }
 
 /**
@@ -180,6 +184,8 @@ export function fadesAt<I>(
 /** Deletes a voice's record of a subject, and takes it out of the voice's counts of records. */
 export function unrecord<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unknown>): void {
   voice.subjects.delete(subject);
+  voice.early?.delete(held);
+  if (voice.early?.size === 0) voice.early = null;
   if (held.reaches) voice.seen--;
   if (isRested(held)) voice.restedCount--;
   voice.restedRecords?.delete(held);
@@ -211,7 +217,7 @@ export function fadesThen<I, O>(voice: Voice<I, O>, left: readonly Left<I>[], cu
 }
 
 /** Drops a voice's record of a subject and relinks the subject's chain without it. */
-function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
+function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, departing = true): void {
   const head = headOf(mix, subject);
   if (head !== undefined && head.slot >= 0) {
     unreach(voice, head.slot, false);
@@ -219,8 +225,8 @@ function letGo<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): void {
     mix.share?.unsight(voice, head.slot);
   }
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
+  if (held !== undefined || departing) leave(mix, voice, subject, held, departing);
   if (held !== undefined) {
-    leave(mix, voice, subject, held);
     unrecord(voice, subject, held);
     unkey(mix, voice, subject);
   }
@@ -492,8 +498,17 @@ function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
 export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number): void {
   if (voice.holding === null) mix.lanes?.touch(voice);
   const motion = voice.motion;
-  if (motion !== undefined && asks(mix, motion, voice)) motion.owner = null;
   voice.state = 'done';
+  if (motion !== undefined && asks(mix, motion, voice)) {
+    motion.owner = null;
+    for (let i = mix.cued.length - 1; i >= 0; i--) {
+      const other = mix.cued[i];
+      if (other?.motion !== motion || other.state === 'done') continue;
+      motion.owner = mix.owner;
+      motion.ownerId = other.id;
+      break;
+    }
+  }
   scoreTouched(mix, voice);
   // The record its setting last wrote to, which a retired voice no longer calls for.
   voice.keepOn = null;

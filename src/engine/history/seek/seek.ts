@@ -17,6 +17,7 @@ import { fadesThen } from '../../voice/fade.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { origin } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
+import { clearStrays } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import {
   apart,
@@ -260,8 +261,8 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
         voice.restedRecords.add(h);
       } else h.restedAt = Number.NaN;
       if (!(h.since <= restored.top)) {
-        voice.early ??= [];
-        voice.early.push(h);
+        voice.early ??= new Set();
+        voice.early.add(h);
       }
       return h;
     });
@@ -525,6 +526,9 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
       motion.ownerId = voice.id;
     }
   }
+  for (const motion of mix.strayAll) if (!mix.playing.has(motion)) clearStrays(mix, motion);
+  for (const motion of mix.straySubjects.keys())
+    if (!mix.playing.has(motion)) clearStrays(mix, motion);
   for (const motion of motions) {
     if (oldLanes !== null && motion.watcher === oldLanes) motion.watcher = null;
     motion.rewind(seq);

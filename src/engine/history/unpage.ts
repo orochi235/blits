@@ -21,12 +21,14 @@ type Member = Mixer<unknown, unknown>;
  */
 export function cover(transport: Transport, t: number, seq?: number): boolean {
   if (transport.reaches(t)) return false;
-  const pager = transport.pager as Pager;
-  const loaded = covering(transport, t, seq);
-  pager.loaded = null;
-  unpage(transport, loaded.records);
-  transport.floor = loaded.t;
+  restore(transport, covering(transport, t, seq));
   return true;
+}
+
+function restore(transport: Transport, loaded: NonNullable<Pager['loaded']>): void {
+  (transport.pager as Pager).loaded = null;
+  unpage(transport, loaded.records);
+  transport.floor = Math.min(transport.floor, loaded.t);
 }
 
 /**
@@ -40,7 +42,7 @@ export function coverFrame(transport: Transport, seq: number): Frame {
   if (frame === undefined && pager !== null && seq <= transport.seq) {
     const paged = preparedFrame(transport, seq);
     if (paged !== undefined) {
-      cover(transport, paged.at, seq);
+      restore(transport, covering(transport, paged.at, seq));
       frame = transport.frames.numbered(seq);
     }
   }
@@ -84,9 +86,10 @@ export function seekable(transport: Transport, t: number): void {
 /** The mix time of frame `seq`, validated without loading it into the live history. */
 export function seekableFrame(transport: Transport, seq: number): number {
   whole(seq);
-  const at = transport.frames.numbered(seq)?.at ?? preparedFrame(transport, seq)?.at;
+  const frame = transport.frames.numbered(seq);
+  const at = frame?.at ?? preparedFrame(transport, seq)?.at;
   if (at === undefined) throw unheld(seq);
-  if (!transport.reaches(at)) covering(transport, at, seq);
+  if (frame === undefined || !transport.reaches(at)) covering(transport, at, seq);
   return at;
 }
 
@@ -126,6 +129,8 @@ export function cut(transport: Transport, seq: number): void {
   const pager = transport.pager;
   if (pager === null) return;
   pager.store.cut(seq);
+  pager.pending.clear();
+  if (pager.frame !== null && pager.frame.seq > seq) pager.frame = { at: transport.now, seq };
   const loaded = pager.loaded;
   if (loaded !== null) loaded.records = loaded.records.filter((r) => r.seq <= seq);
 }
@@ -160,7 +165,8 @@ function unpageTransport(transport: Transport, records: readonly Paged[]): void 
       return typeof d === 'number'
         ? { seq: r.seq, at: r.at, u: d, k: Number.NaN }
         : { seq: r.seq, at: r.at, u: d.u, k: d.k };
-    });
+    })
+    .sort((a, b) => a.seq - b.seq);
   transport.frames.set(before(frames, transport.frames.all()));
   const held = new Set(transport.announced.map((a) => a.order));
   const marks = own
@@ -209,8 +215,11 @@ function unpageVoice(
   const of = (stream: Paged['stream']) => records.filter((r) => r.stream === stream);
   if (voice.log !== null)
     voice.log = before(
-      of('controls').map((r) => r.data as Controls),
+      of('controls').flatMap((r) =>
+        Array.isArray(r.data) ? (r.data as Controls[]) : [r.data as Controls],
+      ),
       voice.log,
+      (a, b) => a.seq === b.seq && !!a.sync === !!b.sync,
     );
   const paged = of('left');
   if (paged.length > 0) {
@@ -297,7 +306,7 @@ function unpageVoice(
 
 /**
  * A record's step counts by frame a store gave back, into `mix.sends` ahead of the frames memory
- * kept and after its mark of the first frame it sent in: one entry per frame, the last given.
+ * kept and after its mark of the first frame it sent in. A frame can rebuild and send again.
  */
 function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): void {
   const log = mix.sends?.get(held) ?? [];
@@ -306,8 +315,9 @@ function unlog(mix: Member, held: Subject<unknown>, records: readonly Paged[]): 
   const back: number[] = [];
   for (const r of records) {
     if (!(r.seq < first)) continue;
-    if (back[back.length - 3] === r.seq) back.length -= 3;
-    back.push(r.seq, r.at, r.data as number);
+    while (back[back.length - 3] === r.seq) back.length -= 3;
+    const counts = Array.isArray(r.data) ? (r.data as number[]) : [r.data as number];
+    for (const n of counts) back.push(r.seq, r.at, n);
   }
   if (back.length === 0) return;
   mix.sends ??= new WeakMap();
@@ -349,12 +359,16 @@ function lives(
  * `loaded`, in the order it was made, ahead of `list`: those older than its first entry, the last
  * of any that share a frame, which is the one a read finds.
  */
-function before<T extends { seq: number }>(loaded: readonly T[], list: T[]): T[] {
+function before<T extends { seq: number }>(
+  loaded: readonly T[],
+  list: T[],
+  same: (a: T, b: T) => boolean = (a, b) => a.seq === b.seq,
+): T[] {
   const first = list[0]?.seq ?? Number.POSITIVE_INFINITY;
   const out: T[] = [];
   for (const e of loaded) {
     if (!(e.seq < first)) continue;
-    if (out.length > 0 && (out[out.length - 1] as T).seq === e.seq) out[out.length - 1] = e;
+    if (out.length > 0 && same(out[out.length - 1] as T, e)) out[out.length - 1] = e;
     else out.push(e);
   }
   return out.length === 0 ? list : [...out, ...list];

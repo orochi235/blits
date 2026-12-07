@@ -14,6 +14,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import { waits } from '../../mix/move.js';
 import { standStill } from '../../mix/touch.js';
 import { expireReleased } from '../../voice/gone/lives.js';
+import { pruneStaggers } from '../../voice/stagger/ledger.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
   type Clock,
@@ -546,6 +547,7 @@ export class Transport implements TransportApi {
       this.frames.push({ seq, at, u: this.u, k: madeTo(this.tape) }, history.ms);
     this.ticked = this.u;
     for (const m of this.members) {
+      if (history !== undefined) pruneStaggers(m, at - history.ms);
       m.looked = false;
       if (m.unshown !== null) letGo(m, at);
     }
