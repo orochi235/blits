@@ -6,15 +6,18 @@ import { transport as makeTransport } from '../../time/transport/transport.js';
 import { Baseline, describe, show, snapshot } from './outputs.js';
 
 /**
- * What a driver's scene is made on: a mix built with these options plays it. A driver that makes
- * its own mix passes them on; one that takes the host's mix makes that mix with them.
+ * What a driver's scene is made on. Alone, `transport` is unset, and the scene's mix is made with
+ * `name` and `history`. On a shared transport, which owns history, it is made with `name` and
+ * `transport` and no `history`: a mix given both throws. So a driver passes
+ * `opts.transport ? { name: opts.name, transport: opts.transport } : opts` on to the mix it makes.
  *
  * @category patch
  */
 export interface DriverMixOptions {
   name: string;
+  /** The history the scene keeps: the mix's own alone, and the transport's when `transport` is set. */
   history: HistoryOptions;
-  /** Set when the scene plays on a shared transport, which then owns `history`. */
+  /** Set when the scene plays on a shared transport: passed in place of `history`. */
   transport?: Transport;
 }
 

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `DriverMixOptions` says to pass `transport` in place of `history` when it is set, as a mix given
+  both throws, where it used to say to pass the options on as they are.
 - `checkDriver` closes every mix its scene made once it is done, so a debugger listing the registry
   is told each is gone rather than holding them.
 - `checkDriver` makes the call that starts a new future right at the frame it seeks back to, and
