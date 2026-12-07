@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Under history with a tape, calls made in two frames at one host time stay apart, so a seek back
+  to the earlier frame no longer leaves the later frame's calls applied; and after the tape lets
+  go of old calls, the first one it keeps plays again no sooner than it was made.
 - Pruning the tape of a transport under history no longer drops a call stamped at the very next
   host time after the frame it prunes to.
 - A mix with a tape and a history window that is rebased again and again no longer keeps a growing

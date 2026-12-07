@@ -43,20 +43,31 @@ const unsynced: Stamp = {
   jump: false,
 };
 
+/** A call's stamp `k`, the stamp `prev` of the call before it, and where it was made. */
+interface Made {
+  k: number;
+  prev: number;
+  s: Stamp;
+}
+
 /**
  * Where each call on a transport's tape was made. The tape stamps a call with its host time, which
  * a seek back takes back, so a call on a new branch can share its stamp with one on the old; each
- * is told apart by the stamp of the call before it too. A replay goes by these, since a jump or a
- * drive can part host time from mix time.
+ * is told apart by the stamp of the call before it too. A frame at the host time the one before it
+ * made calls at stamps its own just past theirs, so stamps rise from frame to frame. A replay goes
+ * by these, since a jump or a drive can part host time from mix time.
  */
 export class Stamps {
-  private made = new Map<string, Stamp>();
+  /** Keyed by `prev` and `k`, oldest first, so a later call wins where a prune makes two alike. */
+  private made = new Map<string, Made>();
 
   /** The stamp of the call being recorded, which the tape's clock reads. */
   get current(): number {
     return this.k;
   }
   private k = Number.NEGATIVE_INFINITY;
+  /** The frame the last call was made in. */
+  private seq = Number.NaN;
 
   /** Notes a call made at `s`, after the call stamped `prev`; `current` is its stamp until the next. */
   mint(prev: number, s: Stamp): void {
@@ -64,17 +75,34 @@ export class Stamps {
       this.k = Number.NEGATIVE_INFINITY;
       return;
     }
-    this.k = s.u;
-    this.made.set(`${prev} ${s.u}`, s);
+    const k = s.u > prev ? s.u : s.seq === this.seq ? prev : above(prev);
+    this.k = k;
+    this.seq = s.seq;
+    this.put({ k, prev, s });
+  }
+
+  private put(m: Made): void {
+    const key = `${m.prev} ${m.k}`;
+    this.made.delete(key);
+    this.made.set(key, m);
   }
 
   /** Where the call stamped `k`, after one stamped `prev`, was made. */
   of(prev: number, k: number): Stamp {
-    return this.made.get(`${prev} ${k}`) ?? unsynced;
+    return this.made.get(`${prev} ${k}`)?.s ?? unsynced;
   }
 
-  /** Lets go of the calls stamped before `from`, which the tape pruned. */
+  /**
+   * Lets go of the calls stamped before `from`, which the tape pruned. The first call it keeps is
+   * then first on the tape, looked up as following none.
+   */
   prune(from: number): void {
-    for (const [key, s] of this.made) if (s.u < from) this.made.delete(key);
+    for (const [key, m] of [...this.made]) {
+      if (m.k < from) this.made.delete(key);
+      else if (m.prev < from && m.prev > Number.NEGATIVE_INFINITY) {
+        this.made.delete(key);
+        this.put({ ...m, prev: Number.NEGATIVE_INFINITY });
+      }
+    }
   }
 }
