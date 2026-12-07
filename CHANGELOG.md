@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Read-ahead stages retain the live pose history used by cues that start from the current pose.
+
 - A numbered projection keeps showing the frame that was read even when a handle changes during that frame.
 
 - Projecting a sleeping mix leaves its live cue controls intact.
