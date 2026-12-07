@@ -13,7 +13,14 @@ import { listed } from '../marks/listed.js';
 import { hostOf, markOf, readingAt } from '../marks/marks.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
-import { descendants, ownerReading, ownWeight, signalled, starts } from '../time/owner.js';
+import {
+  descendants,
+  heldByInput,
+  ownerReading,
+  ownWeight,
+  signalled,
+  starts,
+} from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes } from '../time/transport/doze.js';
@@ -200,7 +207,8 @@ function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean)
   const weight = voice.spec.weight;
   if (
     (patch.reads !== undefined && patch.reads.length > 0) ||
-    (typeof weight === 'function' && weight.input)
+    (typeof weight === 'function' && weight.input) ||
+    heldByInput(voice)
   )
     return 'held';
   if (voice.keeping) return 'stepped';

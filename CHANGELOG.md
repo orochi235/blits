@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A handle seek reports held state when a motion rebuild depends on an owner’s external weight input.
+
 - Seeking an owner running backward to a child’s exact start leaves the child pending.
 
 - Lanes retain history when the mix inherits it from a shared transport.
