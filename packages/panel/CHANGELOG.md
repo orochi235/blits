@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Subject search matches both forms of lowercase Greek sigma and canonically equivalent accented labels.
+
 - Dragging a floating panel by touch moves the panel instead of scrolling the page.
 
 - The collapsed panel shortens long mix names to keep its Open button on screen.

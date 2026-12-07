@@ -81,3 +81,37 @@ describe("the panel's samples", () => {
     await act(async () => root.unmount());
   });
 });
+
+it('finds final sigma and canonically equivalent accents in subject labels', async () => {
+  const a = source([
+    ...picked(5),
+    {
+      kind: 'subjects',
+      subjects: [
+        { id: 5, label: 'ΚΟΣΜΟΣ' },
+        { id: 6, label: 'Cafe\u0301' },
+      ],
+    },
+  ]);
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(Panel, { docked: true, source: a.source })));
+  try {
+    const input = host.querySelector('.bp-search') as HTMLInputElement;
+    const search = (query: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+          input,
+          query,
+        );
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    const labels = () => Array.from(host.querySelectorAll('.bp-item'), (el) => el.textContent);
+    await search('Σ');
+    expect(labels()).toEqual(['ΚΟΣΜΟΣ']);
+    await search('Café');
+    expect(labels()).toEqual(['Cafe\u0301']);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

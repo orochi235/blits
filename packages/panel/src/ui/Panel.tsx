@@ -8,6 +8,9 @@ import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
 import { clockText } from './time.js';
 
+/** Matches the two lowercase Greek sigmas and composed or decomposed accents. */
+const folded = (label: string) => label.normalize('NFC').toLowerCase().replaceAll('ς', 'σ');
+
 export interface PanelProps {
   source: Source;
   /** Fills its container, with no pill and no dragging: for a host such as a DevTools tab. */
@@ -22,7 +25,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const samples = useRef(new Samples());
   const { place, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
-  const shown = s.subjects.filter((x) => x.label.toLowerCase().includes(query.toLowerCase()));
+  const find = folded(query);
+  const shown = s.subjects.filter((x) => folded(x.label).includes(find));
   const hover = useOutline(source, docked || place.open ? shown : []);
 
   useEffect(() => {
