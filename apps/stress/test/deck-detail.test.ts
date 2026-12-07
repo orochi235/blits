@@ -5,6 +5,46 @@ import { presenter } from '@stress/scenarios/deck/script';
 import { draw } from '@stress/scenarios/deck/view';
 import { expect, test, vi } from 'vitest';
 
+const injected = vi.hoisted(() => ({ lateMark: false }));
+
+vi.mock(import('@msb235/blits'), async (original) => {
+  const real = await original();
+  return {
+    ...real,
+    mix: (...args: Parameters<typeof real.mix>) => {
+      const m = real.mix(...args);
+      if (!injected.lateMark) return m;
+      const marks = m.marks.bind(m);
+      vi.spyOn(m, 'marks').mockImplementation((...range) =>
+        marks(...range).map((mark) =>
+          mark.name === 's0b1' && mark.mark === 'start'
+            ? { ...mark, timestamp: mark.timestamp + 50 }
+            : mark,
+        ),
+      );
+      return m;
+    },
+  };
+});
+
+test('late start marks are reported without replacing the scheduled start', () => {
+  injected.lateMark = true;
+  try {
+    const d = build(0, 0.05, undefined);
+    try {
+      expect(d.markIssue).toMatchObject({
+        kind: 'fail',
+        what: expect.stringContaining('start mark for slide 0 build 1'),
+      });
+      expect(d.builds[1]?.start).toBe(d.builds[0]?.ms);
+    } finally {
+      d.m.close();
+    }
+  } finally {
+    injected.lateMark = false;
+  }
+});
+
 test('first-build BACK falls forward without counting a backward seek', () => {
   const d = build(1, 0.05, undefined);
   try {
@@ -55,7 +95,7 @@ test('repeated failed presses coalesce by target and error', () => {
     });
     const p = presenter(0, d);
     for (let frame = 0; frame < 1000; frame++) p.act(frame);
-    const next = p.errors().filter((what) => what.includes('slide 0 build 1'));
+    const next = p.errors().filter((what) => what.startsWith('next to slide 0 build 1 threw'));
     expect(next).toHaveLength(1);
     expect(next[0]).toContain('no seek');
   } finally {
