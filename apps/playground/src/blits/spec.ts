@@ -146,11 +146,11 @@ export function refusalOf(
 
 /** What a motion option gives a subject its expression throws on: a value the channel can take. */
 function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number | number[] {
+  if (key === 'ms') return FRAME;
   if (channel === 'color') return Array(COLOR_WRITTEN).fill(0);
   const rest = (kit[channel].rest ?? KIT[channel].rest) as number | number[] | undefined;
   const zero = Array.isArray(rest) ? rest.map(() => 0) : 0;
   if (key === 'to' || key === 'from') return rest ?? zero;
-  if (key === 'ms') return FRAME;
   return key === 'velocity' ? zero : 0;
 }
 
