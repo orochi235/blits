@@ -1,6 +1,7 @@
 import { newest } from '@pg/app/EventsPanel';
 import { tagsOf } from '@pg/app/MarksFields';
 import {
+  mergePlacement,
   PLACEMENTS,
   parsePlacement,
   placementFault,
@@ -60,6 +61,23 @@ describe('a placement typed as JSON', () => {
     expect(presetFault({ owner: 'g' }, beat)).not.toBeNull();
     expect(presetFault({ score: 'song' }, beat)).not.toBeNull();
     expect(presetFault({ owner: 'g' }, after)).toBeNull();
+  });
+
+  it('keeps independent presets available without a voice to wait on', () => {
+    const beat = PLACEMENTS['start with the mark "beat"'];
+    const fixed = PLACEMENTS['start at 1 s, be gone by 3 s'];
+    const withIt = PLACEMENTS['start with it'];
+    if (!beat || !fixed || !withIt) throw new Error('presets renamed');
+    expect(presetFault({}, beat, false, false)).toBeNull();
+    expect(presetFault({}, fixed, false, false)).toBeNull();
+    expect(presetFault({}, withIt, false, false)).toBe('no voice to wait on');
+  });
+
+  it('replaces one edge while preserving the placement on the other', () => {
+    expect(
+      mergePlacement({ start: { after: 'intro' }, end: 1500 }, { out: { with: 'c' } }),
+    ).toEqual({ start: { after: 'intro' }, out: { with: 'c' } });
+    expect(mergePlacement({ in: 100, out: 900 }, { start: 200 })).toEqual({ start: 200, out: 900 });
   });
 
   it('offers what a span holds only the presets that leave its start to the span', () => {

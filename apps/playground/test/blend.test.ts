@@ -42,6 +42,7 @@ describe('a blend', () => {
     );
     same(built, m);
     expect([...built.handles.keys()]).toEqual(['m0', 'm1', 'm2']);
+    expect(built.blendMembers.get('tone')).toEqual(['m0', 'm1', 'm2']);
     expect(built.handles.get('m2')?.state).toBe(handles[2]?.state);
   });
 
@@ -87,10 +88,21 @@ describe('a blend', () => {
     }
   });
 
+  it('records runtime signal faults for the blend rather than either member', () => {
+    const c = blended([member(0), member(1)], '() => { throw new Error("bad blend"); }');
+    const built = compile(c, subjects, { solos: true });
+    built.transport.sync(100);
+    built.mix.probe(subjects[0] as Subject);
+    expect(built.blendFaults.get('tone')?.first).toBe('bad blend');
+    expect(built.faults.get('m0')?.count).toBe(0);
+    expect(built.faults.get('m1')?.count).toBe(0);
+  });
+
   it('errors on its signal, and on a member whose spec strays', () => {
     const bad = compile(blended([member(0), member(1)], '(s) => ('), subjects);
     expect(bad.errors.map((e) => [e.voice, e.field])).toEqual([['m0', 'blend']]);
     expect(bad.handles.size).toBe(0);
+    expect(bad.blendMembers.has('tone')).toBe(false);
     const stray = compile(blended([member(0), member(1, { rate: 2 })]), subjects);
     expect(stray.errors.map((e) => [e.voice, e.field])).toEqual([
       ['m1', 'role'],
