@@ -67,6 +67,11 @@ export function traceMix<I, O>(
         const v = (poseAt(subject, t) as Record<string, unknown>)[name];
         return typeof v === 'number' ? v : Number.NaN;
       };
+      if (from === to) {
+        const once = { at: [from], value: [value(from)], exact: true };
+        return bending ? { ...once, bends: [] } : once;
+      }
+
       let plan = plans.get(subject);
       if (plan === undefined) {
         plan = planOf(mix, subject, from, to);
@@ -85,11 +90,6 @@ export function traceMix<I, O>(
         const slack = 1e-12 * Math.max(1, Math.abs(a), Math.abs(b));
         return bent.filter(([lo, hi]) => lo < b - slack && hi > a + slack);
       };
-      if (from === to) {
-        const once = { at: [from], value: [value(from)], exact: shaped };
-        return bending ? { ...once, bends: [] } : once;
-      }
-
       const at: number[] = [];
       const values: number[] = [];
       const bends: Bend[] = [];

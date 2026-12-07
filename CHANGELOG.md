@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A trace of one time reports its projected value as exact, regardless of channel interpolation.
+
 - Keeping a trace no longer keeps its object subjects alive.
 
 - A trace samples heavily stepped easing on the grid once its breakpoint budget is exceeded.
