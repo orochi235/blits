@@ -148,14 +148,30 @@ export function arrayCopy(v: unknown): unknown {
 
 const typedArray = Object.getPrototypeOf(Uint8Array.prototype) as object;
 
+function getter<T>(proto: object, key: PropertyKey): (this: object) => T {
+  return Object.getOwnPropertyDescriptor(proto, key)?.get as (this: object) => T;
+}
+
+type TypedArrayConstructor = new (source: ArrayBufferView) => ArrayBufferView;
+const typedArrayName = getter<string | undefined>(typedArray, Symbol.toStringTag);
+const typedArrayKinds = globalThis as unknown as Record<string, TypedArrayConstructor>;
+
+const dataViewBuffer = getter<ArrayBufferLike>(DataView.prototype, 'buffer');
+const dataViewLength = getter<number>(DataView.prototype, 'byteLength');
+const dataViewOffset = getter<number>(DataView.prototype, 'byteOffset');
+
 function viewCopy(v: ArrayBufferView): unknown {
-  const proto = Object.getPrototypeOf(v) as object;
-  if (proto === DataView.prototype)
-    return new DataView(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
-  if (Object.getPrototypeOf(proto) === typedArray)
-    return (v as unknown as { slice(): unknown }).slice();
-  // A subclass, whose `slice` may share its bytes as Node's `Buffer` does, or a view from another realm.
-  return structuredClone(v);
+  const name = typedArrayName.call(v);
+  if (name !== undefined) {
+    const kind = typedArrayKinds[name] as TypedArrayConstructor;
+    return new kind(v);
+  }
+  const bytes = new Uint8Array(
+    dataViewBuffer.call(v),
+    dataViewOffset.call(v),
+    dataViewLength.call(v),
+  );
+  return new DataView(new Uint8Array(bytes).buffer);
 }
 
 /**

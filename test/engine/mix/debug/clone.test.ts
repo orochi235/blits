@@ -142,6 +142,35 @@ describe('copy and arrayCopy', () => {
     }
   });
 
+  it('copies typed array bytes without calling slice or consulting species', () => {
+    const sliced = new Uint8Array([1]);
+    Object.defineProperty(sliced, 'slice', { value: () => sliced });
+    const species = new Uint8Array([1]);
+    Object.defineProperty(species, 'constructor', {
+      value: {
+        [Symbol.species]: () => species,
+      },
+    });
+    for (const source of [sliced, species]) {
+      for (const copied of [copy(source), arrayCopy(source)] as Uint8Array[]) {
+        expect(copied).toEqual(new Uint8Array([1]));
+        copied[0] = 2;
+        expect(source[0]).toBe(1);
+      }
+    }
+  });
+
+  it('copies a subclass backed by shared memory onto independent bytes', () => {
+    class Bytes extends Uint8Array {}
+    const source = new Bytes(new SharedArrayBuffer(2), 1);
+    source[0] = 1;
+    for (const copied of [copy(source), arrayCopy(source)] as Uint8Array[]) {
+      expect(copied).toEqual(new Uint8Array([1]));
+      copied[0] = 2;
+      expect(source[0]).toBe(1);
+    }
+  });
+
   it("copy a Buffer and another realm's DataView over bytes of their own", () => {
     const b = Buffer.from([1, 2, 3]);
     const fromB = copy(b) as Uint8Array;

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Folds get independent copies of typed arrays, including views backed by shared memory.
+
 - Driver checks compare the keys and lengths of outputs and handle cycles and matching NaN values.
 
 - Debugger snapshots keep sparse array slots and custom array properties, and skip inherited fields.
