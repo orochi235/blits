@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion on a `vec` holding an `ink` member beside a `quat` turns the `quat` on its sphere and
+  moves the `ink` member's numbers straight, where the `ink` member made the whole `vec` move
+  straight and the rotation leave the sphere.
 - `solveSpring`'s run stays landed once `at` has found it landed, where its settle test could read
   it moving again a moment later, and its `landsIn` gives the time it lands at rather than a bound
   short of it, worked out from the distance left rather than a rounded sample.
