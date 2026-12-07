@@ -1,6 +1,7 @@
 import { kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { coursesOver } from './courses';
+import { inert } from './inert';
 import { Player } from './player';
 import { FRAME, type Scene } from './scene';
 
@@ -30,6 +31,13 @@ function ends(p: Player<string, Pose, object>): number[] {
 }
 
 describe('the explainer player', () => {
+  it('ignores writes to the handle for an absent solo voice', () => {
+    inert.weight = 1;
+    inert.rate = 2;
+    expect(inert.weight).toBe(0);
+    expect(inert.rate).toBe(1);
+  });
+
   it('announces where the run ends once, and keeps it there through a replay', () => {
     const duration = 1000;
     const p = new Player(scene, {}, { name: 'player-end', duration });
