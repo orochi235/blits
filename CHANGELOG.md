@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A backward seek no longer uses GPU subject meetings or drops from frames after the seek target.
+
 - Re-registering subjects keeps dropped and newly added subjects unheld until a new fold meets them.
 
 - A faded-out subject no longer takes its motion clock from an earlier GPU fold.
