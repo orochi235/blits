@@ -177,3 +177,51 @@ describe('gpu stand-in kernel', () => {
     warn.mockRestore();
   });
 });
+
+it('samples only reached and audible subjects with their effective shader weight', async () => {
+  const { d, m, side } = await compiled();
+  const reached = { x: 0 };
+  const muted = { x: 1 };
+  const excluded = { x: 2 };
+  side.subjects([reached, muted, excluded], () => ({}));
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  const at = vi.fn((_phase: number, _c: C, setting: { weight: number }) => ({ y: setting.weight }));
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at,
+      writes: ['y'],
+    }),
+    target: (c) => c !== excluded,
+    weight: (c) => (c === reached ? 0.5 : 0),
+  });
+  m.sync(32);
+  expect(side.channel('y')).not.toBeNull();
+  expect(at.mock.calls.map(([, c, s]) => [c, s.weight])).toEqual([[reached, 0.5]]);
+  expect(Array.from(d.written('persub') as Float32Array)).toEqual([1, 0.5, 0, 0, 0, 0]);
+});
+
+it('keeps unrelated channels when a stand-in shader requires state', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, { x: number; y: number }>(kit({ x: sum(), y: sum() }), {
+    engine: gpu({ device: d.device }),
+  });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  m.cue({
+    patch: shaderPatch<C, { x: number; y: number }>(1000, {
+      wgsl: 'out.x = 1.0;',
+      at: (_time, _subject, s) => ({ x: s.keep(m, () => 1) }),
+      writes: ['x'],
+    }),
+  });
+  m.sync(16);
+  expect(side.channel('x')).toBeNull();
+  expect(side.channel('y')).not.toBeNull();
+});

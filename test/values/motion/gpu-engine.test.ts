@@ -5,7 +5,7 @@ import { MAX_ROLES } from '../../../src/gpu/kernel.js';
 import { Reasons } from '../../../src/gpu/reasons.js';
 import { shaderPatch } from '../../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../../src/gpu/webgpu.js';
-import { keys, kit, level, mix, slew, spring, sum } from '../../../src/index.js';
+import { keys, kit, level, mix, patch, slew, spring, sum } from '../../../src/index.js';
 import { motionOf } from '../../../src/values/motion/motion.js';
 import { fakeDevice } from '../../gpu-device.js';
 
@@ -343,4 +343,49 @@ describe('gpu engine', () => {
   it('refuses gpuOf for a mix another engine made', () => {
     expect(() => gpuOf(mix<C, P>(kit<P>({ y: sum() })))).toThrow(/gpu engine/);
   });
+});
+
+it('detaches a retired motion even when a CPU patch prevents all GPU folding', async () => {
+  const { m, h, side, motions } = await folding(fakeDevice().device);
+  m.cue({ patch: patch<C, P>(1000, () => ({ y: 1 }), { writes: ['y'] }) });
+  h.fade({ over: 0 });
+  m.sync(32);
+  expect(side.channel('y')).toBeNull();
+  expect(motions?.listener).toBeNull();
+});
+
+it('initializes motion rows only for subjects reached by the voice', async () => {
+  const from = vi.fn((c: C) => {
+    if (c.x < 0) throw new Error('excluded subject');
+    return c.x;
+  });
+  const m = mix<C, P>(kit({ y: sum() }), { engine: gpu({ device: fakeDevice().device }) });
+  const side = gpuOf(m);
+  side.subjects([{ x: 1 }, { x: -1 }], () => ({}));
+  m.sync(0);
+  m.cue({ patch: spring<C, P>('y', { from, to: 10 }), target: (c) => c.x >= 0 });
+  side.channel('y');
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  expect(from).toHaveBeenCalledTimes(1);
+});
+
+it('writes zero for an absent field inherited from Object.prototype', async () => {
+  const d = fakeDevice();
+  const m = mix<C, P>(kit({ y: sum() }), { engine: gpu({ device: d.device }) });
+  const side = gpuOf(m);
+  side.subjects([{ x: 0 }], () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      fields: ['constructor'],
+      wgsl: 'out.y = subject.constructor;',
+      at: () => ({ y: 0 }),
+      writes: ['y'],
+    }),
+  });
+  side.channel('y');
+  await side.ready;
+  side.channel('y');
+  expect(Array.from(d.written('subjects') ?? [])).toEqual([0]);
 });
