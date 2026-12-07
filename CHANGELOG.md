@@ -150,6 +150,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An arc faded before its hold ends plays the part it was in on through the fade and leaves when the
   fade ends, as its `end` mark says; it used to switch to its exit at the hold's end and leave at
   the exit's end, while still fading.
+- An arc faded during its exit gives its `end` mark as the earlier of the exit's end and the fade's,
+  and leaves then whatever the frame rate, where the mark used to ignore a fade set for later in the
+  exit and a frame past both ends used to retire it at the fade's end.
 
 ## 1.8.2
 

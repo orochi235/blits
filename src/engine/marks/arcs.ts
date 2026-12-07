@@ -228,9 +228,7 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     const hold = heldOf(voice);
     const end = arc.enter + hold + arc.exit;
     if (local >= end) {
-      const at = voice.timeAt(end);
-      voice.play(true, at, mix.transport.seq);
-      retire(mix, voice, at);
+      retireArc(mix, voice, Number.POSITIVE_INFINITY);
       continue;
     }
     const segs = segments(arc, hold);
@@ -241,6 +239,21 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
       if (local >= s[1] + half) retire(mix, child, voice.timeAt(s[1] + half));
     }
   }
+}
+
+/**
+ * Retires an arc whose fade ends at mix time `at`, or at its own end where that comes first, played
+ * there, so it leaves at one time whichever a frame notices first.
+ */
+export function retireArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
+  const arc = voice.arc as Arc;
+  const end = voice.timeAt(arc.enter + heldOf(voice) + arc.exit);
+  if (!(end < at)) {
+    retire(mix, voice, at);
+    return;
+  }
+  voice.play(true, end, mix.transport.seq);
+  retire(mix, voice, end);
 }
 
 /** An arc's marks: when its enter ends, its hold ends and its exit begins and ends. */
@@ -270,10 +283,10 @@ export function arcMark<I, O>(
     return voice.state === 'done' && coast === undefined ? voice.doneAt : coast;
   }
   if (voice.state === 'done') return voice.doneAt;
-  if (cutShort) {
-    if (out !== null) return out.at + out.over;
-    const over = Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
-    return (cut as number) + fadeMsFor(mix, over);
-  }
-  return at(arcEnd(voice));
+  const natural = at(arcEnd(voice));
+  if (cut === undefined) return natural;
+  // A fade begun in the exit ends it early where it ends before the exit does.
+  const over = Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
+  const faded = out !== null ? out.at + out.over : cut + fadeMsFor(mix, over);
+  return cutShort || natural === undefined || faded < natural ? faded : natural;
 }

@@ -51,4 +51,35 @@ describe('arc parts', () => {
     at(m, 351);
     expect(h.state).toBe('done');
   });
+
+  it('ends where a fade set for its exit takes it out before the exit ends', () => {
+    const m = make();
+    const h = m.arc({
+      name: 'w',
+      active: { patch: part('b', 1000) },
+      exit: { patch: part('c', 200) },
+      hold: 200,
+    });
+    at(m, 100);
+    h.fade({ at: 250, over: 0 });
+    expect(marksOf(m, 'w')).toMatchObject({ out: 200, end: 250 });
+  });
+
+  it('leaves at its own end under a fade begun in its exit, whichever frame notices', () => {
+    for (const t of [210, 260]) {
+      const m = make();
+      const h = m.arc({
+        name: 'w',
+        active: { patch: part('b', 1000) },
+        exit: { patch: part('c', 100) },
+        hold: 100,
+      });
+      at(m, 150);
+      h.fade({ over: 100 });
+      expect(marksOf(m, 'w').end).toBe(200);
+      at(m, t);
+      expect(h.state).toBe('done');
+      expect(marksOf(m, 'w').end).toBe(200);
+    }
+  });
 });

@@ -2,7 +2,7 @@ import { warnOnce } from '../../warn.js';
 import { delist, detour } from '../fold/roles/roster.js';
 import { noted } from '../history/history.js';
 import { byId } from '../history/sorted.js';
-import { settleArcs } from '../marks/arcs.js';
+import { retireArc, settleArcs } from '../marks/arcs.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
 import { elapsedWith } from '../time/clock.js';
 import { leave as leaveClock, startedAt } from '../time/origin.js';
@@ -291,7 +291,8 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
         stay(mix, voice, at + over);
         // A seek during the fade put its clock back in its passes: it comes back from the fade's end.
         if (!voice.quietAt(now)) rouse(mix, voice, now);
-      } else retire(mix, voice, at + over);
+      } else if (voice.arc !== null) retireArc(mix, voice, at + over);
+      else retire(mix, voice, at + over);
     }
   }
   // An owner run back past a fading child's start has it wait, which keeps it off lanes (`unfit`).
