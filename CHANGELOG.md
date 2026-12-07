@@ -8,6 +8,28 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `slew`, `lag` or `gate` weighting voices in two mixes on their own clocks keeps what it
+  notes for `inert` per mix: one mix waking no longer stalls the follower in the other, and one
+  mix's read no longer lets the other sleep while its follower is still moving.
+- A `slew` or `lag` with `from` keeps its mix from going `inert` on the frame it first meets a
+  subject away from its input, where the mix could sleep with that subject stuck at `from`.
+- A `slew` or `lag` that follows at once, or reads an infinite `dt` as under reduced motion,
+  takes its input on a second read at the same mix time, as while the clock is paused, where it
+  kept the value it read first.
+- A `slew` or `lag` whose input reads NaN for a while takes its input again once it reads a
+  number, where it stayed NaN for good.
+- `lag` with `floor: 0` keeps the exact curve's tail across a long step, where it could land on
+  its input early.
+- A `gate` switches on an input changed while its mix's clock is paused, where it waited for mix
+  time to move.
+- A mix with a fade booked for later (`fade({ at })`) on a frozen or held voice no longer goes
+  `inert` before the fade begins, where a sleeping frame loop never ran it.
+- A mix closed while asleep on a signal weight stops waiting for its inputs, so a later change no
+  longer wakes it, and mixes dropped while asleep no longer pile up until some input changes.
+- A `mix.blend` no longer holds on to a subject after `drop`, which kept a dropped object from
+  being collected.
+- A `mix.blend` on lanes whose signal reads NaN calls it once per subject and frame, as for any
+  other reading, where each member after the first called it again.
 - A mix asleep on a signal weight wakes only for a change reported by an input under its own
   weights, where any `level` set or `input` touched anywhere woke every sleeping mix, and kept it
   from going `inert` again that frame.
