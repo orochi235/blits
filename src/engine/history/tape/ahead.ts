@@ -7,7 +7,7 @@ import { held, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, standIn } from './copy.js';
-import { hostAhead, nextStamp, replay, takeFramed, takeLate } from './tape.js';
+import { hostAhead, nextStamp, replay, replayingTape, takeFramed, takeLate } from './tape.js';
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
@@ -30,6 +30,10 @@ export function playAhead(
   t: number,
   earlier: Map<Mixer<unknown, unknown>, Stages>,
 ): Transport {
+  if (replayingTape(transport)) {
+    playTo(transport, c, copies, t, false);
+    return c;
+  }
   const tape = transport.tape;
   const depth = tape?.undoDepth() ?? 0;
   takeFramed();
@@ -137,9 +141,10 @@ function playTo(
   c: Transport,
   copies: Map<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
   to: number,
+  walk = true,
 ): boolean {
   const due = (s: Stamp) => s.at <= to;
-  const next = nextStamp(transport);
+  const next = walk ? nextStamp(transport) : undefined;
   const u = hostAhead(c, to);
   if (Number.isFinite(u)) c.u = u;
   if (next !== undefined && due(next)) {
@@ -169,7 +174,7 @@ function playTo(
   }
   // A call played at `to` itself moved the copies there before it, as a sync does.
   if (!(c.now >= to)) moveEach(c.members, to);
-  const rest = nextStamp(transport);
+  const rest = walk ? nextStamp(transport) : undefined;
   return rest !== undefined && due(rest);
 }
 

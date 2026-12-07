@@ -163,6 +163,12 @@ function inSleep(
   };
 }
 
+/** Whether a replay is already walking this transport's tape. */
+export function replayingTape(transport: Transport): boolean {
+  const tape = transport.tape;
+  return tape !== undefined && walking.has(tape);
+}
+
 /** Where the next call the tape holds ahead was made; undefined with none ahead. */
 export function nextStamp(transport: Transport): Stamp | undefined {
   const tape = transport.tape;
