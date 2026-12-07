@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A rate set while a mix slept lands at the next sync even when it repeats the last host time, no
+  longer wakes the mix's `onWake` listeners from inside that sync, and gives way to a rate a
+  booker's `take` sets during it.
 - An `any` anchor is known as soon as no member still unknown could answer earlier than the
   earliest known one, counting each member's `by`. A show cue with a `length` after an `any` start,
   whose end shifts every member by that length, used to wait for the last member and skip its fade

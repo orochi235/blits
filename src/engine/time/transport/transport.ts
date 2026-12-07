@@ -253,7 +253,7 @@ export class Transport implements TransportApi {
 
   /** A mix on it was changed outside a sync: wakes whoever sleeps on the transport, once. */
   woke(): void {
-    if (this.woken) return;
+    if (this.woken || this.syncing) return;
     this.woken = true;
     for (const fn of [...this.wakeFns])
       try {
@@ -282,12 +282,28 @@ export class Transport implements TransportApi {
   sync(timestamp: number): void {
     const members = this.members;
     for (const m of members) m.syncing = true;
+    this.syncing = true;
     try {
       this.syncAt(timestamp);
+      // Inside the sync, so it wakes no one and no sleep puts it off again; before the bookers, so a
+      // rate one of their callbacks sets is the last word.
+      this.unheld();
+      this.book();
     } finally {
+      this.syncing = false;
       for (const m of members) m.syncing = false;
     }
-    this.unheld();
+  }
+
+  /** True while a sync runs, whose changes are its frame's and wake no one. */
+  private syncing = false;
+
+  /** Hands each booker the sync. */
+  private book(): void {
+    for (const m of this.members) {
+      const bookers = m.bookers;
+      if (bookers !== null) for (const b of bookers) b.sync();
+    }
   }
 
   /**
@@ -411,10 +427,6 @@ export class Transport implements TransportApi {
         m.frame = nextFrame();
         m.lanes?.refill();
       }
-    for (const m of this.members) {
-      const bookers = m.bookers;
-      if (bookers !== null) for (const b of bookers) b.sync();
-    }
   }
 
   /**
@@ -638,6 +650,8 @@ export class Transport implements TransportApi {
       steer(this, rate, over);
       return;
     }
+    // The host's latest rate stands over one it asked for in a sleep.
+    if (!this.replaying) this.dozedRamp = null;
     const reach = this.history === undefined ? Number.NEGATIVE_INFINITY : this.keepsFrom();
     this.paced().change(this.u, rate, over, reach, this.seq);
     this.hushed++;
