@@ -1,6 +1,7 @@
 import { keys, kit, last, mix, patch, sum } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
+import { mixGrid } from '../src/clock-window.js';
 import type { Target } from '../src/index.js';
 import { drive, Tone } from './audio.js';
 import { onsets, render, sampleAt } from './render.js';
@@ -324,4 +325,12 @@ it('ignores undefined optional targets and releases later subjects after a hold 
   expect(() => d.cancel()).toThrow('hold failed');
   expect(b.holds).toEqual([0]);
   expect(() => d.cancel()).not.toThrow();
+});
+
+it('chooses a mix sampling grid for the slower audio edge', () => {
+  const time = (audio: number) => audio - (0.99 * audio * audio) / 300;
+  const length = time(150);
+  const grid = mixGrid(time, 0, 150, length, 5, false);
+  expect(grid).toBeCloseTo(time(150) - time(145), 10);
+  expect(grid).toBeLessThan((length * 5) / 150);
 });

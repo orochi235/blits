@@ -1,5 +1,5 @@
 import { kit, type Mix, mix, patch, sum } from '@msb235/blits';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { channels, drive, Tone } from './audio.js';
 
 type Pose = { detune: number; volume: number; gain: number };
@@ -277,4 +277,77 @@ describe('a cancelled driver', () => {
       expect(() => d.oscillator()).toThrow(/cancelled/);
     });
   });
+});
+
+it('does not restore a superseded base after the newer sound drops', async () => {
+  await offline((_m, d) => {
+    const node = new Tone.Gain(1);
+    const old = d.wire(node);
+    d.detach(old);
+    node.gain.value = 0.5;
+    d.wire(node).drop();
+    old.drop();
+    expect(node.gain.getValueAtTime(0)).toBeCloseTo(0.5);
+  });
+});
+
+it('ends a dropped sound’s voices and permits rewiring even if reset throws', async () => {
+  await offline((_m, d, play) => {
+    const node = new Tone.Gain(1);
+    const sound = d.wire(node);
+    const voice = sound.cue({ patch: hold({ gain: 0.5 }) });
+    play(0, 16);
+    vi.spyOn(node.gain, 'setValueAtTime').mockImplementationOnce(() => {
+      throw new Error('reset failed');
+    });
+    expect(() => sound.drop()).toThrow('reset failed');
+    expect(voice.state).toBe('done');
+    expect(() => d.wire(node)).not.toThrow();
+  });
+});
+
+it('releases a node when detach throws while holding it', async () => {
+  await offline((_m, d) => {
+    const node = new Tone.Gain(1);
+    const sound = d.wire(node);
+    vi.spyOn(node.gain, 'cancelAndHoldAtTime').mockImplementationOnce(() => {
+      throw new Error('hold failed');
+    });
+    expect(() => d.detach(sound)).toThrow('hold failed');
+    expect(() => d.wire(node)).not.toThrow();
+  });
+});
+
+it('copies a PolySynth subclass', async () => {
+  await offline((_m, d) => {
+    class Poly extends Tone.PolySynth {
+      label() {
+        return 'subclass';
+      }
+    }
+    const original = d.wire(new Poly({ maxPolyphony: 6 }));
+    const copy = original.copy();
+    expect(copy.node).toBeInstanceOf(Poly);
+    expect(copy.node.label()).toBe('subclass');
+    expect(copy.node.maxPolyphony).toBe(6);
+  });
+});
+
+it('validates the driver before allocating a copy or a shortcut node', async () => {
+  await offline((_m, d) => {
+    let constructions = 0;
+    class Counted extends Tone.Gain {
+      constructor(options?: ConstructorParameters<typeof Tone.Gain>[0]) {
+        super(options);
+        constructions++;
+      }
+    }
+    const s = d.wire(new Counted());
+    d.cancel();
+    expect(() => s.copy()).toThrow(/cancelled/);
+    expect(constructions).toBe(1);
+  });
+  await offline((_m, d) => {
+    expect(() => d.oscillator({ type: 'invalid' } as never)).toThrow(/needs a kit/);
+  }, false);
 });
