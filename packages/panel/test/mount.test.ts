@@ -100,3 +100,44 @@ describe('mount', () => {
     });
   });
 });
+
+it('keeps shared panel history until both default panels are disposed', async () => {
+  let one = () => {};
+  let two = () => {};
+  await act(async () => {
+    one = mount();
+    two = mount();
+  });
+  const history = watched().history;
+  await act(async () => {
+    one();
+  });
+  try {
+    expect(watched().history).toBe(history);
+  } finally {
+    await act(async () => {
+      two();
+    });
+  }
+  expect(watched().history).toBeUndefined();
+});
+
+it('removes its host and restores history when agent setup throws', () => {
+  const history = { ms: 3000 };
+  watched().history = history;
+  const m = mix<string, { x: number }>(K, {
+    name: 'mount-gives-up',
+    labelOf: () => {
+      throw new Error('broken subject label');
+    },
+  });
+  m.sync(0);
+  m.probe('subject');
+  try {
+    expect(() => mount({ history: 5000 })).toThrow('broken subject label');
+    expect(watched().history).toBe(history);
+    expect(document.querySelector('[data-blits-panel]')).toBeNull();
+  } finally {
+    m.close();
+  }
+});

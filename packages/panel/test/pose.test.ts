@@ -1,6 +1,6 @@
 import { affine, color, kit, matrix, mix, overlay, patch, sum, watched } from '@msb235/blits';
 import { expect, it } from 'vitest';
-import { readPose } from '../src/pose.js';
+import { flatten, readPose } from '../src/pose.js';
 
 interface Pose {
   x: number;
@@ -72,4 +72,33 @@ it('reads an affine channel as its parts, and any other channel as its numbers',
     'at.scaleY',
   ]);
   close();
+});
+
+it('preserves prototype keys and distinguishes literal names from generated paths', () => {
+  const values = flatten({
+    ['__proto__']: 7,
+    'position[0]': 5,
+    position: [9],
+    nested: { 'a.b': 6 },
+  });
+  expect(Object.entries(values)).toEqual([
+    ['__proto__', 7],
+    ['["position[0]"]', 5],
+    ['position[0]', 9],
+    ['nested["a.b"]', 6],
+  ]);
+  const pose = readPose(
+    { at: matrix({ x: 5 }), 'at.x': 7, ['__proto__']: [0.4, 0, 0, 1] },
+    { channels: ['at', 'at.x', '__proto__'], kinds: ['affine', 'sum', 'color(oklab)'] },
+  );
+  expect(pose.values['at.x']).toBe(5);
+  expect(pose.values['["at.x"]']).toBe(7);
+  expect(Object.hasOwn(pose.colors, '__proto__')).toBe(true);
+});
+
+it('reads nested and shared values while omitting circular edges', () => {
+  const shared = { transform: { offset: { x: 5 } } };
+  const pose = { body: shared, other: shared, cycle: {} };
+  pose.cycle = pose;
+  expect(flatten(pose)).toEqual({ 'body.transform.offset.x': 5, 'other.transform.offset.x': 5 });
 });
