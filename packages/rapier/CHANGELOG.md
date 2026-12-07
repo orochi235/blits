@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- A seek to a specific paused frame restores the authored holds from that frame.
+
 - Reusing a body or collider description for another body preserves the original description on replay.
 
 - Impulses survive authored hand-back and are applied only once if creating a collider

@@ -2,6 +2,7 @@ import type { HistoryStore, Paged } from '@msb235/blits';
 
 /** The subject key the world's frame records go under in a history store, on the `host` stream. */
 export const FRAMES = 'blits-rapier frames';
+export const HOLDS = 'blits-rapier holds';
 
 /** A world paging its frames through a store: whose they are, and how to take them back. */
 export interface Pages {
@@ -42,7 +43,9 @@ export function physicsStore(store: HistoryStore): HistoryStore {
         // A world closed while its records loaded takes none.
         if (worlds.has(w)) w.restore(records, from);
       }
-      return all.filter((r) => !(r.stream === 'host' && r.subject === FRAMES));
+      return all.filter(
+        (r) => !(r.stream === 'host' && (r.subject === FRAMES || r.subject === HOLDS)),
+      );
     },
   };
   paging.set(wrapped, worlds);

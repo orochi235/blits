@@ -1,6 +1,6 @@
 import type { Paged } from '@msb235/blits';
 import type { Goal, Placed } from './rapier.js';
-import { FRAMES, type Pages } from './store.js';
+import { FRAMES, HOLDS, type Pages } from './store.js';
 
 /** Each pushed body's force, then torque, by key. */
 export type Pushes = Record<number, number[]>;
@@ -33,13 +33,36 @@ export class FrameLog implements Pages {
    */
   private readonly aside = new Map<string, { from: number; frames: Frame[] }>();
 
+  private readonly bySeq = new Map<number, { at: number; holds: Holds }>();
+
   constructor(readonly name: string) {}
+
+  hold(seq: number, at: number, holds: Holds): void {
+    this.bySeq.set(seq, { at, holds });
+  }
+
+  holdsAt(seq: number): Holds | undefined {
+    return this.bySeq.get(seq)?.holds;
+  }
+
+  forgetHolds(t: number): Paged[] {
+    const records: Paged[] = [];
+    for (const [seq, { at, holds }] of this.bySeq) {
+      if (at >= t) continue;
+      this.bySeq.delete(seq);
+      records.push({ mix: this.name, stream: 'host', subject: HOLDS, seq, at, data: holds });
+    }
+    return records;
+  }
 
   readonly ours = (r: Paged): boolean =>
     r.mix === this.name && r.stream === 'host' && r.subject === FRAMES;
 
   /** Takes back the frames a store loaded, from the latest at or before `from` on. */
   readonly restore = (records: readonly Paged[], from: number): void => {
+    for (const r of records)
+      if (r.mix === this.name && r.stream === 'host' && r.subject === HOLDS)
+        this.hold(r.seq, r.at, r.data as Holds);
     let start = Number.NEGATIVE_INFINITY;
     for (const r of records) if (this.ours(r) && r.at <= from && r.at > start) start = r.at;
     const byAt = new Map<number, Paged>();
@@ -141,5 +164,6 @@ export class FrameLog implements Pages {
   clear(): void {
     this.list = [];
     this.aside.clear();
+    this.bySeq.clear();
   }
 }

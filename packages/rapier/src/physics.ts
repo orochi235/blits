@@ -248,7 +248,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     while (n < list.length && (list[n] as Frame).at <= s.at + EPS) n++;
     const after = list[n];
     // With no frame after it, the seek is to the last frame, whose holds stand as they are.
-    if (after !== undefined) authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? s.at, s.at));
+    const held = frames.holdsAt(s.frame);
+    if (held !== undefined) authored.adopt(held, s.at);
+    else if (after !== undefined)
+      authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? s.at, s.at));
     stale = m.seq !== readSeq;
   });
   // The frame the world was last read in, and the mix time played by then.
@@ -335,6 +338,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     read();
     const gone = frames.takeBefore(at - keep);
     frames.forget(at - keep);
+    const olderHolds = frames.forgetHolds(at - keep);
+    if (store !== undefined && olderHolds.length > 0) store.page(olderHolds);
     if (gone !== undefined && store !== undefined)
       store.page(
         gone.map(({ at, seq, pushes, holds, goals }) => ({
@@ -358,6 +363,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // The frame after logged the holds as they stood before the calls the tape has made again.
     const after = first === undefined ? undefined : frames.list[frames.list.indexOf(first) + 1];
     if (after !== undefined) authored.adopt(after.holds, at);
+    if (history !== undefined) frames.hold(seq, at, authored.holding);
   };
 
   return {
