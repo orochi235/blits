@@ -61,7 +61,7 @@ describe('the registry', () => {
     expect(mirror.size).toBe(0);
   });
 
-  it("reads a mix dropped from its transport where it stopped", () => {
+  it('reads a mix dropped from its transport where it stopped', () => {
     const { m, e } = dropped();
     expect(e.read(a).x).toBe(100);
     m.close();

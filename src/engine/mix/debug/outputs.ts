@@ -99,7 +99,9 @@ export class Baseline {
   /** Whether the outputs are a log that grew, each frame's extending the last. */
   get cumulative(): boolean {
     const n = this.lengths.length;
-    return this.whole === null && n > 1 && (this.lengths[n - 1] as number) > (this.lengths[0] as number);
+    return (
+      this.whole === null && n > 1 && (this.lengths[n - 1] as number) > (this.lengths[0] as number)
+    );
   }
 }
 
