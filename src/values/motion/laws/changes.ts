@@ -33,6 +33,8 @@ function landingFor(n: number): Landing {
  * The queue keeps the changes with a time in time order, ahead of any still waiting for one.
  */
 export function change<I>(this: Motions<I>, subject: I, c: Change): void {
+  if (c.at !== undefined && Number.isNaN(c.at))
+    throw new RangeError('blits: a motion change takes a time that is a number, not NaN');
   const s = this.slot(subject);
   this.check(c.to, this.n);
   this.check(c.x, this.n);

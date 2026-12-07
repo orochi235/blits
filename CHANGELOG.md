@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion's `to`, `set`, or `push` given a time of NaN throws a `RangeError`, where it queued a
+  change that a live read and a projection disagreed on and that could leave the subject at NaN.
 - A motion change refused for having the wrong number of axes leaves a subject faded out of its
   voice faded out, where it brought the subject back before throwing.
 - A motion change whose release throws, as a `tween` whose per-subject `ms` answers 0 does, stays
