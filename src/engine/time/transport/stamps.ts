@@ -70,8 +70,6 @@ export class Stamps {
     return this.k;
   }
   private k = Number.NEGATIVE_INFINITY;
-  /** The frame the last call was made in. */
-  private seq = Number.NaN;
   /** The frame a rebase held the clock a step for. */
   private heldSeq = Number.NaN;
 
@@ -86,9 +84,8 @@ export class Stamps {
       this.k = Number.NEGATIVE_INFINITY;
       return;
     }
-    const k = s.u > prev ? s.u : s.seq === this.seq ? prev : above(prev);
+    const k = s.u > prev ? s.u : above(prev);
     this.k = k;
-    this.seq = s.seq;
     this.put({ k, prev, s: s.seq === this.heldSeq ? { ...s, held: true } : s });
   }
 
