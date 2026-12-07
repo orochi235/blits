@@ -1,5 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { Baseline, snapshot } from '../../../../src/engine/mix/debug/outputs.js';
 import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
 import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
 import type { TapeMaker } from '../../../../src/types/history.js';
@@ -290,7 +291,7 @@ describe('checkDriver', () => {
           };
         },
       });
-    expect(keeping(0.1, 240, true)).toEqual([]);
+    expect(keeping(0.01, 240, true)).toEqual([]);
     expect(keeping(1, 16, false)).toEqual([expect.stringMatching(/^what it keeps grew/)]);
   });
 
@@ -458,3 +459,85 @@ function kicked(taped: boolean) {
     },
   };
 }
+
+it.each([false, true])('catches one event emitted as playback pauses, nested=%s', (nested) => {
+  const problems = checkDriver({
+    tape,
+    frames: 4,
+    restores: false,
+    make(opts) {
+      const mix = mixFor(opts);
+      const events = ['start'];
+      return {
+        mix,
+        frame() {
+          if (mix.rate === 0 && events.length === 1) events.push('stopped');
+        },
+        output: () => (nested ? { event: { events } } : events),
+      };
+    },
+  });
+  expect(problems).toEqual([expect.stringMatching(/^at rate 0/)]);
+});
+
+it('reads private scene getters and refuses unsafe frame counts', () => {
+  class Scene {
+    #frames: number;
+    constructor(frames: number) {
+      this.#frames = frames;
+    }
+    get frames() {
+      return this.#frames;
+    }
+    get restores() {
+      return this.#frames !== 0;
+    }
+    get tape() {
+      return this.#frames !== 0 ? tape : tape;
+    }
+    make(opts: DriverMixOptions) {
+      if (this.#frames === 0) throw new Error('not reached');
+      return { mix: mixFor(opts), frame() {}, output: () => 0 };
+    }
+  }
+  expect(checkDriver(new Scene(1))).toEqual([]);
+  expect(() => checkDriver(new Scene(2 ** 53))).toThrow(/safe whole number/);
+});
+
+it('detects growth behind a large fixed cache without sampling size-only output', () => {
+  const problems = checkDriver({
+    tape,
+    frames: 4,
+    restores: false,
+    make(opts) {
+      let frames = 0;
+      return {
+        mix: mixFor(opts),
+        frame() {
+          frames++;
+        },
+        output() {
+          if (opts.history.ms === 1000) throw new Error('snapshot during size check');
+          return 0;
+        },
+        size: () => 2000 + frames,
+      };
+    },
+  });
+  expect(problems).toEqual([expect.stringMatching(/^what it keeps grew/)]);
+});
+
+it('retains extra fields and holes in snapshots and baselines', () => {
+  const r = Object.assign(new Array(1), { status: 'before' });
+  const snapshotValue = snapshot(new Proxy(r, {})) as typeof r;
+  expect(snapshotValue.status).toBe('before');
+  expect(Object.hasOwn(snapshotValue, 0)).toBe(false);
+  const baseline = new Baseline();
+  baseline.push(r);
+  baseline.push([undefined, 2]);
+  expect(baseline.at(0)).toStrictEqual(r);
+  const sparse = new Baseline();
+  sparse.push(new Array(1));
+  sparse.push([undefined, 2]);
+  expect(Object.hasOwn(sparse.at(0) as object, 0)).toBe(false);
+});

@@ -16,13 +16,7 @@ function plainCopy(v: unknown, met: Map<object, unknown>): unknown {
   if (typeof v !== 'object' || v === null) return v;
   const had = met.get(v);
   if (had !== undefined) return had;
-  if (Array.isArray(v)) {
-    const out: unknown[] = [];
-    met.set(v, out);
-    for (let i = 0; i < v.length; i++) out.push(plainCopy(v[i], met));
-    return out;
-  }
-  const out: Record<string, unknown> = {};
+  const out = Array.isArray(v) ? new Array(v.length) : {};
   met.set(v, out);
   for (const k of Object.keys(v))
     Object.defineProperty(out, k, {
@@ -79,7 +73,7 @@ export class Baseline {
 
   push(v: unknown): void {
     if (this.whole === null) {
-      if (Array.isArray(v) && (this.lengths.length === 0 || extends_(this.last, v))) {
+      if (Array.isArray(v) && indexed(v) && (this.lengths.length === 0 || extends_(this.last, v))) {
         this.last = v;
         this.lengths.push(v.length);
         return;
@@ -105,8 +99,54 @@ export class Baseline {
   }
 }
 
+/** Only numeric element keys survive reconstruction with `slice`. */
+function indexed(v: unknown[]): boolean {
+  return Object.keys(v).every((key) => {
+    const i = Number(key);
+    return Number.isInteger(i) && i >= 0 && i < v.length && String(i) === key;
+  });
+}
+
 function extends_(from: unknown[], to: unknown[]): boolean {
   if (to.length < from.length) return false;
-  for (let i = 0; i < from.length; i++) if (!same(from[i], to[i])) return false;
+  for (let i = 0; i < from.length; i++) {
+    const has = Object.hasOwn(from, i);
+    if (has !== Object.hasOwn(to, i) || (has && !same(from[i], to[i]))) return false;
+  }
   return true;
+}
+
+/** An array at any path grew while keeping the samples it had already emitted. */
+export function appended(
+  before: unknown,
+  after: unknown,
+  seen = new Map<object, Set<object>>(),
+): boolean {
+  if (
+    before === after ||
+    typeof before !== 'object' ||
+    before === null ||
+    typeof after !== 'object' ||
+    after === null
+  )
+    return false;
+  if (
+    Array.isArray(before) &&
+    Array.isArray(after) &&
+    after.length > before.length &&
+    extends_(before, after)
+  )
+    return true;
+  let rights = seen.get(before);
+  if (rights?.has(after)) return false;
+  if (rights === undefined) {
+    rights = new Set();
+    seen.set(before, rights);
+  }
+  rights.add(after);
+  const left = before as Record<string, unknown>;
+  const right = after as Record<string, unknown>;
+  return Object.keys(left).some(
+    (k) => Object.hasOwn(right, k) && appended(left[k], right[k], seen),
+  );
 }

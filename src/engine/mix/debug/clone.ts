@@ -9,18 +9,34 @@ const slow: unique symbol = Symbol('slow');
  * anything it would refuse, goes to it. A read back copies a record per voice and subject.
  */
 export function clone<T>(v: T): T {
+  return withScratch(v, false);
+}
+
+/** Copies what it can, retaining opaque values and omitting fields a throwing getter refused. */
+export function clonePose<T>(v: T): T {
+  return withScratch(v, true);
+}
+
+function withScratch<T>(v: T, loose: boolean): T {
   // A getter that clones while this one runs gets lists of its own.
   const s = scratch.busy ? fresh() : scratch;
   s.busy = true;
+  s.loose = loose;
   try {
     const quick = copied(v, 2, s);
     return quick === slow ? structuredClone(v) : (quick as T);
   } finally {
-    for (let i = 0; i < s.count; i++) {
-      s.from[i] = undefined;
-      s.to[i] = undefined;
+    if (s.count > RETAINED) {
+      s.from = [];
+      s.to = [];
+    } else {
+      for (let i = 0; i < s.count; i++) {
+        s.from[i] = undefined;
+        s.to[i] = undefined;
+      }
     }
     s.count = 0;
+    s.readGetter = false;
     s.index = null;
     s.busy = false;
   }
@@ -38,6 +54,8 @@ interface Scratch {
   /** The same pairs by object, once there are too many to scan: a long log would take n² looks. */
   index: Map<object, unknown> | null;
   busy: boolean;
+  loose: boolean;
+  readGetter: boolean;
 }
 
 const fresh = (): Scratch => ({
@@ -46,9 +64,12 @@ const fresh = (): Scratch => ({
   count: 0,
   index: null,
   busy: false,
+  loose: false,
+  readGetter: false,
 });
 
 const SCANNED = 32;
+const RETAINED = 256;
 const scratch = fresh();
 
 function meet(s: Scratch, from: object, to: unknown): void {
@@ -71,36 +92,65 @@ function met(s: Scratch, v: object): unknown {
 const none: unique symbol = Symbol('none');
 
 function copied(v: unknown, depth: number, s: Scratch): unknown {
-  if (typeof v === 'symbol' || typeof v === 'function') return slow;
+  const canRestart = !s.loose && !s.readGetter;
+  if (typeof v === 'symbol' || typeof v === 'function')
+    return canRestart ? slow : copiedNative(v, s);
   if (typeof v !== 'object' || v === null) return v;
   const had = met(s, v);
   if (had !== none) return had;
   if (ArrayBuffer.isView(v)) return clonedView(v, s);
-  if (v instanceof Date || isBuffer(v)) {
-    const out = structuredClone(v);
-    meet(s, v, out);
-    return out;
-  }
-  if (depth === 0) return slow;
+  if (v instanceof Date || isBuffer(v)) return copiedNative(v, s);
+  if (depth <= 0 && canRestart) return slow;
+
   if (Array.isArray(v)) {
-    if (Object.getPrototypeOf(v) !== Array.prototype) return slow;
-    const out: unknown[] = new Array(v.length);
+    if (canRestart && Object.getPrototypeOf(v) !== Array.prototype) return slow;
+    return properties(v, new Array(v.length), depth, s);
+  }
+  if (plainObject(v)) return properties(v, {}, depth, s);
+  if (canRestart) return slow;
+  // Map and Set can point back into the part of the graph already copied.
+  if (v instanceof Map) {
+    const out = new Map();
     meet(s, v, out);
-    for (const k of Object.keys(v)) {
-      if (!Object.hasOwn(v, k)) continue;
-      const x = copied((v as unknown as Record<string, unknown>)[k], depth - 1, s);
-      if (x === slow) return slow;
-      put(out, k, x);
-    }
+    for (const [key, value] of Map.prototype.entries.call(v))
+      out.set(copied(key, depth - 1, s), copied(value, depth - 1, s));
     return out;
   }
-  const proto = Object.getPrototypeOf(v);
-  if (proto !== Object.prototype && proto !== null) return slow;
-  const out: Record<string, unknown> = {};
+  if (v instanceof Set) {
+    const out = new Set();
+    meet(s, v, out);
+    for (const item of Set.prototype.values.call(v)) out.add(copied(item, depth - 1, s));
+    return out;
+  }
+  return copiedNative(v, s);
+}
+
+function copiedNative(v: unknown, s: Scratch): unknown {
+  try {
+    const out = structuredClone(v);
+    if (typeof v === 'object' && v !== null) meet(s, v, out);
+    return out;
+  } catch (error) {
+    if (!s.loose) throw error;
+    return v;
+  }
+}
+
+function properties(v: object, out: object, depth: number, s: Scratch): unknown {
   meet(s, v, out);
+  const input = v as Record<string, unknown>;
   for (const k of Object.keys(v)) {
-    if (!Object.hasOwn(v, k)) continue;
-    const x = copied((v as Record<string, unknown>)[k], depth - 1, s);
+    const own = Object.getOwnPropertyDescriptor(v, k);
+    if (own?.enumerable !== true) continue;
+    if (own.get !== undefined) s.readGetter = true;
+    let value: unknown;
+    try {
+      value = input[k];
+    } catch (error) {
+      if (!s.loose) throw error;
+      continue;
+    }
+    const x = copied(value, depth - 1, s);
     if (x === slow) return slow;
     put(out, k, x);
   }
@@ -155,6 +205,12 @@ const dataViewOffset = getter<number>(DataView.prototype, 'byteOffset');
 
 const typedArrayBuffer = getter<ArrayBufferLike>(typedArray, 'buffer');
 const typedArrayLength = getter<number>(typedArray, 'length');
+const resizable = getter<boolean>(ArrayBuffer.prototype, 'resizable');
+const growable =
+  typeof SharedArrayBuffer === 'undefined'
+    ? undefined
+    : getter<boolean>(SharedArrayBuffer.prototype, 'growable');
+
 const typedArrayOffset = getter<number>(typedArray, 'byteOffset');
 
 function isBuffer(v: object): v is ArrayBufferLike {
@@ -167,12 +223,24 @@ function isBuffer(v: object): v is ArrayBufferLike {
 function clonedView(v: ArrayBufferView, s: Scratch): unknown {
   const name = typedArrayName.call(v);
   const buffer = name === undefined ? dataViewBuffer.call(v) : typedArrayBuffer.call(v);
-  // Only the native clone can preserve whether a view tracks a resizable buffer's length.
-  const flexible = buffer as ArrayBufferLike & { resizable?: boolean; growable?: boolean };
-  if (flexible.resizable || flexible.growable) return slow;
+  // Read the buffer's native flags, even when the caller gives it properties of its own.
+  const flexible = flexibleBuffer(buffer);
   const had = met(s, buffer);
-  const outBuffer = had === none ? structuredClone(buffer) : (had as ArrayBufferLike);
-  if (had === none) meet(s, buffer, outBuffer);
+  if (flexible && !s.loose && !s.readGetter) return slow;
+  if (flexible && had === none) {
+    // Clone the view natively to preserve whether it tracks the length of its buffer.
+    try {
+      const [out, clonedBuffer] = structuredClone([v, buffer] as const);
+      meet(s, buffer, clonedBuffer);
+      meet(s, v, out);
+      return out;
+    } catch (error) {
+      if (!s.loose) throw error;
+      return v;
+    }
+  }
+  const outBuffer =
+    had === none ? (copiedNative(buffer, s) as ArrayBufferLike) : (had as ArrayBufferLike);
   const out =
     name === undefined
       ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))
@@ -183,6 +251,14 @@ function clonedView(v: ArrayBufferView, s: Scratch): unknown {
         );
   meet(s, v, out);
   return out;
+}
+
+function flexibleBuffer(buffer: ArrayBufferLike): boolean {
+  try {
+    return resizable?.call(buffer) === true;
+  } catch {
+    return growable?.call(buffer) === true;
+  }
 }
 
 function viewCopy(v: ArrayBufferView): unknown {
