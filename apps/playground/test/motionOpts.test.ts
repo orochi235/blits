@@ -25,6 +25,38 @@ describe('a color tween whose ms fails', () => {
     expect(p.built.errors).toEqual([]);
     expect(p.built.faults.get('a')?.count).toBeGreaterThan(0);
     const color = p.built.mix.probe(subjects[0] as (typeof subjects)[0]).color;
-    to.forEach((x, i) => expect(color[i]).toBeCloseTo(x, 5));
+    for (const [i, x] of to.entries()) expect(color[i]).toBeCloseTo(x, 5);
+  });
+});
+
+describe('a sparse vector', () => {
+  it('counts as a fault from a motion option and from an fn patch', () => {
+    const p = playerOf(
+      comp([
+        voice({
+          id: 'a',
+          patch: {
+            kind: 'tween',
+            channel: 'offset',
+            opts: { from: [0, 0], to: { code: '() => Array(2)' }, ms: 100 },
+          } as PatchSource,
+        }),
+        voice({
+          id: 'b',
+          patch: {
+            kind: 'fn',
+            period: 1000,
+            writes: ['offset'],
+            at: '() => ({ offset: Array(2) })',
+          } as PatchSource,
+        }),
+      ]),
+    );
+    step(p, 10);
+    expect(p.built.faults.get('a')?.first).toBe('opts.to takes 2 numbers');
+    expect(p.built.faults.get('b')?.first).toBe('at offset takes 2 numbers');
+    expect(
+      p.built.mix.probe(subjects[0] as (typeof subjects)[0]).offset.every(Number.isFinite),
+    ).toBe(true);
   });
 });

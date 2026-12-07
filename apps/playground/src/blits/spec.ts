@@ -141,7 +141,10 @@ export function refusalOf(
     return (out) => (finite(out) ? null : 'takes a number');
   const n = channel === 'color' ? COLOR_WRITTEN : (rest as unknown[]).length;
   return (out) =>
-    Array.isArray(out) && out.length === n && out.every(finite) ? null : `takes ${n} numbers`;
+    // `Array.from` reads a hole as undefined, where `every` would skip it.
+    Array.isArray(out) && out.length === n && Array.from(out).every(finite)
+      ? null
+      : `takes ${n} numbers`;
 }
 
 /** What a motion option gives a subject its expression throws on: a value the channel can take. */
