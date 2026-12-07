@@ -35,7 +35,7 @@ export class Reasons {
       const key = `${(r.voice.patch.writes as readonly string[]).join(',')}: ${r.why}`;
       if (this.told.has(key)) continue;
       this.told.add(key);
-      warnOnce(r.voice, `${key}, so the gpu engine leaves it on the CPU`);
+      warnOnce({}, `${key}, so the gpu engine leaves it on the CPU`);
     }
   }
 

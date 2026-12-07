@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A GPU voice warns once for each distinct reason it stays on the CPU.
+
 - A shader patch uses the same scalar parameters in its JS and WGSL paths, including zero
   defaults and values supplied by getters.
 
