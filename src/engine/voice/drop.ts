@@ -85,6 +85,7 @@ export function dropIn<I, O>(
 ): void {
   // Asked once: a copy's or a sought voice's store makes the record it is asked for.
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
+  if (held !== undefined && !this.projecting) voice.bound?.reads?.delete(held);
   leaveVoice(this, voice, subject, held);
   if (held === undefined) voice.subjects.delete(subject);
   else {

@@ -71,7 +71,7 @@ export function markBounds<I, O>(lanes: Lanes<I, O>): void {
     }
     const places = b.mix.places as Places<I>;
     const count = findIn(b);
-    const found = places.found;
+    const found = b.found;
     for (let k = 0; k < count; k++) {
       const slot = places.slots[found[k] as number] ?? -1;
       if (slot < 0 || slot >= cap || (off[slot] as number) & 2) continue;
