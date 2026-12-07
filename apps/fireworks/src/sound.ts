@@ -42,14 +42,17 @@ interface Burst {
   pan: Tone.Panner;
   bang(at: number, size: number): void;
   crackle(at: number): void;
+  dispose(): void;
 }
 
 function createBurst(out: Tone.ToneAudioNode): Burst {
   const pan = new Tone.Panner(0).connect(out);
+  const low = new Tone.Filter(700, 'lowpass').connect(pan);
+  const high = new Tone.Filter(3500, 'highpass').connect(pan);
   const rumble = new Tone.NoiseSynth({
     noise: { type: 'brown' },
     envelope: { attack: 0.002, decay: 0.7, sustain: 0 },
-  }).connect(new Tone.Filter(700, 'lowpass').connect(pan));
+  }).connect(low);
   const thump = new Tone.MembraneSynth({
     pitchDecay: 0.09,
     octaves: 5,
@@ -58,7 +61,7 @@ function createBurst(out: Tone.ToneAudioNode): Burst {
   const crackle = new Tone.NoiseSynth({
     noise: { type: 'white' },
     envelope: { attack: 0.001, decay: 0.035, sustain: 0 },
-  }).connect(new Tone.Filter(3500, 'highpass').connect(pan));
+  }).connect(high);
   const bangAt = inOrder();
   const crackleAt = inOrder();
   const burst: Burst = {
@@ -76,6 +79,9 @@ function createBurst(out: Tone.ToneAudioNode): Burst {
       burst.until = Math.max(burst.until, at + RING_S);
       crackle.triggerAttackRelease(0.03, at, 0.25);
     },
+    dispose() {
+      for (const node of [rumble, thump, crackle, low, high, pan]) node.dispose();
+    },
   };
   return burst;
 }
@@ -85,7 +91,7 @@ export function createSounds(): Sounds {
   // Hits that land together sum past full scale, so the limiter holds the output under it.
   const master = new Tone.Gain(0.8).connect(new Tone.Limiter(-1).toDestination());
 
-  // As many as there are shells sounding at once.
+  // As many as there are shells sounding at once, and no more than the whistles once a volley ends.
   const bursts: Burst[] = [];
   const burstFor = (shell: Shell, at: number): Burst => {
     const held = bursts.find((b) => b.owner === shell);
@@ -94,6 +100,12 @@ export function createSounds(): Sounds {
     if (!burst) {
       burst = createBurst(master);
       bursts.push(burst);
+    }
+    for (let i = bursts.length - 1; i >= 0 && bursts.length > WHISTLES; i--) {
+      const idle = bursts[i] as Burst;
+      if (idle === burst || idle.until > at) continue;
+      idle.dispose();
+      bursts.splice(i, 1);
     }
     burst.owner = shell;
     burst.pan.pan.setValueAtTime(panOf(shell), at);
