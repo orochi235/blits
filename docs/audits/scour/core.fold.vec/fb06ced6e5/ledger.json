@@ -1,0 +1,385 @@
+{
+ "area": "core.fold.vec",
+ "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+ "files": [
+  "src/engine/fold/vec/axes.ts",
+  "src/engine/fold/vec/members.ts",
+  "src/engine/fold/vec/memberspace.ts",
+  "src/engine/fold/vec/vec.ts",
+  "src/engine/fold/vec/vecwide.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21040679999999998,
+   "minutes": 2.1007666666666664,
+   "at": "2026-12-07T02:40:24.550Z",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2618356,
+   "minutes": 2.1529666666666665,
+   "at": "2026-12-07T02:42:35.201Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2450252,
+   "minutes": 2.4823500000000003,
+   "at": "2026-12-07T02:45:05.048Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A one-element array member is passed to its channel as a scalar",
+   "where": "src/engine/fold/vec/vec.ts:163 (vec)",
+   "severity": "medium",
+   "scenario": "`vec([vec(1, sum()), sum()])` should have rest `[0, 0]` and merge `[2, 3]` with `[4, 5]` to give `[6, 8]`. The outer constructor uses the scalar path because the first member is one axis wide. It stores the inner rest array in the first slot, and the inner merge receives scalar inputs, reads missing index 0 from each, and returns `[0]` into that slot.",
+   "fix": [
+    "src/engine/fold/vec/vecwide.ts",
+    "src/engine/fold/vec/members.ts",
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/rolefold.ts"
+   ],
+   "size": "design",
+   "cause": "scalar shape inferred from width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A rest-less vector loses its width when composed",
+   "where": "src/engine/fold/vec/vec.ts:34 (vecOf)",
+   "severity": "medium",
+   "scenario": "`vec([vec(2, last<number>()), sum()])` should have three axes. The inner vector has no rest and records no width, so the outer vector counts it as one scalar. Merging `[1, 2, 3]` with `[4, 5, 6]` produces `[[0, 0], 7]` instead of `[4, 5, 9]`.",
+   "size": "function",
+   "cause": "constructed vector width is not registered",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/fold/vec/vecwide.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A mixed-arithmetic vector loses circular averaging in roles",
+   "where": "src/engine/fold/vec/axes.ts:55 (turnOf)",
+   "severity": "medium",
+   "scenario": "Three equally weighted members of one role write headings 0°, 120° and 240° into `vec([mul(), angle()])`. The directions cancel, so the angle role's mean falls back to averaging 0°, 120° and −120°, yielding 0°. The vector has numeric op `own` with no numeric turns, so `turnOf` returns zero and the role interpolates in order to 0° for that order, but to 120° for the order 120°, 240°, 0°.",
+   "size": "design",
+   "cause": "role dispatch ignores member turns",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/fold/roles/rolefold.ts",
+    "src/engine/lanes/qualify.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Axis-weighted roles interpolate a heading sequentially when a quaternion shares the vector",
+   "where": "src/engine/fold/vec/axes.ts:241 (resolveMembers)",
+   "severity": "medium",
+   "scenario": "Three equally weighted role alternatives write headings 120°, 240° and 0° in that order on `vec([angle(), quat()])`. Supplying all-one axis weights selects the wide resolver, which uses successive angle lerps and gives 120°. The direction vectors cancel, so the angle role's mean should fall back to averaging the headings around zero and yield 0°, with the quaternion alternatives still interpolated as whole rotations.",
+   "size": "design",
+   "cause": "wide role resolver does not distinguish angle members",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "src/engine/fold/roles/rolefold.ts",
+    "src/engine/lanes/qualify.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A composed motion applies the length threshold separately to each stretch",
+   "where": "src/engine/fold/vec/memberspace.ts:55 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Start a spring on `vec([sum(), quat(), sum()])` with `settleBy: 'length'` and `settle: 0.1`. At zero speed, 0.08 units from the goal on each straight axis and already at the target rotation, all three stretches report landed and snap. The combined straight-axis distance is about 0.113, so the documented length threshold should keep the spring moving at that point.",
+   "size": "design",
+   "cause": "independent settle checks replace the whole-vector threshold",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/laws/spaces.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "A nested angle takes the long route in a motion",
+   "where": "src/engine/fold/vec/members.ts:126 (memberTurns)",
+   "severity": "medium",
+   "scenario": "Tween `vec([sum(), vec([angle(), sum()])])` from `[0, 350, 0]` to `[0, 10, 0]`. The outer member table exposes no turn for the nested angle, so the tween's target remains 10° and the heading is 180° halfway through a linear tween. The short route passes through 360° halfway through.",
+   "size": "function",
+   "cause": "turn discovery stops at immediate scalar members",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Replacing a motion on a nested quaternion sums its component rates",
+   "where": "src/engine/fold/vec/members.ts:114 (rotationsOf)",
+   "severity": "medium",
+   "scenario": "Two tagged motions on `vec([sum(), vec([quat(), sum()])])` carry the same physical rotation and angular velocity using opposite quaternion signs. A replacement should inherit the sum of both angular velocities. The outer vector reports no quaternion offset, so the equal and opposite quaternion derivatives are added as ordinary components and cancel.",
+   "size": "function",
+   "cause": "rotation offset discovery skips composite members",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Rest checks miss equivalent rotations and angles inside nested vectors",
+   "where": "src/engine/fold/vec/members.ts:77 (restsIn)",
+   "severity": "medium",
+   "scenario": "A channel `vec([sum(), vec([angle(), quat()])])` receives `[0, 360, 0, 0, 0, -1]`. It is physically at rest, but the nested member is checked by ordinary component equality, so the mix's rest check rejects it.",
+   "size": "function",
+   "cause": "rest comparison skips nested member arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A zero-width member can hide a wide member from axis folding",
+   "where": "src/engine/fold/vec/members.ts:27 (isWide)",
+   "severity": "low",
+   "scenario": "Give `vec([vec(0, sum()), vec(2, sum())])` axis weights `[0.5, 0.5]`. The two members occupy two axes overall, so `isWide` returns false and weighted folding asks `axisAt` for scalar channels that `vecWide` never registered. Reading the missing channel's scale throws instead of folding the two-axis member at half weight.",
+   "size": "line",
+   "cause": "comparing total width with member count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Reentering vector arithmetic during a member callback overwrites its input",
+   "where": "src/engine/fold/vec/vecwide.ts:100 (lerpTo)",
+   "severity": "low",
+   "scenario": "A two-number custom member's `lerp` computes an interpolation after it calls `merge` on the same outer vector with other operands. The nested merge refills the same member buffers the outer interpolation received, so it interpolates between the merge operands instead of its own inputs.",
+   "size": "design",
+   "cause": "member scratch shared across active calls",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A vector drops the receiver of a custom scale method",
+   "where": "src/engine/fold/vec/vec.ts:36 (vecOf)",
+   "severity": "medium",
+   "scenario": "Define a custom numeric channel with rest 1 and `scale(v, w) { return this.rest + (v - this.rest) * w; }`. The channel works directly in a mix and inside `vec([channel, channel])`. Folding through `vec(2, channel)` calls the extracted scale without its receiver and throws. Axis-weighted folds extract the method the same way, so even the list overload throws when axis weights are supplied.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts"
+   ],
+   "size": "function",
+   "cause": "calling an unbound method",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Vector padding turns a compact ink contribution into zero coverage",
+   "where": "src/engine/fold/vec/vecwide.ts:36 (cut)",
+   "severity": "medium",
+   "scenario": "For `vec([sum(), ink()])`, fold `[2, ...oklab(0xff0000)]` into rest. The trailing ink member reads five numbers because the vector pads its four-number contribution with a zero. Ink interprets the fifth number as coverage and reads the original coverage as chroma. A standalone ink fold on the same four color numbers computes chroma and preserves coverage 1. Axis-weighted and role folds also pad the member before handing it to ink.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/fold/roles/rolefold.ts"
+   ],
+   "size": "design",
+   "cause": "rest padding changes the encoding of variable-length member contributions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A width mismatch in one member disables another member's motion space",
+   "where": "src/engine/fold/vec/memberspace.ts:27 (spaceOfMembers)",
+   "severity": "medium",
+   "scenario": "Tween on `vec([quat(), ink()])` using packed nine-number endpoints with distinct unit quaternions. Ink reports a four-axis hue space but has five rest axes, so the composite space is dropped. The quaternion is interpolated as four straight numbers and its midpoint is off the unit sphere.",
+   "size": "design",
+   "cause": "a member space width mismatch discards the whole composite space",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An infinite dynamic width hangs vector construction",
+   "where": "src/engine/fold/vec/vec.ts:34 (vecOf)",
+   "severity": "low",
+   "scenario": "Pass a dynamic number computed as `10 / 0` to `vec(n, sum())`. The constructor enters the unbounded allocation loop in `doubles` before it can reach any array-length validation. It should reject a non-finite width.",
+   "size": "line",
+   "cause": "missing width validation before allocation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 960
+}
