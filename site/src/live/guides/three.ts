@@ -135,6 +135,7 @@ export default demo((d) => {
   // Where the pointer rests, so a part moving under it can light.
   let pointer: { x: number; y: number } | undefined;
   let stale = false;
+  let focused = document.hasFocus();
   d.stops(
     m.onSeek(() => {
       stale = true;
@@ -160,6 +161,7 @@ export default demo((d) => {
       });
   };
   const point = (ev: PointerEvent) => {
+    if (!focused) return;
     stale = false;
     pointer = { x: ev.clientX, y: ev.clientY };
     hover();
@@ -173,8 +175,12 @@ export default demo((d) => {
   d.on(canvas, 'pointerleave', leave);
   // Clear the pointer before the loop chooses the voices it will raise again on focus.
   d.on(window, 'blur', () => {
+    focused = false;
     pointer = undefined;
     hover();
+  });
+  d.on(window, 'focus', () => {
+    focused = true;
   });
 
   // Lets the debug panel's pick find a part, or an instance by its index, under the pointer.
