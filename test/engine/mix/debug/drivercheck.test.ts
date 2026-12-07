@@ -98,6 +98,29 @@ describe('checkDriver', () => {
     expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
   });
 
+  it('compares a shared transport against a run alone that keeps the same history', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: false,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          if (opts.transport) opts.transport.rate = 100;
+          else m.rate = 100;
+          const kept: number[] = [];
+          return {
+            mix: m,
+            frame() {
+              kept.push(m.now);
+              while ((kept[0] as number) < m.now - opts.history.ms) kept.shift();
+            },
+            output: () => (kept[kept.length - 1] as number) - (kept[0] as number),
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it('passes a restoring driver whose mix runs at rate 2, or plays past a minute', () => {
     const doubled = {
       tape,

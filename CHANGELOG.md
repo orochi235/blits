@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` compares a scene on a shared transport against a run alone that keeps the same
+  history, where a fast scene used to be compared against one keeping only a minute, and a driver
+  reading `history.ms` was reported as differing on a transport.
 - `checkDriver` copies an output it cannot clone, such as one holding a proxy, key by key, where it
   used to keep the live object and so miss every change to it.
 - `checkDriver` reports a driver that throws a value with no string conversion, such as

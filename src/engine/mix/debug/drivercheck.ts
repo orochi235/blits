@@ -130,12 +130,18 @@ export function checkDriver(scene: DriverScene): string[] {
   let want: unknown[];
   let ms = HISTORY;
   try {
-    const alone = run(scene, false, HISTORY);
+    let alone = run(scene, false, HISTORY);
     want = [];
     for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
     // Twice the mix time the run spans, so every seek back lands within history at any rate.
     const span = (alone.times[frames] as number) - (alone.times[0] as number);
-    if (span * 2 > ms) ms = span * 2;
+    if (span * 2 > ms) {
+      ms = span * 2;
+      // Played again with the history every other run keeps, which a driver may read.
+      alone = run(scene, false, ms);
+      want = [];
+      for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
+    }
   } catch (e) {
     return [`threw playing alone: ${describe(e)}`];
   }
