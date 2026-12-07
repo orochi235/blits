@@ -259,7 +259,9 @@ export function replay(
         last = at;
         onto.u = at;
         let now = onto.pace === null ? at : onto.pace.reading(at);
-        const stepped = s.jump || s.held === true;
+        // A rebase's hold a seek back cut is held again, as a jump's is; one still on the pace is not.
+        const rehold = s.held === true && !s.jump && now !== s.at;
+        const stepped = s.jump || rehold;
         if (
           (off || stepped || transport.drive !== null) &&
           now !== s.at &&
