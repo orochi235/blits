@@ -14,6 +14,7 @@ export const SPOT_LAYERS = 6;
 interface Taken<I> {
   look: number;
   n: number;
+  at: number;
   spots: Handle<I>[];
   voices: Handle<I>[];
 }
@@ -50,7 +51,7 @@ export function playLooks<I, O>(
         ...(k === 0 && n >= 0 ? { name: `show ${n}` } : {}),
       }),
     );
-    const taken = { look: i, n, voices, spots: voices.slice(0, look.spots.length) };
+    const taken = { look: i, n, at: mix.now, voices, spots: voices.slice(0, look.spots.length) };
     for (const voice of voices) of.set(voice, taken);
     top = Math.max(top, n);
   };
@@ -69,7 +70,11 @@ export function playLooks<I, O>(
   const pending = (show: ReturnType<typeof current>, look: Taken<I>) =>
     look.voices.some((v) => show.voices.has(v) && v.state === 'pending');
   const leave = (show: ReturnType<typeof current>) => {
-    for (const voice of show.voices) if (voice.state !== 'fading') voice.fade();
+    for (const voice of show.voices) {
+      if (voice.state === 'fading') continue;
+      // A look replaced at its cue time has not had time to fade in.
+      voice.fade(of.get(voice)?.at === mix.now ? { over: 0 } : undefined);
+    }
   };
   const room = (show: ReturnType<typeof current>, i: number) => {
     let open = SPOT_LAYERS;
