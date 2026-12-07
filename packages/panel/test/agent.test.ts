@@ -473,3 +473,18 @@ it('picks from the current live mix when the old listed owner closes', () => {
   el.click();
   expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
 });
+
+it('removes a subscriber when its initial snapshot fails', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-subscribe-fail' });
+  disposers.push(() => m.close());
+  const { a, last } = setup();
+  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  let initial = true;
+  const callback = vi.fn(() => {
+    if (initial) throw new Error('snapshot');
+  });
+  expect(() => a.subscribe(callback)).toThrow('snapshot');
+  initial = false;
+  a.send({ kind: 'arm', on: true });
+  expect(callback).toHaveBeenCalledTimes(1);
+});

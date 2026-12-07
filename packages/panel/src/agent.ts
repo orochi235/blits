@@ -396,22 +396,28 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   return {
     subscribe(fn) {
-      fns.add(fn);
-      fn({ kind: 'mixes', mixes: entries().map(mixInfo) });
-      fn({
-        kind: 'picked',
-        mix: curId,
-        subject: picked === null ? null : ids.of(subject),
-      });
-      fn({ kind: 'hold', hold: holdInfo() });
-      fn({ kind: 'circles', on: circling });
-      fn({ kind: 'arming', on: page.armed() });
-      const e = current();
-      if (e !== null) fn({ kind: 'subjects', subjects: subjectList(e) });
-      fn({ kind: 'voices', voices: voices() });
-      fn({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
+      const sub = (event: Event) => fn(event);
+      fns.add(sub);
+      try {
+        fn({ kind: 'mixes', mixes: entries().map(mixInfo) });
+        fn({
+          kind: 'picked',
+          mix: curId,
+          subject: picked === null ? null : ids.of(subject),
+        });
+        fn({ kind: 'hold', hold: holdInfo() });
+        fn({ kind: 'circles', on: circling });
+        fn({ kind: 'arming', on: page.armed() });
+        const e = current();
+        if (e !== null) fn({ kind: 'subjects', subjects: subjectList(e) });
+        fn({ kind: 'voices', voices: voices() });
+        fn({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
+      } catch (err) {
+        fns.delete(sub);
+        throw err;
+      }
       return () => {
-        fns.delete(fn);
+        fns.delete(sub);
       };
     },
     send,

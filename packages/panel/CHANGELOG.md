@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- A panel subscription that throws during initialization no longer receives later updates.
+
 - Page picking still finds a subject after its previous mix closes.
 
 - A delayed subject command from another mix no longer selects a subject the current mix has never met.
