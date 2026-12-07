@@ -72,6 +72,8 @@ export function playAhead(
   } finally {
     // A call that throws partway has moved the tape already, so this asks the tape, not `playTo`.
     if (tape !== undefined && tape.undoDepth() !== depth) tape.goto(depth);
+    // Let go of the live mixes the last calls named, which would otherwise wait for the next read.
+    takeFramed();
   }
   return c;
 }

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read ahead that ends on a taped call no longer keeps the mixes that call was made on from being
+  collected after they are closed.
 - A projection read from inside another projection's read, as a patch probing one does, no longer
   leaves the outer read reading the live mix.
 - A read back with recorded host fields no longer throws for a field the host gives through a getter
