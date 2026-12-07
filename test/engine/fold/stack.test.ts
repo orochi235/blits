@@ -146,7 +146,7 @@ it('refuses a mutating fold whose class-instance rest cannot be copied', () => {
     },
   });
   expect(() => fold(channels, [{ x: Object.assign(new Value(), { count: 1 }) }])).toThrow(
-    /needs a copy/,
+    /give the channel a copy/,
   );
   expect(rest.count).toBe(0);
 });
