@@ -245,3 +245,11 @@ describe('a function patch with a velocity', () => {
     expect(h.read(a)).toEqual(read);
   });
 });
+
+it('reads the frozen start of a function patch at negative voice time', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'frozen-first' };
+  const h = m.cue({ patch: ramp(1000), start: 100, subjects: [a], freeze: 'before' });
+  frame(m, 0, a);
+  expect(h.read(a, -50)).toEqual({ value: 0, velocity: 0 });
+});

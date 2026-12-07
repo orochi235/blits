@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Function-patch handles can read the held first frame at negative voice times.
+
 - An anchor can still find a departed child after its owner seeks or pauses, and no longer finds a
   voice whose cue was erased by a history seek.
 - Future-only anchor candidates are released when their marks pass, and names and tags containing

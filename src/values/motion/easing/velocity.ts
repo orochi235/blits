@@ -76,7 +76,7 @@ function fnRead<I, O>(
 ): Motion<Value> | undefined {
   if (voice.state === 'done' || voice.parked) return undefined;
   const raw = at ?? frameOf(mix, voice, subject);
-  if (!(raw >= 0) && !voice.beginless) return undefined;
+  if (Number.isNaN(raw)) return undefined;
   const elapsed = voice.shownAt(raw);
   if (Number.isNaN(elapsed)) return undefined;
   const patch = voice.patch;
