@@ -10,6 +10,9 @@ section here.
 
 ### Fixed
 
+- The panel's top bar wraps its controls onto another line when the window is too narrow for them,
+  and caps the mix menu's width, so a long mix name no longer pushes the collapse button out of
+  the window.
 - The panel's plan draws the arrow of a voice that plays on from its start, rather than before it,
   when it starts at the right edge.
 - The panel's plan gives its rows to voices on its time axis, so voices that ended before it no

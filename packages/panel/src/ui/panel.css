@@ -47,6 +47,14 @@
   border-bottom: 1px solid var(--wzl-border);
   background: var(--wzl-surface-sunken);
   cursor: grab;
+  flex-wrap: wrap;
+}
+
+/* A long mix name would otherwise set the select's width and push the bar's other controls out. */
+.bp-bar > select {
+  min-width: 0;
+  max-width: 16em;
+  text-overflow: ellipsis;
 }
 
 .bp-root button,
