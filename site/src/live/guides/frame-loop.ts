@@ -148,11 +148,19 @@ export default function run(root: HTMLElement): () => void {
     else if (!rebase) m.sync(performance.now());
     show();
   };
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    m.sync(frameTime());
+    m.cue({ patch: trip, subjects: [bar], name: 'trip' });
+  };
   const going = () => {
     if (away || held) return;
     rest?.rise();
     rest = undefined;
-    m.rebase();
+    if (!started) start();
+    else m.rebase();
     // While hidden, the timeout decides whether the time away comes off the clock.
     if (hiding !== 0) m.sync(performance.now());
     else frames.wake();
@@ -195,11 +203,7 @@ export default function run(root: HTMLElement): () => void {
     // Adding the mix asked for a frame; paused, it waits for none.
     frames.stop();
     state = 'paused';
-  } else {
-    // Synced once first, or the trip starts at 0 and the ticker's first sync finds it long over.
-    m.sync(frameTime());
-    m.cue({ patch: trip, subjects: [bar], name: 'trip' });
-  }
+  } else start();
   show();
 
   return () => {
