@@ -1,0 +1,479 @@
+{
+ "area": "core.types.voice",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "src/types/history.ts",
+  "src/types/voice.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3180024,
+   "minutes": 2.08995,
+   "at": "2026-12-07T05:25:05.167Z",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.330438,
+   "minutes": 2.0094833333333333,
+   "at": "2026-12-07T05:27:06.952Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.336444,
+   "minutes": 2.4988166666666665,
+   "at": "2026-12-07T05:29:38.613Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The documented store load policy loses older frames at a paused mix time",
+   "where": "src/types/history.ts:50 (HistoryStore.load)",
+   "severity": "medium",
+   "scenario": "A mix paused at time 100 records several frames within its host-time retention window, which later page out after playback resumes. A store following the documented rule returns only the latest frame at or before 100, plus later records. After prepare(100), seek({ frame }) for an earlier frame at 100 fails because coverFrame needs the record with that exact seq.",
+   "size": "design",
+   "cause": "time-only load contract for frame-indexed restores",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "SpanSpec accepts a remap that span always rejects",
+   "where": "src/types/voice.ts:410 (SpanSpec)",
+   "severity": "medium",
+   "scenario": "mix.span({ duration: 500, remap: { window: [0, 500] } }) type-checks because SpanSpec inherits OwnerSpec.remap, then throws in Mixer.span before creating the span.",
+   "size": "line",
+   "cause": "unsupported owner option inherited by specialized owners",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "History revivers cannot return specs with host-typed weight signals",
+   "where": "src/types/history.ts:27 (HistoryOptions.revive)",
+   "severity": "medium",
+   "scenario": "A mix with a host containing pressure cues a described voice with a Signal<Subject, { pressure: number }> weight. Its reviver returning the same typed spec fails under strictFunctionTypes because VoiceSpec<any, any> defaults the host to unknown and the signal requires a typed host. The same spec is accepted by the typed mix's cue.",
+   "size": "function",
+   "cause": "reviver erases subject and pose types but retains the unknown host default",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "src/types/mix.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "One priority field controls both budgets when spans nest",
+   "where": "src/types/voice.ts:414 (SpanSpec.priority)",
+   "severity": "medium",
+   "scenario": "A child span needs a required budget for fitting its own children but should yield as a weak child of an outer span. Setting priority to required makes Fitting use required for the inner budget and makes the outer fit claim required for that child too. Omitting the field gives the inner budget strong and the outer claim weak, leaving no way to specify the two independently.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "child hint and span budget share one property",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A fitted voice's documented initial seek is reset to zero",
+   "where": "src/types/voice.ts:138 (VoiceSpec.seek)",
+   "severity": "medium",
+   "scenario": "Cue a 1,000 ms patch with seek: 250 as a child of a span with room for it. The initial fit replaces the pending child's anchorElapsed with 0 unless it skips the child, so the patch starts at its first frame instead of 250 ms in.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "function",
+   "cause": "pending child layout discards the cue's initial elapsed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Owner hits are documented on the same clock as child starts even with a remap",
+   "where": "src/types/voice.ts:393 (OwnerSpec.hits)",
+   "severity": "medium",
+   "scenario": "Give an owner a linear remap with window [0, 1000] and length 500, a child with start: 500 and a hit with at: 500. The child starts 250 ms into the owner, while the hit uses the owner's unremapped clock and is due at 500 ms, assuming the owner is still playing. The hits comment says both times count on the same clock.",
+   "size": "line",
+   "cause": "hit documentation conflates the owner clock and the remapped child clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The shared handle promises fade modes that owner handles reject",
+   "where": "src/types/voice.ts:566 (Handle.fade)",
+   "severity": "medium",
+   "scenario": "Calling fade({ at: 'rest' }) or fade({ subject: player }) on the handle returned by owns or span type-checks under the documented handle contract. fadeVoice throws for both because an owner may only take a whole-owner fade.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/types/arc.ts"
+   ],
+   "size": "design",
+   "cause": "one fade signature serves voices and owners with different capabilities",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An owner's weightOf can return a nonzero weight before any subject is probed",
+   "where": "src/types/voice.ts:580 (Handle.weightOf)",
+   "severity": "medium",
+   "scenario": "Start an owner of steady weight 0.5 and a child, then ask owner.weightOf for a subject before probing it. The owner path computes its current envelope and returns 0.5, while the handle documentation promises the last probed weight and zero for an unprobed subject.",
+   "size": "function",
+   "cause": "owner weight is evaluated directly instead of read from a probe record",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/fold/weigh.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "An explicit read time can return a function patch value for an excluded subject",
+   "where": "src/types/voice.ts:607 (Handle.read)",
+   "severity": "medium",
+   "scenario": "Cue a function patch with at and velocity for subjects: [alice], then call handle.read(bob, 100) while it plays. The explicit time bypasses frameOf and fnRead calls both patch callbacks for Bob with missing subject state. The documented read is undefined before the voice meets the subject, and a patch using state can throw.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "explicit elapsed bypasses subject eligibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Reading a backward infinite function voice loses its current frame",
+   "where": "src/types/voice.ts:607 (Handle.read)",
+   "severity": "medium",
+   "scenario": "Cue a looping 1,000 ms function patch with velocity and rate: -1, then sync and probe the subject 100 ms into backward playback. The patch plays at elapsed -100, but handle.read(subject) returns undefined because frameOf replaces every negative elapsed with NaN. Giving read an explicit -100 bypasses frameOf and returns the reading.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "line",
+   "cause": "frame lookup treats valid negative playback time as an unmet stagger",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Timed fade documentation leaves out the immediate zero-duration case on a sleeping mix",
+   "where": "src/types/voice.ts:567 (Handle.fade)",
+   "severity": "low",
+   "scenario": "Leave a static voice on a mix whose inert getter has returned true, then call fade({ over: 0 }) before syncing again. beginFade sets the waking flag but retires the voice immediately, so its state is done before the next sync even though the handle documentation says the fade counts from that next sync.",
+   "size": "line",
+   "cause": "next-sync wording includes the synchronous retirement path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An accepted whole-voice fade with an undefined subject is routed to the subject-specific path.",
+   "where": "src/types/voice.ts:483 (VoiceFade.subject)",
+   "severity": "medium",
+   "scenario": "Under the repository’s TypeScript settings, `handle.fade({ subject: undefined, at: 500, over: 100 })` satisfies `VoiceFade`. The engine checks property presence and fades the undefined subject immediately, ignoring `at`, instead of scheduling a whole-voice fade at 500.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "optional never permits explicit undefined while dispatch checks property presence",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The default backward seek uses remap length instead of the documented patch duration.",
+   "where": "src/types/voice.ts:138 (VoiceSpec.seek)",
+   "severity": "low",
+   "scenario": "Cue a 1,000 ms patch at rate -1 with two passes and a 200 ms remap. With no explicit seek the handle starts at 400 ms, while the documented default gives 2,000 ms. The default needs to describe the duration of the voice's pass after remapping.",
+   "size": "line",
+   "cause": "backward seek documentation uses the source clock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The name documentation says anchors ignore the name field even though they use it to place voices.",
+   "where": "src/types/voice.ts:262 (VoiceSpec.name)",
+   "severity": "low",
+   "scenario": "Cue a voice named `lead` and anchor a second voice to its `end` using `of: 'lead'`. Renaming or omitting the first voice’s name changes whether the second starts, despite the documentation calling it a label blits never reads.",
+   "size": "line",
+   "cause": "placement identifier described as metadata",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The axis weights documentation omits grouped vector constraints.",
+   "where": "src/types/voice.ts:200 (VoiceSpec.axes)",
+   "severity": "low",
+   "scenario": "Give a vec channel with a quaternion member four different weights in 0..1 to mask individual components. The documented per-axis contract allows it, but axisWeights throws because all components of one quaternion member must share one weight. A rest-less vec also throws even with equal weights.",
+   "size": "line",
+   "cause": "axis weight docs omit grouped-member and rest requirements",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Exact catch-up can produce different state depending on when probes start.",
+   "where": "src/types/voice.ts:152 (VoiceSpec.catchUp)",
+   "severity": "medium",
+   "scenario": "Use stepMs 10, maxDt 20 and a stateful patch that increments a counter each step. Probe one subject every 10 ms from the start and first probe another at 100 ms. The first takes ten steps, while tick caps the late subject's catch-up at two. The contract promises the same state however late the first probe and describes the cap only for single-step catch-up.",
+   "size": "line",
+   "cause": "the catch-up contract omits maxDt's cap on fixed steps",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An explicit read can invoke a stateful patch before the subject has state.",
+   "where": "src/types/voice.ts:611 (Handle.read)",
+   "severity": "medium",
+   "scenario": "Cue a function patch with state returning { x: 1 }, at reading setting.state.x, and a velocity callback. Before ever probing a subject, call handle.read(subject, 50) while the voice is live. The supplied time bypasses frameOf's unmet-subject check, so fnRead passes undefined state to at and throws where the public contract calls for undefined.",
+   "fix": [
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "explicit read time bypasses the subject lifecycle guard",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A subject-specific fade-out can run while the whole voice is fading.",
+   "where": "src/types/voice.ts:566 (Handle.fade)",
+   "severity": "low",
+   "scenario": "Start a 200 ms whole-voice fade on a voice reaching two subjects, then call fade({ subject: a, over: 0 }) before the ramp ends. The second call immediately removes a's contribution and leaves b on the ramp, although the documentation says a call on an already fading voice leaves it as it is.",
+   "size": "line",
+   "cause": "the whole-voice fade guard is documented as applying to subject fades",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A fade scheduled before a pending voice starts is delayed until the voice starts.",
+   "where": "src/types/voice.ts:480 (VoiceFade.at)",
+   "severity": "medium",
+   "scenario": "At mix time 0, cue a freeze-before voice for time 200 and call fade({ at: 50, over: 100 }). The already visible first frame still shows at full weight at time 100 because visitOne only starts a scheduled fade for live or frozen voices. At 200 the fade starts from 200, despite the documented fade start at 50.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "scheduled fade processing excludes pending voices and clamps to the start",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A same-frame replacement can inherit velocity from a motion that has never been probed.",
+   "where": "src/types/voice.ts:243 (VoiceSpec.replaces)",
+   "severity": "low",
+   "scenario": "Immediately after sync, cue a moving spring with a tag and cue its replacement for the same named subject before probing. The replacement inherits the spring's starting velocity because unframed initializes and reads the run at time 0. The contract says a voice that has not met the subject adds nothing, so it predicts only the replacement's own velocity.",
+   "size": "line",
+   "cause": "the replacement documentation omits the unframed motion read",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 835
+}
