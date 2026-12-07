@@ -75,19 +75,28 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
   const times: number[] = [];
   /** The number of each frame, where a seek back to it lands, among frames at one mix time too. */
   const seqs: number[] = [];
+  const sync = (f: number) => {
+    const now = at(f) + shift;
+    if (t === undefined) r.mix.sync(now);
+    else t.sync(now);
+    return t === undefined ? r.mix.now : t.now;
+  };
   return {
     r,
     times,
     /** Plays frame `f`, making `call` between the sync and the driver's frame work. */
     frame(f: number, call?: () => void) {
-      const now = at(f) + shift;
-      if (t === undefined) r.mix.sync(now);
-      else t.sync(now);
-      times[f] = t === undefined ? r.mix.now : t.now;
+      times[f] = sync(f);
       seqs[f] = t === undefined ? r.mix.seq : t.seq;
       call?.();
       r.frame();
       return snapshot(r.output());
+    },
+    /** Plays a frame for the size check without snapshotting its output or retaining its time. */
+    drive(f: number) {
+      const now = sync(f);
+      r.frame();
+      return now;
     },
     seek(from: number, to: number) {
       // On, a frame played before a seek back is gone, so it is sought by its time.
@@ -288,20 +297,20 @@ function checks(scene: DriverScene): string[] {
   try {
     // A second of history, so what is kept for history's reach stops growing within the run; the
     // first count is taken past three of them in mix time, however few frames the scene asks for
-    // and down to a rate of 0.1.
+    // and down to a rate of 0.01.
     const long = run(scene, false, 1000);
     if (long.r.size !== undefined) {
       const least = Math.max(frames, Math.ceil(3000 / FRAME));
+      const maxWarm = Math.max(least, Math.ceil(3000 / (FRAME * 0.01)));
       let warm = 0;
-      long.frame(0);
-      const played = () => (long.times[warm] as number) - (long.times[0] as number);
-      while (warm < least || (played() < 3000 && warm < least * 10)) long.frame(++warm);
+      const start = long.drive(0);
+      let now = start;
+      while (warm < least || (now - start < 3000 && warm < maxWarm)) now = long.drive(++warm);
       const before = long.r.size();
-      // As many frames again at least, so one kept a frame grows past the margin allowed.
-      const more = Math.max(2 * frames, warm);
-      for (let f = warm + 1; f <= warm + more; f++) long.frame(f);
+      const more = Math.max(2 * frames, least);
+      for (let f = warm + 1; f <= warm + more; f++) long.drive(f);
       const later = long.r.size();
-      if (later > before * 1.5 + 8)
+      if (later - before > 8)
         problems.push(`what it keeps grew from ${before} to ${later} over ${more} more frames`);
     }
   } catch (e) {
