@@ -34,7 +34,7 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
   const timing = useMemo(() => timingOf(comp, faulted), [comp, faulted]);
   const now = bothOf(
     flow,
-    lit(timing, liveOf(player.built, player.built.transport.timestamp, timing.lead)),
+    lit(timing, liveOf(player.built, player.built.transport.timestamp, timing)),
   );
   const kept = useRef({ key: flowKey(now), flow: now });
   const key = flowKey(now);

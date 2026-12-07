@@ -5,6 +5,7 @@ import type { Built } from './compile';
 import type { Composition } from './composition';
 import { rowsOf } from './groups';
 import { timingOf } from './timing';
+import { itemOf } from './timingClock';
 
 const edgeOfMark = (m: MarkName): Edge => (m === 'start' || m === 'in' ? 'start' : 'end');
 /** The mark a link meets in place of an edge: any but the voice's start and end. */
@@ -77,16 +78,20 @@ function joinedLinks(c: Composition, faulted: ReadonlySet<string>): Link[] {
   const t = timingOf(c, faulted);
   const kinds = new Map(t.nodes.map((n) => [n.id, n]));
   const into = new Map<string, typeof t.edges>();
-  for (const e of t.edges) into.set(e.to, [...(into.get(e.to) ?? []), e]);
+  for (const e of t.edges) {
+    const parents = into.get(e.to);
+    if (parents === undefined) into.set(e.to, [e]);
+    else parents.push(e);
+  }
   const out = new Map<string, Link>();
   const walk = (node: string, from: Link['from'], all: boolean) => {
     const n = kinds.get(node);
     const every = all && n?.kind === 'join' && n.label === 'all';
     for (const e of into.get(node) ?? []) {
-      const item = /^(voice|group):(.*)$/.exec(e.from);
-      if (item) {
+      const item = itemOf(e.from);
+      if (item !== undefined) {
         const to = {
-          clip: item[2] as string,
+          clip: item,
           edge: edgeOfMark(e.mark),
           ...innerMark(e.mark),
         };

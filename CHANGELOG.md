@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The playground timing graph follows placement clocks and waits for queries and joins to resolve. Score links preserve multiline IDs and meet fade marks at their visible boundaries.
+
 - Reversing a fade preserves the current weight, clears completed rest handovers, and restores the voice's automatic exit schedule. A NaN fade time is rejected.
 
 - Subject fades respect a whole-voice fade, survive drops in history, and stay out of projected frames read before they began.

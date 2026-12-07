@@ -83,7 +83,13 @@ export class Builder {
   }
 
   /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over them. */
-  source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
+  source(
+    q: string | Query,
+    asker: Item,
+    mark: MarkName,
+    path: string,
+    slot: Slot | undefined,
+  ): string {
     const query: Query = typeof q === 'string' ? { name: q } : q;
     const score = query.score;
     const hears = hearsHost(asker, query);
@@ -131,34 +137,38 @@ export class Builder {
       from,
       lacking: lacking.map(nodeOf),
       asker: nodeOf(asker),
+      slot,
     };
     return id;
   }
 
   /** Draws anchor `a` into `to`; `sets` is the mark of `to` it places, unset into a join. */
-  anchor(a: Anchor, asker: Item, to: string, path: string, sets?: Slot) {
+  anchor(a: Anchor, asker: Item, to: string, path: string, sets?: Slot, slot = sets) {
     const said = (text: string) => (sets ? `${sets} ${text}` : text);
     const join = 'all' in a ? 'all' : 'any' in a ? 'any' : null;
     if (join) {
       const id = this.node({ id: `join:${path}`, kind: 'join', label: join });
       const list = (a as Record<string, readonly Anchor[]>)[join] ?? [];
-      for (const [i, x] of list.entries()) this.anchor(x, asker, id, `${path}.${i}`);
+      for (const [i, x] of list.entries())
+        this.anchor(x, asker, id, `${path}.${i}`, undefined, slot);
       this.edge({
         from: id,
         to,
         mark: 'start',
+        asker: nodeOf(asker),
         ...(sets ? { sets, label: sets } : {}),
       });
       return;
     }
     const one = a as Leaf;
     const leaf = leafOf(one);
-    const from = this.source(leaf.q, asker, leaf.mark, path);
+    const from = this.source(leaf.q, asker, leaf.mark, path, slot);
     const by = 'before' in one ? -(one.by ?? 0) : (one.by ?? 0);
     this.edge({
       from,
       to,
       mark: leaf.mark,
+      asker: nodeOf(asker),
       label: said(leaf.text),
       ...(sets ? { sets } : {}),
       ...(by ? { by } : {}),

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { type Clip, ScoreLanes, type ScoreLanesProps } from '@pg/widgets/ScoreLanes';
+import { linkTime } from '@pg/widgets/ScoreLanes/link';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 
 import { act, createElement } from 'react';
@@ -342,4 +343,11 @@ it('includes hits at the viewport edge and retains every hit in the visible pass
   expect(tickTimes(edge, 1000)).toEqual([500]);
   const looping = clip({ pass: 200, passes: Infinity, ticks: [10, 50, 150] });
   expect(tickTimes(looping, 20000)).toHaveLength(300);
+});
+
+it('draws preview links at fade boundaries before a compiled mark is available', () => {
+  const cue = clip({ start: 100, fadeIn: 250, fadeOut: 350 });
+  expect(linkTime(cue, 'start', 'in', 4000, 0)).toBe(350);
+  expect(linkTime(cue, 'end', 'out', 4000, 0)).toBe(1100);
+  expect(linkTime({ ...cue, marks: { in: 425, out: 1200 } }, 'start', 'in', 4000, 10)).toBe(435);
 });
