@@ -89,6 +89,15 @@ answer whichever ones we can".
 - Agent runs (reviewers, fixers, the Codex delve) stay on this Mac; test runs (verifies, gates, a
   fixer's vitest) go to the fleet. `skulkr scour fix` without `--fleet` already splits it that way.
 
+## Overnight guided fix rounds (2026-12-07)
+
+Mike, word for word: "push. do 4 guided fix rounds overnight". The four areas with the most open defects, two
+fixers at once: run 3 `core`, run 4 `site.src.snippets.guides`, then `site.src.explainers.kit.scene` and
+`apps.playground.blits.score`. The method is skulkr's `docs/HANDOFF.md` "How a round runs", with blits' own
+brief and `open.sh` in `/private/tmp/claude-501/s/671966056680/scratchpad/`. A fixer's report: rule what it calls not
+a defect or already fixed, file what it left in `docs/TODO.md`, then
+`nohup node ~/src/skulkr/bin/skulkr.mjs scour guide <area> --land > <scratchpad>/landN.log 2>&1 &`.
+
 ## Traps
 
 - **A test or script that reads `src/` by directory must recurse**; `src/` has folders now
