@@ -191,10 +191,8 @@ export class Player<I, O, C> {
     }
     const target = Math.max(0, Math.floor(t / FRAME + 1e-6));
     this.own = true;
-    // Asked for the frame it is on, which a display faster than the frame grid does, the player has
-    // not moved at all.
-    if (target !== this.k) this.attached?.moving?.(playing && target > this.k);
     try {
+      if (target !== this.k) this.attached?.moving?.(playing && target > this.k);
       if (target < this.k) this.back(target);
       while (this.k < target) {
         if (!this.step()) break;

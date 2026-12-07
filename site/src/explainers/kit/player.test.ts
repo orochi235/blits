@@ -333,6 +333,26 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('still hears debugger wakes when an attachment throws while moving', () => {
+    const attached: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({
+        moving(playing) {
+          if (playing) throw new Error('cannot move');
+        },
+        close() {},
+      }),
+    };
+    const p = new Player(attached, {}, { name: 'player-throwing-move', duration: 1000 });
+    p.at(0);
+    let wakes = 0;
+    p.onWoken(() => wakes++);
+    expect(() => p.at(FRAME, true)).toThrow('cannot move');
+    mixOf(p).rate = 0;
+    expect(wakes).toBe(1);
+    p.close();
+  });
+
   it("tells an attachment a debugger's seek is a jump", () => {
     const heard: boolean[] = [];
     const attached: Scene<string, Pose, object> = {
