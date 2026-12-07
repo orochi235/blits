@@ -1,0 +1,288 @@
+{
+ "run": 51,
+ "area": "core.marks.marks",
+ "commit": "8e8c4d1c4539aaf58439a7349a28e5e1d64d1515",
+ "on": "main",
+ "ledgerCommit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T18:24:22.151Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8e8c4d1c4539aaf58439a7349a28e5e1d64d1515",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/arcs.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/hosts.ts",
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/marks.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/place.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/place.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts",
+      "src/engine/voice/fade.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/marks/listed.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/voice.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 434c5a5129 (guided)",
+     "sha": "434c5a5129"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 434c5a5129 (guided)",
+     "sha": "434c5a5129"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 5c639bd96b (guided)",
+     "sha": "5c639bd96b"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed bcdf7bf6be (guided)",
+     "sha": "bcdf7bf6be"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 3eb46c0ee3 (guided)",
+     "sha": "3eb46c0ee3"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 3eb46c0ee3 (guided)",
+     "sha": "3eb46c0ee3"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed e2e8cde79f (guided)",
+     "sha": "e2e8cde79f"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e2e8cde79f (guided)",
+     "sha": "e2e8cde79f"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 042aefe599 (guided)",
+     "sha": "042aefe599"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 3eb46c0ee3 (guided)",
+     "sha": "3eb46c0ee3"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 3eb46c0ee3 (guided)",
+     "sha": "3eb46c0ee3"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 4d44a08ca3 (guided)",
+     "sha": "4d44a08ca3"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 54d4d80709 (guided)",
+     "sha": "54d4d80709"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 042aefe599 (guided)",
+     "sha": "042aefe599"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed aa8f856764 (guided)",
+     "sha": "aa8f856764"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed bcdf7bf6be (guided)",
+     "sha": "bcdf7bf6be"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7124eafeae (guided)",
+     "sha": "7124eafeae"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 4d44a08ca3 (guided)",
+     "sha": "4d44a08ca3"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour51-core.marks.marks-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 329,
+     "total": 329
+    },
+    "tip": "c098d9cc62577ab01eda52c3a891f87032391535"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 12.87805,
+   "guided": true
+  }
+ ]
+}
