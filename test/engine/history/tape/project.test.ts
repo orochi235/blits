@@ -582,3 +582,34 @@ describe('a read back through recorded host fields', () => {
     expect(m.project(0).probe(a).x).toBe(1);
   });
 });
+
+describe('a projection read inside another', () => {
+  it('leaves the outer read as it found it', async () => {
+    const { reading } = await import('../../../../src/engine/mix/signals/reading.js');
+    const a = { id: 'a' };
+    const other = mix<Part, Pose>(K, { name: 'other' });
+    other.cue({ patch: wave });
+    other.sync(0);
+    const after: unknown[] = [];
+    const nested = patch<Part, Pose>(
+      0,
+      () => {
+        if (!reading.live) {
+          other.project(0).probe(a);
+          after.push([reading.live, reading.back]);
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    );
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 } });
+    m.cue({ patch: nested });
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    m.probe(a);
+    m.project(0).probe(a);
+    expect(after.length).toBeGreaterThan(0);
+    for (const e of after) expect(e).toEqual([false, { seq: expect.any(Number), strict: true }]);
+  });
+});

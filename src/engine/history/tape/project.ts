@@ -120,6 +120,8 @@ export function projectAll(
         retimed.set(d.change, from + v.elapsedAt(t) - d.elapsed);
       }
   const read = <T>(f: () => T): T => {
+    // Put back as found, so a projection read inside another's leaves the outer one's context.
+    const { live, ahead: aheadWas, back: backWas, retimed: retimedWas } = reading;
     reading.live = false;
     reading.ahead = stood.ahead.size > 0 ? stood.ahead : null;
     reading.back = back;
@@ -127,10 +129,10 @@ export function projectAll(
     try {
       return f();
     } finally {
-      reading.live = true;
-      reading.ahead = null;
-      reading.back = null;
-      reading.retimed = null;
+      reading.live = live;
+      reading.ahead = aheadWas;
+      reading.back = backWas;
+      reading.retimed = retimedWas;
     }
   };
   return {

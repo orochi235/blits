@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A projection read from inside another projection's read, as a patch probing one does, no longer
+  leaves the outer read reading the live mix.
 - A read back with recorded host fields no longer throws for a field the host gives through a getter
   with no setter.
 - A read ahead whose patch throws partway through warming a subject reads the stops it did not
