@@ -1,6 +1,5 @@
 import { Frames } from '../../history/frames.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
-import { beforeRead } from '../../history/seek/cut.js';
 import { seek } from '../../history/seek/seek.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
@@ -68,8 +67,8 @@ export interface Frame {
 export class Transport implements TransportApi {
   /** The mixes on it, in the order they joined. */
   members: Member[] = [];
-  /** Under history, dropped mixes a seek back may reach; `early` before their frame's read. */
-  dropped: { mix: Member; at: number; seq: number; early: boolean }[] = [];
+  /** Under history, mixes dropped while a seek back may still reach them, by when. */
+  dropped: { mix: Member; at: number; seq: number }[] = [];
   /** Numbers the mixes as they join, for their order and for whose unnamed score a mark is on. */
   slots = 0;
   holders: ScoreHolders = new Map();
@@ -185,7 +184,7 @@ export class Transport implements TransportApi {
     if (m.bookers !== null) for (const b of m.bookers) b.sought();
     m.unwait();
     if (this.history !== undefined) {
-      this.dropped.push({ mix: m, at: this.now, seq: this.seq, early: beforeRead(m) });
+      this.dropped.push({ mix: m, at: this.now, seq: this.seq });
       record(this, 'drop', (stage) => {
         const to = stage.mix(m);
         if (to !== undefined) stage.transport(this).drop(to as unknown as Mix<I, O, H>);

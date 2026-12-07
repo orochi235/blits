@@ -4,7 +4,6 @@ import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
-import { transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Mix, MixOptions } from '../../../../src/types.js';
 import { spring } from '../../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -660,28 +659,6 @@ describe('a read ahead across a taped rate change', () => {
     expect(seen.get(150)).toBeGreaterThan(0);
     m.seek(20);
     expect(m.project(150).probe(a).x).toBeCloseTo(seen.get(150) as number, 9);
-  });
-});
-
-describe('a read of a numbered frame on a transport', () => {
-  it('leaves out a mix dropped before the frame was read, and keeps one dropped after', () => {
-    const run = (probeFirst: boolean) => {
-      const t = transport({ history: { ms: 5000 } });
-      const kept = mix<Part, Pose>(K, { transport: t, name: 'kept' });
-      const left = mix<Part, Pose>(K, { transport: t, name: 'left' });
-      kept.cue({ patch: wave });
-      left.cue({ patch: wave });
-      t.sync(0);
-      t.sync(100);
-      const frame = t.seq;
-      if (probeFirst) left.probe({ id: 'a' });
-      t.drop(left);
-      kept.probe({ id: 'a' });
-      t.sync(200);
-      return () => t.project({ frame }).of(left);
-    };
-    expect(run(false)).toThrow(/not on this transport/);
-    expect(run(true)).not.toThrow();
   });
 });
 
