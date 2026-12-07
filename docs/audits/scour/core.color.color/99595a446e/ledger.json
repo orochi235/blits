@@ -1,0 +1,318 @@
+{
+ "area": "core.color.color",
+ "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+ "files": [
+  "src/values/color/color.ts",
+  "src/values/color/lch.ts",
+  "src/values/color/stack-rules.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2201028,
+   "minutes": 1.7066333333333332,
+   "at": "2026-12-07T02:34:53.358Z",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.21947080000000002,
+   "minutes": 1.7704,
+   "at": "2026-12-07T02:36:40.511Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1786156,
+   "minutes": 1.5107,
+   "at": "2026-12-07T02:38:12.749Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An ink tween can take its colors from a different motion sampled by its easing",
+   "where": "src/values/color/lch.ts:134 (closedLch)",
+   "severity": "medium",
+   "scenario": "An ink tween's custom easing reads the live value of a separate ink spring to drive its progress. That spring's evaluation overwrites PAIR while the tween is inside closed(). The tween then interpolates the spring's endpoints instead of its own until it reaches its final stop.",
+   "size": "function",
+   "cause": "shared endpoint scratch survives across a user callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A hue-space glide can lose the chroma velocity it was released with",
+   "where": "src/values/color/lch.ts:104 (closedLch)",
+   "severity": "medium",
+   "scenario": "Glide an opaque neutral [0.5, 0, 0, 1] for a time constant of 250 ms with velocity [0, 0.2, 0, -4]. The raw extrapolated goal has zero coverage, so lchPair borrows the neutral start for that goal and uses atan2(0, 0) as the start hue. With the same release rotated onto the b axis, [0, 0, 0.2, -4], dC becomes zero and the glide stays gray while it fades. The rotated glide should retain its release velocity and develop color on the b axis.",
+   "size": "function",
+   "cause": "a neutral coast derives its chroma direction from its raw goal",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A spring retarget near neutral can discard its incoming chroma velocity",
+   "where": "src/values/color/lch.ts:119 (closedLch)",
+   "severity": "medium",
+   "scenario": "Retarget an ink spring as it moves toward neutral, at [0.5, 0.00005, 0, 1] with velocity [0, -0.1, 0, 0], to a vivid color on the positive b axis. The start hue is replaced by the target hue, which projects almost none of the incoming a velocity onto dC, and the GRAY guard zeros dh. The new stretch starts with effectively zero a velocity instead of continuing the incoming motion.",
+   "size": "function",
+   "cause": "the gray interpolation shortcut changes the spring's initial coordinate basis",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The color renderer can mistake negative coverage for a blend mode",
+   "where": "src/values/color/color.ts:314 (toHex, css)",
+   "severity": "medium",
+   "scenario": "A four-number color pose at coverage -1, such as [0, 0, 0, -1] from a color(last()) coverage tween whose easing returns -1 between transparent black and opaque black, renders as an opaque white multiply layer in css(). It should be transparent just as it is at a neighboring negative coverage. With a red endpoint the same tag collision also changes toHex() on a midtone backdrop, since the negative lightness in the first slot is read as a multiply factor greater than one.",
+   "fix": [
+    "src/values/color/blend-modes.ts",
+    "src/gpu/wgsl/channels.ts"
+   ],
+   "size": "design",
+   "cause": "blend tags share the coverage slot and are decoded before checking coverage",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The pin light description gives the wrong threshold for light layers",
+   "where": "src/values/color/stack-rules.ts:113 (pinLight)",
+   "severity": "low",
+   "scenario": "For an opaque layer channel of 0.75 over a base channel of 0.3 in linear sRGB, the published twice-the-layer rule predicts lightening against 1.5, which would clip to white. The code lightens against 2 × 0.75 − 1 = 0.5.",
+   "size": "line",
+   "cause": "the light branch's minus-one term is missing from the description",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The color dodge description promises white over a black base",
+   "where": "src/values/color/stack-rules.ts:41 (colorDodge)",
+   "severity": "low",
+   "scenario": "Render an opaque white colorDodge() layer over black. The base-zero branch in dodge returns black, although the description says white blows out to white. The same exception applies to any zero channel of a saturated base.",
+   "size": "line",
+   "cause": "the documentation omits the zero-base exception",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The color burn description promises black over a white base",
+   "where": "src/values/color/stack-rules.ts:50 (colorBurn)",
+   "severity": "low",
+   "scenario": "Render an opaque black colorBurn() layer over white. The base-one branch in burn returns white, although the description says black burns to black. The same exception applies to any full channel of a saturated base.",
+   "size": "line",
+   "cause": "the documentation omits the full-base exception",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A spring released at zero coverage replaces the authored premultiplied color velocity",
+   "where": "src/values/color/lch.ts:113 (closedLch)",
+   "severity": "medium",
+   "scenario": "Start an ink spring at transparent [0, 0, 0, 0] toward opaque white with velocity [0, 0, 0, 1]. The stretch borrows white's L at the start, skips the rate conversion and reconstructs vo[0] as L × dw, approximately 1. The authored premultiplied lightness velocity was 0. Coverage and premultiplied lightness start rising together even though only coverage was given an initial velocity.",
+   "size": "design",
+   "cause": "the zero-coverage branch discards the three incoming color rates",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The css documentation promises an alpha that blend-mode poses do not emit",
+   "where": "src/values/color/color.ts:331 (css)",
+   "severity": "low",
+   "scenario": "Fold a red voice at half weight with color(multiply()) and call css() on the pose. The public comment describes the result as the color with its coverage as alpha, but blendCss emits an opaque color whose channels already encode the partial strength. A caller applying the documented half-alpha interpretation to the result would apply the coverage twice.",
+   "size": "line",
+   "cause": "the public description only covers ordinary color and ink poses",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Four-component hue interpolation changes an authored gray endpoint",
+   "where": "src/values/color/color.ts:88 (lerpLch)",
+   "severity": "low",
+   "scenario": "Call ink(last()).lerp([0.5, 0.00009, 0, 1], [0.5, 0, 0.15, 1], 0). The result moves the first stop's small but nonzero chroma from the a axis to the b axis even at zero progress. The endpoint should retain the authored components, as mixHex and lerpInk preserve their own endpoints.",
+   "size": "line",
+   "cause": "missing endpoint guards",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An ink channel from another loaded copy loses hue motion",
+   "where": "src/values/color/color.ts:137 (roundsHue)",
+   "severity": "medium",
+   "scenario": "Load two copies of blits in one realm, build a channel with copy A's ink(), then cue a red-to-cyan tween in copy B's mix using that channel. Copy B's cue calls its own spaceOf, and roundsHue compares the channel's lerp against copy B's private lerpInk by identity. Without a blend-rule record for plain ink, the motion falls back to Cartesian OKLab and loses chroma instead of turning round the hue. The same lookup misses foreign ink(last()) and deprecated round color channels without a mode.",
+   "size": "function",
+   "cause": "module-local function identity for a shared channel capability",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A neutral voice can give canceled ink a vivid hue",
+   "where": "src/values/color/color.ts:103 (inked)",
+   "severity": "medium",
+   "scenario": "Merge ink contributions [0.5, 0.15, 0, 1] and [0.5, -0.15, 0, 1]. They cancel to gray. Now merge oklab(0xffffff) at full weight. The white conversion has a b residual of about 3.7e-8, which still exceeds CANCEL after division by the total coverage of 3. shows treats that residual as the hue and restores about 0.1 chroma from the other voices, yielding a visibly colored pose. White should affect lightness and average chroma without supplying a hue.",
+   "size": "function",
+   "cause": "neutral conversion residue counted as a hue vote",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "test/ink.test.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "A spring launched from gray drops the velocity component perpendicular to the target hue.",
+   "where": "src/values/color/lch.ts:113 (closedLch)",
+   "severity": "medium",
+   "scenario": "Start an ink spring at [0.6, 0, 0, 1] toward [0.6, 0.2, 0, 1] with velocity [0, 0, 0.4, 0] and settle 0. The gray start borrows the target's hue of zero. Projection gives zero chroma velocity, and the low-chroma guard sets hue velocity to zero, so the spring starts with zero b velocity instead of 0.4.",
+   "size": "function",
+   "cause": "projection into a target-selected basis at zero chroma",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 687
+}

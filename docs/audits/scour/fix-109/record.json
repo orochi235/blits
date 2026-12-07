@@ -1,0 +1,195 @@
+{
+ "run": 109,
+ "area": "core.color.color",
+ "commit": "73dcf3425071842c38536fb1566fa049c301867f",
+ "on": "main",
+ "ledgerCommit": "99595a446e62b6ac388c36d0b360e76225338a82",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T23:41:27.729Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "73dcf3425071842c38536fb1566fa049c301867f",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/values/color/lch.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/values/color/lch.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/values/color/lch.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/values/color/lch.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/values/color/lch.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/values/color/color.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/values/color/color.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/values/color/color.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/values/color/stack-rules.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/values/color/stack-rules.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/values/color/stack-rules.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "test/ink.test.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 42c322b11f (guided)",
+     "sha": "42c322b11f"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 42c322b11f (guided)",
+     "sha": "42c322b11f"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 42c322b11f (guided)",
+     "sha": "42c322b11f"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 42c322b11f (guided)",
+     "sha": "42c322b11f"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 42c322b11f (guided)",
+     "sha": "42c322b11f"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed c8eba9ce58 (guided)",
+     "sha": "c8eba9ce58"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed c8eba9ce58 (guided)",
+     "sha": "c8eba9ce58"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c8eba9ce58 (guided)",
+     "sha": "c8eba9ce58"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c8eba9ce58 (guided)",
+     "sha": "c8eba9ce58"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed c8eba9ce58 (guided)",
+     "sha": "c8eba9ce58"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed c8eba9ce58 (guided)",
+     "sha": "c8eba9ce58"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed c8eba9ce58 (guided)",
+     "sha": "c8eba9ce58"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour109-core.color.color-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 356,
+     "total": 356
+    },
+    "tip": "f57832b9aab669ae445d7f228b4fb2cf12d6c921"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.6478,
+   "guided": true
+  }
+ ]
+}
