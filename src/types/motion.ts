@@ -82,8 +82,8 @@ export interface MotionOptions<I, V extends Value> {
    * (the default) lands it within `settle` of where friction would stop it, and that slow;
    * `'speed'` lands it once its speed is within `settle`, where it stands then, which it heads for
    * from release, so the curve stops there with no jump. A momentum scroll that ends once too slow
-   * to see is the case for it. Anything else with `'speed'` throws: a spring with stiffness, which
-   * is slowest at the far end of each swing, or a glide with bounds.
+   * to see is the case for it. A spring with stiffness or a glide with bounds rejects `'speed'`.
+   * Cueing a speed-settled coast also requires a channel without a structured motion space.
    */
   settleOn?: 'reach' | 'speed';
 }
