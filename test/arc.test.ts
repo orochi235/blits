@@ -160,6 +160,19 @@ describe('arcs', () => {
     expect(marksOf(m, 'f')).toMatchObject({ out: 400, end: 500 });
   });
 
+  it('waits for both the remapped enter and the arc fade before marking in', () => {
+    const m = make();
+    m.arc({
+      name: 'word',
+      enter: { patch: part('a', 100), remap: { window: { length: 200 } } },
+      active: { patch: part('b', 100) },
+      fade: { in: 250 },
+      hold: 400,
+    });
+    at(m, 10);
+    expect(marksOf(m, 'word')).toMatchObject({ in: 250, coast: 600 });
+  });
+
   it('lists in by its enter alone under reduced motion, which plays no fade in', () => {
     const m = make({ reduce: true });
     m.arc({
