@@ -537,14 +537,16 @@ it('keeps following an external seek at an endpoint while the clock stands still
 it('corrects playback overshoot without rebuilding by the user’s scrub policy', () => {
   const p = player();
   p.seekBy = 'replay';
-  p.seek(600);
+  p.seek(550);
   const handle = p.handleOf('sp');
   p.live('sp', (h) => {
     h.weight = 0;
   });
+  p.seek(600);
   p.finishAt(599);
   expect(p.t).toBe(599);
   expect(p.handleOf('sp')).toBe(handle);
+  expect(handle?.weight).toBe(0);
   expect(p.livened).toBe(true);
   p.list(false);
 });
