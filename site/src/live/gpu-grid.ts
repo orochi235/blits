@@ -253,14 +253,19 @@ export function probed<I>(
   };
 }
 
+/** The locals `layStack`'s WGSL declares, which the color it lays over cannot be named. */
+const STACK_LOCALS = ['grid_n', 'grid_t', 'grid_k', 'grid_at'];
+
 /** WGSL laying cell `i`'s stack in channel `name` over the color in `v`, in place, as `toHex` does. */
 export function layStack(name: string, v: string): string {
+  if (STACK_LOCALS.includes(v))
+    throw new Error(`layStack: the color cannot be named ${v}, a name its own WGSL declares`);
   return `{
-    let n = u32(c_${name}(i, 1u));
-    let t = c_${name}(i, 0u);
-    for (var k = 0u; k < n; k++) {
-      let at = 2u + 4u * k;
-      ${v} = blits_lay(t, ${v}, vec4f(c_${name}(i, at), c_${name}(i, at + 1u), c_${name}(i, at + 2u), c_${name}(i, at + 3u)));
+    let grid_n = u32(c_${name}(i, 1u));
+    let grid_t = c_${name}(i, 0u);
+    for (var grid_k = 0u; grid_k < grid_n; grid_k++) {
+      let grid_at = 2u + 4u * grid_k;
+      ${v} = blits_lay(grid_t, ${v}, vec4f(c_${name}(i, grid_at), c_${name}(i, grid_at + 1u), c_${name}(i, grid_at + 2u), c_${name}(i, grid_at + 3u)));
     }
     ${v} = blits_clip(${v});
   }`;
