@@ -1,8 +1,10 @@
 // @vitest-environment happy-dom
+import { spread, stops } from '@pg/widgets/ScoreLanes/track';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Timeline } from './Timeline';
+import { readInk } from './ink';
+import { Timeline, type Track } from './Timeline';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -14,7 +16,7 @@ afterEach(() => {
 });
 
 /** A 1000 ms timeline 100 px wide, and every time it was sought to. */
-function mount(duration = 1000, t = 0) {
+function mount(duration = 1000, t = 0, tracks: Track[] = []) {
   const host = document.body.appendChild(document.createElement('div'));
   const sought: number[] = [];
   root = createRoot(host);
@@ -23,7 +25,7 @@ function mount(duration = 1000, t = 0) {
       createElement(Timeline, {
         duration,
         t,
-        tracks: [],
+        tracks,
         seek: (to: (t: number) => number) => sought.push(to(t)),
       }),
     ),
@@ -34,9 +36,9 @@ function mount(duration = 1000, t = 0) {
   return { el, sought };
 }
 
-function pointer(el: Element, type: string, pointerId: number, clientX: number) {
+function pointer(el: Element, type: string, pointerId: number, clientX: number, button = 0) {
   act(() => {
-    el.dispatchEvent(new PointerEvent(type, { pointerId, clientX, bubbles: true }));
+    el.dispatchEvent(new PointerEvent(type, { pointerId, clientX, button, bubbles: true }));
   });
 }
 
@@ -67,4 +69,45 @@ describe('the explainer timeline', () => {
       Number(el.getAttribute('aria-valuemax')),
     );
   });
+});
+
+it('ignores secondary presses and maps the edges of the drawn track', () => {
+  const track = { name: 'a', color: 'v1', at: [0, 1000], weights: [0, 0] };
+  const { el, sought } = mount(1000, 0, [track]);
+  const graph = el.querySelector('.timeline-track') as HTMLElement;
+  graph.getBoundingClientRect = () => ({ left: 1, width: 98 }) as DOMRect;
+  pointer(el, 'pointerdown', 1, 25, 2);
+  pointer(el, 'pointermove', 1, 75);
+  expect(sought).toEqual([]);
+  pointer(el, 'pointerdown', 2, 1);
+  pointer(el, 'pointermove', 2, 99);
+  expect(sought).toEqual([0, 1000]);
+  expect(graph.querySelector('.timeline-area')?.getAttribute('d')).toMatch(
+    /^M0\.00000,1\.000 L1\.00000,1\.000/,
+  );
+});
+
+it('clamps a playhead beyond the run for both the graph and the slider', () => {
+  const { el } = mount(1000, 1750);
+  expect(el.style.getPropertyValue('--at')).toBe('1.00000');
+  expect(el.getAttribute('aria-valuenow')).toBe('1000');
+  expect(el.getAttribute('aria-valuetext')).toBe('1.00 s');
+});
+
+it('reduces long numeric traces without spreading arguments and keeps the final color', () => {
+  const values = Array.from({ length: 150_000 }, (_, i) => i);
+  const scaled = spread(values);
+  expect(scaled[0]).toBe(0);
+  expect(scaled.at(-1)).toBe(1);
+  const colors = Array.from({ length: 122 }, (_, i) => (i === 121 ? 'red' : 'blue'));
+  expect(stops(colors, values.slice(0, 122), 121).at(-1)).toEqual({ at: 1, color: 'red' });
+});
+
+it('passes non-slot colors through even if they name an inherited property', () => {
+  const el = document.body.appendChild(document.createElement('div'));
+  el.style.setProperty('--voice-1', 'red');
+  const ink = readInk(el);
+  expect(ink.voice('v1')).toBe('red');
+  expect(ink.voice('constructor')).toBe('constructor');
+  expect(ink.voice('__proto__')).toBe('__proto__');
 });

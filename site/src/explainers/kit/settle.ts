@@ -150,5 +150,10 @@ export function settled<I, O>(kitOf: Kit<O>, frame: Frame<I, O>, w: number, off 
     }
     return out as O;
   };
-  return { ...frame, poses: frame.poses.map(weigh), alone: frame.alone.map(weigh) };
+  return {
+    ...frame,
+    fade: (frame.fade ?? 1) * w,
+    poses: frame.poses.map(weigh),
+    alone: frame.alone.map(weigh),
+  };
 }

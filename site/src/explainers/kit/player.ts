@@ -130,8 +130,14 @@ export class Player<I, O, C> {
         ? (scene.attach?.(this.main.mix, config, this.main.handles) ?? null)
         : null;
       if (this.attached) this.cleanup.push(() => this.attached?.close());
+      const named = new Map<string, number>();
       this.solos = scene.ledger
-        ? this.voices.map((v) => play([v], `${opts.name}: ${v.name} alone`))
+        ? this.voices.map((v) => {
+            const count = (named.get(v.name) ?? 0) + 1;
+            named.set(v.name, count);
+            const suffix = count > 1 ? ` (${count})` : '';
+            return play([v], `${opts.name}: ${v.name} alone${suffix}`);
+          })
         : [];
       this.cleanup.push(
         this.clock.onSeek((s) => {

@@ -19,14 +19,26 @@ export function stops(
   const out = [];
   for (let k = 0; k < n; k += every)
     out.push({ at: xOf(at, length, k), color: colors[k] as string });
+  if (n > 0 && (n - 1) % every !== 0)
+    out.push({ at: xOf(at, length, n - 1), color: colors[n - 1] as string });
   return out;
+}
+
+/** The finite range, or an empty range where every value is missing. */
+export function extrema(values: readonly number[]): [number, number] {
+  let low = Number.POSITIVE_INFINITY;
+  let high = Number.NEGATIVE_INFINITY;
+  for (const value of values) {
+    if (!Number.isFinite(value)) continue;
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
+  return [low, high];
 }
 
 /** `values` stretched to fill 0..1 from their lowest to their highest; a gap (NaN) stays one. */
 export function spread(values: readonly number[]): number[] {
-  const known = values.filter(Number.isFinite);
-  const lo = Math.min(...known);
-  const hi = Math.max(...known);
+  const [lo, hi] = extrema(values);
   return values.map((v) =>
     !Number.isFinite(v) ? Number.NaN : hi > lo ? (v - lo) / (hi - lo) : 0.5,
   );
