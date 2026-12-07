@@ -131,7 +131,8 @@ export default demo((d) => {
 
   const onLoad = () => {
     m.announce('loaded');
-    draw();
+    // Its shine starts at the next sync; until then the button says it is done.
+    load.disabled = true;
   };
   d.on(load, 'click', onLoad);
 
