@@ -448,3 +448,4 @@
 {"area":"apps.playground.blits.cueGroups","commit":"6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214","id":"D5","ruling":"filed","why":"naming the refused member changes the engine's public error; needs a ruling","in":"docs/TODO.md","date":"2026-12-07T14:42:48.042Z"}
 {"area":"apps.playground.blits.cueGroups","commit":"6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214","id":"D8","ruling":"dismiss","why":"the mix gives each keyed voice its kit's lerp (written() in voice.ts), so the playground need not pass the kit; checked on the fleet","date":"2026-12-07T14:42:48.789Z"}
 {"area":"apps.playground.blits.cueGroups","commit":"6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214","id":"D20","ruling":"dismiss","why":"blendOf goes through blendBy, which checks Object.hasOwn","date":"2026-12-07T14:42:49.525Z"}
+{"area":"core.time.resolve","commit":"6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214","id":"D17","ruling":"fixed","why":"duplicate of D5","in":"87ed9a89","date":"2026-12-07T14:49:40.848Z"}
