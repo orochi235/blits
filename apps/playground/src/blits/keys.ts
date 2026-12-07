@@ -10,6 +10,7 @@ const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 function interpolateOf(ch: ChannelName, kit: Kit<Mixed> | undefined) {
   if (ch === 'offset')
     return (a: number[], b: number[], u: number) => a.map((x, i) => lerp(x, b[i] ?? x, u));
+  if (ch === 'turn') return kit?.turn.lerp;
   if (ch !== 'color') return undefined;
   const travel = kit?.color.lerp;
   return travel
@@ -21,12 +22,18 @@ const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
   stops.find((s) => s.delta[ch] !== undefined)?.at ?? 1;
 
 /** What a keys patch's tracks sample by besides their stops. */
+type Delays = Partial<Record<ChannelName, number>>;
+
+const timeOf = (at: number, period: number, delay: number) =>
+  period === 0 ? 0 : delay >= period ? (at === 0 ? 0 : period) : delay + at * (period - delay);
+
 export interface TrackContext {
   /** The kit the voice plays in, whose color channel a color track travels as. */
   kit?: Kit<Mixed>;
   /** The patch's `ease` and `easeBy`, which a stop with no ease of its own follows. */
   ease?: Ease;
   easeBy?: Partial<Record<ChannelName, Ease>>;
+  delayBy?: Delays;
 }
 
 /** The curves `tracksOf` gave keys that follow the patch's ease, which `stopsOf` leaves unset. */
@@ -61,6 +68,7 @@ export function tracksOf(
   );
   return ordered.map((ch) => {
     const interpolate = interpolateOf(ch, cx.kit);
+    const delay = cx.delayBy?.[ch] ?? 0;
     return {
       kind: 'sampled',
       label: ch,
@@ -74,7 +82,11 @@ export function tracksOf(
               : follows === undefined
                 ? undefined
                 : inherited(follows);
-          return { t: s.at * period, value: s.delta[ch], ...(easing ? { easing } : {}) };
+          return {
+            t: timeOf(s.at, period, delay),
+            value: s.delta[ch],
+            ...(easing ? { easing } : {}),
+          };
         }),
       ...(interpolate ? { interpolate: interpolate as never } : {}),
       onTick: () => {},
@@ -90,26 +102,58 @@ export function stopsOf(
   tracks: readonly SampledTrack<unknown>[],
   period: number,
   previous: readonly Stop[] = [],
+  delayBy: Delays = {},
 ): Stop[] {
-  // Keys at one time share a stop only where they share an ease, since a stop has one ease for all
-  // it writes.
-  const byAt = new Map<string, Stop>();
-  // A key keeps the time of the stop it came from, so float error in ms never moves or merges one.
-  const atOf = (t: number) =>
-    previous.find((p) => p.at * period === t)?.at ?? (period > 0 ? t / period : 0);
-  for (const track of tracks) {
+  const same = (a: Ease | undefined, b: Ease | undefined) =>
+    JSON.stringify(a) === JSON.stringify(b);
+  const changes = new Map<Stop, Ease | undefined>();
+  const authored = tracks.map((track) => {
     const ch = track.label as ChannelName;
-    for (const key of track.keys) {
-      const at = atOf(key.t);
+    const delay = delayBy[ch] ?? 0;
+    const old = previous.filter((stop) => stop.delta[ch] !== undefined);
+    const keys = track.keys.map((key, i) => {
+      const ordinal = old.length === track.keys.length ? old[i] : undefined;
+      const dated =
+        ordinal && timeOf(ordinal.at, period, delay) === key.t
+          ? ordinal
+          : old.find((stop) => timeOf(stop.at, period, delay) === key.t);
+      const at =
+        dated?.at ??
+        (period === 0 || delay >= period
+          ? Number(period > 0 && key.t >= period)
+          : Math.max(0, Math.min(1, (key.t - delay) / (period - delay))));
       const ease =
         key.easing !== undefined && typeof key.easing !== 'string' && inherits.has(key.easing)
           ? undefined
           : (toBlits(key.easing) ?? undefined);
-      const id = JSON.stringify([at, ease ?? null]);
-      const stop = byAt.get(id) ?? { at, delta: {}, ...(ease === undefined ? {} : { ease }) };
-      (stop.delta as Record<string, unknown>)[ch] = key.value;
-      byAt.set(id, stop);
+      if (dated && !same(ease, toBlits(toWeasel(dated.ease)) ?? undefined)) {
+        if (changes.has(dated) && !same(ease, changes.get(dated))) {
+          throw new Error('Keys that share a stop must use the same easing.');
+        }
+        changes.set(dated, ease);
+      }
+      return { at, ease, dated, value: key.value };
+    });
+    return { ch, keys };
+  });
+
+  const byAt = new Map<number, Stop[]>();
+  for (const { ch, keys } of authored) {
+    const lastAt = new Map<number, number>();
+    for (const { at, ease: ownEase, dated, value } of keys) {
+      const ease = dated && changes.has(dated) ? changes.get(dated) : ownEase;
+      const stops = byAt.get(at) ?? [];
+      const after = lastAt.get(at) ?? -1;
+      const found = stops.findIndex(
+        (stop, index) => index > after && stop.delta[ch] === undefined && same(stop.ease, ease),
+      );
+      const index = found < 0 ? stops.length : found;
+      const stop = stops[index] ?? { at, delta: {}, ...(ease === undefined ? {} : { ease }) };
+      (stop.delta as Record<string, unknown>)[ch] = value;
+      stops[index] = stop;
+      lastAt.set(at, index);
+      byAt.set(at, stops);
     }
   }
-  return [...byAt.values()].sort((a, b) => a.at - b.at);
+  return [...byAt.values()].flat().sort((a, b) => a.at - b.at);
 }

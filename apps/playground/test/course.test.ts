@@ -1,6 +1,6 @@
 import { mix, watched } from '@msb235/blits';
 import type { Voice } from '@pg/blits/composition';
-import { coursesOf, tracing, weighing } from '@pg/blits/course';
+import { coursesOf, tracing, tracksOf, weighing } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { KIT } from '@pg/blits/kit';
 import { area, curve, spread, stops } from '@pg/widgets/ScoreLanes/track';
@@ -100,6 +100,27 @@ describe('track paths', () => {
 });
 
 describe('coursesOf, when a mix throws', () => {
+  it('does not reuse a previous frame’s weights when its pull fails', () => {
+    const probe = mix(KIT);
+    const prototype = Object.getPrototypeOf(probe);
+    const original = prototype.pull;
+    let calls = 0;
+    const pull = vi.spyOn(prototype, 'pull').mockImplementation(function (
+      this: unknown,
+      ...args: unknown[]
+    ) {
+      if (++calls === 2) throw new Error('refused');
+      return original.apply(this, args);
+    });
+    probe.close();
+    try {
+      const c = { ...comp([held('a')]), length: FRAME };
+      expect(coursesOf(c, subjects, 0, 2).get('a')?.weights).toEqual([1, 0]);
+    } finally {
+      pull.mockRestore();
+    }
+  });
+
   it('still draws a track for every voice, and closes every mix it opened', () => {
     const probe = mix(KIT);
     const pull = vi.spyOn(Object.getPrototypeOf(probe), 'pull').mockImplementation(() => {
@@ -125,6 +146,11 @@ const held = (id: string, over: Partial<Voice> = {}) =>
   });
 
 describe('coursesOf, at the edges of the run', () => {
+  it('samples the nearest played frame when the last frame is short', () => {
+    const c = { ...comp([held('a')]), length: 1010 };
+    expect(coursesOf(c, subjects, 0, 3).get('a')?.at).toEqual([0, 30 * FRAME, 1010]);
+  });
+
   it('samples the end of a length that stops partway through a frame', () => {
     const c = { ...comp([held('late', { start: 1005 })]), length: 1010 };
     const t = coursesOf(c, subjects, 0, 21).get('late');
@@ -143,7 +169,7 @@ describe('coursesOf, for a group yet to start', () => {
 });
 
 describe('coursesOf, for a voice that writes a clear color', () => {
-  it('reads it as the same color as none, so draws no color track', () => {
+  it.each(['replace', 'multiply'] as const)('draws no color track under %s', (rule) => {
     const c = comp([
       voice({
         id: 'clear',
@@ -156,7 +182,8 @@ describe('coursesOf, for a voice that writes a clear color', () => {
         },
       }),
     ]);
-    expect(coursesOf(c, subjects, 0, 21).get('clear')?.channel).toBeUndefined();
+    const withRule = { ...c, rules: { color: { rule, type: 'color' as const } } };
+    expect(coursesOf(withRule, subjects, 0, 21).get('clear')?.channel).toBeUndefined();
   });
 });
 
@@ -206,6 +233,29 @@ describe('coursesOf, with gaps', () => {
 });
 
 describe('the track passes', () => {
+  it('advances state on the frames between plotted samples', () => {
+    const c = {
+      ...comp([
+        held('a', {
+          stepMs: 0,
+          patch: {
+            kind: 'fn',
+            period: 1000,
+            writes: ['glow'],
+            state: '() => ({ count: 0 })',
+            step: '(state) => { state.count++ }',
+            at: '(phase, subject, { state }) => ({ glow: state.count })',
+          },
+        }),
+      ]),
+      length: 100,
+    };
+    const dense = coursesOf(c, subjects, 0, 7).get('a')?.values;
+    const sparse = coursesOf(c, subjects, 0, 2).get('a')?.values;
+    expect(dense?.at(-1)).toBeGreaterThan(1);
+    expect(sparse).toEqual([dense?.[0], dense?.at(-1)]);
+  });
+
   it('yield frame by frame, and close their mixes when canceled', () => {
     const open = watched().entries().length;
     const c = comp([bob], [group({ id: 'g' })]);
@@ -216,4 +266,14 @@ describe('the track passes', () => {
     }
     expect(watched().entries().length).toBe(open);
   });
+});
+
+it('finds a moving channel in a track with more samples than call arguments', () => {
+  const c = comp([]);
+  const values = Array.from({ length: 200_000 }, (_, i) => i);
+  const tracks = tracksOf(
+    { comp: c, at: [], weights: new Map([['a', []]]) },
+    { comp: c, subject: 0, values: new Map([['a', [values]]]), colors: new Map() },
+  );
+  expect(tracks.get('a')?.values).toBe(values);
 });

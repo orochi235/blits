@@ -1,11 +1,13 @@
-import { css } from '@msb235/blits';
+import { css, toHex } from '@msb235/blits';
 import type { Track } from '@pg/widgets/ScoreLanes';
+import { hexOf } from './color';
 import { close, compile } from './compile';
 import type { Composition } from './composition';
 import { FRAME } from './frame';
 import type { Mixed } from './kit';
 import { Player, tryPull } from './player';
 import type { Subject } from './stage';
+import { DEFAULT_PALETTE } from './stages/draw';
 import { drawnWeight } from './weight';
 
 /** The channels a track can draw as a line, each read as one number off a pose. */
@@ -52,7 +54,14 @@ function* frames(
 ): Generator<void, void> {
   // A length that ends partway through a frame is sampled at its end, too.
   const last = Math.max(0, Math.ceil(c.length / FRAME - 1e-9));
-  const frameOf = (k: number) => Math.round((k / Math.max(1, n - 1)) * last);
+  const frameOf = (k: number) => {
+    const time = (k / Math.max(1, n - 1)) * c.length;
+    const before = Math.min(last, Math.floor(time / FRAME));
+    const after = Math.min(last, before + 1);
+    return time - Math.min(before * FRAME, c.length) < Math.min(after * FRAME, c.length) - time
+      ? before
+      : after;
+  };
   let k = 0;
   for (let f = 0; f <= last && k < n; f++) {
     const host = Math.min(f * FRAME, c.length);
@@ -77,20 +86,21 @@ export function* weighing(
     const weighed = [...handles, ...groupHandles];
     const out: Weighed = { comp: c, at: [], weights: new Map(weighed.map(([id]) => [id, []])) };
     const columns = Player.columnsFor(subjects.length);
+    let pulled = false;
     yield* frames(
       c,
       n,
       (host) => {
         mix.drain();
         transport.sync(host);
-        tryPull(mix, subjects, columns);
+        pulled = tryPull(mix, subjects, columns) === null;
       },
       (host) => {
         out.at.push(host);
         for (const [id, h] of weighed) {
           let w = 0;
           // An owner's weight reads its envelope even before it starts, when it shows nothing.
-          if (h.state !== 'pending')
+          if (pulled && h.state !== 'pending')
             for (const s of subjects) w = Math.max(w, drawnWeight(h.weightOf(s)));
           out.weights.get(id)?.push(w);
         }
@@ -120,29 +130,41 @@ export function* tracing(
     };
     const one = subjects[subject] ?? subjects[0];
     if (one === undefined) return out;
+    const colorRule = c.rules?.color?.rule;
+    const hasBlend = colorRule !== undefined && colorRule !== 'replace' && colorRule !== 'average';
+    const base = Number.parseInt(DEFAULT_PALETTE.base.slice(1), 16);
+    const colorOf = (color: number[] | undefined) => {
+      if (color === undefined) return CLEAR;
+      if (!hasBlend) return css(color);
+      const blended = toHex(color, base);
+      return blended === base ? CLEAR : hexOf(blended);
+    };
+    const poses = new Map<string, Mixed>();
     yield* frames(
       c,
       n,
       (host) => {
         for (const m of solos.values()) m.drain();
         transport.sync(host);
+        poses.clear();
+        for (const [id, m] of solos) {
+          try {
+            poses.set(id, m.probe(one));
+          } catch {
+            // Leave this solo’s sample blank for the frame.
+          }
+        }
       },
       () => {
-        for (const [id, m] of solos) {
-          // A solo can throw on its probe; its sample is left blank.
-          let pose: Mixed | undefined;
-          try {
-            pose = m.probe(one);
-          } catch {
-            pose = undefined;
-          }
+        for (const id of solos.keys()) {
+          const pose = poses.get(id);
           const rows = out.values.get(id);
           NUMBERS.forEach(([, read], j) => {
             // A `last` channel nothing writes yet reads undefined: a gap, as a blank sample is.
             const v = pose === undefined ? Number.NaN : read(pose);
             rows?.[j]?.push(Number.isFinite(v) ? v : Number.NaN);
           });
-          out.colors.get(id)?.push(pose?.color ? css(pose.color) : CLEAR);
+          out.colors.get(id)?.push(colorOf(pose?.color));
         }
       },
     );
@@ -165,8 +187,14 @@ export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
     NUMBERS.forEach(([name], j) => {
       const row = rows?.[j];
       if (!row || row.length === 0) return;
-      const known = row.filter(Number.isFinite);
-      const r = known.length === 0 ? 0 : Math.max(...known) - Math.min(...known);
+      let min = Infinity;
+      let max = -Infinity;
+      for (const v of row) {
+        if (!Number.isFinite(v)) continue;
+        min = Math.min(min, v);
+        max = Math.max(max, v);
+      }
+      const r = max - min;
       if (!(r > range)) return;
       range = r;
       track.channel = name;

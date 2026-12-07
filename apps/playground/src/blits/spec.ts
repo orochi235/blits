@@ -1,6 +1,7 @@
 import {
   type VoiceSpec as BlitsVoiceSpec,
   glide,
+  input,
   type Keyframe,
   type Kit,
   keys,
@@ -14,6 +15,7 @@ import {
   wave,
 } from '@msb235/blits';
 import { placesStart } from './anchor';
+import { isPackedRgb } from './color';
 import { type Expr, isExpr, type PatchSource, type Voice } from './composition';
 import { compileExpr, type Faults, type Scope } from './expr';
 import { FRAME } from './frame';
@@ -51,14 +53,15 @@ export function specOf(
     faults.push(r.faults);
     if (!takes) return r.fn;
     const inner = r.fn as unknown as (...a: unknown[]) => unknown;
-    return ((...a: unknown[]) => {
+    const checked = (...a: unknown[]) => {
       const out = inner(...a);
       const wrong = takes(out);
       if (wrong === null) return out;
       r.faults.count++;
       r.faults.first ??= `${field} ${wrong}`;
       return fallback;
-    }) as unknown as F;
+    };
+    return input(checked as Signal<unknown>, [inner as Signal<unknown>]) as unknown as F;
   };
   const wrote: Faults = { count: 0, first: null };
   faults.push(wrote);
@@ -82,7 +85,9 @@ export function specOf(
         typeof out === 'boolean' ? null : 'takes true or false',
       )
     : undefined;
-  const weight = isExpr(v.weight) ? fn<Signal<Subject>>('weight', v.weight, 0) : v.weight;
+  const weight = isExpr(v.weight)
+    ? fn<Signal<Subject>>('weight', v.weight, 0, (out) => (finite(out) ? null : 'takes a number'))
+    : v.weight;
   if (errors.length > 0 || made === undefined || weight === undefined) return { errors };
   const spec: Spec = {
     patch: made as Patch<Subject, Mixed, unknown>,
@@ -132,6 +137,11 @@ type Fail = (field: string, error: string) => void;
 type Fault = (wrong: string) => void;
 
 const PER_SUBJECT = new Set(['to', 'from', 'velocity']);
+const OPTIONS = {
+  spring: ['to', 'from', 'velocity', 'stiffness', 'damping', 'mass', 'settle'],
+  glide: ['from', 'velocity', 'ms', 'settle', 'bounds', 'stiffness'],
+  tween: ['from', 'to', 'ms'],
+} as const;
 const REQUIRED = { spring: ['to'], glide: ['from'], tween: ['from', 'to', 'ms'] } as const;
 
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -158,10 +168,13 @@ export function refusalOf(
 /** Why blits would refuse `out` as a glide's `bounds`: a min and a max the channel takes. */
 function boundsRefusalOf(channel: ChannelName, kit: Kit<Mixed>): (out: unknown) => string | null {
   const one = refusalOf(channel, 'to', kit);
-  return (out) =>
-    Array.isArray(out) && out.length === 2 && Array.from(out).every((x) => one(x) === null)
-      ? null
-      : 'takes a [min, max] pair of values the channel takes';
+  return (out) => {
+    if (!Array.isArray(out) || out.length !== 2 || one(out[0]) !== null || one(out[1]) !== null)
+      return 'takes a [min, max] pair of values the channel takes';
+    const [min, max] = out;
+    const ordered = Array.isArray(min) ? min.every((x, i) => x <= max[i]) : min <= max;
+    return ordered ? null : 'takes a minimum no greater than its maximum on every axis';
+  };
 }
 
 /** What a motion option gives a subject its expression throws on: a value the channel can take. */
@@ -173,10 +186,6 @@ function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number 
   if (key === 'to' || key === 'from') return rest ?? zero;
   return key === 'velocity' ? zero : 0;
 }
-
-/** False for a number that is no 0xrrggbb color; anything else is left to the channel's check. */
-const fitsRgb = (c: unknown) =>
-  typeof c !== 'number' || (Number.isInteger(c) && c >= 0 && c <= 0xffffff);
 
 /** An authored delta as the mix folds it: its 0xrrggbb color in OKLab. */
 const mixedDelta = (d: Partial<Pose>): Partial<Mixed> =>
@@ -199,6 +208,10 @@ function patchOf(
   if (p.kind === 'keys') {
     try {
       const { easeBy, delayBy } = p;
+      if (p.stops.some(({ delta }) => delta.color !== undefined && !isPackedRgb(delta.color))) {
+        fail('stops', 'color keys take an integer from 0x000000 to 0xffffff');
+        return undefined;
+      }
       return keys<Subject, Mixed>(p.period, p.stops.map(mixedStop), {
         ...(p.ease ? { ease: p.ease } : {}),
         ...(easeBy ? { easeBy: (ch) => easeBy[ch] } : {}),
@@ -234,7 +247,8 @@ function patchOf(
         }
         let d = mixedDelta(out as Partial<Pose>) as Record<string, unknown>;
         // `oklab` coerces bitwise, so a color that is no 0xrrggbb is refused before it reads as black.
-        if (!fitsRgb((out as { color?: unknown }).color)) d = { ...d, color: null };
+        const rgb = (out as { color?: unknown }).color;
+        if (typeof rgb === 'number' && !isPackedRgb(rgb)) d = { ...d, color: null };
         for (const [ch, refusal] of checks) {
           if (d[ch] === undefined) continue;
           const wrong = refusal(d[ch]);
@@ -273,6 +287,10 @@ function patchOf(
   for (const k of REQUIRED[p.kind]) if (p.opts[k] === undefined) bad(`opts.${k}`, 'is required');
   const opts: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(p.opts)) {
+    if (!(OPTIONS[p.kind] as readonly string[]).includes(k)) {
+      bad(`opts.${k}`, `is not supported by ${p.kind}`);
+      continue;
+    }
     if (!isExpr(v)) {
       const wrong =
         PER_SUBJECT.has(k) || (p.kind === 'tween' && k === 'ms')

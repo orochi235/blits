@@ -88,7 +88,49 @@ describe("a glide's bounds", () => {
     expect(p.built.handles.has('a')).toBe(true);
   });
 
+  it('refuses reversed bounds on any axis', () => {
+    expect(glider([2, 0]).built.errors).toMatchObject([{ voice: 'a', field: 'opts.bounds' }]);
+    const p = playerOf(
+      motion({
+        kind: 'glide',
+        channel: 'offset',
+        opts: {
+          from: [0, 0],
+          bounds: [
+            [0, 10],
+            [10, 0],
+          ],
+        },
+      }),
+    );
+    expect(p.built.errors).toMatchObject([{ voice: 'a', field: 'opts.bounds' }]);
+  });
+
   it('refuses a single number', () => {
     expect(glider(2).built.errors).toMatchObject([{ voice: 'a', field: 'opts.bounds' }]);
   });
+});
+
+it.each(['undefined', 'true', 'Symbol()'])('faults and rests when weight returns %s', (value) => {
+  const p = playerOf(
+    comp([
+      voice({
+        id: 'a',
+        weight: { code: `() => ${value}` },
+        patch: { kind: 'fn', period: 1000, writes: ['glow'], at: '() => ({ glow: 1 })' },
+      }),
+    ]),
+  );
+  step(p, 2);
+  expect(p.built.faults.get('a')?.first).toBe('weight takes a number');
+  expect(p.built.mix.probe(subjects[0] as (typeof subjects)[0]).glow).toBe(0);
+});
+
+it.each([
+  ['spring', { to: 1, dampng: 2 }, 'dampng'],
+  ['glide', { from: 1, to: 2 }, 'to'],
+  ['tween', { from: 1, to: 2, ms: 100, velocity: 2 }, 'velocity'],
+])('refuses options the %s constructor does not read', (kind, opts, key) => {
+  const p = playerOf(motion({ kind, channel: 'scale', opts }));
+  expect(p.built.errors).toMatchObject([{ voice: 'a', field: `opts.${key}` }]);
 });

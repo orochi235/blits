@@ -3,6 +3,7 @@ import {
   type Expr,
   isMotion,
   type Motion,
+  type MotionOption,
   type PatchSource,
   periodOf,
   type Voice,
@@ -87,7 +88,7 @@ function blank(kind: Kind): PatchSource {
   return { kind, channel: 'offset', opts: { from: [0, 0], to: [40, 0], ms: 600 } };
 }
 
-const textOf = (v: number | number[] | Expr | undefined) =>
+const textOf = (v: MotionOption | undefined) =>
   v === undefined ? '' : typeof v === 'object' && !Array.isArray(v) ? v.code : JSON.stringify(v);
 
 /**
@@ -184,6 +185,7 @@ export interface PatchPanelProps {
 
 export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPanelProps) {
   const p = v.patch;
+  const [timelineFault, setTimelineFault] = useState<string | null>(null);
   const [mode, setMode] = useState<'dope' | 'graph'>('dope');
   const schema = useMemo(schemaOf, []);
   const set = (patch: PatchSource) => onChange({ ...v, patch });
@@ -248,7 +250,12 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
 
   const renderers: Record<string, LeafRenderer> = {};
   if (p.kind === 'keys') {
-    const tracks = tracksOf(p.stops, p.period, { kit, ease: p.ease, easeBy: p.easeBy });
+    const tracks = tracksOf(p.stops, p.period, {
+      kit,
+      ease: p.ease,
+      easeBy: p.easeBy,
+      delayBy: p.delayBy,
+    });
     renderers['keys.timeline'] = () => (
       <div className={m.timeline} style={{ '--tracks': tracks.length } as CSSProperties}>
         <Timeline
@@ -260,10 +267,22 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
           transport={false}
           onSeek={() => {}}
           renderKeyEditor={KeyEditor}
-          onChange={(tracks) =>
-            set({ ...p, stops: stopsOf(tracks as SampledTrack<unknown>[], p.period, p.stops) })
-          }
+          onChange={(tracks) => {
+            try {
+              const stops = stopsOf(
+                tracks as SampledTrack<unknown>[],
+                p.period,
+                p.stops,
+                p.delayBy,
+              );
+              set({ ...p, stops });
+              setTimelineFault(null);
+            } catch (error) {
+              setTimelineFault(error instanceof Error ? error.message : String(error));
+            }
+          }}
         />
+        {timelineFault && <p role="alert">{timelineFault}</p>}
       </div>
     );
     renderers['keys.ease'] = () => (
