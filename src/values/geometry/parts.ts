@@ -119,8 +119,8 @@ function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
   const k = p[3] as number;
   const sx = p[4] as number;
   const sy = p[5] as number;
-  const as = shortWay((p[2] as number) - g, TURN);
-  const flipped = shortWay((p[2] as number) + Math.PI - g, TURN);
+  const as = -shortWay(g - (p[2] as number), TURN);
+  const flipped = -shortWay(g - ((p[2] as number) + Math.PI), TURN);
   const gk = goal[3] as number;
   const gx = goal[4] as number;
   const gy = goal[5] as number;
