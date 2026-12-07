@@ -52,7 +52,10 @@ function patchParams(p: PatchSource): Param[] {
   } else {
     out.push(['channel', p.channel]);
     for (const [k, v] of Object.entries(p.opts))
-      out.push([k, typeof v === 'object' && !Array.isArray(v) ? code(v) : String(v)]);
+      out.push([
+        k,
+        Array.isArray(v) ? JSON.stringify(v) : typeof v === 'object' ? code(v) : String(v),
+      ]);
     if (p.ease !== undefined) out.push(['ease', easeName(p.ease)]);
   }
   return out;
