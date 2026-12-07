@@ -18,7 +18,7 @@ export interface Blend<I, O> {
   heard: number;
   subject: I | undefined;
   value: number;
-  /** The general path's read of each subject, for one probed again after another in its frame. */
+  /** Each subject's last selector read and its sampling gap, across both fold paths. */
   reads: Store<I, Read>;
   /** Lanes' reads by subject number: the frame each is from, `reading.inputs` then, and the value. */
   frames: Float64Array;
@@ -30,6 +30,8 @@ interface Read {
   frame: number;
   heard: number;
   value: number;
+  timestamp: number;
+  dt: number;
 }
 
 export type RoleKey = string | symbol;
@@ -117,11 +119,10 @@ export function blended<I, O>(
   const frame = this.frame;
   // A read stands for its frame until an input reports a change, as a lane fill's does.
   const heard = reading.inputs;
-  let cell: Read | undefined;
+  if (slot < 0 && of.frame === frame && of.heard === heard && of.subject === subject)
+    return shareOf(of.value, i, of.stops);
+  const cell = of.reads.get(subject);
   if (slot < 0) {
-    if (of.frame === frame && of.heard === heard && of.subject === subject)
-      return shareOf(of.value, i, of.stops);
-    cell = of.reads.get(subject);
     if (cell?.frame === frame && cell.heard === heard) return shareOf(cell.value, i, of.stops);
   } else if (slot >= of.frames.length) {
     const size = Math.max(slot + 1, of.frames.length * 2, 64);
@@ -136,7 +137,26 @@ export function blended<I, O>(
     of.values = values;
   }
   const kept = reading.kept;
-  const k = of.by(subject, voice.setting as Setting);
+  const from = voice.setting;
+  const timestamp = from.timestamp;
+  const dt =
+    cell === undefined
+      ? from.dt
+      : cell.frame === frame
+        ? cell.dt
+        : this.capped(Math.max(0, timestamp - cell.timestamp));
+  const setting: Setting = {
+    timestamp,
+    dt,
+    elapsed: timestamp,
+    pass: 0,
+    weight: 0,
+    state: undefined,
+    host: from.host,
+    keep: from.keep,
+    send: from.send,
+  };
+  const k = of.by(subject, setting);
   if (reading.kept !== kept && !this.projecting)
     this.shareKept(of, voice, subject, held, reading.kept - kept);
   if (slot < 0) {
@@ -144,16 +164,18 @@ export function blended<I, O>(
     of.heard = heard;
     of.subject = subject;
     of.value = k;
-    if (cell === undefined) of.reads.set(subject, { frame, heard, value: k });
-    else {
-      cell.frame = frame;
-      cell.heard = heard;
-      cell.value = k;
-    }
   } else {
     of.frames[slot] = frame;
     of.inputs[slot] = heard;
     of.values[slot] = k;
+  }
+  if (cell === undefined) of.reads.set(subject, { frame, heard, value: k, timestamp, dt });
+  else {
+    cell.frame = frame;
+    cell.heard = heard;
+    cell.value = k;
+    cell.timestamp = timestamp;
+    cell.dt = dt;
   }
   return shareOf(k, i, of.stops);
 }

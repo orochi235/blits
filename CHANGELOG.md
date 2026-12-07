@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A blend selector reads a shared setting on the mix clock without a member’s pass or patch state.
+
 - Blends fold independently of authored roles with the same displayed name.
 
 - Reversing a fade preserves the current weight, clears completed rest handovers, and restores the voice's automatic exit schedule. A NaN fade time is rejected.
