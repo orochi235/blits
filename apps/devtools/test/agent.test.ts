@@ -1,5 +1,5 @@
 // Loaded before the fake window goes up, so the panel's UI modules see no browser.
-import { kit, mix, sum } from '@msb235/blits';
+import { kit, mix, patch, sum } from '@msb235/blits';
 import { decode, encode } from '@msb235/blits-panel';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAGE_KEY, TAB_PORT } from '../src/names.js';
@@ -152,6 +152,7 @@ it('disposes the agent and listener when the subscription snapshot throws', asyn
     },
   });
   try {
+    m.cue({ patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }), subjects: ['subject'] });
     m.sync(0);
     m.probe('subject');
     await expect(attach('fails:1')).rejects.toThrow('snapshot label failed');
