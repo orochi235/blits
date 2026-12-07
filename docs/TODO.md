@@ -415,6 +415,10 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
+- **[agent] A loaded composition that reuses a folded group's id opens that group folded**
+  (2026-12-07, `apps.playground.app.VoicePanel` D6, guided fix 30): f30e75bb drops folds once
+  their group leaves the composition, but not when a new composition arrives with that id still
+  present.
 - **[agent] The combined flow diagram puts a group's parameters on its cluster's one label line**
   (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9): `boxLabelOf` writes "g · owner ·
   rate 2×" because weasel's `DataCluster` takes only a one-line `label`. Drawing the parameters and
