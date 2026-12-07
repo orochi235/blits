@@ -20,7 +20,7 @@ export interface PanelProps {
 export function Panel({ source, docked = false, bar }: PanelProps) {
   const [s, dispatch] = useReducer(reduce, initial);
   const samples = useRef(new Samples());
-  const { place, move, drag } = usePlace();
+  const { place, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
   const [hovered, setHovered] = useState<number | null>(null);
   // A row can vanish under the pointer, which then never leaves it: clear its outline here.
@@ -71,7 +71,12 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
   if (!docked && !place.open)
     return (
-      <div className="bp-pill" style={{ left: place.x, top: place.y }} onPointerDown={drag}>
+      <div
+        ref={ref}
+        className="bp-pill"
+        style={{ left: place.x, top: place.y }}
+        onPointerDown={drag}
+      >
         <span className="bp-name">{mix?.name ?? 'blits'}</span>
         {clock}
         <button type="button" title="open" onClick={() => move(true)}>
@@ -84,6 +89,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const shown = s.subjects.filter((x) => x.label.toLowerCase().includes(query.toLowerCase()));
   return (
     <div
+      ref={docked ? undefined : ref}
       className={docked ? 'bp-window bp-docked' : 'bp-window'}
       style={docked ? undefined : { left: place.x, top: place.y }}
     >

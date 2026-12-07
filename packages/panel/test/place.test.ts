@@ -1,0 +1,50 @@
+// @vitest-environment happy-dom
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Source } from '../src/protocol.js';
+import { Panel } from '../src/ui/Panel.js';
+import { onScreen } from '../src/ui/place.js';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+const quiet: Source = { subscribe: () => () => {}, send: () => {} };
+
+function viewport(width: number, height: number) {
+  Object.defineProperty(window, 'innerWidth', { value: width, configurable: true });
+  Object.defineProperty(window, 'innerHeight', { value: height, configurable: true });
+  window.dispatchEvent(new Event('resize'));
+}
+
+describe('where the floating panel sits', () => {
+  it('keeps all of the panel on screen, or its top left corner where it is larger', () => {
+    const view = { w: 375, h: 600 };
+    expect(onScreen(16, 16, { w: 360, h: 420 }, view)).toEqual({ x: 15, y: 16 });
+    expect(onScreen(900, 500, { w: 200, h: 30 }, view)).toEqual({ x: 175, y: 500 });
+    expect(onScreen(16, 16, { w: 640, h: 700 }, view)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('moves back on screen when the viewport narrows under it', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 200,
+      height: 30,
+    } as DOMRect);
+    viewport(1200, 800);
+    localStorage.setItem('blits-panel:place', JSON.stringify({ x: 900, y: 16, open: false }));
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { source: quiet })));
+    const pill = host.querySelector('.bp-pill') as HTMLElement;
+    expect(pill.style.left).toBe('900px');
+    await act(async () => viewport(800, 800));
+    expect(pill.style.left).toBe('600px');
+    await act(async () => root.unmount());
+  });
+});

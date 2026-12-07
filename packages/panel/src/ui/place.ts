@@ -1,4 +1,9 @@
-import { type PointerEvent as ReactPointerEvent, useState } from 'react';
+import {
+  type PointerEvent as ReactPointerEvent,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 
 const PLACE = 'blits-panel:place';
 
@@ -6,6 +11,11 @@ export interface Place {
   x: number;
   y: number;
   open: boolean;
+}
+
+interface Size {
+  w: number;
+  h: number;
 }
 
 /** Where the window was left, kept per viewer; the corner when nothing was kept. */
@@ -22,29 +32,60 @@ function keep(p: Place) {
   } catch {}
 }
 
-/** Keeps at least the panel's corner on screen, so a place kept from a larger window stays reachable. */
-function onScreen(x: number, y: number): { x: number; y: number } {
-  const w = typeof innerWidth === 'number' ? innerWidth : 1024;
-  const h = typeof innerHeight === 'number' ? innerHeight : 768;
+function viewport(): Size {
   return {
-    x: Math.min(Math.max(0, x), Math.max(0, w - 120)),
-    y: Math.min(Math.max(0, y), Math.max(0, h - 40)),
+    w: typeof innerWidth === 'number' ? innerWidth : 1024,
+    h: typeof innerHeight === 'number' ? innerHeight : 768,
+  };
+}
+
+/**
+ * Where a `size` box at (x, y) goes so all of it is in `view`, or its top left corner where it is
+ * larger than the view.
+ */
+export function onScreen(x: number, y: number, size: Size, view: Size): { x: number; y: number } {
+  return {
+    x: Math.min(Math.max(0, x), Math.max(0, view.w - size.w)),
+    y: Math.min(Math.max(0, y), Math.max(0, view.h - size.h)),
   };
 }
 
 /**
  * Where the floating panel sits and whether it is open, kept across reloads: `move` puts it
- * somewhere, and `drag` is the pointer-down handler of the surface that moves it.
+ * somewhere, `drag` is the pointer-down handler of the surface that moves it, and `ref` goes on
+ * the pill or window, whose size keeps all of it on screen as it and the viewport change.
  */
 export function usePlace() {
-  const [place, setPlace] = useState(() => {
-    const p = placed();
-    return { ...p, ...onScreen(p.x, p.y) };
-  });
+  const [kept, setKept] = useState(placed);
+  const [el, ref] = useState<HTMLElement | null>(null);
+  // Until it is measured, enough of a corner to grab.
+  const [size, setSize] = useState<Size>({ w: 120, h: 40 });
+  const [view, setView] = useState(viewport);
+
+  useLayoutEffect(() => {
+    if (el === null) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setSize((s) => (s.w === r.width && s.h === r.height ? s : { w: r.width, h: r.height }));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [el]);
+
+  useEffect(() => {
+    const resized = () => setView(viewport());
+    addEventListener('resize', resized);
+    return () => removeEventListener('resize', resized);
+  }, []);
+
+  const place = { ...kept, ...onScreen(kept.x, kept.y, size, view) };
 
   const move = (open: boolean, x = place.x, y = place.y) => {
-    const next = { ...onScreen(x, y), open };
-    setPlace(next);
+    const next = { ...onScreen(x, y, size, view), open };
+    setKept(next);
     keep(next);
   };
 
@@ -52,7 +93,7 @@ export function usePlace() {
     if ((ev.target as Element).closest('button, select, input')) return;
     const from = { x: ev.clientX - place.x, y: ev.clientY - place.y };
     const target = ev.currentTarget as HTMLElement;
-    target.setPointerCapture(ev.pointerId);
+    target.setPointerCapture?.(ev.pointerId);
     const open = place.open;
     const onMove = (e: PointerEvent) => move(open, e.clientX - from.x, e.clientY - from.y);
     const onUp = () => {
@@ -67,5 +108,5 @@ export function usePlace() {
     target.addEventListener('lostpointercapture', onUp);
   };
 
-  return { place, move, drag };
+  return { place, move, drag, ref };
 }

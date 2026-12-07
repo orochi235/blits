@@ -10,6 +10,10 @@ section here.
 
 ### Fixed
 
+- The floating panel keeps all of its pill or window on screen, measuring it, rather than only a
+  120 px corner: its open, collapse, and resize controls stay reachable when it is dragged to the
+  right edge, opened in a narrow viewport, or left there as the viewport narrows. The window is
+  also no wider or taller than the viewport.
 - A docked panel in a narrow pane gives its sidebar at most 40% of the width, so the plots stay in
   view rather than being pushed past the pane's edge.
 - The panel's top bar wraps its controls onto another line when the window is too narrow for them,
