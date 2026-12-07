@@ -47,6 +47,8 @@ An `InstancedMesh` draws many copies from one buffer of matrices, and the subjec
 
 <Listing of="snippets/guides/three/instanced.ts" />
 
+The field has no frame loop of its own. Its mix keeps time on the meshes' transport, `show`, and `drawField` runs inside the meshes' frame, after `show.sync(now)`, so one loop syncs both mixes and the debug panel pauses and seeks them together.
+
 Pass `pull` the same array of subjects, in the same order, every frame. The mix remembers the last array's subjects by position and skips looking up any still in place. Where a channel runs as a lane, worked out for every subject at once, `pull` reads it fastest (see [Engine](../../engine/)).
 
 A channel with no value for a subject writes NaN in its places. The channels above all have a rest, the value with no voice playing, so a subject no voice reaches reads its rest: 0 for a `sum`, 1 for a `mul`.

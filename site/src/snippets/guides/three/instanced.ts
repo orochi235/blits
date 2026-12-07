@@ -1,3 +1,5 @@
+import type { Transport } from '@msb235/blits';
+
 // The parts of three's InstancedMesh this uses: a 4×4 column-major matrix per instance.
 interface InstancedMesh {
   count: number;
@@ -5,6 +7,8 @@ interface InstancedMesh {
 }
 declare const field: InstancedMesh;
 declare const grid: (i: number) => { x: number; z: number };
+// The transport the previous listing makes.
+declare const show: Transport;
 
 // ---
 import { kit, mix, mul, patch, sum, type Vec, vec } from '@msb235/blits';
@@ -25,17 +29,17 @@ const wave = patch<number, Pose>(
 // The subjects are instance indices. Numbers are their own keys.
 const instances = Array.from({ length: field.count }, (_, i) => i);
 
-const m = mix<number, Pose>(DOT, { name: 'field' });
-m.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60 });
+const f = mix<number, Pose>(DOT, { name: 'field', transport: show });
+f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60 });
 
 // One column per channel: three numbers per instance for offset, one for size.
 const offset = new Float64Array(instances.length * 3);
 const size = new Float64Array(instances.length);
 
-function frame(now: number) {
-  m.sync(now);
+// Called from the meshes' frame once `show.sync` has run: one loop syncs and draws both.
+export function drawField() {
   // The same array, in the same order, every frame: the mix skips looking subjects up again.
-  m.pull(instances, { offset, size });
+  f.pull(instances, { offset, size });
   const out = field.instanceMatrix.array;
   for (const i of instances) {
     const { x, z } = grid(i);
@@ -49,6 +53,4 @@ function frame(now: number) {
     out[o + 15] = 1;
   }
   field.instanceMatrix.needsUpdate = true;
-  requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);

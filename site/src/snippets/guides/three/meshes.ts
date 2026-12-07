@@ -7,9 +7,25 @@ interface Mesh {
 }
 declare const meshes: Mesh[];
 declare const renderer: { render(): void };
+// The instanced field's step, from the next listing.
+declare function drawField(): void;
 
 // ---
-import { color, kit, mix, mul, oklab, patch, quat, sum, toHex, type Vec, vec } from '@msb235/blits';
+import {
+  color,
+  kit,
+  mix,
+  mul,
+  oklab,
+  patch,
+  quat,
+  sum,
+  toHex,
+  transport,
+  type Vec,
+  vec,
+} from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
 
 // The subject: a mesh, where it rests, and its place in the row.
 interface Part {
@@ -49,7 +65,11 @@ const glow = patch<Part, Pose>(0, () => ({ tint: warm }), { writes: ['tint'] });
 
 const parts: Part[] = meshes.map((mesh, index) => ({ mesh, home: [index * 1.5, 0, 0], index }));
 
-const m = mix<Part, Pose>(PART, { name: 'meshes' });
+// One clock for this mix and the field's in the next listing, which the debug panel can pause
+// and seek as one.
+export const show = transport({ history: { ms: 10_000, tape: createHistory } });
+
+const m = mix<Part, Pose>(PART, { name: 'meshes', transport: show });
 m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150 });
 m.cue({ patch: spin, loop: true });
 
@@ -57,7 +77,7 @@ m.cue({ patch: spin, loop: true });
 const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
 
 function frame(now: number) {
-  m.sync(now);
+  show.sync(now);
   for (const part of parts) {
     m.probe(part, pose);
     const [x, y, z] = pose.offset;
@@ -67,6 +87,7 @@ function frame(now: number) {
     part.mesh.scale.setScalar(pose.size);
     part.mesh.material.color.setHex(toHex(pose.tint, 0x8899aa));
   }
+  drawField();
   renderer.render();
   requestAnimationFrame(frame);
 }
