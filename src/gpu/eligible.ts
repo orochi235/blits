@@ -242,23 +242,30 @@ export function within<I, O>(
   limit: number,
 ): void {
   const taken = { values: 0, persub: 0 };
-  const out = new Set<Voice<I, O>>();
+  const used = new Map<Voice<I, O>, Room>();
+  let reduced = false;
   for (const voice of e.voices) {
+    if (!writesGpu(voice, e.channels)) continue;
     const r = room(voice);
     const why = overRoom(taken, r.values, r.persub, limit);
     if (why === null) {
+      used.set(voice, r);
       taken.values += r.values;
       taken.persub += r.persub;
       continue;
     }
-    out.add(voice);
+    reduced = true;
     e.reasons.push({ voice, why });
     for (const name of voice.patch.writes as readonly string[]) e.channels.delete(name);
+    keepRoleOrder(e);
+    for (const [v, prior] of used) {
+      if (writesGpu(v, e.channels)) continue;
+      used.delete(v);
+      taken.values -= prior.values;
+      taken.persub -= prior.persub;
+    }
   }
-  if (out.size === 0) return;
-  keepRoleOrder(e);
-  const fits = e.voices.filter(
-    (v) => !out.has(v) && (v.patch.writes as readonly string[]).some((n) => e.channels.has(n)),
-  );
+  if (!reduced) return;
+  const fits = e.voices.filter((v) => writesGpu(v, e.channels));
   e.voices.splice(0, e.voices.length, ...fits);
 }

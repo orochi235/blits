@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Voices removed from the GPU fold no longer consume the buffer budget for unrelated channels.
+
 - GPU folding keeps channels on the CPU when an earlier role member would be missing and change the layer order.
 
 - Finite stagger delays that overflow GPU floats now fall back to the CPU.
