@@ -25,7 +25,7 @@ export function projectStopped<I, O>(mix: Mixer<I, O>, at: number): Projection<I
   stopped.now = at;
   stopped.u = at;
   stopped.seq = mix.transport.seq;
-  return projectAll(stopped, at, mix as unknown as Mixer<unknown, unknown>).of(mix);
+  return projectAll(stopped, at, mix as unknown as Mixer<unknown, unknown>).of<I, O, unknown>(mix);
 }
 
 /**
