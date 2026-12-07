@@ -204,7 +204,7 @@ export default demo((d) => {
     scrub.disabled = false;
     const choose = () => {
       const at = place();
-      m?.close();
+      const previous = m;
       m = mix<Cell, Wipe>(
         kit<Wipe>({ w: color(MODES[mode]()) }),
         d.options('threshold-wipe', {
@@ -213,6 +213,10 @@ export default demo((d) => {
         }),
       );
       sweep = m.cue({ patch: level, subjects: cells, loop: true, seek: at });
+      if (previous !== undefined) {
+        show.drop(previous);
+        previous.close();
+      }
       regrid();
       drawn = -1;
     };
@@ -242,7 +246,10 @@ export default demo((d) => {
       onMap = () => {};
       onMode = () => {};
       grid?.destroy();
-      m?.close();
+      if (m !== undefined) {
+        show.drop(m);
+        m.close();
+      }
     });
     d.frame(
       show,
