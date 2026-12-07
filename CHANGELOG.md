@@ -15,6 +15,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Fixed
 
 - Preserve a pending stagger until its first probe, ask again after a drop or tape fork, and release expired answers and retired shared motions. A shared motion keeps its clock when another voice still plays it.
+- The scheduler releases retired batches and old fades after replacements, and stops revisiting frozen voices once their rate ramps have finished.
+
+- Handle writes replay with their original options and in the same order as writes from onWake listeners. Parked motion handles ignore writes, retired handles read undefined, and a pending ramp reports its initial rate.
+
+- Cues keep their target when the caller reuses a spec. Future replacements are refused before the old voice is affected, and a child waits at its exact start on a backward-running owner.
 
 - A `within` finder is read once per live frame and skips invalid indices. Nested probes and
   projections do not overwrite another read's finder result.

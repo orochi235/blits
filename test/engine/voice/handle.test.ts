@@ -333,3 +333,68 @@ describe('a handle whose voice has left', () => {
       expect(m.probe(a).x).toBe(0);
     });
 });
+
+it('ignores parked motion writes and done reads at explicit times', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  m.sync(40);
+  const motion = spring<Part, Pose>('x', { from: 1, to: 2 });
+  const h = m.cue({ patch: motion });
+  m.probe(a);
+  m.sync(80);
+  m.seek(0);
+  h.to(a, -4, 0);
+  h.push(a, 30, 0);
+  h.set(a, -8, 0);
+  m.sync(120);
+  expect(m.probe(a).x).toBe(1);
+  h.fade({ over: 0 });
+  expect(h.read(a, 0)).toBeUndefined();
+});
+
+it('reports the initial ramp rate while its anchor is unresolved', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    anchor: { start: { after: 'later' } },
+  });
+  h.ramp(2, 100);
+  expect(h.state).toBe('pending');
+  expect(h.rate).toBe(1);
+});
+
+it('replays the original fade duration when the caller reuses its options', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(20);
+  m.sync(40);
+  const opts = { over: 200 };
+  h.fade(opts);
+  opts.over = 0;
+  m.sync(80);
+  const live = m.probe(a).x;
+  m.seek(20);
+  m.sync(140);
+  expect(live).toBeGreaterThan(0);
+  expect(m.probe(a).x).toBe(live);
+});
+
+it('records a handle write before an onWake listener writes to the same handle', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({ patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(20);
+  m.sync(40);
+  const stop = m.onWake(() => {
+    stop();
+    h.weight = 0.25;
+  });
+  h.weight = 0.5;
+  expect(h.weight).toBe(0.25);
+  m.sync(80);
+  m.seek(20);
+  m.sync(140);
+  expect(h.weight).toBe(0.25);
+});

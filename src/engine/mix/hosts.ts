@@ -310,6 +310,10 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     read: (voice, subject, at) => readOf(mix, voice, subject, voice.patch.writes[0] as never, at),
     taping: () => taping(mix),
     attached: () => mix.attached(),
+    hush: () => {
+      mix.transport.hushed++;
+    },
+    unhush: () => mix.transport.unhush(),
     record: (h, label, again) =>
       record(mix, label, (stage) => {
         const to = stage.mix(mix);
