@@ -18,28 +18,59 @@ export function useDraft(write: Write): Write {
 }
 
 /** What ends a burst of commits from one control: the key or button let go, or focus leaving it. */
-const ENDS = ['pointerup', 'keyup', 'focusout', 'click'] as const;
+const ENDS = ['pointerup', 'focusout', 'click'] as const;
 /** How long a burst nothing ends waits before it is one step anyway, ms: longer than a held spinner's repeat. */
 const REST_MS = 1000;
 
-let ending: { done: () => void; timer: ReturnType<typeof setTimeout> } | null = null;
+let key: string | undefined;
+if (typeof window !== 'undefined') {
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      key = e.key;
+    },
+    true,
+  );
+  window.addEventListener(
+    'keyup',
+    (e) => {
+      if (key === e.key) key = undefined;
+    },
+    true,
+  );
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      key = undefined;
+    },
+    true,
+  );
+}
 
-function settleOnEnd(settle: () => void) {
+const drafts = new WeakMap<Draftable, { done(): void; timer: ReturnType<typeof setTimeout> }>();
+
+function settleOnEnd(to: Draftable) {
+  const ending = drafts.get(to);
   if (ending) {
     clearTimeout(ending.timer);
     ending.timer = setTimeout(ending.done, REST_MS);
     return;
   }
-  // Listened for on window, past the root React handles events at, so a commit made on blur
-  // settles in that same focusout.
+  const startKey = key;
+  // Window listeners run after React handles the event, so a write on blur settles in that focusout.
   const done = () => {
-    if (ending) clearTimeout(ending.timer);
+    clearTimeout(drafts.get(to)?.timer);
     for (const e of ENDS) window.removeEventListener(e, done);
-    ending = null;
-    settle();
+    window.removeEventListener('keyup', released);
+    drafts.delete(to);
+    to.settle();
+  };
+  const released = (e: KeyboardEvent) => {
+    if (startKey === e.key) done();
   };
   for (const e of ENDS) window.addEventListener(e, done);
-  ending = { done, timer: setTimeout(done, REST_MS) };
+  window.addEventListener('keyup', released);
+  drafts.set(to, { done, timer: setTimeout(done, REST_MS) });
 }
 
 /**
@@ -53,7 +84,7 @@ export function burstOf<A extends unknown[]>(
 ): (...a: A) => void {
   return (...a) => {
     to.drafting(() => write(...a));
-    settleOnEnd(to.settle);
+    settleOnEnd(to);
   };
 }
 

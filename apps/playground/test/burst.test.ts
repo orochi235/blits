@@ -16,6 +16,7 @@ const setup = () => {
 describe('burstOf', () => {
   it('records a held spinner as one step when the key comes up', () => {
     const { e, step } = setup();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     step(1);
     step(2);
     step(3);
@@ -28,6 +29,35 @@ describe('burstOf', () => {
     e.undo();
     expect(e.now()).toBe(0);
     expect(e.canUndo()).toBe(false);
+  });
+
+  it('waits for the key that began the burst', () => {
+    const { e, step } = setup();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    step(1);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'b' }));
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'b' }));
+    step(2);
+    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowUp' }));
+    e.undo();
+    expect(e.now()).toBe(0);
+    e.redo();
+    expect(e.now()).toBe(2);
+  });
+
+  it('settles each independent composition with a draft', () => {
+    const a = setup();
+    const b = setup();
+    a.step(1);
+    b.step(2);
+    window.dispatchEvent(new PointerEvent('pointerup'));
+    for (const { e } of [a, b]) {
+      const was = e.now();
+      e.undo();
+      expect(e.now()).toBe(0);
+      e.redo();
+      expect(e.now()).toBe(was);
+    }
   });
 
   it('settles a commit made on blur in the same focusout', () => {
