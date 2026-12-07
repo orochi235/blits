@@ -1,0 +1,346 @@
+{
+ "run": 19,
+ "area": "core.time.transport.book",
+ "commit": "3337b4fbb54af84d5b8c22733ee8b3a06e362309",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 23,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T15:02:37.096Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3337b4fbb54af84d5b8c22733ee8b3a06e362309",
+   "defects": [
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/move.ts",
+      "src/engine/mix/hosts.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/hosts.ts",
+      "src/engine/time/transport/book.ts",
+      "src/engine/time/transport/transport.ts",
+      "src/engine/mix/move.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts",
+      "src/types/place.ts",
+      "src/engine/mix/hosts.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/ticker.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/ticker.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/ticker.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/ticker.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/ticker.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/ticker.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/pace.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/pace.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 307e7bef1e (guided)",
+     "sha": "307e7bef1e"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 32be7fdf5f (guided)",
+     "sha": "32be7fdf5f"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 32be7fdf5f (guided)",
+     "sha": "32be7fdf5f"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 62b3d5210b (guided)",
+     "sha": "62b3d5210b"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed e4a6eaea00 (guided)",
+     "sha": "e4a6eaea00"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 2bc05c1f7c (guided)",
+     "sha": "2bc05c1f7c"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 62b3d5210b (guided)",
+     "sha": "62b3d5210b"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e4a6eaea00 (guided)",
+     "sha": "e4a6eaea00"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d1ad1f647f (guided)",
+     "sha": "d1ad1f647f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 3e24058472 (guided)",
+     "sha": "3e24058472"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 62b3d5210b (guided)",
+     "sha": "62b3d5210b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 89b8eb1f2d (guided)",
+     "sha": "89b8eb1f2d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed f992d009fa (guided)",
+     "sha": "f992d009fa"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 4208fb8dad (guided)",
+     "sha": "4208fb8dad"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 42f0709f8d (guided)",
+     "sha": "42f0709f8d"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed f610293584 (guided)",
+     "sha": "f610293584"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed b5e2dff704 (guided)",
+     "sha": "b5e2dff704"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 49e80753d8 (guided)",
+     "sha": "49e80753d8"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 8e38c2c1bb (guided)",
+     "sha": "8e38c2c1bb"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 2961b362c6 (guided)",
+     "sha": "2961b362c6"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 72d93beeb7 (guided)",
+     "sha": "72d93beeb7"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed a7f3444a7a (guided)",
+     "sha": "a7f3444a7a"
+    }
+   ],
+   "commits": 26,
+   "branch": "scour19-core.time.transport.book-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 282,
+     "total": 282
+    },
+    "tip": "260e74ee40f6c7867f772b146511c9ca986065e1"
+   },
+   "repairs": 0,
+   "costUsd": 8.3792956,
+   "minutes": 30.774433333333334,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T15:28:14.921Z",
+ "relanded": "2026-12-07T15:33:40.686Z"
+}
