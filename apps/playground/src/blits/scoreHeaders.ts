@@ -19,6 +19,8 @@ export function headerOf(
   depth: number,
   folded: boolean,
   o: Laying,
+  owner?: Header,
+  fitted = false,
 ): Header {
   const p = o.placed?.get(g.id);
   const start = p?.start ?? g.start;
@@ -35,14 +37,25 @@ export function headerOf(
     end: p?.end ?? Number.POSITIVE_INFINITY,
     folded,
   };
+  if (owner) {
+    const from = owner.entry ?? owner.start;
+    h.entry = handle && clockOf(handle.owner) < 0 ? from : Math.max(from, start);
+  }
   // The fades blits placed, which reduced motion or an end with nothing to fade can shorten to none.
   const fadeIn = p?.start !== undefined && p.in !== undefined ? p.in - p.start : g.fade.in;
   const fadeOut = p?.end !== undefined && p.out !== undefined ? p.end - p.out : g.fade.out;
   if (fadeIn && !o.reduce) h.fadeIn = fadeIn;
   if (fadeOut && !o.reduce) h.fadeOut = fadeOut;
+  if (owner && owner.end <= h.end) {
+    const fade = Math.max(owner.fadeOut ?? 0, owner.end === h.end ? (h.fadeOut ?? 0) : 0);
+    h.end = owner.end;
+    if (fade > 0) h.fadeOut = fade;
+    else delete h.fadeOut;
+  }
+  const seek = fitted && handle ? 0 : (g.seek ?? 0);
   // Where blits has yet to place a group it laid out, nothing on its clock has a time yet.
   const placed = o.placed === undefined || p?.start !== undefined;
-  const ticks = placed ? hitTimes(g, start, h.end, clock) : [];
+  const ticks = placed ? hitTimes(g, start, h.end, clock, seek) : [];
   if (ticks.length > 0) h.ticks = ticks;
   const inner = p ? innerOf(g.marks, p) : [];
   if (inner.length > 0) h.inner = inner;
@@ -51,7 +64,6 @@ export function headerOf(
   if (g.kind !== 'span') return h;
   if (!placed) return h;
   // Its clock reads its seek at its start, so a budget on that clock is that much nearer.
-  const seek = g.seek ?? 0;
   if (handle && p && clock > 0) {
     const r = handle.result;
     if (Number.isFinite(r.budget)) h.budget = start + (r.budget - seek) / clock;
@@ -67,11 +79,10 @@ export function headerOf(
  * before its end, one its seek passed included, which the player's booker takes late. blits books
  * none while a clock runs back.
  */
-function hitTimes(g: Group, start: number, end: number, clock: number): number[] {
+function hitTimes(g: Group, start: number, end: number, clock: number, seek: number): number[] {
   if (!g.hits?.length || !(clock > 0)) return [];
-  const from = g.seek ?? 0;
   return g.hits
-    .map((x) => start + (x.at - from) / clock)
+    .map((x) => start + (x.at - seek) / clock)
     .filter((t) => t < end)
     .sort((a, b) => a - b);
 }
@@ -79,6 +90,13 @@ function hitTimes(g: Group, start: number, end: number, clock: number): number[]
 /** The earliest end among the headers above a clip, with that group's fade out. */
 export function cutUnder(above: readonly Header[]): Clip['cut'] {
   let first: Header | undefined;
-  for (const h of above) if (Number.isFinite(h.end) && h.end < (first?.end ?? Infinity)) first = h;
+  for (const h of above)
+    if (
+      Number.isFinite(h.end) &&
+      (!first ||
+        h.end < first.end ||
+        (h.end === first.end && (h.fadeOut ?? 0) > (first.fadeOut ?? 0)))
+    )
+      first = h;
   return first && { at: first.end, fade: first.fadeOut ?? 0 };
 }
