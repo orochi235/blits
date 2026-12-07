@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
-import { kit, mix, sum } from '@msb235/blits';
-import { expect, it } from 'vitest';
+import { kit, mix, patch, sum, watched } from '@msb235/blits';
+import { expect, it, vi } from 'vitest';
 import { agent } from '../src/agent.js';
 import type { Event } from '../src/protocol.js';
 
@@ -15,6 +15,43 @@ function setup() {
     [...events].reverse().find((e) => e.kind === kind) as Extract<Event, { kind: K }> | undefined;
   return { a, last };
 }
+
+it('takes back its hooks when picking the only mix throws', () => {
+  const m = mix<unknown, { x: number }>(K, {
+    name: 'only-throws',
+    labelOf: () => {
+      throw new Error('no name');
+    },
+  });
+  m.cue({
+    patch: patch<unknown, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: [{}],
+  });
+  // Counts the hooks the agent holds on the registry and the mix, by what it has not undone.
+  let held = 0;
+  const count = <T extends object>(on: T, key: keyof T) => {
+    const fn = on[key] as (...a: unknown[]) => () => void;
+    vi.spyOn(on, key as never).mockImplementation(((...a: unknown[]) => {
+      held++;
+      const off = fn.apply(on, a);
+      return () => {
+        held--;
+        off();
+      };
+    }) as never);
+  };
+  const registry = watched();
+  count(registry, 'on');
+  const entry = registry.entries().find((e) => e.mix === m);
+  if (entry !== undefined) count(entry, 'watch');
+  try {
+    expect(() => agent()).toThrow('no name');
+    expect(held).toBe(0);
+  } finally {
+    vi.restoreAllMocks();
+    m.close();
+  }
+});
 
 it('picks the only mix on the page, and nothing once there are two', () => {
   const first = setup();

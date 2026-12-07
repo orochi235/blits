@@ -341,8 +341,26 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (change.kind === 'gone' && curId === change.id) pickMix(null);
     pickOnly();
   });
-  pickOnly();
   const timer = setInterval(sendSubjects, LIST_MS);
+  const dispose = () => {
+    arm(false);
+    freeHold();
+    unwatch?.();
+    unwatch = null;
+    clearInterval(timer);
+    offRegistry();
+    outline(undefined);
+    circles.clear();
+    fns.clear();
+  };
+  // Picking the sole mix runs the app's code, its `labelOf` among it: a throw takes back every
+  // hook made so far, since no one gets a dispose to call.
+  try {
+    pickOnly();
+  } catch (e) {
+    dispose();
+    throw e;
+  }
 
   return {
     subscribe(fn) {
@@ -365,16 +383,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       };
     },
     send,
-    dispose() {
-      arm(false);
-      freeHold();
-      unwatch?.();
-      unwatch = null;
-      clearInterval(timer);
-      offRegistry();
-      outline(undefined);
-      circles.clear();
-      fns.clear();
-    },
+    dispose,
   };
 }

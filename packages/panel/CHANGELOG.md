@@ -13,6 +13,9 @@ section here.
 - A docked panel no longer keeps the floating window's 200 px minimum height, so in a pane shorter
   than that (a DevTools pane docked at the bottom, say) it fits the pane instead of clipping its lists
   and plots.
+- `agent()` that throws while starting, as when the page's sole mix has a `labelOf` that throws,
+  takes back the registry listener and the mix watch it had made, rather than leaving them on a
+  page nothing can dispose them from.
 
 ## 1.8.2
 
