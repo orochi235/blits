@@ -1,0 +1,313 @@
+{
+ "run": 43,
+ "area": "site.src.explainers.Time",
+ "commit": "9796248e08b4207e9ea6664c21d68f1567f1f0e1",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 21,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T17:47:23.845Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "9796248e08b4207e9ea6664c21d68f1567f1f0e1",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/State.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/State.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/State.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/State.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Time.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Time.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Time.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Time.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Time.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Time.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Time.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Explainer.tsx",
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Patch.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Patch.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Patch.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Patch.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Patch.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Patch.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7bba743c52 (guided)",
+     "sha": "7bba743c52"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 43d9e31ed1 (guided)",
+     "sha": "43d9e31ed1"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed e4dbb0df4b (guided)",
+     "sha": "e4dbb0df4b"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 6400b00e6d (guided)",
+     "sha": "6400b00e6d"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c1cd2a73d6 (guided)",
+     "sha": "c1cd2a73d6"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed d670defdd0 (guided)",
+     "sha": "d670defdd0"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 6400b00e6d (guided)",
+     "sha": "6400b00e6d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2e02fc7f3f (guided)",
+     "sha": "2e02fc7f3f"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 7abe2d92da (guided)",
+     "sha": "7abe2d92da"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 7abe2d92da (guided)",
+     "sha": "7abe2d92da"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 7abe2d92da (guided)",
+     "sha": "7abe2d92da"
+    },
+    {
+     "id": "D21",
+     "verdict": "not fixed",
+     "line": "[D21] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "not fixed",
+     "line": "[D18] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 851c97e725 (guided)",
+     "sha": "851c97e725"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 8776474e09 (guided)",
+     "sha": "8776474e09"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 9037c90ae8 (guided)",
+     "sha": "9037c90ae8"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 852421dcbe (guided)",
+     "sha": "852421dcbe"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 0c23531995 (guided)",
+     "sha": "0c23531995"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 4d93900711 (guided)",
+     "sha": "4d93900711"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 9b5a2f0370 (guided)",
+     "sha": "9b5a2f0370"
+    }
+   ],
+   "commits": 18,
+   "branch": "scour43-site.src.explainers.Time-b1",
+   "verify": {
+    "ok": true,
+    "files": 6,
+    "testFiles": {
+     "failed": 0,
+     "passed": 4,
+     "total": 4
+    },
+    "tip": "eadd992d6f4e6dec558f2224dfaefe88ef33e812"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.16795,
+   "guided": true
+  }
+ ]
+}

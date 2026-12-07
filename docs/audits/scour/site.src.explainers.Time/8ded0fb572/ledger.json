@@ -1,0 +1,511 @@
+{
+ "area": "site.src.explainers.Time",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "site/src/explainers/Patch.tsx",
+  "site/src/explainers/State.tsx",
+  "site/src/explainers/Time.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.18540879999999998,
+   "minutes": 1.67875,
+   "at": "2026-12-07T04:46:19.042Z",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2983352,
+   "minutes": 2.6867833333333335,
+   "at": "2026-12-07T04:49:01.171Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3211984,
+   "minutes": 2.668216666666667,
+   "at": "2026-12-07T04:51:41.959Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A negative voice seek puts the patch's phase markers outside their plots",
+   "where": "site/src/explainers/Patch.tsx:266 (Patch draw)",
+   "severity": "medium",
+   "scenario": "Seek the looping keys voice to −750 ms through its handle. The engine places it at phase 0.75 of the preceding pass, but the signed remainder puts its marker at −0.25 and the easing marker at −0.5. Both are clipped instead of marking the displayed sample.",
+   "size": "line",
+   "cause": "signed remainder used as a normalized phase",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Step easing is drawn as continuous motion across its jumps",
+   "where": "site/src/explainers/Patch.tsx:167 (plot)",
+   "severity": "low",
+   "scenario": "Select steps easing and inspect either plot of that easing. Connecting adjacent samples diagonally draws intermediate values the patch never returns. At narrow widths the artificial ramp spans a larger fraction of the easing plot.",
+   "size": "function",
+   "cause": "continuous line interpolation of discontinuous samples",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The puck trails show motion even when the voice has never moved",
+   "where": "site/src/explainers/Patch.tsx:275 (Patch draw)",
+   "severity": "low",
+   "scenario": "Open the explainer with reduced motion so it starts paused at phase zero. The ghosts present samples from the end of a previous pass as the puck's recent positions, though the voice has only rendered its first sample. A handle seek likewise fills the trail with invented positions immediately after the jump.",
+   "size": "function",
+   "cause": "synthetic phase offsets stand in for sampled voice history",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The maximum spring cap is treated as uncapped even though the probe gap can exceed it",
+   "where": "site/src/explainers/State.tsx:69 (scene)",
+   "severity": "low",
+   "scenario": "Select a 3,000 ms gap and a finite 3,000 ms cap. The last probe before the gap is at roughly 1,683 ms and the next is at 4,700 ms. The finite cap is omitted, so the Euler step receives roughly 3,017 ms instead of being clamped to 3,000 ms. The timeline also drops the finite cap from its label.",
+   "size": "function",
+   "cause": "cap omitted based on the shaded interval length instead of the uncapped sentinel",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The two spring readouts overlap on a phone",
+   "where": "site/src/explainers/State.tsx:195 (State draw)",
+   "severity": "medium",
+   "scenario": "At a 320 px viewport the stage is 288 px wide and about 245 px tall. The number line gets about 55 px of height. Its 46 px of fixed vertical padding leaves roughly 4.5 px between its two rows, so the labels, dots, and numeric readouts overlap.",
+   "size": "function",
+   "cause": "percentage-based layout reserves less than the number line's minimum content height",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The longest catch-up setting can repeat without ever catching up",
+   "where": "site/src/explainers/Time.tsx:55 (catching)",
+   "severity": "medium",
+   "scenario": "Set B's unprobed duration to 4,500 ms and play in the default Boomerang mode. B is first eligible to catch up at 6,000 ms, but the player reflects an overshooting frame before sampling the endpoint. In Loop mode it wraps before sampling it. Both can repeatedly show B freezing without showing the promised jump.",
+   "size": "line",
+   "cause": "first eligible probe is at an endpoint repeat playback can skip",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Hiding at the start makes both tab runs discard the hidden interval",
+   "where": "site/src/explainers/Time.tsx:261 (hideScene)",
+   "severity": "medium",
+   "scenario": "Set Hide the tab at to 0 and leave Hidden for at 2,500 ms. Neither mix has synced before the interval, so the first sync establishes the start of both voices and rebase has no previous sync to preserve. The unre-based sweep and fade begin on return instead of having advanced by the hidden interval.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "initial hidden interval suppresses the sync that establishes voice origins",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Later hide settings silently shorten the configured interval",
+   "where": "site/src/explainers/Time.tsx:234 (hiddenOf)",
+   "severity": "medium",
+   "scenario": "Choose Hide the tab at 6,000 ms and Hidden for 4,000 ms. The simulation shades and skips only 2,000 ms, and the first visible frame is at the end of the run. The controls show the full 4,000 ms while the comparison has no visible resumed portion during normal repeat playback.",
+   "size": "function",
+   "cause": "independent slider limits permit a window that extends past the fixed run",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Scrubbing back over the tab return can lose the rebase",
+   "where": "site/src/explainers/Time.tsx:262 (hideScene)",
+   "severity": "medium",
+   "scenario": "Play through the default hidden interval, scrub to before it, then play forward again. The player has already marked the return event reached and skips the second call to rebase. The next sync counts the skipped host frames, so the rebased run can jump instead of resuming from where it stopped.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "the return event is gated by the furthest frame played even though rebase acts on the next sync",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The tab comparison runs two independent clocks despite promising one",
+   "where": "site/src/explainers/Time.tsx:336 (HideTab)",
+   "severity": "medium",
+   "scenario": "Pause or seek one tab run in the debug panel. Each Player constructs a separate mix with its own transport, and the component drives the twin with the main Player's sampled frame index. The two clock controls can therefore move independently despite the shared-clock claim. The wrapper also advances a separate frame clock for these explainers and uses it to direct mix sync, contrary to CLAUDE.md.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "independently driven players instead of a shared blits transport",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The three counter readouts overlap on a phone",
+   "where": "site/src/explainers/Time.tsx:182 (CatchUp draw)",
+   "severity": "medium",
+   "scenario": "At a 320 px viewport the number line has about 62 px for three rows. Its 46 px of fixed vertical padding leaves about 5 px between 12 px readouts and 10–12 px dots, so the values and dots overlap.",
+   "size": "function",
+   "cause": "percentage-based layout reserves less than the number line's minimum content height",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Patch plot markers retain the solo voices' values after a handle seek.",
+   "where": "site/src/explainers/Patch.tsx:306 (Patch)",
+   "severity": "medium",
+   "scenario": "Use the debug panel to seek the main fn voice from phase 0 to phase 0.5 without moving the mix clock. The plot's horizontal cursor and the rail follow the main voice, but the plot marker still takes its vertical coordinate from the unseeked solo voice. The marker should show the value of the same voice whose phase it marks. The keys plot has the same split at line 313.",
+   "size": "function",
+   "cause": "phase and value come from different voice instances",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The Patch easing marker resets at the midpoint where the sampled segment ends.",
+   "where": "site/src/explainers/Patch.tsx:320 (Patch)",
+   "severity": "low",
+   "scenario": "Seek the keys handle to exactly 1500 ms with the default easing. The keys voice is at the end of the rising segment, where the sampler reads easing progress 1, but the inset selects the next segment at progress 0 and displays its marker at the bottom. It should show the easing progress used to sample the keys value at that instant.",
+   "size": "line",
+   "cause": "mismatched keyframe boundary comparison",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The spring's frozen-status text overlays the steady rail on phones.",
+   "where": "site/src/explainers/State.tsx:151 (rails)",
+   "severity": "low",
+   "scenario": "View the default spring demo in a 320 px viewport, which leaves a 288 px canvas. During the gap the lower row's “not probed: frozen” baseline is about y=42, across the upper rail at about y=43 and within its tick marks. The status should sit in its own row without obscuring the steady spring.",
+   "size": "function",
+   "cause": "fixed annotation offset exceeds the available row spacing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A hidden interval starting at zero makes the sweeper label an unstarted sweep as over.",
+   "where": "site/src/explainers/Time.tsx:298 (sweeper)",
+   "severity": "low",
+   "scenario": "Set “Hide the tab at” to 0 ms and scrub to the start. The player has skipped all syncs and probes, so both poses are empty. Both rows report “The pass is over: no sweep” alongside “Hidden: no frames”, even though neither pass has begun. The empty initial pose should have a waiting state.",
+   "size": "function",
+   "cause": "an empty pose is treated as completion",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The stopwatch's unprobed label overlaps the value chart on phones.",
+   "where": "site/src/explainers/Time.tsx:146 (dials)",
+   "severity": "low",
+   "scenario": "In a 320 px viewport the default demo has a 288 px canvas. During the gap the “not probed” label extends to a baseline around y=108, inside the number chart that starts at y=83, over the first row around y=104. The label should fit in the dial stage without crossing the A row.",
+   "size": "function",
+   "cause": "the annotation baseline falls outside the allotted dial height",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The hidden status overlaps the run name in the comparison on phones.",
+   "where": "site/src/explainers/Time.tsx:302 (sweeper)",
+   "severity": "low",
+   "scenario": "In a 320 px viewport the default canvas is 288 px wide. When hidden, the run name and “Hidden: no frames” share a baseline with only 152 px between their anchors. The two labels together are wider than that space. Each should remain legible while the tab is hidden.",
+   "size": "function",
+   "cause": "fixed label anchors leave insufficient space for both labels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The shared explainer transport advances a separate playhead in JavaScript.",
+   "where": "site/src/explainers/Patch.tsx:252 (Patch)",
+   "severity": "medium",
+   "scenario": "Play the patch demo in boomerang mode. The shared Explainer integrates animation-frame deltas into a React playhead, caps them at 100 ms, reflects its own accumulator at the ends, and asks Player to reach the resulting timeline position. The ordinary play button likewise stops advancing the React clock without changing the mix rate. A slow frame can therefore advance by less than the mix would from its host timestamp. CLAUDE.md requires wall-frame sync and transport playback controls to drive the mix directly. State and Time use the same explainer transport.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "playback state advances an independent frame-loop clock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The spring's moving target is missing from the mix.",
+   "where": "site/src/explainers/State.tsx:187 (State)",
+   "severity": "low",
+   "scenario": "Inspect the spring demo in the panel while the dashed post changes position every 1500 ms. The spring publishes only x. The stage and trace independently derive the moving post with target(frame.now), leaving its position outside the mix's visible output. The post should be driven by a probed value from blits so the motion appears in the debug panel as required by CLAUDE.md.",
+   "size": "design",
+   "cause": "the draw callback computes the target position from the clock",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The jump-start easing chart incorrectly starts at zero.",
+   "where": "site/src/explainers/Patch.tsx:318 (Patch draw)",
+   "severity": "medium",
+   "scenario": "Select Steps, set Steps to 1 and Jump to start → the easing chart starts at zero and ramps up over the first sampled pixel, though the selected easing returns 1 even at input zero. The synthetic keys patch returns its first stop directly at zero, bypassing the easing.",
+   "size": "function",
+   "cause": "a keyframe endpoint substitutes for the easing's endpoint",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Patch's displayed solo plots read from unnamed mixes.",
+   "where": "site/src/explainers/Patch.tsx:107 (scene)",
+   "severity": "low",
+   "scenario": "Open Patch with the debug panel and inspect the separate voice plots → the ledger causes Player to create one live-read mix per voice with no name, then remove them from the debug list. The plots still read those mixes every frame. CLAUDE.md requires demo mixes to be named so the panel can inspect them.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "ledger sampling allocates unlisted and unnamed solo mixes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The first sweep's title is clipped at the top of the phone canvas.",
+   "where": "site/src/explainers/Time.tsx:289 (sweeper)",
+   "severity": "low",
+   "scenario": "Open Hide the tab on a 288 px canvas → the first lane is about 30 px tall, putting the title baseline at about y=-4 and clipping the entire “Without rebase()” title. The second lane still shows its title.",
+   "size": "function",
+   "cause": "fixed title offset exceeds the proportional lane's available height",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 950
+}
