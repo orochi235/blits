@@ -32,7 +32,7 @@ export function usePlayback(
           setPlaying(false);
           return;
         }
-        player.lap(end > 0 ? player.t % end : 0, end);
+        player.lap(end);
       }
       tick();
       id = requestAnimationFrame(step);

@@ -137,7 +137,8 @@ describe('Player', () => {
     expect(p.rate).toBe(1);
     p.seek(400);
     expect(p.rate).toBe(2);
-    p.lap(0, 3000);
+    p.seek(3000);
+    p.lap(3000);
     expect(p.t).toBe(0);
     expect(p.rate).toBe(2);
   });
@@ -152,7 +153,7 @@ describe('Player', () => {
       const rate = p.rate;
       expect(rate).toBeGreaterThan(1);
       expect(rate).toBeLessThan(3);
-      p.lap(p.t % 3000, 3000);
+      p.lap(3000);
       expect(p.rate).toBeCloseTo(rate, 9);
       step(p, 60);
       expect(p.rate).toBe(3);
@@ -166,7 +167,7 @@ describe('Player', () => {
     play(p, 1000);
     p.setRate(1);
     play(p, 3000);
-    p.lap(0, 3000);
+    p.lap(3000);
     while (p.t < 1500) {
       step(p);
       expect(p.rate).toBe(1);
@@ -196,7 +197,7 @@ describe('Player', () => {
     p.rebuild();
     p.sync(host + FRAME);
     expect(p.t).toBeCloseTo(t + FRAME, 6);
-    p.lap(p.t % 2000, 2000);
+    p.lap(2000);
     const at = p.t;
     p.sync(host + 2 * FRAME);
     expect(p.t).toBeCloseTo(at + FRAME, 6);
@@ -223,7 +224,7 @@ describe('Player', () => {
     const p = player();
     p.seekBy = 'replay';
     play(p, 2000);
-    p.lap(p.t % 2000, 2000);
+    p.lap(2000);
     step(p);
     expect(p.following).toBe(false);
   });
@@ -485,9 +486,9 @@ describe('Player', () => {
   it('carries the history on through a lap, its clock still rising', () => {
     const p = player();
     p.pick(0);
-    p.seek(c.length);
+    p.seek(c.length + 5 * FRAME);
     const before = p.getSnapshot().samples;
-    p.lap(5 * FRAME, c.length);
+    p.lap(c.length);
     const after = p.getSnapshot().samples;
     const times = after.map((s) => s.t);
     expect(times).toEqual([...times].sort((a, b) => a - b));
@@ -545,5 +546,18 @@ it('corrects playback overshoot without rebuilding by the user’s scrub policy'
   expect(p.t).toBe(599);
   expect(p.handleOf('sp')).toBe(handle);
   expect(p.livened).toBe(true);
+  p.list(false);
+});
+
+it('includes all the loops crossed between two frames in plot time', () => {
+  const p = player();
+  p.pick(0);
+  p.setRate(4);
+  step(p);
+  const elapsed = p.t;
+  expect(elapsed).toBeGreaterThan(60);
+  p.lap(10);
+  expect(p.t).toBeCloseTo(elapsed % 10, 9);
+  expect(p.getSnapshot().samples.at(-1)?.t).toBeCloseTo(elapsed, 9);
   p.list(false);
 });

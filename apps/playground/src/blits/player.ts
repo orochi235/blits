@@ -214,15 +214,20 @@ export class Player {
   }
 
   /**
-   * Starts the score over at `t` after a loop `length` ms long, as a seek back would, but keeps the
+   * Wraps the score around its loop of `length` ms, as a seek back would, but keeps the
    * picked subject's history: the plots carry on from the lap before rather than starting empty.
    * The rate playing at the end of the lap carries on through the next, and a ramp under way runs on.
    */
-  lap(t: number, length: number): void {
+  lap(length: number): void {
+    if (!(length > 0)) {
+      this.seek(0);
+      return;
+    }
+    const t = this.t % length;
     const kept = this.samples;
     const rate = this.rate;
     const ramp = this.ramping();
-    this.lapped += length;
+    this.lapped += Math.floor(this.t / length) * length;
     this.seek(t);
     // Even unchanged: the seek back restored the rate recorded there, and this one plays the tape on.
     this.apply({ kind: 'rate', rate, over: 0 });
