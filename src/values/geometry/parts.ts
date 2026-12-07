@@ -171,11 +171,12 @@ export function closedParts(
   vo: Float64Array,
 ): boolean {
   const slot = depth++;
-  const { start, velocity, goal, pose, rate } = (scratch[slot] ??= arrays());
+  scratch[slot] ??= arrays();
+  const { start, velocity, goal, pose, rate } = scratch[slot];
   try {
-    const da = v0[v] as number;
-    const db = v0[v + 1] as number;
-    const flatAngle = da === 0 && db === 0 ? undefined : Math.atan2(db, da);
+    let flatAngle: number | undefined;
+    if (x0[x] === 0 && x0[x + 1] === 0 && (v0[v] !== 0 || v0[v + 1] !== 0))
+      flatAngle = Math.atan2(v0[v + 1] as number, v0[v] as number);
     parts(start, x0, x, flatAngle);
     partsRate(velocity, x0, x, v0, v, start);
     const form = law[0];
