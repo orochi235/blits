@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Calling `physicsStore` again on the same wrapper preserves its worlds' frame records.
+
 - A seek past memory through a store holding hours of frames no longer throws a `RangeError`
   while it takes the frames back.
 - A physics mix its transport refuses, as it does a second mix under a name already taken, no

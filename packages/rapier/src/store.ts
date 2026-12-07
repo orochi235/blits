@@ -18,6 +18,7 @@ export const paging = new WeakMap<HistoryStore, Set<Pages>>();
  * `history: { ..., store: physicsStore(store) }`; a mix made alone wraps its own store.
  */
 export function physicsStore(store: HistoryStore): HistoryStore {
+  if (paging.has(store)) return store;
   const worlds = new Set<Pages>();
   const wrapped: HistoryStore = {
     page: (out) => store.page(out),
