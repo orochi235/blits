@@ -157,8 +157,11 @@ export default function run(root: HTMLElement): () => void {
   window.addEventListener('focus', focus);
   const unwatch = watchHeld(root, hold);
 
-  if (away || held) state = 'paused';
-  else {
+  if (away || held) {
+    // Adding the mix asked for a frame; paused, it waits for none.
+    frames.stop();
+    state = 'paused';
+  } else {
     // Synced once first, or the trip starts at 0 and the ticker's first sync finds it long over.
     m.sync(frameTime());
     m.cue({ patch: trip, subjects: [bar], name: 'trip' });
