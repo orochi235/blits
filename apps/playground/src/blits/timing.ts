@@ -279,13 +279,13 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     for (const [i, to] of members.entries()) {
       const from = members[i - 1];
       if (from === undefined) continue;
-      // Under a budget, a fit may start a child that allows overlap before the last one ends.
-      const overlaps =
-        order === 'queue' && g.span?.duration !== undefined && hintsOf(to)?.overlap === true;
+      // Under a budget, a fit may start a child that allows overlap sooner than its order says.
+      const fits = g.span?.duration !== undefined && hintsOf(to)?.overlap === true;
+      const overlaps = order === 'queue' && fits;
       b.edge({
         from,
         to,
-        label: overlaps ? 'then · may overlap' : label,
+        label: overlaps ? 'then · may overlap' : fits ? `up to ${label}` : label,
         // A fit lays a queue out by pass length, so the next child starts as the last fades out.
         mark: order === 'queue' && !overlaps ? 'out' : 'start',
         sets: 'turn',

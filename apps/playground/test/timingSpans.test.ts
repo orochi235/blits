@@ -38,3 +38,26 @@ describe('queue edges', () => {
     expect(p.handleOf('a')?.state).toBe('fading');
   });
 });
+
+describe('stagger edges', () => {
+  it('say a fit may shorten the share of a child that allows overlap under a budget', () => {
+    const short = { kind: 'keys' as const, period: 100, stops: [{ at: 0, delta: { glow: 1 } }] };
+    const span = (duration?: number) =>
+      comp(
+        [
+          voice({ id: 'a', patch: short, loop: false, owner: 's' }),
+          voice({ id: 'b', patch: short, loop: false, owner: 's', hints: { overlap: true } }),
+        ],
+        [
+          group({
+            id: 's',
+            kind: 'span',
+            span: { order: 'stagger', share: 0.5, ...(duration ? { duration } : {}) },
+          }),
+        ],
+      );
+    const label = (c: ReturnType<typeof span>) => timingOf(c).edges[0]?.label;
+    expect(label(span(120))).toBe('up to 50% in');
+    expect(label(span())).toBe('50% in');
+  });
+});
