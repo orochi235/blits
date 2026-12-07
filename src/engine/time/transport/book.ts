@@ -1,5 +1,6 @@
 import type { BookedHit, Booker, BookOptions, Hit, Marked, Taken } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
+import { elapsedWith } from '../clock.js';
 import { throwLater } from './ticker.js';
 
 /** A clock read further than this from the offset's prediction is a jump, not jitter. */
@@ -63,6 +64,8 @@ interface Booking {
 interface Track {
   /** Voice ms scanned up to, so a hit behind it is not taken again. */
   seenTo: number;
+  /** Voice ms it started at, before which it played nothing; -Infinity once a seek moved it. */
+  from: number;
   /** The voice's `jumps` when last looked at. */
   jumps: number;
   /** Bookings by pass and index, while still ahead or come due this sync. */
@@ -182,6 +185,7 @@ export class Book<I, O> implements Booker {
       if (voice.spec.hits !== undefined && voice.state !== 'done')
         this.tracks.set(voice, {
           seenTo: voice.elapsedAt(host.now),
+          from: Number.NEGATIVE_INFINITY,
           jumps: voice.jumps,
           booked: new Map(),
           met: this.round,
@@ -241,13 +245,20 @@ export class Book<I, O> implements Booker {
       if (!this.fits(voice.spec.score, voice.spec.tags ?? none)) continue;
       let t = this.tracks.get(voice);
       if (t === undefined) {
-        t = { seenTo: Number.NEGATIVE_INFINITY, jumps: voice.jumps, booked: new Map(), met: round };
+        t = {
+          seenTo: Number.NEGATIVE_INFINITY,
+          from: elapsedWith(voice, voice.start),
+          jumps: voice.jumps,
+          booked: new Map(),
+          met: round,
+        };
         this.tracks.set(voice, t);
       }
       t.met = round;
       // A seek counts from where it put the clock: what it jumped over is not late.
       if (t.jumps !== voice.jumps) {
         t.jumps = voice.jumps;
+        t.from = Number.NEGATIVE_INFINITY;
         t.seenTo = voice.elapsedAt(prev);
       }
       const end = host.endOf(voice);
@@ -280,7 +291,7 @@ export class Book<I, O> implements Booker {
         for (let i = 0; i < n; i++) {
           const e = passStart(pass, d) + (hits[i] as Hit).at;
           // A fractional last pass ends partway, before some of its hits.
-          if (!(e > t.seenTo && e <= hi && e < voice.span)) continue;
+          if (!(e > t.seenTo && e >= t.from && e <= hi && e < voice.span)) continue;
           const key = pass * n + i;
           if (t.booked.has(key)) continue;
           const time = this.timeOfHit(voice, hits, pass, i, end);

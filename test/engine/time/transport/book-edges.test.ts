@@ -219,3 +219,22 @@ describe('a patch with no end', () => {
     expect(took.map((t) => [t.name, t.when])).toEqual([['tick#0', 1050]]);
   });
 });
+
+describe('a voice cued partway in', () => {
+  it('books none of the hits it started past', () => {
+    const { m, took, sync } = booked({ late: 50 });
+    sync(0);
+    sync(100);
+    m.cue({
+      patch: still,
+      loop: false,
+      seek: 50,
+      hits: [
+        { at: 25, event: 'before' },
+        { at: 60, event: 'after' },
+      ],
+    });
+    sync(116);
+    expect(took.map((t) => [t.name, t.when, t.lateBy])).toEqual([['after#0', 1116, 6]]);
+  });
+});

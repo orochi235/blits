@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker takes none of the hits a voice cued with `seek` started past, where it used to take one
+  within `late` of the sync as though the voice had played it.
 - A booker books the hits of a patch whose duration is `Infinity`, where it used to skip them at
   every sync.
 - - A `gate` switches on an input changed while its mix's clock is paused, where it waited for mix
