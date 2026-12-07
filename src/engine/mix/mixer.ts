@@ -124,7 +124,7 @@ import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
 import { around } from './signals/around.js';
-import { blended, blendOf, laneRead, shareKept } from './signals/blend.js';
+import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
 import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
 import { wokenAt } from './signals/signals.js';
 import { stopWaiting } from './signals/sleepers.js';
