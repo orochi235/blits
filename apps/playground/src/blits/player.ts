@@ -5,6 +5,7 @@ import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import type { Mixed } from './kit';
 import { type Columns, columnsFor, copied, tryPull } from './playerColumns';
+import { type Act, coalesceHold, foldHistory, type Op } from './playerOps';
 import type { Subject } from './stage';
 
 export { type Columns, copied, tryPull } from './playerColumns';
@@ -32,31 +33,8 @@ export interface History {
  */
 export type SeekBy = 'replay' | 'seek';
 
-/**
- * One thing the host did to the transport, and the mix time it left: what a replay does again.
- * Live changes to voices are not among them, so a replay drops those. A `land` is a frame whose
- * clock something else moved, such as the debug panel's hold: a replay syncs it at host time `at`
- * with the gap taken out, then seeks to `to`, where the frame showed the mix.
- */
-type Act =
-  | { kind: 'sync'; at: number }
-  | { kind: 'land'; at: number; to: number }
-  | { kind: 'rate'; rate: number; over: number }
-  | { kind: 'rebase' }
-  | { kind: 'seek'; to: number; at?: number };
-type Op = Act & {
-  now: number;
-  host: number;
-  rateAfter: number;
-  rampAfter: Built['transport']['ramping'];
-  held?: true;
-};
-
 /** A gap between two syncs longer than this, ms, is a stall (a hidden tab), which `rebase` takes out. */
 const STALL_MS = 250;
-/** Amortizes cutting the prefix over many animation frames. */
-const FOLD_AFTER = 120;
-
 export class Player {
   built: Built;
   /** Where the score stands: the transport's mix time, never below 0. */
@@ -411,7 +389,7 @@ export class Player {
       if (op.to !== before && transport.now === before) return true;
       this.lastNow = transport.now;
     }
-    if (held) this.popHeld();
+    if (held) coalesceHold(this.ops, transport.now);
     this.remember(op, held);
     if (!replaying && beforeRate !== undefined) this.rememberSeekRate(beforeRate);
     this.shown();
@@ -444,40 +422,7 @@ export class Player {
       held: held ? true : undefined,
     });
     const cutoff = now - Math.max(WINDOW, history?.ms ?? 0);
-    const older = this.ops[FOLD_AFTER];
-    if (older !== undefined && older.now < cutoff) this.foldHistory(cutoff);
-  }
-
-  /**
-   * The history and plots can no longer read this prefix. Play up to its final mix time in one
-   * seek, then take its host anchor and rate so the retained frames still advance as before.
-   */
-  private foldHistory(cutoff: number): void {
-    const end = this.ops.findIndex((op) => op.now >= cutoff);
-    const last = this.ops[end - 1];
-    if (end <= FOLD_AFTER || last === undefined) return;
-    const { now, host, rateAfter, rampAfter } = last;
-    const state = { now, host, rateAfter, rampAfter };
-    const compact: Op[] = [
-      { kind: 'sync', at: 0, now: 0, host: 0, rateAfter: 1, rampAfter: null },
-      { kind: 'seek', to: now, at: host, ...state },
-      { kind: 'rate', rate: rateAfter, over: 0, ...state },
-    ];
-    if (rampAfter !== null)
-      compact.push({ kind: 'rate', rate: rampAfter.to, over: rampAfter.left, ...state });
-    if (last.kind === 'rebase') compact.push({ kind: 'rebase', ...state });
-    this.ops.splice(0, end, ...compact);
-  }
-
-  /** Coalesces stationary frames while retaining the sync that first reached their mix time. */
-  private popHeld(): void {
-    const rebased = this.ops.at(-1)?.kind === 'rebase';
-    const i = this.ops.length - (rebased ? 2 : 1);
-    const last = this.ops[i];
-    if (last?.held && last.now === this.built.transport.now) {
-      const start = rebased && this.ops[i - 1]?.kind === 'rebase' ? i - 1 : i;
-      this.ops.splice(start, i - start + 1);
-    }
+    foldHistory(this.ops, cutoff);
   }
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
