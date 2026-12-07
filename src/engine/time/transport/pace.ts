@@ -26,6 +26,13 @@ export function markAt(
 /** A clock in a pace's log, with the frame that set it, which a history store's cut goes by. */
 export interface Paced extends Clock {
   seq: number;
+  /** At rest through a hold, which means nothing without the clock that resumes after it. */
+  stop?: true;
+}
+
+/** How many of `log`'s first `n` clocks to keep: a hold's rest goes with the resume cut after it. */
+function whole(log: readonly Paced[], n: number): number {
+  return n > 1 && log[n - 1]?.stop === true ? n - 1 : n;
 }
 
 /**
@@ -171,6 +178,7 @@ export class Pace {
         rate: 0,
         ramp: null,
         seq,
+        stop: true,
       });
     next.anchorNow = to;
     if (at !== undefined) next.anchorElapsed = at;
@@ -198,7 +206,7 @@ export class Pace {
     const log = this.log;
     let n = 1;
     while (n < log.length && (log[n] as Paced).anchorNow <= u) n++;
-    log.length = n;
+    log.length = whole(log, n);
   }
 
   /** A copy holding the clocks that took effect before host time `u`, for a read back to then. */
@@ -206,6 +214,6 @@ export class Pace {
     const log = this.log;
     let n = 1;
     while (n < log.length && (log[n] as Paced).anchorNow < u) n++;
-    return new Pace(this.keeps, log.slice(0, n));
+    return new Pace(this.keeps, log.slice(0, whole(log, n)));
   }
 }
