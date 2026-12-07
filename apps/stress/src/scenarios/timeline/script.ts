@@ -40,11 +40,12 @@ export function editor(seed: number, t: Timeline) {
     const { m } = t;
     const target = Math.max(0, to);
     const from = m.now;
+    const horizon = m.horizon;
     try {
       m.seek(target);
       seeks++;
     } catch (e) {
-      if (target >= from - HISTORY_MS) {
+      if (target >= horizon) {
         found.push({
           kind: 'fail',
           at: f,
