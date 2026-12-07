@@ -31,6 +31,11 @@ describe('compileExpr', () => {
     expect(r).toEqual({ error: 'early', line: 2 });
   });
 
+  it('reports the author line of a SyntaxError thrown while evaluating', () => {
+    const r = compileExpr({ code: '(\n(() => { JSON.parse("{"); })())' }, scope, 0);
+    expect('error' in r && r.line).toBe(2);
+  });
+
   it('reports code that is not a function', () => {
     const r = compileExpr({ code: '42' }, scope, 0);
     expect(r).toEqual({ error: 'must be a function', line: null });

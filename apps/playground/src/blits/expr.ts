@@ -77,12 +77,17 @@ function compileIn<F extends (...args: never[]) => unknown>(
   scope: Record<string, unknown>,
   fallback: (...args: Parameters<F>) => ReturnType<F>,
 ): Compiled<F> {
+  let body: (...args: unknown[]) => unknown;
+  try {
+    body = new Function(...Object.keys(scope), bodyOf(code)) as typeof body;
+  } catch (err) {
+    return { error: message(err), line: syntaxLineOf(code) };
+  }
   let made: unknown;
   try {
-    made = new Function(...Object.keys(scope), bodyOf(code))(...Object.values(scope));
+    made = body(...Object.values(scope));
   } catch (err) {
-    const line = err instanceof SyntaxError ? syntaxLineOf(code) : lineOf(err);
-    return { error: message(err), line };
+    return { error: message(err), line: lineOf(err) };
   }
   if (typeof made !== 'function') return { error: 'must be a function', line: null };
   const faults: Faults = { count: 0, first: null };
