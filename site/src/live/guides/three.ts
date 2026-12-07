@@ -126,6 +126,7 @@ export default demo((d) => {
     dotMaterial.dispose();
     field.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
     canvas.remove();
   });
 
