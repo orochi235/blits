@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { Leavings } from '../../../../src/engine/history/seek/leavings.js';
 import { Restored } from '../../../../src/engine/history/seek/restored.js';
 import { Store } from '../../../../src/engine/history/seek/store.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
@@ -262,4 +263,53 @@ it('retries restoration if inspecting an unreached record throws', () => {
   expect(() => records.get('a')).toThrow('target failed');
   inspect = false;
   expect(records.get('a')).toBeUndefined();
+});
+
+it('does not keep the first rewind’s leavings after the subject is restored and dropped again', async () => {
+  const records = new Restored<object>(
+    new Store(),
+    (_key, held) => held,
+    (held) => held,
+  );
+  const subject = {};
+  const rewind = () => {
+    const leavings = new Leavings<object>();
+    leavings.push({
+      subject,
+      at: 10,
+      seq: 2,
+      sync: true,
+      held: wholeRecord(null, true, undefined),
+      ramp: null,
+      parted: null,
+    });
+    records.back(0, { seq: 1, strict: false }, leavings);
+    return new WeakRef(leavings);
+  };
+  const discarded = rewind();
+  expect(records.get(subject)).toBeDefined();
+  records.delete(subject);
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    globalThis.gc?.();
+  }
+  expect(discarded.deref()).toBeUndefined();
+  expect(records.get(subject)).toBeUndefined();
+});
+
+it('does not keep stamps for value keys after their records are deleted', () => {
+  const records = new Restored<string>(
+    new Store(),
+    (_key, held) => held,
+    (held) => held,
+  );
+  records.back(0, { seq: 1, strict: false }, null);
+  const stamps = Reflect.get(records, 'at') as Store<string, unknown>;
+  for (let i = 0; i < 100; i++) {
+    const key = `unreached-${i}`;
+    records.set(key, wholeRecord(null, false, undefined));
+    expect(stamps.get(key)).toBeDefined();
+    records.delete(key);
+    expect(stamps.get(key)).toBeUndefined();
+  }
 });
