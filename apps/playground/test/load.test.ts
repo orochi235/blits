@@ -268,6 +268,12 @@ describe('the share hash', () => {
     expect(fromHash(`#${hash}`)).toEqual(c);
   });
 
+  it('gives null for a rule on a channel named after an Object property', () => {
+    const raw = `{"rules":{"__proto__":{}},${JSON.stringify(copy()).slice(1)}`;
+    expect(load(JSON.parse(raw))).toBeNull();
+    expect(load({ ...copy(), rules: { constructor: { rule: 'sum' } } })).toBeNull();
+  });
+
   it('gives null for garbage, a missing key, or an invalid composition', () => {
     expect(fromHash('#c=garbage')).toBeNull();
     expect(fromHash('')).toBeNull();

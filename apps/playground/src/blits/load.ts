@@ -236,7 +236,10 @@ const RULE_CHECKS: Record<string, (v: unknown) => boolean> = {
         : oneOf('oklch', 'oklab')(v.lerp)),
 };
 const rules = (v: unknown) =>
-  obj(v) && Object.entries(v).every(([ch, r]) => RULE_CHECKS[ch]?.(r) === true);
+  obj(v) &&
+  Object.entries(v).every(
+    ([ch, r]) => Object.hasOwn(RULE_CHECKS, ch) && RULE_CHECKS[ch]?.(r) === true,
+  );
 
 /** `raw` as a composition when it is a version 1 one of the right shape, else null. */
 export function load(raw: unknown): Composition | null {
