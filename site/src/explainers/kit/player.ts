@@ -12,6 +12,7 @@ import {
   type SceneEvent,
   type VoiceDef,
 } from './scene';
+import { VoiceSwitches } from './voice-switches';
 
 interface Played<I, O> {
   mix: Mix<I, O>;
@@ -97,6 +98,7 @@ export class Player<I, O, C> {
   private unmarked: boolean;
   private readonly attached: Attached | null;
   private readonly cleanup: (() => void)[] = [];
+  private readonly switches = new VoiceSwitches();
 
   constructor(
     private readonly scene: Scene<I, O, C>,
@@ -124,7 +126,9 @@ export class Player<I, O, C> {
     try {
       this.main = play(this.voices, opts.name);
       this.clock = shared ?? this.main.mix;
-      this.attached = listed ? (scene.attach?.(this.main.mix, config) ?? null) : null;
+      this.attached = listed
+        ? (scene.attach?.(this.main.mix, config, this.main.handles) ?? null)
+        : null;
       if (this.attached) this.cleanup.push(() => this.attached?.close());
       this.solos = scene.ledger
         ? this.voices.map((v) => play([v], `${opts.name}: ${v.name} alone`))
@@ -202,6 +206,28 @@ export class Player<I, O, C> {
       this.own = false;
     }
     return this.frame();
+  }
+
+  /** Switches live contributions on the main and solo mixes while keeping their clocks. */
+  setVoiceEnabled(name: string, on: boolean): Frame<I, O> {
+    this.own = true;
+    try {
+      this.voices.forEach((voice, i) => {
+        if (voice.name !== name) return;
+        this.switches.set(this.main.handles[i] as Handle, on);
+        const solo = this.solos[i]?.handles[0];
+        if (solo) this.switches.set(solo, on);
+      });
+      if (this.k >= 0) {
+        this.forget(this.k);
+        this.reached = Math.min(this.reached, this.k);
+        this.seqs[this.k] = this.main.mix.seq;
+        this.read(this.k * FRAME, true);
+      }
+      return this.frame();
+    } finally {
+      this.own = false;
+    }
   }
 
   /** Tells the scene it stopped moving, as a pause does, so it hushes what it set sounding. */
@@ -359,6 +385,15 @@ export class Player<I, O, C> {
       }
     }
     const k = Math.max(0, frameOf(now - lead));
+    if (this.sought) {
+      const own = this.own;
+      this.own = true;
+      try {
+        this.switches.restore();
+      } finally {
+        this.own = own;
+      }
+    }
     this.sought = false;
     this.forget(k);
     this.k = k;
@@ -405,6 +440,8 @@ export class Player<I, O, C> {
       return;
     }
     this.forget(last.k);
+    this.switches.restore();
+    this.seqs[last.k] = main.seq;
     if (this.end !== null) this.unmarked = true;
     this.wall = main.timestamp + (k - last.k) * FRAME;
     this.k = k;

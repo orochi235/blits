@@ -48,32 +48,26 @@ const tint = patch<Swatch, Pose>(
   { writes: ['color'] },
 );
 
-function scene(c: Config): Scene<Swatch, Pose, Config> {
-  const voices: VoiceDef<Swatch, Pose>[] = [];
-  if (c.pulse)
-    voices.push({
-      name: 'Pulse',
-      color: 'v1',
-      spec: { patch: pulse, loop: true, fade: { in: 400 } },
-    });
-  if (c.wave)
-    voices.push({
-      name: 'Wave',
-      color: 'v2',
-      spec: { patch: wave, loop: true, stagger: (s) => s.i * 140, fade: { in: 400 } },
-    });
-  // Started where the logo is in its hues; from then on this clock steers the logo's.
-  const from = logoAt();
-  if (c.tint)
-    voices.push({ name: 'Tint', color: 'v3', spec: { patch: tint, loop: true, seek: from } });
+function scene(): Scene<Swatch, Pose, Config> {
   return {
     kit: PART,
     subjects: () => swatches,
-    voices: () => voices,
+    voices: (): VoiceDef<Swatch, Pose>[] => [
+      { name: 'Pulse', color: 'v1', spec: { patch: pulse, loop: true, fade: { in: 400 } } },
+      {
+        name: 'Wave',
+        color: 'v2',
+        spec: { patch: wave, loop: true, stagger: (s) => s.i * 140, fade: { in: 400 } },
+      },
+      { name: 'Tint', color: 'v3', spec: { patch: tint, loop: true, seek: logoAt() } },
+    ],
     ledger: { subject: (all) => all[2] as Swatch, channels: ['gain', 'lift', 'color'] },
-    attach(m) {
-      if (!c.tint) return { close() {} };
-      return { close: steerLogo(() => from + (Number.isNaN(m.now) ? 0 : m.now)) };
+    attach(_mix, _config, handles) {
+      const tint = handles[2];
+      const swatch = swatches[0] as Swatch;
+      return {
+        close: steerLogo(() => (tint && tint.weightOf(swatch) > 0 ? tint.elapsed : null)),
+      };
     },
   };
 }

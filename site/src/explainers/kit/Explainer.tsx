@@ -114,6 +114,7 @@ function ExplainerBody<I, O, C>({
   const s = (schema ?? noConfig) as Schema<C>;
   const resolved = useMemo(() => (schema ? resolveConfigSchema(schema) : null), [schema]);
   const [config, setConfig] = useState<C>(() => s.defaults());
+  const [switches, setSwitches] = useState<Record<string, boolean>>({});
   const built = useMemo(() => scene(config), [scene, config]);
   const duration = typeof length === 'function' ? length(config) : length;
   const page = document.title.replace(/^blits: /, '');
@@ -302,8 +303,11 @@ function ExplainerBody<I, O, C>({
             toggles={toggles?.map((g) => ({
               name: g.name,
               color: g.color,
-              on: Boolean(config[g.key]),
-              set: (on: boolean) => setConfig((c) => ({ ...c, [g.key]: on })),
+              on: switches[g.key] ?? Boolean(config[g.key]),
+              set: (on: boolean) => {
+                setSwitches((current) => ({ ...current, [g.key]: on }));
+                if (players) show(players, players.main.setVoiceEnabled(g.name, on));
+              },
             }))}
           />
         )}

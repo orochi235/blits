@@ -53,7 +53,7 @@ export interface Scene<I, O, C> {
    * beside drawing, such as booking sounds. `moving` hears, before each move, whether the player is
    * playing on in time or jumping (a seek, a scrub, a step back); `close` runs as the player closes.
    */
-  attach?(mix: Mix<I, O>, config: C): Attached;
+  attach?(mix: Mix<I, O>, config: C, handles: readonly Handle[]): Attached;
   /** The subject the ledger itemizes, and the channels it shows. */
   ledger?: { subject(subjects: I[]): I; channels: readonly (keyof O & string)[] };
 }

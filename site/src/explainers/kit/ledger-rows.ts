@@ -23,9 +23,9 @@ export function rows<I, O>(
   const switched = (toggles ?? []).flatMap((t): Row[] => {
     const named = voices.flatMap((v, i) => (v.name === t.name ? [i] : []));
     if (!t.on || named.length === 0)
-      return [{ key: `off ${t.name}`, i: -1, name: t.name, color: t.color, toggle: t }];
+      return [{ key: `switch ${t.name}`, i: -1, name: t.name, color: t.color, toggle: t }];
     return named.map((i, n) => ({
-      key: `voice ${i}`,
+      key: n === 0 ? `switch ${t.name}` : `voice ${i}`,
       i,
       name: t.name,
       color: t.color,
