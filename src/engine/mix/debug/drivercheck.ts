@@ -94,7 +94,11 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
       const where = to < from ? { frame: seqs[to] as number } : (times[to] as number);
       if (t === undefined) r.mix.seek(where);
       else t.seek(where);
-      shift += at(from) - at(to);
+      let reached = to;
+      if (typeof where === 'number')
+        while (reached + 1 < times.length && times[reached + 1] === where) reached++;
+      shift += at(from) - at(reached);
+      return reached;
     },
     get tape() {
       return r.mix.tape as NonNullable<DriverRun['mix']['tape']>;
@@ -337,15 +341,15 @@ function seeksAgain(
     sought.seek(frames, quarter);
     for (let f = quarter + 1; f <= half; f++) sought.frame(f);
     sought.seek(half, eighth);
-    sought.seek(eighth, on);
+    const reached = sought.seek(eighth, on);
     const off = first(
       (f) => sought.frame(f),
-      on + 1,
+      reached + 1,
       (f) => want.at(f),
     );
     if (off !== undefined)
       problems.push(
-        `after a seek back to frame ${eighth} and on to ${on} with no frame between, playing on puts out ${off} played first`,
+        `after a seek back to frame ${eighth} and on to ${reached} with no frame between, playing on puts out ${off} played first`,
       );
   } catch (e) {
     problems.push(`threw across two seeks with no frame between: ${describe(e)}`);
