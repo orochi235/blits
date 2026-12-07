@@ -22,6 +22,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `checkDriver`'s first run of a scene's `call` makes it between the sync and the driver's frame
   work, where a replay makes it, so a driver whose frame reads what the call set is no longer
   flagged a frame early.
+- `checkDriver` reports a tape that keeps no old future for `switchBranch` to go back to, which it
+  used to pass where the call changed nothing it compared.
 - A hold whose waking the host answers by closing the mix is freed, where it used to throw later
   and leave the transport held.
 - A held mix's `sync` refuses a host time that is not a finite number with the `RangeError` an

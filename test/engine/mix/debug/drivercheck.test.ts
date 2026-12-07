@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mix, patch, sum } from '../../../../src/index.js';
 import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
+import type { TapeMaker } from '../../../../src/types/history.js';
 
 const K = kit({ x: sum() });
 const ramp = patch<object, { x: number }>(4000, (p) => ({ x: p }), { writes: ['x'] });
@@ -140,6 +141,28 @@ describe('checkDriver', () => {
         },
       }),
     ).toEqual([]);
+  });
+
+  it('catches a tape that keeps no old future to switch back to', () => {
+    const forgetful: TapeMaker = (adapter, opts) => {
+      const h = tape(adapter as never, opts as never);
+      return new Proxy(h, {
+        get(target, key) {
+          if (key === 'branches') return () => target.branches().filter((b) => b.current);
+          const v = Reflect.get(target, key, target);
+          return typeof v === 'function' ? v.bind(target) : v;
+        },
+      });
+    };
+    const problems = checkDriver({
+      tape: forgetful,
+      restores: true,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        return { mix: m, frame() {}, output: () => 0, call: () => m.call('nothing', () => {}) };
+      },
+    });
+    expect(problems).toEqual([expect.stringMatching(/keeps no branch with the call/)]);
   });
 
   it('reports a scene that throws when made for the call check, rather than throwing', () => {

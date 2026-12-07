@@ -332,7 +332,12 @@ function seeksAgain(
       ];
     sought.seek(frames, quarter);
     const old = sought.tape.branches().find((b) => !b.current);
-    if (old !== undefined) sought.tape.switchBranch(old.id);
+    if (old === undefined)
+      return [
+        ...problems,
+        `after a seek back and a host call starting a new future, its tape keeps no branch with the call at frame ${half} to switch back to`,
+      ];
+    sought.tape.switchBranch(old.id);
     off = first(
       (f) => sought.frame(f),
       quarter + 1,
