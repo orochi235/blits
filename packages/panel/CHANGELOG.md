@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel's pick button stays enabled while picking is armed, so it can be turned off after the
+  page's last mix goes away.
 - The panel's rate menu lists the held clock's rate when it is none of its presets, such as ×0.75
   set by the page, rather than showing ×0.
 - The panel's step button is disabled while the held mix has never synced, which has nothing to

@@ -60,7 +60,7 @@ export function Side({
         <button
           type="button"
           className={s.arming ? 'bp-on' : ''}
-          disabled={mix === undefined && s.mixes.length === 0}
+          disabled={!s.arming && mix === undefined && s.mixes.length === 0}
           title="pick a subject on the page"
           onClick={() => send({ kind: 'arm', on: !s.arming })}
         >

@@ -83,3 +83,24 @@ describe("a hovered subject's outline", () => {
     expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
   });
 });
+
+it('lets an armed pick be turned off with no mix left on the page', async () => {
+  const fns = new Set<(e: Event) => void>();
+  const source: Source = {
+    subscribe(fn) {
+      fns.add(fn);
+      fn({ kind: 'arming', on: true });
+      return () => fns.delete(fn);
+    },
+    send: () => {},
+  };
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(Panel, { source, docked: true })));
+  const pick = host.querySelector(
+    'button[title="pick a subject on the page"]',
+  ) as HTMLButtonElement;
+  expect(pick.disabled).toBe(false);
+  await act(async () => root.unmount());
+});
