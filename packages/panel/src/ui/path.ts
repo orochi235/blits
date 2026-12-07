@@ -20,10 +20,19 @@ export function rangeOf(series: readonly Series[]): [number, number] {
         if (v > hi) hi = v;
       }
   if (!Number.isFinite(lo)) return [-0.5, 0.5];
-  if (hi - lo < 1e-9) return [lo - 0.5, hi + 0.5];
-  const pad = (hi - lo) * 0.05;
+  // Bounded so the span and its padding stay finite; padded by at least a part in a million of the
+  // values, so it stays wider than a value's rounding.
+  lo = Math.max(lo, -VALUE_LIMIT);
+  hi = Math.min(hi, VALUE_LIMIT);
+  const pad = Math.max(
+    (hi - lo) * 0.05,
+    Math.max(Math.abs(lo), Math.abs(hi)) * 1e-6,
+    hi - lo < 1e-9 ? 0.5 : 0,
+  );
   return [lo - pad, hi + pad];
 }
+
+const VALUE_LIMIT = 1e300;
 
 /**
  * The time span a plot shows, in ms: `span` where it is given and not empty, else the samples', at

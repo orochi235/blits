@@ -10,6 +10,9 @@ section here.
 
 ### Fixed
 
+- `ChannelPlot` gives a channel with huge values, such as one that stays at `1e20` or spans
+  `-1e308` to `1e308`, a finite y-axis with room above and below its line, rather than a flat or
+  infinite one.
 - `ChannelPlot` and `ColorStrip` draw a `range` shorter than a millisecond as given, rather than
   widening it to a second, and widen a span of samples shorter than a second to the second their
   documentation promises.
