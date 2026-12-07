@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An `all` join keeps each member's answer even while an earlier member is unknown, so it no longer
+  waits for good once an announced member has passed. An `any` join waits while a member is a host
+  time a paused mix may yet reach earlier, and bounds a nested `all` that is still unknown by its
+  latest member rather than its earliest.
 - A cue's check for a placement that waits on itself refuses only what can never be placed. It
   takes a voice whose own name an announced mark answers, a query whose tag or channel the voice
   lacks, a loop through a voice whose start or out is already fixed, and a `next`, `earliest` or

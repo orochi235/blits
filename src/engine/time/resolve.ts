@@ -33,13 +33,15 @@ export function resolve<I, O>(
   const o = self.owner;
   if (typeof a === 'number') return o === null ? mixAt(mix, a - self.offset) : a;
   if ('all' in a) {
+    // Every member is asked, so each one known keeps its answer for once its target has left.
     let latest = Number.NEGATIVE_INFINITY;
+    let unknown = false;
     for (const m of a.all) {
       const t = member(mix, m, self, before);
-      if (t === undefined) return undefined;
-      latest = Math.max(latest, t);
+      if (t === undefined) unknown = true;
+      else latest = Math.max(latest, t);
     }
-    return a.all.length === 0 ? undefined : latest;
+    return a.all.length === 0 || unknown ? undefined : latest;
   }
   if ('any' in a) {
     // A member still unknown answers no earlier than now plus its lead, so the earliest known one
@@ -49,7 +51,8 @@ export function resolve<I, O>(
     let lead = Number.POSITIVE_INFINITY;
     for (const m of a.any) {
       const t = member(mix, m, self, before);
-      if (t === undefined) lead = Math.min(lead, leadOf(m));
+      // Infinity is a host time the mix may never reach, so it may yet come earlier.
+      if (t === undefined || t === Number.POSITIVE_INFINITY) lead = Math.min(lead, leadOf(m));
       else earliest = Math.min(earliest, t);
     }
     if (earliest === Number.POSITIVE_INFINITY) return undefined;
@@ -82,13 +85,19 @@ export function resolve<I, O>(
 
 /**
  * The least an anchor still unknown can answer past now: a mark not yet known is not yet passed, so
- * it answers its `by` later or more, `before` its `by` earlier; a join no less than its least member.
+ * it answers its `by` later or more, `before` its `by` earlier; `any` no less than its least member,
+ * `all` no less than its greatest.
  */
 function leadOf(a: Anchor): number {
-  if ('any' in a || 'all' in a) {
+  if ('any' in a) {
     let least = Number.POSITIVE_INFINITY;
-    for (const m of 'any' in a ? a.any : a.all) least = Math.min(least, leadOf(m));
+    for (const m of a.any) least = Math.min(least, leadOf(m));
     return least;
+  }
+  if ('all' in a) {
+    let most = Number.NEGATIVE_INFINITY;
+    for (const m of a.all) most = Math.max(most, leadOf(m));
+    return most;
   }
   return 'before' in a ? -(a.by ?? 0) : (a.by ?? 0);
 }
