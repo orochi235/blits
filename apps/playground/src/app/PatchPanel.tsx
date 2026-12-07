@@ -185,6 +185,7 @@ export interface PatchPanelProps {
 
 export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPanelProps) {
   const p = v.patch;
+  const [timelineFault, setTimelineFault] = useState<string | null>(null);
   const [mode, setMode] = useState<'dope' | 'graph'>('dope');
   const schema = useMemo(schemaOf, []);
   const set = (patch: PatchSource) => onChange({ ...v, patch });
@@ -266,13 +267,22 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
           transport={false}
           onSeek={() => {}}
           renderKeyEditor={KeyEditor}
-          onChange={(tracks) =>
-            set({
-              ...p,
-              stops: stopsOf(tracks as SampledTrack<unknown>[], p.period, p.stops, p.delayBy),
-            })
-          }
+          onChange={(tracks) => {
+            try {
+              const stops = stopsOf(
+                tracks as SampledTrack<unknown>[],
+                p.period,
+                p.stops,
+                p.delayBy,
+              );
+              set({ ...p, stops });
+              setTimelineFault(null);
+            } catch (error) {
+              setTimelineFault(error instanceof Error ? error.message : String(error));
+            }
+          }}
         />
+        {timelineFault && <p role="alert">{timelineFault}</p>}
       </div>
     );
     renderers['keys.ease'] = () => (

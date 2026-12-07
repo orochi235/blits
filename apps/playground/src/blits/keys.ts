@@ -104,13 +104,14 @@ export function stopsOf(
   previous: readonly Stop[] = [],
   delayBy: Delays = {},
 ): Stop[] {
-  const byAt = new Map<number, Stop[]>();
-  for (const track of tracks) {
+  const same = (a: Ease | undefined, b: Ease | undefined) =>
+    JSON.stringify(a) === JSON.stringify(b);
+  const changes = new Map<Stop, Ease | undefined>();
+  const authored = tracks.map((track) => {
     const ch = track.label as ChannelName;
     const delay = delayBy[ch] ?? 0;
     const old = previous.filter((stop) => stop.delta[ch] !== undefined);
-    const lastAt = new Map<number, number>();
-    for (const [i, key] of track.keys.entries()) {
+    const keys = track.keys.map((key, i) => {
       const ordinal = old.length === track.keys.length ? old[i] : undefined;
       const dated =
         ordinal && timeOf(ordinal.at, period, delay) === key.t
@@ -125,17 +126,30 @@ export function stopsOf(
         key.easing !== undefined && typeof key.easing !== 'string' && inherits.has(key.easing)
           ? undefined
           : (toBlits(key.easing) ?? undefined);
+      if (dated && !same(ease, toBlits(toWeasel(dated.ease)) ?? undefined)) {
+        if (changes.has(dated) && !same(ease, changes.get(dated))) {
+          throw new Error('Keys that share a stop must use the same easing.');
+        }
+        changes.set(dated, ease);
+      }
+      return { at, ease, dated, value: key.value };
+    });
+    return { ch, keys };
+  });
+
+  const byAt = new Map<number, Stop[]>();
+  for (const { ch, keys } of authored) {
+    const lastAt = new Map<number, number>();
+    for (const { at, ease: ownEase, dated, value } of keys) {
+      const ease = dated && changes.has(dated) ? changes.get(dated) : ownEase;
       const stops = byAt.get(at) ?? [];
       const after = lastAt.get(at) ?? -1;
       const found = stops.findIndex(
-        (stop, index) =>
-          index > after &&
-          stop.delta[ch] === undefined &&
-          JSON.stringify(stop.ease) === JSON.stringify(ease),
+        (stop, index) => index > after && stop.delta[ch] === undefined && same(stop.ease, ease),
       );
       const index = found < 0 ? stops.length : found;
       const stop = stops[index] ?? { at, delta: {}, ...(ease === undefined ? {} : { ease }) };
-      (stop.delta as Record<string, unknown>)[ch] = key.value;
+      (stop.delta as Record<string, unknown>)[ch] = value;
       stops[index] = stop;
       lastAt.set(at, index);
       byAt.set(at, stops);

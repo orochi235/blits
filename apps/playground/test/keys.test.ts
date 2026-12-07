@@ -154,7 +154,7 @@ describe('a moved key', () => {
 });
 
 describe('keys at one time with different eases', () => {
-  it('become stops of their own, so each channel keeps its curve', () => {
+  it('take the edited ease when only one key’s ease changes', () => {
     const before: Stop[] = [
       { at: 0, delta: { scale: 1, opacity: 1 } },
       { at: 0.5, delta: { scale: 2, opacity: 0 } },
@@ -164,9 +164,21 @@ describe('keys at one time with different eases', () => {
     if (scale) scale.easing = 'easeInQuad';
     expect(stopsOf(tracks, 1000, before)).toEqual([
       { at: 0, delta: { scale: 1, opacity: 1 } },
-      { at: 0.5, delta: { scale: 2 }, ease: 'easeInQuad' },
-      { at: 0.5, delta: { opacity: 0 } },
+      { at: 0.5, delta: { scale: 2, opacity: 0 }, ease: 'easeInQuad' },
     ]);
+  });
+
+  it('reject conflicting edits to one shared stop', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1, opacity: 1 } },
+      { at: 0.5, delta: { scale: 2, opacity: 0 } },
+    ];
+    const tracks = tracksOf(before, 1000);
+    const scale = tracks.find((track) => track.label === 'scale')?.keys[1];
+    const opacity = tracks.find((track) => track.label === 'opacity')?.keys[1];
+    if (scale) scale.easing = 'easeInQuad';
+    if (opacity) opacity.easing = 'easeOutQuad';
+    expect(() => stopsOf(tracks, 1000, before)).toThrow('must use the same easing');
   });
 
   it('share a stop where they share an ease', () => {
