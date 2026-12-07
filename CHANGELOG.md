@@ -21,6 +21,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `checkPatch` takes its copy of the subject before calling anything and compares it after the last
   call, so a change `state()` makes, or one made only in the last runs, is reported, as
   `at(), step() or state() changed the subject`.
+- `checkPatch` sees a `state()` that hands every subject the same nested object, not only the same
+  state, and compares two runs' states as each landed, before the second could change the first.
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
 - `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate

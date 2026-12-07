@@ -109,8 +109,11 @@ export function checkPatch<I, O, S = void, H = unknown>(
   if (patch.state)
     attempt('state()', () => {
       const a = fresh();
-      if (typeof a === 'object' && a !== null && a === fresh())
-        note('state() hands every subject the same object, so they share state');
+      const b = fresh();
+      const at = sharedIn(b, a, 'state');
+      if (at === 'state') note('state() hands every subject the same object, so they share state');
+      else if (at !== undefined)
+        note(`state() hands every subject the same ${at}, so they share state`);
     });
 
   /** Fresh state after `steps` steps, and the setting that keeps for it, as a mix keeps per voice. */
@@ -152,8 +155,10 @@ export function checkPatch<I, O, S = void, H = unknown>(
 
   if (patch.step || patch.state) {
     const a = run();
+    // Copied before the second run, which may reach the first's state through a shared part.
+    const landed = a === failed ? failed : snapshot(a.state);
     const b = run();
-    if (a !== failed && b !== failed && !equal(a.state, b.state))
+    if (landed !== failed && b !== failed && !equal(landed, b.state))
       note('step() lands somewhere else from the same start and steps');
     if (a !== failed && patch.clone) checkClone(patch.clone.bind(patch), a.state, note, attempt);
     if ((patch.pack === undefined) !== (patch.unpack === undefined))

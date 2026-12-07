@@ -104,6 +104,7 @@ describe('checkPatch', () => {
     expect(checkPatch(integrator({ state: () => one }), { subject })).toEqual([
       'state() hands every subject the same object, so they share state',
       'at() gives a different delta for the same phase, subject and state',
+      'step() lands somewhere else from the same start and steps',
     ]);
   });
 

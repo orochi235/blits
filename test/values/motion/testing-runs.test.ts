@@ -37,3 +37,37 @@ describe('checkPatch on the subject', () => {
     expect(checkPatch(p, { subject: { id: 'a' } })).toContain(changed);
   });
 });
+
+describe('checkPatch on state', () => {
+  it('sees a nested object every fresh state shares', () => {
+    const point = { x: 0 };
+    const p = patch<Part, Pose, { point: { x: number } }>(100, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => ({ point }),
+      step: (s) => {
+        s.point.x = 5;
+      },
+    });
+    expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([
+      'state() hands every subject the same state.point, so they share state',
+    ]);
+  });
+
+  it('compares each run where it landed, before the next run can reach it', () => {
+    const shared = { n: 0 };
+    let runs = 0;
+    const p = patch<Part, Pose, { inner: { n: number } }>(100, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => {
+        runs++;
+        return { inner: shared };
+      },
+      step: (s) => {
+        s.inner.n = runs;
+      },
+    });
+    expect(checkPatch(p, { subject: { id: 'a' } })).toContain(
+      'step() lands somewhere else from the same start and steps',
+    );
+  });
+});
