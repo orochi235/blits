@@ -52,8 +52,9 @@ export default demo((d) => {
       const sim = physics(kit<Pose2>(channels2), {
         rapier: RAPIER,
         name: 'physics',
-        // Kept so the debug panel can seek back through the last ten seconds.
-        history: { ...d.history(), every: 250 },
+        // Kept so the debug panel can seek back through the last ten seconds, with what the tidy
+        // level read, so a read back crossfades as it did then.
+        history: { ...d.history(), every: 250, inputs: true },
         weight: share(toward, 0, 2),
       });
       d.closes(sim);
@@ -77,19 +78,17 @@ export default demo((d) => {
 
       // Each box's tidy place plays in the simulation's role, so the two crossfade by weight.
       const spots = spotsFor(width, boxes.length, SIZE, FLOOR);
-      for (const [i, box] of boxes.entries())
+      const places = boxes.map((box, i) =>
         box.cue({
           patch: rest(spots[i] as [number, number]),
           role: sim.role,
           weight: share(toward, 1, 2),
-        });
-      let tidy = false;
+        }),
+      );
+      // Whether the boxes are tidied is read from the mix, so the button agrees with a seek.
+      const tidy = () => (places[0]?.weightOf(boxes[0] as object) ?? 0) > 0.5;
       button.disabled = false;
-      d.on(button, 'click', () => {
-        tidy = !tidy;
-        tidied.set(tidy ? 1 : 0);
-        button.textContent = tidy ? 'Let go' : 'Tidy';
-      });
+      d.on(button, 'click', () => tidied.set(tidy() ? 0 : 1));
       d.on(canvas, 'click', () => {
         for (const box of boxes) box.drive({ patch: gust });
       });
@@ -114,6 +113,8 @@ export default demo((d) => {
             ctx.fillRect(-SIZE * px, -SIZE * px, 2 * SIZE * px, 2 * SIZE * px);
             ctx.restore();
           }
+          const label = tidy() ? 'Let go' : 'Tidy';
+          if (button.textContent !== label) button.textContent = label;
         },
         { sleep: false },
       );
