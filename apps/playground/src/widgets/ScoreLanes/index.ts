@@ -91,6 +91,8 @@ export interface ScoreLanesProps {
   onSelect(id: string | null): void;
   onEdit(edit: ClipEdit): void;
   onScrub(t: number): void;
+  /** Changes when a pointer begins or ends a score scrub. */
+  onScrubbing?(active: boolean): void;
   headers?: readonly Header[];
   marks?: readonly ScoreMark[];
   onFold?(id: string, folded: boolean): void;

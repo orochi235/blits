@@ -34,13 +34,30 @@
   color: var(--wzl-fg-muted);
 }
 
-/* Fields on one line, outside any panel: the header's and the stage's. */
+/* Fields outside a panel, such as the header and stage controls. */
 .bar {
   display: flex;
   align-items: center;
   gap: var(--wzl-space-md);
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .bar > * {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+:global(.lk-shell-header-actions):has(.header) {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}
+
+:global(.lk-shell-header-actions) :has(.header) {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
 }

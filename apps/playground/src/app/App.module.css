@@ -71,3 +71,9 @@
   font-size: var(--wzl-font-size-sm);
   font-weight: 600;
 }
+
+.shareLink {
+  min-width: 0;
+  user-select: all;
+  overflow-wrap: anywhere;
+}

@@ -97,6 +97,9 @@ export class Player {
   // Where the transport's clock stood after the player's last sync of it; null before the first.
   private lastNow: number | null = null;
   private follows = false;
+  private shownSeq = -1;
+  private shownNow = Number.NaN;
+  private offSeek: (() => void) | undefined;
   // A rebase waits in the transport until the next sync, whatever ops come between.
   private rebased = false;
   private readonly scratch: Columns;
@@ -132,7 +135,7 @@ export class Player {
      * its host did, and its booker tag. `listed: false` keeps its mixes off the debug panel until
      * `list(true)`, for a player made during a render, which React may throw away.
      */
-    init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean },
+    init?: { levels: readonly Level[]; from?: Player | null; listed?: boolean; length?: number },
   ) {
     this.isListed = init?.listed ?? true;
     this.columns = Player.columnsFor(subjects.length);
@@ -147,7 +150,7 @@ export class Player {
     }
     if (init) this.author(init.levels);
     this.built = this.fresh();
-    if (from) this.replay(from.ops, from.t, from.lastHost);
+    if (from) this.replay(from.ops, Math.min(from.t, init?.length ?? Infinity), from.lastHost);
     else this.apply({ kind: 'sync', at: 0 });
     this.emit();
   }
@@ -162,6 +165,7 @@ export class Player {
     if (on) this.rebuild();
     else {
       this.events.detach();
+      this.offSeek?.();
       close(this.built);
     }
   }
@@ -248,9 +252,9 @@ export class Player {
    * levels, a slider move is dropped when its level is gone or the composition's own value for it
    * changed, so an edit takes effect.
    */
-  rebuild(levels?: readonly Level[]): void {
+  rebuild(levels?: readonly Level[], length = Infinity): void {
     if (levels) this.author(levels);
-    this.replay(this.ops, this.built.transport.now);
+    this.replay(this.ops, Math.min(this.built.transport.now, length));
     this.emit();
   }
 
@@ -348,18 +352,23 @@ export class Player {
   }
 
   setLevel(name: string, value: number): void {
+    const level = this.built.levels.get(name);
+    if (!level) return;
     this.slid.set(name, value);
-    this.built.levels.get(name)?.set(value);
+    level.set(value);
+    this.shown();
+    this.emit();
   }
 
   private author(levels: readonly Level[]): void {
-    const next = new Map(levels.map((l) => [l.name, l.value]));
-    for (const name of this.slid.keys()) {
-      const was = this.authored?.get(name);
-      if (!next.has(name) || (this.authored !== null && was !== next.get(name)))
+    const next = new Map(levels.map((l) => [l.name, l]));
+    for (const [name, value] of this.slid) {
+      const level = next.get(name);
+      if (!level || (this.authored !== null && this.authored.get(name) !== level.value))
         this.slid.delete(name);
+      else this.slid.set(name, Math.min(level.max, Math.max(level.min, value)));
     }
-    this.authored = next;
+    this.authored = new Map(levels.map((l) => [l.name, l.value]));
   }
 
   /** The transport's clock and frame number, which a seek back by `transport.seek` restores. */
@@ -423,7 +432,9 @@ export class Player {
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
   private shown(): void {
-    const now = this.built.transport.now;
+    const { now, seq } = this.built.transport;
+    this.shownSeq = seq;
+    this.shownNow = now;
     const t = Math.max(0, now);
     if (t < this.t) {
       this.events.cut(now);
@@ -521,6 +532,7 @@ export class Player {
 
   private fresh(): Built {
     // Unset only while the constructor makes the first.
+    this.offSeek?.();
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
@@ -534,6 +546,19 @@ export class Player {
     this.samples = [];
     this.t = 0;
     this.events.attach(built, () => this.lastHost);
+    if (this.isListed) {
+      this.offSeek = built.transport.onSeek(() => {
+        // The player draws its own seeks before this microtask. A debugger seek may happen
+        // between frames, including while the playground's playback is paused.
+        queueMicrotask(() => {
+          if (!this.isListed || this.built !== built) return;
+          const { seq, now } = built.transport;
+          if (this.shownSeq === seq && this.shownNow === now) return;
+          this.shown();
+          this.emit();
+        });
+      });
+    }
     return built;
   }
 

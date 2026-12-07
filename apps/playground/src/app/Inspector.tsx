@@ -40,18 +40,29 @@ export function Inspector({ player, comp }: InspectorProps) {
         const label = doubts ? `${ch} · ${doubts[ch]}` : ch;
         if (ch === 'color')
           return (
-            <ColorStrip
-              key={ch}
-              label={label}
-              times={times}
-              colors={h.map((x) =>
-                x.full?.color === undefined ? undefined : colorsOf(x.full.color),
-              )}
-              playhead={t}
-            />
+            <div key={ch}>
+              <ColorStrip
+                label={label}
+                times={times}
+                colors={h.map((x) => (x.full?.color ? colorsOf(x.full.color) : undefined))}
+                playhead={t}
+              />
+              {voices.map((voice) => (
+                <ColorStrip
+                  key={voice.id}
+                  label={`color · ${voice.name} alone`}
+                  times={times}
+                  colors={h.map((sample) => {
+                    const pose = sample.solos.get(voice.id);
+                    return pose?.color ? colorsOf(pose.color) : undefined;
+                  })}
+                  playhead={t}
+                />
+              ))}
+            </div>
           );
         const series: Series[] = voices.map((v) => ({
-          id: v.id,
+          id: `voice:${v.id}`,
           hue: v.hue,
           values: h.map((x) => plotted(x.solos.get(v.id), ch)),
         }));

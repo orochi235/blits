@@ -242,6 +242,22 @@ describe('Player', () => {
     expect(bits(still.columns)).not.toEqual(want);
   });
 
+  it('redraws the paused stage and plots when a live level changes', () => {
+    const comp: Composition = {
+      ...c,
+      voices: c.voices.map((v) => ({ ...v, weight: { code: 'level("k")' } })),
+    };
+    const p = new Player(() => compile(comp, subjects, { solos: true }), subjects);
+    p.pick(1);
+    p.seek(750);
+    const before = p.columns.offset[2] as number;
+    expect(before).toBeGreaterThan(0);
+    p.setLevel('k', 0);
+    expect(p.t).toBe(750);
+    expect(p.columns.offset[2]).toBe(0);
+    expect(p.getSnapshot().samples.at(-1)?.weights.get('sp')).toBe(0);
+  });
+
   it('an edit to a level drops its slider move; an unchanged level keeps it', () => {
     let comp = c;
     const p = new Player(() => compile(comp, subjects, { solos: true }), subjects);
@@ -269,6 +285,15 @@ describe('Player', () => {
     expect(bits(p.columns)).toEqual(at(0.25));
   });
 
+  it('clamps a live level when the authored limits narrow', () => {
+    let comp = c;
+    const p = new Player(() => compile(comp, subjects), subjects, { levels: comp.levels });
+    p.setLevel('k', 0.5);
+    comp = { ...comp, levels: [{ name: 'k', value: 1, min: 0.75, max: 1 }] };
+    p.rebuild(comp.levels);
+    expect(p.moved.get('k')).toBe(0.75);
+  });
+
   it('a player taking over keeps the playhead and moves, unless the level was edited', () => {
     const old = new Player(() => compile(c, subjects), subjects, { levels: c.levels });
     old.setLevel('k', 0.5);
@@ -287,6 +312,18 @@ describe('Player', () => {
     old.events.tag = 'lead';
     const next = new Player(() => compile(c, subjects), subjects, { levels: c.levels, from: old });
     expect(next.events.tag).toBe('lead');
+  });
+
+  it('clamps the playhead to the new length on a rebuild or stage replacement', () => {
+    let comp = c;
+    const build = () => compile(comp, subjects);
+    const p = new Player(build, subjects, { levels: comp.levels });
+    p.seek(750);
+    comp = { ...comp, length: 500 };
+    const next = new Player(build, subjects, { levels: comp.levels, from: p, length: comp.length });
+    p.rebuild(comp.levels, comp.length);
+    expect(p.t).toBe(500);
+    expect(next.t).toBe(500);
   });
 
   it('rebuild keeps the playhead and the pose', () => {

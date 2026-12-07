@@ -12,15 +12,16 @@ import { type RefObject, useCallback, useEffect, useState } from 'react';
 export function usePlayback(
   player: Player,
   comp: RefObject<Composition>,
-  opts: { loop: boolean; tick(): void },
+  opts: { loop: boolean; scrubbing?: boolean; tick(): void },
 ) {
-  const { loop, tick } = opts;
+  const { loop, tick, scrubbing } = opts;
   const [playing, setPlaying] = useState(true);
 
   useEffect(() => {
-    if (!playing) return;
-    player.rebase();
-    let id = requestAnimationFrame(function step(now) {
+    if (!playing || scrubbing) return;
+    let id: number | null = null;
+    const step = (now: number) => {
+      id = null;
       player.sync(now);
       const end = comp.current.length;
       // While something else moves the mix's clock, the score follows it and never loops.
@@ -35,9 +36,26 @@ export function usePlayback(
       }
       tick();
       id = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(id);
-  }, [playing, loop, player, tick, comp]);
+    };
+    const start = () => {
+      if (id !== null) return;
+      player.rebase();
+      id = requestAnimationFrame(step);
+    };
+    const stop = () => {
+      if (id === null) return;
+      cancelAnimationFrame(id);
+      id = null;
+    };
+    window.addEventListener('blur', stop);
+    window.addEventListener('focus', start);
+    if (document.hasFocus()) start();
+    return () => {
+      stop();
+      window.removeEventListener('blur', stop);
+      window.removeEventListener('focus', start);
+    };
+  }, [playing, scrubbing, loop, player, tick, comp]);
 
   const play = useCallback(
     (on: boolean) => {

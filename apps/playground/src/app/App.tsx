@@ -28,7 +28,7 @@ import { useCourses } from './useCourses';
 import { usePlayback } from './usePlayback';
 import { useScore } from './useScore';
 import { useTracksOpen } from './useTracksOpen';
-import { VoiceColumn } from './VoiceColumn';
+import { selectLink, VoiceColumn } from './VoiceColumn';
 
 /** How long "link copied" stays up. */
 const NOTICE_MS = 3000;
@@ -48,6 +48,7 @@ export function App() {
     const p = new Player(build, subjects, {
       levels: compRef.current.levels,
       from: last.current,
+      length: compRef.current.length,
       listed: false,
     });
     compiled.current = compRef.current;
@@ -60,8 +61,10 @@ export function App() {
   }, [player]);
   const [frame, setFrame] = useState(0);
   const tick = useCallback(() => setFrame((f) => f + 1), []);
+  useEffect(() => player.subscribe(tick), [player, tick]);
   const [loop, setLoop] = useState(true);
-  const { playing, play } = usePlayback(player, compRef, { loop, tick });
+  const [scrubbing, setScrubbing] = useState(false);
+  const { playing, play } = usePlayback(player, compRef, { loop, tick, scrubbing });
   const [live, setLive] = useState(false);
   const [seekBy, setSeekBy] = useState<SeekBy>('seek');
   // In live mode, how long a rate change ramps and a mute fades, ms; undefined at once.
@@ -71,8 +74,8 @@ export function App() {
   }, [player, seekBy]);
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<PanelTab>('plots');
-  const faultKey = player.built.errors.map((e) => e.voice ?? '').join('|');
-  const faulted = useMemo(() => new Set(faultKey.split('|').filter(Boolean)), [faultKey]);
+  const faultKey = JSON.stringify(player.built.errors.flatMap((e) => (e.voice ? [e.voice] : [])));
+  const faulted = useMemo(() => new Set<string>(JSON.parse(faultKey)), [faultKey]);
   const pickVoice = (id: string | null) => {
     setSelected(id);
     if (id !== null) setTab('voice');
@@ -82,9 +85,10 @@ export function App() {
   useEffect(() => player.pick(shown), [player, shown]);
   // A link the clipboard took, or one it refused, left on screen to copy by hand.
   const [shared, setShared] = useState<{ copied: boolean; url: string } | null>(null);
-  const linkRef = useRef<HTMLInputElement>(null);
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const shareRequest = useRef(0);
   useEffect(() => {
-    linkRef.current?.select();
+    if (linkRef.current) selectLink(linkRef.current);
     if (!shared?.copied) return;
     const id = setTimeout(() => setShared(null), NOTICE_MS);
     return () => clearTimeout(id);
@@ -92,7 +96,7 @@ export function App() {
 
   // Every edit recompiles and replays to the playhead.
   useEffect(() => {
-    if (compiled.current !== comp) player.rebuild(comp.levels);
+    if (compiled.current !== comp) player.rebuild(comp.levels, comp.length);
     compiled.current = comp;
     tick();
   }, [comp, player, tick]);
@@ -132,9 +136,15 @@ export function App() {
   };
   const copyLink = () => {
     const url = share();
-    const failed = () => setShared({ copied: false, url });
-    if (!navigator.clipboard?.writeText) return failed();
-    navigator.clipboard.writeText(url).then(() => setShared({ copied: true, url }), failed);
+    const request = ++shareRequest.current;
+    const done = (copied: boolean) => {
+      if (request === shareRequest.current) setShared({ copied, url });
+    };
+    if (!navigator.clipboard?.writeText) return done(false);
+    navigator.clipboard.writeText(url).then(
+      () => done(true),
+      () => done(false),
+    );
   };
 
   const loadPreset = useCallback(
@@ -160,6 +170,13 @@ export function App() {
     <PanelTabs
       tab={tab}
       onTab={setTab}
+      notice={
+        refusedLink && (
+          <p className={s.row} role="status">
+            The shared link holds no composition the playground can load.
+          </p>
+        )
+      }
       plots={
         <>
           <Inspector player={player} comp={comp} />
@@ -176,7 +193,6 @@ export function App() {
           subject={shown !== null ? subjects[shown] : undefined}
           live={live}
           shared={shared}
-          refusedLink={refusedLink}
           linkRef={linkRef}
           onAddVoice={addVoice}
           onAddGroup={addGroupOf}
@@ -185,7 +201,10 @@ export function App() {
           onGroup={(g) => set(setGroup(compRef.current, g))}
           onDeleteGroup={removeGroup}
           onShare={copyLink}
-          onCloseShare={() => setShared(null)}
+          onCloseShare={() => {
+            shareRequest.current++;
+            setShared(null);
+          }}
           onActed={tick}
         />
       }
@@ -282,6 +301,7 @@ export function App() {
                 selected={selected}
                 onSelect={pickVoice}
                 onScrub={scrub}
+                onScrubbing={setScrubbing}
                 onEdit={edit}
               />
             </section>
