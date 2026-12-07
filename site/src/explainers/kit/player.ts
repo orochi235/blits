@@ -60,7 +60,10 @@ export class Player<I, O, C> {
   private k = -1;
   /** The furthest frame played; events up to it are on the tape, and play from there. */
   private reached = -1;
-  /** The host clock every sync passes: it only goes forward, wherever the mix is sought. */
+  /**
+   * The host clock every sync passes. It never goes back past the mix's last sync; a seek back sets
+   * it so the next sync counts the frames from the one sought to, hidden ones included.
+   */
   private wall = 0;
   private closed = false;
   /** True while this player is the one calling the mix, so a wake it causes is not a debugger's. */
@@ -343,6 +346,7 @@ export class Player<I, O, C> {
       if (s !== undefined) p.mix.seek({ frame: s });
     }
     this.forget(last.k);
+    this.wall = main.timestamp + (k - last.k) * FRAME;
     this.k = k;
     this.hidden = this.hiddenAt(k);
     this.read(last.k * FRAME, true);

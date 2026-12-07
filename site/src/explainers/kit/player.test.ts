@@ -359,4 +359,19 @@ describe('the explainer player', () => {
     expect(p.at(100).poses[0]).toEqual({});
     p.close();
   });
+
+  it('counts the whole hidden stretch where it plays on from a seek back into it', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 600,
+    };
+    const p = new Player(hiding, {}, { name: 'player-hidden-back', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 48; k++) p.at(k * FRAME);
+    const first = m.now;
+    p.at(24 * FRAME);
+    for (let k = 25; k <= 48; k++) expect(p.at(k * FRAME).t).toBeCloseTo(k * FRAME);
+    expect(m.now).toBeCloseTo(first, 3);
+    p.close();
+  });
 });
