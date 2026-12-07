@@ -124,7 +124,15 @@ export default function Role() {
           const w = frame.handles[i]?.weightOf(subject) ?? (i === 0 ? 1 - k : k);
           lamp(ctx, ink, x, cy, r, w, ink.voice(`v${i + 1}`));
           label(ctx, i === 0 ? 'A' : 'B', x, cy - r - 12, ink.ink, 'center');
-          label(ctx, `${compact ? '' : 'weight '}${w.toFixed(2)}`, x, cy + r + 20, ink.soft, 'center', true);
+          label(
+            ctx,
+            `${compact ? '' : 'weight '}${w.toFixed(2)}`,
+            x,
+            cy + r + 20,
+            ink.soft,
+            'center',
+            true,
+          );
         });
         label(ctx, `each writes ${c.gain.toFixed(2)}`, split / 2, cy + r + 42, ink.soft, 'center');
 
