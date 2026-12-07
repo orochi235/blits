@@ -82,7 +82,8 @@ function createBurst(out: Tone.ToneAudioNode): Burst {
 
 /** Builds the instruments. Call it from a click, after `Tone.start()`. */
 export function createSounds(): Sounds {
-  const master = new Tone.Gain(0.8).toDestination();
+  // Hits that land together sum past full scale, so the limiter holds the output under it.
+  const master = new Tone.Gain(0.8).connect(new Tone.Limiter(-1).toDestination());
 
   // As many as there are shells sounding at once.
   const bursts: Burst[] = [];
