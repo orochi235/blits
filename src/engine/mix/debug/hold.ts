@@ -1,12 +1,13 @@
 import type { Hold, Tape } from '../../../types.js';
-import { checkSeek, seek } from '../../history/seek/seek.js';
+import { seekUntold } from '../../history/seek/entry.js';
+import { checkSeek } from '../../history/seek/seek.js';
 import { hostAhead } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime, rampTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
-import { ctlOf, fit, proto, swap } from './tap.js';
+import { ageEach, ctlOf, fit, flushEach, proto, swap } from './tap.js';
 
 type Any = Mixer<unknown, unknown>;
 
@@ -43,6 +44,14 @@ export function hold(t: Transport): Hold {
     } finally {
       quiet = was;
     }
+  };
+  /** The hold's own seek: hushed, but for its `onSeek` listeners, whose host calls wait as any do. */
+  const seekHeld = (to: number | { readonly frame: number }) => {
+    let tell = () => {};
+    hushed(() => {
+      tell = seekUntold(t, to);
+    });
+    tell();
   };
   const later = (fn: () => void) => {
     if (t.replaying || quiet) fn();
@@ -112,6 +121,22 @@ export function hold(t: Transport): Hold {
     );
   }
 
+  /** Moves the held mixes `ms` of mix time on. */
+  const stepBy = (ms: number) => {
+    // Running back, a later host time is an earlier mix time, so the step is a seek on.
+    if (t.drive !== null) {
+      seekHeld(t.now + ms);
+      for (const m of t.members) m.stir();
+      return;
+    }
+    const u = hostAhead(t, t.now + ms);
+    if (!Number.isFinite(u))
+      throw new RangeError("blits: the mix's own rate is 0, so it never moves");
+    line = Math.max(line, u + t.offset);
+    at();
+    for (const m of t.members) m.stir();
+  };
+
   c.held = {
     sync(ts) {
       // Before the arithmetic, which a bad time would leave at NaN or skip.
@@ -153,7 +178,10 @@ export function hold(t: Transport): Hold {
     },
     seek(to) {
       live();
-      hushed(() => seek(t, to));
+      checkSeek(t, to);
+      flushEach(t);
+      seekHeld(to);
+      ageEach(t);
     },
     step(ms) {
       live();
@@ -162,18 +190,12 @@ export function hold(t: Transport): Hold {
       if (ms === 0) return;
       if (Number.isNaN(line))
         throw new Error('blits: a mix that has never synced has nothing to step');
-      // Running back, a later host time is an earlier mix time, so the step is a seek on.
-      if (t.drive !== null) {
-        hushed(() => seek(t, t.now + ms));
-        for (const m of t.members) m.stir();
-        return;
+      flushEach(t);
+      try {
+        stepBy(ms);
+      } finally {
+        ageEach(t);
       }
-      const u = hostAhead(t, t.now + ms);
-      if (!Number.isFinite(u))
-        throw new RangeError("blits: the mix's own rate is 0, so it never moves");
-      line = Math.max(line, u + t.offset);
-      at();
-      for (const m of t.members) m.stir();
     },
     free() {
       if (freed) return;
@@ -205,5 +227,7 @@ export function hold(t: Transport): Hold {
   t.heldStill = true;
   fit(t);
   t.woke();
+  // Each mix's own listeners too, as the hold's rate does; none where a woken host freed it.
+  if (!freed) for (const m of [...t.members]) m.wake();
   return handle;
 }

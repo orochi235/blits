@@ -1,4 +1,4 @@
-import { seek } from '../../history/seek/seek.js';
+import { seek } from '../../history/seek/entry.js';
 import { moveEach } from '../../mix/each.js';
 import { nextFrame, waits } from '../../mix/move.js';
 import {

@@ -3,7 +3,7 @@ import type { MixOptions, Registry, Watched } from '../../../types.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { hold, reachOf } from './hold.js';
-import { ctlOf, recentReads, tap, untap } from './tap.js';
+import { ctlOf, proto, recentReads, tap, untap } from './tap.js';
 
 type Change = Parameters<Parameters<Registry['on']>[0]>[0];
 type Any = Mixer<unknown, unknown>;
@@ -60,9 +60,11 @@ function registry(): Shared {
       return out;
     },
     on(fn) {
-      fns.add(fn);
+      // Its own function, so a stop called twice cannot take off a later subscription of `fn`.
+      const sub = (change: Change) => fn(change);
+      fns.add(sub);
       return () => {
-        fns.delete(fn);
+        fns.delete(sub);
       };
     },
   };
@@ -70,14 +72,29 @@ function registry(): Shared {
   return r;
 }
 
-/** A listener that throws stops neither the host's call nor the other listeners. */
+/** Changes raised while listeners are told of another, told in order once that ends. */
+const backlog: [Set<(change: Change) => void>, Change][] = [];
+let telling = false;
+
+/**
+ * A listener that throws stops neither the host's call nor the other listeners. A change a
+ * listener raises waits for every listener to hear the one it heard, so each hears an add first.
+ */
 function tell(fns: Set<(change: Change) => void>, change: Change): void {
-  for (const fn of [...fns])
-    try {
-      fn(change);
-    } catch (err) {
-      throwLater(err);
-    }
+  backlog.push([fns, change]);
+  if (telling) return;
+  telling = true;
+  try {
+    for (let next = backlog.shift(); next !== undefined; next = backlog.shift())
+      for (const fn of [...next[0]])
+        try {
+          fn(next[1]);
+        } catch (err) {
+          throwLater(err);
+        }
+  } finally {
+    telling = false;
+  }
 }
 
 /** The transports whose history the registry's default gave. */
@@ -147,9 +164,16 @@ export function register(mix: Any): void {
     },
     subjects: () => subjectsOf(mix),
     knows: (subject) => mix.chains.has(subject) || subjectsOf(mix).includes(subject),
-    read: (subject, at = mix.now) => mix.project(at).probe(subject),
+    read: (subject, at = mix.now) =>
+      // A projection reads the mixes on the transport; one dropped from it reads itself where it stopped.
+      mix.dropped && at === mix.now
+        ? (proto(mix).probe as Any['probe']).call(mix, subject)
+        : mix.project(at).probe(subject),
     hold: () => {
       open();
+      // Its clock no longer moves with the transport's, so a hold there would not move it.
+      if (mix.dropped)
+        throw new Error('blits: that mix was dropped from its transport, so it cannot be held');
       return hold(transport);
     },
   };

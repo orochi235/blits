@@ -1,4 +1,5 @@
 import type { Handle, Sent, WatchedFrame } from '../../../types.js';
+import { checkHostTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
@@ -38,17 +39,29 @@ export function fit(t: Transport): void {
   if (wants && c.unsync === null) {
     const sync = proto(t).sync as (ts: number) => void;
     c.unsync = swap(t, 'sync', (ts: number) => {
-      // A copy, as a watcher may drop its mix from the transport.
-      for (const m of [...t.members]) flush(m);
+      // Refused before the frame is handed over, which a sync that throws does not end.
+      checkHostTime(ts);
+      flushEach(t);
       const held = c.held;
       if (held === null) sync.call(t, ts);
       else held.sync(ts);
-      for (const m of t.members) age(m);
+      ageEach(t);
     });
   } else if (!wants && c.unsync !== null) {
     c.unsync();
     c.unsync = null;
   }
+}
+
+/** Hands each watcher the frame its mix read, as one begins: a sync, or a hold's seek or step. */
+export function flushEach(t: Transport): void {
+  // A copy, as a watcher may drop its mix from the transport.
+  for (const m of [...t.members]) flush(m);
+}
+
+/** Lets go of the subjects each mix read that the frame just begun leaves behind. */
+export function ageEach(t: Transport): void {
+  for (const m of t.members) age(m);
 }
 
 /**
@@ -70,8 +83,8 @@ export function proto(o: object): Record<string, unknown> {
 }
 
 interface Tap {
-  /** Each watcher beside the subscription that made it, so only that one's stop removes it. */
-  fns: Map<(frame: WatchedFrame<unknown, unknown>) => void, object>;
+  /** Each subscription's watcher, so a stop removes its own though another shares the callback. */
+  fns: Map<object, (frame: WatchedFrame<unknown, unknown>) => void>;
   frame: WatchedFrame<unknown, unknown> | null;
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
   seen: Set<unknown>;
@@ -83,6 +96,17 @@ interface Tap {
 }
 
 export const taps = new WeakMap<object, Tap>();
+
+/**
+ * A tapped mix collected unstopped lets go of its transport's sync, as `untap` would. The
+ * transport is held weakly: a mix alone is a member of its own, which would keep it alive.
+ */
+const collected = new FinalizationRegistry<WeakRef<Transport>>((ref) => {
+  const transport = ref.deref();
+  if (transport === undefined) return;
+  ctlOf(transport).tapped--;
+  fit(transport);
+});
 
 export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => void): () => void {
   let t = taps.get(mix);
@@ -110,15 +134,19 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         );
         const t = readyFrame(mix);
         if (t === undefined) return;
-        (t.frame as Frame).pulled.push({ subjects: [...list], columns });
-        for (const s of list) t.seen.add(s);
+        // By index, as pull reads an array, not through an iterator of its own.
+        const read: unknown[] = [];
+        for (let i = 0; i < list.length; i++) read.push(list[i]);
+        (t.frame as Frame).pulled.push({ subjects: read, columns });
+        for (const s of read) t.seen.add(s);
       }),
       swap(mix, 'drain', (tag?: string) => {
         const out = drain.call(mix, tag);
         const t = out.length > 0 ? readyFrame(mix) : undefined;
-        // One at a time: spread, a batch past the argument limit would throw once drained.
+        // One at a time: spread, a batch past the argument limit would throw once drained. Each a
+        // copy, so what the host does to the record it was given leaves the watcher's as drained.
         if (t !== undefined)
-          for (const e of out) (t.frame as Frame).sent.push(e as Sent<unknown, unknown>);
+          for (const e of out) (t.frame as Frame).sent.push({ ...(e as Sent<unknown, unknown>) });
         return out;
       }),
     ];
@@ -134,12 +162,13 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       },
     };
     taps.set(mix, t);
+    collected.register(mix, new WeakRef(mix.transport), t);
     ctlOf(mix.transport).tapped++;
     fit(mix.transport);
   }
   const sub = {};
-  t.fns.set(fn, sub);
-  return stopper(new WeakRef(mix), fn, sub);
+  t.fns.set(sub, fn);
+  return stopper(new WeakRef(mix), sub);
 }
 
 function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
@@ -153,16 +182,12 @@ function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
  * What stops one watcher, holding the mix weakly so a debugger that keeps it does not keep the
  * mix alive. Made out here: a closure made inside `tap` would share the scope that holds the mix.
  */
-function stopper(
-  ref: WeakRef<Any>,
-  fn: (frame: WatchedFrame<unknown, unknown>) => void,
-  sub: object,
-): () => void {
+function stopper(ref: WeakRef<Any>, sub: object): () => void {
   return () => {
     const m = ref.deref();
     const own = m === undefined ? undefined : taps.get(m);
-    if (m === undefined || own === undefined || own.fns.get(fn) !== sub) return;
-    own.fns.delete(fn);
+    if (m === undefined || own === undefined || !own.fns.has(sub)) return;
+    own.fns.delete(sub);
     if (own.fns.size === 0) untap(m);
   };
 }
@@ -194,6 +219,7 @@ export function untap(mix: Any): void {
   if (own === undefined) return;
   own.untap();
   taps.delete(mix);
+  collected.unregister(own);
   ctlOf(mix.transport).tapped--;
   fit(mix.transport);
 }
@@ -209,10 +235,15 @@ function readyFrame(mix: Any): Tap | undefined {
   flush(mix);
   t = taps.get(mix);
   if (t === undefined) return undefined;
-  t.was = t.seen;
-  t.wasAt = t.seenAt;
-  t.seen = new Set();
-  t.seenAt = mix.transport.seq;
+  // A read the watcher made while handed the last frame began this one already.
+  if (t.frame !== null && t.frame.seq === mix.transport.seq) return t;
+  // Moved on only where the frame number has: a sync may hand over a frame and keep its number.
+  if (t.seenAt !== mix.transport.seq) {
+    t.was = t.seen;
+    t.wasAt = t.seenAt;
+    t.seen = new Set();
+    t.seenAt = mix.transport.seq;
+  }
   t.frame = {
     seq: mix.transport.seq,
     now: mix.now,
@@ -231,7 +262,7 @@ function flush(mix: Any): void {
   if (t === undefined || frame == null) return;
   t.frame = null;
   // A debugger's watcher that throws stops neither the host's call nor the other watchers.
-  for (const fn of [...t.fns.keys()])
+  for (const fn of [...t.fns.values()])
     try {
       fn(frame);
     } catch (err) {
@@ -243,15 +274,29 @@ function copy<T>(pose: T): T {
   try {
     return clone(pose);
   } catch {
-    // Channel by channel, so one that cannot be copied is kept as is and the rest still copied.
+    // Channel by channel, so one that cannot be copied is kept as is and the rest still copied,
+    // and one that throws when read, which the host never read, is left out.
     const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(pose as object))
+    let keys: string[];
+    try {
+      keys = Object.keys(pose as object);
+    } catch {
+      return out as T;
+    }
+    for (const k of keys) {
+      let v: unknown;
+      try {
+        v = (pose as Record<string, unknown>)[k];
+      } catch {
+        continue;
+      }
       Object.defineProperty(out, k, {
         value: copyOr(v),
         enumerable: true,
         writable: true,
         configurable: true,
       });
+    }
     return out as T;
   }
 }

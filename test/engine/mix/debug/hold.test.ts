@@ -1,0 +1,72 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { watched } from '../../../../src/engine/mix/debug/watch.js';
+import { mix } from '../../../../src/engine/mix/mixer.js';
+import type { Mix, Watched } from '../../../../src/types.js';
+import { patch } from '../../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+}
+const K = kit<Pose>({ x: sum() });
+const a = { id: 'a' };
+/** x reads the voice's elapsed ms, for 100 s. */
+const clock = patch<object, Pose>(100_000, (p) => ({ x: p * 100_000 }), { writes: ['x'] });
+
+const entryOf = <I, O>(m: Mix<I, O>) =>
+  watched()
+    .entries()
+    .find((e) => e.mix === (m as unknown)) as Watched<I, O>;
+
+function setup() {
+  const m = mix<object, Pose>(K, { history: { ms: 10_000, tape } });
+  m.cue({ patch: clock, start: 0 });
+  m.sync(0);
+  m.sync(100);
+  return { m, e: entryOf(m) };
+}
+
+describe('holding', () => {
+  it("wakes the mix's own listeners when taken", () => {
+    const { m, e } = setup();
+    let woke = 0;
+    m.onWake(() => woke++);
+    const h = e.hold();
+    expect(woke).toBeGreaterThan(0);
+    h.free();
+    m.close();
+  });
+
+  it('hands a watcher the frame read before a step or a seek begins the next', () => {
+    const { m, e } = setup();
+    const seqs: number[] = [];
+    const off = e.watch((f) => seqs.push(f.seq));
+    const h = e.hold();
+    m.probe(a);
+    const read = m.seq;
+    h.step(50);
+    expect(seqs).toEqual([read]);
+    m.probe(a);
+    const stepped = m.seq;
+    h.seek(20);
+    expect(seqs).toEqual([read, stepped]);
+    h.free();
+    off();
+    m.close();
+  });
+
+  it("puts off a rate an onSeek listener sets during the hold's seek until it is freed", () => {
+    const { m, e } = setup();
+    const h = e.hold();
+    const stop = m.onSeek(() => {
+      m.rate = 2;
+    });
+    h.seek(50);
+    expect(m.rate).toBe(1);
+    stop();
+    h.free();
+    expect(m.rate).toBe(2);
+    m.close();
+  });
+});

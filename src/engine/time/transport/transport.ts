@@ -1,6 +1,6 @@
 import { Frames } from '../../history/frames.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
-import { seek } from '../../history/seek/seek.js';
+import { seek } from '../../history/seek/entry.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
 import { madeTo, record, replay, tapeOf } from '../../history/tape/tape.js';

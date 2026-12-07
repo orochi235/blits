@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, mix, patch, sum } from '../../../../src/index.js';
+import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
 import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
 import type { TapeMaker } from '../../../../src/types/history.js';
 
@@ -45,6 +45,20 @@ function scene(by: 'played' | 'host', keep: 'bounded' | 'all' = 'bounded') {
 }
 
 describe('checkDriver', () => {
+  it('closes every mix it made, so a debugger is told each is gone', () => {
+    const open = new Set<number>();
+    const stop = watched().on((c) => {
+      if (c.kind === 'add') open.add(c.entry.id);
+      else open.delete(c.id);
+    });
+    try {
+      checkDriver(kicked(true));
+    } finally {
+      stop();
+    }
+    expect(open.size).toBe(0);
+  });
+
   it('passes a driver that owes by mix.played and keeps a bounded log', () => {
     expect(checkDriver(scene('played'))).toEqual([]);
   });
@@ -76,6 +90,109 @@ describe('checkDriver', () => {
         },
       }),
     ).toEqual([]);
+  });
+
+  it('keeps each frame of a reused output holding a proxy, and sees it change while paused', () => {
+    const problems = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        const pose = new Proxy({ x: 0 }, {});
+        const out = { scene: { pose } };
+        return {
+          mix: m,
+          frame() {
+            pose.x = m.timestamp;
+          },
+          output: () => out,
+        };
+      },
+    });
+    expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
+  });
+
+  it('compares a shared transport against a run alone that keeps the same history', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: false,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          if (opts.transport) opts.transport.rate = 100;
+          else m.rate = 100;
+          const kept: number[] = [];
+          return {
+            mix: m,
+            frame() {
+              kept.push(m.now);
+              while ((kept[0] as number) < m.now - opts.history.ms) kept.shift();
+            },
+            output: () => (kept[kept.length - 1] as number) - (kept[0] as number),
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('catches a log that gains an entry on the first frame paused', () => {
+    const problems = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        const log: string[] = [];
+        let was = Number.NaN;
+        let flagged = false;
+        return {
+          mix: m,
+          frame() {
+            if (m.now !== was) log.push(`at ${m.played}`);
+            else if (!flagged && m.rate === 0) {
+              flagged = true;
+              log.push('paused');
+            }
+            was = m.now;
+          },
+          output: () => log,
+        };
+      },
+    });
+    expect(problems).toEqual([expect.stringMatching(/^at rate 0 it puts out /)]);
+  });
+
+  it('across a rebase, passes what a frame that moved nothing puts out, and checks the last frame', () => {
+    const perFrame = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        let was = Number.NaN;
+        let out = 0;
+        return {
+          mix: m,
+          frame() {
+            out = m.now !== was ? 1 : 0;
+            was = m.now;
+          },
+          output: () => out,
+        };
+      },
+    });
+    expect(perFrame).toEqual([]);
+    const lastWrong = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        return {
+          mix: m,
+          frame() {},
+          output: () => (m.played >= 240 * 16 ? m.timestamp : m.played),
+        };
+      },
+    });
+    expect(lastWrong).toEqual([expect.stringMatching(/^after a rebase .* at frame 241,/)]);
   });
 
   it('passes a restoring driver whose mix runs at rate 2, or plays past a minute', () => {
@@ -118,6 +235,32 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('counts what a slow scene keeps once history has filled, and catches a short one keeping all', () => {
+    const keeping = (rate: number, frames: number, bounded: boolean) =>
+      checkDriver({
+        tape,
+        restores: false,
+        frames,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          if (opts.transport) opts.transport.rate = rate;
+          else m.rate = rate;
+          const kept: number[] = [];
+          return {
+            mix: m,
+            frame() {
+              kept.push(m.now);
+              while (bounded && (kept[0] as number) < m.now - 1000) kept.shift();
+            },
+            output: () => 0,
+            size: () => kept.length,
+          };
+        },
+      });
+    expect(keeping(0.1, 240, true)).toEqual([]);
+    expect(keeping(1, 16, false)).toEqual([expect.stringMatching(/^what it keeps grew/)]);
+  });
+
   it('passes a driver whose frame work reads what its taped call set', () => {
     expect(
       checkDriver({
@@ -136,6 +279,30 @@ describe('checkDriver', () => {
               out = log.length;
             },
             output: () => out,
+            call: () => m.call('latch', () => log.push(m.seq)),
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('seeks a scene that starts paused back to each frame by its number', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: true,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          if (opts.transport) opts.transport.rate = 0;
+          else m.rate = 0;
+          const log: number[] = [];
+          m.onSeek((s) => {
+            if (s.back) log.splice(0, log.length, ...log.filter((seq) => seq <= s.frame));
+          });
+          return {
+            mix: m,
+            frame() {},
+            output: () => log.length,
             call: () => m.call('latch', () => log.push(m.seq)),
           };
         },
@@ -218,6 +385,8 @@ describe('checkDriver', () => {
 
   it('passes a driver putting its own calls on the tape, and catches one keeping them apart', () => {
     expect(checkDriver(kicked(true))).toEqual([]);
+    expect(checkDriver({ ...kicked(true), frames: 2 })).toEqual([]);
+    expect(checkDriver({ ...kicked(true), frames: 1 })).toEqual([]);
     const problems = checkDriver(kicked(false));
     expect(problems).toEqual([
       expect.stringMatching(/^after a seek back and a host call starting a new future/),

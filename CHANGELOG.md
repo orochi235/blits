@@ -91,6 +91,67 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A booker whose `take` returned a cancel that throws goes on: `cancel()` still retracts every other
   booking and lets go of the mix, and a sync whose retraction threw finishes, where it used to leave
   items queued that the next sync took twice.
+- Copying a record that holds many objects, as `checkDriver` does a driver's log each frame, finds
+  an object met twice by lookup rather than a scan of every one met, so it no longer slows with the
+  square of their number.
+- A rate an `onSeek` listener sets while a debugger hold seeks waits for the hold's free, as any
+  other host call during a hold does, where it used to take effect at once and go unrecorded.
+- A debugger hold's `step` and `seek` hand a watcher the frame read before them, as a sync does,
+  where it used to wait for the next sync or read.
+- Taking a debugger hold calls each held mix's `onWake` listeners, as the hold's rate and its free
+  do, where it used to call only the transport's.
+- A debugger's `hold` through the entry of a mix dropped from its transport throws, where it used to
+  pause the other mixes there and leave the dropped one out.
+- A debugger's `read` of a mix dropped from its transport reads it at the time it stopped, where it
+  used to throw.
+- A registry change a listener raises while hearing another, such as closing a mix it was just told
+  of, reaches every listener after that one, so none hears a mix gone before it is added.
+- A registry listener's stop, called again after the same callback subscribed anew, no longer takes
+  off the new subscription.
+- A watched mix dropped from a shared transport and collected without its watch stopped lets go of
+  the transport, which used to keep running the debugger's sync wrapper every frame.
+- Probing a watched mix into an object with a property that throws when read no longer throws: the
+  watcher's copy leaves that property out.
+- A read a watcher makes while handed a frame lands in the next frame it hands over, where the read
+  that handed the frame over used to overwrite it; and the subjects a mix lists as recently read
+  keep the frame before's when a sync hands over a frame without moving to the next.
+- A watcher gets each event as `drain` gave it, where a host that changed the drained record before
+  the next sync used to change the watcher's too.
+- A watched `pull` of an array records its subjects by index, as `pull` reads them, where an array
+  with an iterator of its own used to pair the columns with the wrong subjects or throw.
+- Two watches of one mix with the same callback are each their own: stopping one no longer stops the
+  other.
+- A watched mix synced at a time that is not a finite number throws before handing its watchers the
+  frame, which used to reach them ahead of the next sync that lands.
+- `DriverMixOptions` says to pass `transport` in place of `history` when it is set, as a mix given
+  both throws, where it used to say to pass the options on as they are.
+- `checkDriver` closes every mix its scene made once it is done, so a debugger listing the registry
+  is told each is gone rather than holding them.
+- `checkDriver` makes the call that starts a new future right at the frame it seeks back to, and
+  makes it a taped call that does nothing rather than a mark, so a short scene no longer plays the
+  driver's own call again before branching, and a driver that reads marks no longer sees one only in
+  the branch run.
+- `checkDriver` seeks back to a frame by its number, so a scene whose checked frames share one mix
+  time, as a paused one's do, lands on the frame it compares against rather than the last at that
+  time.
+- `checkDriver` counts what a driver keeps once three seconds of mix time have played, not three
+  seconds of frames, so a bounded driver at a slow rate is no longer reported as growing, and plays
+  at least as many frames again before counting a second time, so a short scene keeping an entry
+  every frame no longer passes.
+- `checkDriver`'s rebase check plays on to the last frame of the straight run and leaves out the
+  sync that resumes, which moves the mix clock nothing, so it no longer skips the scene's last frame
+  or rejects a driver putting out what that sync itself put out.
+- `checkDriver` catches a driver whose log of all it put out gains an entry on the first frame at
+  rate 0, which it used to take as what the paused driver holds.
+- `checkDriver` keeps a driver's output once a run where it is a log each frame extends, where it
+  used to keep a copy of the whole log every frame and could run out of memory over a long scene.
+- `checkDriver` compares a scene on a shared transport against a run alone that keeps the same
+  history, where a fast scene used to be compared against one keeping only a minute, and a driver
+  reading `history.ms` was reported as differing on a transport.
+- `checkDriver` copies an output it cannot clone, such as one holding a proxy, key by key, where it
+  used to keep the live object and so miss every change to it.
+- `checkDriver` reports a driver that throws a value with no string conversion, such as
+  `Object.create(null)`, where it used to throw a `TypeError` of its own.
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
 - `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an

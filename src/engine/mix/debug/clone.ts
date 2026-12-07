@@ -23,6 +23,7 @@ export function clone<T>(v: T): T {
       s.to[i] = undefined;
     }
     s.count = 0;
+    s.index = null;
     s.leaves = false;
     s.busy = false;
   }
@@ -37,18 +38,43 @@ interface Scratch {
   from: (object | undefined)[];
   to: unknown[];
   count: number;
+  /** The same pairs by object, once there are too many to scan: a long log would take n² looks. */
+  index: Map<object, unknown> | null;
   /** Whether the copy holds a leaf `structuredClone` has still to copy. */
   leaves: boolean;
   busy: boolean;
 }
 
-const fresh = (): Scratch => ({ from: [], to: [], count: 0, leaves: false, busy: false });
+const fresh = (): Scratch => ({
+  from: [],
+  to: [],
+  count: 0,
+  index: null,
+  leaves: false,
+  busy: false,
+});
+
+const SCANNED = 32;
 const scratch = fresh();
 
 function meet(s: Scratch, from: object, to: unknown): void {
   s.from[s.count] = from;
   s.to[s.count++] = to;
+  if (s.index !== null) s.index.set(from, to);
+  else if (s.count > SCANNED) {
+    s.index = new Map();
+    for (let i = 0; i < s.count; i++) s.index.set(s.from[i] as object, s.to[i]);
+  }
 }
+
+/** The copy made of `v` already, or `none`. */
+function met(s: Scratch, v: object): unknown {
+  if (s.index !== null) return s.index.has(v) ? s.index.get(v) : none;
+  for (let i = 0; i < s.count; i++) if (s.from[i] === v) return s.to[i];
+  return none;
+}
+
+const none: unique symbol = Symbol('none');
 
 /** A value holding no other object `copied` might meet elsewhere, kept as is for `structuredClone`. */
 function leaf(v: object): boolean {
@@ -58,7 +84,8 @@ function leaf(v: object): boolean {
 function copied(v: unknown, depth: number, s: Scratch): unknown {
   if (typeof v === 'symbol' || typeof v === 'function') return slow;
   if (typeof v !== 'object' || v === null) return v;
-  for (let i = 0; i < s.count; i++) if (s.from[i] === v) return s.to[i];
+  const had = met(s, v);
+  if (had !== none) return had;
   if (leaf(v)) {
     s.leaves = true;
     meet(s, v, v);

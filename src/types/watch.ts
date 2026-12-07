@@ -78,10 +78,14 @@ export interface Watched<I = unknown, O = unknown> {
   knows?(subject: I): boolean;
   /**
    * One subject's pose at mix time `at`, default now. It is read through {@link Mix.project | `project`}, which moves
-   * nothing, never a probe. A time behind now needs history that reaches it.
+   * nothing, never a probe. A time behind now needs history that reaches it. A mix dropped from its
+   * transport, which a projection leaves out, is read at the time it stopped by its own probe.
    */
   read(subject: I, at?: number): O;
-  /** Takes the clock from the host. See `Hold`. Throws while another hold has it. */
+  /**
+   * Takes the clock from the host. See `Hold`. Throws while another hold has it, and for a mix
+   * dropped from its transport, whose clock a hold there would not move.
+   */
   hold(): Hold;
 }
 
