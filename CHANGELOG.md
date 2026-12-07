@@ -8,6 +8,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An anchor to voices that have left a mix without history answers as it would with them still in
+  history: `first` and `last` pick by cue order, not the order they left; `earliest`, `latest` and
+  `next` see every mark, not only those of the first and last to leave; a query on a name and a tag
+  together finds a voice no single name or tag kept; a query naming a score still finds a child
+  whose owner has left; and a child's mark follows its owner's clock when that clock's rate changes.
+- A mix without history lets go of what it kept of an owner's children when that owner leaves in
+  the same frame as its own owner, where it kept them for good.
 - A `slew`, `lag` or `gate` weighting voices in two mixes on their own clocks keeps what it
   notes for `inert` per mix: one mix waking no longer stalls the follower in the other, and one
   mix's read no longer lets the other sleep while its follower is still moving.
