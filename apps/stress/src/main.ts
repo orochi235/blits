@@ -15,6 +15,8 @@ const ctx = stage.getContext('2d') as CanvasRenderingContext2D;
 const SHOW_EVERY = 6;
 let live: Scenario | undefined;
 let entry: Entry;
+/** The picker's name for `live`. */
+let running = '';
 let frame = 0;
 let ms = 0;
 let buffer = new Float64Array(0);
@@ -24,12 +26,24 @@ for (const name of Object.keys(scenarios)) pick.add(new Option(name, name));
 pick.value = new URLSearchParams(location.search).get('s') ?? 'heatmap';
 if (!(pick.value in scenarios)) pick.value = 'heatmap';
 
+/** Starts the picked scenario, or if it can't be made, says why and keeps the one running. */
 function start(resetSize: boolean): void {
+  const name = pick.value;
+  const next = scenarios[name] as Entry;
+  if (resetSize || !sizeIn.value) sizeIn.value = String(next.size);
+  let made: Scenario;
+  try {
+    made = next.make({ seed: Number(seedIn.value) || 0, size: Number(sizeIn.value) || next.size });
+  } catch (e) {
+    if (live) pick.value = running;
+    blurb.textContent = `${name} could not start: ${(e as Error).message}`;
+    return;
+  }
   live?.close();
-  entry = scenarios[pick.value] as Entry;
-  if (resetSize || !sizeIn.value) sizeIn.value = String(entry.size);
+  live = made;
+  entry = next;
+  running = name;
   blurb.textContent = entry.blurb;
-  live = entry.make({ seed: Number(seedIn.value) || 0, size: Number(sizeIn.value) || entry.size });
   buffer = new Float64Array(live.width);
   range = createRange();
   frame = 0;
@@ -54,7 +68,11 @@ function show(): void {
 }
 
 function tick(): void {
-  const s = live as Scenario;
+  const s = live;
+  if (!s) {
+    requestAnimationFrame(tick);
+    return;
+  }
   const t0 = performance.now();
   s.step(frame);
   const spent = performance.now() - t0;
