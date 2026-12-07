@@ -112,7 +112,7 @@ export function clipsOf(
       if (blendOf(c, v)) clip.label += ' · blend';
       if (h && p) placeFrom(clip, v, h, p, above.at(-1)?.start);
       const cut = cutUnder(above);
-      if (cut) clip.cut = cut;
+      if (cut && !(clip.cut && clip.cut.at <= cut.at)) clip.cut = cut;
       clips.push(clip);
     }
   }

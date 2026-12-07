@@ -100,3 +100,25 @@ describe('a group that ends', () => {
     expect(clips[0]?.cut).toBeUndefined();
   });
 });
+
+describe('a voice whose end is anchored', () => {
+  const long = (over: Partial<Voice> = {}) =>
+    voice({
+      id: 'a',
+      patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+      loop: false,
+      anchor: { end: 300 },
+      ...over,
+    });
+
+  it('is cut where blits ends it, keeping its pass', () => {
+    const { clip } = drawn(comp([long()]));
+    expect(clip('a')).toMatchObject({ pass: 1000, cut: { at: 300, fade: 0 } });
+  });
+  it('keeps its own cut where it comes before its group’s', () => {
+    const { clip } = drawn(
+      comp([long({ owner: 'o' })], [group({ id: 'o', anchor: { end: 800 } })]),
+    );
+    expect(clip('a')?.cut?.at).toBe(300);
+  });
+});

@@ -1,5 +1,6 @@
 import type { Handle } from '@msb235/blits';
 import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
+import { clipEnd } from '@pg/widgets/ScoreLanes/geometry';
 import { periodOf, type Voice } from './composition';
 import { compileExpr, type Scope } from './expr';
 import { clockOf, innerOf, type Placed } from './placed';
@@ -155,6 +156,9 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
     Object.assign(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));
     return;
   }
+  // An anchored end before its last pass is over stops it there, fading from its out.
+  if (p.end !== undefined && p.end < clipEnd(clip) - 1e-6)
+    clip.cut = { at: p.end, fade: p.end - (p.out ?? p.end) };
   const factor = h.rate / v.rate;
   if (Number.isFinite(factor) && Math.abs(factor - 1) > 1e-9) clip.factor = factor;
 }
