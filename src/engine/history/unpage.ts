@@ -21,12 +21,14 @@ type Member = Mixer<unknown, unknown>;
  */
 export function cover(transport: Transport, t: number, seq?: number): boolean {
   if (transport.reaches(t)) return false;
-  const pager = transport.pager as Pager;
-  const loaded = covering(transport, t, seq);
-  pager.loaded = null;
-  unpage(transport, loaded.records);
-  transport.floor = loaded.t;
+  restore(transport, covering(transport, t, seq));
   return true;
+}
+
+function restore(transport: Transport, loaded: NonNullable<Pager['loaded']>): void {
+  (transport.pager as Pager).loaded = null;
+  unpage(transport, loaded.records);
+  transport.floor = Math.min(transport.floor, loaded.t);
 }
 
 /**
@@ -40,7 +42,7 @@ export function coverFrame(transport: Transport, seq: number): Frame {
   if (frame === undefined && pager !== null && seq <= transport.seq) {
     const paged = preparedFrame(transport, seq);
     if (paged !== undefined) {
-      cover(transport, paged.at, seq);
+      restore(transport, covering(transport, paged.at, seq));
       frame = transport.frames.numbered(seq);
     }
   }
@@ -84,9 +86,10 @@ export function seekable(transport: Transport, t: number): void {
 /** The mix time of frame `seq`, validated without loading it into the live history. */
 export function seekableFrame(transport: Transport, seq: number): number {
   whole(seq);
-  const at = transport.frames.numbered(seq)?.at ?? preparedFrame(transport, seq)?.at;
+  const frame = transport.frames.numbered(seq);
+  const at = frame?.at ?? preparedFrame(transport, seq)?.at;
   if (at === undefined) throw unheld(seq);
-  if (!transport.reaches(at)) covering(transport, at, seq);
+  if (frame === undefined || !transport.reaches(at)) covering(transport, at, seq);
   return at;
 }
 
@@ -126,6 +129,8 @@ export function cut(transport: Transport, seq: number): void {
   const pager = transport.pager;
   if (pager === null) return;
   pager.store.cut(seq);
+  pager.pending.clear();
+  if (pager.frame !== null && pager.frame.seq > seq) pager.frame = { at: transport.now, seq };
   const loaded = pager.loaded;
   if (loaded !== null) loaded.records = loaded.records.filter((r) => r.seq <= seq);
 }

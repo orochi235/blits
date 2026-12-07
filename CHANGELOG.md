@@ -14,6 +14,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Prepared history includes records paged during a store load, rejects NaN times, and
+  discards in-flight results when a seek cuts the future.
+- Numbered frames paged at the memory boundary can be prepared and read at that boundary.
+
 - CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
 
 - Tiny positive signal weights commit motion changes consistently with a CPU probe, even when the shader rounds them to zero.

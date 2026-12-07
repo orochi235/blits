@@ -33,6 +33,10 @@ export class Pager {
   loaded: { t: number; now: number; records: Paged[] } | null = null;
   /** The latest record paged, which a miss names. */
   last: { mix: string; stream: PagedStream } | null = null;
+  /** The latest numbered frame paged, including one at the time memory still reaches. */
+  frame: { at: number; seq: number } | null = null;
+  /** Collects writes that an asynchronous store snapshot might miss. */
+  readonly pending = new Set<Paged[]>();
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
 
@@ -115,7 +119,12 @@ export function page(transport: Transport, records: Paged[], reach: number): voi
   if (loaded !== null) {
     // Left unread for longer than memory reaches, it is let go: the store still has it all.
     if (transport.now - loaded.now > (transport.history?.ms ?? 0)) pager.loaded = null;
-    else loaded.records.push(...records);
+    else for (const r of records) loaded.records.push(r);
+  }
+  for (const r of records) {
+    for (const pending of pager.pending) pending.push(r);
+    if (r.stream === 'frame' && (pager.frame === null || r.seq > pager.frame.seq))
+      pager.frame = { at: r.at, seq: r.seq };
   }
   const last = records[records.length - 1] as Paged;
   pager.last = { mix: last.mix, stream: last.stream };
@@ -202,8 +211,28 @@ function endMarks(marks: readonly Announced[], timeOf: (a: Announced) => number)
 
 /** Loads what a seek or read to `t` needs where it reaches past memory. */
 export async function prepare(transport: Transport, t: number): Promise<void> {
+  if (Number.isNaN(t)) throw new RangeError('blits: prepare takes a mix time, not NaN');
   const pager = transport.pager;
-  if (pager === null || transport.reaches(t)) return;
-  const records = await pager.store.load(t);
-  pager.loaded = { t, now: transport.now, records: [...records] };
+  if (pager === null || (transport.reaches(t) && (pager.frame === null || t > pager.frame.at)))
+    return;
+  const pending: Paged[] = [];
+  pager.pending.add(pending);
+  try {
+    const records = await pager.store.load(t);
+    if (!pager.pending.has(pending)) return;
+    if (pager.loaded !== null && pager.loaded.t <= t) return;
+    pager.loaded = { t, now: transport.now, records: merged(records, pending) };
+  } finally {
+    pager.pending.delete(pending);
+  }
+}
+
+/** A store may include writes that arrived while it loaded. Keep one record per key and frame. */
+function merged(records: readonly Paged[], pending: readonly Paged[]): Paged[] {
+  if (pending.length === 0) return [...records];
+  const byKey = new Map<string, Paged>();
+  for (const list of [records, pending])
+    for (const r of list)
+      byKey.set(JSON.stringify([r.mix, r.stream, r.voice, r.subject, r.seq]), r);
+  return [...byKey.values()];
 }
