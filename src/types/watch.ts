@@ -45,7 +45,7 @@ export interface Watched<I = unknown, O = unknown> {
   readonly mix: Mix<I, O>;
   /** What history it keeps, and whether the registry's `history` gave it; undefined for none. */
   readonly history: WatchedHistory | undefined;
-  /** The earliest mix time `read` reaches back to. It is `mix.now` without history. */
+  /** The earliest mix time in recorded history, or `mix.now` when no history reaches back. */
   readonly reach: number;
   /** The kit's channel names, in kit order. */
   readonly channels: readonly string[];
@@ -78,8 +78,9 @@ export interface Watched<I = unknown, O = unknown> {
   knows?(subject: I): boolean;
   /**
    * One subject's pose at mix time `at`, default now. It is read through {@link Mix.project | `project`}, which moves
-   * nothing, never a probe. A time behind now needs history that reaches it. A mix dropped from its
-   * transport, which a projection leaves out, is read at the time it stopped by its own probe.
+   * nothing. Earlier reads are subject to the projection's usual rules, which allow some stateless
+   * reads without history. A mix dropped from its transport is read at the time it stopped by its
+   * own probe.
    */
   read(subject: I, at?: number): O;
   /**
