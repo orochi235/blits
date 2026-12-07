@@ -19,6 +19,12 @@ test('scales a reading to the range seen across frames, not one frame alone', ()
   expect(fills).toEqual(['rgb(0 0 0)', 'rgb(255 255 255)', 'rgb(128 128 128)']);
 });
 
+test('keeps both ends of a range whose width exceeds the number range', () => {
+  const { ctx, fills } = canvas();
+  drawGrid(ctx, Float64Array.of(-1e308, 0, 1e308), 30, 10, createRange());
+  expect(fills).toEqual(['rgb(0 0 0)', 'rgb(128 128 128)', 'rgb(255 255 255)']);
+});
+
 test('draws a reading that is not a number in a color of its own', () => {
   const { ctx, fills } = canvas();
   drawGrid(ctx, Float64Array.of(0, 1, Number.NaN), 30, 10, createRange());
