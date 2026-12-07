@@ -179,7 +179,7 @@ describe('landing queries through clock and subject changes', () => {
   const b = { id: 'b' };
 
   it('leaves a previously landed tween when the clock reverses into it', () => {
-    const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+    const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100, ease: 'linear' });
     const m = mix<Part, Pose>(K);
     m.sync(0);
     const h = m.cue({ patch: p, subjects: [a] });
