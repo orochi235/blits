@@ -29,14 +29,23 @@ export interface Runner {
   readonly flags?: readonly number[];
 }
 
-const built = new Map<string, Runner>();
+const built = new WeakMap<ChannelLookup, Map<string, Runner>>();
 
 /** The runner `key` names, made by `make` the first time it is asked for. */
-export function cachedRunner(key: string, make: () => Omit<Runner, 'key'>): Runner {
-  let r = built.get(key);
+export function cachedRunner(
+  channels: ChannelLookup,
+  key: string,
+  make: () => Omit<Runner, 'key'>,
+): Runner {
+  let cache = built.get(channels);
+  if (cache === undefined) {
+    cache = new Map();
+    built.set(channels, cache);
+  }
+  let r = cache.get(key);
   if (r === undefined) {
     r = { key, ...make() };
-    built.set(key, r);
+    cache.set(key, r);
   }
   return r;
 }

@@ -17,8 +17,14 @@ import { widthOf } from './keys.js';
  * One runner per law form, axis count, channel written and count of numbers, since the kernel
  * names its output and reads the voice's time against the second anchor from its last number.
  */
-function motionRunner(form: number, axes: number, writes: string, last: number): Runner {
-  return cachedRunner(`motion:${form}:${axes}:${writes}:${last}`, () => {
+function motionRunner(
+  channels: ChannelLookup,
+  form: number,
+  axes: number,
+  writes: string,
+  last: number,
+): Runner {
+  return cachedRunner(channels, `motion:${form}:${axes}:${writes}:${last}`, () => {
     const c = closedWgsl(form, axes);
     return {
       helpers: c.helpers,
@@ -72,7 +78,7 @@ export function motionPack(patch: object, channels: ChannelLookup): Packed | und
   }
   const values = Float32Array.from([0, ...Array.from(law).slice(1), ...curve, 0]);
   return {
-    runner: motionRunner(form, axes, name, values.length - 1),
+    runner: motionRunner(channels, form, axes, name, values.length - 1),
     values,
     perSubject: { motions },
   };

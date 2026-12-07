@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Stock GPU runner layouts can be collected with their mixes.
+
 - GPU kernel readiness reports the original compilation error even if the device cannot
   retrieve shader diagnostics.
 
