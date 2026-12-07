@@ -1,5 +1,6 @@
 import { Frames } from '../../history/frames.js';
 import { Pager, pageTransport, prepare } from '../../history/paging.js';
+import { beforeRead } from '../../history/seek/cut.js';
 import { seek } from '../../history/seek/seek.js';
 import { listen } from '../../history/tape/onseek.js';
 import { projectAll } from '../../history/tape/project.js';
@@ -184,7 +185,7 @@ export class Transport implements TransportApi {
     if (m.bookers !== null) for (const b of m.bookers) b.sought();
     m.unwait();
     if (this.history !== undefined) {
-      this.dropped.push({ mix: m, at: this.now, seq: this.seq, early: m.syncing || !m.looked });
+      this.dropped.push({ mix: m, at: this.now, seq: this.seq, early: beforeRead(m) });
       record(this, 'drop', (stage) => {
         const to = stage.mix(m);
         if (to !== undefined) stage.transport(this).drop(to as unknown as Mix<I, O, H>);

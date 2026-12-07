@@ -5,6 +5,7 @@ import { dozing, type Woke } from '../../time/transport/doze.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { held, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
+import { beforeRead } from '../seek/cut.js';
 
 /**
  * Where a recorded call is made again: on the mixes the host made it on, or, for a read ahead, on
@@ -96,9 +97,7 @@ export function record(
     again = inSleep(slept, slept.woke, again);
   }
   // A call made before anything read its mix this frame shows in that frame's read.
-  const before = (on.members ?? [on as unknown as Mixer<unknown, unknown>]).filter(
-    (m) => m.syncing || !m.looked,
-  );
+  const before = (on.members ?? [on as unknown as Mixer<unknown, unknown>]).filter(beforeRead);
   const op: TapeOp = {
     label,
     apply() {

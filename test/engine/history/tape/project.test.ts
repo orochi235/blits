@@ -684,3 +684,20 @@ describe('a read of a numbered frame on a transport', () => {
     expect(run(true)).not.toThrow();
   });
 });
+
+describe('a read of a numbered frame after a cue in it', () => {
+  it('shows a voice cued before the frame was read, and not one cued after', () => {
+    const a = { id: 'a' };
+    const still = (x: number) => patch<Part, Pose>(10_000, () => ({ x }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 } });
+    m.sync(0);
+    m.sync(100);
+    const frame = m.seq;
+    m.cue({ patch: still(1) });
+    const shown = m.probe(a).x;
+    m.cue({ patch: still(10) });
+    m.sync(200);
+    expect(shown).toBe(1);
+    expect(m.project({ frame }).probe(a).x).toBe(shown);
+  });
+});

@@ -5,6 +5,7 @@ import { motionOf } from '../../values/motion/motion.js';
 import { warnOnce } from '../../warn.js';
 import { enlist } from '../fold/roles/roster.js';
 import { turnsOf } from '../fold/vec/axes.js';
+import { beforeRead, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
 import { checkMarks } from '../marks/marks.js';
@@ -320,6 +321,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (!Number.isNaN(mix.now)) {
     voice.cuedAt = mix.now;
     voice.cuedSeq = mix.transport.seq;
+    noteCue(voice, beforeRead(mix));
     voice.opened = mix.now;
     if (voice.state !== 'pending') voice.begunSeq = mix.transport.seq;
   }

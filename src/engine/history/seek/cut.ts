@@ -9,3 +9,25 @@ export interface Cut {
 export function within(cut: Cut, seq: number, early = false): boolean {
   return seq < cut.seq || (seq === cut.seq && (!cut.strict || early));
 }
+
+/** Whether a change made to `mix` now comes before its frame's read, so a read of that frame shows it. */
+export function beforeRead(mix: { readonly syncing: boolean; readonly looked: boolean }): boolean {
+  return mix.syncing || !mix.looked;
+}
+
+/**
+ * Voices cued after their frame was read. Kept beside the voice rather than on it, and only
+ * consulted for a voice whose `cuedSeq` is set.
+ */
+const cuedLate = new WeakSet<object>();
+
+/** Notes whether a voice's cue came before its frame's read. */
+export function noteCue(voice: object, early: boolean): void {
+  if (early) cuedLate.delete(voice);
+  else cuedLate.add(voice);
+}
+
+/** Whether a voice's cue came before its frame's read. */
+export function cuedEarly(voice: object): boolean {
+  return !cuedLate.has(voice);
+}

@@ -10,7 +10,7 @@ import type { WholeRecord } from '../voice/records/record.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
-import { type Cut, within } from './seek/cut.js';
+import { beforeRead, type Cut, within } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
 import { last } from './sorted.js';
 
@@ -448,7 +448,7 @@ export function leave<I, O>(
     subject,
     at: nowSoFar(mix),
     seq: mix.transport.seq,
-    sync: mix.syncing || !mix.looked,
+    sync: beforeRead(mix),
     held,
     ramp: voice.parts?.get(subject) ?? null,
     parted: voice.parted?.get(subject) ?? null,
@@ -464,5 +464,5 @@ export function releasing<I, O>(
 ): [at?: number, reach?: number, seq?: number, early?: boolean] {
   const history = mix.opts.history;
   if (history === undefined || Number.isNaN(mix.now)) return [];
-  return [mix.now, mix.now - history.ms, mix.transport.seq, mix.syncing || !mix.looked];
+  return [mix.now, mix.now - history.ms, mix.transport.seq, beforeRead(mix)];
 }

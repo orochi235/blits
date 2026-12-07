@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read of a numbered frame leaves out a voice cued in that frame after it was read, where the
+  voice showed in it.
 - A read of a numbered frame on a transport leaves out a mix dropped in that frame before anything
   read it, where it put the mix back.
 - A read back with no history to a time before a mix was dropped from its transport throws, as one

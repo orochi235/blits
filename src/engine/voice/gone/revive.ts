@@ -2,6 +2,7 @@ import type { Described, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
 import { type Key, type Keys, pageOut } from '../../history/paging.js';
+import { cuedEarly, noteCue } from '../../history/seek/cut.js';
 import { Leavings } from '../../history/seek/leavings.js';
 import { handle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -37,6 +38,8 @@ interface PackedVoice {
   later?: Earlier | null;
   cuedAt: number;
   cuedSeq: number;
+  /** Absent from a store written before a voice kept it. */
+  cuedEarly?: boolean;
   /** Absent from a store written before a voice kept it. */
   begunSeq?: number;
   doneAt: number;
@@ -163,6 +166,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     clocks: voice.clocks,
     cuedAt: voice.cuedAt,
     cuedSeq: voice.cuedSeq,
+    cuedEarly: cuedEarly(voice),
     begunSeq: voice.begunSeq,
     doneAt: voice.doneAt,
     doneSeq: voice.doneSeq,
@@ -221,6 +225,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.take(d);
   voice.cuedAt = d.cuedAt;
   voice.cuedSeq = d.cuedSeq;
+  noteCue(voice, d.cuedEarly ?? true);
   voice.begunSeq = d.begunSeq ?? Number.POSITIVE_INFINITY;
   voice.doneAt = d.doneAt;
   voice.doneSeq = d.doneSeq;
