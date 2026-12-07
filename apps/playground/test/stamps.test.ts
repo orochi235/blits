@@ -41,3 +41,23 @@ describe('stampDelays', () => {
     expect(step?.params).toContainEqual(['spread', expect.stringMatching(/^0 ms–\d+ ms$/)]);
   });
 });
+
+it('previews pointer-dependent staggers and targets on the actual plotted subjects', () => {
+  const c = {
+    ...staggerWave,
+    stage: { kind: 'dots' as const, cols: 3, rows: 1 },
+    voices: staggerWave.voices.map((v) => ({
+      ...v,
+      stagger: { code: 's => 100 * around(1)(s)' },
+    })),
+  };
+  const stamped = stampDelays(flowOf(c), c);
+  expect(
+    stamped.nodes.find((n) => n.kind === 'step' && n.label === 'stagger')?.grid?.values,
+  ).toEqual([0, 100, 0]);
+  expect(delaysOf(c, '() => 100', { target: { code: 's => around(1)(s) > 0' } })?.values).toEqual([
+    NaN,
+    100,
+    NaN,
+  ]);
+});

@@ -4,7 +4,7 @@ import type { Composition, Expr } from './composition';
 import { type Scope, scopeOf } from './expr';
 import { itemOf } from './flow';
 import { usesAround } from './pointer';
-import { subjectsOf } from './stage';
+import { type Subject, subjectsOf } from './stage';
 import { delaysIn } from './stagger';
 import { drawnWeight } from './weight';
 
@@ -42,13 +42,18 @@ export interface Grid {
   values: readonly number[];
 }
 
+type PreviewScope = Scope & { subjects: readonly Subject[] };
+
 /**
  * A scope to read `comp`'s expressions ahead of play: its levels, and an `around` that reads as the
  * player's mix does, over the stage's positions with the pointer at its center.
  */
-export function previewScopeOf(comp: Composition): Scope {
-  if (!usesAround(comp)) return scopeOf(comp.levels);
-  return compile(comp, subjectsOf(comp.stage), { listed: false, name: 'flow delays' }).scope;
+function previewScopeOf(comp: Composition): PreviewScope {
+  const subjects = subjectsOf(comp.stage);
+  const scope = usesAround(comp)
+    ? compile(comp, subjects, { listed: false, name: 'flow delays' }).scope
+    : scopeOf(comp.levels);
+  return { ...scope, subjects };
 }
 
 /** What `stagger` gives each subject of `comp`'s stage, ms, as `delaysIn` reads it for a voice
@@ -56,11 +61,12 @@ export function previewScopeOf(comp: Composition): Scope {
 export function delaysOf(
   comp: Composition,
   code: string,
-  opts: { scope?: Scope; target?: Expr } = {},
+  opts: { scope?: PreviewScope; target?: Expr } = {},
 ): Grid | null {
-  const subjects = subjectsOf(comp.stage);
   const voice = { stagger: { code }, ...(opts.target ? { target: opts.target } : {}) };
-  const values = delaysIn(voice, subjects, opts.scope ?? scopeOf(comp.levels));
+  const scope = opts.scope ?? previewScopeOf(comp);
+  const { subjects } = scope;
+  const values = delaysIn(voice, subjects, scope);
   if (values === null) return null;
   const cols = comp.stage.kind === 'dots' ? comp.stage.cols : subjects.length;
   const rows = comp.stage.kind === 'dots' ? comp.stage.rows : 1;
@@ -71,11 +77,8 @@ const ms = (n: number) => `${Math.round(n)} ms`;
 
 /** `flow` with each voice's stagger step drawn as its stage, every subject shaded by its delay,
  *  and the delays' spread as a parameter beside it. */
-export function stampDelays(
-  flow: Flow,
-  comp: Composition,
-  scope: Scope = scopeOf(comp.levels),
-): Flow {
+export function stampDelays(flow: Flow, comp: Composition): Flow {
+  const scope = previewScopeOf(comp);
   const voices = new Map(comp.voices.map((v) => [`step:voice:${v.id}:stagger`, v]));
   let moved = false;
   const nodes = flow.nodes.map((n): FlowNode => {
