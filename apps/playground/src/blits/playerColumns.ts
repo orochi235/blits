@@ -38,9 +38,13 @@ export function tryPull(
   m: Mix<Subject, Mixed>,
   subjects: readonly Subject[],
   out: Columns,
+  scratch = columnsFor(subjects.length),
 ): string | null {
   try {
-    m.pull(subjects, out);
+    m.pull(subjects, scratch);
+    if (out !== scratch) {
+      for (const key of Object.keys(out) as (keyof Columns)[]) out[key].set(scratch[key]);
+    }
     return null;
   } catch (err) {
     return messageOf(err);

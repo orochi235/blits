@@ -213,7 +213,11 @@ export class Player {
     const subject = this.picked === null ? undefined : this.subjects[this.picked];
     if (subject === undefined) return null;
     const { mix } = this.built;
-    return mix.project(mix.now).assess(subject);
+    try {
+      return mix.project(mix.now).assess(subject);
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -253,7 +257,7 @@ export class Player {
   /** Reads voice `id`'s solo frame into `out`; a solo that throws goes on the errors under `id`. */
   solo(id: string, out: Columns): void {
     const solo = this.built.solos.get(id);
-    const error = solo && tryPull(solo, this.subjects, out);
+    const error = solo && tryPull(solo, this.subjects, out, this.scratch);
     if (error) this.report(id, error);
   }
 
@@ -429,15 +433,15 @@ export class Player {
    */
   private pull(): void {
     const { mix, solos } = this.built;
-    let blamed = false;
+    const blamed = new Set<string>();
     for (const [id, solo] of solos) {
-      const error = tryPull(solo, this.subjects, this.scratch);
+      const error = tryPull(solo, this.subjects, this.scratch, this.scratch);
       if (error === null) continue;
       this.report(id, error);
-      blamed = true;
+      blamed.add(error);
     }
-    const error = tryPull(mix, this.subjects, this.columns);
-    if (error !== null && !blamed) this.report(null, error);
+    const error = tryPull(mix, this.subjects, this.columns, this.scratch);
+    if (error !== null && !blamed.has(error)) this.report(null, error);
   }
 
   private report(voice: string | null, error: string): void {
@@ -548,13 +552,32 @@ export class Player {
     const { mix, solos, handles, groupHandles } = this.built;
     const soloPoses = new Map<string, Mixed>();
     const weights = new Map<string, number>();
-    for (const [id, solo] of solos) soloPoses.set(id, copied(solo.probe(subject)));
-    for (const [id, handle] of handles) weights.set(id, handle.weightOf(subject));
-    for (const [id, handle] of groupHandles) weights.set(id, handle.weightOf(subject));
+    const blamed = new Set<string>();
+    const sample = <T>(id: string | null, read: () => T): T | undefined => {
+      try {
+        return read();
+      } catch (err) {
+        const error = messageOf(err);
+        if (id !== null || !blamed.has(error)) this.report(id, error);
+        blamed.add(error);
+        return undefined;
+      }
+    };
+    for (const [id, solo] of solos) {
+      const pose = sample(id, () => copied(solo.probe(subject)));
+      if (pose !== undefined) soloPoses.set(id, pose);
+    }
+    for (const group of [handles, groupHandles])
+      for (const [id, handle] of group) {
+        const weight = sample(id, () => handle.weightOf(subject));
+        if (weight !== undefined) weights.set(id, weight);
+      }
+    const full = sample(null, () => copied(mix.probe(subject)));
+    if (full === undefined) return;
     const h = this.samples;
     const t = this.lapped + this.t;
     if (h.length > 0 && (h[h.length - 1] as Sample).t === t) h.pop();
-    h.push({ t, full: copied(mix.probe(subject)), solos: soloPoses, weights });
+    h.push({ t, full, solos: soloPoses, weights });
     while (h.length > 0 && (h[0] as Sample).t < t - WINDOW) h.shift();
   }
 
