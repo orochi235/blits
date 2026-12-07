@@ -113,11 +113,15 @@ export default demo((d) => {
   controls.className = 'rig-row';
   const play = document.createElement('button');
   play.type = 'button';
+  play.disabled = true;
+  play.textContent = 'Play';
   const scrub = document.createElement('input');
   scrub.type = 'range';
+  scrub.disabled = true;
   scrub.min = '0';
   scrub.max = String(PERIOD);
   scrub.step = 'any';
+  scrub.value = '0';
   scrub.ariaLabel = 'Where the level is in its sweep';
   controls.append(play, scrub);
   wrap.append(el, maps.r, modes.r, controls);
@@ -185,6 +189,8 @@ export default demo((d) => {
     let m: Mix<Cell, Wipe> | undefined;
     let sweep: Handle | undefined;
     const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep]);
+    play.disabled = false;
+    scrub.disabled = false;
     const choose = () => {
       const at = place();
       m?.close();
