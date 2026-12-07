@@ -270,9 +270,14 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.wake();
   }
 
+  /** Stops waiting for an input to report a change. */
+  unwait(): void {
+    if (this.self !== null) stopWaiting(this.self);
+  }
+
   /** Counts the time slept off every follower on a weight, and stops waiting for an input. */
   roused(): void {
-    if (this.self !== null) stopWaiting(this.self);
+    this.unwait();
     for (const v of this.cued)
       if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.now);
   }

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping a mix from its transport cancels what its bookers booked ahead, and an input signal it
+  was asleep on no longer wakes it.
 - A booker's `take` that drops its own mix from a shared transport no longer makes the next mix's
   bookers miss that sync.
 - A mix whose drop a sync played again from the tape is no longer left marked as syncing, which

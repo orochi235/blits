@@ -177,6 +177,9 @@ export class Transport implements TransportApi {
     scoredDrop(m);
     m.dropped = true;
     m.droppedAt = this.now;
+    // It hears no more syncs: nothing it booked ahead plays, and no input wakes it.
+    if (m.bookers !== null) for (const b of m.bookers) b.sought();
+    m.unwait();
     if (this.history !== undefined) {
       this.dropped.push({ mix: m, at: this.now, seq: this.seq });
       record(this, 'drop', (stage) => {
