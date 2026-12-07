@@ -23,6 +23,20 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - GPU motion patches initialize only the subjects their voices reach.
 - GPU motion patches release their mirrors when the mix stops folding on the GPU.
 - GPU shader subject fields that are omitted upload as zero, including names inherited from Object.prototype.
+- Expired subject records page out as history advances, even when nobody else leaves the voice.
+
+- Numbered reads retain their own input samples while paused. Repeated syncs at the same timestamp
+  and paused changes to controls, bands, and host fields no longer accumulate expired history.
+
+- Historical motion projections exclude later backdated changes, apply waiting changes when read,
+  and release IDs only visited in projections.
+
+- History restores preserve packed values across repeated loads and pass an explicitly packed
+  `undefined` back to the patch's unpack hook.
+
+- Host history records changes to structured values such as dates and maps, signed zero, and
+  prototype-named fields.
+
 - Debugger snapshots retain shared channel values and read each ordinary output getter once.
 - Driver checks catch events emitted on the first paused frame, even in nested logs, and
   preserve array holes and named fields in their comparisons.

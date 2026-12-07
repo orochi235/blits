@@ -1,5 +1,6 @@
 import type { Described, VoiceSpec } from '../../../types.js';
 import type { Run } from '../../../values/motion/laws/stretch.js';
+import { watchLeavings } from '../../history/leave-expiry.js';
 import { type PackedRecord, packHeld, unpackHeld } from '../../history/pack.js';
 import { type Key, type Keys, pageOut } from '../../history/paging.js';
 import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.js';
@@ -315,6 +316,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
       parted,
     })),
   );
+  watchLeavings(mix, voice);
   if (d.parts.length > 0)
     voice.parts = new Map(
       d.parts.map(([key, at, over, seq]) => [subjectOf(key), { at, over, seq }]),

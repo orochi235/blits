@@ -53,7 +53,7 @@ function restore<I, O>(
 ): Subject<unknown> | undefined {
   // Read here, not passed: a double passed to a call is boxed, once per record put back.
   const t = at.t;
-  const inputs = live.inputs?.filter((e) => e.at <= t);
+  const inputs = live.inputs?.filter((e) => e.at <= t && e.seq <= at.seq);
   const bandLog = live.bandLog;
   const snaps = live.snaps;
   if (snaps === undefined) {

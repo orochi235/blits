@@ -336,13 +336,15 @@ export class Motions<I> {
   }
 
   /** The run a subject the patch has not met starts with, as plain data, made once until a release. */
-  freshRun(subject: I): Run {
+  freshRun(subject: I, cache = true): Run {
     const had = this.firsts?.get(subject);
     if (had !== undefined) return had;
     const seg = this.fresh(subject);
     const run = { flags: this.freshFlags, stretches: [seg], pending: undefined };
-    this.firsts ??= new Store();
-    this.firsts.set(subject, run);
+    if (cache) {
+      this.firsts ??= new Store();
+      this.firsts.set(subject, run);
+    }
     return run;
   }
 

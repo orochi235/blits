@@ -20,6 +20,10 @@ export class Leavings<I> {
     return out;
   }
 
+  get empty(): boolean {
+    return this.list.length === this.head;
+  }
+
   push(e: Left<I>): void {
     this.list.push(e);
     const own = this.by.get(e.subject);

@@ -42,6 +42,10 @@ export class Frames {
     let end = from;
     while (end < list.length - 1 && (list[end] as Frame).u < frame.u - heldMs) end++;
     if (end - from >= HELD_SLACK) list.splice(from, end - from);
+    const keep = list.length - HELD_SLACK;
+    let start = keep;
+    while (start > from && list[start - 1]?.u === frame.u) start--;
+    if (start < keep) list.splice(start, keep - start);
   }
 
   /** Lets go of every frame before the last one at or before `reach`, giving each to `each`. */
@@ -66,6 +70,13 @@ export class Frames {
    */
   at(t: number): Frame | undefined {
     return this.list[lastIndex(this.list, t, true, this.head)];
+  }
+
+  /** The earliest retained frame at an exact mix time. */
+  firstAt(t: number): Frame | undefined {
+    const i = lastIndex(this.list, t, false, this.head);
+    const f = this.list[Math.max(this.head, i + 1)];
+    return f?.at === t ? f : undefined;
   }
 
   /** The frame numbered `seq`, if it is still held. */

@@ -1,48 +1,42 @@
+import { type Due, land, playingIn } from '../../values/motion/laws/chain.js';
 import type { Change, Segment } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { type Cut, within } from './seek/cut.js';
-import { lastIndex } from './sorted.js';
 
 /** Whether `c` was made by frame `cut`; one made with no mix playing its patch was. */
 const madeBy = (c: Change, cut: Cut): boolean =>
   c.seq === undefined || Number.isNaN(c.seq) || within(cut, c.seq, c.early === true);
 
-/** The stretch playing at voice time `t` of a run's, oldest first: the latest released by then, else the first. */
-function playingIn(list: readonly Segment[], t: number): Segment {
-  const last = list[list.length - 1] as Segment;
-  if (t >= last.at || list.length === 1) return last;
-  if ((list[0] as Segment).at > t) return list[0] as Segment;
-  return list[lastIndex(list, t, true)] as Segment;
-}
-
 /**
- * `subject`'s position and velocity at voice time `t`, into the patch's `xs` and `vs`, as frame `cut` left it:
- * in the run it had then, with only the changes made by then, as a seek back there plays it. A run
- * with none made since reads as it stands; one with some plays from its earliest stretch kept,
- * the rest applied again in the order they take effect. Commits nothing, and gives the run's flags.
+ * Reads the run with only the changes made by `cut`. An unstamped change takes the read's time,
+ * as it would on the subject's next live probe. Nothing is committed to the live run.
  */
 export function sampleThen<I>(motions: Motions<I>, subject: I, t: number, cut: Cut): number {
-  const run = motions.runThen(subject, cut) ?? motions.freshRun(subject);
-  let stretches = run.stretches;
-  let pending: readonly Change[] = run.pending ?? [];
-  const kept: Change[] = [];
-  let since = false;
-  for (const c of [...stretches.slice(1).map((seg) => seg.change), ...pending])
-    if (c === undefined || madeBy(c, cut)) {
-      if (c !== undefined) kept.push(c);
-    } else since = true;
-  if (since) {
-    stretches = [stretches[0] as Segment];
-    pending = kept
-      .filter((c) => c.at !== undefined)
-      .sort((a, b) => (a.at as number) - (b.at as number));
+  const run = motions.runThen(subject, cut) ?? motions.freshRun(subject, false);
+  const kept = run.stretches.filter((seg) => seg.change === undefined || madeBy(seg.change, cut));
+  const due: Due[] = [];
+  let chain = kept;
+  if (kept.length !== run.stretches.length) {
+    const base = kept[0] ?? motions.freshRun(subject, false).stretches[0];
+    chain = [base as Segment];
+    for (const seg of kept.slice(1))
+      if (seg.change !== undefined && seg.at <= t) due.push({ a: seg.at, change: seg.change });
   }
-  let seg = playingIn(stretches, t);
-  for (const c of pending) {
-    const a = c.at;
-    if (a === undefined || !(a <= t)) break;
-    if (a >= seg.at) seg = motions.applied(subject, seg, c, a);
+  for (const change of run.pending ?? []) {
+    const a = change.at ?? t;
+    if (a <= t && change.dozing !== true && madeBy(change, cut)) due.push({ a, change });
   }
+  const seg =
+    due.length === 0
+      ? playingIn(chain, t)
+      : land(
+          motions,
+          subject,
+          [...chain],
+          due.sort((a, b) => a.a - b.a),
+          0,
+          t,
+        );
   motions.evaluateSegment(seg, t, motions.xs, motions.vs);
   return run.flags;
 }

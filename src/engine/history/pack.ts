@@ -13,7 +13,7 @@ export interface PackedRecord {
   rested: boolean;
   restedAt: number;
   bands: number[] | null;
-  state: unknown;
+  state?: unknown;
   stepped: number;
   ticks: number;
   rebuilt: number;
@@ -46,12 +46,12 @@ export function packHeld<I, O>(voice: Voice<I, O>, h: Subject<unknown>): PackedR
     rested: isRested(h),
     restedAt: h.restedAt,
     bands: h.bands === null ? null : Array.from(h.bands),
-    state: h.state === undefined ? undefined : patch.pack ? patch.pack(h.state) : clone(h.state),
     stepped: h.stepped,
     ticks: h.ticks,
     rebuilt: h.rebuilt,
     kept: kept.length === 0 ? null : kept.map(clone),
   };
+  if (h.state !== undefined) p.state = patch.pack ? patch.pack(h.state) : clone(h.state);
   if (h.copied) p.copied = true;
   if (h.metSeq >= 0 && Number.isFinite(h.metSeq)) p.metSeq = h.metSeq;
   if (h.base !== undefined) p.base = clone(h.base);
@@ -75,7 +75,7 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   const h = wholeRecord(
     voice,
     p.reaches,
-    p.state === undefined ? undefined : patch.unpack ? patch.unpack(p.state) : p.state,
+    'state' in p ? (patch.unpack ? patch.unpack(clone(p.state)) : clone(p.state)) : undefined,
   );
   h.delay = p.delay;
   h.since = p.since;
@@ -88,12 +88,12 @@ export function unpackHeld<I, O>(voice: Voice<I, O>, p: PackedRecord): Subject<u
   h.rebuilt = p.rebuilt;
   h.copied = p.copied === true;
   if (p.metSeq !== undefined) h.metSeq = p.metSeq;
-  if (p.kept !== null) h.unkept = p.kept;
-  if (p.base !== undefined) h.base = p.base;
-  if (p.slope !== undefined) h.slope = p.slope;
+  if (p.kept !== null) h.unkept = p.kept.map(clone);
+  if (p.base !== undefined) h.base = clone(p.base);
+  if (p.slope !== undefined) h.slope = clone(p.slope);
   if (p.snaps !== undefined)
     h.snaps = p.snaps.map(([at, seq, held]) => ({ at, seq, held: unpackHeld(voice, held) }));
-  if (p.inputs !== undefined) h.inputs = p.inputs;
+  if (p.inputs !== undefined) h.inputs = p.inputs.map((e) => ({ ...e }));
   if (p.bandLog !== undefined)
     h.bandLog = p.bandLog.map(([at, seq, bands, role]) => ({
       at,

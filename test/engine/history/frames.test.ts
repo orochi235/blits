@@ -53,3 +53,13 @@ describe('the frames a transport keeps', () => {
     expect(Math.max(...lengths) - Math.min(...lengths)).toBeLessThan(40);
   });
 });
+
+it('bounds repeated sync frames at one unchanged host and mix time', () => {
+  const frames = new Frames();
+  frames.push({ seq: 1, at: 0, u: 0, k: 0 });
+  for (let seq = 2; seq <= 1000; seq++) frames.push({ seq, at: 10, u: 10, k: 0 }, 100);
+  expect(frames.length).toBeLessThan(50);
+  expect(frames.first?.seq).toBe(1);
+  expect(frames.firstAt(10)?.seq).toBeGreaterThan(900);
+  expect(frames.at(10)?.seq).toBe(1000);
+});

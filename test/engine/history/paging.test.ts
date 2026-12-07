@@ -546,3 +546,16 @@ describe('history with a store', () => {
     }
   });
 });
+
+it('pages an expired subject leaving with no subsequent departures', () => {
+  const store = memoryStore();
+  const m = mix<string, P>(K, { history: { ms: 100, store } });
+  m.cue({ patch: ramp(10000), loop: true });
+  m.sync(0);
+  m.probe('a');
+  m.sync(20);
+  m.drop('a');
+  expect([...store.held.values()].some((r) => r.stream === 'left')).toBe(false);
+  m.sync(200);
+  expect([...store.held.values()].some((r) => r.stream === 'left' && r.subject === 'a')).toBe(true);
+});

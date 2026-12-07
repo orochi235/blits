@@ -226,7 +226,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
 
 /** Recorded host fields as own properties, which a getter on the host they shadow cannot refuse. */
 function ownFields(fields: Record<string, unknown>): PropertyDescriptorMap {
-  const out: PropertyDescriptorMap = {};
+  const out: PropertyDescriptorMap = Object.create(null);
   for (const [k, value] of Object.entries(fields))
     out[k] = { value, writable: true, enumerable: true, configurable: true };
   return out;
@@ -257,6 +257,11 @@ export function recall<I, O>(
     voice.left?.at(subject, cut) ??
     heldAt(voice, subject, recordOf(mix, voice, subject), t, cut.seq);
   if (live === undefined) return undefined;
+  const inputs = live.inputs;
+  const replay =
+    inputs !== undefined && (inputs[inputs.length - 1]?.seq ?? -1) > cut.seq
+      ? inputs.filter((entry) => entry.seq <= cut.seq)
+      : inputs;
   const snaps = live.snaps;
   const snap =
     snaps === undefined ? undefined : snaps[upTo(snaps, lastIndex(snaps, t, true), cut.seq)];
@@ -267,7 +272,7 @@ export function recall<I, O>(
     // A start still ahead when the copy was kept may have moved before `t`, with no copy between.
     if (c !== undefined && copy !== undefined && !(h.since <= snap.at)) origin(c, copy, h);
     h.from = h.stepped;
-    h.replay = live.inputs;
+    h.replay = replay;
     return h;
   }
   // Its origin by the controls the voice had then: a seek or an anchor has moved a waiting
@@ -283,6 +288,6 @@ export function recall<I, O>(
   const fresh = meet(mix, voice, h, t);
   h.from = h.stepped;
   h.unknown = voice.spec.from === 'current' || fresh;
-  h.replay = live.inputs;
+  h.replay = replay;
   return h;
 }
