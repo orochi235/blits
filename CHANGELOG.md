@@ -156,6 +156,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An arc's `played` settles at the arc's own end, not when its parts have run their passes, so an
   arc faded during its hold after its active ran out settles `false`, where it used to settle `true`
   on the active's last pass.
+- An arc held open starts its exit where `release` puts it; the first sync after the cue used to
+  start the exit at once, so a release later skipped it as already playing and a time-varying exit
+  began partway through.
 
 ## 1.8.2
 

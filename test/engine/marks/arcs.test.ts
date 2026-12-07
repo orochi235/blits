@@ -91,4 +91,17 @@ describe('arc parts', () => {
     at(m, 250);
     await expect(h.played).resolves.toBe(false);
   });
+
+  it('starts an open arc’s exit at its release, not at the first sync after its cue', () => {
+    const m = make();
+    const h = m.arc({
+      active: { patch: part('b', 1000) },
+      exit: { name: 'x', patch: part('c', 200) },
+      hold: 'open',
+    });
+    at(m, 200);
+    at(m, 300);
+    h.release();
+    expect(marksOf(m, 'x')).toMatchObject({ start: 300, coast: 500 });
+  });
 });

@@ -88,10 +88,11 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
   if (owner?.fitting) checkChild(spec, voice);
   if (mix.pace !== null && owner === null && spec.start !== undefined && voice.state === 'pending')
     voice.pinned = spec.start - mix.offset;
+  // A child held for its owner to place it, as an open arc's exit is, waits for that, not a wake.
   if (
     start === Number.POSITIVE_INFINITY &&
+    owner === null &&
     !anchored &&
-    !owner?.fitting &&
     Number.isNaN(voice.pinned)
   ) {
     voice.waking = true;
