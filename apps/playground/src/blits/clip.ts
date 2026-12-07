@@ -22,12 +22,22 @@ function spreadOf(
   const none = { at: 0, ms: 0 };
   const delays = delaysIn(v, subjects, scope);
   if (delays === null) return none;
-  const from = v.seek ?? (clock < 0 ? (periodOf(v.patch) ?? 0) * passesOf(v) : 0);
+  const end = (periodOf(v.patch) ?? 0) * passesOf(v);
+  const from = v.seek ?? (clock < 0 ? end : 0);
   let first = Number.POSITIVE_INFINITY;
   let last = Number.NEGATIVE_INFINITY;
   for (const d of delays) {
     if (Number.isNaN(d)) continue;
-    const at = d <= from ? 0 : clock > 0 ? (d - from) / clock : Number.NaN;
+    if (clock < 0 && d > from) continue;
+    if (clock === 0 && d > from) continue;
+    const at =
+      clock < 0
+        ? Number.isFinite(end)
+          ? Math.max(0, from - d - end) / -clock
+          : 0
+        : clock > 0
+          ? Math.max(0, (d - from) / clock)
+          : 0;
     if (Number.isNaN(at)) continue;
     first = Math.min(first, at);
     last = Math.max(last, at);
@@ -62,7 +72,7 @@ export const startsPartway = (v: Voice) => v.seek !== undefined || v.rate < 0;
  * lasts, how many are left from where it starts, how far into a pass that is, and how long blits
  * hides it first. Forward it starts at `seek` or 0 and ends with its last pass; backward it starts
  * at `seek` or its end and ends at 0. A seek outside its passes is a lead: before 0 forward, or
- * past its end backward, it shows once its clock comes back to them. At rate 0 it never ends, and
+ * past its end backward, it shows once its clock comes back to them. At rate 0 it holds in place if within a pass, and
  * backward with no end to start from it runs back for ever.
  */
 export function playOf(
@@ -71,9 +81,13 @@ export function playOf(
   passes: number,
   seek?: number,
 ): Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'> {
-  if (clock === 0 || period <= 0) return { pass: 0, passes: Number.POSITIVE_INFINITY };
-  const pass = period / Math.abs(clock);
+  if (period <= 0) return { pass: 0, passes: Number.POSITIVE_INFINITY };
   const total = period * passes;
+  if (clock === 0) {
+    const at = seek ?? 0;
+    return { pass: 0, passes: at >= 0 && at <= total ? Number.POSITIVE_INFINITY : 0 };
+  }
+  const pass = period / Math.abs(clock);
   const speed = Math.abs(clock);
   if (clock < 0) {
     const from = Math.max(seek ?? total, 0);
@@ -105,12 +119,15 @@ export function playOf(
  * `MAX_PASSES`, as `playOf` counts it: the passes its right edge snaps to. Two loops that leave
  * the same give one stop.
  */
-export function stopsOf(v: Voice): { loop: number; passes: number }[] {
+export function stopsOf(
+  v: Voice,
+  visiblePasses?: (loop: number) => number,
+): { loop: number; passes: number }[] {
   const period = periodOf(v.patch) ?? 0;
   const out: { loop: number; passes: number }[] = [];
   if (period <= 0 || v.rate === 0) return out;
   for (let loop = 1; loop <= MAX_PASSES; loop++) {
-    const { passes } = playOf(period, v.rate, loop, v.seek);
+    const passes = visiblePasses?.(loop) ?? playOf(period, v.rate, loop, v.seek).passes;
     const last = out.at(-1)?.passes ?? 0;
     if (passes > last + 1e-9) out.push({ loop, passes });
   }
@@ -151,28 +168,38 @@ export function clipOf(
 }
 
 /**
- * Where voice `v` under a group running back is drawn from, score ms, and its own time there, its
- * `start` mark at `start`. Back from that mark, where the group's clock reaches its cue, its own
- * time runs from where it was cued toward 0 at a clock above 0, or toward its end below, until it
- * gets there or meets `from`, its group's start. Undefined when it is not drawn so.
+ * The interval a voice under a reverse owner spends inside its passes before its cue mark.
+ * Its local time at the mark can be outside that interval.
  */
 function entryOf(
   v: Voice,
   h: Handle<Subject>,
   start: number,
   from?: number,
-): { at: number; local: number } | undefined {
+): { at: number; end: number; local: number } | undefined {
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
   if (clockOf(h.owner) >= 0 || !(period > 0) || clock === 0) return undefined;
   const total = period * passesOf(v);
-  const cued = Math.min(Math.max(v.seek ?? (v.rate < 0 ? total : 0), 0), total);
+  const cued = v.seek ?? (v.rate < 0 ? total : 0);
   if (!Number.isFinite(cued)) return undefined;
-  const length = clock > 0 ? cued / clock : (total - cued) / -clock;
-  const at = Math.max(from ?? Number.NEGATIVE_INFINITY, start - length);
-  if (!Number.isFinite(at)) return undefined;
-  return { at, local: cued - clock * (start - at) };
+  const zero = start - cued / clock;
+  const last = start + (total - cued) / clock;
+  const first = Math.max(from ?? Number.NEGATIVE_INFINITY, Math.min(zero, last));
+  if (!Number.isFinite(first)) return undefined;
+  const end = Math.min(start, Math.max(zero, last));
+  const at = Math.min(first, end);
+  const local = Math.max(0, Math.min(total, cued + clock * (at - start)));
+  return { at, end, local };
 }
+
+/** Loop stops measured by the part of each candidate that the reverse owner can play. */
+export const reverseStopsOf = (v: Voice, h: Handle<Subject>, start: number, from?: number) =>
+  stopsOf(v, (loop) => {
+    const entry = entryOf({ ...v, loop }, h, start, from);
+    const pass = (periodOf(v.patch) ?? 0) / Math.abs(clockOf(h));
+    return entry === undefined ? 0 : (entry.end - entry.at) / pass;
+  });
 
 /** Score ms voice `v` under a group running back is drawn from, as `entryOf` finds it. */
 export const enteredAt = (
@@ -207,9 +234,9 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
     const entry = entryOf(v, h, p.start, from);
     if (entry === undefined) return;
     const play = playOf(period, clock, passesOf(v), entry.local);
-    // It leaves at its start mark, where its group's clock comes back to its cue.
-    replay(clip, { ...play, passes: (p.start - entry.at) / play.pass });
+    replay(clip, { ...play, passes: (entry.end - entry.at) / play.pass });
     clip.start = entry.at;
+    clip.stops = reverseStopsOf(v, h, p.start, from).map((stop) => stop.passes);
     return;
   }
   if (p.end === p.start && period > 0 && v.rate > 0) {

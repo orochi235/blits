@@ -182,3 +182,47 @@ describe('a group cued partway or backward', () => {
     expect(load(under({ seek: 'end' as never }))).toBeNull();
   });
 });
+
+it('draws staggered entry times for a reverse seek beyond the last pass', () => {
+  const scene = comp([
+    twice({
+      patch: { ...KEYS, period: 100 },
+      loop: false,
+      rate: -1,
+      seek: 150,
+      stagger: { code: 's => s.col === 0 ? 0 : 25' },
+    }),
+  ]);
+  expect(clipsOf(scene, subjects).clips[0]).toMatchObject({ spreadAt: 25, spread: 25 });
+});
+
+it('shows a paused voice indefinitely only while its seek is inside the passes', () => {
+  expect(playOf(400, 0, 1, -200)).toEqual({ pass: 0, passes: 0 });
+  expect(playOf(400, 0, 1, 401)).toEqual({ pass: 0, passes: 0 });
+  expect(playOf(400, 0, 1, 200)).toEqual({ pass: 0, passes: Infinity });
+});
+
+it('leaves a gap before the reverse owner reaches a child’s negative seek', () => {
+  const scene = comp(
+    [twice({ owner: 'g', loop: false, start: 100, seek: -200 })],
+    [group({ id: 'g', rate: -1, seek: 1000 })],
+  );
+  const built = compile(scene, subjects);
+  const [clip] = clipsOf(scene, subjects, { built }).clips;
+  expect(placedOf(built).get('a')?.start).toBe(900);
+  expect(clip).toMatchObject({ start: 300, pass: 400, passes: 1 });
+});
+
+it('offers loop stops only for the part a reverse owner can play', () => {
+  const scene = comp(
+    [twice({ owner: 'g', seek: 250, patch: { ...KEYS, period: 1000 } })],
+    [group({ id: 'g', rate: -1, seek: 1250 })],
+  );
+  const built = compile(scene, subjects);
+  const [clip] = clipsOf(scene, subjects, { built }).clips;
+  expect(clip).toMatchObject({ passes: 1.25, stops: [0.75, 1.25] });
+  expect(applyEdit(scene, { clip: 'a', kind: 'passes', passes: 1.75 }, built)).toBe(scene);
+  expect(applyEdit(scene, { clip: 'a', kind: 'passes', passes: 1.25 }, built)).toBe(scene);
+  const shorter = applyEdit(scene, { clip: 'a', kind: 'passes', passes: 0.75 }, built);
+  expect(shorter.voices[0]?.loop).toBe(1);
+});

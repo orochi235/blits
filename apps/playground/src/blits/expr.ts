@@ -13,6 +13,7 @@ import {
   slew,
 } from '@msb235/blits';
 import { parse } from 'acorn';
+import { expressionBody, freeOf, parseExpression } from './ast';
 import type { Expr, Level } from './composition';
 import type { Subject } from './stage';
 
@@ -44,27 +45,31 @@ export type Compiled<F> = { fn: F; faults: Faults } | { error: string; line: num
 
 /** What `err` says; a thrown value with no conversion to text still gets its kind named. */
 function message(err: unknown): string {
-  if (err instanceof Error) return err.message;
   try {
-    return String(err);
+    return err instanceof Error ? err.message : String(err);
   } catch {
-    return Object.prototype.toString.call(err);
+    try {
+      return Object.prototype.toString.call(err);
+    } catch {
+      return 'expression threw';
+    }
   }
 }
 
 /** The line `new Function` reports, less the three it adds above the author's code. */
 function lineOf(err: unknown): number | null {
-  const at = err instanceof Error ? /<anonymous>:(\d+):\d+/.exec(err.stack ?? '') : null;
-  return at ? Math.max(1, Number(at[1]) - 3) : null;
+  try {
+    const at = err instanceof Error ? /<anonymous>:(\d+):\d+/.exec(err.stack ?? '') : null;
+    return at ? Math.max(1, Number(at[1]) - 3) : null;
+  } catch {
+    return null;
+  }
 }
-
-const PRELUDE = '"use strict";\n';
-const bodyOf = (code: string) => `${PRELUDE}return (${code}\n);`;
 
 /** The author line of a syntax error, which V8's stack does not carry; acorn's parse does. */
 function syntaxLineOf(code: string): number | null {
   try {
-    parse(bodyOf(code), { ecmaVersion: 'latest', allowReturnOutsideFunction: true });
+    parse(expressionBody(code), { ecmaVersion: 'latest', allowReturnOutsideFunction: true });
     return null;
   } catch (err) {
     const loc = (err as { loc?: { line: number } }).loc;
@@ -72,6 +77,11 @@ function syntaxLineOf(code: string): number | null {
     return loc ? Math.min(Math.max(1, loc.line - 1), code.split('\n').length) : null;
   }
 }
+
+const ASYNC: unknown = Object.getPrototypeOf(async () => {});
+// These two prototypes identify generators without reading a user-defined constructor.
+const GENERATOR: unknown = Object.getPrototypeOf(function* () {});
+const ASYNC_GENERATOR: unknown = Object.getPrototypeOf(async function* () {});
 
 /** `code` compiled with `scope`'s names bound; a throw when it runs answers `fallback(...args)`. */
 function compileIn<F extends (...args: never[]) => unknown>(
@@ -82,19 +92,20 @@ function compileIn<F extends (...args: never[]) => unknown>(
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
-    body = new Function(...Object.keys(scope), bodyOf(code)) as typeof body;
+    body = new Function(...Object.keys(scope), expressionBody(code)) as typeof body;
   } catch (err) {
     return { error: message(err), line: syntaxLineOf(code) };
   }
   let made: unknown;
   try {
     made = body(...Object.values(scope));
+    if (typeof made !== 'function') return { error: 'must be a function', line: null };
+    const proto: unknown = Object.getPrototypeOf(made);
+    if (proto === ASYNC || proto === GENERATOR || proto === ASYNC_GENERATOR)
+      return { error: 'must not be async or a generator', line: null };
   } catch (err) {
     return { error: message(err), line: lineOf(err) };
   }
-  if (typeof made !== 'function') return { error: 'must be a function', line: null };
-  if (made.constructor !== Function)
-    return { error: 'must not be async or a generator', line: null };
   const faults: Faults = { count: 0, first: null };
   if (bare.has(made)) return { fn: made as F, faults };
   const inner = made as (...args: unknown[]) => unknown;
@@ -153,23 +164,41 @@ const SOME_LEVEL = level<Subject>(0);
  * its function's own input mark never shows.
  */
 function levelsReadBy(code: string, scope: Scope): readonly object[] {
-  if (!/\blevel\s*\(/.test(code)) return [];
+  const parsed = parseExpression(code);
+  if (parsed === null || !freeOf(parsed.root).has('level')) return [];
   const levels = [...(scope.levels?.values() ?? [])];
   return levels.length > 0 ? levels : [SOME_LEVEL];
 }
 
-/** A plan with the fields blits reads off what a fit returns. */
-const isPlan = (x: unknown): x is ReturnType<Fit> => {
-  const p = x as Partial<ReturnType<Fit>> | null;
-  return (
-    typeof p === 'object' &&
-    p !== null &&
-    Array.isArray(p.rate) &&
-    Array.isArray(p.skip) &&
-    typeof p.share === 'number' &&
-    typeof p.allow === 'number'
-  );
-};
+/** Snapshot the fields so fit consumers never need to read a user-defined getter again. */
+function fitPlanOf(x: unknown, count: number): ReturnType<Fit> | null {
+  if (typeof x !== 'object' || x === null) return null;
+  const { rate, skip, share, allow } = x as Partial<ReturnType<Fit>>;
+  if (
+    !Array.isArray(rate) ||
+    !Array.isArray(skip) ||
+    rate.length !== count ||
+    skip.length !== count ||
+    typeof share !== 'number' ||
+    typeof allow !== 'number'
+  )
+    return null;
+  const rates = Array.from(rate);
+  const skips = Array.from(skip);
+  if (
+    rates.length !== count ||
+    skips.length !== count ||
+    !rates.every((r) => Number.isFinite(r) && r > 0) ||
+    !skips.every((s) => typeof s === 'boolean') ||
+    !Number.isFinite(share) ||
+    share < 0 ||
+    share > 1 ||
+    !Number.isFinite(allow) ||
+    allow < 0
+  )
+    return null;
+  return { rate: rates, skip: skips, share, allow };
+}
 
 /**
  * A span's fit, `(span, kids, plan) => plan`, with blits' `plain` and `layout` in scope. One that
@@ -179,11 +208,19 @@ export function compileFit(code: string): Compiled<Fit> {
   const r = compileIn<Fit>(code, { plain, layout }, (_span, _kids, plan) => plan);
   if ('error' in r) return r;
   const fit: Fit = (span, kids, plan) => {
-    const out: unknown = r.fn(span, kids, plan);
-    if (isPlan(out)) return out;
-    r.faults.count++;
-    r.faults.first ??= 'a fit returns a plan';
-    return plan;
+    try {
+      const draft = { ...plan, rate: [...plan.rate], skip: [...plan.skip] };
+      const faults = r.faults.count;
+      const out: unknown = r.fn(span, kids, draft);
+      if (r.faults.count !== faults) return plan;
+      const valid = fitPlanOf(out, kids.length);
+      if (valid !== null) return valid;
+      throw new TypeError('a fit returns a plan');
+    } catch (err) {
+      r.faults.count++;
+      r.faults.first ??= message(err);
+      return plan;
+    }
   };
   return { fn: fit, faults: r.faults };
 }

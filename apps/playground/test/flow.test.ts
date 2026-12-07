@@ -40,7 +40,7 @@ describe('flowOf', () => {
       new Set([
         'level:mix',
         'voice:warm',
-        'expr:voice:warm:weight',
+        'sig:voice:warm:weight:0',
         'step:voice:warm:weight',
         'voice:cool',
         'step:voice:cool:weight',
@@ -51,9 +51,9 @@ describe('flowOf', () => {
     );
     expect(new Set(edges(crossfade))).toEqual(
       new Set([
-        ['level:mix', 'expr:voice:warm:weight', ''],
+        ['level:mix', 'sig:voice:warm:weight:0', ''],
         ['voice:warm', 'step:voice:warm:weight', ''],
-        ['expr:voice:warm:weight', 'step:voice:warm:weight', ''],
+        ['sig:voice:warm:weight:0', 'step:voice:warm:weight', ''],
         ['voice:cool', 'step:voice:cool:weight', ''],
         ['level:mix', 'step:voice:cool:weight', ''],
         ['step:voice:warm:weight', 'ch:color', ''],
@@ -83,12 +83,14 @@ describe('flowOf', () => {
     ]);
   });
 
-  it('feeds a signal op from a level read inside an argument it draws as text', () => {
+  it('exposes a share signal between a level and its lag', () => {
     const c = comp(
       [voice({ weight: { code: 'lag(share(level("gain"), 0, 2), { riseMs: 100 })' } })],
       [{ name: 'gain', value: 1, min: 0, max: 1 }],
     );
-    expect(edges(c)).toContainEqual(['level:gain', 'sig:voice:v:weight:0', '']);
+    expect(edges(c)).toContainEqual(['level:gain', 'sig:voice:v:weight:0.0', '']);
+    expect(edges(c)).toContainEqual(['sig:voice:v:weight:0.0', 'sig:voice:v:weight:0', '']);
+    expect(flowOf(c).code.get('sig:voice:v:weight:0.0')).toBe('share(level("gain"), 0, 2)');
   });
 
   it('keeps the source of a signal op only when it reads nothing local', () => {
@@ -292,7 +294,7 @@ describe('foldOf', () => {
         'voice:cool',
         'step:voice:warm:weight',
         'step:voice:cool:weight',
-        'expr:voice:warm:weight',
+        'sig:voice:warm:weight:0',
         'level:mix',
         'rest:scale',
       ]),
@@ -323,4 +325,44 @@ describe('foldOf', () => {
     const fold = foldOf(flowOf(staggerWave), 'offset');
     expect(fold.nodes.find((n) => n.kind === 'rest')?.detail).toBe('[0, 0]');
   });
+});
+
+it('rejects weight source that only parses in sloppy mode', () => {
+  const flow = flowOf(comp([voice({ weight: { code: 'function (s, s) { return 1; }' } })]));
+  expect(flow.nodes.find((n) => n.id === 'expr:voice:v:weight')?.faulted).toBe(true);
+  expect(flow.code.has('expr:voice:v:weight')).toBe(false);
+});
+
+it('does not offer a signal fragment whose outer binding shares an inner name', () => {
+  const code =
+    '(() => { const x = 0.5; return lag(() => x + (() => { const x = 0; return x; })()); })()';
+  const flow = flowOf(comp([voice({ weight: { code } })]));
+  expect(flow.nodes.some((n) => n.kind === 'signal')).toBe(true);
+  expect([...flow.code.keys()].some((id) => id.startsWith('sig:'))).toBe(false);
+});
+
+it('does not treat a callback-local helper as a composition signal', () => {
+  const code = 'gate(() => { const level = () => 0.4; return level("gain"); }, 0.2)';
+  const flow = flowOf(comp([voice({ weight: { code } })]));
+  expect(flow.nodes.some((n) => n.id === 'level:gain')).toBe(false);
+});
+
+it('shows the level inside a weight’s arithmetic', () => {
+  const flow = comp([voice({ weight: { code: '(s) => level("amount")(s) * 0.5' } })]);
+  expect(edges(flow)).toContainEqual(['level:amount', 'expr:voice:v:weight', '']);
+});
+
+it('keeps the flow of parenthesized helper names and level arguments', () => {
+  const code = '(lag)((level)(("speed")), 100)';
+  const flow = comp([voice({ weight: { code } })]);
+  expect(edges(flow)).toContainEqual(['level:speed', 'sig:voice:v:weight:0', '']);
+  expect(flowOf(flow).code.get('sig:voice:v:weight:0')).toBe(code);
+});
+
+it('copies signals using standard globals but not a callback-local replacement', () => {
+  const code = 'gate(level("gain"), Math.max(0.2, 0.4))';
+  expect(flowOf(comp([voice({ weight: { code } })])).code.get('sig:voice:v:weight:0')).toBe(code);
+  const local = '((Math) => gate(level("gain"), Math.max(0.2, 0.4)))({ max: () => 0.1 })';
+  const flow = flowOf(comp([voice({ weight: { code: local } })]));
+  expect([...flow.code.keys()].some((id) => id.startsWith('sig:'))).toBe(false);
 });

@@ -1,11 +1,67 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { parseExpressionAt, tokenizer, tokTypes } from 'acorn';
-import { type AstNode, freeOf, isAst } from './ast';
+import { type AstNode, childrenOf, freeReferences, isAst, parseExpression } from './ast';
 import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
 import { levelParams } from './params';
 
-const OPS = new Set(['gate', 'lag', 'around', 'peak', 'slew']);
+const GLOBALS = new Set([
+  'Array',
+  'ArrayBuffer',
+  'BigInt',
+  'BigInt64Array',
+  'BigUint64Array',
+  'Boolean',
+  'DataView',
+  'Date',
+  'Error',
+  'EvalError',
+  'Float16Array',
+  'Float32Array',
+  'Float64Array',
+  'Function',
+  'Infinity',
+  'Int8Array',
+  'Int16Array',
+  'Int32Array',
+  'Intl',
+  'JSON',
+  'Map',
+  'Math',
+  'NaN',
+  'Number',
+  'Object',
+  'Promise',
+  'Proxy',
+  'RangeError',
+  'ReferenceError',
+  'Reflect',
+  'RegExp',
+  'Set',
+  'SharedArrayBuffer',
+  'String',
+  'Symbol',
+  'SyntaxError',
+  'TypeError',
+  'URIError',
+  'Uint8Array',
+  'Uint8ClampedArray',
+  'Uint16Array',
+  'Uint32Array',
+  'WeakMap',
+  'WeakRef',
+  'WeakSet',
+  'decodeURI',
+  'decodeURIComponent',
+  'encodeURI',
+  'encodeURIComponent',
+  'globalThis',
+  'isFinite',
+  'isNaN',
+  'parseFloat',
+  'parseInt',
+  'undefined',
+]);
+const OPS = new Set(['gate', 'lag', 'around', 'peak', 'share', 'slew']);
 /** A voice's fields that act on what it plays, in the order they act: when, then who, then how much. */
 export const STEPS = ['stagger', 'target', 'weight'] as const;
 
@@ -17,19 +73,21 @@ const clip = (s: string) => {
 };
 const bodyOf = (code: string) => code.replace(/^\s*(\([^)]*\)|\w+)\s*=>\s*/, '');
 
-const calleeOf = (n: AstNode): string | null =>
-  n.type === 'CallExpression' && isAst(n.callee) && n.callee.type === 'Identifier'
-    ? (n.callee.name as string)
-    : null;
-
 /** `n` without the parentheses around it. */
 const unwrapped = (n: AstNode): AstNode =>
   n.type === 'ParenthesizedExpression' && isAst(n.expression) ? unwrapped(n.expression) : n;
 
+function calleeOf(n: AstNode): AstNode | null {
+  if (n.type !== 'CallExpression' || !isAst(n.callee)) return null;
+  const callee = unwrapped(n.callee);
+  return callee.type === 'Identifier' ? callee : null;
+}
+
 function levelNameOf(n: AstNode): string | null {
-  if (calleeOf(n) !== 'level') return null;
-  const [arg] = n.arguments as AstNode[];
-  return arg?.type === 'Literal' && typeof arg.value === 'string' ? arg.value : null;
+  const [first] = n.arguments as AstNode[];
+  if (first === undefined) return null;
+  const arg = unwrapped(first);
+  return arg.type === 'Literal' && typeof arg.value === 'string' ? arg.value : null;
 }
 
 function argText(n: AstNode, code: string): string {
@@ -41,19 +99,6 @@ function argText(n: AstNode, code: string): string {
       return `${key} ${value}`;
     })
     .join(', ');
-}
-
-/** The expression `code` is, or null when it is not one: what `compileExpr` compiles, so a
- *  comment after it or parentheses around it are still the expression. */
-function parse(code: string): AstNode | null {
-  try {
-    const opts = { ecmaVersion: 'latest', preserveParens: true } as const;
-    const root = parseExpressionAt(code, 0, opts) as unknown as AstNode;
-    const rest = tokenizer(code.slice(root.end), opts).getToken();
-    return rest.type === tokTypes.eof ? root : null;
-  } catch {
-    return null;
-  }
 }
 
 /** A flow, with the source of each node that stands for a signal: a level, a signal call that
@@ -98,20 +143,24 @@ export class Builder {
   }
 
   /** The node a signal call stands for, or null when `n` is not one. */
-  signal(at: AstNode, code: string, path: string): string | null {
+  signal(at: AstNode, code: string, path: string, free: ReadonlySet<AstNode>): string | null {
     const n = unwrapped(at);
-    const name = levelNameOf(n);
-    if (name !== null) return this.level(name);
-    const op = calleeOf(n);
-    if (op === null || !OPS.has(op)) return null;
+    const callee = calleeOf(n);
+    if (callee === null || !free.has(callee)) return null;
+    const op = callee.name as string;
+    if (op === 'level') {
+      const name = levelNameOf(n);
+      if (name !== null) return this.level(name);
+    }
+    if (!OPS.has(op)) return null;
     const parts: string[] = [];
     const inputs: string[] = [];
     for (const [i, arg] of (n.arguments as AstNode[]).entries()) {
-      const input = this.signal(arg, code, `${path}.${i}`);
+      const input = this.signal(arg, code, `${path}.${i}`, free);
       if (input !== null) inputs.push(input);
       else {
         parts.push(argText(arg, code));
-        inputs.push(...this.inputs(arg, code, `${path}.${i}`));
+        inputs.push(...this.inputs(arg, code, `${path}.${i}`, free));
       }
     }
     const id = this.node({
@@ -119,28 +168,29 @@ export class Builder {
       kind: 'signal',
       label: clip(`${op}(${parts.join(', ')})`),
     });
-    // Only a call that reads nothing but compileExpr's names still compiles copied elsewhere.
-    if ([...freeOf(n)].every((x) => EXPR_NAMES.has(x)))
+    // A copied call can read the same compiler bindings and globals, but no enclosing locals.
+    if (
+      [...freeReferences(n)].every(
+        (x) => free.has(x) && (EXPR_NAMES.has(x.name as string) || GLOBALS.has(x.name as string)),
+      )
+    )
       this.code.set(id, code.slice(n.start, n.end));
     for (const input of inputs) this.edge(input, id);
     return id;
   }
 
   /** Every outermost signal call under `root`. */
-  inputs(root: AstNode, code: string, path: string): string[] {
+  inputs(root: AstNode, code: string, path: string, free: ReadonlySet<AstNode>): string[] {
     const found: string[] = [];
     let k = 0;
     const walk = (n: AstNode) => {
-      const id = this.signal(n, code, `${path}.${k}`);
+      const id = this.signal(n, code, `${path}.${k}`, free);
       if (id !== null) {
         k++;
         if (!found.includes(id)) found.push(id);
         return;
       }
-      for (const v of Object.values(n)) {
-        if (Array.isArray(v)) for (const c of v) isAst(c) && walk(c);
-        else if (isAst(v)) walk(v);
-      }
+      for (const child of childrenOf(n)) walk(child);
     };
     walk(root);
     return found;
@@ -149,17 +199,20 @@ export class Builder {
   /** The node of `expr`, which `field` of `owner` is: a voice's, a group's or a blend's node id. */
   field(owner: string, field: (typeof STEPS)[number], expr: Expr): string {
     const path = `${owner}:${field}`;
-    const root = parse(expr.code);
-    const whole = root && this.signal(root, expr.code, `${path}:0`);
+    const parsed = parseExpression(expr.code);
+    const free = parsed ? freeReferences(parsed.root) : new Set<AstNode>();
+    const whole = parsed && this.signal(parsed.root, parsed.source, `${path}:0`, free);
     if (whole) return whole;
     const id = this.node({
       id: `expr:${path}`,
       kind: 'expr',
       label: clip(bodyOf(expr.code)),
-      ...(root ? {} : { faulted: true }),
+      ...(parsed ? {} : { faulted: true }),
     });
-    if (root && field === 'weight') this.code.set(id, expr.code);
-    if (root) for (const input of this.inputs(root, expr.code, `${path}:e`)) this.edge(input, id);
+    if (parsed && field === 'weight') this.code.set(id, expr.code);
+    if (parsed)
+      for (const input of this.inputs(parsed.root, parsed.source, `${path}:e`, free))
+        this.edge(input, id);
     return id;
   }
 }

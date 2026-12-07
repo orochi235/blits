@@ -1,66 +1,139 @@
+import { parse } from 'acorn';
+
 /** A node of acorn's syntax tree, read loosely. */
 export type AstNode = { type: string; start: number; end: number; [k: string]: unknown };
 
 export const isAst = (v: unknown): v is AstNode =>
   typeof v === 'object' && v !== null && typeof (v as AstNode).type === 'string';
 
+export const STRICT = '"use strict";\n';
+export const expressionBody = (code: string) => `${STRICT}return (${code}\n);`;
+
+export function parseExpression(code: string): { root: AstNode; source: string } | null {
+  const source = `function expression() { ${expressionBody(code)} }`;
+  try {
+    const tree = parse(source, { ecmaVersion: 'latest', preserveParens: true });
+    const [wrapper] = tree.body;
+    if (wrapper?.type !== 'FunctionDeclaration' || tree.body.length !== 1) return null;
+    const [directive, returned] = wrapper.body.body;
+    if (directive?.type !== 'ExpressionStatement' || returned?.type !== 'ReturnStatement')
+      return null;
+    const root: unknown = returned.argument;
+    if (wrapper.body.body.length !== 2 || !isAst(root) || !isAst(root.expression)) return null;
+    return { root: root.expression, source };
+  } catch {
+    return null;
+  }
+}
+
 const FUNCTIONS = new Set(['FunctionExpression', 'ArrowFunctionExpression', 'FunctionDeclaration']);
 const KEYED = new Set(['Property', 'PropertyDefinition', 'MethodDefinition']);
-const LABELED = new Set(['LabeledStatement', 'BreakStatement', 'ContinueStatement']);
+const BLOCKS = new Set([
+  'BlockStatement',
+  'ForStatement',
+  'ForInStatement',
+  'ForOfStatement',
+  'SwitchStatement',
+]);
 
-/** The names `root` reads that nothing inside it binds. */
-export function freeOf(root: AstNode): Set<string> {
-  const used = new Set<string>();
-  const bound = new Set<string>();
-  const each = (v: unknown, f: (x: unknown) => void) => {
-    if (Array.isArray(v)) for (const x of v) f(x);
-    else f(v);
-  };
-  const bind = (p: unknown): void => {
+export function* childrenOf(node: AstNode): Iterable<AstNode> {
+  for (const value of Object.values(node)) {
+    if (Array.isArray(value)) {
+      for (const child of value) if (isAst(child)) yield child;
+    } else if (isAst(value)) yield value;
+  }
+}
+
+type Scope = { parent: Scope | null; names: Set<string>; variable: boolean };
+const scopeOf = (parent: Scope | null, variable = false): Scope => ({
+  parent,
+  names: new Set(),
+  variable,
+});
+
+function hasBinding(scope: Scope | null, name: string): boolean {
+  for (let s = scope; s !== null; s = s.parent) if (s.names.has(name)) return true;
+  return false;
+}
+
+/** Identifier reads whose bindings are outside this tree, retaining each read's location. */
+export function freeReferences(root: AstNode): Set<AstNode> {
+  const reads: { node: AstNode; scope: Scope }[] = [];
+  const bind = (p: unknown, binding: Scope, read: Scope): void => {
     if (!isAst(p)) return;
-    if (p.type === 'Identifier') bound.add(p.name as string);
+    if (p.type === 'Identifier') binding.names.add(p.name as string);
     else if (p.type === 'AssignmentPattern') {
-      bind(p.left);
-      visit(p.right);
-    } else if (p.type === 'RestElement') bind(p.argument);
-    else if (p.type === 'ArrayPattern') each(p.elements, bind);
-    else if (p.type === 'ObjectPattern')
+      bind(p.left, binding, read);
+      visit(p.right, read);
+    } else if (p.type === 'RestElement') bind(p.argument, binding, read);
+    else if (p.type === 'ArrayPattern') {
+      for (const item of p.elements as unknown[]) bind(item, binding, read);
+    } else if (p.type === 'ObjectPattern') {
       for (const q of p.properties as AstNode[]) {
-        if (q.type === 'RestElement') bind(q.argument);
+        if (q.type === 'RestElement') bind(q.argument, binding, read);
         else {
-          if (q.computed) visit(q.key);
-          bind(q.value);
+          if (q.computed) visit(q.key, read);
+          bind(q.value, binding, read);
         }
       }
-    else visit(p);
+    } else visit(p, read);
   };
-  const visit = (n: unknown): void => {
-    if (!isAst(n)) return;
-    if (n.type === 'Identifier') used.add(n.name as string);
+  const visit = (node: unknown, scope: Scope): void => {
+    if (!isAst(node)) return;
+    const n = node;
+    if (n.type === 'Identifier') reads.push({ node: n, scope });
     else if (n.type === 'MemberExpression') {
-      visit(n.object);
-      if (n.computed) visit(n.property);
+      visit(n.object, scope);
+      if (n.computed) visit(n.property, scope);
     } else if (KEYED.has(n.type)) {
-      if (n.computed) visit(n.key);
-      visit(n.value);
+      if (n.computed) visit(n.key, scope);
+      visit(n.value, scope);
     } else if (FUNCTIONS.has(n.type)) {
-      bind(n.id);
-      each(n.params, bind);
-      visit(n.body);
-    } else if (n.type === 'VariableDeclarator') {
-      bind(n.id);
-      visit(n.init);
+      const params = scopeOf(scope);
+      if (n.type === 'FunctionDeclaration') bind(n.id, scope, scope);
+      else bind(n.id, params, params);
+      if (n.type !== 'ArrowFunctionExpression') params.names.add('arguments');
+      for (const p of n.params as unknown[]) bind(p, params, params);
+      visit(n.body, scopeOf(params, true));
+    } else if (n.type === 'VariableDeclaration') {
+      let binding = scope;
+      if (n.kind === 'var') {
+        while (binding.parent !== null && !binding.variable) binding = binding.parent;
+      }
+      for (const d of n.declarations as AstNode[]) {
+        bind(d.id, binding, scope);
+        visit(d.init, scope);
+      }
     } else if (n.type === 'CatchClause') {
-      bind(n.param);
-      visit(n.body);
+      const caught = scopeOf(scope);
+      bind(n.param, caught, caught);
+      visit(n.body, caught);
     } else if (n.type === 'ClassDeclaration' || n.type === 'ClassExpression') {
-      bind(n.id);
-      visit(n.superClass);
-      visit(n.body);
-    } else if (LABELED.has(n.type)) visit(n.body);
-    else for (const v of Object.values(n)) each(v, visit);
+      const body = scopeOf(scope);
+      bind(n.id, n.type === 'ClassDeclaration' ? scope : body, scope);
+      visit(n.superClass, body);
+      visit(n.body, body);
+    } else if (n.type === 'LabeledStatement') visit(n.body, scope);
+    else if (n.type === 'SwitchStatement') {
+      visit(n.discriminant, scope);
+      const cases = scopeOf(scope);
+      for (const branch of n.cases as AstNode[]) visit(branch, cases);
+    } else if (!['BreakStatement', 'ContinueStatement', 'MetaProperty'].includes(n.type)) {
+      const inner =
+        BLOCKS.has(n.type) || n.type === 'StaticBlock'
+          ? scopeOf(scope, n.type === 'StaticBlock')
+          : scope;
+      for (const child of childrenOf(n)) visit(child, inner);
+    }
   };
-  visit(root);
-  for (const name of bound) used.delete(name);
-  return used;
+  visit(root, scopeOf(null, true));
+  return new Set(
+    reads
+      .filter(({ node, scope }) => !hasBinding(scope, node.name as string))
+      .map(({ node }) => node),
+  );
 }
+
+/** The names `root` reads that nothing inside it binds. */
+export const freeOf = (root: AstNode): Set<string> =>
+  new Set([...freeReferences(root)].map((node) => node.name as string));

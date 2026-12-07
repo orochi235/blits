@@ -98,3 +98,29 @@ describe('compileExpr', () => {
     expect((inline.fn as { input?: boolean }).input).toBe(true);
   });
 });
+
+it.each([
+  's => (0, level)("gain")(s)',
+  's => { const read = level; return read("gain")(s); }',
+  String.raw`s => l\u0065vel("gain")(s)`,
+])('tracks level reads through %s', (code) => {
+  const made = compileExpr({ code }, scope, 0);
+  if ('error' in made) throw new Error(made.error);
+  expect((made.fn as { input?: boolean }).input).toBe(true);
+});
+
+it('returns the fallback when the thrown error’s message getter also throws', () => {
+  const code = '() => { throw new (class extends Error { get message() { throw 1; } })(); }';
+  const made = compileExpr<() => number>({ code }, scope, 0);
+  if ('error' in made) throw new Error(made.error);
+  expect(made.fn()).toBe(0);
+  expect(made.faults).toEqual({ count: 1, first: '[object Error]' });
+});
+
+it('accepts a synchronous function with a throwing constructor getter', () => {
+  const code =
+    'Object.defineProperty(() => 1, "constructor", { get() { throw Error("broken"); } })';
+  const made = compileExpr<() => number>({ code }, scope, 0);
+  if ('error' in made) throw new Error(made.error);
+  expect(made.fn()).toBe(1);
+});

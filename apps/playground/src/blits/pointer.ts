@@ -1,8 +1,21 @@
 import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
-import type { Composition, StageSpec } from './composition';
+import { freeOf, parseExpression } from './ast';
+import type { Composition, Expr, StageSpec } from './composition';
 import { bare } from './expr';
 import type { Mixed } from './kit';
 import { lettersIn, type Subject } from './stage';
+
+/** A mix can use many fixed circles, but the set of live circles must stay bounded. */
+const MAX_CIRCLES = 128;
+
+type EaseKey = string | ((u: number) => number) | undefined;
+const easeKey = (e: Easing | undefined): EaseKey => {
+  if (typeof e !== 'object' || e === null) return e;
+  // Only the curve fields matter, in a stable order independent of property order.
+  if ('bezier' in e) return JSON.stringify({ bezier: e.bezier });
+  if ('linear' in e) return JSON.stringify({ linear: e.linear });
+  return JSON.stringify({ steps: e.steps, jump: e.jump });
+};
 
 /** Where the stage's pointer is, in dots: `x` by column, `y` by row. Every `around` circle follows it. */
 export class Pointer {
@@ -34,18 +47,24 @@ export class Pointer {
    * read adds no circle.
    */
   aroundIn(m: Mix<Subject, Mixed>): (r: number, opts?: { ease?: Easing }) => Signal<Subject> {
-    const made = new Map<number, Map<Easing | undefined, Signal<Subject>>>();
+    const made = new Map<number, Map<EaseKey, Signal<Subject>>>();
+    let count = 0;
     return (r, opts = {}) => {
       if (!(r > 0)) throw new RangeError(`around takes a radius above 0, not ${r}`);
-      const byEase = made.get(r) ?? new Map<Easing | undefined, Signal<Subject>>();
-      made.set(r, byEase);
-      const known = byEase.get(opts.ease);
+      const byEase = made.get(r) ?? new Map<EaseKey, Signal<Subject>>();
+      const ease = opts.ease;
+      const key = easeKey(ease);
+      const known = byEase.get(key);
       if (known) return known;
+      if (count >= MAX_CIRCLES)
+        throw new RangeError('around uses too many pointer circles; use a fixed radius and ease');
       const circle = { x: this.x, y: this.y, r };
+      const signal = m.around(circle, ease === undefined ? {} : { ease });
+      if (typeof ease !== 'function') bare.add(signal);
       this.circles.push(circle);
-      const signal = m.around(circle, opts);
-      bare.add(signal);
-      byEase.set(opts.ease, signal);
+      byEase.set(key, signal);
+      count++;
+      made.set(r, byEase);
       return signal;
     };
   }
@@ -55,10 +74,16 @@ export class Pointer {
  * Whether the composition's code names `around`, whose mixes need `plot`'s subject positions. A
  * name, not a call, so an alias of it counts; read from the strings themselves, not their JSON.
  */
-export const usesAround = (c: Composition): boolean => namesAround(c);
+export const usesAround = (c: Composition, ...extra: Expr[]): boolean =>
+  namesAround(c) || extra.some((expr) => namesAround(expr.code));
 
 function namesAround(x: unknown): boolean {
-  if (typeof x === 'string') return /\baround\b/.test(x);
+  if (typeof x === 'string') {
+    if (/\baround\b/.test(x)) return true;
+    if (!x.includes('\\u')) return false;
+    const parsed = parseExpression(x);
+    return parsed !== null && freeOf(parsed.root).has('around');
+  }
   if (typeof x !== 'object' || x === null) return false;
   return Object.values(x).some(namesAround);
 }

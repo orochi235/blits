@@ -18,6 +18,7 @@ import {
   passesOf,
   placeFrom,
   playOf,
+  reverseStopsOf,
   startsPartway,
   stopsOf,
 } from './clip';
@@ -111,12 +112,14 @@ export function clipsOf(
     } else if (v) {
       const h = o.built?.handles.get(v.id);
       const p = o.placed?.get(v.id);
-      const clip = clipOf(v, lane, subjects, scope, h ? clockOf(h) : v.rate, heldIn(c, v));
+      const fitted = underSpan(c, v.id);
+      const playing = h && p && fitted ? without(v, 'seek') : v;
+      const clip = clipOf(playing, lane, subjects, scope, h ? clockOf(h) : v.rate, heldIn(c, v));
       if (row.depth > 0) clip.depth = row.depth;
-      if (underSpan(c, v.id)) clip.locked = true;
+      if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
       if (o.reduce) [clip.fadeIn, clip.fadeOut] = [0, 0];
-      if (h && p) placeFrom(clip, v, h, p, above.at(-1)?.start);
+      if (h && p) placeFrom(clip, playing, h, p, above.at(-1)?.start);
       const cut = cutUnder(above);
       if (cut && !(clip.cut && clip.cut.at < cut.at)) clip.cut = cut;
       clips.push(clip);
@@ -208,7 +211,24 @@ function edited(
       return start === v.start ? v : { ...v, start };
     }
     case 'passes': {
-      if (!startsPartway(v)) {
+      const h = built?.handles.get(v.id);
+      if (built && h && clockOf(h.owner) < 0) {
+        const placed = placedOf(built);
+        const start = placed.get(v.id)?.start;
+        if (start === undefined) return v;
+        const g = c.groups?.find((group) => group.id === v.owner);
+        const from = g && (placed.get(g.id)?.start ?? g.start);
+        const stops = reverseStopsOf(v, h, start, from);
+        if (v.loop !== true) {
+          // Every loop whose interval is clipped to the same size shares one stop.
+          const loop = passesOf(v);
+          const current = [...stops].reverse().find((stop) => stop.loop <= loop);
+          if (current && Math.abs(current.passes - edit.passes) < 1e-9) return v;
+        }
+        const stop = stops.find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
+        return stop ? { ...v, loop: stop.loop } : v;
+      }
+      if (!startsPartway(v) || (built && underSpan(c, v.id))) {
         if (edit.passes === passesOf(v)) return v;
         return { ...v, loop: Number.isFinite(edit.passes) ? edit.passes : true };
       }

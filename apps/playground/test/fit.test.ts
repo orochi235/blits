@@ -117,3 +117,29 @@ describe('compileFit', () => {
     expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
   });
 });
+
+it('falls back when a custom fit returns a throwing plan getter', () => {
+  const c = compileFit('(_s, _k, plan) => ({ ...plan, get rate() { throw Error("bad rate"); } })');
+  if ('error' in c) throw new Error(c.error);
+  expect(c.fn(SPAN, [KID], PLAN)).toBe(PLAN);
+  expect(c.faults).toEqual({ count: 1, first: 'bad rate' });
+});
+
+it.each(['rate: []', 'rate: [0]', 'rate: [,]', 'skip: [0]', 'skip: []', 'share: NaN'])(
+  'falls back for an invalid fit plan field (%s)',
+  (fields) => {
+    const c = compileFit(`(_s, _k, plan) => ({ ...plan, ${fields} })`);
+    if ('error' in c) throw new Error(c.error);
+    expect(c.fn(SPAN, [KID], PLAN)).toBe(PLAN);
+    expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
+  },
+);
+
+it('leaves the original fit plan intact when an in-place edit makes it invalid', () => {
+  const c = compileFit('(_s, _k, plan) => { plan.rate.pop(); return plan; }');
+  if ('error' in c) throw new Error(c.error);
+  const plan = { ...PLAN, rate: [1] };
+  expect(c.fn(SPAN, [KID], plan)).toBe(plan);
+  expect(plan.rate).toEqual([1]);
+  expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
+});

@@ -2,7 +2,7 @@ import type { Composition } from '@pg/blits/composition';
 import { flowOf, foldOf } from '@pg/blits/flow';
 import { type ChannelName, kitOf } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
-import { previewScopeOf, stampDelays, stampWeights } from '@pg/blits/stamps';
+import { stampDelays, stampWeights } from '@pg/blits/stamps';
 import { FlowDiagram } from '@pg/widgets/FlowDiagram';
 import { Glyph } from '@pg/widgets/Glyph';
 import { Button } from '@weasel-js/ui';
@@ -24,10 +24,7 @@ export interface FlowPanelProps {
 
 export function FlowPanel({ comp, faulted, player, selected, onVoice }: FlowPanelProps) {
   const [fold, setFold] = useState<ChannelName | null>(null);
-  const built = useMemo(
-    () => stampDelays(flowOf(comp, faulted), comp, previewScopeOf(comp)),
-    [comp, faulted],
-  );
+  const built = useMemo(() => stampDelays(flowOf(comp, faulted), comp), [comp, faulted]);
   const kept = useRef({ key: flowKey(built), flow: built });
   const key = flowKey(built);
   if (kept.current.key !== key) kept.current = { key, flow: built };

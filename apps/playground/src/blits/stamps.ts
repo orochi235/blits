@@ -1,10 +1,11 @@
+import { mix } from '@msb235/blits';
 import type { Flow, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { compile } from './compile';
 import type { Composition, Expr } from './composition';
 import { type Scope, scopeOf } from './expr';
 import { itemOf } from './flow';
-import { usesAround } from './pointer';
-import { subjectsOf } from './stage';
+import { kitOf, type Mixed } from './kit';
+import { Pointer, usesAround, xyOf } from './pointer';
+import { type Subject, subjectsOf } from './stage';
 import { delaysIn } from './stagger';
 import { drawnWeight } from './weight';
 
@@ -42,13 +43,20 @@ export interface Grid {
   values: readonly number[];
 }
 
+type PreviewScope = Scope & { subjects: readonly Subject[] };
+
 /**
  * A scope to read `comp`'s expressions ahead of play: its levels, and an `around` that reads as the
  * player's mix does, over the stage's positions with the pointer at its center.
  */
-export function previewScopeOf(comp: Composition): Scope {
-  if (!usesAround(comp)) return scopeOf(comp.levels);
-  return compile(comp, subjectsOf(comp.stage), { listed: false, name: 'flow delays' }).scope;
+function previewScopeOf(comp: Composition, ...extra: Expr[]): PreviewScope {
+  const subjects = subjectsOf(comp.stage);
+  const scope = { ...scopeOf(comp.levels), subjects };
+  if (!usesAround(comp, ...extra)) return scope;
+  const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays' });
+  layer.close();
+  layer.plot(subjects, xyOf(subjects));
+  return { ...scope, around: Pointer.centerOf(comp.stage).aroundIn(layer) };
 }
 
 /** What `stagger` gives each subject of `comp`'s stage, ms, as `delaysIn` reads it for a voice
@@ -56,11 +64,13 @@ export function previewScopeOf(comp: Composition): Scope {
 export function delaysOf(
   comp: Composition,
   code: string,
-  opts: { scope?: Scope; target?: Expr } = {},
+  opts: { scope?: PreviewScope; target?: Expr } = {},
 ): Grid | null {
-  const subjects = subjectsOf(comp.stage);
   const voice = { stagger: { code }, ...(opts.target ? { target: opts.target } : {}) };
-  const values = delaysIn(voice, subjects, opts.scope ?? scopeOf(comp.levels));
+  const scope =
+    opts.scope ?? previewScopeOf(comp, voice.stagger, ...(opts.target ? [opts.target] : []));
+  const { subjects } = scope;
+  const values = delaysIn(voice, subjects, scope);
   if (values === null) return null;
   const cols = comp.stage.kind === 'dots' ? comp.stage.cols : subjects.length;
   const rows = comp.stage.kind === 'dots' ? comp.stage.rows : 1;
@@ -71,11 +81,8 @@ const ms = (n: number) => `${Math.round(n)} ms`;
 
 /** `flow` with each voice's stagger step drawn as its stage, every subject shaded by its delay,
  *  and the delays' spread as a parameter beside it. */
-export function stampDelays(
-  flow: Flow,
-  comp: Composition,
-  scope: Scope = scopeOf(comp.levels),
-): Flow {
+export function stampDelays(flow: Flow, comp: Composition): Flow {
+  const scope = previewScopeOf(comp);
   const voices = new Map(comp.voices.map((v) => [`step:voice:${v.id}:stagger`, v]));
   let moved = false;
   const nodes = flow.nodes.map((n): FlowNode => {
@@ -89,7 +96,11 @@ export function stampDelays(
       ? [['spread', `${ms(Math.min(...known))}–${ms(Math.max(...known))}`]]
       : [];
     moved = true;
-    return { ...n, grid, params: [...(n.params ?? []), ...spread] };
+    return {
+      ...n,
+      grid,
+      params: [...(n.params ?? []).filter(([key]) => key !== 'spread'), ...spread],
+    };
   });
   return moved ? { ...flow, nodes } : flow;
 }
