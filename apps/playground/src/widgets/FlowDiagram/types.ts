@@ -56,6 +56,9 @@ export interface FlowBox {
   id: string;
   label: string;
   members: string[];
+  /** As a node's: a group's parameters, each a name then a value. */
+  params?: readonly (readonly [label: string, value: string])[];
+  detail?: string;
   hue?: number;
   faulted?: boolean;
   tone?: FlowTone;
