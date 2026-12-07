@@ -112,8 +112,7 @@ export default function Signal() {
         label(ctx, `last ${SPAN / 1000} s`, box.x, size.h - 10, ink.soft);
         label(ctx, 'now', box.x + box.w, size.h - 10, ink.soft, 'right');
 
-        // The level is the host's input, which the trace keeps; the lamps are the pose, which settles.
-        const level = frame.history[frame.history.length - 1]?.values[0] ?? 0;
+        const level = input(c.input, frame.t);
         const pose = frame.poses[0];
         const lamps = [
           { name: 'Level', value: level, color: ink.soft },
