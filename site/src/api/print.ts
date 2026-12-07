@@ -134,7 +134,7 @@ function literal(v: unknown): string {
 
 /** A function type with nothing else in its object: printed as an arrow. */
 const isArrow = (d: Node | undefined): boolean =>
-  !!d?.signatures?.length && !d.children?.length && !d.indexSignatures?.length;
+  d?.signatures?.length === 1 && !d.children?.length && !d.indexSignatures?.length;
 
 /** How tightly a printed type binds: 0 for arrows and conditionals, up to 4 for postfix and primary types. */
 function binding(t: Type): number {
@@ -174,13 +174,13 @@ function object(d: Node): Tok[] {
     p(']: '),
     ...type(s.type),
   ]);
-  const fields = (d.children ?? []).map((c) => {
+  const fields = (d.children ?? []).flatMap((c) => {
     const ro = c.flags?.isReadonly ? 'readonly ' : '';
     const opt = c.flags?.isOptional ? '?' : '';
-    if (c.signatures?.length) return [tok('param', c.name), ...call(c.signatures[0] as Signature)];
-    return [p(ro), tok('param', `${c.name}${opt}`), p(': '), ...type(c.type)];
+    if (c.signatures?.length) return c.signatures.map((s) => [tok('param', c.name), ...call(s)]);
+    return [[p(ro), tok('param', `${c.name}${opt}`), p(': '), ...type(c.type)]];
   });
-  const calls = (d.signatures ?? []).map(call);
+  const calls = (d.signatures ?? []).map((s) => call(s));
   return [p('{ '), ...join([...calls, ...indexes, ...fields], '; '), p(' }')];
 }
 

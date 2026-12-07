@@ -25,7 +25,8 @@ for (const n of exports)
 const methods = new Map<string, Entry[]>();
 for (const e of entries)
   for (const m of e.members)
-    if (m.method && m.key) methods.set(m.key, [...(methods.get(m.key) ?? []), e]);
+    if (m.method && m.key && !methods.get(m.key)?.includes(e))
+      methods.set(m.key, [...(methods.get(m.key) ?? []), e]);
 
 const member = (entry: Entry, key: string) =>
   entry.members.some((m) => m.key === key)

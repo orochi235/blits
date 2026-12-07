@@ -61,25 +61,38 @@ function wordOf(c: Comment | undefined): string | undefined {
     .trim();
 }
 
-function member(c: Node): Row {
-  const sig = c.signatures?.[0];
-  const comment = sig?.comment ?? c.comment;
-  return {
-    name: `${c.flags?.isReadonly ? 'readonly ' : ''}${c.name}${c.flags?.isOptional ? '?' : ''}`,
+/** A member's rows: one for a field, one per overload for a method. */
+function member(c: Node): Row[] {
+  const name = `${c.flags?.isReadonly ? 'readonly ' : ''}${c.name}${c.flags?.isOptional ? '?' : ''}`;
+  const row = (comment: Comment | undefined, type: Tok[], method: boolean): Row => ({
+    name,
     key: c.name,
-    method: !!sig,
-    type: sig ? arrow(sig) : typeOf(c.type),
+    method,
+    type,
     doc: paragraphs(comment?.summary ?? []),
     deprecated: deprecated(comment),
-  };
+  });
+  if (!c.signatures?.length) return [row(c.comment, typeOf(c.type), false)];
+  return c.signatures.map((sig) => row(sig.comment ?? c.comment, arrow(sig), true));
 }
 
-/** A function's parameters worth a table: those with their own doc, and the fields of any inline object. */
-function params(sig: Signature): Row[] {
+/** A function's parameters worth a table, each overload adding those an earlier one didn't list. */
+function params(sigs: Signature[]): Row[] {
+  const out: Row[] = [];
+  for (const sig of sigs) {
+    const seen = new Set(out.map((r) => r.name));
+    out.push(...paramsOf(sig).filter((r) => !seen.has(r.name)));
+  }
+  return out;
+}
+
+/** One signature's parameters worth a table: those with their own doc, and the fields of any inline object. */
+
+function paramsOf(sig: Signature): Row[] {
   return (sig.parameters ?? []).flatMap((x): Row[] => {
     const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
     if (fields.length)
-      return fields.map((f) => ({ ...member(f), name: `${x.name}.${member(f).name}` }));
+      return fields.flatMap(member).map((r) => ({ ...r, name: `${x.name}.${r.name}` }));
     if (!x.comment) return [];
     const opt = x.flags?.isOptional || x.defaultValue ? '?' : '';
     return [
@@ -94,11 +107,13 @@ function params(sig: Signature): Row[] {
 }
 
 function signature(n: Node, kind: string): Tok[] {
-  const sig = n.signatures?.[0];
   const intro = (kw: string) => [tok('kw', kw), tok('punct', ' '), tok('name', n.name)];
-  if (kind === 'function' && sig) {
+  if (kind === 'function' && n.signatures?.length) {
     const lead = intro('function');
-    return [...lead, ...call(sig, width(lead))];
+    return join(
+      n.signatures.map((sig) => [...lead, ...call(sig, width(lead))]),
+      '\n',
+    );
   }
   if (kind === 'type') {
     const lead = [...intro('type'), ...generics(n.typeParameters), tok('punct', ' = ')];
@@ -137,9 +152,9 @@ function entry(n: Node): Entry {
     doc: paragraphs(comment?.summary ?? []),
     deprecated: deprecated(comment),
     members: hasMembers
-      ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR && !c.inheritedFrom).map(member)
+      ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR && !c.inheritedFrom).flatMap(member)
       : [],
-    params: kind === 'function' && sig ? params(sig) : [],
+    params: kind === 'function' ? params(n.signatures ?? []) : [],
   };
 }
 
