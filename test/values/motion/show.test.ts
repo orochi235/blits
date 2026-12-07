@@ -288,6 +288,7 @@ describe('a show', () => {
       () =>
         play(m, { cues: [cue as Show['cues'][number]] }, kinds);
     expect(bad({ kind: 'nope' })).toThrow(/kind "nope", which kinds lacks/);
+    expect(bad({ kind: 'toString' })).toThrow(/kind "toString", which kinds lacks/);
     expect(bad({ kind: 'a', length: 10, end: 20 })).toThrow(/a length or an end, not both/);
     expect(bad({ kind: 'a', hold: 10 })).toThrow(/"hold", which a kind cue does not take/);
     expect(bad({ active: { kind: 'a' }, length: 10 })).toThrow(/"length", which an arc cue/);
@@ -394,6 +395,42 @@ describe('a show', () => {
     expect(h.state).toBe('fading');
     at(m, 600);
     expect(h.state).toBe('done');
+  });
+
+  it('plays a numeric end before its start as an instant, as an anchored one', () => {
+    const m = make();
+    play(m, { cues: [{ name: 'back', kind: 'a', start: 100, end: 50 }] }, KINDS);
+    expect(marksOf(m, 'back')).toMatchObject({ start: 100, end: 100 });
+  });
+
+  it('holds the enter through an arc whose active is empty, as one with no active', () => {
+    const arc = (more: object) =>
+      ({
+        name: 'arc',
+        enter: { kind: 'fb', length: 100 },
+        hold: 1000,
+        ...more,
+      }) as Show['cues'][number];
+    const empty = make();
+    play(empty, { cues: [arc({ active: [] })] }, KINDS);
+    const none = make();
+    play(none, { cues: [arc({})] }, KINDS);
+    expect(ahead(empty, 500)).toEqual([0, 1, 0]);
+    expect(ahead(empty, 500)).toEqual(ahead(none, 500));
+  });
+
+  it("hands back an arc cue's handle with its release", () => {
+    const m = make();
+    const h = play(
+      m,
+      { cues: [{ active: { kind: 'fb' }, exit: { kind: 'fc', length: 100 }, hold: 'open' }] },
+      KINDS,
+    );
+    at(m, 50);
+    const arc = h.cues[0]?.[0];
+    if (arc === undefined || !('release' in arc)) throw new Error('no arc handle');
+    arc.release();
+    expect(at(m, 100)).toEqual([0, 0, 1]);
   });
 
   it('drops a show with no cues as it plays it', () => {

@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `play` refuses a cue whose kind is only inherited, such as `"toString"`, before it cues anything.
+  A kind cue with a numeric `end` before its `start` plays as an instant, as an anchored end
+  already did, rather than throwing. An arc cue's empty part, such as `active: []`, counts as no
+  part, so the enter holds through the hold rather than ending at it. A show of any number of cues
+  finds its longest fade without overflowing the argument limit. `ShowHandle.cues` types an arc
+  cue's entry as an `ArcHandle`, so its `release` is reachable without a cast.
 - `fling` takes `axis: 'xy'` for a two-axis subject and only `'x'` or `'y'` for a one-axis one, in
   its types and on a press, which throws a `RangeError` before it captures or moves anything; it
   used to send scalar commands to a two-axis glide. A press whose pointer capture fails leaves it

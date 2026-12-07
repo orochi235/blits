@@ -1,4 +1,4 @@
-import type { ArcVoice } from './arc.js';
+import type { ArcHandle, ArcVoice } from './arc.js';
 import type { Easing, Patch } from './patch.js';
 import type { Anchor } from './place.js';
 import type { FadeSpec, Handle } from './voice.js';
@@ -164,5 +164,5 @@ export interface ShowHandle<I = unknown> extends Handle<I> {
    * Per cue, in show order, the handles of the voices it cued: one, several where its kind layered
    * them, or an arc cue's `ArcHandle`.
    */
-  readonly cues: readonly (readonly Handle<I>[])[];
+  readonly cues: readonly (readonly Handle<I>[] | readonly [ArcHandle<I>])[];
 }
