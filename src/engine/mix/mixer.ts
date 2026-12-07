@@ -803,6 +803,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   touch(...subjects: [subject?: I]): void {
     this.attached();
     touch(this, subjects);
+    record(this, 'touch', (stage) => stage.mix(this)?.touch(...subjects));
   }
 
   drain<E = unknown>(tag?: string): Sent<I, E>[] {

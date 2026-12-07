@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Touch starts a new tape branch after seeking back, like other host changes.
+
 - Passing an explicit undefined subject to touch invalidates only that subject.
 
 - After a shorter plot replaces a larger one, spatial queries find newly positioned subjects.

@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
@@ -108,6 +109,20 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     expect(m.inert).toBe(false);
     m.sync(216);
     expect(m.inert).toBe(true);
+  });
+
+  it('starts a new tape branch when touched after a seek back', () => {
+    const m = mix<Part, Pose>(K, { lanes, history: { ms: 1000, tape } });
+    m.sync(0);
+    const frame = m.seq;
+    m.sync(100);
+    m.cue({ patch: patch<Part, Pose>(0, () => ({ x: 1 }), { writes: ['x'] }) });
+    expect(m.probe(a).x).toBe(1);
+    m.seek({ frame });
+    m.touch(a);
+    m.seek(100);
+    expect(m.probe(a).x).toBe(0);
+    m.close();
   });
 
   it('steps no state again, and leaves a motion where it is', () => {
