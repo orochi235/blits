@@ -1,5 +1,7 @@
 // @vitest-environment happy-dom
 import { type Clip, ScoreLanes, type ScoreLanesProps } from '@pg/widgets/ScoreLanes';
+import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
+
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -244,4 +246,100 @@ describe('ScoreLanes', () => {
     });
     expect(error).not.toHaveBeenCalled();
   });
+});
+
+it('keeps the full fade range when the clip extends past the viewport', () => {
+  const svg = mount({
+    duration: 1000,
+    clips: [clip({ start: 900, pass: 1000, passes: 1, fadeIn: 300 })],
+  });
+  const fade = svg.querySelector('[aria-label="a fade in"]');
+  expect(fade?.getAttribute('aria-valuenow')).toBe('300');
+  expect(fade?.getAttribute('aria-valuemax')).toBe('1000');
+});
+
+it('gives touching fade handles separate hit regions and paints them over the pass handle', () => {
+  const svg = mount({ clips: [clip({ fadeIn: 1000 })] });
+  const begin = svg.querySelector('[aria-label="a fade in"]');
+  const end = svg.querySelector('[aria-label="a fade out"]');
+  const passes = svg.querySelector('[aria-label="a passes"]');
+  expect(begin?.getAttribute('cx')).toBe(end?.getAttribute('cx'));
+  expect(begin?.getAttribute('cy')).not.toBe(end?.getAttribute('cy'));
+  expect(passes?.compareDocumentPosition(end as Element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+it.each([
+  { start: 3000, passes: 1 },
+  { start: 3000, passes: Infinity },
+  { passes: 0, stops: [] },
+  { passes: Infinity, stops: [] },
+])('hides an out-of-view or nonoperable pass handle (%o)', (props) => {
+  const svg = mount({ duration: 2000, clips: [clip(props)] });
+  expect(svg.querySelector('[aria-label="a passes"], [aria-label="end a\'s loop"]')).toBeNull();
+});
+
+it.each([
+  [{ into: 375, passes: 0.25, stops: [0.25, 1.25] }, '0.25', '0.25', '1.25'],
+  [{ passes: Infinity, cut: { at: 1500, fade: 0 } }, '3', '1', '3'],
+] as const)(
+  'gives fractional and cut pass positions usable slider values',
+  (props, now, min, max) => {
+    const svg = mount({ clips: [clip(props)] });
+    const passes = svg.querySelector('[aria-label="a passes"]');
+    expect(passes?.getAttribute('aria-valuenow')).toBe(now);
+    expect(passes?.getAttribute('aria-valuemin')).toBe(min);
+    expect(passes?.getAttribute('aria-valuemax')).toBe(max);
+  },
+);
+
+const group = { id: 'g', label: 'group', lane: 0, depth: 0, start: 2000, end: 3000, hue: 0 };
+it('keeps an off-score label keyboard-selectable and omits unsupported folding', () => {
+  const onSelect = vi.fn();
+  const svg = mount({ duration: 1000, headers: [group], onSelect });
+  expect(svg.querySelector('[aria-label="fold group"]')).toBeNull();
+  const label = svg.querySelector('text[role="button"]');
+  expect(label?.getAttribute('tabindex')).toBe('0');
+  act(() => label?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  expect(onSelect).toHaveBeenCalledWith('g');
+});
+
+it('leaves the interior selectable and suppresses the solo trace on skipped clips', () => {
+  const svg = mount({
+    clips: [clip({ skipped: true })],
+    tracks: new Map([
+      ['a', { at: [0, 500], length: 1000, weights: [1, 1], channel: 'gain', values: [0, 1] }],
+    ]),
+  });
+  expect(
+    svg.querySelector('polygon[aria-label$=", skipped"]')?.getAttribute('pointer-events'),
+  ).toBe('all');
+  expect(svg.querySelector('path[d]')).toBeNull();
+  expect(svg.textContent).not.toContain('gain');
+});
+
+it('renders coincident hits and repeated inner mark labels without duplicate keys', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  mount({
+    headers: [
+      {
+        ...group,
+        start: 0,
+        ticks: [100, 100],
+        inner: [
+          { at: 100, label: 'repeat' },
+          { at: 200, label: 'repeat' },
+          { at: 200, label: 'repeat' },
+        ],
+      },
+    ],
+  });
+  expect(error).not.toHaveBeenCalled();
+});
+
+it('includes hits at the viewport edge and retains every hit in the visible passes', () => {
+  const edge = clip({ pass: 1000, passes: 1, ticks: [500, 1000] });
+  expect(tickTimes(edge, 500)).toEqual([500]);
+  expect(tickTimes(edge, 1000)).toEqual([500]);
+  const looping = clip({ pass: 200, passes: Infinity, ticks: [10, 50, 150] });
+  expect(tickTimes(looping, 20000)).toHaveLength(300);
 });

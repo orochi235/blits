@@ -36,6 +36,9 @@ export function HeaderLane(p: HeaderLaneProps) {
   const mid = laneTop + laneH / 2;
   const foldX = 6 + INDENT * hd.depth;
   const start = Math.max(0, hd.start);
+  const visible = start <= duration;
+  const label = `${hd.label}, starts ${seconds(hd.start)}${hd.fell ? ', fell' : ''}`;
+  const selected = p.selected ? 'true' : undefined;
   const bar = {
     start,
     end: Math.max(hd.end, scale.t(scale.x(start) + BAR_MIN_W)),
@@ -71,27 +74,34 @@ export function HeaderLane(p: HeaderLaneProps) {
           played={p.played}
         />
       )}
-      {/* biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button> */}
-      <g
-        className={s.fold}
-        transform={`translate(${foldX - 2} ${mid - GLYPH_PX / 2})${hd.folded ? ` rotate(-90 ${GLYPH_PX / 2} ${GLYPH_PX / 2})` : ''}`}
-        role="button"
-        tabIndex={0}
-        aria-label={`${hd.folded ? 'unfold' : 'fold'} ${hd.label}`}
-        aria-expanded={!hd.folded}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={fold}
-        onKeyDown={(e) => key(e, fold)}
-      >
-        <rect className={s.hit} width={GLYPH_PX} height={GLYPH_PX} />
-        <Glyph name="ui:chevron" />
-      </g>
+      {p.onFold && (
+        // biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button>
+        <g
+          className={s.fold}
+          transform={`translate(${foldX - 2} ${mid - GLYPH_PX / 2})${hd.folded ? ` rotate(-90 ${GLYPH_PX / 2} ${GLYPH_PX / 2})` : ''}`}
+          role="button"
+          tabIndex={0}
+          aria-label={`${hd.folded ? 'unfold' : 'fold'} ${hd.label}`}
+          aria-expanded={!hd.folded}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={fold}
+          onKeyDown={(e) => key(e, fold)}
+        >
+          <rect className={s.hit} width={GLYPH_PX} height={GLYPH_PX} />
+          <Glyph name="ui:chevron" />
+        </g>
+      )}
       <text
         className={s.headerLabel}
         x={foldX + FOLD_W}
         y={mid + 4}
-        aria-hidden
+        aria-hidden={visible || undefined}
+        role={visible ? undefined : 'button'}
+        tabIndex={visible ? undefined : 0}
+        aria-current={visible ? undefined : selected}
+        aria-label={visible ? undefined : label}
         onPointerDown={select}
+        onKeyDown={visible ? undefined : (e) => key(e, () => p.onSelect(hd.id))}
       >
         {hd.label}
       </text>
@@ -110,7 +120,7 @@ export function HeaderLane(p: HeaderLaneProps) {
           mask={p.hatchMask}
         />
       )}
-      {hd.start <= duration && (
+      {visible && (
         // biome-ignore lint/a11y/useSemanticElements: an SVG shape cannot be a <button>
         <polygon
           className={s.headerBar}
@@ -118,20 +128,20 @@ export function HeaderLane(p: HeaderLaneProps) {
           fill={hueColor(hd.hue)}
           role="button"
           tabIndex={0}
-          aria-current={p.selected ? 'true' : undefined}
-          aria-label={`${hd.label}, starts ${seconds(hd.start)}${hd.fell ? ', fell' : ''}`}
+          aria-current={selected}
+          aria-label={label}
           onPointerDown={select}
           onKeyDown={(e) => key(e, () => p.onSelect(hd.id))}
         />
       )}
-      {hd.start <= duration && hd.ticks && (
+      {visible && hd.ticks && (
         <Notches
           times={hd.ticks.filter((t) => t >= 0 && t <= duration)}
           scale={scale}
           top={mid - BAR_H / 2}
         />
       )}
-      {hd.start <= duration && hd.inner && (
+      {visible && hd.inner && (
         <InnerMarks
           marks={hd.inner}
           scale={scale}
