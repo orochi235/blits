@@ -1,6 +1,7 @@
 import { css } from '@msb235/blits';
 import { Player } from './player';
 import { FRAME, type Scene } from './scene';
+import type { Track } from './Timeline';
 
 /** One voice across a run: its weight, and the channel of its own that moves most, if one does. */
 export interface Course {
@@ -79,6 +80,41 @@ export function coursesOver<I, O, C>(
     }
     return out;
   });
+}
+
+/**
+ * The timeline's tracks for a run: one per voice, where voices sharing a `track` show as one. `name`
+ * names the mixes it samples on.
+ */
+export function tracksOf<I, O, C>(
+  scene: Scene<I, O, C>,
+  config: C,
+  duration: number,
+  name: string,
+): Track[] {
+  const courses = coursesOver(scene, config, duration, name);
+  const voices = scene.voices(config);
+  // A scene that cues its voices from events still needs something to scrub along.
+  if (voices.length === 0) return [{ name: '', color: '', at: [0, duration], weights: [1, 1] }];
+  const byTrack = new Map<string, Track>();
+  voices.forEach((v, i) => {
+    const course = courses[i] ?? { at: [], weights: [] };
+    const key = v.spec.track ?? v.name;
+    const held = byTrack.get(key);
+    if (!held) {
+      byTrack.set(key, { name: key, color: v.color, ...course });
+      return;
+    }
+    // Voices sharing a track show as one: the larger weight at each time, and no channel line,
+    // since that line belongs to one voice.
+    byTrack.set(key, {
+      name: key,
+      color: held.color,
+      at: held.at,
+      weights: held.weights.map((w, k) => Math.max(w, course.weights[k] ?? 0)),
+    });
+  });
+  return [...byTrack.values()];
 }
 
 /**

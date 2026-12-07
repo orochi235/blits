@@ -1,0 +1,41 @@
+import { useEffect, useState } from 'react';
+import { Player } from './player';
+import type { Scene } from './scene';
+
+/** The players an explainer runs for one config, with the scenes and config they were made from. */
+export interface Players<I, O, C> {
+  main: Player<I, O, C>;
+  /** The twin's player, which follows the main one's time; null for an explainer with no twin. */
+  twin: Player<I, O, C> | null;
+  scene: Scene<I, O, C>;
+  twinScene: Scene<I, O, C> | null;
+  config: C;
+}
+
+/**
+ * The players for `scene`, and `twin` if given, at `config`. They are made in an effect and closed
+ * in its cleanup, as a mix under React has to be: a render React throws away, or StrictMode's
+ * second run of an effect, then leaves no mix listed and no scene attached. Null until the first
+ * effect runs.
+ */
+export function usePlayers<I, O, C>(
+  scene: Scene<I, O, C>,
+  config: C,
+  duration: number,
+  names: { main: string; twin: string },
+  twin?: (config: C) => Scene<I, O, C>,
+): Players<I, O, C> | null {
+  const [made, setMade] = useState<Players<I, O, C> | null>(null);
+  const { main: mainName, twin: twinName } = names;
+  useEffect(() => {
+    const main = new Player(scene, config, { name: mainName, duration });
+    const twinScene = twin?.(config) ?? null;
+    const other = twinScene && new Player(twinScene, config, { name: twinName, duration });
+    setMade({ main, twin: other, scene, twinScene, config });
+    return () => {
+      main.close();
+      other?.close();
+    };
+  }, [scene, config, duration, mainName, twinName, twin]);
+  return made;
+}
