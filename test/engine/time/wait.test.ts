@@ -120,6 +120,24 @@ describe('a query naming a score across mixes', () => {
     t.sync(180);
     expect(y.state).toBe('live');
   });
+
+  it('places a follower against a source another mix repins for a rate change in the same sync', () => {
+    const t = transport();
+    const a = mix<Row, Pose>(K, { transport: t, name: 'a' });
+    const b = mix<Row, Pose>(K, { transport: t, name: 'b' });
+    t.sync(0);
+    const src = b.cue({ patch: hold(1000), name: 'src', score: 'show', start: 50, loop: false });
+    const f = a.cue({
+      patch: hold(1000),
+      loop: false,
+      anchor: { start: { with: { score: 'show', name: 'src' } } },
+    });
+    t.rate = 2;
+    t.sync(30);
+    expect([src.state, f.state]).toEqual(['pending', 'pending']);
+    t.sync(50);
+    expect([src.state, f.state]).toEqual(['live', 'live']);
+  });
 });
 
 // types/place.ts, Query: `next` picks "the earliest whose mark is still to come".

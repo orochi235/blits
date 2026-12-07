@@ -7,8 +7,9 @@ import { madeTo, record, replay, tapeOf } from '../../history/tape/tape.js';
 import { hostOf, listedAll, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
+import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { move, nextFrame, waits } from '../../mix/move.js';
+import { nextFrame, waits } from '../../mix/move.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
   type Clock,
@@ -401,7 +402,7 @@ export class Transport implements TransportApi {
       this.tick(now);
       const moved = now !== this.now;
       // A sync at the host time it stood at lands what was asked for since, as the next would.
-      for (const m of this.members) if (moved || ((lands || !later) && waits(m))) move(m, now);
+      moveEach(this.members, now, (m) => moved || ((lands || !later) && waits(m)));
       // With no mix on it yet, its clock still moves, so one joining later starts from there.
       this.now = now;
     }

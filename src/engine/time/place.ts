@@ -19,24 +19,35 @@ export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void
   voice.pinned = u;
 }
 
-/** Puts each pending voice's start, given in host time, where the mix's rate now puts it. */
-export function repin<I, O>(mix: Mixer<I, O>): void {
+/**
+ * Puts each pending voice's start, given in host time, where the mix's rate puts it at mix time
+ * `now`, default the mix's.
+ */
+export function repin<I, O>(mix: Mixer<I, O>, now = mix.now): void {
   const pins = mix.pins as Map<Voice<I, O>, number>;
   for (const [voice, u] of pins) {
     if (voice.state !== 'pending') pins.delete(voice);
-    else startAt(mix, voice, mixAt(mix, u));
+    else startAt(mix, voice, mixAt(mix, u), now);
   }
 }
 
-/** Moves a pending voice's start, its clock with it; false where it is already there. */
-export function startAt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): boolean {
+/**
+ * Moves a pending voice's start, its clock with it, as of mix time `now`, default the mix's; false
+ * where it is already there.
+ */
+export function startAt<I, O>(
+  mix: Mixer<I, O>,
+  voice: Voice<I, O>,
+  start: number,
+  now = mix.now,
+): boolean {
   if (start === voice.start) return false;
   voice.start = start;
   voice.anchorNow = start;
   voice.clocks = null;
   // A clock moved outright, as a seek moves it: what a record computed at this mix time is stale.
   voice.seeks++;
-  reorigin(mix, voice, mix.now);
+  reorigin(mix, voice, now);
   noted(mix, voice);
   return true;
 }

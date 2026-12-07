@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- On a transport whose rate changes, a voice anchored to a pinned voice in a mix joined after its
+  own is placed against that voice's start as the new rate puts it, rather than starting at its old
+  start.
 - A voice anchored to a span child is placed in the same sync as the child's `earliest` floor
   places it, rather than one sync later.
 - A long-lived owner no longer keeps a record of every finished child's coast: without history it
