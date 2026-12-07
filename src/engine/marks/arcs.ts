@@ -258,6 +258,20 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
 }
 
 /**
+ * The mix time an arc's part leaves it, once the blend after it is over; Infinity for the arc's
+ * last part, which leaves with the arc, and for a voice that is no part.
+ */
+export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
+  const owner = child.owner;
+  const arc = owner?.arc;
+  if (child.part < 0 || owner == null || arc == null) return Number.POSITIVE_INFINITY;
+  const hold = heldOf(owner);
+  const s = segments(arc, hold)[child.part];
+  if (s == null || s[1] === arc.enter + hold + arc.exit) return Number.POSITIVE_INFINITY;
+  return owner.timeAt(s[1] + (mix.reduced ? 0 : arc.blend / 2));
+}
+
+/**
  * Retires an arc whose fade ends at mix time `at`, or at its own end where that comes first, played
  * there, so it leaves at one time whichever a frame notices first.
  */

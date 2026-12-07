@@ -136,4 +136,16 @@ describe('arc parts', () => {
     expect(at(m, 200)).toEqual([1, 0, 0]);
     expect(at(m, 300)).toEqual([0, 1, 0]);
   });
+
+  it('lists no mark a part would reach only after it leaves the arc', () => {
+    const m = make();
+    m.arc({
+      enter: { name: 'e', patch: part('a', 300), duration: 100, marks: { early: 50, late: 200 } },
+      active: { patch: part('b', 300) },
+    });
+    const e = marksOf(m, 'e');
+    expect(e.early).toBe(50);
+    expect(e.late).toBeUndefined();
+    expect(e.coast).toBeUndefined();
+  });
 });

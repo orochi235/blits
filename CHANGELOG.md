@@ -169,6 +169,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   or leaves, where it used to keep the times it worked out before the change.
 - `marks` moves the marks of an owner's children when the owner's rate changes, where it used to
   report their old times until the next sync.
+- An arc part's marks stop where the part leaves the arc: `marks` and anchors no longer see a named
+  mark, or a `coast`, that the part's patch would reach only after its `duration` on the arc is
+  over.
 
 ## 1.8.2
 

@@ -5,7 +5,7 @@ import { startOf } from '../time/place.js';
 import { inPass, type Listed } from '../time/transport/book.js';
 import type { Transport } from '../time/transport/transport.js';
 import { none, type Voice } from '../voice/voice.js';
-import { arcMark } from './arcs.js';
+import { arcMark, partEnd } from './arcs.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
 export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisfies readonly Mark[];
@@ -229,12 +229,14 @@ function insideOf<I, O>(
   const t = voice.timeAt(pass * d + at);
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
-  return end !== undefined && t >= end ? undefined : Math.max(start, t);
+  if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;
+  return Math.max(start, t);
 }
 
 /**
  * When a voice's last pass ends, mix time: an owner's when its fit ends, or its last child's. None
- * for a voice that never ends its passes, or that leaves or begins to fade before they end.
+ * for a voice that never ends its passes, or that leaves, begins to fade, or leaves its arc before
+ * they end.
  */
 function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number | undefined {
   if (voice.unplayed) return undefined;
@@ -253,7 +255,7 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
   t = Math.max(start, t);
   const cut =
     voice.out !== null ? voice.out.at : voice.state === 'done' ? voice.doneAt : voice.outAt;
-  return cut < t ? undefined : t;
+  return cut < t || partEnd(mix, voice) < t ? undefined : t;
 }
 
 /** The latest of the children's `mark`; undefined for none, or while one has not fixed it. */

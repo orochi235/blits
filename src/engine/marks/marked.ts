@@ -55,6 +55,13 @@ export class MarkIndex<I, O> {
       v.markDirty = true;
       this.dirty.push(v);
     }
+    // An arc's hold says where its parts leave, which ends the marks they reach.
+    if (voice.arc !== null)
+      for (const child of voice.holding?.children ?? [])
+        if (!child.markDirty) {
+          child.markDirty = true;
+          this.dirty.push(child);
+        }
     // Unread touches pile up past the voices there are: start over at the next query.
     if (this.dirty.length > 64 + 2 * (mix.cued.length + mix.gone.length)) this.reset();
   }
