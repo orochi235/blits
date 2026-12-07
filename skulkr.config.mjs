@@ -12,6 +12,7 @@ export default {
     maxFiles: 10,
     minFiles: 3,
     maxLines: 1000,
+    chunkBy: 'imports',
     // `packages/tone/src` → `tone`; `apps/stress/src/x` → `apps.stress.x`; `src/engine/lanes` → `core.lanes`.
     areaId: (dir) =>
       dir
