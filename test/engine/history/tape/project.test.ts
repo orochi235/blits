@@ -1006,3 +1006,25 @@ it('carries a role switched on at a mark into the next read-ahead stage', () => 
   m.sync(200);
   expect(m.probe(a).key).toBe('on');
 });
+
+it('counts a projected follower step from the last wake after sleep', () => {
+  const a = { id: 'sleeper' };
+  const input = level<Part>(0);
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  m.cue({
+    patch: patch(100, () => ({ x: 10 }), { writes: ['x'] }),
+    weight: slew(input, { riseMs: 1000 }),
+    freeze: 'after',
+  });
+  m.sync(200);
+  expect(m.probe(a).x).toBe(0);
+  expect(m.inert).toBe(true);
+  input.set(1);
+  m.sync(60_000);
+  m.announce('after wake', { at: 60_008 });
+  const projected = m.project(60_016).probe(a).x;
+  m.sync(60_016);
+  expect(projected).toBeCloseTo(m.probe(a).x);
+  expect(projected).toBeCloseTo(0.16);
+});
