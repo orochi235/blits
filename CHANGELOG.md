@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU folding keeps channels on the CPU when an earlier role member would be missing and change the layer order.
+
 - Finite stagger delays that overflow GPU floats now fall back to the CPU.
 
 - Voices fading to rest use CPU reads so settled subjects can retire and stay retired.

@@ -120,6 +120,37 @@ function staggered<I, O>(voice: Voice<I, O>, delays: Float64Array): string | nul
   return null;
 }
 
+const roleOrder = new WeakMap<object, readonly Voice<unknown, unknown>[]>();
+
+const writesGpu = <I, O>(voice: Voice<I, O>, channels: ReadonlySet<string>): boolean =>
+  (voice.patch.writes as readonly string[]).some((name) => channels.has(name));
+
+/** A role's GPU channels can fold only if its earlier members still have rows. */
+function keepRoleOrder<I, O>(e: Eligibility<I, O>): void {
+  const playing = roleOrder.get(e);
+  if (playing === undefined) return;
+  const fit = new Set(e.voices as readonly Voice<unknown, unknown>[]);
+  let changed: boolean;
+  do {
+    changed = false;
+    const kept = new Set<string>();
+    for (const v of playing) {
+      const role = v.spec.role;
+      if (role === undefined) continue;
+      if (!fit.has(v) || !writesGpu(v, e.channels)) {
+        kept.add(role);
+      } else if (kept.has(role)) {
+        for (const name of v.patch.writes as readonly string[])
+          if (e.channels.delete(name)) changed = true;
+        e.reasons.push({
+          voice: v as Voice<I, O>,
+          why: 'its role has an earlier member that stays on the CPU',
+        });
+      }
+    }
+  } while (changed);
+}
+
 /**
  * Sorts this frame's voices into what the GPU folds and what stays on the CPU. A channel goes on
  * the GPU when its rule has WGSL and every playing voice writing it can run there or is idle.
@@ -153,7 +184,11 @@ export function eligibility<I, O>(
   const voices = playing.filter(
     (v) => fit.has(v) && (v.patch.writes as readonly string[]).some((n) => channels.has(n)),
   );
-  return { channels, voices, reasons };
+  const e = { channels, voices, reasons };
+  roleOrder.set(e, playing as readonly Voice<unknown, unknown>[]);
+  keepRoleOrder(e);
+  e.voices = voices.filter((v) => writesGpu(v, channels));
+  return e;
 }
 
 /**
@@ -221,6 +256,7 @@ export function within<I, O>(
     for (const name of voice.patch.writes as readonly string[]) e.channels.delete(name);
   }
   if (out.size === 0) return;
+  keepRoleOrder(e);
   const fits = e.voices.filter(
     (v) => !out.has(v) && (v.patch.writes as readonly string[]).some((n) => e.channels.has(n)),
   );
