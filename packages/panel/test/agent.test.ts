@@ -488,3 +488,25 @@ it('removes a subscriber when its initial snapshot fails', () => {
   a.send({ kind: 'arm', on: true });
   expect(callback).toHaveBeenCalledTimes(1);
 });
+
+it('completes disposal when a disarming subscriber throws', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-dispose-throws' });
+  disposers.push(() => m.close());
+  m.sync(0);
+  const { a, last } = setup();
+  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  a.send({ kind: 'hold', on: true });
+  a.send({ kind: 'arm', on: true });
+  a.send({ kind: 'circles', on: true });
+  a.subscribe((e) => {
+    if (e.kind === 'arming' && !e.on) throw new Error('disarm');
+  });
+  expect(() => a.dispose()).toThrow('disarm');
+  expect(m.probe).toBe(Object.getPrototypeOf(m).probe);
+  expect(document.querySelector('[data-blits-panel="circles"]')).toBeNull();
+  expect(last('hold')?.hold.state).toBe('held');
+  m.sync(16);
+  m.sync(32);
+  expect(m.now).toBeGreaterThan(0);
+  expect(() => a.dispose()).not.toThrow();
+});

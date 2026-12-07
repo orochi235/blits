@@ -81,6 +81,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   >();
   const circles = new Circles();
   let circling = false;
+  let disposed = false;
 
   const emit = (event: Event) => {
     for (const fn of [...fns])
@@ -317,6 +318,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const { arm, outline } = page;
 
   const send = (c: Command) => {
+    if (disposed) return;
     switch (c.kind) {
       case 'mix':
         pickMix(c.id);
@@ -378,15 +380,27 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   });
   const timer = setInterval(sendSubjects, LIST_MS);
   const dispose = () => {
-    arm(false);
-    freeHold();
-    unwatch?.();
-    unwatch = null;
+    if (disposed) return;
+    disposed = true;
     clearInterval(timer);
     offRegistry();
-    outline(null);
-    circles.clear();
+    const stop = unwatch;
+    unwatch = null;
+    const errors: unknown[] = [];
+    for (const clean of [
+      () => arm(false),
+      freeHold,
+      stop,
+      () => outline(null),
+      () => circles.clear(),
+    ])
+      try {
+        clean?.();
+      } catch (err) {
+        errors.push(err);
+      }
     fns.clear();
+    if (errors.length > 0) throw errors[0];
   };
   // Picking the sole mix runs the app's code, its `labelOf` among it: a throw takes back every
   // hook made so far, since no one gets a dispose to call.
@@ -399,6 +413,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   return {
     subscribe(fn) {
+      if (disposed) return () => {};
       const sub = (event: Event) => fn(event);
       fns.add(sub);
       try {

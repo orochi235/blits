@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Disposing the panel releases its clock, watchers, and overlays even when a subscriber throws.
+
 - A throwing subject label leaves an automatic mix selection untouched.
 
 - A panel subscription that throws during initialization no longer receives later updates.
