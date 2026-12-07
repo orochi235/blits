@@ -9,6 +9,7 @@ import { useDraft } from './drafting';
 
 /** What maxDt turns on at, having no value of its own until one is typed. */
 const MAX_DT = 50;
+const MIN_STEP_MS = 1;
 const FRAME_MS = Math.round(FRAME * 100) / 100;
 
 const SCHEMA = resolveConfigSchema(
@@ -21,6 +22,8 @@ const SCHEMA = resolveConfigSchema(
     stepMs: f
       .number(FRAME_MS)
       .label('step every')
+      .range(MIN_STEP_MS, 1e6)
+      .input()
       .suffix('ms')
       .describe(docOf('MixOptions.stepMs') ?? '')
       .enableIf((c) => c.step === true),
@@ -81,7 +84,7 @@ export function MixPanel({
       case 'step':
         return set('stepMs', value ? stepMs.current : 'off');
       case 'stepMs':
-        return positive(value) && set('stepMs', value as number);
+        return positive(value) && set('stepMs', Math.max(MIN_STEP_MS, value as number));
       case 'capped':
         return set('maxDt', value ? maxDt.current : undefined);
       case 'maxDt':
