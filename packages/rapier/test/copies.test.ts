@@ -7,8 +7,8 @@ import { at } from './scenes.js';
 
 it('plays a kit and patches from another copy of blits, and replays a seek, as from its own', async () => {
   // A query makes a second instance of each module, as a second install of the package would.
-  const channels = '../../../src/channels.js?copy';
-  const patches = '../../../src/patch.js?copy';
+  const channels = '../../../src/engine/fold/channels.js?copy';
+  const patches = '../../../src/values/motion/patch.js?copy';
   const other = {
     ...((await import(/* @vite-ignore */ channels)) as { kit: typeof kit }),
     ...((await import(/* @vite-ignore */ patches)) as { patch: typeof patch }),

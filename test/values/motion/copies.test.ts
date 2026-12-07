@@ -16,7 +16,7 @@ interface Part {
 describe('two copies of blits', () => {
   it('read a keys patch the other copy made, easing included', async () => {
     // A query makes a second instance of the module, as a second install of the package would.
-    const path = '../src/patch.js?copy';
+    const path = '../../../src/values/motion/patch.js?copy';
     const other = (await import(
       /* @vite-ignore */ path
     )) as typeof import('../../../src/values/motion/patch.js');
@@ -36,7 +36,7 @@ describe('two copies of blits', () => {
   });
 
   it("run a spring the other copy made as a motion, on this copy's lanes, reading the same", async () => {
-    const path = '../src/motion.js?copy';
+    const path = '../../../src/values/motion/motion.js?copy';
     const other = (await import(
       /* @vite-ignore */ path
     )) as typeof import('../../../src/values/motion/motion.js');

@@ -55,7 +55,7 @@ describe('the registry', () => {
   });
 
   it('is the one registry another copy of blits lists its mixes in', async () => {
-    const path = '../src/watch.js?copy';
+    const path = '../../../src/engine/mix/watch.js?copy';
     const other = (await import(
       /* @vite-ignore */ path
     )) as typeof import('../../../src/engine/mix/watch.js');
