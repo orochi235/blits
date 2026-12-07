@@ -142,6 +142,41 @@ describe('wired', () => {
     expect(wired(blend, c, end(`voice:${m?.id}`, 'e'), end(`voice:${n?.id}`, 'w'))).toBe(null);
   });
 
+  it('allows a timing loop that can start independently via an any fallback', () => {
+    const c = {
+      ...comp([
+        voice({
+          id: 'a',
+          patch: keys,
+          loop: false,
+          anchor: { start: { any: [{ after: 'b' }, { with: 'beat' }] } },
+        }),
+        voice({ id: 'b', patch: keys, loop: false }),
+      ]),
+      announced: [{ name: 'beat', at: 200 }],
+    };
+    expect(
+      wired(c, new Map(), end('voice:a', 'e'), end('voice:b', 'w'))?.voices[1]?.anchor,
+    ).toEqual({ start: { after: 'a' } });
+  });
+
+  it('refuses a cycle through a plain owner’s implicit end', () => {
+    const c = comp(
+      [
+        voice({
+          id: 'child',
+          patch: keys,
+          owner: 'holder',
+          score: 's',
+          anchor: { end: { with: { name: 'other', score: 's' } } },
+        }),
+        voice({ id: 'other', patch: keys, score: 's' }),
+      ],
+      [group({ id: 'holder', score: 's' })],
+    );
+    expect(wired(c, new Map(), end('group:holder', 'e'), end('voice:other', 'w'))).toBeNull();
+  });
+
   it('refuses a wire that closes a loop of anchors', () => {
     const c = {
       ...base,

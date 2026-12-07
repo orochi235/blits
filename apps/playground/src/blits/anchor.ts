@@ -75,6 +75,15 @@ const matches = (asker: Item, y: Item, q: Query): boolean =>
 
 const itemsOf = (c: Composition): Item[] => [...c.voices, ...(c.groups ?? [])];
 
+const announced = (c: Composition, asker: Item, q: Query): boolean =>
+  hears(asker, q) &&
+  (c.announced ?? []).some(
+    (mark) =>
+      mark.score === (q.score ?? asker.score) &&
+      (q.name === undefined || mark.name === q.name) &&
+      (q.tag === undefined || (mark.tags ?? []).includes(q.tag)),
+  );
+
 /** Whether an unchanged anchor loses its available targets in the edited composition. */
 export function losesAnchor(c: Composition, next: Composition): boolean {
   const before = itemsOf(c);
@@ -88,14 +97,7 @@ export function losesAnchor(c: Composition, next: Composition): boolean {
       items.some(
         (y) =>
           matches(asker, y, query) && (MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark)),
-      ) ||
-      (hears(asker, query) &&
-        (c.announced ?? []).some(
-          (notice) =>
-            notice.score === (query.score ?? asker.score) &&
-            (query.name === undefined || notice.name === query.name) &&
-            (query.tag === undefined || (notice.tags ?? []).includes(query.tag)),
-        ))
+      ) || announced(c, asker, query)
     );
   };
   return after.some((x) => {
@@ -117,61 +119,69 @@ export function losesAnchor(c: Composition, next: Composition): boolean {
 
 /** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
 type Side = 'start' | 'out';
-interface Wait {
-  x: Item;
-  side: Side;
-}
 
-/**
- * Whether `x` given `placement` would wait on itself, as blits' placement check walks it: each side
- * waits on the side of every voice or group its anchors pick that fixes the awaited mark, and an
- * out waits on its own start too.
- */
+/** Whether an edited placement has no way to resolve without its own start or end. */
 export function waitsOnSelf(c: Composition, x: Item, placement: Placement): boolean {
   const self: Item = { ...x, anchor: placement };
-  const items = [...c.voices, ...(c.groups ?? [])].map((y) => (y.id === x.id ? self : y));
+  const items = itemsOf(c).map((y) => (y.id === x.id ? self : y));
   const order = new Map(rowsOf(c).map((r, i) => [r.id, i]));
   const at = (y: Item) => order.get(y.id) ?? 0;
-  const targets = (asker: Item, a: Anchor): Wait[] => {
-    if ('all' in a) return a.all.flatMap((m) => targets(asker, m));
-    if ('any' in a) return a.any.flatMap((m) => targets(asker, m));
-    const { query: q, mark } = queried(a);
-    const met = items.filter((y) => matches(asker, y, q));
-    // As blits refuses it: its own name, with no other item answering to it.
-    if (asker === self && met.length === 0 && q.name === self.name)
-      if ((q.score ?? self.score) === self.score)
-        return [
-          { x: self, side: 'start' },
-          { x: self, side: 'out' },
-        ];
-    const resolver = q.resolver ?? 'last';
-    const picked =
-      met.length > 1 && (resolver === 'first' || resolver === 'last')
-        ? [met.reduce((p, y) => ((resolver === 'last' ? at(y) > at(p) : at(y) < at(p)) ? y : p))]
-        : met;
-    const side: Side = mark === 'out' || mark === 'end' ? 'out' : 'start';
-    return picked.map((y) => ({ x: y, side }));
+  let from: Side = 'start';
+  const seen = { start: new Map<Item, boolean>(), out: new Map<Item, boolean>() };
+  const waits = (y: Item, side: Side): boolean => {
+    if (y === self && side === from) return true;
+    const known = seen[side].get(y);
+    if (known !== undefined) return known;
+    seen[side].set(y, false);
+    const result = sideWaits(y, side);
+    seen[side].set(y, result);
+    return result;
   };
-  const waitsOf = (y: Item, side: Side): Wait[] => {
+  const anchorWaits = (asker: Item, a: Anchor): boolean => {
+    if ('all' in a) return a.all.some((member) => anchorWaits(asker, member));
+    if ('any' in a) return a.any.length > 0 && a.any.every((member) => anchorWaits(asker, member));
+    const { query, mark } = queried(a);
+    const met = items.filter((y) => matches(asker, y, query));
+    if (met.length === 0)
+      return (
+        asker === self &&
+        query.name === self.name &&
+        matches(asker, { ...self }, query) &&
+        !announced(c, asker, query)
+      );
+    const sideOf = (y: Item): Side =>
+      mark === 'out' || mark === 'end' || (mark === 'coast' && plainOwner(y)) ? 'out' : 'start';
+    const resolver = query.resolver ?? 'last';
+    if (resolver === 'first' || resolver === 'last') {
+      const picked = met.reduce((p, y) =>
+        (resolver === 'last' ? at(y) > at(p) : at(y) < at(p)) ? y : p,
+      );
+      return waits(picked, sideOf(picked));
+    }
+    return !announced(c, asker, query) && met.every((y) => waits(y, sideOf(y)));
+  };
+  const sideWaits = (y: Item, side: Side): boolean => {
     const a = y.anchor;
     const by = side === 'start' ? [a?.start, a?.in] : [a?.out, a?.end];
-    const out: Wait[] = side === 'out' ? [{ x: y, side: 'start' }] : [];
-    for (const b of by) if (b !== undefined && typeof b !== 'number') out.push(...targets(y, b));
-    return out;
+    if (side === 'out' && waits(y, 'start')) return true;
+    return (
+      by.some((b) => typeof b === 'object' && anchorWaits(y, b)) ||
+      (side === 'out' &&
+        by.every((b) => b === undefined) &&
+        plainOwner(y) &&
+        items.some((child) => child.owner === y.id && waits(child, 'out')))
+    );
   };
-  for (const from of ['start', 'out'] as const) {
-    const seen = { start: new Set<Item>(), out: new Set<Item>() };
-    const stack = waitsOf(self, from);
-    while (stack.length > 0) {
-      const { x: y, side } = stack.pop() as Wait;
-      if (y === self && side === from) return true;
-      if (seen[side].has(y)) continue;
-      seen[side].add(y);
-      stack.push(...waitsOf(y, side));
-    }
+  for (const side of ['start', 'out'] as const) {
+    from = side;
+    seen.start.clear();
+    seen.out.clear();
+    if (sideWaits(self, side)) return true;
   }
   return false;
 }
+
+const plainOwner = (x: Item): boolean => 'kind' in x && x.kind === 'owner';
 
 /** Whether a voice or group whose anchor `next` changed from `c`'s waits on itself in `next`. */
 export function waitsOnSelfIn(c: Composition, next: Composition): boolean {

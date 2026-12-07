@@ -99,7 +99,7 @@ function spanRefusals(x: Voice | Group): FieldError[] {
 }
 
 function blendPatchFault(v: Voice, spec: Spec): { field: string; error: string } | undefined {
-  const pass = spec.patch.duration;
+  const pass = spec.patch.duration > 0 ? spec.patch.duration : undefined;
   if (spec.from === 'current' && v.patch.kind !== 'keys')
     return { field: 'from', error: "from: 'current' needs a keys patch" };
   const hit = spec.hits?.find((hit) => !inPass(hit.at, pass));
