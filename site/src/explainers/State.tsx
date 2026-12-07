@@ -8,6 +8,7 @@ import { timeline } from './Time';
 
 interface Pose {
   x: number;
+  goal: number;
 }
 
 interface Spring {
@@ -23,7 +24,7 @@ const steady: Subject = { name: 'Probed every frame' };
 const gap: Subject = { name: 'Left unprobed' };
 const DURATION = 6000;
 const AWAY_FROM = 1700;
-/** The longest gap the slider offers, and so the cap at which capping changes nothing. */
+/** The largest finite value either slider offers. */
 const MOST = 3000;
 const STIFFNESS = 150;
 const DAMPING = 8;
@@ -31,21 +32,28 @@ const DAMPING = 8;
 /** Where the spring is pulled to: 1, then 0, flipping every 1.5 s of mix time. */
 const target = (ms: number) => (Math.floor(ms / 1500) % 2 === 0 ? 1 : 0);
 
-const spring = patch<Subject, Pose, Spring>(0, (_phase, _s, setting) => ({ x: setting.state.x }), {
-  writes: ['x'],
-  state: () => ({ x: 0, v: 0 }),
-  step: (s, dt, _subject, setting) => {
-    const goal = target(setting.timestamp);
-    if (!Number.isFinite(dt)) {
-      s.x = goal;
-      s.v = 0;
-      return;
-    }
-    const secs = dt / 1000;
-    s.v += (-STIFFNESS * (s.x - goal) - DAMPING * s.v) * secs;
-    s.x += s.v * secs;
+const spring = patch<Subject, Pose, Spring>(
+  0,
+  (_phase, _s, setting) => ({
+    x: setting.state.x,
+    goal: target(setting.timestamp),
+  }),
+  {
+    writes: ['x', 'goal'],
+    state: () => ({ x: 0, v: 0 }),
+    step: (s, dt, _subject, setting) => {
+      const goal = target(setting.timestamp);
+      if (!Number.isFinite(dt)) {
+        s.x = goal;
+        s.v = 0;
+        return;
+      }
+      const secs = dt / 1000;
+      s.v += (-STIFFNESS * (s.x - goal) - DAMPING * s.v) * secs;
+      s.x += s.v * secs;
+    },
   },
-});
+);
 
 const config = f.schema({
   away: f.number(1200).range(100, MOST).step(100).suffix('ms').label('Left unprobed for'),
@@ -63,12 +71,12 @@ const awayOf = (c: Config) => ({ from: AWAY_FROM, to: AWAY_FROM + c.away });
 
 function scene(c: Config): Scene<Subject, Pose, Config> {
   return {
-    kit: kit<Pose>({ x: sum() }),
+    kit: kit<Pose>({ x: sum(), goal: sum() }),
     subjects: () => [steady, gap],
     voices: () => [{ name: 'Spring', color: 'v1', spec: { patch: spring } }],
-    options: () => (c.cap < MOST ? { maxDt: c.cap } : {}),
+    options: () => (Number.isFinite(c.cap) ? { maxDt: c.cap } : {}),
     probing: (t, s) => s !== gap || t < awayOf(c).from || t >= awayOf(c).to,
-    record: ({ now, poses }) => [poses[0]?.x ?? 0, poses[1]?.x ?? 0, target(now)],
+    record: ({ poses }) => [poses[0]?.x ?? 0, poses[1]?.x ?? 0, poses[0]?.goal ?? 0],
   };
 }
 
@@ -104,9 +112,9 @@ function rails(
   const left = 72;
   const right = w - 64;
   const px = (v: number) => left + ((squash(v) - LO) / (HI - LO)) * (right - left);
-  const rowH = (h - 12) / rows.length;
+  const rowH = h / rows.length;
   rows.forEach((row, i) => {
-    const y = 12 + rowH * (i + 0.55);
+    const y = rowH * (i + 0.55);
     label(ctx, row.name, left - 18, y + 4, ink.soft, 'right');
     ctx.strokeStyle = ink.rule;
     ctx.lineWidth = 2;
@@ -148,7 +156,7 @@ function rails(
       const text = `off the scale: ${row.x.toFixed(1)}`;
       label(ctx, text, mass - off * 18, y - 18, ink.ink, off < 0 ? 'left' : 'right', true);
     }
-    if (row.note) label(ctx, row.note, right, y - 18, ink.soft, 'right');
+    if (row.note) label(ctx, row.note, right, rowH * i + 12, ink.soft, 'right');
   });
 }
 
@@ -169,7 +177,7 @@ export default function State() {
       scene={scene}
       schema={config}
       duration={DURATION}
-      aspect={0.85}
+      aspect={0.9}
       caption={
         <>
           One spring patch, two subjects: each weight is pulled toward the dashed post, which flips
@@ -182,9 +190,9 @@ export default function State() {
       }
       draw={(ctx, frame, size, ink, c) => {
         const span = awayOf(c);
-        const stage = Math.round(size.h * 0.3);
+        const stage = Math.max(96, Math.round(size.h * 0.3));
         const away = frame.t >= span.from && frame.t < span.to;
-        rails(ctx, size.w, stage, ink, target(frame.now), [
+        rails(ctx, size.w, stage, ink, frame.poses[0]?.goal ?? 0, [
           { name: 'Steady', color: ink.voice('v1'), x: frame.poses[0]?.x },
           {
             name: 'Unprobed',
@@ -211,7 +219,9 @@ export default function State() {
         timeline(ctx, box, ink, {
           duration: DURATION,
           t: frame.t,
-          windows: [{ ...span, text: c.cap < MOST ? `Not probed, maxDt ${c.cap}` : 'Not probed' }],
+          windows: [
+            { ...span, text: Number.isFinite(c.cap) ? `Not probed, maxDt ${c.cap}` : 'Not probed' },
+          ],
         });
         const points = (i: number): [number, number][] =>
           frame.history.map((h) => [h.t, squash(h.values[i] ?? 0)]);

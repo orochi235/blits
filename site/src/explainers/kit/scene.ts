@@ -40,7 +40,7 @@ export interface Scene<I, O, C> {
   probing?(t: number, subject: I, config: C): boolean;
   /**
    * Values to keep a history of, taken after every frame's probes, for a trace. The kit keeps the
-   * last `HISTORY` frames of them.
+   * last `HISTORY` frames or a full play-through when the scene is longer.
    */
   record?(
     frame: { t: number; now: number; subjects: I[]; poses: O[]; alone: O[] },

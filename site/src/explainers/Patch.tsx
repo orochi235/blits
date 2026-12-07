@@ -1,6 +1,7 @@
-import type { Easing, Patch as P, Setting } from '@msb235/blits';
-import { keys, kit, patch, sum } from '@msb235/blits';
+import type { Easing, Handle, Setting } from '@msb235/blits';
+import { curve, keys, kit, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
+import { useRef } from 'react';
 import { label, lamp } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
@@ -80,12 +81,6 @@ const STOPS = [
   { at: 1, delta: { keys: 0 } },
 ];
 
-/** One eased segment from 0 to 1, so sampling it draws the easing itself. */
-const RAMP = [
-  { at: 0, delta: { keys: 0 } },
-  { at: 1, delta: { keys: 1 } },
-];
-
 const fnPatch = patch<object, Pose>(DURATION, (phase) => ({ fn: Math.sin(Math.PI * phase) ** 2 }), {
   writes: ['fn'],
 });
@@ -147,6 +142,7 @@ function plot(
     value: number | undefined;
     title: string;
     stops?: { at: number; value: number }[];
+    steps?: number;
   },
 ) {
   const py = frameBox(ctx, box, ink);
@@ -158,13 +154,19 @@ function plot(
   ctx.strokeStyle = opts.color;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  const n = Math.max(2, Math.round(box.w));
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    const x = px(u);
-    const y = py(opts.fn(u));
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+  if (opts.steps !== undefined) {
+    for (let i = 0; i < opts.steps; i++) {
+      const y = py(opts.fn((i + 0.5) / opts.steps));
+      ctx.moveTo(px(i / opts.steps), y);
+      ctx.lineTo(px((i + 1) / opts.steps), y);
+    }
+  } else {
+    const n = Math.max(2, Math.round(box.w));
+    ctx.moveTo(px(0), py(opts.fn(0)));
+    for (let i = 1; i <= n; i++) {
+      const u = i / n;
+      ctx.lineTo(px(u), py(opts.fn(u)));
+    }
   }
   ctx.stroke();
   ctx.fillStyle = opts.color;
@@ -189,9 +191,36 @@ function plot(
 
 const stub = {} as Setting<void>;
 
-/** How far back, in phase, a rail's ghosts reach: enough to show a snap as one jump. */
-const TRAIL = 0.1;
+const TRAIL_MS = DURATION * 0.1;
 const GHOSTS = 10;
+
+interface Trail {
+  handle: Handle | undefined;
+  t: number;
+  elapsed: number;
+  values: { t: number; value: number }[];
+}
+
+function sampleTrail(
+  last: Trail | undefined,
+  handle: Handle | undefined,
+  t: number,
+  value: number | undefined,
+): Trail {
+  const elapsed = handle?.elapsed ?? Number.NaN;
+  const dt = t - (last?.t ?? t);
+  const continues =
+    last !== undefined &&
+    last.handle === handle &&
+    dt >= 0 &&
+    Math.abs(elapsed - last.elapsed - dt * (handle?.rate ?? 1)) < 1;
+  const values = continues ? last.values.filter((sample) => t - sample.t <= TRAIL_MS) : [];
+  if (value !== undefined) {
+    if (values.at(-1)?.t === t) values.pop();
+    values.push({ t, value });
+  }
+  return { handle, t, elapsed, values: values.slice(-(GHOSTS + 1)) };
+}
 
 /**
  * One thing a channel drives: a puck gliding along a rail to `value`, trailed by where it was a
@@ -201,7 +230,12 @@ function rail(
   ctx: CanvasRenderingContext2D,
   box: Box,
   ink: Ink,
-  opts: { name: string; color: string; value: number | undefined; past: (k: number) => number },
+  opts: {
+    name: string;
+    color: string;
+    value: number | undefined;
+    past: readonly { t: number; value: number }[];
+  },
 ) {
   const gutter = 52;
   const x0 = box.x + gutter;
@@ -229,12 +263,12 @@ function rail(
   }
   const r = Math.min(9, box.h * 0.3);
   ctx.fillStyle = opts.color;
-  for (let k = GHOSTS; k >= 1; k--) {
-    ctx.globalAlpha = 0.28 * (1 - k / (GHOSTS + 1));
+  opts.past.forEach(({ value }, i) => {
+    ctx.globalAlpha = (0.28 * (i + 1)) / opts.past.length;
     ctx.beginPath();
-    ctx.arc(px(opts.past(k)), cy, r * 0.8, 0, Math.PI * 2);
+    ctx.arc(px(value), cy, r * 0.8, 0, Math.PI * 2);
     ctx.fill();
-  }
+  });
   ctx.globalAlpha = 1;
   if (opts.value !== undefined) {
     ctx.beginPath();
@@ -248,6 +282,7 @@ function rail(
 }
 
 export default function Patch() {
+  const trails = useRef<Trail[]>([]);
   return (
     <Explainer
       scene={scene}
@@ -265,26 +300,31 @@ export default function Patch() {
         // Each voice's own place in its pass, which a seek on its handle moves alone.
         const phaseOf = (i: number) => {
           const ms = frame.handles[i]?.elapsed ?? Number.NaN;
-          return ((Number.isNaN(ms) ? frame.t : ms) % DURATION) / DURATION;
+          const time = Number.isFinite(ms) ? ms : frame.t;
+          return (((time % DURATION) + DURATION) % DURATION) / DURATION;
         };
         const fnAt = phaseOf(0);
         const keysAt = phaseOf(1);
         const pad = 12;
-        const kp: P<object, Pose, void> = keysPatch(c);
+        const kp = keysPatch(c);
         const pose = frame.poses[0];
-        const ago = (phase: number, k: number) => (((phase - (k * TRAIL) / GHOSTS) % 1) + 1) % 1;
+        const trailOf = (i: number, value: number | undefined) => {
+          const trail = sampleTrail(trails.current[i], frame.handles[i], frame.t, value);
+          trails.current[i] = trail;
+          return trail.values.slice(0, -1);
+        };
         const railH = Math.max(28, Math.min(44, size.w * 0.055));
         rail(ctx, { x: pad, y: pad, w: size.w - 2 * pad, h: railH }, ink, {
           name: 'fn',
           color: ink.voice('v1'),
           value: pose?.fn,
-          past: (k) => fnPatch.at(ago(fnAt, k), subject, stub).fn ?? 0,
+          past: trailOf(0, pose?.fn),
         });
         rail(ctx, { x: pad, y: 2.4 * pad + railH, w: size.w - 2 * pad, h: railH }, ink, {
           name: 'keys',
           color: ink.voice('v2'),
           value: pose?.keys,
-          past: (k) => kp.at(ago(keysAt, k), subject, stub).keys ?? 0,
+          past: trailOf(1, pose?.keys),
         });
 
         const top = 3 * pad + 2 * railH + 18;
@@ -303,21 +343,21 @@ export default function Patch() {
           fn: (u) => fnPatch.at(u, subject, stub).fn ?? 0,
           color: ink.voice('v1'),
           at: fnAt,
-          value: frame.alone[0]?.fn,
+          value: pose?.fn,
           title: 'patch(duration, at)',
         });
         plot(ctx, { x: left.x, y: top + pad + rowH, w: left.w, h: rowH }, ink, {
           fn: (u) => kp.at(u, subject, stub).keys ?? 0,
           color: ink.voice('v2'),
           at: keysAt,
-          value: frame.alone[1]?.keys,
+          value: pose?.keys,
           title: 'keys(duration, stops)',
+          steps: c.ease === 'steps' ? 2 * c.count : undefined,
           stops: STOPS.map((s) => ({ at: s.at, value: s.delta.keys })),
         });
 
-        const ramp = keys<object, Pose>(1, RAMP, { ease: easingOf(c) });
-        const ease = (u: number) => ramp.at(u, subject, stub).keys ?? 0;
-        const seg = keysAt < 0.5 ? keysAt / 0.5 : (keysAt - 0.5) / 0.5;
+        const ease = curve(easingOf(c));
+        const seg = keysAt <= 0.5 ? keysAt / 0.5 : (keysAt - 0.5) / 0.5;
         const box = { x: size.w - side - pad, y: top, w: side, h: side };
         plot(ctx, box, ink, {
           fn: ease,
@@ -325,6 +365,7 @@ export default function Patch() {
           at: seg,
           value: ease(seg),
           title: 'The easing',
+          steps: c.ease === 'steps' ? c.count : undefined,
         });
         if (c.ease === 'bezier') {
           const px = (u: number) => box.x + u * box.w;

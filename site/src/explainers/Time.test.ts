@@ -1,0 +1,34 @@
+import { expect, it } from 'vitest';
+import { Player } from './kit/player';
+import { hideDuration, hideScene } from './Time';
+
+it('advances only the plain sweep when the tab is hidden right after the first frame', () => {
+  const config = { hideAt: 0, hideFor: 2500 };
+  const opts = { duration: 8000, name: 'hide at start' };
+  const plain = new Player(hideScene(false)(config), config, opts);
+  const rebased = new Player(hideScene(true)(config), config, opts);
+  try {
+    expect(plain.at(1000).hidden).toBe(true);
+    expect(rebased.at(1000).hidden).toBe(true);
+    expect(plain.at(2500).poses[0]?.sweep).toBeCloseTo(2500 / 4000);
+    expect(rebased.at(2500).poses[0]?.sweep).toBeCloseTo(0);
+  } finally {
+    plain.close();
+    rebased.close();
+  }
+});
+
+it('shows the entire longest hide and leaves time to see the return', () => {
+  const config = { hideAt: 6000, hideFor: 4000 };
+  const duration = hideDuration(config);
+  expect(duration).toBe(10500);
+  const player = new Player(hideScene(false)(config), config, { duration, name: 'latest hide' });
+  try {
+    expect(player.at(9900).hidden).toBe(true);
+    const after = player.at(duration);
+    expect(after.hidden).toBe(false);
+    expect(after.history[0]?.t).toBe(0);
+  } finally {
+    player.close();
+  }
+});

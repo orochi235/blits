@@ -52,7 +52,7 @@ const AWAY_FROM = 1500;
 const catching = f.schema({
   away: f
     .number(2200)
-    .range(100, CATCH - AWAY_FROM)
+    .range(100, CATCH - AWAY_FROM - 300)
     .step(100)
     .suffix('ms')
     .label('B unprobed for'),
@@ -96,8 +96,8 @@ function dials(
   ink: Ink,
   rows: { name: string; color: string; seconds: number; note?: string }[],
 ): void {
-  const r = Math.min(h * 0.34, w / (rows.length * 3));
-  const cy = 14 + r;
+  const r = Math.min((h - 44) / 2, w / (rows.length * 3));
+  const cy = 6 + r;
   const turn = 6;
   rows.forEach((row, i) => {
     const cx = (w * (i + 1)) / (rows.length + 1);
@@ -138,12 +138,12 @@ function dials(
       ctx,
       `${row.name}  ${row.seconds.toFixed(2)} s`,
       cx,
-      cy + r + 20,
+      cy + r + 17,
       ink.ink,
       'center',
       true,
     );
-    if (row.note) label(ctx, row.note, cx, cy + r + 38, ink.soft, 'center');
+    if (row.note) label(ctx, row.note, cx, cy + r + 33, ink.soft, 'center');
   });
 }
 
@@ -153,7 +153,7 @@ export function CatchUp() {
       scene={catchUpScene}
       schema={catching}
       duration={CATCH}
-      aspect={0.8}
+      aspect={0.9}
       caption={
         <>
           Each subject counts the seconds its <code>step</code> has been handed, and its dial shows
@@ -164,7 +164,7 @@ export function CatchUp() {
       }
       draw={(ctx, frame, size, ink, cfg) => {
         const span = awayOf(cfg);
-        const stage = Math.round(size.h * 0.36);
+        const stage = Math.max(64, Math.round(size.h * 0.36));
         const away = frame.t >= span.from && frame.t < span.to;
         dials(
           ctx,
@@ -225,16 +225,19 @@ interface Pose {
 
 const tab = { id: 'tab' };
 const HIDE = 8000;
+const HIDDEN_MAX = 4000;
+const VISIBLE_AFTER = 500;
 
 const hiding = f.schema({
   hideAt: f.number(2000).range(0, 6000).step(100).suffix('ms').label('Hide the tab at'),
-  hideFor: f.number(2500).range(100, 4000).step(100).suffix('ms').label('Hidden for'),
+  hideFor: f.number(2500).range(100, HIDDEN_MAX).step(100).suffix('ms').label('Hidden for'),
 });
 type HideConfig = ReturnType<typeof hiding.defaults>;
 
-const hiddenOf = (c: HideConfig) => ({ from: c.hideAt, to: Math.min(HIDE, c.hideAt + c.hideFor) });
+const hiddenOf = (c: HideConfig) => ({ from: c.hideAt, to: c.hideAt + c.hideFor });
+export const hideDuration = (c: HideConfig) => Math.max(HIDE, hiddenOf(c).to + VISIBLE_AFTER);
 
-const hideScene =
+export const hideScene =
   (rebase: boolean) =>
   (c: HideConfig): Scene<typeof tab, Pose, HideConfig> => ({
     kit: makeKit<Pose>({ sweep: last(), level: sum() }),
@@ -259,7 +262,8 @@ const hideScene =
         },
       },
     ],
-    syncing: (t) => t < hiddenOf(c).from || t >= hiddenOf(c).to,
+    // The initial sync gives both voices an origin, even if the tab is hidden immediately.
+    syncing: (t) => t === 0 || t < hiddenOf(c).from || t >= hiddenOf(c).to,
     events: () =>
       rebase
         ? [
@@ -283,12 +287,13 @@ function sweeper(
   ink: Ink,
   pose: Pose | undefined,
   hidden: boolean,
+  over: boolean,
   name: string,
 ): void {
   const from = 72;
   const to = w - 64;
-  const y = h * 0.6;
-  label(ctx, name, from, y - 22, ink.ink, 'left');
+  const y = h - 14;
+  label(ctx, name, from, 13, ink.ink, 'left');
   ctx.strokeStyle = ink.rule;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -297,11 +302,19 @@ function sweeper(
   ctx.stroke();
   const sweep = pose?.sweep;
   if (sweep === undefined || Number.isNaN(sweep)) {
-    label(ctx, 'The pass is over: no sweep', (from + to) / 2, y - 18, ink.soft, 'center');
+    if (!hidden)
+      label(
+        ctx,
+        over ? 'The pass is over: no sweep' : 'Waiting for the first frame',
+        (from + to) / 2,
+        y - 6,
+        ink.soft,
+        'center',
+      );
   } else {
     lamp(ctx, ink, from + sweep * (to - from), y, 12, pose?.level ?? 0, ink.voice('v1'));
   }
-  if (hidden) label(ctx, 'Hidden: no frames', to, y - 22, ink.soft, 'right');
+  if (hidden) label(ctx, 'Hidden: no frames', to, 29, ink.soft, 'right');
 }
 
 /** One run's trace of sweep and fade over the timeline, with the hidden stretch shaded. */
@@ -312,9 +325,10 @@ function run(
   frame: Frame<typeof tab, Pose>,
   span: { from: number; to: number },
   name: string,
+  duration: number,
 ): void {
   timeline(ctx, box, ink, {
-    duration: HIDE,
+    duration,
     t: frame.t,
     windows: [{ ...span, text: frame.hidden ? 'Tab hidden: no frames' : 'Tab hidden' }],
   });
@@ -327,7 +341,7 @@ function run(
       { color: ink.voice('v1'), points: sweep, unread: [span] },
       { color: ink.voice('v2'), points: series(frame.history, 1), unread: [span] },
     ],
-    { t: HIDE, span: HIDE, min: 0, max: 1.05, label: name },
+    { t: duration, span: duration, min: 0, max: 1.05, label: name },
   );
 }
 
@@ -338,8 +352,8 @@ export default function HideTab() {
       twin={rebased}
       names={{ main: 'without rebase()', twin: 'with rebase()' }}
       schema={hiding}
-      duration={HIDE}
-      aspect={0.8}
+      duration={hideDuration}
+      aspect={0.9}
       caption={
         <>
           The same two voices, played twice on one clock. The lamp rides the sweep, a single 4 s
@@ -350,19 +364,39 @@ export default function HideTab() {
         </>
       }
       draw={(ctx, frame, size, ink, c, twin) => {
+        const duration = hideDuration(c);
         const span = hiddenOf(c);
-        const lane = Math.round(size.h * 0.13);
-        sweeper(ctx, size.w, lane, ink, frame.poses[0], frame.hidden, 'Without rebase()');
+        const lane = Math.max(54, Math.round(size.h * 0.13));
+        const hidden = frame.t >= span.from && frame.t < span.to;
+        sweeper(
+          ctx,
+          size.w,
+          lane,
+          ink,
+          frame.poses[0],
+          hidden,
+          frame.handles[0]?.state === 'done',
+          'Without rebase()',
+        );
         ctx.save();
         ctx.translate(0, lane);
-        sweeper(ctx, size.w, lane, ink, twin?.poses[0], frame.hidden, 'With rebase()');
+        sweeper(
+          ctx,
+          size.w,
+          lane,
+          ink,
+          twin?.poses[0],
+          hidden,
+          twin?.handles[0]?.state === 'done',
+          'With rebase()',
+        );
         ctx.restore();
         const top = lane * 2 + 16;
         const gap = 36;
         const h = (size.h - top - gap - 28) / 2;
         const box = (i: number) => ({ x: 72, y: top + i * (h + gap), w: size.w - 136, h });
-        run(ctx, box(0), ink, frame, span, 'Without rebase(): sweep, fade');
-        if (twin) run(ctx, box(1), ink, twin, span, 'With rebase(): sweep, fade');
+        run(ctx, box(0), ink, frame, span, 'Without rebase(): sweep, fade', duration);
+        if (twin) run(ctx, box(1), ink, twin, span, 'With rebase(): sweep, fade', duration);
       }}
     />
   );
