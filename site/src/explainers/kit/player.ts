@@ -327,11 +327,20 @@ export class Player<I, O, C> {
     return false;
   }
 
-  /** Seeks every mix back to frame `k`, or to the last one before it that synced and is still held. */
+  /**
+   * Seeks every mix back to frame `k`, or to the last one before it that synced and is still held.
+   * Where none before it synced, as where the host hid the first frames, the mixes go to the first
+   * that did, and the frames up to it show as a fresh run shows them.
+   */
   private back(k: number): void {
-    const last = this.lastNow(k, true);
-    if (last === undefined) return;
+    const last = this.lastNow(k, true) ?? this.firstHeld();
     const main = this.main.mix;
+    if (last === undefined) {
+      this.k = k;
+      this.hidden = this.hiddenAt(k);
+      this.fresh(k);
+      return;
+    }
     if (!this.stalled) {
       const s = this.main.seqs[last.k];
       if (s !== undefined) main.seek({ frame: s });
@@ -349,9 +358,29 @@ export class Player<I, O, C> {
     this.wall = main.timestamp + (k - last.k) * FRAME;
     this.k = k;
     this.hidden = this.hiddenAt(k);
+    if (last.k > k) {
+      this.fresh(k);
+      return;
+    }
     this.read(last.k * FRAME, true);
     // The frames between were hidden: the trace held what the last synced frame showed.
     for (let j = last.k + 1; j <= k; j++) this.keep(j * FRAME);
+  }
+
+  /** The first frame that synced and is still held, and where the mix's clock stood then. */
+  private firstHeld(): ({ k: number } & Nows[number]) | undefined {
+    const k = this.nows.findIndex(
+      (kept, j) => kept !== undefined && this.main.seqs[j] !== undefined,
+    );
+    const kept = this.nows[k];
+    return kept === undefined ? undefined : { k, ...kept };
+  }
+
+  /** Shows frame `k`, before any frame synced, as a fresh run shows it: nothing probed yet. */
+  private fresh(k: number): void {
+    this.poses = this.subjects.map(() => ({}) as O);
+    this.alone = this.voices.map(() => ({}) as O);
+    this.history = this.history.filter((h) => h.t <= k * FRAME);
   }
 
   /** Whether the host gets no frame `k`: a hidden tab, as `syncing` models it. */

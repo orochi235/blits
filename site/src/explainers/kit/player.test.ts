@@ -374,4 +374,19 @@ describe('the explainer player', () => {
     expect(m.now).toBeCloseTo(first, 3);
     p.close();
   });
+
+  it('scrubs back into hidden first frames and plays out of them as it first did', () => {
+    const hiding: Scene<string, Pose, object> = { ...scene, syncing: (t) => t >= 100 };
+    const p = new Player(hiding, {}, { name: 'player-hidden-start', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 18; k++) p.at(k * FRAME);
+    const first = m.now;
+    const f = p.at(0);
+    expect(f.t).toBe(0);
+    expect(f.hidden).toBe(true);
+    expect(f.poses).toEqual([{}]);
+    for (let k = 1; k <= 18; k++) expect(p.at(k * FRAME).t).toBeCloseTo(k * FRAME);
+    expect(m.now).toBeCloseTo(first, 3);
+    p.close();
+  });
 });
