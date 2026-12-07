@@ -226,7 +226,11 @@ function carry<I, O>(
   }
   if (live === undefined) return undefined;
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
-  if (h.reaches && !(h.since <= mix.now)) originate(c, copy, h);
+  if (h.reaches && !(h.since <= mix.now)) {
+    const since = h.since;
+    originate(c, copy, h);
+    if (h.stepped === since || h.stepped > h.since) h.stepped = h.since;
+  }
   h.from = h.stepped;
   link.filled = true;
   return h;

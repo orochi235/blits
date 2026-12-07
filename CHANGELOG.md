@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Read-ahead steps for a delayed subject count from its updated start after a clock change.
+
 - A role stays switched on across projection stages until its weight falls below the off threshold.
 
 - Read-ahead stages retain the live pose history used by cues that start from the current pose.
