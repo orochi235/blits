@@ -6,8 +6,27 @@ import { type Change, numbers, RunFlag, type Segment } from './stretch.js';
 const PENDING = RunFlag.PENDING;
 const OLDER = RunFlag.OLDER;
 
-/** Where `applied` reads a stretch at the time a change lands; copied out before it returns. */
-let landing = { x: new Float64Array(4), v: new Float64Array(4) };
+interface Landing {
+  x: Float64Array;
+  v: Float64Array;
+}
+
+/**
+ * Where `applied` reads a stretch at the time a change lands, copied out before it returns: one
+ * pair per depth, since an easing or callback it runs may read another patch's changes.
+ */
+const landings: Landing[] = [];
+let depth = 0;
+
+/** The pair at the current depth, grown to `n` axes. */
+function landingFor(n: number): Landing {
+  let l = landings[depth];
+  if (l === undefined || l.x.length < n) {
+    l = { x: new Float64Array(Math.max(n, 4)), v: new Float64Array(Math.max(n, 4)) };
+    landings[depth] = l;
+  }
+  return l;
+}
 
 /**
  * Queues a retarget, set or push, untimed at the latest frame, for `subject`'s next read past its time.
@@ -193,10 +212,14 @@ export function applied<I>(
   change: Change,
   at: number,
 ): Segment {
-  const n = this.n;
-  if (landing.x.length < n) landing = { x: new Float64Array(n), v: new Float64Array(n) };
-  this.evaluateSegment(seg, at, landing.x, landing.v);
-  return released(this, subject, change, at, seg.ms, change.to ?? seg.to);
+  const landing = landingFor(this.n);
+  depth++;
+  try {
+    this.evaluateSegment(seg, at, landing.x, landing.v);
+    return released(this, subject, change, at, seg.ms, change.to ?? seg.to, landing);
+  } finally {
+    depth--;
+  }
 }
 
 /** `applied` to the stretch subject `s` plays now, read from its run without building it. */
@@ -208,12 +231,17 @@ function appliedLatest<I>(
   at: number,
 ): Segment {
   const n = motions.n;
-  if (landing.x.length < n) landing = { x: new Float64Array(n), v: new Float64Array(n) };
-  motions.evaluateLatest(s, at, landing.x, landing.v);
-  const runs = motions.runs;
-  const b = motions.base(s);
-  const to = change.to ?? numbers(runs, b + RunField.X0 + 2 * n, n);
-  return released(motions, subject, change, at, runs[b + RunField.MS] as number, to);
+  const landing = landingFor(n);
+  depth++;
+  try {
+    motions.evaluateLatest(s, at, landing.x, landing.v);
+    const runs = motions.runs;
+    const b = motions.base(s);
+    const to = change.to ?? numbers(runs, b + RunField.X0 + 2 * n, n);
+    return released(motions, subject, change, at, runs[b + RunField.MS] as number, to, landing);
+  } finally {
+    depth--;
+  }
 }
 
 /** The stretch `change` releases at `at` from where `landing` holds the one it lands on. */
@@ -224,6 +252,7 @@ function released<I>(
   at: number,
   ms: number,
   to: number[],
+  landing: Landing,
 ): Segment {
   const n = motions.n;
   const xs = change.x ?? numbers(landing.x, 0, n);

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A change on a motion whose custom easing reads another patch's pending change starts from where
+  its own motion stood, where the nested read could swap in that other patch's position.
 - A reflecting `glide` whose `bounds` is a per-subject function asks it once per release, so the
   rest it heads for and the edges it turns back at come from the same answer, where a function
   answering differently each time could leave it never landing.
