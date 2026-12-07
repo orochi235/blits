@@ -23,6 +23,9 @@ Owner tags:
   `hold()` calls `transport.woke()`, not `mix.wake()`, so a page learns it is held only when a sync
   leaves the clock unmoved, and an event due on the first held frame can run early. The explainer
   player's `onWoken` and play-on-wake describe a case that never fires.
+- **[maintainer] Should `mix.blend`'s refusal name the member it refused?** (2026-12-07,
+  `apps.playground.blits.cueGroups` D5, guided fix 14): the error doesn't say which, so the
+  playground can't mark it. Name it in the message, or attach its index to the error?
 - **[maintainer] May a show's kind give its voice a `score`?** (2026-12-07, `core.index` D23, guided
   fix 13): a bare anchor matches only voices in the asker's own score, and no query form means "same
   owner, any score", so rewriting it to `{ name, score }` would search the whole transport instead of
