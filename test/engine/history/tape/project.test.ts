@@ -1038,3 +1038,26 @@ it('counts a projected follower step from the last wake after sleep', () => {
   expect(projected).toBeCloseTo(m.probe(a).x);
   expect(projected).toBeCloseTo(0.16);
 });
+
+it('takes a replayed from-current cue’s base from the live probe history', () => {
+  const a = { id: 'sampled' };
+  const m = mix<Part, { x: number }>(kit({ x: last() }), {
+    history: { ms: 1000, tape },
+  });
+  m.sync(0);
+  m.cue({
+    patch: patch(1000, (phase) => ({ x: phase * 10 }), { writes: ['x'] }),
+    weight: () => 1,
+  });
+  m.announce('stage', { at: 150 });
+  m.sync(100);
+  expect(m.probe(a).x).toBe(1);
+  m.sync(200);
+  m.cue({ patch: keys(100, [{ at: 1, delta: { x: 10 } }]), from: 'current' });
+  m.sync(225);
+  const shown = m.probe(a).x;
+  m.seek(100);
+  expect(m.probe(a).x).toBe(1);
+  expect(shown).toBeCloseTo(3.25);
+  expect(m.project(225).probe(a).x).toBeCloseTo(shown);
+});
