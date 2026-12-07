@@ -99,6 +99,20 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('announces the end when an event is outside the run', () => {
+    let runs = 0;
+    const p = new Player(
+      { ...scene, events: () => [{ at: 1011, run: () => runs++ }] },
+      {},
+      { name: 'end-before-event', duration: 1010 },
+    );
+    p.at(0);
+    expect(ends(p)).toHaveLength(1);
+    p.at(61 * FRAME);
+    expect(runs).toBe(0);
+    p.close();
+  });
+
   it('announces nothing for a run nobody watches', () => {
     const p = new Player(scene, {}, { name: 'player-unlisted', duration: 1000, listed: false });
     p.at(1000);

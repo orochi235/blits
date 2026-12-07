@@ -151,7 +151,9 @@ export class Player<I, O, C> {
         }),
       );
       if (!listed) for (const p of [this.main, ...this.solos]) p.mix.close();
-      this.events = [...(scene.events?.(config) ?? [])].sort((a, b) => a.at - b.at);
+      this.events = (scene.events?.(config) ?? [])
+        .filter((e) => e.at <= opts.duration)
+        .sort((a, b) => a.at - b.at);
     } catch (error) {
       try {
         this.close();
