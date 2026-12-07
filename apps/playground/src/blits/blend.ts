@@ -1,4 +1,5 @@
 import type { Composition, Expr, Voice } from './composition';
+import { sameJson } from './same';
 
 /**
  * What `mix.blend` takes once for all its voices, so every member of a blend holds the same value.
@@ -49,7 +50,7 @@ export const stopOf = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
 
 /** The first shared field `v` holds differently from `lead`, or null when it matches. */
 export function strayOf(lead: Voice, v: Voice): (typeof SHARED)[number] | null {
-  return SHARED.find((k) => JSON.stringify(lead[k]) !== JSON.stringify(v[k])) ?? null;
+  return SHARED.find((k) => !sameJson(lead[k], v[k])) ?? null;
 }
 
 const follow = (v: Voice, lead: Voice): Voice => {

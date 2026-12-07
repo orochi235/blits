@@ -170,6 +170,16 @@ describe('editing a blend', () => {
     expect(setBlend(on, 'tone', undefined).blends).toBeUndefined();
   });
 
+  it('matches shared fields whatever order their keys were written in', () => {
+    const c = blended([
+      member(0, { fade: { in: 100, out: 200 } }),
+      member(1, { fade: { out: 200, in: 100 } }),
+    ]);
+    const b = compile(c, subjects);
+    expect(b.errors).toEqual([]);
+    expect([...b.handles.keys()]).toEqual(['m0', 'm1']);
+  });
+
   it('blends the role __proto__ like any other', () => {
     const plain = comp([member(0, { role: '__proto__' }), member(1, { role: '__proto__' })]);
     const on = setBlend(plain, '__proto__', { code: BY });

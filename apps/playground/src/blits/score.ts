@@ -26,6 +26,7 @@ import { scopeOf } from './expr';
 import { rowsOf, underSpan } from './groups';
 import { without } from './keyed';
 import { clockOf, placedOf } from './placed';
+import { sameJson } from './same';
 import { cutUnder, headerOf, type Laying } from './scoreHeaders';
 import type { Subject } from './stage';
 import { timingOf } from './timing';
@@ -229,7 +230,7 @@ function edited(
       const [mark, other]: [Mark, Mark] =
         edit.link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
       const anchor = waitOn(v.anchor, edit.link.from.edge, to.name, edit.link.to.edge);
-      const same = JSON.stringify(anchor[mark]) === JSON.stringify(v.anchor?.[mark]);
+      const same = sameJson(anchor[mark], v.anchor?.[mark]);
       if (same && v.anchor?.[other] === undefined) return v;
       return waitsOnSelf(c, v, anchor) ? v : { ...v, anchor };
     }
