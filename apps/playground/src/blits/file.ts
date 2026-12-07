@@ -17,7 +17,9 @@ export function fileName(c: Composition): string {
     if (bytes > 255) break;
     name += char;
   }
-  return `${name.replace(/-$/, '') || 'composition'}${suffix}`;
+  name = name.replace(/-$/, '') || 'composition';
+  if (/^(?:con|prn|aux|nul|(?:com|lpt)[1-9¹²³])$/.test(name)) name = `${name}-composition`;
+  return `${name}${suffix}`;
 }
 
 export function toFile(c: Composition): string {
