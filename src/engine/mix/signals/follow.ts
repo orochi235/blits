@@ -36,6 +36,18 @@ const gapOf = (f: Followed | undefined, seen: number, setting: Setting<void, unk
   );
 
 /**
+ * Whether a follower takes its input at once, at any read, even a second one in a frame: where it
+ * follows this way at once, or `dt` is infinite, as under reduced motion.
+ */
+const snaps = (
+  held: Slewed,
+  target: number,
+  riseMs: number,
+  fallMs: number,
+  setting: Setting<void, unknown>,
+): boolean => !((target > held.value ? riseMs : fallMs) > 0) || !Number.isFinite(setting.dt);
+
+/**
  * What `slew` takes.
  *
  * @category signal
@@ -86,19 +98,17 @@ export function slew<I, H = unknown>(
     const f = notesOf(read);
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) {
+    const at = snaps(held, target, riseMs, fallMs, setting);
+    if (!at && setting.timestamp === held.seen) {
       // A subject seen first at `from` this frame counts as moving if `from` is off its input.
       note(f, held.value, target, setting.timestamp);
       return held.value;
     }
     // No longer than `dt`, which `maxDt` caps, as every step is.
     const next =
-      !Number.isNaN(held.seen) && Number.isFinite(setting.dt)
-        ? slewStep(held.value, target, gapOf(f, held.seen, setting), {
-            riseMs,
-            fallMs,
-          })
-        : target;
+      at || Number.isNaN(held.seen)
+        ? target
+        : slewStep(held.value, target, gapOf(f, held.seen, setting), { riseMs, fallMs });
     held.value = next;
     held.seen = setting.timestamp;
     note(f, next, target, setting.timestamp);
@@ -142,19 +152,18 @@ export function lag<I, H = unknown>(
     const f = notesOf(read);
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) {
+    const at = snaps(held, target, riseMs, fallMs, setting);
+    if (!at && setting.timestamp === held.seen) {
       // A subject seen first at `from` this frame counts as moving if `from` is off its input.
       note(f, held.value, target, setting.timestamp);
       return held.value;
     }
     let next = target;
-    if (!Number.isNaN(held.seen) && Number.isFinite(setting.dt)) {
+    if (!at && !Number.isNaN(held.seen)) {
       const ms = target > held.value ? riseMs : fallMs;
-      if (ms > 0) {
-        const gap = gapOf(f, held.seen, setting);
-        next = held.value + (target - held.value) * (1 - Math.exp(-gap / ms));
-        if (Math.abs(target - next) <= floor) next = target;
-      }
+      const gap = gapOf(f, held.seen, setting);
+      next = held.value + (target - held.value) * (1 - Math.exp(-gap / ms));
+      if (Math.abs(target - next) <= floor) next = target;
     }
     held.value = next;
     held.seen = setting.timestamp;
