@@ -67,6 +67,15 @@ Owner tags:
   `core.mix.debug` D6, guided fix 22): the step computes its end at the old rate and overshoots.
   Landing exactly means stopping at each recorded rate change on the tape (`replay`/`hostAhead`);
   the alternative accepts the overshoot and documents it.
+- **[maintainer] In a strict read of the frame where a mix was dropped before the read, does
+  `of(dropped)` throw or read the mix?** (2026-12-07, `core.history.tape` D36, guided fix 23): the fix
+  (backed out in e4bcfe7b) fails "reads back a mix dropped after the time read, as a seek there puts it
+  back" in `test/engine/time/transport/transport.test.ts`, which reads `project(350).of(orbs)` for a mix
+  dropped in that frame before anything read it.
+- **[maintainer] Does `core.history.tape` D10 happen?** (2026-12-07, guided fix 23): the fixer
+  couldn't reproduce it. Rate 0, then a fade at rest, then a handle seek in a second paused frame
+  projected the same as live without the ruled stop-at-each-paused-frame change, so it wasn't made.
+  Ruling it needs a scenario where the second frame's call reaches the tape.
 - **[maintainer] May a blend's `by` read member state?** (2026-12-07, `apps.playground.blits.kit`
   D5): the engine reads `by` with the setting of whichever member asks first, so even the full mix
   depends on order, and a solo can't reproduce it. Document that `by` must not read member state, or
