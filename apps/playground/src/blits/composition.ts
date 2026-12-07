@@ -202,8 +202,10 @@ export const periodOf = (p: PatchSource): number | undefined =>
   p.kind === 'keys' || p.kind === 'fn' || p.kind === 'wave' ? p.period : undefined;
 
 /** How long one pass of `x` runs, where it has a fixed one: a group's clock has none. */
-export const passOf = (x: Voice | Group): number | undefined =>
-  'patch' in x ? periodOf(x.patch) : undefined;
+export function passOf(x: Voice | Group): number | undefined {
+  const period = 'patch' in x ? periodOf(x.patch) : undefined;
+  return period === 0 ? undefined : period;
+}
 
 /** Whether ms `at` falls in a pass `pass` long, as blits checks a hit or a mark; 0 or on without one. */
 export const inPass = (at: unknown, pass: number | undefined): at is number =>
