@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 type Rec = Record<string, number>;
@@ -16,13 +16,37 @@ function most(xs: readonly number[]): number {
 
 const col = (label: string, v: number) => `${label.padEnd(28)}${v.toFixed(3).padStart(10)}`;
 
+function framesIn(line: string): number {
+  if (line === '') throw new Error('frames.jsonl is missing its capture header');
+  let head: { name?: unknown; frames?: unknown } | undefined;
+  try {
+    head = (JSON.parse(line) as { header?: typeof head } | null)?.header;
+  } catch {
+    throw new Error('frames.jsonl starts with an invalid capture header');
+  }
+  if (
+    typeof head?.name !== 'string' ||
+    head.name === '' ||
+    typeof head.frames !== 'number' ||
+    !Number.isSafeInteger(head.frames) ||
+    head.frames < 1
+  )
+    throw new Error('frames.jsonl starts with an invalid capture header');
+  return head.frames;
+}
+
 export function digest(dir: string): string {
   const lines = readFileSync(join(dir, 'frames.jsonl'), 'utf8').trim().split('\n');
+  const frames = framesIn(lines[0] ?? '');
   const all = lines.slice(1).map((l) => JSON.parse(l) as Rec);
   const recs = all.filter((r) => !('capped' in r));
   const out: string[] = [`${'records'.padEnd(28)}${String(recs.length).padStart(10)}`];
   const cap = all.find((r) => 'capped' in r);
   if (cap) out.push(`${'capped at frame'.padEnd(28)}${String(cap.capped).padStart(10)}`);
+  const last = recs.at(-1);
+  const recorded = (last?.to ?? last?.f ?? -1) + 1;
+  if ((!cap && recorded !== frames) || !existsSync(join(dir, 'findings.json')))
+    out.push(`incomplete capture: recorded through frame ${recorded} of ${frames}, counted from 1`);
   const first = recs[0];
   const of = (k: string) => recs.map((r) => r[k] as number);
   if (first && !('from' in first)) {

@@ -207,6 +207,19 @@ test('keeps the step error and flushes the records even if cleanup also throws',
     .split('\n');
   expect(lines).toHaveLength(4);
   expect(readdirSync(join(root, dir as string))).not.toContain('findings.json');
+  expect(digest(join(root, dir as string))).toContain('incomplete capture');
+});
+
+test('distinguishes missing and invalid capture headers from a header-only run', () => {
+  const root = scratch();
+  const path = join(root, 'frames.jsonl');
+  for (const text of ['', '{"f":0}', 'truncated']) {
+    writeFileSync(path, text);
+    expect(() => digest(root)).toThrow(/capture header/);
+  }
+  writeFileSync(path, '{"header":{"name":"idle","frames":10}}\n');
+  expect(digest(root)).toMatch(/records\s+0/);
+  expect(digest(root)).toContain('incomplete capture');
 });
 
 test('digests windows as the maxima and quantiles of window figures', async () => {
@@ -221,6 +234,7 @@ test('digests windows as the maxima and quantiles of window figures', async () =
     quiet: true,
   });
   const text = digest(out);
+  expect(text).not.toContain('incomplete capture');
   expect(text).toMatch(/step max, max of windows/);
   expect(text).toMatch(/step p50, median of windows/);
 });
