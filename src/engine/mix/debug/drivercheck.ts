@@ -375,6 +375,7 @@ function seeksAgain(
         `after a seek back to frame ${quarter}, playing on past its call at frame ${callAt} puts out ${off} played first`,
       ];
     sought.seek(frames, quarter);
+    const original = sought.tape.branches().find((b) => b.current)?.id;
     // A host call no driver sees, made at the frame sought so it stays clear of the driver's call.
     sought.r.mix.call('checkDriver', () => {});
     off = first(
@@ -388,7 +389,7 @@ function seeksAgain(
         `after a seek back and a host call starting a new future, it puts out ${off} with no call at frame ${callAt}`,
       ];
     sought.seek(frames, quarter);
-    const old = sought.tape.branches().find((b) => !b.current);
+    const old = sought.tape.branches().find((b) => b.id === original && !b.current);
     if (old === undefined)
       return [
         ...problems,
