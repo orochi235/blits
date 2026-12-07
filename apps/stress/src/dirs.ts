@@ -28,8 +28,9 @@ export function prune(root: string, name: string): void {
     `^\\d{4}-\\d\\d-\\d\\d-\\d{6}-${name}(-s[\\d.e+-]+(-off)?)?-\\d+(~\\d+)?$`,
   );
   const now = Date.now();
-  const dirs = readdirSync(root)
-    .filter((d) => mine.test(d))
+  const dirs = readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && mine.test(entry.name))
+    .map((entry) => entry.name)
     .flatMap((d) => {
       // Another run's prune may remove it between the listing and here.
       const t = statSync(join(root, d), { throwIfNoEntry: false })?.mtimeMs;

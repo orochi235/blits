@@ -1,7 +1,16 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest } from '@stress/digest';
+import { prune } from '@stress/dirs';
 import { parse } from '@stress/flags';
 import { scenarios } from '@stress/registry';
 import { main, run } from '@stress/run';
@@ -56,6 +65,22 @@ test('keeps the newest five runs of a scenario, and any still in flight', async 
   });
   await run({ name: 'idle', size: 1, frames: 2, seed: 8, root, quiet: true });
   expect(idle()).toHaveLength(5);
+});
+
+test('pruning leaves regular files with run-shaped names alone', () => {
+  const root = scratch();
+  const file = join(root, '2026-12-01-000000-idle-s1-1');
+  writeFileSync(file, 'keep');
+  const old = Date.now() / 1000 - 3600;
+  utimesSync(file, old, old);
+  for (let i = 2; i <= 6; i++) {
+    const run = join(root, `2026-12-01-000000-idle-s1-${i}`);
+    mkdirSync(run);
+    utimesSync(run, old + i, old + i);
+  }
+  prune(root, 'idle');
+  expect(readFileSync(file, 'utf8')).toBe('keep');
+  expect(readdirSync(root)).toHaveLength(5);
 });
 
 test('names a run by size and lanes, so variants run at once land apart', async () => {
