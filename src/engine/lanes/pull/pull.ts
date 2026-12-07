@@ -1,5 +1,4 @@
-import type { Channel, Columns } from '../../../types.js';
-import { axesOf } from '../../fold/channels.js';
+import type { Columns } from '../../../types.js';
 import type { Values } from '../../fold/fold.js';
 import { laneOwnerWeights } from '../../fold/weigh.js';
 import { copy } from '../../mix/debug/clone.js';
@@ -7,33 +6,12 @@ import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
+import { type Column, columnsOf } from './layout.js';
 import { Probes, Trail } from './trail.js';
 
 /** What `pull` remembers at a position it has read no subject at. */
 const UNREAD: unknown = Symbol('unread');
-
-/** One channel `pull` writes: where in the kit, how many numbers a subject, and its rest. */
-export interface Column {
-  key: string;
-  slot: number;
-  axes: number;
-  out: Float64Array;
-  /** The rest, clamped, or NaN for a channel with none. */
-  rest: Float64Array;
-  bounds: readonly [number, number] | undefined;
-}
-
-export function clampRun(
-  out: Float64Array,
-  at: number,
-  n: number,
-  [lo, hi]: readonly [number, number],
-): void {
-  for (let i = at; i < at + n; i++) {
-    const x = out[i] as number;
-    out[i] = x < lo ? lo : x > hi ? hi : x;
-  }
-}
+const arrayValues = Array.prototype.values;
 
 /** Writes a folded pose's value into subject `n`'s places in a column. */
 function writeValue(c: Column, v: unknown, n: number): void {
@@ -98,9 +76,6 @@ export function pull<I, O>(
   read?: PullRead<I>,
 ): void {
   const columns = columnsOf(mix, into);
-  const lanes = mix.lanes;
-  const now = mix.now;
-  if (mix.scratch === undefined) mix.scratch = mix.pose();
   let room = Number.POSITIVE_INFINITY;
   let tightest = '';
   for (const c of columns) {
@@ -110,18 +85,23 @@ export function pull<I, O>(
       tightest = c.key;
     }
   }
-  // Any other iterable is read into an array first, no further than one past the room there is.
+  // Read custom iterators no further than one past the room there is.
   let list: readonly I[];
-  if (Array.isArray(subjects)) list = subjects as readonly I[];
+  const iterate = subjects[Symbol.iterator];
+  if (Array.isArray(subjects) && iterate === arrayValues) list = subjects;
   else {
     const taken: I[] = [];
-    for (const subject of subjects) if (taken.push(subject) > room) break;
+    const iterable = { [Symbol.iterator]: () => iterate.call(subjects) };
+    for (const subject of iterable) if (taken.push(subject) > room) break;
     list = taken;
   }
   if (list.length > room)
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
+  const lanes = mix.lanes;
+  const now = mix.now;
+  if (mix.scratch === undefined) mix.scratch = mix.pose();
   const whole = lanes !== null && !mix.wantsPose;
   // An array read again in the same order reuses each position's chain head while it is current:
   // all of them at once while nothing has relinked since the last pull, else one by one.
@@ -218,10 +198,12 @@ function readAll<I, O>(
   const heads = mix.pulledHeads;
   const slots = mix.pulledSlots;
   const version = mix.version;
+  const relinks = mix.relinks;
   // Every subject read from the lanes, at the positions it had last time, goes in one run.
   const runs = live && whole;
   for (let n = 0; n < list.length; n++) {
-    if (runs) {
+    const ready = runs && !mix.wantsPose && version === mix.version && relinks === mix.relinks;
+    if (ready) {
       n = (lanes as Lanes<I, O>).pulls.pullRun(
         lanes as Lanes<I, O>,
         slots,
@@ -240,11 +222,12 @@ function readAll<I, O>(
     readSubjects?.push(subject);
     let slot = -1;
     if (live) {
-      if (current && was[n] === subject) slot = slots[n] as number;
+      if (current && mix.version === version && mix.relinks === relinks && was[n] === subject)
+        slot = slots[n] as number;
       else {
         const kept = heads[n];
         const head =
-          was[n] === subject && kept !== undefined && kept.version === version
+          was[n] === subject && kept !== undefined && kept.version === mix.version
             ? kept
             : mix.chain(subject);
         was[n] = subject;
@@ -256,7 +239,7 @@ function readAll<I, O>(
         // from this one, and renumbering each subject after the gap would cost a pass of the list.
         const d = slot - to;
         const shifted = d > 0 && n + 1 < list.length && list[n + 1] === was[n + 1 + d];
-        if (runs && slot >= 0 && slot !== to && to >= 0 && !shifted) {
+        if (ready && slot >= 0 && slot !== to && to >= 0 && !shifted) {
           if ((lanes as Lanes<I, O>).pulls.renumber(mix, subject, head, to)) {
             // A position remembered at `to` held a dropped subject, whose number this hands on.
             for (let j = 0; j < was.length; j++)
@@ -271,57 +254,31 @@ function readAll<I, O>(
         slots[n] = slot;
       }
     }
-    const laned = live && lanes?.prepare(slot, subject, mix.version, heads[n] ?? null) === true;
+    const stable = mix.version === version && mix.relinks === relinks;
+    const prepared =
+      live && stable && lanes?.prepare(slot, subject, version, heads[n] ?? null) === true;
+    const changed = mix.version !== version || mix.relinks !== relinks;
+    // A patch can cue or drop a voice while filling; use current chains for the rest of that pull.
+    const laned = prepared && !changed;
     if (
       laned &&
-      whole &&
+      ready &&
       (lanes as Lanes<I, O>).alone(slot) &&
       !(lanes as Lanes<I, O>).owes(slot)
     ) {
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
       continue;
     }
-    const head = live ? (heads[n] as Subject<unknown>) : null;
+    const head = live ? (changed ? mix.chain(subject) : (heads[n] as Subject<unknown>)) : null;
+    if (changed && head !== null) lanes?.general(head.slot);
+    // A general-path patch can drop a subject or change the lanes while it runs.
+    if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);
     const pose = (mix.bounded.length === 0 ? folded : mix.clamp(folded as Values)) as Values;
     mix.keep(subject, pose as O, scratch, head);
     for (const c of columns) writeValue(c, pose[c.key], n);
     if (!live && !mix.projecting) readEarly(mix, subject);
   }
-}
-
-/**
- * The kit slot, width, rest and bounds of every channel `pull` was handed an array for: one record
- * a channel for the mix's life, pointed at the array this call was handed.
- */
-function columnsOf<I, O>(mix: Mixer<I, O>, into: Columns<O>): Column[] {
-  const columns: Column[] = [];
-  mix.pullColumns ??= new Map();
-  const known = mix.pullColumns;
-  for (const key of Object.keys(into)) {
-    const out = (into as Record<string, Float64Array | undefined>)[key];
-    if (out === undefined) continue;
-    const had = known.get(key);
-    if (had !== undefined) {
-      had.out = out;
-      columns.push(had);
-      continue;
-    }
-    const slot = mix.slotOf.get(key);
-    if (slot === undefined) throw new Error(`blits: pull was handed ${key}, which the kit lacks`);
-    const channel = mix.channels[slot] as Channel<unknown>;
-    const rest = channel.rest;
-    const axes = axesOf(channel);
-    const bounds = channel.bounds as readonly [number, number] | undefined;
-    const at = new Float64Array(axes).fill(Number.NaN);
-    if (typeof rest === 'number') at[0] = rest;
-    else if (Array.isArray(rest)) at.set(rest as number[]);
-    if (bounds !== undefined) clampRun(at, 0, axes, bounds);
-    const column = { key, slot, axes, out, rest: at, bounds };
-    known.set(key, column);
-    columns.push(column);
-  }
-  return columns;
 }
 
 /** Forgets the array `pull` last read, whose heads a seek has made stale. */

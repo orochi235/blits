@@ -1,0 +1,254 @@
+{
+ "run": 81,
+ "area": "apps.playground.app.drafting",
+ "commit": "da7cfb88cae0fc13dc995827aabc88402d3bd789",
+ "on": "main",
+ "ledgerCommit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T20:55:49.859Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "da7cfb88cae0fc13dc995827aabc88402d3bd789",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/GroupPanel.tsx",
+      "apps/playground/src/app/useComposition.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/useComposition.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/App.tsx",
+      "apps/playground/src/app/useComposition.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx",
+      "apps/playground/src/app/GroupPanel.tsx",
+      "apps/playground/src/app/useComposition.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/drafting.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/drafting.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/drafting.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/RulesPanel.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/RulesPanel.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/RulesPanel.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/FileButtons.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/FileButtons.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/edits.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/groupEdits.ts",
+      "apps/playground/src/blits/blend.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/PatchPanel.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/WeightField.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed d228fe5975 (guided)",
+     "sha": "d228fe5975"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed d228fe5975 (guided)",
+     "sha": "d228fe5975"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d228fe5975 (guided)",
+     "sha": "d228fe5975"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed d228fe5975 (guided)",
+     "sha": "d228fe5975"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 1535e04a8c (guided)",
+     "sha": "1535e04a8c"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 1535e04a8c (guided)",
+     "sha": "1535e04a8c"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 1535e04a8c (guided)",
+     "sha": "1535e04a8c"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed e7728c7122 (guided)",
+     "sha": "e7728c7122"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed e7728c7122 (guided)",
+     "sha": "e7728c7122"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 197131330d (guided)",
+     "sha": "197131330d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 197131330d (guided)",
+     "sha": "197131330d"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 2f65d8d1f6 (guided)",
+     "sha": "2f65d8d1f6"
+    },
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 7031c9a074 (guided)",
+     "sha": "7031c9a074"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 6d080174fb (guided)",
+     "sha": "6d080174fb"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour81-apps.playground.app.drafting-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 16,
+     "total": 16
+    },
+    "tip": "307add3bf20901710877decb85cc57515af6437f"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 20.38195,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T21:07:18.092Z",
+ "relanded": "2026-12-07T21:16:14.833Z"
+}

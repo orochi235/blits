@@ -261,3 +261,16 @@ describe('setGroup', () => {
     expect(setGroup(c, { ...g(c, 'o'), kind: 'span' })).toBe(c);
   });
 });
+
+it('refuses a move that leaves the selected last tag match without the custom mark', () => {
+  const c = comp(
+    [
+      vv('first', { tags: ['lead'], marks: { peak: 100 } }),
+      vv('second', { tags: ['lead'] }),
+      vv('third', { tags: ['lead'], marks: { peak: 200 } }),
+      vv('follower', { anchor: { start: { of: { tag: 'lead' }, mark: 'peak' } } }),
+    ],
+    [group({ id: 'owner' })],
+  );
+  expect(joinGroup(c, 'third', 'owner')).toBe(c);
+});

@@ -43,6 +43,7 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
       }
     }
     this.unmet?.(subject);
+    this.pullTrail?.forget(subject);
   }
   this.lastPoses.delete(subject);
   this.restStamps?.delete(subject);

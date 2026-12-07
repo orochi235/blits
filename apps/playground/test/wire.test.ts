@@ -1,9 +1,12 @@
+import { parsePlacement, waitsOnSelf } from '@pg/blits/anchor';
+import { compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
 import { markId } from '@pg/blits/markNode';
 import blend from '@pg/blits/presets/blend';
+import { liveOf } from '@pg/blits/timingLive';
 import { jobOf, wired } from '@pg/blits/wire';
 import { describe, expect, it } from 'vitest';
-import { comp, group, voice } from './helpers';
+import { comp, group, subjects, voice } from './helpers';
 
 const keys = { kind: 'keys' as const, period: 500, stops: [{ at: 0, delta: { glow: 1 } }] };
 const base = {
@@ -193,4 +196,61 @@ describe('wired', () => {
     expect(wired(base, code, end('voice:a', 'e'), end('voice:k', 'e'))).toBe(null);
     expect(wired(base, code, end('group:s', 'e'), end('voice:a', 'w'))).not.toBe(null);
   });
+});
+
+it('wires an announcement ahead of a same-name voice and plays from the announcement', () => {
+  const c = {
+    ...comp([voice({ id: 'beat', patch: keys, start: 800 }), voice({ id: 'reply', patch: keys })]),
+    announced: [{ name: 'beat', at: 200 }],
+  };
+  const next = wired(c, new Map(), end(markId(undefined, 'beat'), 's'), end('voice:reply', 'w'));
+  if (next === null) throw new Error('expected the host mark wire');
+  expect(next.voices[1]?.anchor).toEqual({ start: { with: { name: 'beat', resolver: 'first' } } });
+  const built = compile(next, subjects);
+  built.transport.sync(0);
+  built.transport.sync(300);
+  expect(liveOf(built, 300).at('reply', 'start')).toBe(200);
+});
+
+it('wires the host mark when a blend member has the same name', () => {
+  const c = {
+    ...comp([
+      voice({ id: 'layer', patch: keys, role: 'mix' }),
+      voice({ id: 'beat', patch: keys, role: 'mix' }),
+    ]),
+    blends: { mix: { code: '0.5' } },
+    announced: [{ name: 'beat', at: 500 }],
+  };
+  const next = wired(c, new Map(), end(markId(undefined, 'beat'), 's'), end('voice:layer', 'w'));
+  expect(next?.voices.map((v) => v.anchor)).toEqual([
+    { start: { with: { name: 'beat', resolver: 'first' } } },
+    { start: { with: { name: 'beat', resolver: 'first' } } },
+  ]);
+});
+
+it('accepts blank exact names in shorthand and explicit queries', () => {
+  for (const withName of ['', { name: '' }]) {
+    const placement = { start: { with: withName } };
+    expect(parsePlacement(JSON.stringify(placement))).toEqual({ placement });
+  }
+});
+
+it('allows a same-name query whose tag or writes filter excludes the asker', () => {
+  const intro = voice({ id: 'intro', patch: keys });
+  for (const filter of [{ tag: 'lead' }, { writes: 'turn' }]) {
+    expect(
+      waitsOnSelf(comp([intro]), intro, { start: { with: { name: 'intro', ...filter } } }),
+    ).toBe(false);
+  }
+});
+
+it('allows a time-based query when another candidate can place it independently', () => {
+  const a = voice({ id: 'a', patch: keys });
+  const b = voice({ id: 'b', patch: keys, tags: ['lead'], anchor: { start: { with: 'a' } } });
+  const independent = voice({ id: 'c', patch: keys, tags: ['lead'], start: 200 });
+  expect(
+    waitsOnSelf(comp([a, b, independent]), a, {
+      start: { with: { tag: 'lead', resolver: 'earliest' } },
+    }),
+  ).toBe(false);
 });

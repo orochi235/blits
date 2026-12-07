@@ -19,13 +19,23 @@ export function download(blob: Blob, name: string): void {
 /** Save the composition as a JSON file, or open one, which loads as an edit and can be undone. */
 export function FileButtons({ comp, onOpen }: { comp: Composition; onOpen(c: Composition): void }) {
   const input = useRef<HTMLInputElement>(null);
+  const latest = useRef(0);
   const [refused, setRefused] = useState<string | null>(null);
   const save = () =>
     download(new Blob([toFile(comp)], { type: 'application/json' }), fileName(comp));
   const open = async (file: File | undefined) => {
     if (!file) return;
-    const c = fromFile(await file.text());
-    setRefused(c ? null : file.name);
+    const request = ++latest.current;
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      if (request === latest.current) setRefused(`could not read ${file.name}`);
+      return;
+    }
+    if (request !== latest.current) return;
+    const c = fromFile(text);
+    setRefused(c ? null : `${file.name} holds no composition the playground can load`);
     if (c) onOpen(c);
   };
   return (
@@ -44,7 +54,7 @@ export function FileButtons({ comp, onOpen }: { comp: Composition; onOpen(c: Com
           e.target.value = '';
         }}
       />
-      {refused && <span role="status">{refused} holds no composition the playground can load</span>}
+      {refused && <span role="status">{refused}</span>}
     </>
   );
 }

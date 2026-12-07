@@ -35,6 +35,8 @@ export function renumber<I, O>(
     !lanes.numbers.move(from, to)
   )
     return false;
+  // Queued blocks name the old slots, which this move can make available to another row.
+  if (lanes.queued > 0) lanes.pulls.flush(lanes);
   for (const lane of lanes.lanes) lane.renumber(from, to);
   const placed = lanes.placed;
   for (const v of placed.voices(from)) {

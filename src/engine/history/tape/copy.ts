@@ -10,6 +10,7 @@ import type { Share } from '../../voice/records/everyone.js';
 import { originate } from '../../voice/records/held.js';
 import { unreached } from '../../voice/records/unreached.js';
 import { type Asked, previewAnswers } from '../../voice/stagger/asked.js';
+import { reservedDelay } from '../../voice/stagger/delay.js';
 import type { Voice } from '../../voice/voice.js';
 import { copyHeld, unread } from '../history.js';
 import { Along, type Stand, Store } from '../seek/store.js';
@@ -162,7 +163,9 @@ class Link implements Asked<unknown> {
     const next = live.staggers?.next(subject, h?.reaches === true);
     if (next !== undefined) return next;
     if (h?.reaches) return h.delay;
-    return this.preview?.delay(subject) ?? live.asked?.delay(subject);
+    return (
+      reservedDelay(live, subject) ?? this.preview?.delay(subject) ?? live.asked?.delay(subject)
+    );
   }
 
   reaches(subject: unknown): boolean | undefined {

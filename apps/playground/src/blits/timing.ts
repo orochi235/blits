@@ -139,15 +139,21 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     for (const [i, to] of members.entries()) {
       const from = members[i - 1];
       if (from === undefined) continue;
-      // Under a budget, a fit may start a child that allows overlap sooner than its order says.
       const fits = g.span?.duration !== undefined && hintsOf(to)?.overlap === true;
       const overlaps = order === 'queue' && fits;
+      const end = byNode.get(from)?.anchor;
+      const anchoredOut = order === 'queue' && (end?.out !== undefined || end?.end !== undefined);
       b.edge({
         from,
         to,
-        label: overlaps ? 'then · may overlap' : fits ? `up to ${label}` : label,
-        // A fit lays a queue out by pass length, so the next child starts as the last fades out.
-        mark: order === 'queue' && !overlaps ? 'out' : 'start',
+        label: overlaps
+          ? 'then · may overlap'
+          : fits
+            ? `up to ${label}`
+            : anchoredOut
+              ? 'then · span fit'
+              : label,
+        mark: order === 'queue' && !overlaps ? (anchoredOut ? 'coast' : 'out') : 'start',
         sets: 'turn',
         dashed: true,
       });
@@ -160,6 +166,6 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     boxes,
     picks: b.picks,
     ranks: b.ranks,
-    lead: Math.max(0, ...all.map((e) => -(e.by ?? 0))),
+    lead: all.reduce((lead, e) => Math.max(lead, -(e.by ?? 0)), 0),
   };
 }

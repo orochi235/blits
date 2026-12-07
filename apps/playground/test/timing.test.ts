@@ -347,3 +347,59 @@ describe('lit', () => {
     expect(met(3500, 'voice:one', 'voice:two')).toBe(true);
   });
 });
+
+it('draws a plain name anchor from the last cue with that name', () => {
+  const c = comp(
+    [
+      voice({ id: 'first', name: 'lead', patch: keys }),
+      voice({ id: 'follower', patch: keys, anchor: { start: { with: 'lead' } } }),
+    ],
+    [group({ id: 'last', name: 'lead' })],
+  );
+  expect(edges(c)).toContainEqual(['group:last', 'voice:follower', 'start with']);
+});
+
+it('excludes inherited names from the marks a latest query waits on', () => {
+  const c = comp([
+    voice({ id: 'a', patch: keys, tags: ['lead'], marks: { constructor: 150 } }),
+    voice({ id: 'b', patch: keys, tags: ['lead'], marks: { peak: 300 } }),
+    voice({
+      id: 'c',
+      patch: keys,
+      anchor: { start: { of: { tag: 'lead', resolver: 'latest' }, mark: 'constructor' } },
+    }),
+  ]);
+  expect(timingOf(c).picks['query:c:start']?.lacking).toEqual(['voice:b']);
+});
+
+it('keeps join edges for different marks with the same display label', () => {
+  const c = comp([
+    voice({ id: 'lead', patch: keys, marks: { 'peak +100 ms': 50, peak: 250 } }),
+    voice({
+      id: 'follower',
+      patch: keys,
+      anchor: {
+        start: {
+          all: [
+            { of: 'lead', mark: 'peak +100 ms' },
+            { of: 'lead', mark: 'peak', by: 100 },
+          ],
+        },
+      },
+    }),
+  ]);
+  const leaves = timingOf(c).edges.filter((e) => e.to === 'join:follower:start');
+  expect(leaves.map((e) => [e.mark, e.by])).toEqual([
+    ['peak +100 ms', undefined],
+    ['peak', 100],
+  ]);
+});
+
+it('computes the lead with more edges than fit in a call argument list', () => {
+  const leads = Array.from({ length: 63 }, (_, i) =>
+    voice({ id: `lead${i}`, patch: keys, tags: ['lead'] }),
+  );
+  const all = Array.from({ length: 2300 }, (_, i) => ({ with: { tag: 'lead' }, by: -i }));
+  const c = comp([...leads, voice({ id: 'follower', patch: keys, anchor: { start: { all } } })]);
+  expect(timingOf(c).lead).toBe(2299);
+});

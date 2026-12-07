@@ -56,6 +56,37 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Projecting a sleeping mix leaves its live cue controls intact.
 
+- Probe history releases copied values after drop, seek, and collection, and preserves mixed-type tuples.
+- Pull history reuses repeated reads, forgets dropped subjects, and preserves vector shape, special channel names, and channels cleared by a later pull.
+- Pull preserves earlier rows when lane slots move and reads later rows from chains updated during the call.
+- Pull follows custom array iterators and reads the mix time after consuming an iterable.
+- Each pull keeps its own output buffers, including when a subject iterator makes a nested pull.
+- Traces preserve short changes in piecewise-linear easing and fall back to the grid when an opaque easing cannot be fitted.
+
+- A trace and subsequent play use the same stagger answer for a subject they have yet to meet.
+
+- Large constant channel offsets no longer hide smaller fitted bends or erase jumps beside them.
+
+- Traces keep requested grid samples even when they lie within a microsecond of a window endpoint.
+
+- A trace only a few representable times wide samples them directly instead of dividing by a zero-width interval.
+
+- Traces report the projected value at the start even when it differs from the first stretch’s interior.
+
+- A trace of one time reports its projected value as exact, regardless of channel interpolation.
+
+- Keeping a trace no longer keeps its object subjects alive.
+
+- A trace samples heavily stepped easing on the grid once its breakpoint budget is exceeded.
+
+- Traces fall back to the grid when loop pass indices are too large to enumerate safely.
+
+- Traces preserve loop boundaries before pass zero when a beginless loop turns forward.
+
+- Returned trace bends keep their original shape when the voice’s rate changes.
+
+- Traces of remapped voices sample the projected curve instead of marking an unmapped line exact.
+
 - Motion history under an owner retains stretches reached by rewinds. Owner weight signals restore
   their historical state, and frozen children finish stepping at their clock crossings.
 

@@ -79,7 +79,12 @@ export function createEdits<T>(start: T, emit: (x: T) => void, depth = DEPTH) {
     undo: edits.undo,
     redo: edits.redo,
     dropRedo: () => history.dropRedo(),
-    clear: () => history.clear(),
+    clear() {
+      const draftOnly = held !== null && !history.canUndo() && !history.canRedo();
+      held = null;
+      history.clear();
+      if (draftOnly) for (const l of listeners) l();
+    },
     subscribe(listener) {
       listeners.add(listener);
       const off = history.subscribe(listener);

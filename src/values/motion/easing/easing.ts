@@ -102,6 +102,13 @@ export function stepsOf(c: Curve): number | undefined {
   return stepped.get(c);
 }
 
+const piecewise = new WeakMap<Curve, readonly number[]>();
+
+/** Input breakpoints of a CSS linear easing. */
+export function pointsOf(c: Curve): readonly number[] | undefined {
+  return piecewise.get(c);
+}
+
 /** Each built curve's slope at 0, where its definition gives one: an infinity for a jump. */
 const starts = new WeakMap<Curve, number>([[linear, 1]]);
 
@@ -215,6 +222,7 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   const points: number[] = [];
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
   packed.set(made, [3, CURVE_WIDTH, n, 0, 0, ...points]);
+  piecewise.set(made, xs);
   const initial = made(0);
   if (initial !== 0) starts.set(made, Math.sign(initial) * Number.POSITIVE_INFINITY);
   else {

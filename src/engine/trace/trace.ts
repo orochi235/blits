@@ -1,4 +1,5 @@
 import type { Bend, NumberChannel, Projection, Run, Trace, TraceOptions } from '../../types.js';
+import { Store } from '../history/seek/store.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
@@ -33,8 +34,8 @@ export function traceMix<I, O>(
     );
   const known = knowable(mix, from);
   const projections = new Map<number, Projection<I, O>>();
-  const poses = new Map<I, Map<number, O>>();
-  const plans = new Map<I, Plan>();
+  const poses = new Store<I, Map<number, O>>();
+  const plans = new Store<I, Plan>();
 
   const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
@@ -66,6 +67,11 @@ export function traceMix<I, O>(
         const v = (poseAt(subject, t) as Record<string, unknown>)[name];
         return typeof v === 'number' ? v : Number.NaN;
       };
+      if (from === to) {
+        const once = { at: [from], value: [value(from)], exact: true };
+        return bending ? { ...once, bends: [] } : once;
+      }
+
       let plan = plans.get(subject);
       if (plan === undefined) {
         plan = planOf(mix, subject, from, to);
@@ -84,11 +90,6 @@ export function traceMix<I, O>(
         const slack = 1e-12 * Math.max(1, Math.abs(a), Math.abs(b));
         return bent.filter(([lo, hi]) => lo < b - slack && hi > a + slack);
       };
-      if (from === to) {
-        const once = { at: [from], value: [value(from)], exact: shaped };
-        return bending ? { ...once, bends: [] } : once;
-      }
-
       const at: number[] = [];
       const values: number[] = [];
       const bends: Bend[] = [];
@@ -109,6 +110,7 @@ export function traceMix<I, O>(
         }
         priorError = error;
       };
+      add(from, value(from));
       const knots = [from, ...(plan.knots.get(slot) ?? []), to];
       for (let i = 0; i + 1 < knots.length; i++) {
         const a = knots[i] as number;
@@ -118,6 +120,13 @@ export function traceMix<I, O>(
           // Read inside, so a jump at either end is not read; the line reaches each end exactly.
           const t1 = a + (b - a) / 3;
           const t2 = b - (b - a) / 3;
+          if (!(a < t1 && t1 < t2 && t2 < b)) {
+            add(a, value(a));
+            if (t1 > a && t1 < b) add(t1, value(t1));
+            if (t2 > t1 && t2 < b) add(t2, value(t2));
+            add(b, value(b));
+            continue;
+          }
           const v1 = value(t1);
           const v2 = value(t2);
           const slope = (v2 - v1) / (t2 - t1);
@@ -135,12 +144,13 @@ export function traceMix<I, O>(
           continue;
         }
         exact = false;
-        const e = Math.min(NUDGE, (b - a) / 4);
+        const e = Math.min(NUDGE, grid / 2, (b - a) / 4);
         add(a, value(a === from ? a : a + e));
+        const slack = Math.min(grid / 2, Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)));
         for (let k = Math.max(0, Math.ceil((a - from) / grid)); ; k++) {
           const g = from + k * grid;
-          if (g >= b - e) break;
-          if (g > a + e) add(g, value(g));
+          if (g >= b - slack) break;
+          if (g > a + slack) add(g, value(g));
         }
         add(b, value(b === to ? b : b - e));
       }

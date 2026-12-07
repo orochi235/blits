@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
-import { kit, sum } from '../../../src/index.js';
+import { kit, sum, wave } from '../../../src/index.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { keys } from '../../../src/values/motion/patch.js';
-import { K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
+import { along, K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
 
 const ramp = keys<Part, Pose>(400, [
   { at: 0, delta: { x: 0 } },
@@ -422,4 +422,186 @@ it('reads numeric channel keys and preserves tiny jumps through the end of the w
 it('counts both endpoints against the grid limit', () => {
   const m = mix<Part, Pose>(K);
   expect(() => m.trace(0, 1_000_000, { grid: 1 })).toThrow(/at most 1000000 points/);
+});
+
+describe('trace boundaries and fitted segments', () => {
+  const a = { id: 'a' };
+  const rise = (ease?: Parameters<typeof keys<Part, Pose>>[1][number]['ease']) =>
+    keys<Part, Pose>(100, [
+      { at: 0, delta: { x: 0 } },
+      { at: 1, delta: { x: 100 }, ease },
+    ]);
+
+  it('preserves a short change in a piecewise-linear easing', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch: rise({
+        linear: [
+          [0, 0],
+          [0.01, 0.01],
+          [0.5, 0.015],
+          [0.02, 0.02],
+          [1, 1],
+        ],
+      }),
+      freeze: 'after',
+    });
+    const run = m.trace(0, 100, { bends: true }).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect(along(run, 1.5)).toBeCloseTo(50);
+  });
+
+  it('samples an opaque easing when its probes all agree with the chord', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: rise((u) => (u > 0.01 && u < 0.02 ? 0.5 : u)), freeze: 'after' });
+    const run = m.trace(0, 100, { bends: true, grid: 0.5 }).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect(along(run, 1.5)).toBeCloseTo(50);
+  });
+
+  it('samples phase remaps on the grid', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: rise(), remap: { curve: (u) => u * u } });
+    const run = m.trace(0, 90).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect(along(run, 50)).toBeCloseTo(25);
+  });
+
+  it('keeps a returned bend when the live rate changes', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const voice = m.cue({ patch: rise((u) => u * u) });
+    const run = m.trace(0, 90, { bends: true }).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect(along(run, 45)).toBeCloseTo(20.25);
+    voice.rate = 0;
+    expect(along(run, 45)).toBeCloseTo(20.25);
+  });
+
+  it('knots the negative passes of a beginless loop that turns forward', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const voice = m.cue({ patch: rise(), loop: true, rate: -1 });
+    m.sync(175);
+    voice.rate = 1;
+    const run = m.trace(175, 325).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect(run.at.filter((t) => t === 250)).toHaveLength(2);
+    expect(along(run, 249)).toBeCloseTo(m.project(249).probe(a).x);
+    expect(along(run, 251)).toBeCloseTo(m.project(251).probe(a).x);
+  });
+
+  it('keeps stagger for planning, projecting, and later play', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    let calls = 0;
+    m.cue({
+      patch: keys<Part, Pose>(1000, [{ at: 0, delta: { x: 1 } }]),
+      stagger: () => (++calls === 1 ? 100 : 200),
+    });
+    const run = m.trace(0, 300).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect(along(run, 150)).toBeCloseTo(1);
+    m.sync(150);
+    expect(m.probe(a).x).toBe(1);
+    expect(calls).toBe(1);
+  });
+
+  it('samples an easing when its steps exceed the breakpoint budget', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: rise({ steps: 65536 }), freeze: 'after' });
+    const run = m.trace(0, 100).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect(run.at).toHaveLength(21);
+  });
+
+  it('keeps a curved ramp and its endpoint jump over a large constant', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: keys<Part, Pose>(0, [{ at: 0, delta: { x: 1e12 } }]) });
+    m.cue({ patch: rise((u) => u * u), loop: true });
+    const run = m.trace(0, 100, { bends: true }).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect(run.at.slice(-2)).toEqual([100, 100]);
+    expect(along(run, 50) - 1e12).toBeCloseTo(25, 3);
+    expect(along(run, 100)).toBe(1e12);
+  });
+
+  it('includes the projected endpoint values at wave jumps', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch: wave<Part, Pose>(100, { shape: 'square', phase: 0.75, cycles: -1, depth: { x: 1 } }),
+    });
+    const run = m.trace(25, 75).of(a, 'x');
+    expect(run.exact).toBe(true);
+    expect(run.value[0]).toBe(m.project(25).probe(a).x);
+    expect(run.value.at(-1)).toBe(m.project(75).probe(a).x);
+  });
+
+  it('reports a one-point trace on a nonlinear channel as exact', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const run = m.trace(50, 50).of(a, 'top');
+    expect(run.exact).toBe(true);
+    expect(run.value).toEqual([m.project(50).probe(a).top]);
+  });
+
+  it('keeps a fine grid all the way up to both endpoints', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const run = m.trace(0, 0.00002, { grid: 0.0000001 }).of(a, 'top');
+    expect(run.exact).toBe(false);
+    expect(run.at).toHaveLength(201);
+  });
+});
+
+it.each(['keys', 'wave'] as const)(
+  'samples a %s loop with pass indices beyond integer precision',
+  (form) => {
+    const a = { id: 'far pass' };
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    m.cue({
+      patch:
+        form === 'keys'
+          ? keys<Part, Pose>(1, [{ at: 0, delta: { x: 1 } }])
+          : wave<Part, Pose>(1, { shape: 'square', depth: { x: 1 } }),
+      loop: true,
+      seek: 2 ** 53,
+    });
+    const run = m.trace(0, 1, { grid: 0.25 }).of(a, 'x');
+    expect(run.exact).toBe(false);
+    expect(run.at).toEqual([0, 0.25, 0.5, 0.75, 1]);
+  },
+);
+
+it('lets a retained trace release an object subject', async () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const trace = m.trace(0, 5);
+  const ref = (() => {
+    const subject = { id: 'temporary' };
+    trace.of(subject, 'x');
+    return new WeakRef(subject);
+  })();
+  for (let i = 0; i < 20 && ref.deref() !== undefined; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    globalThis.gc?.();
+  }
+  expect(ref.deref()).toBeUndefined();
+  expect(trace.of({ id: 'later' }, 'x').value).toEqual([0, 0]);
+});
+
+it('samples a midpoint when both interior trace probes round to it', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const from = 1;
+  const to = 1 + 2 * Number.EPSILON;
+  const run = m.trace(from, to).of({ id: 'tiny window' }, 'x');
+  expect(run).toEqual({ at: [from, 1 + Number.EPSILON, to], value: [0, 0, 0], exact: true });
 });

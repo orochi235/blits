@@ -99,3 +99,26 @@ describe('createEdits', () => {
     off();
   });
 });
+
+it('clears the draft’s undo baseline while retaining the displayed value', () => {
+  const { e } = track(1);
+  e.set(2);
+  e.draft(3);
+  e.source.clear?.();
+  expect(e.canUndo()).toBe(false);
+  e.undo();
+  expect(e.now()).toBe(3);
+  e.set(4);
+  e.undo();
+  expect(e.now()).toBe(3);
+});
+
+it('notifies the history source when clearing a draft with no recorded edits', () => {
+  const { e } = track(1);
+  const undo: boolean[] = [];
+  const off = e.source.subscribe(() => undo.push(e.canUndo()));
+  e.draft(2);
+  e.source.clear?.();
+  expect(undo).toEqual([true, false]);
+  off();
+});
