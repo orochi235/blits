@@ -12,6 +12,7 @@ import { move, nextFrame, waits } from '../../mix/move.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
   type Clock,
+  checkHostTime,
   clampTime,
   elapsedWith,
   ended,
@@ -329,10 +330,7 @@ export class Transport implements TransportApi {
   }
 
   private syncAt(timestamp: number): void {
-    if (!Number.isFinite(timestamp))
-      throw new RangeError(
-        `blits: sync was given ${timestamp}; it takes the host clock as a finite number`,
-      );
+    checkHostTime(timestamp);
     // A host clock that went back counts no time, as a rebase does, and reads on from there.
     if (timestamp < this.last) this.rebasing = true;
     if (this.drive !== null) {

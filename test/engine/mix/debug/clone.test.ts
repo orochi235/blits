@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { arrayCopy, clone, copy } from '../../../../src/engine/mix/debug/clone.js';
 
@@ -55,6 +56,43 @@ describe('clone copies what structuredClone copies', () => {
     expect(1 in (clone(holey) as unknown[])).toBe(false);
   });
 
+  it('leaves out an element hidden from enumeration, as structuredClone does', () => {
+    const hidden = Object.assign([1, 2], { tag: 'x' });
+    Object.defineProperty(hidden, 0, { enumerable: false });
+    const c = clone(hidden);
+    expect(c).toStrictEqual(structuredClone(hidden));
+    expect(0 in c).toBe(false);
+    expect((c as unknown as { tag: string }).tag).toBe('x');
+  });
+
+  it('reads each getter once, as structuredClone does, beside a value it hands on', () => {
+    let reads = 0;
+    const o = {
+      get count() {
+        return ++reads;
+      },
+      at: new Date(0),
+    };
+    const c = clone(o);
+    expect(c.count).toBe(1);
+    expect(reads).toBe(1);
+    expect(c.at).toStrictEqual(new Date(0));
+    expect(c.at).not.toBe(o.at);
+  });
+
+  it('keeps an object met twice as one across a getter that clones', () => {
+    const child = { x: 1 };
+    const o = {
+      a: child,
+      get between() {
+        return clone(0);
+      },
+      b: child,
+    };
+    const c = clone(o);
+    expect(c.a).toBe(c.b);
+  });
+
   it('refuses what structuredClone refuses', () => {
     expect(() => clone({ f: () => 1 })).toThrow();
     expect(() => clone(Symbol('s'))).toThrow();
@@ -69,6 +107,19 @@ describe('copy and arrayCopy', () => {
       expect(c).toBeInstanceOf(DataView);
       expect(c.buffer).not.toBe(v.buffer);
       expect([...new Uint8Array(c.buffer, c.byteOffset, c.byteLength)]).toEqual([2, 3, 4, 5]);
+    }
+  });
+
+  it("copy a Buffer and another realm's DataView over bytes of their own", () => {
+    const b = Buffer.from([1, 2, 3]);
+    const fromB = copy(b) as Uint8Array;
+    fromB[0] = 9;
+    expect(b[0]).toBe(1);
+    const other = runInNewContext('new DataView(new Uint8Array([1, 2, 3, 4]).buffer, 1, 2)');
+    for (const c of [copy(other), arrayCopy(other)] as DataView[]) {
+      expect(Object.prototype.toString.call(c)).toBe('[object DataView]');
+      expect(c.buffer).not.toBe(other.buffer);
+      expect([c.getUint8(0), c.getUint8(1)]).toEqual([2, 3]);
     }
   });
 });

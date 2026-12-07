@@ -8,6 +8,58 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
+  object it rewrites in place is compared frame by frame rather than flagged on its first frame.
+- `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate
+  other than 1 is no longer flagged for landing where its rate took it, and keeps history for as long
+  as the run plays, so a `frames` count past a minute no longer seeks out of reach.
+- `checkDriver` plays a scene that does not restore to the end after its seek back, so a throw past
+  the first frame that differs is reported.
+- `checkDriver` counts what a driver keeps only once three seconds have played, so a short run's
+  `frames` no longer reads history filling up as a leak.
+- `checkDriver` reports a scene that throws when made for its taped-call check, as it does for its
+  other checks, rather than throwing, and makes one scene fewer.
+- `checkDriver`'s first run of a scene's `call` makes it between the sync and the driver's frame
+  work, where a replay makes it, so a driver whose frame reads what the call set is no longer
+  flagged a frame early.
+- `checkDriver` reports a tape that keeps no old future for `switchBranch` to go back to, which it
+  used to pass where the call changed nothing it compared.
+- `checkDriver` shows a `bigint` or cyclic output in the problem it reports, where it used to report
+  that the check itself threw.
+- `checkDriver` throws a `RangeError` for a `frames` that is not a whole number above 0, where an
+  infinite one played forever.
+- A hold whose waking the host answers by closing the mix is freed, where it used to throw later
+  and leave the transport held.
+- A held mix's `sync` refuses a host time that is not a finite number with the `RangeError` an
+  unheld one throws; it used to ignore `NaN`, and lose the hold's place on `Infinity`.
+- A held mix's `seek({ frame })` seeks the frame named at the call, even where the host changes
+  that object's `frame` before the hold is freed.
+- A host's `seek` on a held mix that could not seek at all, as one without history, throws at the
+  call, as it does unheld, rather than later from the hold's `free`.
+- A watched pose holding something that cannot be copied, such as a function, still has its other
+  values copied, so changing an array in it after the read no longer changes what the watcher gets.
+- A watched entry's `subjects()` drops a subject the host read once two frames later, and lets go
+  of it, even where nothing is read since; it used to keep it until two more frames were read.
+- Calling a watcher's stop again no longer stops a later `watch` made with the same callback.
+- A watched `drain` of more messages than a call takes arguments hands them to the host, where it
+  used to throw after taking them off the queue.
+- Watching a mix no longer reads the whole of an iterable `pull` is given: it reads as far as
+  `pull` does, one past the room there is, so a long or endless generator throws the capacity error
+  as it does unwatched.
+- A watcher that stops watching when a host read hands it the last frame, as one after a seek
+  does, no longer makes that `probe` or `pull` throw.
+- A watcher that drops its own mix from a shared transport no longer keeps the next mix's watcher
+  from getting its frame at that sync.
+- A `watched()` entry kept after its mix closes throws from `watch` and `hold`, which used to
+  swap the mix's methods back in with nothing left to put them back.
+- A `watched()` listener that throws no longer stops a mix being made or closed, or the listeners
+  after it hearing of it; its error is thrown on a later microtask.
+- What history keeps of a pose is copied as `structuredClone` copies it: a getter in it runs once,
+  even beside a `Date` or typed array, an array element hidden from enumeration is left out, and two
+  properties sharing an object still share it where a getter between them copies something itself.
+- A Node `Buffer` channel value copied before a custom fold writes into it gets bytes of its own,
+  rather than sharing the original's, and a `DataView` from another realm, such as an iframe, is
+  copied rather than throwing.
 - An `any` anchor is known as soon as no member still unknown could answer earlier than the
   earliest known one, counting each member's `by`. A show cue with a `length` after an `any` start,
   whose end shifts every member by that length, used to wait for the last member and skip its fade

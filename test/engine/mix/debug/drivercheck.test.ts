@@ -2,9 +2,16 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mix, patch, sum } from '../../../../src/index.js';
 import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
+import type { TapeMaker } from '../../../../src/types/history.js';
 
 const K = kit({ x: sum() });
 const ramp = patch<object, { x: number }>(4000, (p) => ({ x: p }), { writes: ['x'] });
+
+const mixFor = (opts: DriverMixOptions) =>
+  mix<object, { x: number }>(
+    K,
+    opts.transport ? { transport: opts.transport, name: opts.name } : opts,
+  );
 
 /** A driver that copies one subject's `x` out each frame, and counts owed ticks a way `by` says. */
 function scene(by: 'played' | 'host', keep: 'bounded' | 'all' = 'bounded') {
@@ -47,6 +54,166 @@ describe('checkDriver', () => {
     expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
     expect(problems.some((p) => p.startsWith('after a rebase'))).toBe(true);
     expect(problems.some((p) => p.startsWith('what it keeps grew'))).toBe(true);
+  });
+
+  it('passes a driver that puts out one object, rewritten in place each frame', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: false,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          const dot = {};
+          m.cue({ patch: ramp, subjects: [dot], loop: true });
+          const pose = { x: 0 };
+          return {
+            mix: m,
+            frame() {
+              pose.x = m.probe(dot).x;
+            },
+            output: () => pose,
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('passes a restoring driver whose mix runs at rate 2, or plays past a minute', () => {
+    const doubled = {
+      tape,
+      restores: true,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        if (opts.transport) opts.transport.rate = 2;
+        else m.rate = 2;
+        const dot = {};
+        m.cue({ patch: ramp, subjects: [dot], loop: true });
+        return { mix: m, frame() {}, output: () => m.probe(dot).x };
+      },
+    };
+    expect(checkDriver(doubled)).toEqual([]);
+    expect(checkDriver({ ...doubled, frames: 2400 })).toEqual([]);
+  });
+
+  it('counts what a short run keeps once history has filled', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: false,
+        frames: 16,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          const kept: number[] = [];
+          return {
+            mix: m,
+            frame() {
+              kept.push(m.now);
+              while ((kept[0] as number) < m.now - 1000) kept.shift();
+            },
+            output: () => 0,
+            size: () => kept.length,
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('passes a driver whose frame work reads what its taped call set', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: true,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          const log: number[] = [];
+          m.onSeek((s) => {
+            if (s.back) log.splice(0, log.length, ...log.filter((seq) => seq <= s.frame));
+          });
+          let out = 0;
+          return {
+            mix: m,
+            frame() {
+              out = log.length;
+            },
+            output: () => out,
+            call: () => m.call('latch', () => log.push(m.seq)),
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it('catches a tape that keeps no old future to switch back to', () => {
+    const forgetful: TapeMaker = (adapter, opts) => {
+      const h = tape(adapter as never, opts as never);
+      return new Proxy(h, {
+        get(target, key) {
+          if (key === 'branches') return () => target.branches().filter((b) => b.current);
+          const v = Reflect.get(target, key, target);
+          return typeof v === 'function' ? v.bind(target) : v;
+        },
+      });
+    };
+    const problems = checkDriver({
+      tape: forgetful,
+      restores: true,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        return { mix: m, frame() {}, output: () => 0, call: () => m.call('nothing', () => {}) };
+      },
+    });
+    expect(problems).toEqual([expect.stringMatching(/keeps no branch with the call/)]);
+  });
+
+  it('shows a bigint output that differs, rather than reporting a throw', () => {
+    const problems = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        return { mix: m, frame() {}, output: () => (opts.transport ? 2n : 1n) };
+      },
+    });
+    expect(problems).toEqual([
+      'on a shared transport it puts out "2n" at frame 0, where "1n" alone',
+    ]);
+  });
+
+  it('reports a scene that throws when made for the call check, rather than throwing', () => {
+    const scene = kicked(true);
+    let made = 0;
+    const problems = checkDriver({
+      ...scene,
+      make(opts: DriverMixOptions) {
+        if (++made === 7) throw new Error('out of drivers');
+        return scene.make(opts);
+      },
+    });
+    expect(problems).toEqual(['threw across a seek past its call: out of drivers']);
+  });
+
+  it('plays a driver that does not restore on past a seek back, to a throw', () => {
+    const problems = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        const dot = {};
+        m.cue({ patch: ramp, subjects: [dot], loop: true });
+        let after = -1;
+        m.onSeek((s) => {
+          if (s.back) after = 0;
+        });
+        return {
+          mix: m,
+          frame() {
+            if (after >= 0 && ++after === 2) throw new Error('second frame after the seek');
+          },
+          output: () => [m.probe(dot).x, after],
+        };
+      },
+    });
+    expect(problems).toEqual(['threw across a seek: second frame after the seek']);
   });
 
   it('passes a driver putting its own calls on the tape, and catches one keeping them apart', () => {

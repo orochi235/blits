@@ -74,6 +74,29 @@ describe('the registry', () => {
     expect(heard).toEqual(['heard']);
   });
 
+  it('tells every listener of a mix made and closed, past one that throws', () => {
+    const heard: string[] = [];
+    const offs = [
+      watched().on(() => {
+        throw new Error('listener');
+      }),
+      watched().on((c) => heard.push(c.kind)),
+    ];
+    let m: Mix<Part, Pose> | undefined;
+    const errors = thrownLater(() => {
+      m = mix<Part, Pose>(K, { name: 'past a throw' });
+      m.close();
+    });
+    for (const off of offs) off();
+    expect(heard).toEqual(['add', 'gone']);
+    expect(messages(errors)).toEqual(['listener', 'listener']);
+    expect(
+      watched()
+        .entries()
+        .some((e) => e.mix === m),
+    ).toBe(false);
+  });
+
   it("gives a mix the registry's history where it names none, and says so", () => {
     watched().history = { ms: 5000 };
     expect(entryOf(mix<Part, Pose>(K)).history).toEqual({ ms: 5000, tape: false, added: true });
@@ -129,6 +152,22 @@ describe('watching', () => {
     off();
   });
 
+  it('copies the rest of a pose that holds what cannot be copied', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const off = entryOf(m).watch((f) => frames.push(f));
+    const out = { x: 0, list: [1, 2], f: () => 1 };
+    m.sync(0);
+    m.probe(a, out);
+    out.list.push(3);
+    m.sync(100);
+    const pose = frames[0]?.probed[0]?.pose as unknown as typeof out;
+    expect(pose.list).toEqual([1, 2]);
+    expect(pose.f).toBe(out.f);
+    off();
+  });
+
   it('records what pull wrote and what drain handed the host, who still gets it', () => {
     const m = mix<Part, Pose>(K);
     const pinger = patch<Part, Pose>(
@@ -174,6 +213,86 @@ describe('watching', () => {
       good();
     });
 
+  it("hands over each mix's frame at the sync, though a watcher drops its own mix", () => {
+    const t = transport();
+    const one = mix<Part, Pose>(K, { transport: t });
+    const two = mix<Part, Pose>(K, { transport: t });
+    for (const m of [one, two]) m.cue({ patch: clock, start: 0 });
+    t.sync(0);
+    const got: string[] = [];
+    const offs = [
+      entryOf(one).watch(() => {
+        got.push('one');
+        t.drop(one);
+      }),
+      entryOf(two).watch(() => got.push('two')),
+    ];
+    one.probe(a);
+    two.probe(a);
+    t.sync(16);
+    expect(got).toEqual(['one', 'two']);
+    for (const off of offs) off();
+  });
+
+  it('reads on where a watcher handed the last frame by a read stops watching', () => {
+    const m = mix<Part, Pose>(K, taped);
+    m.cue({ patch: clock, start: 0 });
+    m.sync(0);
+    m.sync(100);
+    const off = entryOf(m).watch(() => off());
+    m.probe(a);
+    m.seek(0);
+    expect(m.probe(a).x).toBe(0);
+    m.sync(200);
+    m.pull([a], { x: new Float64Array(1) });
+    const off2 = entryOf(m).watch(() => off2());
+    m.probe(a);
+    m.seek(100);
+    expect(() => m.pull([a], { x: new Float64Array(1) })).not.toThrow();
+  });
+
+  it('reads an iterable pull is given no further than pull does', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    m.sync(0);
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const off = entryOf(m).watch((f) => frames.push(f));
+    let made = 0;
+    let closed = false;
+    function* many() {
+      try {
+        while (made < 1000) yield { id: String(made++) };
+      } finally {
+        closed = true;
+      }
+    }
+    expect(() => m.pull(many(), { x: new Float64Array(10) })).toThrow(RangeError);
+    expect(made).toBe(11);
+    expect(closed).toBe(true);
+    const parts = [a, { id: 'b' }];
+    m.pull(new Set(parts), { x: new Float64Array(2) });
+    m.sync(16);
+    expect(frames[0]?.pulled.map((p) => p.subjects)).toEqual([parts]);
+    off();
+  });
+
+  it('leaves a later watch with the same callback to its own stop', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    const e = entryOf(m);
+    const nows: number[] = [];
+    const fn = (f: WatchedFrame<Part, Pose>) => nows.push(f.now);
+    const first = e.watch(fn);
+    first();
+    const second = e.watch(fn);
+    first();
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    expect(nows).toEqual([0]);
+    second();
+  });
+
   it('puts the methods back once the last watcher stops', () => {
     const m = mix<Part, Pose>(K);
     const e = entryOf(m);
@@ -215,6 +334,20 @@ describe('watching', () => {
     m.sync(500);
     m.probe(b);
     expect(e.subjects().map((x) => x.id)).not.toContain('z');
+    off();
+  });
+
+  it('drops a subject read once two frames on, though nothing is read since', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    const e = entryOf(m);
+    const off = e.watch(() => {});
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    expect(e.subjects()).toContain(a);
+    m.sync(200);
+    expect(e.subjects()).not.toContain(a);
     off();
   });
 
@@ -522,6 +655,22 @@ describe('holding', () => {
     expect(m.probe(a).x).toBe(200);
   });
 
+  it("seeks the frame the host named, though it reuses the selector before the hold's free", () => {
+    const m = mix<Part, Pose>(K, taped);
+    m.cue({ patch: clock, start: 0 });
+    m.sync(0);
+    const first = m.seq;
+    m.sync(100);
+    const second = m.seq;
+    m.sync(200);
+    const h = entryOf(m).hold();
+    const to = { frame: first };
+    m.seek(to);
+    to.frame = second;
+    h.free();
+    expect(m.now).toBe(0);
+  });
+
   it("refuses the host's seek to a frame the hold's seek let go at once", () => {
     const { m, e } = setup();
     m.sync(200);
@@ -595,6 +744,15 @@ describe('holding', () => {
     expect(() => entryOf(two).hold().free()).not.toThrow();
   });
 
+  it("refuses the host's seek on a mix without history at once, ahead or back", () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = entryOf(m).hold();
+    expect(() => m.seek(m.now + 100)).toThrow(/history/);
+    expect(() => m.seek({ frame: m.seq })).toThrow(/history/);
+    expect(thrownLater(() => h.free())).toEqual([]);
+  });
+
   it('without history, reaches only now and cannot seek back', () => {
     const { e } = setup({});
     const h = e.hold();
@@ -638,6 +796,33 @@ describe('closing a mix', () => {
     expect(frames).toEqual([]);
     expect(() => h.seek(0)).toThrow(/freed/);
     off();
+  });
+
+  it('refuses a watcher or a hold through an entry kept past the close', () => {
+    const m = mix<Part, Pose>(K);
+    const e = entryOf(m);
+    m.close();
+    expect(() => e.watch(() => {})).toThrow(/closed/);
+    expect(() => e.hold()).toThrow(/closed/);
+    for (const k of ['probe', 'pull', 'drain'])
+      expect(m[k as 'probe']).toBe(Object.getPrototypeOf(m)[k]);
+    const t = (m as unknown as { transport: { sync: unknown } }).transport;
+    expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
+  });
+
+  it('frees a hold whose waking closes the last mix on its transport', () => {
+    const t = transport();
+    const m = mix<Part, Pose>(K, { transport: t });
+    t.sync(0);
+    const e = entryOf(m);
+    const off = t.onWake(() => m.close());
+    let h: ReturnType<typeof e.hold> | undefined;
+    expect(thrownLater(() => (h = e.hold()))).toEqual([]);
+    off();
+    expect(() => {
+      if (h) h.rate = 1;
+    }).toThrow(/freed/);
+    expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
   });
 
   it('leaves a hold that another listed mix on its transport shares', () => {

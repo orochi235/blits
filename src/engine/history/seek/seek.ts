@@ -281,17 +281,25 @@ export function seek(transport: Transport, to: number | { readonly frame: number
   if (transport.seeks === n) told(transport, sought);
 }
 
-function seekTo(transport: Transport, to: number | { readonly frame: number }): Sought {
+/**
+ * Throws where `transport` cannot seek at all, wherever to; answers true for a clock alone, with no
+ * history and no mix, which seeks to a time without them.
+ */
+export function checkSeek(transport: Transport, to: number | { readonly frame: number }): boolean {
   if (transport.projecting) throw new Error('blits: a projection does not seek');
   const history = transport.history;
-  if (!history && transport.members.length === 0 && typeof to === 'number')
-    return seekClock(transport, to);
+  if (!history && transport.members.length === 0 && typeof to === 'number') return true;
   if (!history) throw new Error('blits: seeking needs a mix made with history');
-  const tape = transport.tape;
-  if (tape === undefined)
+  if (transport.tape === undefined)
     throw new Error('blits: seeking needs history.tape, which keeps the calls a seek plays again');
   if (Number.isNaN(transport.now))
     throw new Error('blits: a mix that has never synced has nothing to seek');
+  return false;
+}
+
+function seekTo(transport: Transport, to: number | { readonly frame: number }): Sought {
+  if (checkSeek(transport, to)) return seekClock(transport, to as number);
+  const tape = transport.tape as NonNullable<Transport['tape']>;
   let t: number;
   let frame: Frame | undefined;
   if (typeof to === 'number') {

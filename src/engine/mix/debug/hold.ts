@@ -1,0 +1,209 @@
+import type { Hold, Tape } from '../../../types.js';
+import { checkSeek, seek } from '../../history/seek/seek.js';
+import { hostAhead } from '../../history/tape/tape.js';
+import { seekable, seekableFrame } from '../../history/unpage.js';
+import { checkHostTime, rampTime } from '../../time/clock.js';
+import { throwLater } from '../../time/transport/ticker.js';
+import type { Transport } from '../../time/transport/transport.js';
+import type { Mixer } from '../mixer.js';
+import { ctlOf, fit, proto, swap } from './tap.js';
+
+type Any = Mixer<unknown, unknown>;
+
+/** The earliest mix time history reaches back to; a seek needs a tape besides. */
+export function reachOf(t: Transport, seeking: boolean): number {
+  const h = t.history;
+  if (h === undefined || (seeking && t.tape === undefined)) return t.now;
+  const kept = t.pager !== null ? Number.NEGATIVE_INFINITY : t.now - h.ms;
+  return Math.max(t.born, t.floor, kept);
+}
+
+export function hold(t: Transport): Hold {
+  const c = ctlOf(t);
+  if (c.held !== null) throw new Error('blits: that mix is held already; free it first');
+  const p = proto(t);
+  const ramp = p.ramp as Transport['ramp'];
+  const rebase = p.rebase as Transport['rebase'];
+  const sync = p.sync as Transport['sync'];
+  const seekT = p.seek as Transport['seek'];
+  const queue: (() => void)[] = [];
+  let rate = 0;
+  let quiet = false;
+  let freed = false;
+  // The host time the hold syncs the transport at, moved by the host's gaps at `rate`; the
+  // transport's own rate is left alone, so nothing the hold does lands in its history.
+  let line = t.last;
+  let host = t.last;
+
+  const hushed = (fn: () => void) => {
+    const was = quiet;
+    quiet = true;
+    try {
+      fn();
+    } finally {
+      quiet = was;
+    }
+  };
+  const later = (fn: () => void) => {
+    if (t.replaying || quiet) fn();
+    else queue.push(fn);
+  };
+  /** Syncs at `line`, where a rebase the host asked for before the hold takes out no time of it. */
+  const at = () => {
+    if (t.rebasing && !Number.isNaN(t.last)) sync.call(t, t.last);
+    sync.call(t, line);
+  };
+
+  /**
+   * Where a host's seek made now goes once it is made: a frame the hold's own seek let go
+   * meanwhile is gone, or numbers another, so it is sought by its time instead.
+   */
+  const pin = (to: number | { readonly frame: number }) => {
+    // Refused now, as an unheld seek is, rather than from `free`, where it would stop the rest.
+    checkSeek(t, to);
+    if (typeof to === 'number') {
+      seekable(t, to);
+      return () => to;
+    }
+    // Its number read now: the host may reuse the object it gave before the hold is freed.
+    const frame = { frame: to.frame };
+    seekableFrame(t, frame.frame);
+    const f = t.frames.numbered(frame.frame);
+    if (f === undefined) return () => frame;
+    return () => (t.frames.numbered(f.seq) === f ? frame : f.at);
+  };
+
+  const puts: (() => void)[] = [];
+  const tape = t.tape as (Tape & Record<string, unknown>) | undefined;
+  if (tape !== undefined) {
+    const record = tape.recordEntry;
+    // Behind the tape's last call, a call the host makes would cut the calls after it; it acts
+    // on the mix but goes unrecorded, so they play on.
+    puts.push(
+      swap(tape, 'recordEntry', (...args: Parameters<Tape['recordEntry']>) => {
+        if (quiet || tape.timestampAt(tape.undoDepth()) !== undefined) return;
+        record.apply(tape, args);
+      }),
+    );
+  }
+  puts.push(
+    swap(t, 'ramp', (r: number, over: number) => {
+      if (!Number.isFinite(r))
+        throw new RangeError(`blits: a mix's rate is a finite number, not ${r}`);
+      rampTime(over);
+      later(() => ramp.call(t, r, over));
+    }),
+    swap(t, 'rebase', () => later(() => rebase.call(t))),
+    swap(t, 'seek', (to: number | { readonly frame: number }) => {
+      const where = pin(to);
+      later(() => seekT.call(t, where()));
+    }),
+  );
+  for (const m of t.members) {
+    const mixSeek = proto(m).seek as Any['seek'];
+    puts.push(
+      swap(m, 'seek', (to: number | { readonly frame: number }) => {
+        if (t.shared) mixSeek.call(m, to);
+        else {
+          const where = pin(to);
+          later(() => mixSeek.call(m, where()));
+        }
+      }),
+    );
+  }
+
+  c.held = {
+    sync(ts) {
+      // Before the arithmetic, which a bad time would leave at NaN or skip.
+      checkHostTime(ts);
+      if (Number.isNaN(line)) line = ts;
+      else if (!Number.isNaN(host) && ts > host) line += (ts - host) * rate;
+      host = ts;
+      at();
+    },
+    free: () => handle.free(),
+  };
+
+  const live = () => {
+    if (freed) throw new Error('blits: that hold was freed');
+  };
+  const handle: Hold = {
+    get mixes() {
+      return [...t.members] as Hold['mixes'];
+    },
+    get now() {
+      return t.now;
+    },
+    get reach() {
+      return reachOf(t, true);
+    },
+    get rate() {
+      return rate;
+    },
+    set rate(r: number) {
+      live();
+      if (!(r >= 0 && r < Number.POSITIVE_INFINITY))
+        throw new RangeError(`blits: a hold's rate is a finite number, 0 or more, not ${r}`);
+      rate = r;
+      if (t.heldStill !== (r === 0)) {
+        t.heldStill = r === 0;
+        // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
+        for (const m of t.members) m.wake();
+      }
+    },
+    seek(to) {
+      live();
+      hushed(() => seek(t, to));
+    },
+    step(ms) {
+      live();
+      if (!(ms >= 0 && ms < Number.POSITIVE_INFINITY))
+        throw new RangeError(`blits: a hold steps a finite number of ms, 0 or more, not ${ms}`);
+      if (ms === 0) return;
+      if (Number.isNaN(line))
+        throw new Error('blits: a mix that has never synced has nothing to step');
+      // Running back, a later host time is an earlier mix time, so the step is a seek on.
+      if (t.drive !== null) {
+        hushed(() => seek(t, t.now + ms));
+        for (const m of t.members) m.stir();
+        return;
+      }
+      const u = hostAhead(t, t.now + ms);
+      if (!Number.isFinite(u))
+        throw new RangeError("blits: the mix's own rate is 0, so it never moves");
+      line = Math.max(line, u + t.offset);
+      at();
+      for (const m of t.members) m.stir();
+    },
+    free() {
+      if (freed) return;
+      freed = true;
+      try {
+        rebase.call(t);
+        // Still behind the guard on the tape, so a call made behind its last one cuts nothing.
+        // One that throws now leaves the rest to run, and `free` to finish, as a ticker does.
+        for (const fn of queue)
+          try {
+            fn();
+          } catch (err) {
+            throwLater(err);
+          }
+      } finally {
+        // A handle kept after its free keeps none of the calls it made.
+        queue.length = 0;
+        for (const put of puts.reverse()) put();
+        c.held = null;
+        const still = t.heldStill;
+        t.heldStill = false;
+        fit(t);
+        t.woke();
+        if (still) for (const m of t.members) m.wake();
+      }
+    },
+  };
+  // Last, once `handle` is made: a host woken here may close the mix, which frees the hold.
+  t.heldStill = true;
+  fit(t);
+  t.woke();
+  return handle;
+}
