@@ -3,7 +3,8 @@
 ## Demos run on blits
 
 A demo, example, or explainer on the site shows blits working, so it runs on blits' own clock and
-uses blits for anything blits does. A demo that works around the library hides it from the
+uses blits for anything blits does. `apps/stress` is a benchmark harness, not a demo: it steps by
+frame index to match the headless runner and is exempt. A demo that works around the library hides it from the
 debug panel and shows readers code they shouldn't write.
 
 - **The mix's clock is the demo's clock.** Every frame calls `sync(now)` on the mix or its
