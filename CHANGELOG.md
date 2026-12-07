@@ -19,6 +19,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   `frames` no longer reads history filling up as a leak.
 - `checkDriver` reports a scene that throws when made for its taped-call check, as it does for its
   other checks, rather than throwing, and makes one scene fewer.
+- `checkDriver`'s first run of a scene's `call` makes it between the sync and the driver's frame
+  work, where a replay makes it, so a driver whose frame reads what the call set is no longer
+  flagged a frame early.
 - A hold whose waking the host answers by closing the mix is freed, where it used to throw later
   and leave the transport held.
 - A held mix's `sync` refuses a host time that is not a finite number with the `RangeError` an

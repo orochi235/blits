@@ -117,6 +117,31 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('passes a driver whose frame work reads what its taped call set', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: true,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          const log: number[] = [];
+          m.onSeek((s) => {
+            if (s.back) log.splice(0, log.length, ...log.filter((seq) => seq <= s.frame));
+          });
+          let out = 0;
+          return {
+            mix: m,
+            frame() {
+              out = log.length;
+            },
+            output: () => out,
+            call: () => m.call('latch', () => log.push(m.seq)),
+          };
+        },
+      }),
+    ).toEqual([]);
+  });
+
   it('reports a scene that throws when made for the call check, rather than throwing', () => {
     const scene = kicked(true);
     let made = 0;

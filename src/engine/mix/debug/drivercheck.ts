@@ -73,11 +73,13 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
   return {
     r,
     times,
-    frame(f: number) {
+    /** Plays frame `f`, making `call` between the sync and the driver's frame work. */
+    frame(f: number, call?: () => void) {
       const now = at(f) + shift;
       if (t === undefined) r.mix.sync(now);
       else t.sync(now);
       times[f] = t === undefined ? r.mix.now : t.now;
+      call?.();
       r.frame();
       return snapshot(r.output());
     },
@@ -296,13 +298,10 @@ function seeksAgain(
     const called = run(scene, false, ms);
     if (called.r.call === undefined) return problems;
     const wantCalled: unknown[] = [];
-    // A replay makes the call in the sync of its frame, so that frame's output is read after it.
-    const play = (r: ReturnType<typeof run>, f: number) => {
-      const got = r.frame(f);
-      if (f !== half) return got;
-      r.r.call?.();
-      return snapshot(r.r.output());
-    };
+    // A replay makes the call in the sync of its frame, before the driver's frame work, so the
+    // first run makes it there too.
+    const play = (r: ReturnType<typeof run>, f: number) =>
+      r.frame(f, f === half ? () => r.r.call?.() : undefined);
     for (let f = 0; f <= frames; f++) wantCalled.push(play(called, f));
     const sought = run(scene, false, ms);
     for (let f = 0; f <= frames; f++) play(sought, f);
