@@ -165,7 +165,8 @@ function unpageTransport(transport: Transport, records: readonly Paged[]): void 
       return typeof d === 'number'
         ? { seq: r.seq, at: r.at, u: d, k: Number.NaN }
         : { seq: r.seq, at: r.at, u: d.u, k: d.k };
-    });
+    })
+    .sort((a, b) => a.seq - b.seq);
   transport.frames.set(before(frames, transport.frames.all()));
   const held = new Set(transport.announced.map((a) => a.order));
   const marks = own

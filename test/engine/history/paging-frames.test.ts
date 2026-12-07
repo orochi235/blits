@@ -1,0 +1,102 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import type { Paged } from '../../../src/types.js';
+import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
+
+const K = kit<{ x: number }>({ x: sum() });
+
+it('prepares paged frames even when their paused time is still in memory', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(110);
+  const frame = m.seq;
+  m.sync(120);
+  m.rate = 1;
+  m.sync(220);
+
+  expect([...store.held.values()].some((p) => p.stream === 'frame' && p.seq === frame)).toBe(true);
+  await m.prepare(100);
+  expect(m.project({ frame }).now).toBe(100);
+  m.seek({ frame });
+  expect(m.seq).toBe(frame);
+});
+
+it('prepares frames paged after the store took its asynchronous snapshot', async () => {
+  const disk = memoryStore();
+  let finish!: (records: readonly Paged[]) => void;
+  let snapshot: readonly Paged[] = [];
+  const store = {
+    ...disk,
+    async load(t: number) {
+      snapshot = await disk.load(t);
+      return new Promise<readonly Paged[]>((resolve) => {
+        finish = resolve;
+      });
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  for (const t of [0, 100, 200, 300]) m.sync(t);
+  const frame = m.seq;
+  await expect(m.prepare(Number.NaN)).rejects.toThrow(RangeError);
+  const pending = m.prepare(100);
+  await Promise.resolve();
+  m.sync(500);
+  expect(snapshot.some((p) => p.stream === 'frame' && p.seq === frame)).toBe(false);
+  expect([...disk.held.values()].some((p) => p.stream === 'frame' && p.seq === frame)).toBe(true);
+  finish(snapshot);
+  await pending;
+  expect(m.project({ frame }).now).toBe(300);
+});
+
+it('keeps outgoing frames when the store rejects a page', () => {
+  const disk = memoryStore();
+  let fail = false;
+  const store = {
+    ...disk,
+    page(out: readonly Paged[]) {
+      if (fail) throw new Error('store failed');
+      disk.page(out);
+    },
+  };
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  m.sync(0);
+  const frame = m.seq;
+  m.announce('beat', { at: 10 });
+  m.sync(50);
+  fail = true;
+  expect(() => m.sync(300)).toThrow('store failed');
+  fail = false;
+  m.sync(350);
+  expect([...disk.held.values()].some((p) => p.stream === 'frame' && p.seq === frame)).toBe(true);
+  expect([...disk.held.values()].some((p) => p.stream === 'mark')).toBe(true);
+});
+
+it('projects the early control value when early and late weights share a paged frame', async () => {
+  const store = memoryStore();
+  const m = mix<string, { x: number }>(K, { history: { ms: 50, tape, store } });
+  const constant = patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  const h = m.cue({ patch: constant, subjects: ['a'] });
+  m.sync(16);
+  const frame = m.seq;
+  h.weight = 0.25;
+  const early = m.probe('a').x;
+  h.weight = 0.75;
+  m.sync(32);
+  h.weight = 0.5;
+  m.sync(128);
+  h.weight = 0.8;
+
+  expect(early).toBe(0.25);
+  expect([...store.held.values()].some((p) => p.stream === 'controls' && p.seq === frame)).toBe(
+    true,
+  );
+  await m.prepare(16);
+  expect(m.project({ frame }).probe('a').x).toBe(early);
+});
