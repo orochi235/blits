@@ -22,8 +22,8 @@ export function rangeOf(series: readonly Series[]): [number, number] {
   if (!Number.isFinite(lo)) return [-0.5, 0.5];
   // Bounded so the span and its padding stay finite; padded by at least a part in a million of the
   // values, so it stays wider than a value's rounding.
-  lo = Math.max(lo, -VALUE_LIMIT);
-  hi = Math.min(hi, VALUE_LIMIT);
+  lo = Math.min(Math.max(lo, -VALUE_LIMIT), VALUE_LIMIT);
+  hi = Math.min(Math.max(hi, -VALUE_LIMIT), VALUE_LIMIT);
   const pad = Math.max(
     (hi - lo) * 0.05,
     Math.max(Math.abs(lo), Math.abs(hi)) * 1e-6,
