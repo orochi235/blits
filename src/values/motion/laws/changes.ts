@@ -1,7 +1,7 @@
 import { reading } from '../../../engine/mix/signals/reading.js';
 import { absent } from '../../../engine/subject/numbers.js';
 import { type Motions, RunField } from '../motions.js';
-import { rebuild } from './chain.js';
+import { type Due, dueBy, land, rebuild, retimedOf } from './chain.js';
 import { type Change, numbers, RunFlag, type Segment } from './stretch.js';
 
 const PENDING = RunFlag.PENDING;
@@ -102,24 +102,25 @@ export function peek<I>(
   xo: Float64Array,
   vo: Float64Array,
 ): void {
-  let seg = this.playing(s, t);
   const retimed = reading.retimed;
-  const moved = retimed === null || seg.change === undefined ? undefined : retimed.get(seg.change);
-  if (moved !== undefined) seg = { ...seg, at: moved };
+  let seg = retimedOf(this.playing(s, t), retimed);
   const list = this.dueTo(s);
-  if (list !== undefined)
-    for (const change of list) {
-      // A change no read has stamped counts from when it was made, as a read that frame would stamp it.
-      const later = retimed?.get(change);
-      const a = later ?? change.at ?? change.made;
-      if (a === undefined) break;
-      if (!(a <= t)) {
-        // Moved past `t`, it leaves the changes after it in time order.
-        if (later !== undefined) continue;
-        break;
-      }
-      if (a >= seg.at) seg = this.applied(this.numbers.subject(s), seg, change, a);
+  if (list !== undefined) {
+    const subject = this.numbers.subject(s);
+    const due = dueBy(list, t, retimed);
+    let k = 0;
+    for (; k < due.length && (due[k] as Due).a >= seg.at; k++) {
+      const { a, change } = due[k] as Due;
+      seg = this.applied(subject, seg, change, a);
     }
+    // One landing before the stretch playing at `t` reshapes the run from there on.
+    if (k < due.length) {
+      const older = this.older?.[s] ?? [];
+      const chain = [...older, this.latest(s)].map((st) => retimedOf(st, retimed));
+      chain.sort((p, q) => p.at - q.at);
+      seg = land(this, subject, chain, due, k, t);
+    }
+  }
   this.evaluateSegment(seg, t, xo, vo);
 }
 
@@ -132,10 +133,13 @@ export function dueTo<I>(this: Motions<I>, s: number): readonly Change[] | undef
   const made = subject === absent ? undefined : (ahead.get(subject) as Change[] | undefined);
   if (made === undefined) return own;
   if (own === undefined) return made;
-  // The patch's own were made first, and a stable sort keeps them first at one time.
-  return [...own.filter((c) => c.at !== undefined), ...made].sort(
-    (a, b) => (a.at as number) - (b.at as number),
-  );
+  // The patch's own were made first, and a stable sort keeps them first at one time; those no
+  // read has stamped yet wait after every one with a time, as in the queue.
+  const all = [...own, ...made];
+  return [
+    ...all.filter((c) => c.at !== undefined).sort((a, b) => (a.at as number) - (b.at as number)),
+    ...all.filter((c) => c.at === undefined),
+  ];
 }
 
 /**

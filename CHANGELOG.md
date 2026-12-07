@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An explicit `read` or a `project` shows a motion change still waiting as the next live read will
+  apply it: a change no read has stamped counts from the read's own voice time, not the mix time it
+  was made at, which a staggered voice reads differently; a change made in a sleep and one timed
+  before its wake apply in time order; one set before the stretch playing at that time shows, as
+  does one set before the motion starts; and one no read has stamped is kept beside a later change a
+  seek back replays.
 - A motion change that lands before one already played, in a mix keeping history, releases each
   later change again from where the earlier one leaves the subject, as queuing them in order does,
   where the later ones kept starting from the motion it replaced.

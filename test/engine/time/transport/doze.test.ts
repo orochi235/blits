@@ -257,3 +257,18 @@ describe('a retarget made in a sleep and read before the sync that ends it', () 
       expect(at(2200)).toBeCloseTo(10, 6);
     });
 });
+
+describe('a read ahead past a retarget made in a sleep and one timed before its wake', () => {
+  it('applies the timed one first, as the wake does', () => {
+    const { m, at } = rig();
+    const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const h = m.cue({ patch: p, subjects: [part] });
+    at(500);
+    m.sync(1000);
+    expect(m.inert).toBe(true);
+    h.to(part, 10);
+    h.to(part, 20, 1400);
+    expect(m.project(2050).probe(part).x).toBeCloseTo(20, 6);
+    expect(at(2050)).toBeCloseTo(20, 6);
+  });
+});

@@ -193,3 +193,17 @@ describe('a change set before one already played', () => {
     expect(run(true)).toBeCloseTo(10, 9);
   });
 });
+
+describe('a change set before a motion starts', () => {
+  it('reads at a time before the start as it will once committed', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const p = tween<Part, Pose>('x', { from: 0, to: 100, ms: 400, ease: 'linear' });
+    m.sync(0);
+    m.cue({ patch: p });
+    p.set(a, 20, -50);
+    const pending = p.read(a, -25)?.value;
+    m.probe(a);
+    expect(pending).toBeCloseTo(p.read(a, -25)?.value as number, 9);
+    expect(pending).not.toBe(0);
+  });
+});
