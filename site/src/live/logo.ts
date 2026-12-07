@@ -93,6 +93,8 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     return Number.isFinite(elapsed) ? ((elapsed % CYCLE) + CYCLE) % CYCLE : place;
   };
   followLogo(at);
+  // Where the pointer was last over the sign, in dots, kept for a sign made again.
+  const pointer = { x: 0, y: 0, r: REACH };
   let stop = start();
 
   function start(): () => void {
@@ -141,7 +143,6 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
       xy[2 * i + 1] = d.y;
     }
     m.plot(dots, xy);
-    const pointer = { x: 0, y: 0, r: REACH };
     const near = level<Subject>();
     const halo = m.owns({ name: 'halo', weight: slew(near, { riseMs: 150, fallMs: 500 }) });
     m.cue({
@@ -158,17 +159,30 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
       pointer.x = (e.clientX - box.left) / pitch - sign.board.margin - 0.5;
       pointer.y = (e.clientY - box.top) / pitch - sign.board.margin - 0.5;
     };
-    const lit = (on: boolean) => () => {
-      sign.setLayer('rainbow', on);
-      near.set(on ? 1 : 0);
+    // Pointing at it or focusing it runs the rainbow; only the pointer brings up the halo. A sign
+    // made again takes up both from the link as it stands.
+    let pointed = host.matches(':hover');
+    let focused = host.matches(':focus');
+    const lit = () => {
+      sign.setLayer('rainbow', pointed || focused);
+      near.set(pointed ? 1 : 0);
     };
-    const hovers = [
-      ['pointerenter', lit(true)],
-      ['pointerleave', lit(false)],
-      ['focus', lit(true)],
-      ['blur', lit(false)],
-    ] as const;
+    const hovers = (
+      [
+        ['pointerenter', () => (pointed = true)],
+        ['pointerleave', () => (pointed = false)],
+        ['focus', () => (focused = true)],
+        ['blur', () => (focused = false)],
+      ] as const
+    ).map(([type, set]) => {
+      const fn = () => {
+        set();
+        lit();
+      };
+      return [type, fn] as const;
+    });
     for (const [type, fn] of hovers) host.addEventListener(type, fn);
+    lit();
     host.addEventListener('pointermove', follow);
     let halt: (() => void) | null = null;
     let there = performance.now();
