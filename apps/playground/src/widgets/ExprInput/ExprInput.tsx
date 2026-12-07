@@ -6,6 +6,9 @@ import s from './ExprInput.module.css';
 export interface ExprInputProps {
   value: string;
   onCommit(next: string): void;
+  onRevert?(): void;
+  /** Commit on a pause while typing. False waits for Enter or blur. */
+  settleOnIdle?: boolean;
   error?: string | null;
   placeholder?: string;
   label: string;
@@ -16,12 +19,14 @@ export interface ExprInputProps {
 export function ExprInput({
   value,
   onCommit,
+  onRevert,
+  settleOnIdle = true,
   error,
   placeholder,
   label,
   hideLabel = false,
 }: ExprInputProps) {
-  const { draft, setDraft, commit: send } = useDraft(value, onCommit);
+  const { draft, setDraft, commit: send, revert } = useDraft(value, onCommit);
   const commit = () => {
     idle.stop();
     send();
@@ -31,7 +36,8 @@ export function ExprInput({
     if (e.key === 'Enter') commit();
     if (e.key === 'Escape') {
       idle.stop();
-      setDraft(value);
+      revert();
+      onRevert?.();
     }
   };
   return (
@@ -46,7 +52,7 @@ export function ExprInput({
       errorMessage={error ?? undefined}
       onChange={(next) => {
         setDraft(next);
-        idle.typed();
+        if (settleOnIdle) idle.typed();
       }}
       onBlur={commit}
       onKeyDown={key}
