@@ -40,9 +40,10 @@ it('shows late host marks reached by a slow ramp to a pause', () => {
     m.sync(0);
     m.ramp(0, 100_000);
     m.announce('while moving', { at: 40_000 });
+    m.announce('at the stop', { at: 100_000 });
     m.announce('after stopping', { at: 110_000 });
     const marks = marksOf(e, 1000);
-    expect(marks.map(({ name }) => name)).toEqual(['while moving']);
+    expect(marks.map(({ name }) => name)).toEqual(['while moving', 'at the stop']);
     expect(marks[0]?.at).toBeCloseTo(3200, 8);
   } finally {
     m.close();
