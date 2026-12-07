@@ -692,3 +692,14 @@ it('does not track a circle for an easing that fails to build', () => {
   for (let i = 0; i < 3; i++) expect(() => read(3, { ease: 'smooth' as never })).toThrow();
   expect(pointer.circles).toHaveLength(0);
 });
+
+it('reuses equal pointer easings and bounds the number of distinct circles', () => {
+  const pointer = new Pointer(0, 0);
+  const read = pointer.aroundIn(mix(KIT));
+  const stepped = read(3, { ease: { steps: 3, jump: 'start' } });
+  expect(read(3, { ease: { jump: 'start', steps: 3 } })).toBe(stepped);
+  for (let i = 1; i < 128; i++) read(3, { ease: (u) => u });
+  expect(() => read(4)).toThrow(/fixed radius and ease/);
+  expect(pointer.circles).toHaveLength(128);
+  expect(read(3, { ease: { steps: 3, jump: 'start' } })).toBe(stepped);
+});

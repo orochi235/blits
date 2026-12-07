@@ -4,6 +4,18 @@ import { bare } from './expr';
 import type { Mixed } from './kit';
 import { lettersIn, type Subject } from './stage';
 
+/** A mix can use many fixed circles, but the set of live circles must stay bounded. */
+const MAX_CIRCLES = 128;
+
+type EaseKey = string | ((u: number) => number) | undefined;
+const easeKey = (e: Easing | undefined): EaseKey => {
+  if (typeof e !== 'object' || e === null) return e;
+  // Only the curve fields matter, in a stable order independent of property order.
+  if ('bezier' in e) return JSON.stringify({ bezier: e.bezier });
+  if ('linear' in e) return JSON.stringify({ linear: e.linear });
+  return JSON.stringify({ steps: e.steps, jump: e.jump });
+};
+
 /** Where the stage's pointer is, in dots: `x` by column, `y` by row. Every `around` circle follows it. */
 export class Pointer {
   readonly circles: Circle[] = [];
@@ -34,17 +46,23 @@ export class Pointer {
    * read adds no circle.
    */
   aroundIn(m: Mix<Subject, Mixed>): (r: number, opts?: { ease?: Easing }) => Signal<Subject> {
-    const made = new Map<number, Map<Easing | undefined, Signal<Subject>>>();
+    const made = new Map<number, Map<EaseKey, Signal<Subject>>>();
+    let count = 0;
     return (r, opts = {}) => {
       if (!(r > 0)) throw new RangeError(`around takes a radius above 0, not ${r}`);
-      const byEase = made.get(r) ?? new Map<Easing | undefined, Signal<Subject>>();
-      const known = byEase.get(opts.ease);
+      const byEase = made.get(r) ?? new Map<EaseKey, Signal<Subject>>();
+      const ease = opts.ease;
+      const key = easeKey(ease);
+      const known = byEase.get(key);
       if (known) return known;
+      if (count >= MAX_CIRCLES)
+        throw new RangeError('around uses too many pointer circles; use a fixed radius and ease');
       const circle = { x: this.x, y: this.y, r };
-      const signal = m.around(circle, opts);
-      if (typeof opts.ease !== 'function') bare.add(signal);
+      const signal = m.around(circle, ease === undefined ? {} : { ease });
+      if (typeof ease !== 'function') bare.add(signal);
       this.circles.push(circle);
-      byEase.set(opts.ease, signal);
+      byEase.set(key, signal);
+      count++;
       made.set(r, byEase);
       return signal;
     };
