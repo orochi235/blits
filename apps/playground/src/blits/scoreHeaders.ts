@@ -33,8 +33,11 @@ export function headerOf(
     end: p?.end ?? Number.POSITIVE_INFINITY,
     folded,
   };
-  if (g.fade.in) h.fadeIn = g.fade.in;
-  if (g.fade.out) h.fadeOut = g.fade.out;
+  // The fades blits placed, which reduced motion or an end with nothing to fade can shorten to none.
+  const fadeIn = p?.start !== undefined && p.in !== undefined ? p.in - p.start : g.fade.in;
+  const fadeOut = p?.end !== undefined && p.out !== undefined ? p.end - p.out : g.fade.out;
+  if (fadeIn) h.fadeIn = fadeIn;
+  if (fadeOut) h.fadeOut = fadeOut;
   const ticks = hitTimes(g, start, h.end, clock);
   if (ticks.length > 0) h.ticks = ticks;
   const inner = p ? innerOf(g.marks, p) : [];

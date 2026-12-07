@@ -18,3 +18,24 @@ describe('a group header', () => {
     expect(s.clips[0]).not.toHaveProperty('cut');
   });
 });
+
+describe('a group header’s fades', () => {
+  it('are none under reduced motion', () => {
+    const c: Composition = {
+      ...comp(
+        [voice({ id: 'a', patch: keys, owner: 'o' })],
+        [group({ id: 'o', fade: { in: 300 } })],
+      ),
+      mix: { reduce: true },
+    };
+    expect(laid(c).headers[0]).not.toHaveProperty('fadeIn');
+  });
+
+  it('draw no fade out at an end it reaches with nothing to fade', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, loop: false, owner: 's' })],
+      [group({ id: 's', kind: 'span', span: { duration: 1000 }, fade: { out: 200 } })],
+    );
+    expect(laid(c).headers[0]).not.toHaveProperty('fadeOut');
+  });
+});
