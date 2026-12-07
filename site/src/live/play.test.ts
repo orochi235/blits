@@ -1,0 +1,52 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest';
+import { playPause, scrubbed } from './play';
+
+const on: Parameters<typeof playPause>[0]['on'] = (target, type, fn) =>
+  target.addEventListener(type, fn as EventListener);
+
+describe('a demo play button', () => {
+  it('plays on at the speed the clock had before it paused', () => {
+    const clock = { rate: 0.5 };
+    const button = document.createElement('button');
+    playPause({ on }, clock, button);
+    button.click();
+    expect(clock.rate).toBe(0);
+    button.click();
+    expect(clock.rate).toBe(0.5);
+  });
+});
+
+describe('a demo slider', () => {
+  const rig = (rate: number) => {
+    const clock = { rate };
+    const button = document.createElement('button');
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.max = '6000';
+    const sweep = {
+      elapsed: 0,
+      seek(ms: number) {
+        sweep.elapsed = ms;
+      },
+    };
+    const at = scrubbed({ on }, clock, button, slider, 6000, () => [sweep]);
+    return { clock, button, slider, at };
+  };
+
+  it('stays at its end when dragged there', () => {
+    const { slider, at } = rig(1);
+    slider.value = '6000';
+    slider.dispatchEvent(new Event('input'));
+    expect(at()).toBe(6000);
+  });
+
+  it('plays on at the speed the clock had before a drag paused it', () => {
+    const { clock, button, slider } = rig(2);
+    slider.value = '100';
+    slider.dispatchEvent(new Event('input'));
+    expect(clock.rate).toBe(0);
+    button.click();
+    expect(clock.rate).toBe(2);
+  });
+});
