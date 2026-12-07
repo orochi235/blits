@@ -147,8 +147,12 @@ function object(d: Node): Tok[] {
 export function generics(tp: TypeParam[] | undefined): Tok[] {
   if (!tp?.length) return [];
   const each = tp.map((t) => [
+    ...[t.flags?.isConst && 'const', t.flags?.isIn && 'in', t.flags?.isOut && 'out']
+      .filter((kw): kw is string => !!kw)
+      .flatMap((kw) => [tok('kw', kw), p(' ')]),
     tok('type', t.name),
     ...(t.type ? [p(' '), tok('kw', 'extends'), p(' '), ...type(t.type)] : []),
+    ...(t.default ? [p(' = '), ...type(t.default)] : []),
   ]);
   return [p('<'), ...join(each, ', '), p('>')];
 }

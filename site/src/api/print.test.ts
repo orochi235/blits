@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { type } from './print';
-import type { Type } from './schema';
+import { generics, type } from './print';
+import type { Type, TypeParam } from './schema';
 
 vi.mock('./typedoc', async () => ({
   ...(await import('./schema')),
@@ -87,5 +87,30 @@ describe('type', () => {
       },
     };
     expect(text(t)).toBe('{ readonly [key: string]: Json }');
+  });
+});
+
+describe('generics', () => {
+  const print = (tp: TypeParam[]) =>
+    generics(tp)
+      .map((x) => x.text)
+      .join('');
+
+  it("prints a type parameter's default", () => {
+    // mix<O, H = unknown>
+    expect(
+      print([{ name: 'O' }, { name: 'H', default: { type: 'intrinsic', name: 'unknown' } }]),
+    ).toBe('<O, H = unknown>');
+  });
+
+  it("prints a type parameter's const modifier", () => {
+    const arr: Type = {
+      type: 'typeOperator',
+      operator: 'readonly',
+      target: { type: 'array', elementType: ref('Channel') },
+    };
+    expect(print([{ name: 'A', flags: { isConst: true }, type: arr }])).toBe(
+      '<const A extends readonly Channel[]>',
+    );
   });
 });

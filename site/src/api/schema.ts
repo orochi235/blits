@@ -46,6 +46,8 @@ export interface Type {
 export interface TypeParam {
   name: string;
   type?: Type;
+  default?: Type;
+  flags?: { isConst?: boolean; isIn?: boolean; isOut?: boolean };
 }
 export interface Param {
   name: string;
