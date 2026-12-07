@@ -303,7 +303,7 @@ export class Motions<I> {
    * Velocity added, per subject, to the one a stretch met afresh starts with: what the voices a
    * `replaces` cue took out were moving at. Null until a cue lends any.
    */
-  private lent: Map<I, number[]> | null = null;
+  private lent: Store<I, number[]> | null = null;
   /** Where `lent` holds a rotation's angular velocity `[ωx, ωy, ωz, 0]` rather than a rate. */
   private lentTurns: readonly number[] = [];
 
@@ -312,8 +312,14 @@ export class Motions<I> {
    * `rotations` it holds an angular velocity, turned into a quaternion's rate where the stretch starts.
    */
   lend(lent: Map<I, number[]>, rotations: readonly number[] = []): void {
-    this.lent = lent.size === 0 ? null : lent;
+    this.lent = lent.size === 0 ? null : new Store();
+    for (const [subject, velocity] of lent) this.lent?.set(subject, velocity);
     this.lentTurns = rotations;
+  }
+
+  /** A replacement's velocity belongs to the subject's first life. */
+  unlend(subject: I): void {
+    this.lent?.delete(subject);
   }
 
   /** `v` with what `lend` gave `subject` added, axis by axis, a rotation's at `x`'s rotation. */

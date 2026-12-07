@@ -71,6 +71,7 @@ export function release<I>(
 ): void {
   if (at !== undefined) expireReleased(this, reach, frames);
   this.firsts?.delete(subject);
+  this.unlend(subject);
   this.paged?.delete(subject);
   const s = this.known(subject);
   if (s === undefined) return;

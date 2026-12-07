@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reintroduced subjects start with their own velocity, and a retained motion no longer holds released subjects through borrowed velocity.
+
 - A trace and its projection use the same initial tween stretch, even when its duration is supplied by a callback.
 
 - A failed first motion initialization allows a corrected retry with a different axis count.
