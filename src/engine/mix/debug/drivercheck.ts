@@ -3,6 +3,7 @@ import type { Mix } from '../../../types/mix.js';
 import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
 import { transport as makeTransport } from '../../time/transport/transport.js';
+import { clone } from './clone.js';
 
 /**
  * What a driver's scene is made on: a mix built with these options plays it. A driver that makes
@@ -71,7 +72,7 @@ function run(scene: DriverScene, shared: boolean, ms = 60_000) {
       if (t === undefined) r.mix.sync(now);
       else t.sync(now);
       r.frame();
-      return r.output();
+      return snapshot(r.output());
     },
     seek(from: number, to: number) {
       if (t === undefined) r.mix.seek(r.mix.now - (at(from) - at(to)));
@@ -93,6 +94,15 @@ function run(scene: DriverScene, shared: boolean, ms = 60_000) {
       shift += ms;
     },
   };
+}
+
+/** An output as it stands, so a driver that reuses one object in place keeps each frame's own. */
+function snapshot(v: unknown): unknown {
+  try {
+    return clone(v);
+  } catch {
+    return v;
+  }
 }
 
 /** A short rendering of an output, for a problem's sentence. */
@@ -266,7 +276,7 @@ function seeksAgain(scene: DriverScene, frames: number, want: unknown[], first: 
       const got = r.frame(f);
       if (f !== half) return got;
       r.r.call?.();
-      return r.r.output();
+      return snapshot(r.r.output());
     };
     for (let f = 0; f <= frames; f++) wantCalled.push(play(called, f));
     const sought = run(scene, false);

@@ -6,6 +6,12 @@ import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
 const K = kit({ x: sum() });
 const ramp = patch<object, { x: number }>(4000, (p) => ({ x: p }), { writes: ['x'] });
 
+const mixFor = (opts: DriverMixOptions) =>
+  mix<object, { x: number }>(
+    K,
+    opts.transport ? { transport: opts.transport, name: opts.name } : opts,
+  );
+
 /** A driver that copies one subject's `x` out each frame, and counts owed ticks a way `by` says. */
 function scene(by: 'played' | 'host', keep: 'bounded' | 'all' = 'bounded') {
   return {
@@ -47,6 +53,28 @@ describe('checkDriver', () => {
     expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
     expect(problems.some((p) => p.startsWith('after a rebase'))).toBe(true);
     expect(problems.some((p) => p.startsWith('what it keeps grew'))).toBe(true);
+  });
+
+  it('passes a driver that puts out one object, rewritten in place each frame', () => {
+    expect(
+      checkDriver({
+        tape,
+        restores: false,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          const dot = {};
+          m.cue({ patch: ramp, subjects: [dot], loop: true });
+          const pose = { x: 0 };
+          return {
+            mix: m,
+            frame() {
+              pose.x = m.probe(dot).x;
+            },
+            output: () => pose,
+          };
+        },
+      }),
+    ).toEqual([]);
   });
 
   it('passes a driver putting its own calls on the tape, and catches one keeping them apart', () => {
