@@ -159,7 +159,7 @@ export function envelope(
 ): number {
   let w = 1;
   if (fadeIn > 0 && !reduced) w *= fadeInAt(fadeIn, out, ease, now, since, stalls);
-  if (!reduced) w *= riseWeight(back, ease, now);
+  if (back && !reduced) w *= riseWeight(back, ease, now);
   if (out && !out.rest) {
     if (reduced || out.over === 0) return 0;
     const u = clampWeight(1 - (now - out.at) / out.over);

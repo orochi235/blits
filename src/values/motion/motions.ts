@@ -105,6 +105,11 @@ function unwrapped(
   });
 }
 
+export interface Loan<I> {
+  velocities: ReadonlyMap<I, number[]>;
+  rotations: readonly number[];
+}
+
 /**
  * A motion patch's subjects: the stretch each is playing, in one flat array by a number the patch
  * gives it, with earlier stretches a read back may reach and changes not yet applied beside them.
@@ -117,11 +122,6 @@ function unwrapped(
  * object of its own took a call from 130 ns to 490.
  */
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: every member of `Methods` is installed below
-export interface Loan<I> {
-  velocities: ReadonlyMap<I, number[]>;
-  rotations: readonly number[];
-}
-
 export class Motions<I> {
   readonly numbers = new Numbers<I>(this);
   /** Numbers by subject once a second is numbered: till then the one subject is found by `numbers`. */
