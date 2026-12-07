@@ -46,7 +46,9 @@ export function stopsOf(
   period: number,
   previous: readonly Stop[] = [],
 ): Stop[] {
-  const byAt = new Map<number, Stop>();
+  // Keys at one time share a stop only where they share an ease, since a stop has one ease for all
+  // it writes.
+  const byAt = new Map<string, Stop>();
   // A key keeps the time of the stop it came from, so float error in ms never moves or merges one.
   const atOf = (t: number) =>
     previous.find((p) => p.at * period === t)?.at ?? (period > 0 ? t / period : 0);
@@ -54,11 +56,11 @@ export function stopsOf(
     const ch = track.label as ChannelName;
     for (const key of track.keys) {
       const at = atOf(key.t);
-      const stop = byAt.get(at) ?? { at, delta: {} };
+      const ease = toBlits(key.easing) ?? undefined;
+      const id = JSON.stringify([at, ease ?? null]);
+      const stop = byAt.get(id) ?? { at, delta: {}, ...(ease === undefined ? {} : { ease }) };
       (stop.delta as Record<string, unknown>)[ch] = key.value;
-      const ease = toBlits(key.easing);
-      if (ease !== undefined && ease !== null) stop.ease = ease;
-      byAt.set(at, stop);
+      byAt.set(id, stop);
     }
   }
   return [...byAt.values()].sort((a, b) => a.at - b.at);

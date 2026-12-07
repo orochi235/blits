@@ -149,3 +149,28 @@ describe('a moved key', () => {
     ]);
   });
 });
+
+describe('keys at one time with different eases', () => {
+  it('become stops of their own, so each channel keeps its curve', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1, opacity: 1 } },
+      { at: 0.5, delta: { scale: 2, opacity: 0 } },
+    ];
+    const tracks = tracksOf(before, 1000);
+    const scale = tracks.find((t) => t.label === 'scale')?.keys[1];
+    if (scale) scale.easing = 'easeInQuad';
+    expect(stopsOf(tracks, 1000, before)).toEqual([
+      { at: 0, delta: { scale: 1, opacity: 1 } },
+      { at: 0.5, delta: { scale: 2 }, ease: 'easeInQuad' },
+      { at: 0.5, delta: { opacity: 0 } },
+    ]);
+  });
+
+  it('share a stop where they share an ease', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1, opacity: 1 } },
+      { at: 0.5, delta: { scale: 2, opacity: 0 }, ease: 'ease-in' },
+    ];
+    expect(stopsOf(tracksOf(before, 1000), 1000, before)).toEqual(before);
+  });
+});
