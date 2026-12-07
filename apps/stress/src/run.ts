@@ -8,7 +8,7 @@ import { parse, USAGE } from '@stress/flags';
 import { isKnown } from '@stress/known';
 import { type PlayOptions, play } from '@stress/play';
 import { createRecorder } from '@stress/records';
-import { defaultFrames, playable, scenarios } from '@stress/registry';
+import { defaultFrames, playable, scenarios, sizeFault } from '@stress/registry';
 import type { Finding, Scenario } from '@stress/scenario';
 
 export interface RunOptions extends RunName, PlayOptions {
@@ -35,6 +35,8 @@ function git(...args: string[]): string | null {
 export async function run(o: RunOptions): Promise<string> {
   const entry = scenarios[o.name];
   if (!entry) throw new Error(`no scenario "${o.name}"; have ${Object.keys(scenarios).join(', ')}`);
+  const fault = sizeFault(entry, o.size);
+  if (fault !== null) throw new RangeError(fault);
   if (!playable(o.frames))
     throw new Error(`frames must be a positive safe integer, not ${o.frames}`);
   const root = o.root ?? DEFAULT_ROOT;
@@ -108,6 +110,11 @@ export async function main(argv: string[]): Promise<number> {
     return 2;
   }
   const size = flags.size ?? entry.size;
+  const fault = sizeFault(entry, size);
+  if (fault !== null) {
+    console.error(`--size ${size}: ${fault}`);
+    return 2;
+  }
   const frames = flags.frames ?? defaultFrames(entry, size);
   if (!playable(frames)) {
     console.error(`--size ${size} makes ${frames} frames, not a count a run can play`);

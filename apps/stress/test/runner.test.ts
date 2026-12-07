@@ -143,6 +143,20 @@ test('refuses flags it does not know or cannot read', async () => {
   }
 });
 
+test('refuses a feed size beyond its limit before claiming a run directory', async () => {
+  const root = scratch();
+  await expect(
+    run({ name: 'feed', size: 1e20, frames: 1, seed: 1, root, quiet: true }),
+  ).rejects.toThrow('size must be at most');
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    expect(await main(['feed', '--size', '1e20', '--frames', '1', '--root', root])).toBe(2);
+    expect(readdirSync(root)).toEqual([]);
+  } finally {
+    error.mockRestore();
+  }
+});
+
 test('finds no scenario named for an object property', async () => {
   const err = console.error;
   console.error = () => {};

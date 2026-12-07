@@ -43,6 +43,7 @@ export interface Entry {
   make: Make;
   /** Size and frames the page and a plain run use. */
   size: number;
+  maxSize?: number;
   frames: number;
   /** Frames per aggregate record when `--window` isn't given; unset writes one record per frame. */
   window?: number;
