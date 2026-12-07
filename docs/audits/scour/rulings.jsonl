@@ -940,3 +940,4 @@
 {"area":"apps.playground.blits.timing","commit":"889a98c2a189b231418760642a5d20381c0d3bec","id":"D46","ruling":"fixed","why":"Shared blend options are validated after propagation.","in":"e6d08711","date":"2026-12-07T23:09:04.690Z"}
 {"area":"apps.playground.blits.timing","commit":"889a98c2a189b231418760642a5d20381c0d3bec","id":"D47","ruling":"fixed","why":"Timing looks up marks as own properties with distinct identities.","in":"446587db","date":"2026-12-07T23:09:05.508Z"}
 {"area":"apps.playground.blits.timing","commit":"889a98c2a189b231418760642a5d20381c0d3bec","id":"D48","ruling":"fixed","why":"Large graphs use iterative boundary collection rather than a spread into one call.","in":"7838050e","date":"2026-12-07T23:09:06.377Z"}
+{"area":"apps.playground.blits.wire","commit":"2e14a20deba1882bdf573de7c2ee75f13079d644","id":"D7","ruling":"fixed","why":"Blend edits reject propagated anchor cycles.","in":"6556f3e1","date":"2026-12-07T23:22:42.455Z"}
