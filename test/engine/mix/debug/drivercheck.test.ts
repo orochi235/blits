@@ -78,6 +78,26 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('keeps each frame of a reused output holding a proxy, and sees it change while paused', () => {
+    const problems = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        const pose = new Proxy({ x: 0 }, {});
+        const out = { scene: { pose } };
+        return {
+          mix: m,
+          frame() {
+            pose.x = m.timestamp;
+          },
+          output: () => out,
+        };
+      },
+    });
+    expect(problems.some((p) => p.startsWith('at rate 0'))).toBe(true);
+  });
+
   it('passes a restoring driver whose mix runs at rate 2, or plays past a minute', () => {
     const doubled = {
       tape,

@@ -5,8 +5,32 @@ export function snapshot(v: unknown): unknown {
   try {
     return clone(v);
   } catch {
-    return v;
+    // Kept live, a reused output would compare equal to itself on every frame.
+    return plainCopy(v, new Map());
   }
+}
+
+/** `v` read key by key into plain arrays and objects, as `same` compares it: a proxy as what it reads. */
+function plainCopy(v: unknown, met: Map<object, unknown>): unknown {
+  if (typeof v !== 'object' || v === null) return v;
+  const had = met.get(v);
+  if (had !== undefined) return had;
+  if (Array.isArray(v)) {
+    const out: unknown[] = [];
+    met.set(v, out);
+    for (let i = 0; i < v.length; i++) out.push(plainCopy(v[i], met));
+    return out;
+  }
+  const out: Record<string, unknown> = {};
+  met.set(v, out);
+  for (const k of Object.keys(v))
+    Object.defineProperty(out, k, {
+      value: plainCopy((v as Record<string, unknown>)[k], met),
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
+  return out;
 }
 
 /** `String(v)`, or failing that, as a value with no conversion of its own reads. */

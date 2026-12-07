@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` copies an output it cannot clone, such as one holding a proxy, key by key, where it
+  used to keep the live object and so miss every change to it.
 - `checkDriver` reports a driver that throws a value with no string conversion, such as
   `Object.create(null)`, where it used to throw a `TypeError` of its own.
 - A development error about something blits already warned about is reported, where the earlier
