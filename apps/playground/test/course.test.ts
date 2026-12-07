@@ -125,6 +125,11 @@ const held = (id: string, over: Partial<Voice> = {}) =>
   });
 
 describe('coursesOf, at the edges of the run', () => {
+  it('samples the nearest played frame when the last frame is short', () => {
+    const c = { ...comp([held('a')]), length: 1010 };
+    expect(coursesOf(c, subjects, 0, 3).get('a')?.at).toEqual([0, 30 * FRAME, 1010]);
+  });
+
   it('samples the end of a length that stops partway through a frame', () => {
     const c = { ...comp([held('late', { start: 1005 })]), length: 1010 };
     const t = coursesOf(c, subjects, 0, 21).get('late');
