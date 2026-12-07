@@ -191,6 +191,7 @@ export function hold(t: Transport): Hold {
       live();
       checkSeek(t, to);
       flushEach(t);
+      if (freed) return;
       seekHeld(to);
       ageEach(t);
     },
@@ -202,6 +203,7 @@ export function hold(t: Transport): Hold {
       if (Number.isNaN(line))
         throw new Error('blits: a mix that has never synced has nothing to step');
       flushEach(t);
+      if (freed) return;
       try {
         stepBy(ms);
       } finally {
