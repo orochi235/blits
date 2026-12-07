@@ -1,5 +1,6 @@
 import type { Hold, Tape } from '../../../types.js';
-import { checkSeek, seek } from '../../history/seek/seek.js';
+import { seekUntold } from '../../history/seek/entry.js';
+import { checkSeek } from '../../history/seek/seek.js';
 import { hostAhead } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime, rampTime } from '../../time/clock.js';
@@ -43,6 +44,14 @@ export function hold(t: Transport): Hold {
     } finally {
       quiet = was;
     }
+  };
+  /** The hold's own seek: hushed, but for its `onSeek` listeners, whose host calls wait as any do. */
+  const seekHeld = (to: number | { readonly frame: number }) => {
+    let tell = () => {};
+    hushed(() => {
+      tell = seekUntold(t, to);
+    });
+    tell();
   };
   const later = (fn: () => void) => {
     if (t.replaying || quiet) fn();
@@ -116,7 +125,7 @@ export function hold(t: Transport): Hold {
   const stepBy = (ms: number) => {
     // Running back, a later host time is an earlier mix time, so the step is a seek on.
     if (t.drive !== null) {
-      hushed(() => seek(t, t.now + ms));
+      seekHeld(t.now + ms);
       for (const m of t.members) m.stir();
       return;
     }
@@ -171,7 +180,7 @@ export function hold(t: Transport): Hold {
       live();
       checkSeek(t, to);
       flushEach(t);
-      hushed(() => seek(t, to));
+      seekHeld(to);
       ageEach(t);
     },
     step(ms) {

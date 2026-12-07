@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A rate an `onSeek` listener sets while a debugger hold seeks waits for the hold's free, as any
+  other host call during a hold does, where it used to take effect at once and go unrecorded.
 - A debugger hold's `step` and `seek` hand a watcher the frame read before them, as a sync does,
   where it used to wait for the next sync or read.
 - Taking a debugger hold calls each held mix's `onWake` listeners, as the hold's rate and its free

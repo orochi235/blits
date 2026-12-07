@@ -27,7 +27,6 @@ import {
   unread,
 } from '../history.js';
 import { byId, lastIndex } from '../sorted.js';
-import { told } from '../tape/onseek.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
 import { leapBack } from './leaps.js';
@@ -264,25 +263,6 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
 }
 
 /**
- * Moves every mix on the transport to mix time `to`, as it stood at the end of that frame, or to
- * the end of the frame numbered `to.frame`.
- */
-export function seek(transport: Transport, to: number | { readonly frame: number }): void {
-  transport.unheld();
-  transport.hushed++;
-  let sought: Sought;
-  let n = Number.NaN;
-  try {
-    sought = seekTo(transport, to);
-    n = ++transport.seeks;
-  } finally {
-    transport.unhush();
-  }
-  // An onWake listener that sought again ends the telling: its own seek was told instead.
-  if (transport.seeks === n) told(transport, sought);
-}
-
-/**
  * Throws where `transport` cannot seek at all, wherever to; answers true for a clock alone, with no
  * history and no mix, which seeks to a time without them.
  */
@@ -298,7 +278,8 @@ export function checkSeek(transport: Transport, to: number | { readonly frame: n
   return false;
 }
 
-function seekTo(transport: Transport, to: number | { readonly frame: number }): Sought {
+/** Moves every mix to `to`, telling no listener: see `seek`. */
+export function seekTo(transport: Transport, to: number | { readonly frame: number }): Sought {
   if (checkSeek(transport, to)) return seekClock(transport, to as number);
   const tape = transport.tape as NonNullable<Transport['tape']>;
   let t: number;

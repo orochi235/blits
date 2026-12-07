@@ -55,4 +55,18 @@ describe('holding', () => {
     off();
     m.close();
   });
+
+  it("puts off a rate an onSeek listener sets during the hold's seek until it is freed", () => {
+    const { m, e } = setup();
+    const h = e.hold();
+    const stop = m.onSeek(() => {
+      m.rate = 2;
+    });
+    h.seek(50);
+    expect(m.rate).toBe(1);
+    stop();
+    h.free();
+    expect(m.rate).toBe(2);
+    m.close();
+  });
 });

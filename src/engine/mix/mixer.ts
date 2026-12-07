@@ -75,7 +75,7 @@ import {
 } from '../fold/weigh.js';
 import { Keys } from '../history/paging.js';
 import type { Places } from '../history/seek/places.js';
-import { seek } from '../history/seek/seek.js';
+import { seek } from '../history/seek/entry.js';
 import { Store } from '../history/seek/store.js';
 import { call, listen, onSeek } from '../history/tape/onseek.js';
 import { projectAll } from '../history/tape/project.js';
