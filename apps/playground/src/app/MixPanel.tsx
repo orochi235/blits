@@ -2,6 +2,7 @@ import type { Composition, MixSettings } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import { withKey } from '@pg/blits/keyed';
 import { ControlPanel, f, resolveConfigSchema } from '@weasel-js/labkit';
+import { useEffect, useRef } from 'react';
 import s from './App.module.css';
 import { docOf } from './docs';
 import { useDraft } from './drafting';
@@ -56,6 +57,12 @@ export function MixPanel({
   onChange(c: Composition): void;
 }) {
   const m = comp.mix ?? {};
+  const stepMs = useRef(FRAME_MS);
+  const maxDt = useRef(MAX_DT);
+  useEffect(() => {
+    if (typeof m.stepMs === 'number' && m.stepMs > 0) stepMs.current = m.stepMs;
+    if (m.maxDt !== undefined && m.maxDt > 0) maxDt.current = m.maxDt;
+  }, [m.stepMs, m.maxDt]);
   const set = <K extends keyof MixSettings>(key: K, value: MixSettings[K] | undefined) => {
     const next = withKey(m, key, value);
     onChange(withKey(comp, 'mix', Object.keys(next).length > 0 ? next : undefined));
@@ -63,20 +70,20 @@ export function MixPanel({
   const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0;
   const config = {
     step: m.stepMs !== 'off',
-    stepMs: typeof m.stepMs === 'number' ? m.stepMs : FRAME_MS,
+    stepMs: typeof m.stepMs === 'number' ? m.stepMs : stepMs.current,
     capped: m.maxDt !== undefined,
-    maxDt: m.maxDt ?? MAX_DT,
+    maxDt: m.maxDt ?? maxDt.current,
     reduce: m.reduce === true,
     lanes: m.lanes !== false,
   };
   const write = (path: string, value: unknown) => {
     switch (path) {
       case 'step':
-        return set('stepMs', value ? undefined : 'off');
+        return set('stepMs', value ? stepMs.current : 'off');
       case 'stepMs':
         return positive(value) && set('stepMs', value as number);
       case 'capped':
-        return set('maxDt', value ? MAX_DT : undefined);
+        return set('maxDt', value ? maxDt.current : undefined);
       case 'maxDt':
         return positive(value) && set('maxDt', value as number);
       case 'reduce':
