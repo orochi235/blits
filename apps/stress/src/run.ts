@@ -1,38 +1,24 @@
 import { execFileSync } from 'node:child_process';
-import {
-  createWriteStream,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
+import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, hostname, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
+import { dirName, prune, type RunName } from '@stress/dirs';
 import { parse, USAGE } from '@stress/flags';
 import { isKnown } from '@stress/known';
 import { defaultFrames, playable, scenarios } from '@stress/registry';
 import type { Finding } from '@stress/scenario';
 
-export interface RunOptions {
-  name: string;
-  size: number;
+export interface RunOptions extends RunName {
   frames: number;
-  seed: number;
   /** Directory runs land in; default `apps/stress/runs`. */
   root?: string;
   /** Aggregate this many frames into one record (the soak). */
   window?: number;
-  lanes?: boolean;
   quiet?: boolean;
 }
 
-const KEEP = 5;
-/** A directory touched this recently may belong to a run still going, so prune leaves it. */
-const IN_FLIGHT_MS = 10 * 60_000;
 const CAP_BYTES = 50 * 1024 * 1024;
 const DEFAULT_ROOT = fileURLToPath(new URL('../runs', import.meta.url));
 
@@ -50,30 +36,6 @@ function git(...args: string[]): string | null {
   } catch {
     return null;
   }
-}
-
-function prune(root: string, name: string): void {
-  const mine = new RegExp(`^\\d{4}-\\d\\d-\\d\\d-\\d{6}-${name}(-s[\\d.e+-]+(-off)?)?-\\d+$`);
-  const now = Date.now();
-  const dirs = readdirSync(root)
-    .filter((d) => mine.test(d))
-    .map((d) => ({ d, t: statSync(join(root, d)).mtimeMs }))
-    .sort((a, b) => b.t - a.t);
-  for (const { d, t } of dirs.slice(KEEP - 1)) {
-    if (now - t < IN_FLIGHT_MS) continue;
-    rmSync(join(root, d), { recursive: true, force: true });
-  }
-}
-
-/** `<stamp>-<name>-s<size>[-off]-<seed>`: concurrent variants of one scenario land apart. */
-export function dirName(o: RunOptions, started: Date): string {
-  return `${stamp(started)}-${o.name}-s${o.size}${o.lanes === false ? '-off' : ''}-${o.seed}`;
-}
-
-function stamp(now: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  const day = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
-  return `${day}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
 }
 
 export async function run(o: RunOptions): Promise<string> {
