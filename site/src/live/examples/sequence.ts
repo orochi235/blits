@@ -103,7 +103,7 @@ export default demo((d) => {
     (now) => {
       if (!held) {
         m.sync(now);
-        if (m.now < opening + LENGTH) asked = false;
+        if (m.now <= opening + LENGTH) asked = false;
         else if (m.horizon > opening) {
           // A debugger played the run on past where its history reaches back to 0: cue it again.
           unseek();

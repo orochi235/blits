@@ -45,3 +45,14 @@ it('draws a scrub immediately while the stage is paused', () => {
   seek(1200);
   expect(bars[0]?.style.left).not.toBe(before);
 });
+
+it('shows the selected endpoint through the first frame after releasing the slider', () => {
+  const { slider, bars, seek } = start();
+  vi.advanceTimersByTime(32);
+  seek(3200);
+  const endpoint = bars.map((bar) => bar.style.left);
+  slider.dispatchEvent(new Event('change', { bubbles: true }));
+  vi.advanceTimersByTime(16);
+  expect(slider.value).toBe('3200');
+  expect(bars.map((bar) => bar.style.left)).toEqual(endpoint);
+});
