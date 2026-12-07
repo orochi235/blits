@@ -224,4 +224,9 @@ it('keeps the same direction when unequally weighted opposite angles switch orde
   const backward = meanTurn([Math.PI, 0], [0.5, 1], 0, 2, turn);
   expect(shortWay(forward, turn)).toBeCloseTo(-Math.PI / 3, 10);
   expect(shortWay(backward, turn)).toBeCloseTo(-Math.PI / 3, 10);
+  const a = -4;
+  const b = a + Math.PI;
+  const rotated = meanTurn([a, b], [1, 0.7], 0, 2, turn);
+  const reversed = meanTurn([b, a], [0.7, 1], 0, 2, turn);
+  expect(shortWay(rotated - reversed, turn)).toBeCloseTo(0, 10);
 });

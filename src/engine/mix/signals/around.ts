@@ -89,8 +89,8 @@ export function around<I, O>(
     } else d2 = places.d2(i, ball.x, y, z);
     const r2 = r * r;
     if (!(d2 <= r2)) return 0;
-    const distance =
-      d2 === Number.POSITIVE_INFINITY ? places.distance(i, ball.x, y, z) : Math.sqrt(d2);
+    if (d2 < Number.POSITIVE_INFINITY) return shape(1 - Math.sqrt(d2) / r);
+    const distance = places.distance(i, ball.x, y, z);
     return distance <= r ? shape(1 - distance / r) : 0;
   };
   balls.set(read, ball);
