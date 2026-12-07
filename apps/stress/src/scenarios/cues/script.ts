@@ -59,34 +59,63 @@ export function show(seed: number, size: number): Show {
   });
 
   const ops = new Map<number, Op[]>();
+  let keptFrom = 0;
   const add = (f: number, op: Op) => {
+    if (f < keptFrom) return;
     const at = ops.get(f);
     if (at) at.push(op);
     else ops.set(f, [op]);
   };
 
-  // The buttons, timed by where the operator thinks the stack is.
+  // The buttons use the cue that has actually started by the last sync.
   const hands = rng(seed ^ 0x2c1b3c6d);
   let next = 60;
   let pointer = -1;
+  let follows: { index: number; at: number }[] = [];
   function press(): void {
-    let ms: number;
+    const now = (next - 1) * FRAME_MS;
+    for (const follow of follows) {
+      if (follow.at > now) break;
+      pointer = follow.index;
+    }
+    follows = [];
     if (hands.next() < 0.1 && pointer > 0) {
       add(next, { kind: 'back' });
       pointer--;
-      ms = BACK_MS + 500 + hands.int(3000);
-    } else {
-      add(next, { kind: 'go' });
-      pointer = (pointer + 1) % count;
-      let total = (cues[pointer] as Cue).fadeMs;
-      while (cues[(pointer + 1) % count]?.follow !== undefined) {
-        pointer = (pointer + 1) % count;
-        const c = cues[pointer] as Cue;
-        total += (c.follow as number) + c.fadeMs;
-      }
-      ms = hands.next() < 0.2 ? total * (0.1 + 0.8 * hands.next()) : total + 300 + hands.int(3000);
+      next += Math.round((BACK_MS + 500 + hands.int(3000)) / FRAME_MS);
+      return;
     }
-    next += Math.max(1, Math.round(ms / FRAME_MS));
+    add(next, { kind: 'go' });
+    pointer = (pointer + 1) % count;
+    let start = 0;
+    let end = 0;
+    const fades: { first: number; count: number }[] = [];
+    let frames = 0;
+    for (let i = pointer; ; i = (i + 1) % count) {
+      end = start + (cues[i] as Cue).fadeMs;
+      const first = Math.floor(start / FRAME_MS) + 1;
+      const count = Math.ceil(end / FRAME_MS) - first;
+      if (count > 0) {
+        fades.push({ first, count });
+        frames += count;
+      }
+      const after = (i + 1) % cues.length;
+      const delay = cues[after]?.follow;
+      if (after === pointer || delay === undefined) break;
+      start = end + delay;
+      follows.push({ index: after, at: now + start });
+    }
+    if (hands.next() < 0.2 && frames > 0) {
+      let pick = hands.int(frames);
+      for (const fade of fades) {
+        if (pick < fade.count) {
+          next += fade.first + pick;
+          return;
+        }
+        pick -= fade.count;
+      }
+    }
+    next += Math.round((end + 300 + hands.int(3000)) / FRAME_MS);
   }
 
   // The faders: each moved by hand now and then, a set every frame of the move.
@@ -111,6 +140,8 @@ export function show(seed: number, size: number): Show {
     presets,
     at(f) {
       if (f + AHEAD > drawn) {
+        keptFrom = Math.max(0, f - AHEAD);
+        for (const past of ops.keys()) if (past < keptFrom) ops.delete(past);
         drawn = f + AHEAD * 2;
         while (next <= drawn) press();
         for (let g = 0; g < GROUPS; g++) while ((sliders[g]?.next ?? drawn) <= drawn) slide(g);
@@ -124,7 +155,7 @@ export function show(seed: number, size: number): Show {
 export function recent(s: Show, f: number, n = 6): string[] {
   const out: string[] = [];
   const faders = new Set<number>();
-  for (let g = f; g >= 0 && out.length < n; g--) {
+  for (let g = f; g >= Math.max(0, f - AHEAD) && out.length < n; g--) {
     const ops = s.at(g);
     if (ops.length === 0) continue;
     for (const op of [...ops].reverse()) {

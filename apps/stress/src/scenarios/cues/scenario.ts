@@ -11,8 +11,9 @@ import {
   type VoiceSpec,
 } from '@msb235/blits';
 import type { Finding, Make, Scenario } from '@stress/scenario';
+import { createHistory as tape } from '@weasel-js/history';
 import { model } from './model';
-import { BACK_MS, type Cue, FRAME_MS, GROUPS, groupOf, recent, show } from './script';
+import { BACK_MS, type Cue, FRAME_MS, GROUPS, groupOf, recent, type Show, show } from './script';
 import { draw } from './view';
 
 interface Fixture {
@@ -30,16 +31,20 @@ const TOLERANCE = 1e-6;
 interface Playing {
   index: number;
   handles: Handle<Fixture>[];
+  followed?: boolean;
 }
 
-export const cues: Make = ({ seed, size, lanes }) => {
-  const sheet = show(seed, size);
+export const cues: Make = ({ seed, size, lanes }) => cueDesk(show(seed, size), lanes);
+
+export function cueDesk(sheet: Show, lanes?: boolean): Scenario {
   const n = sheet.fixtures;
   const count = sheet.cues.length;
   const fixtures: Fixture[] = Array.from({ length: n }, (_, i) => ({ i }));
-  const m = mix<Fixture, Pose>(STAGE, { name: 'cues', lanes });
+  const m = mix<Fixture, Pose>(STAGE, { name: 'cues', lanes, history: { ms: 60_000, tape } });
   const columns = { level: new Float64Array(n), hue: new Float64Array(n) };
-  const recorded = new Map<number, Float64Array>();
+  const reference = model(sheet);
+  const found: Finding[] = [];
+  const failed = new Set<number>();
   const faders: Level<Fixture>[] = [];
   for (let g = 0; g < GROUPS; g++) {
     const fader = level<Fixture>(0);
@@ -63,7 +68,6 @@ export const cues: Make = ({ seed, size, lanes }) => {
   /** GOs pressed while a fade still ran, and follows that went by themselves. */
   let mid = 0;
   let follows = 0;
-  let played = 0;
 
   /** Cues `cue` as one voice per distinct level among its fixtures. */
   function place(
@@ -100,7 +104,6 @@ export const cues: Make = ({ seed, size, lanes }) => {
     gos++;
     current = live();
     if (running.some((h) => h.state === 'live' || h.state === 'fading')) mid++;
-    for (const p of chain.slice(1)) if (p.handles[0]?.state !== 'pending') follows++;
     for (const h of running) {
       if (h.state === 'fading') h.weight = 0;
       else if (h.state !== 'done') h.fade({ over: 0 });
@@ -165,10 +168,13 @@ export const cues: Make = ({ seed, size, lanes }) => {
     }
     m.sync(f * FRAME_MS);
     m.pull(fixtures, columns);
-    played = f + 1;
-    const v = new Float64Array(n * 2);
-    readInto(v);
-    recorded.set(f, v);
+    for (let j = chain.length - 1; j > 0; j--) {
+      const p = chain[j] as Playing;
+      if (p.followed) break;
+      if (p.handles[0]?.state === 'pending') continue;
+      p.followed = true;
+      follows++;
+    }
     if (f % 600 === 0) running = running.filter((h) => h.state !== 'done');
   }
 
@@ -179,32 +185,24 @@ export const cues: Make = ({ seed, size, lanes }) => {
 
   const at = (k: number) => `fixture ${k % n} ${k < n ? 'level' : 'hue'}`;
 
-  /** Replays the sheet through the model, and fails each value that strays from it, once. */
-  function check(): Finding[] {
-    const reference = model(sheet);
-    const found: Finding[] = [];
-    const failed = new Set<number>();
-    const near = (v: number, want: number) =>
-      Math.abs(v - want) <= TOLERANCE * Math.max(1, Math.abs(want));
-    const value = (r: ReturnType<typeof model>, k: number) =>
-      (k < n ? r.level[k] : r.hue[k - n]) as number;
-    for (let f = 0; f < played; f++) {
-      reference.step(f);
-      const got = recorded.get(f);
-      if (!got) continue;
-      for (let k = 0; k < n * 2; k++) {
-        const v = got[k] as number;
-        const want = value(reference, k);
-        if (failed.has(k) || near(v, want)) continue;
-        failed.add(k);
-        found.push({
-          kind: 'fail',
-          at: f,
-          what: `frame ${f}, ${at(k)}: blits ${v}, model ${want}; recent: ${recent(sheet, f).join('; ')}`,
-        });
-      }
+  const near = (v: number, want: number) =>
+    Math.abs(v - want) <= TOLERANCE * Math.max(1, Math.abs(want));
+
+  /** Compares the frame before either the desk or the reference moves on. */
+  function verify(f: number): void {
+    reference.step(f);
+    for (let k = 0; k < n * 2; k++) {
+      if (failed.has(k)) continue;
+      const v = (k < n ? columns.level[k] : columns.hue[k - n]) as number;
+      const want = (k < n ? reference.level[k] : reference.hue[k - n]) as number;
+      if (near(v, want)) continue;
+      failed.add(k);
+      found.push({
+        kind: 'fail',
+        at: f,
+        what: `frame ${f}, ${at(k)}: blits ${v}, model ${want}; recent: ${recent(sheet, f).join('; ')}`,
+      });
     }
-    return found;
   }
 
   const scenario: Scenario = {
@@ -214,9 +212,10 @@ export const cues: Make = ({ seed, size, lanes }) => {
     step,
     read: readInto,
     stats: () => ({ voices: m.voices().length, cue: live(), gos, backs, mid, follows }),
-    check,
+    verify,
+    check: () => found.slice(),
     draw: (ctx, w, h) => draw(ctx, w, h, columns.level, columns.hue),
     close: () => m.close(),
   };
   return scenario;
-};
+}

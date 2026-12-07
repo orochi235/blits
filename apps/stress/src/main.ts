@@ -129,6 +129,10 @@ async function tick(now: number): Promise<void> {
     const t0 = performance.now();
     s.step(frame);
     const spent = performance.now() - t0;
+    if (s.verify) {
+      s.read(buffer);
+      s.verify(frame);
+    }
     ms = frame === 0 ? spent : ms * 0.95 + spent * 0.05;
     if (frame % SHOW_EVERY === 0) show();
     frame++;

@@ -18,6 +18,8 @@ export interface Scenario {
   step(f: number): void;
   /** Reads every subject into `out`, `width` numbers. */
   read(out: Float64Array): void;
+  /** Checks a just-read frame outside the step and read measurements. */
+  verify?(f: number): void;
   /** Counts worth recording each window: voices, subjects, anything the demo cares about. */
   stats(): Record<string, number>;
   /** Runs after the frames have played; empty when all is right. */

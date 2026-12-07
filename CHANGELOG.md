@@ -17,6 +17,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
 
 - Hue interpolation preserves authored endpoints and keeps hue motion on ink channels from another loaded copy. Neutral sRGB colors contribute no hue to an ink pose.
+- The stress cue desk can scrub in the panel, counts follows when they start, and compares its reference on the same frame without retaining every fixture reading. Mid-fade tests press during a fade, BACK keeps its crossfade, and fixture bars fit narrow canvases.
 
 - The playground can wire timing links across owners on a named score, and a host announcement can break a timing cycle. Invalid group weights record a fault and fold as zero. A blend selector that fails to compile marks every omitted member.
 

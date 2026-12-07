@@ -104,7 +104,7 @@ export function model(s: Show) {
         live.push(p);
         continue;
       }
-      if (p.out !== undefined && t >= p.out) continue;
+      if (p.fadeAt === undefined && p.out !== undefined && t >= p.out) continue;
       if (p.fadeAt !== undefined && t >= p.fadeAt + BACK_MS) continue;
       live.push(p);
       if (!p.back && p.from === undefined) {
@@ -112,7 +112,8 @@ export function model(s: Show) {
         begin(p, f);
         current = p.index;
       }
-      let w = p.back ? Math.min(1, (t - p.start) / BACK_MS) : 1;
+      const inAt = p.fadeAt ?? t;
+      let w = p.back ? Math.min(1, (inAt - p.start) / BACK_MS) : 1;
       if (p.fadeAt !== undefined) w *= 1 - (t - p.fadeAt) / BACK_MS;
       const ms = p.cue.fadeMs;
       const u = Math.min(1, (t - p.start) / ms);
