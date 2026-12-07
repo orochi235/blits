@@ -14,7 +14,7 @@ export interface HeaderProps {
 /** The header's preset menu, which shows the title while the composition is no preset as loaded, then title and length. */
 export function Header({ comp, onComp, onPreset }: HeaderProps) {
   return (
-    <div className={r.bar}>
+    <div className={`${r.bar} ${r.header}`}>
       <PropertyField
         hug
         layout="inline"

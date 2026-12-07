@@ -48,3 +48,9 @@
   flex: 0 1 auto;
   min-width: 0;
 }
+
+:global(.lk-shell-header-actions):has(.header) {
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+}

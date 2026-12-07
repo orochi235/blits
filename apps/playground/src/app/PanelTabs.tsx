@@ -17,12 +17,14 @@ export interface PanelTabsProps {
 export function PanelTabs({ tab, onTab, notice, plots, voice, events }: PanelTabsProps) {
   return (
     <Tabs className={s.tabs} selectedKey={tab} onSelectionChange={(k) => onTab(k as PanelTab)}>
-      <TabList aria-label="panels">
-        <Tab id="plots">Plots</Tab>
-        <Tab id="voice">Voice</Tab>
-        <Tab id="events">Events</Tab>
-      </TabList>
-      {notice}
+      <div>
+        <TabList aria-label="panels">
+          <Tab id="plots">Plots</Tab>
+          <Tab id="voice">Voice</Tab>
+          <Tab id="events">Events</Tab>
+        </TabList>
+        {notice}
+      </div>
       <TabPanel id="plots" className={s.panel}>
         {plots}
       </TabPanel>
