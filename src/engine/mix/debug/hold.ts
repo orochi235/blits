@@ -1,9 +1,10 @@
 import type { Hold } from '../../../types.js';
 import { seekUntold } from '../../history/seek/entry.js';
 import { checkSeek } from '../../history/seek/seek.js';
-import { deferHeldCall, hostAhead, muteHeldTape } from '../../history/tape/tape.js';
+import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime } from '../../time/clock.js';
+import { above, held } from '../../time/transport/stamps.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
@@ -32,6 +33,7 @@ export function hold(t: Transport): Hold {
   if (pending !== null) queue.push(() => ramp.call(t, pending.rate, pending.over));
   let rate = 0;
   let quiet = false;
+  let running = false;
   let freed = false;
   // The host time the hold syncs the transport at, moved by the host's gaps at `rate`; the
   // transport's own rate is left alone, so nothing the hold does lands in its history.
@@ -63,10 +65,13 @@ export function hold(t: Transport): Hold {
   const later = (fn: () => void) => {
     if (!defer(fn)) fn();
   };
-  /** Syncs at `line`, where a rebase the host asked for before the hold takes out no time of it. */
   const at = () => {
-    if (t.rebasing && !Number.isNaN(t.last)) sync.call(t, t.last);
-    sync.call(t, line);
+    running = true;
+    try {
+      sync.call(t, line);
+    } finally {
+      running = false;
+    }
   };
 
   const timeKept = (to: number): number => {
@@ -106,7 +111,10 @@ export function hold(t: Transport): Hold {
   const tape = t.tape;
   if (tape !== undefined) {
     // Behind its last call, leave the tape's future alone.
-    muteHeldTape.set(t, () => quiet || tape.timestampAt(tape.undoDepth()) !== undefined);
+    muteHeldTape.set(
+      t,
+      () => quiet || (running && !freed) || tape.timestampAt(tape.undoDepth()) !== undefined,
+    );
     puts.push(() => muteHeldTape.delete(t));
   }
   puts.push(
@@ -136,14 +144,32 @@ export function hold(t: Transport): Hold {
   /** Moves the held mixes `ms` of mix time on. */
   const stepBy = (ms: number) => {
     const target = t.now + ms;
-    const u = t.drive === null ? hostAhead(t, target) : Number.POSITIVE_INFINITY;
-    if (Number.isFinite(u)) {
-      line = Math.max(line, u + t.offset);
-      at();
-    } else if (t.tape !== undefined) {
-      seekHeld(target);
-    } else {
-      throw new RangeError("blits: the mix's own rate is 0, so it never moves");
+    while (!freed && t.now < target) {
+      const u = t.drive === null ? hostAhead(t, target) : Number.POSITIVE_INFINITY;
+      const next = nextStamp(t);
+      const boundary =
+        next === undefined ? Number.POSITIVE_INFINITY : next.jump ? next.u - held(next.u) : next.u;
+      // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
+      if (next !== undefined && boundary <= u && next.at <= target && t.drive === null) {
+        const depth = tape?.undoDepth();
+        line = Math.max(above(line), Math.max(boundary, above(t.u)) + t.offset);
+        at();
+        if (freed || t.now === target) break;
+        if (t.now > target || tape?.undoDepth() === depth) {
+          seekHeld(target);
+          break;
+        }
+        continue;
+      }
+      if (Number.isFinite(u)) {
+        line = Math.max(line, u + t.offset);
+        at();
+      } else if (tape !== undefined) {
+        seekHeld(target);
+      } else {
+        throw new RangeError("blits: the mix's own rate is 0, so it never moves");
+      }
+      break;
     }
     for (const m of t.members) m.stir();
   };
@@ -152,8 +178,13 @@ export function hold(t: Transport): Hold {
     sync(ts) {
       // Before the arithmetic, which a bad time would leave at NaN or skip.
       checkHostTime(ts);
-      if (Number.isNaN(line)) line = ts;
-      else if (rate !== 0 && !Number.isNaN(host) && ts > host) line += (ts - host) * rate;
+      const next = Number.isNaN(line)
+        ? ts
+        : rate !== 0 && !Number.isNaN(host) && ts > host
+          ? line + (ts - host) * rate
+          : line;
+      checkHostTime(next);
+      line = next;
       host = ts;
       at();
     },
@@ -238,6 +269,12 @@ export function hold(t: Transport): Hold {
   };
   // Last, once `handle` is made: a host woken here may close the mix, which frees the hold.
   t.heldStill = true;
+  if (t.rebasing && !Number.isNaN(t.last)) {
+    flushEach(t);
+    if (freed) return handle;
+    at();
+  }
+  if (freed) return handle;
   fit(t);
   t.woke();
   // Each mix's own listeners too, as the hold's rate does; none where a woken host freed it.

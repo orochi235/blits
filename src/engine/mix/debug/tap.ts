@@ -44,10 +44,17 @@ export function fit(t: Transport): void {
       // Refused before the frame is handed over, which a sync that throws does not end.
       checkHostTime(ts);
       flushEach(t);
+      const previous = c.hostTimestamp;
       c.hostTimestamp = ts;
       const held = c.held;
-      if (held === null) sync.call(t, ts);
-      else held.sync(ts);
+      try {
+        if (held === null) sync.call(t, ts);
+        else held.sync(ts);
+      } catch (error) {
+        if (previous === undefined) delete c.hostTimestamp;
+        else c.hostTimestamp = previous;
+        throw error;
+      }
       ageEach(t);
     });
   } else if (!wants && c.unsync !== null) {
