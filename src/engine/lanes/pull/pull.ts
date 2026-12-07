@@ -89,7 +89,14 @@ export function keep<I, O>(
   }
 }
 
-export function pull<I, O>(mix: Mixer<I, O>, subjects: Iterable<I>, into: Columns<O>): void {
+export type PullRead<I> = (subjects: readonly I[], columns: readonly Column[]) => void;
+
+export function pull<I, O>(
+  mix: Mixer<I, O>,
+  subjects: Iterable<I>,
+  into: Columns<O>,
+  read?: PullRead<I>,
+): void {
   const columns = columnsOf(mix, into);
   const lanes = mix.lanes;
   const now = mix.now;
@@ -144,8 +151,9 @@ export function pull<I, O>(mix: Mixer<I, O>, subjects: Iterable<I>, into: Column
       ? mix.pulledRelinks
       : -1;
   if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list);
+  const readSubjects: I[] | undefined = read === undefined ? undefined : [];
   try {
-    readAll(mix, list, columns, live, current, since, whole);
+    readAll(mix, list, columns, live, current, since, whole, readSubjects);
   } finally {
     if (lanes !== null) {
       lanes.pulling = 0;
@@ -164,6 +172,7 @@ export function pull<I, O>(mix: Mixer<I, O>, subjects: Iterable<I>, into: Column
   const unchanged = live && mix.version === version && mix.relinks === relinks;
   mix.pulledVersion = unchanged ? version : Number.NaN;
   mix.pulledRelinks = relinks;
+  if (readSubjects !== undefined) read?.(readSubjects, columns);
 }
 
 /**
@@ -200,6 +209,7 @@ function readAll<I, O>(
   current: boolean,
   since: number,
   whole: boolean,
+  readSubjects?: I[],
 ): void {
   const lanes = mix.lanes;
   const now = mix.now;
@@ -222,10 +232,12 @@ function readAll<I, O>(
         columns,
         now,
         mix.version,
+        readSubjects,
       );
       if (n === list.length) break;
     }
     const subject = list[n] as I;
+    readSubjects?.push(subject);
     let slot = -1;
     if (live) {
       if (current && was[n] === subject) slot = slots[n] as number;

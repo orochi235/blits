@@ -1,4 +1,5 @@
 import type { Handle, Sent, WatchedFrame } from '../../../types.js';
+import type { PullRead } from '../../lanes/pull/pull.js';
 import { checkHostTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -127,7 +128,11 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
   if (t === undefined) {
     const p = proto(mix);
     const probe = p.probe as Any['probe'];
-    const pull = p.pull as Any['pull'];
+    const pull = p.pull as (
+      subjects: Iterable<unknown>,
+      into: Record<string, Float64Array>,
+      read: PullRead<unknown>,
+    ) => void;
     const drain = p.drain as Any['drain'];
     const puts = [
       swap(mix, 'probe', (subject: unknown, out?: unknown) => {
@@ -139,23 +144,16 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         return pose;
       }),
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
-        // Read only as far as pull reads it, which stops one past the room there is.
-        const list: unknown[] = Array.isArray(subjects) ? subjects : [];
-        pull.call(mix, list === subjects ? list : recorded(subjects, list), into);
-        // Made by fromEntries, so a channel named `__proto__` is a column, not the prototype.
-        const columns: Record<string, Float64Array> = Object.fromEntries(
-          Object.entries(into).flatMap(([k, v]) => (v === undefined ? [] : [[k, v.slice()]])),
-        );
-        const t = readyFrame(mix);
-        if (t === undefined) return;
-        // By index, as pull reads an array, not through an iterator of its own.
-        const read: unknown[] = [];
-        for (let i = 0; i < list.length; i++) read.push(list[i]);
-        const axes: Record<string, number> = Object.fromEntries(
-          Object.keys(columns).map((key) => [key, mix.pullColumns?.get(key)?.axes ?? 1]),
-        );
-        (t.frame as Frame).pulled.push({ subjects: read, columns, axes });
-        for (const s of read) t.seen.add(s);
+        pull.call(mix, subjects, into, (read, resolved) => {
+          const columns = Object.fromEntries(
+            resolved.map(({ key, out }) => [key, new Float64Array(out)]),
+          );
+          const axes = Object.fromEntries(resolved.map(({ key, axes }) => [key, axes]));
+          const t = readyFrame(mix);
+          if (t === undefined) return;
+          (t.frame as Frame).pulled.push({ subjects: [...read], columns, axes });
+          for (const subject of read) t.seen.add(subject);
+        });
       }),
       swap(mix, 'drain', (tag?: string) => {
         const out = drain.call(mix, tag);
@@ -187,13 +185,6 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
   const sub = {};
   t.fns.set(sub, fn);
   return stopper(new WeakRef(mix), sub);
-}
-
-function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
-  for (const v of from) {
-    into.push(v);
-    yield v;
-  }
 }
 
 /**

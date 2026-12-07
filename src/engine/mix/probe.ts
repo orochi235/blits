@@ -1,6 +1,6 @@
 import type { Columns } from '../../types.js';
 import { laneOwnerWeights } from '../fold/weigh.js';
-import { pull as pullAll } from '../lanes/pull/pull.js';
+import { pull as pullAll, type PullRead } from '../lanes/pull/pull.js';
 import { readEarly } from './debug/early-reads.js';
 import type { Mixer } from './mixer.js';
 import { reading } from './signals/reading.js';
@@ -27,12 +27,17 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
   }
 }
 
-export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Columns<O>): void {
+export function pull<I, O>(
+  this: Mixer<I, O>,
+  subjects: Iterable<I>,
+  into: Columns<O>,
+  read?: PullRead<I>,
+): void {
   this.looked = true;
   const outer = reading.mix;
   reading.mix = this;
   try {
-    pullAll(this, subjects, into);
+    pullAll(this, subjects, into, read);
   } finally {
     reading.mix = outer;
   }
