@@ -29,7 +29,15 @@ function tick(now: number) {
   }
 }
 
-m.onWake(() => {
+const unwake = m.onWake(() => {
   frame ??= requestAnimationFrame(tick);
 });
 frame = requestAnimationFrame(tick);
+
+// For the host to call when it unmounts: no frame waits, and no cue can wake the loop again.
+export function stop() {
+  unwake();
+  if (frame !== undefined) cancelAnimationFrame(frame);
+  frame = undefined;
+  m.close();
+}
