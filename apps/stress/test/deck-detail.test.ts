@@ -11,8 +11,8 @@ vi.mock(import('@msb235/blits'), async (original) => {
   const real = await original();
   return {
     ...real,
-    mix: (...args: Parameters<typeof real.mix>) => {
-      const m = real.mix(...args);
+    mix: <I, O, H = unknown>(...args: Parameters<typeof real.mix<I, O, H>>) => {
+      const m = real.mix<I, O, H>(...args);
       if (!injected.lateMark) return m;
       const marks = m.marks.bind(m);
       vi.spyOn(m, 'marks').mockImplementation((...range) =>
