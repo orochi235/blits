@@ -38,3 +38,15 @@ describe('Grid', () => {
     expect(g.ring(0, 0, 0, 1)).toBe(0);
   });
 });
+
+it('finds the point accepted by a query at a rounded edge', () => {
+  const g = grid([1e-17, 0]);
+  g.cell = 1e-20;
+  expect(g.query(-1, 0, 0, 1, 1)).toBe(1);
+});
+
+it('finds the point accepted by a ring at a rounded edge', () => {
+  const g = grid([1e-17, 0]);
+  g.cell = 0.5;
+  expect(g.ring(-1, 0, 0, 0.5)).toBe(1);
+});
