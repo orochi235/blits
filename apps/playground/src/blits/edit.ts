@@ -112,9 +112,7 @@ const holdIn = (v: number, min: number, max: number) => Math.min(Math.max(v, min
 export const levelsOk = (levels: readonly Level[]) =>
   levels.every(
     (l, i) =>
-      nameFree(levels, i, l.name) &&
-      l.min < l.max &&
-      holdIn(l.value, l.min, l.max) === l.value,
+      nameFree(levels, i, l.name) && l.min < l.max && holdIn(l.value, l.min, l.max) === l.value,
   );
 
 /** Level `i` renamed; a blank name or one another level has leaves the levels as they were. */
