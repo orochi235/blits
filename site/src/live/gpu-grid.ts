@@ -21,7 +21,8 @@ let shared: Promise<GpuDevice | null> | undefined;
  */
 export function gpuDevice(): Promise<GpuDevice | null> {
   if (new URLSearchParams(location.search).get('engine') === 'cpu') return Promise.resolve(null);
-  shared ??= (async () => {
+  if (shared !== undefined) return shared;
+  const p = (async () => {
     try {
       const adapter = await nav().gpu?.requestAdapter();
       return adapter ? await adapter.requestDevice() : null;
@@ -29,7 +30,14 @@ export function gpuDevice(): Promise<GpuDevice | null> {
       return null;
     }
   })();
-  return shared;
+  shared = p;
+  // A lost device is let go, so the next demo asks for a new one or draws on the CPU.
+  void p.then((device) =>
+    device?.lost.then(() => {
+      if (shared === p) shared = undefined;
+    }),
+  );
+  return p;
 }
 
 /** One channel the grid reads: its name, and how many numbers a cell's value takes. */
