@@ -135,11 +135,30 @@ export default demo((d) => {
   };
   d.on(load, 'click', onLoad);
 
+  const pose: Pose = { reveal: 0, under: 0, glow: 0 };
+  const draw = () => {
+    m.probe(heading, pose);
+    drawHeading(pose.reveal);
+    m.probe(underlined, pose);
+    rule.style.setProperty('--under', String(pose.under));
+    for (const line of lines) {
+      m.probe(line.part, pose);
+      line.draw(pose.reveal);
+    }
+    m.probe(flagged, pose);
+    badge.style.setProperty('--show', String(pose.reveal));
+    badge.style.setProperty('--glow', String(pose.glow));
+    const r = intro.result;
+    read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
+  };
+
   // Scrubbing holds the mix by not syncing it, and seeks it; letting go rebases and plays on.
   let held = false;
   const onInput = () => {
     held = true;
     m.seek(Number(scrub.value));
+    // Drawn here too, since a paused stage draws no frames.
+    draw();
   };
   const onRelease = () => {
     held = false;
@@ -148,7 +167,6 @@ export default demo((d) => {
   d.on(scrub, 'input', onInput);
   d.on(scrub, 'change', onRelease);
 
-  const pose: Pose = { reveal: 0, under: 0, glow: 0 };
   let far = start;
   d.frame(
     m,
@@ -160,19 +178,7 @@ export default demo((d) => {
         scrub.max = String(far);
         scrub.value = String(m.now);
       }
-      m.probe(heading, pose);
-      drawHeading(pose.reveal);
-      m.probe(underlined, pose);
-      rule.style.setProperty('--under', String(pose.under));
-      for (const line of lines) {
-        m.probe(line.part, pose);
-        line.draw(pose.reveal);
-      }
-      m.probe(flagged, pose);
-      badge.style.setProperty('--show', String(pose.reveal));
-      badge.style.setProperty('--glow', String(pose.glow));
-      const r = intro.result;
-      read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
+      draw();
     },
     { settle: false },
   );
