@@ -68,9 +68,15 @@ export function picking(
   };
   const onClick = (ev: MouseEvent) => {
     if (inPanel(ev)) return;
+    let hit: ReturnType<typeof at>;
+    try {
+      hit = at(ev);
+    } catch {
+      arm(false);
+      return;
+    }
     ev.preventDefault();
     ev.stopPropagation();
-    const hit = at(ev);
     arm(false);
     if (hit !== undefined) hooks.picked(hit[0], hit[1]);
   };

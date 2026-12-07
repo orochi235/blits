@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- A throwing custom picker disarms and leaves the original click available to the page.
+
 - Moving the pointer onto the panel clears the page picker’s hover outline.
 
 - Page picking finds tracked elements inside open shadow roots.

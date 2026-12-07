@@ -548,3 +548,20 @@ it('clears the page hover outline on entering the panel', () => {
   panel.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
   expect(outline()).toBeNull();
 });
+
+it('disarms and leaves the click alone if custom picking throws', () => {
+  const el = document.createElement('button');
+  document.body.appendChild(el);
+  const pick = vi.fn(() => {
+    throw new Error('pick failed');
+  });
+  const { a, last } = setup({ pick });
+  a.send({ kind: 'arm', on: true });
+  const click = vi.fn();
+  el.addEventListener('click', click);
+  expect(el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))).toBe(true);
+  expect(last('arming')?.on).toBe(false);
+  el.click();
+  expect(click).toHaveBeenCalledTimes(2);
+  expect(pick).toHaveBeenCalledTimes(1);
+});
