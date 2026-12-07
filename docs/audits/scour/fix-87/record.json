@@ -1,0 +1,238 @@
+{
+ "run": 87,
+ "area": "core.gpu.answers",
+ "commit": "40d2f7a9b00ff16823196bb8d5b0fd58a29a3320",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T21:26:36.843Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "40d2f7a9b00ff16823196bb8d5b0fd58a29a3320",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/gpu/answers.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/gpu/answers.ts",
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/gpu/answers.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/gpu/met.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/gpu/met.ts",
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/gpu/reads.ts",
+      "src/gpu/prepare.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/gpu/table.ts",
+      "src/gpu/row-clock.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 282e2521ab (guided)",
+     "sha": "282e2521ab"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 9cd07d9d3b (guided)",
+     "sha": "9cd07d9d3b"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed d228fe5975 (guided)",
+     "sha": "d228fe5975"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed ae0aa3c622 (guided)",
+     "sha": "ae0aa3c622"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed e0c5fe972f (guided)",
+     "sha": "e0c5fe972f"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed b6caa54673 (guided)",
+     "sha": "b6caa54673"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d228fe5975 (guided)",
+     "sha": "d228fe5975"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 197131330d (guided)",
+     "sha": "197131330d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 21c9d20e65 (guided)",
+     "sha": "21c9d20e65"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7838050e7d (guided)",
+     "sha": "7838050e7d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 8fc4735f4e (guided)",
+     "sha": "8fc4735f4e"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 86f144ed83 (guided)",
+     "sha": "86f144ed83"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 197131330d (guided)",
+     "sha": "197131330d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 9cd07d9d3b (guided)",
+     "sha": "9cd07d9d3b"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed d228fe5975 (guided)",
+     "sha": "d228fe5975"
+    }
+   ],
+   "commits": 78,
+   "branch": "scour87-core.gpu.answers-b1",
+   "verify": {
+    "ok": true,
+    "files": 16,
+    "testFiles": {
+     "failed": 0,
+     "passed": 349,
+     "total": 349
+    },
+    "tip": "2179119175b3b881446e5d7984992b4e92c97ba8"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 18.6749,
+   "guided": true
+  }
+ ]
+}
