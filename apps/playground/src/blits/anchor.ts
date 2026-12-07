@@ -86,19 +86,23 @@ const announced = (c: Composition, asker: Item, q: Query): boolean =>
 
 /** Whether an unchanged anchor loses its available targets in the edited composition. */
 export function losesAnchor(c: Composition, next: Composition): boolean {
-  const before = itemsOf(c);
-  const after = itemsOf(next);
+  const before = orderedItems(c);
+  const after = orderedItems(next);
   const oldById = new Map(before.map((x) => [x.id, x]));
-  const finds = (items: Item[], asker: Item, a: Anchor): boolean => {
-    if ('all' in a) return a.all.every((member) => finds(items, asker, member));
-    if ('any' in a) return a.any.some((member) => finds(items, asker, member));
+  const finds = (composition: Composition, items: Item[], asker: Item, a: Anchor): boolean => {
+    if ('all' in a) return a.all.every((member) => finds(composition, items, asker, member));
+    if ('any' in a) return a.any.some((member) => finds(composition, items, asker, member));
     const { query, mark } = queried(a);
-    return (
-      items.some(
-        (y) =>
-          matches(asker, y, query) && (MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark)),
-      ) || announced(c, asker, query)
-    );
+    const met = items.filter((y) => matches(asker, y, query));
+    const hasMark = (y: Item) => MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark);
+    const heard = announced(composition, asker, query);
+    const resolver = query.resolver ?? 'last';
+    if (resolver === 'first' && heard) return true;
+    if (resolver === 'first' || resolver === 'last') {
+      const picked = resolver === 'first' ? met[0] : met.at(-1);
+      return picked === undefined ? heard : hasMark(picked);
+    }
+    return heard || met.some(hasMark);
   };
   return after.some((x) => {
     const old = oldById.get(x.id);
@@ -109,8 +113,8 @@ export function losesAnchor(c: Composition, next: Composition): boolean {
         return (
           typeof anchor === 'object' &&
           anchor === old.anchor?.[edge] &&
-          finds(before, old, anchor) &&
-          !finds(after, x, anchor)
+          finds(c, before, old, anchor) &&
+          !finds(next, after, x, anchor)
         );
       })
     );
@@ -209,12 +213,11 @@ const MAX_DEPTH = 32;
 const extra = (v: Rec, known: readonly string[]) => Object.keys(v).find((k) => !known.includes(k));
 
 function queryFault(q: unknown): string | null {
-  if (str(q)) return q === '' ? 'names no voice' : null;
+  if (str(q)) return null;
   if (!obj(q)) return 'selects by a name or a query such as {"tag": "lead"}';
   const odd = extra(q, QUERY);
   if (odd !== undefined) return `a query has no "${odd}"`;
   for (const k of QUERY) if (q[k] !== undefined && !str(q[k])) return `a query's ${k} is text`;
-  if (q.name === '') return 'names no voice';
   if (q.resolver !== undefined && !RESOLVERS.includes(q.resolver as string))
     return `a resolver is one of ${RESOLVERS.join(', ')}`;
   return null;
