@@ -38,6 +38,7 @@ export interface Weighed {
 export interface Traced {
   comp: Composition;
   subject: number;
+  at: number[];
   values: Map<string, number[][]>;
   colors: Map<string, string[]>;
 }
@@ -126,6 +127,7 @@ export function* tracing(
     const out: Traced = {
       comp: c,
       subject,
+      at: [],
       values: new Map([...solos.keys()].map((id) => [id, NUMBERS.map(() => [])])),
       colors: new Map([...solos.keys()].map((id) => [id, []])),
     };
@@ -156,7 +158,8 @@ export function* tracing(
           }
         }
       },
-      () => {
+      (host) => {
+        out.at.push(host);
         for (const id of solos.keys()) {
           const pose = poses.get(id);
           const rows = out.values.get(id);
@@ -181,10 +184,14 @@ export function* tracing(
  */
 export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
   const out = new Map<string, Track>();
+  const traces =
+    t?.comp === w.comp && t.at.length === w.at.length && t.at.every((at, k) => at === w.at[k])
+      ? t
+      : null;
   for (const [id, weights] of w.weights) {
     const track: Track = { at: w.at, length: w.comp.length, weights };
     let range = 1e-9;
-    const rows = t?.values.get(id);
+    const rows = traces?.values.get(id);
     NUMBERS.forEach(([name], j) => {
       const row = rows?.[j];
       if (!row || row.length === 0) return;
@@ -201,7 +208,7 @@ export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
       track.channel = name;
       track.values = row;
     });
-    const tint = t?.colors.get(id);
+    const tint = traces?.colors.get(id);
     if (track.channel === undefined && tint && new Set(tint).size > 1) {
       track.channel = 'color';
       track.colors = tint;
