@@ -116,7 +116,7 @@ function schemaOf(kind: Group['kind']) {
       .describe(d('anchor'))
       .section('placement')
       .render(anchorRow),
-    hints: hintsGroup(spanned).section('placement'),
+    hints: hintsGroup(spanned, 'span').section('placement'),
     ...(kind === 'span' ? { span: spanGroup.section('span') } : {}),
     ...Object.fromEntries(
       Object.entries(marksNodes(false, doc)).map(([k, n]) => [k, n.section('tags and marks')]),

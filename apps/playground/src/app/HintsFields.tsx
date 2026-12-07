@@ -2,18 +2,31 @@ import type { Hints } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
 import { f } from '@weasel-js/labkit';
 import { docOf } from './docs';
+import { noted } from './SpecFields';
 
 const d = (key: keyof Hints) => docOf(`SpanHints.${key}`) ?? '';
 const factor = (key: 'faster' | 'slower') => f.number(1).step(0.05).describe(d(key));
 
-/** How a voice or group under a span may give way, blits' `SpanHints`, at `hints.<key>`. */
-export const hintsGroup = (spanned: (c: Record<string, unknown>) => boolean) =>
+const ballast = f.boolean(false).describe(d('ballast'));
+/** Ballast for a span under a span, which blits never skips: offered only to clear one set. */
+const heldBallast = ballast
+  .enableIf((c) => (c.hints as { ballast?: boolean } | undefined)?.ballast === true)
+  .render(noted(undefined, 'a span held by a span is never skipped'));
+
+/**
+ * How a voice or group under a span may give way, blits' `SpanHints`, at `hints.<key>`. `held` is
+ * what the panel edits: a group under a span is always a span.
+ */
+export const hintsGroup = (
+  spanned: (c: Record<string, unknown>) => boolean,
+  held: 'voice' | 'span' = 'voice',
+) =>
   f
     .group({
       faster: factor('faster'),
       slower: factor('slower'),
       overlap: f.boolean(false).describe(d('overlap')),
-      ballast: f.boolean(false).describe(d('ballast')),
+      ballast: held === 'span' ? heldBallast : ballast,
       priority: f
         .enum('', [
           { value: '', label: 'default (weak)' },
