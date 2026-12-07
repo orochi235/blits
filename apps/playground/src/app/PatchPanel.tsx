@@ -186,6 +186,7 @@ export interface PatchPanelProps {
   /** The voice's clock, its handle's `elapsed`; undefined when it is not cued. */
   elapsed: number | undefined;
   rate?: number;
+  onSeek?(phase: number): void;
   onChange(v: Voice): void;
 }
 
@@ -196,6 +197,7 @@ export function PatchPanel({
   elapsed,
   rate = v.rate,
   onChange,
+  onSeek,
 }: PatchPanelProps) {
   const p = v.patch;
   const [timelineFault, setTimelineFault] = useState<string | null>(null);
@@ -281,7 +283,7 @@ export function PatchPanel({
           mode={mode}
           onModeChange={setMode}
           transport={false}
-          onSeek={() => {}}
+          onSeek={(t) => onSeek?.(t)}
           renderKeyEditor={KeyEditor}
           onChange={(tracks) => {
             try {
