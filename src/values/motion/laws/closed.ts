@@ -203,10 +203,8 @@ export function backsAtRest(x: number, rest: number, lo?: number, hi?: number): 
 
 /**
  * A glide with bounds, heading for `goal`: the rest point itself where the coast stops inside them,
- * else the edge it springs back to. Which one is read off the stretch, so no stretch carries more
- * than an unbounded one: the coast's own rest, worked out as the glide's `aim` does, is `goal`
- * exactly when it stops inside; past it on the side `x0` is on too, the subject was let go past the
- * edge and springs back at once; else it coasts until it crosses the edge and springs from there,
+ * else the edge it springs back to. Its release and rest point tell whether it starts outside
+ * and cannot coast inside, so it springs back at once. Otherwise it coasts until it crosses the edge and springs from there,
  * at the speed it crossed at. The spring is critically damped, its ω₀ the law's `k2`.
  */
 function solveBound(
@@ -221,7 +219,7 @@ function solveBound(
   const tau = law[2] as number;
   const y0 = x0 - goal;
   const over = x0 + v0 * tau - goal;
-  const back = backsAtRest(x0, goal, lo, hi);
+  const back = over === 0 && backsAtRest(x0, goal, lo, hi);
   if (over === 0 && !back) {
     solveGlide(y0, v0);
     return;

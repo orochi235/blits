@@ -429,3 +429,20 @@ test('motion: two live gpu mixes on one spring both show a set() made with no sy
     await versusCpu(`at ${t + 100}`);
   }
 });
+
+test('motion: a glide with its rest exactly on the edge and release outside', (d) =>
+  agree(
+    d,
+    'x',
+    () =>
+      glide<C, P>('x', {
+        from: (c) => (c.id % 2 === 0 ? -1 : 101),
+        velocity: (c) => (c.id % 2 === 0 ? 1 : -1),
+        ms: 1000,
+        bounds: [0, 100],
+        stiffness: 4,
+        edge: 'stop',
+      }),
+    TIMES,
+    { near: true },
+  ));

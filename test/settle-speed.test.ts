@@ -183,3 +183,22 @@ describe("settleOn: 'speed'", () => {
     }).toThrow(/settleOn/);
   });
 });
+
+it('keeps an exact moving coast unlanded after rounded speed reaches zero', () => {
+  const { frames, landedAt } = run([0, 0], [10, 2], 0.01, 0, 'axis', 8000, 'glide');
+  expect(landedAt).toBeNaN();
+  expect(frames[1]?.read.velocity).toEqual([0, 0]);
+});
+
+it('preserves finite motion when release speed times the time constant overflows', () => {
+  const { frames, landedAt } = run([0, 0], [1e308, 0], 2, 9e307, 'axis', 50, 'glide');
+  expect(landedAt).toBe(250);
+  expect((frames[1]?.read.value[0] as number) / 1e307).toBeCloseTo(0.4938017594, 9);
+  expect((frames.at(-1)?.read.value[0] as number) / 1e307).toBeCloseTo(2, 9);
+});
+
+it('settles by combined speed even when the initial length overflows', () => {
+  const { frames, landedAt } = run([0, 0], [1.4e308, 1.4e308], 0.1, 1e308, 'length', 1, 'glide');
+  expect(landedAt).toBe(69);
+  expect((frames.at(-1)?.read.value[0] as number) / 1e307).toBeCloseTo(1.4 - Math.SQRT1_2, 12);
+});

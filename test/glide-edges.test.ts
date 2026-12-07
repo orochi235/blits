@@ -260,3 +260,33 @@ describe("a glide's edge: { reflect }", () => {
       );
   });
 });
+
+it.each(['spring', 'stop'] as const)(
+  'springs back under %s when the coast cannot enter',
+  (edge) => {
+    const g = glide<Part, Pose>('x', {
+      from: -1,
+      velocity: 1,
+      ms: 1000,
+      bounds: [0, 10],
+      stiffness: 4,
+      settle: 0,
+      edge,
+    });
+    const [initial, later] = play(g, [0, 1000]);
+    expect(initial).toBe(-1);
+    expect(later).toBeCloseTo(-2 * Math.exp(-2), 12);
+  },
+);
+
+it('coasts to a bound when released on its inside', () => {
+  const g = glide<Part, Pose>('x', {
+    from: 1,
+    velocity: -1,
+    ms: 1000,
+    bounds: [0, 10],
+    stiffness: 4,
+    settle: 0,
+  });
+  expect(play(g, [0, 1000])[1]).toBeCloseTo(Math.exp(-1), 12);
+});

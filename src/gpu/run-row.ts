@@ -31,7 +31,8 @@ export function putRun<I>(
       const goal = seg.to[i] as number;
       const y0 = x0 - goal;
       const over = x0 + (seg.v0[i] as number) * tau - goal;
-      const back = y0 * over > 0 || backsAtRest(x0, goal, seg.edges?.[i], seg.edges?.[n + i]);
+      const back =
+        y0 * over > 0 || (over === 0 && backsAtRest(x0, goal, seg.edges?.[i], seg.edges?.[n + i]));
       const branch = back ? Branch.BACK : over === 0 ? Branch.COAST : Branch.CROSS;
       word += branch * 2 ** (BRANCH_SHIFT + 2 * i);
     }
