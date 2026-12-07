@@ -1,6 +1,7 @@
 import {
   type VoiceSpec as BlitsVoiceSpec,
   glide,
+  input,
   type Keyframe,
   type Kit,
   keys,
@@ -52,14 +53,15 @@ export function specOf(
     faults.push(r.faults);
     if (!takes) return r.fn;
     const inner = r.fn as unknown as (...a: unknown[]) => unknown;
-    return ((...a: unknown[]) => {
+    const checked = (...a: unknown[]) => {
       const out = inner(...a);
       const wrong = takes(out);
       if (wrong === null) return out;
       r.faults.count++;
       r.faults.first ??= `${field} ${wrong}`;
       return fallback;
-    }) as unknown as F;
+    };
+    return input(checked as Signal<unknown>, [inner as Signal<unknown>]) as unknown as F;
   };
   const wrote: Faults = { count: 0, first: null };
   faults.push(wrote);
