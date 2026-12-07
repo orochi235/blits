@@ -1,7 +1,8 @@
-import { type Kit, mixHex, oklab, toHex } from '@msb235/blits';
+import { curve, type Kit, mixHex, oklab, toHex } from '@msb235/blits';
 import type { SampledTrack } from '@weasel-js/animator';
+import type { EasingSpec } from '@weasel-js/core';
 import type { Stop } from './composition';
-import { toBlits, toWeasel } from './easing';
+import { type Ease, toBlits, toWeasel } from './easing';
 import { CHANNELS, type ChannelName, type Mixed } from './kit';
 
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
@@ -23,6 +24,29 @@ const firstAt = (stops: readonly Stop[], ch: ChannelName) =>
 export interface TrackContext {
   /** The kit the voice plays in, whose color channel a color track travels as. */
   kit?: Kit<Mixed>;
+  /** The patch's `ease` and `easeBy`, which a stop with no ease of its own follows. */
+  ease?: Ease;
+  easeBy?: Partial<Record<ChannelName, Ease>>;
+}
+
+/** The curves `tracksOf` gave keys that follow the patch's ease, which `stopsOf` leaves unset. */
+const inherits = new WeakSet<object>();
+
+/** How the timeline shows an ease a key follows, as a curve of its own `stopsOf` knows. */
+function inherited(e: Ease): EasingSpec | undefined {
+  if (e === 'linear') return undefined;
+  const shown = toWeasel(e);
+  const own =
+    typeof shown === 'object'
+      ? { bezier: shown.bezier }
+      : typeof shown === 'function'
+        ? shown
+        : (
+            (c) => (u: number) =>
+              c(u)
+          )(curve(e));
+  inherits.add(own);
+  return own;
 }
 
 /** A keys patch's stops as the timeline's tracks, one per channel, in ms. */
@@ -43,7 +67,13 @@ export function tracksOf(
       keys: stops
         .filter((s) => s.delta[ch] !== undefined)
         .map((s) => {
-          const easing = toWeasel(s.ease);
+          const follows = cx.easeBy?.[ch] ?? cx.ease;
+          const easing =
+            s.ease !== undefined
+              ? toWeasel(s.ease)
+              : follows === undefined
+                ? undefined
+                : inherited(follows);
           return { t: s.at * period, value: s.delta[ch], ...(easing ? { easing } : {}) };
         }),
       ...(interpolate ? { interpolate: interpolate as never } : {}),
@@ -53,8 +83,8 @@ export function tracksOf(
 }
 
 /**
- * The stops `tracks` hold. A key keeps the time of the stop in `previous` it came from, and an ease
- * blits cannot hold as data, a function of your own, leaves its key with none.
+ * The stops `tracks` hold. A key keeps the time of the stop in `previous` it came from. One that
+ * follows the patch's ease, or has an ease blits cannot hold as data, a function of your own, has none.
  */
 export function stopsOf(
   tracks: readonly SampledTrack<unknown>[],
@@ -71,7 +101,10 @@ export function stopsOf(
     const ch = track.label as ChannelName;
     for (const key of track.keys) {
       const at = atOf(key.t);
-      const ease = toBlits(key.easing) ?? undefined;
+      const ease =
+        key.easing !== undefined && typeof key.easing !== 'string' && inherits.has(key.easing)
+          ? undefined
+          : (toBlits(key.easing) ?? undefined);
       const id = JSON.stringify([at, ease ?? null]);
       const stop = byAt.get(id) ?? { at, delta: {}, ...(ease === undefined ? {} : { ease }) };
       (stop.delta as Record<string, unknown>)[ch] = key.value;

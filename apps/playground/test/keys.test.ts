@@ -1,4 +1,4 @@
-import { type Kit, oklab, toHex } from '@msb235/blits';
+import { curve, type Kit, oklab, toHex } from '@msb235/blits';
 import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { stopsOf, tracksOf } from '@pg/blits/keys';
@@ -184,16 +184,35 @@ describe('a color track', () => {
       { at: 1, delta: { color: 0x0000ff } },
     ];
     const mid = (kit: Kit<Mixed>) => {
-      const track = tracksOf(before, 1000, { kit })[0];
-      return (track?.interpolate as (a: number, b: number, u: number) => number)(
-        0xff0000,
-        0x0000ff,
-        0.5,
-      );
+      const travel = tracksOf(before, 1000, { kit })[0]?.interpolate;
+      if (travel === undefined) throw new Error('no interpolate');
+      return (travel as (a: number, b: number, u: number) => number)(0xff0000, 0x0000ff, 0.5);
     };
     const straight = kitOf({ color: { rule: 'replace', type: 'color' } });
     const round = kitOf({ color: { rule: 'replace', type: 'ink' } });
     expect(mid(straight)).toBe(toHex(straight.color.lerp(oklab(0xff0000), oklab(0x0000ff), 0.5)));
     expect(mid(straight)).not.toBe(mid(round));
+  });
+});
+
+describe('a key with no ease of its own', () => {
+  const before: Stop[] = [
+    { at: 0, delta: { scale: 1, glow: 0 } },
+    { at: 1, delta: { scale: 2, glow: 1 } },
+  ];
+  const cx = { ease: 'ease-in' as const, easeBy: { glow: 'easeOutQuad' as const } };
+
+  it('shows the curve it follows, the channel’s or else the patch’s', () => {
+    const tracks = tracksOf(before, 1000, cx);
+    const into = (ch: string) => {
+      const e = tracks.find((t) => t.label === ch)?.keys[1]?.easing;
+      return e === undefined ? undefined : resolveEasing(e)(0.3);
+    };
+    expect(into('scale')).toBeCloseTo(curve('ease-in')(0.3), 6);
+    expect(into('glow')).toBeCloseTo(curve('easeOutQuad')(0.3), 6);
+  });
+
+  it('still follows it once saved', () => {
+    expect(stopsOf(tracksOf(before, 1000, cx), 1000, before)).toEqual(before);
   });
 });
