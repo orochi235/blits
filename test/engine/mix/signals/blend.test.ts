@@ -33,3 +33,24 @@ describe('a blend after a drop', () => {
     expect(m.probe(a).crawl).toBe(5);
   });
 });
+
+describe('a blend on lanes', () => {
+  it('reads its signal once a frame for a subject, NaN reads included', () => {
+    const calls = (v: number) => {
+      let n = 0;
+      const m = mix<Part, Pose>(K, { name: 'calls' });
+      m.sync(0);
+      m.blend([holds(0), holds(10)], () => {
+        n++;
+        return v;
+      });
+      const a = { id: 'a' };
+      for (let t = 16; t <= 64; t += 16) {
+        m.sync(t);
+        m.probe(a);
+      }
+      return n;
+    };
+    expect(calls(Number.NaN)).toBe(calls(0.5));
+  });
+});

@@ -103,12 +103,15 @@ export function blended<I, O>(
   return shareOf(k, i, of.stops);
 }
 
-/** A blend member's share of the read lanes made of its signal for subject `slot` this frame; NaN for none. */
+/** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */
+export const UNREAD = -1;
+
+/** A blend member's share of the read lanes made of its signal for subject `slot` this frame; `UNREAD` for none. */
 export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: number): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
   return slot < of.frames.length && of.frames[slot] === this.frame
     ? shareOf(of.values[slot] as number, i, of.stops)
-    : Number.NaN;
+    : UNREAD;
 }
 
 /**

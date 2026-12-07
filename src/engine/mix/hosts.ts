@@ -102,8 +102,8 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     signal: (voice, subject, held, slot) => {
       const arg = (mix.lanes as Lanes<I, O>).arg;
       // A blend member after the first takes the read already made, with no setting to fill.
-      const read = voice.blend === null ? Number.NaN : mix.laneRead(voice, slot);
-      if (!Number.isNaN(read)) {
+      const read = voice.blend === null ? UNREAD : mix.laneRead(voice, slot);
+      if (read !== UNREAD) {
         arg[Arg.WEIGHT] = read * voice.weight;
         return;
       }
