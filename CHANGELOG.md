@@ -14,6 +14,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Debugger snapshots retain shared channel values and read each ordinary output getter once.
+- Driver checks catch events emitted on the first paused frame, even in nested logs, and
+  preserve array holes and named fields in their comparisons.
+- Driver size checks measure steady growth after the history window fills at slow rates,
+  without reading driver output during the measurement.
+- Driver checks accept scene accessors and follow the actual frame or branch reached by a seek.
+
 - An anchor can still find a departed child after its owner seeks or pauses, and no longer finds a
   voice whose cue was erased by a history seek.
 - Future-only anchor candidates are released when their marks pass, and names and tags containing

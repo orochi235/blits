@@ -1,6 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { arrayCopy, clone, copy } from '../../../../src/engine/mix/debug/clone.js';
+import { copyPose } from '../../../../src/engine/mix/debug/frame.js';
 
 describe('clone copies what structuredClone copies', () => {
   const shared = [1, 2];
@@ -130,6 +131,62 @@ describe('clone copies what structuredClone copies', () => {
     expect(reads).toBe(1);
     expect(c.at).toStrictEqual(new Date(0));
     expect(c.at).not.toBe(o.at);
+  });
+
+  it('reads a getter once even when a later child exceeds the quick copy depth', () => {
+    let reads = 0;
+    const shared = { x: 4 };
+    const source = {
+      get sample() {
+        return ++reads;
+      },
+      shared,
+      deep: { nested: { shared } },
+      map: new Map([['shared', shared]]),
+    };
+    const out = clone(source);
+    expect(out.sample).toBe(1);
+    expect(reads).toBe(1);
+    expect(out.deep.nested.shared).toBe(out.shared);
+    expect(out.map.get('shared')).toBe(out.shared);
+  });
+
+  it('omits a field that becomes non-enumerable before its turn', () => {
+    const source = {
+      get first() {
+        Object.defineProperty(source, 'later', { enumerable: false });
+        return 1;
+      },
+      later: 2,
+    };
+    expect(clone(source)).toEqual({ first: 1 });
+  });
+
+  it('uses the backing buffer’s native resize flag', () => {
+    const source = new Uint8Array([1, 2]);
+    Object.defineProperty(source.buffer, 'resizable', {
+      get() {
+        throw new Error('shadowed');
+      },
+    });
+    expect(clone(source)).toEqual(new Uint8Array([1, 2]));
+  });
+
+  it('keeps aliases while it skips a throwing channel and leaves a function channel alone', () => {
+    const shared = { x: 4 };
+    const fn = () => 1;
+    const out = copyPose({
+      left: shared,
+      right: shared,
+      fn,
+      get bad(): never {
+        throw new Error('refused');
+      },
+    });
+    expect(out.left).toBe(out.right);
+    expect(out.left).not.toBe(shared);
+    expect(out.fn).toBe(fn);
+    expect(out).not.toHaveProperty('bad');
   });
 
   it('keeps an object met twice as one across a getter that clones', () => {
