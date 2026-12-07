@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A ticker given `grain: 'timer'` runs on a timer even when its options also carry a `raf`, where
+  the `raf` used to win.
+- - A mix closed while asleep on a signal weight stops waiting for its inputs, so a later change no
+  longer wakes it, and mixes dropped while asleep no longer pile up until some input changes.
+- - A mix with a fade booked for later (`fade({ at })`) on a frozen or held voice no longer goes
+  `inert` before the fade begins, where a sleeping frame loop never ran it.
 - A booker takes none of the hits a voice cued with `seek` started past, where it used to take one
   within `late` of the sync as though the voice had played it.
 - A booker books the hits of a patch whose duration is `Infinity`, where it used to skip them at

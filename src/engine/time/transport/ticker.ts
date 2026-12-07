@@ -99,8 +99,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   const g = globalThis as unknown as Clocks;
   const perfNow = () => (g.performance === undefined ? Date.now() : g.performance.now());
   const byFrame =
-    opts.raf !== undefined ||
-    (opts.grain !== 'timer' && typeof g.requestAnimationFrame === 'function');
+    opts.grain !== 'timer' &&
+    (opts.raf !== undefined || typeof g.requestAnimationFrame === 'function');
   const fps = opts.fps ?? (byFrame ? undefined : 60);
   if (fps !== undefined && !(fps > 0 && fps < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a ticker's fps is a finite number above 0, not ${fps}`);
