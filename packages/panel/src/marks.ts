@@ -28,7 +28,8 @@ export function marksOf(e: Watched, backMs: number): MarkInfo[] {
       const at = mix.time(k.timestamp);
       if (!(at >= lo && at <= hi)) continue;
       if (k.timestamp > timestamp && at >= now) {
-        if (k.timestamp - mix.when(at) > 1e-3) continue;
+        // The inverse of a ramp is least precise where its rate reaches zero.
+        if (k.timestamp !== stop && k.timestamp - mix.when(at) > 1e-3) continue;
       } else if (k.timestamp > timestamp) {
         const before = Math.max(
           timestamp,
