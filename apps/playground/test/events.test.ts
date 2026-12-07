@@ -145,6 +145,18 @@ describe('the event log', () => {
     return p;
   };
 
+  it('cancels the bookings still ahead when the player is done with', () => {
+    const subs = subjectsOf(marksHits.stage);
+    const p = new Player(() => compile(marksHits, subs, { solos: true }), subs, {
+      levels: marksHits.levels,
+    });
+    playTo(p, 150);
+    const ahead = p.events.booked.filter((b) => b.when > 150);
+    expect(ahead.length).toBeGreaterThan(0);
+    p.list(false);
+    expect(ahead.every((b) => b.canceled)).toBe(true);
+  });
+
   it('books each hit once a pass, and the marks, ahead of time', () => {
     const p = play();
     const hits = p.events.booked.filter((b) => 'hit' in b.item && !b.canceled);

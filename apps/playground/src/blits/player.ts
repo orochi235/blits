@@ -160,7 +160,10 @@ export class Player {
     if (on === this.isListed) return;
     this.isListed = on;
     if (on) this.rebuild();
-    else close(this.built);
+    else {
+      this.events.detach();
+      close(this.built);
+    }
   }
 
   /** Plays one frame: syncs the transport at host time `now`, the animation frame's. */

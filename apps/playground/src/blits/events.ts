@@ -53,6 +53,12 @@ export class EventLog {
     });
   }
 
+  /** Cancels every booking still ahead and books nothing more, for a player done with. */
+  detach(): void {
+    this.booker?.cancel();
+    this.booker = null;
+  }
+
   /** Takes what was sent since the last frame; call after probing. */
   drain(built: Built): void {
     for (const e of built.mix.drain(this.tag)) push(this.sent, e);
