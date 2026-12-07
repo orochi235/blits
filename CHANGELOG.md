@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Grid queries and rings include points accepted at rounded distance boundaries.
 - Spatial queries still find finite positions when the span of a plot exceeds the numeric range.
 - Custom affine tween easing can sample another affine motion without changing the tween’s endpoints.
 - Affine tweens between same-handed transforms keep their scales through a rotation.

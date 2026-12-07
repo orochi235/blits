@@ -186,10 +186,10 @@ export class Grid {
     if (this.cols === 0 || !(r >= 0)) return 0;
     const cy = this.axes === 1 ? 0 : y;
     const size = this.size;
-    const c0 = Math.max(0, edge((x - r - this.x0) / size, -1));
-    const c1 = Math.min(this.cols - 1, edge((x + r - this.x0) / size, 1));
-    const r0 = Math.max(0, edge((cy - r - this.y0) / size, -1));
-    const r1 = Math.min(this.rows - 1, edge((cy + r - this.y0) / size, 1));
+    const c0 = Math.max(0, edgeOf(x, r, this.x0, size, -1));
+    const c1 = Math.min(this.cols - 1, edgeOf(x, r, this.x0, size, 1));
+    const r0 = Math.max(0, edgeOf(cy, r, this.y0, size, -1));
+    const r1 = Math.min(this.rows - 1, edgeOf(cy, r, this.y0, size, 1));
     const order = this.order;
     const starts = this.starts;
     const any = this.strays.length > 0;
@@ -228,10 +228,10 @@ export class Grid {
     const out = r + size;
     const r2 = r * r;
     const out2 = out * out;
-    const c0 = Math.max(0, Math.floor((x - out - this.x0) / size));
-    const c1 = Math.min(this.cols - 1, Math.floor((x + out - this.x0) / size));
-    const r0 = Math.max(0, Math.floor((cy - out - this.y0) / size));
-    const r1 = Math.min(this.rows - 1, Math.floor((cy + out - this.y0) / size));
+    const c0 = Math.max(0, edgeOf(x, out, this.x0, size, -1));
+    const c1 = Math.min(this.cols - 1, edgeOf(x, out, this.x0, size, 1));
+    const r0 = Math.max(0, edgeOf(cy, out, this.y0, size, -1));
+    const r1 = Math.min(this.rows - 1, edgeOf(cy, out, this.y0, size, 1));
     let count = 0;
     for (let row = r0; row <= r1; row++)
       for (let col = c0; col <= c1; col++) {
@@ -281,8 +281,11 @@ function units(x: number, origin: number, size: number): number {
   return Number.isFinite(delta) ? delta / size : x / size - origin / size;
 }
 
-/** The cell index `u` falls in, one further out toward `side` where it lies within 1e-6 of an edge. */
-function edge(u: number, side: number): number {
+/** A conservative cell bound for the rounded distance test at a ball's edge. */
+function edgeOf(center: number, radius: number, origin: number, size: number, side: number): number {
+  const pad =
+    4 * Number.EPSILON * Math.max(Math.abs(center), radius) + Math.sqrt(Number.MIN_VALUE);
+  const u = units(center + side * (radius + pad), origin, size);
   const c = Math.floor(u);
   if (side < 0) return u - c < 1e-6 ? c - 1 : c;
   return c + 1 - u < 1e-6 ? c + 1 : c;
