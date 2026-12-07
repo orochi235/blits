@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { at, make, part } from '../../arc-fixtures.js';
+import { at, make, marksOf, part } from '../../arc-fixtures.js';
 
 describe('arc parts', () => {
   it('treats an empty part list as a part the arc lacks', () => {
@@ -21,5 +21,34 @@ describe('arc parts', () => {
     expect(h.state).not.toBe('done');
     expect(() => make().arc({ enter: { patch: part('a', 0) } })).toThrow(/enter has to end/);
     expect(() => make().arc({ exit: { patch: part('c', 0) } })).toThrow(/exit has to end/);
+  });
+
+  it('plays the active on through a fade begun in its hold, with no exit', () => {
+    const m = make();
+    const h = m.arc({
+      active: { patch: part('b', 1000) },
+      exit: { patch: part('c', 200) },
+      hold: 200,
+    });
+    at(m, 150);
+    h.fade({ over: 100 });
+    expect(at(m, 225)).toEqual([0, 0.25, 0]);
+  });
+
+  it('leaves when a fade begun in its hold ends, not at the end its exit would have had', () => {
+    const m = make();
+    const h = m.arc({
+      name: 'w',
+      active: { patch: part('b', 1000) },
+      exit: { patch: part('c', 100) },
+      hold: 100,
+    });
+    at(m, 50);
+    h.fade({ over: 300 });
+    expect(marksOf(m, 'w').end).toBe(350);
+    expect(at(m, 250)).toEqual([0, 0.333, 0]);
+    expect(h.state).toBe('fading');
+    at(m, 351);
+    expect(h.state).toBe('done');
   });
 });

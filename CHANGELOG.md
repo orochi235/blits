@@ -147,6 +147,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An arc part whose patch has no duration, and no `duration` of its own, plays for good as an
   active, held open, and is refused as an enter or an exit, which have to end; it used to last 0 ms,
   so the arc left at once.
+- An arc faded before its hold ends plays the part it was in on through the fade and leaves when the
+  fade ends, as its `end` mark says; it used to switch to its exit at the hold's end and leave at
+  the exit's end, while still fading.
 
 ## 1.8.2
 
