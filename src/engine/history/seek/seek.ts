@@ -27,7 +27,7 @@ import {
   restedBy,
   unread,
 } from '../history.js';
-import { byId, lastIndex } from '../sorted.js';
+import { byId, lastIndex, upTo } from '../sorted.js';
 import { hostAhead, hostAt, madeTo, nextStamp, record, replay } from '../tape/tape.js';
 import { cover, coverFrame, cut, seekable } from '../unpage.js';
 import { leapBack } from './leaps.js';
@@ -72,12 +72,15 @@ function restore<I, O>(
   }
   // A seek back to just before now finds its copy among the newest, looked at before searching.
   const n = snaps.length;
-  const i =
+  const i = upTo(
+    snaps,
     n > 0 && (snaps[n - 1] as Snap<unknown>).at <= t
       ? n - 1
       : n > 1 && (snaps[n - 2] as Snap<unknown>).at <= t
         ? n - 2
-        : lastIndex(snaps, t, true);
+        : lastIndex(snaps, t, true),
+    at.seq,
+  );
   if (i < 0) return undefined;
   const snap = snaps[i] as NonNullable<typeof snaps>[number];
   // What the record replaced held, which a record put back over it would lose.
@@ -373,7 +376,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     transport.tick(t);
   }
   transport.pin(t);
-  if (jumped) record(transport, 'jump', () => {});
+  if (jumped) record(transport, 'jump', () => {}, true);
   if (drives) transport.driveFrom(t, rate, transport.jumps ? ramping : transport.ramping);
   // The host's clock reads on from here: its next sync reads `t` plus its time since its last.
   transport.offset = transport.last - transport.u;

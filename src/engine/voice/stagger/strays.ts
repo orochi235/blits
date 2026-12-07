@@ -2,6 +2,7 @@ import { insertByAt } from '../../../values/motion/laws/changes.js';
 import type { Change, MotionOwner } from '../../../values/motion/laws/stretch.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import { pageOut } from '../../history/paging.js';
+import { beforeRead } from '../../history/seek/cut.js';
 import { record, taping, unplayable } from '../../history/tape/tape.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
@@ -57,7 +58,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
     },
     early() {
       const m = mix.deref();
-      return m !== undefined && (m.syncing || !m.looked);
+      return m !== undefined && beforeRead(m);
     },
     doze(id, motion, subject, change) {
       const m = mix.deref();
@@ -111,7 +112,7 @@ export function motionOwner<I, O>(mix: WeakRef<Mixer<I, O>>): MotionOwner {
  * when a later fill this frame settles it there, so with lanes the record is held back either way.
  */
 function unshow<I, O>(m: Mixer<I, O>, id: number, subject: I): void {
-  const early = m.syncing || !m.looked;
+  const early = beforeRead(m);
   if (early) m.lanes?.restart();
   else m.unshown ??= [];
   const held = cuedById(m, id)?.subjects.get(subject);

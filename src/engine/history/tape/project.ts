@@ -1,21 +1,21 @@
-import type { Doubt, Mix, Projection, TransportProjection } from '../../../types.js';
+import type { Mix, Projection, TransportProjection } from '../../../types.js';
 import { recount } from '../../fold/roles/roster.js';
 import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
-import { stepOf } from '../../time/clock.js';
-import { heldByInput } from '../../time/owner.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
-import { fadesAt } from '../../voice/fade.js';
+import { fadesThen } from '../../voice/fade.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { freshOf, meet, origin, originate } from '../../voice/records/held.js';
 import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
-import { type Cut, within } from '../seek/cut.js';
-import { byId, last } from '../sorted.js';
+import { type Cut, cuedEarly, doneEarly, within } from '../seek/cut.js';
+import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
-import { copyAhead, copyVoices, playAhead, recordOf, type Stages, standIn } from './ahead.js';
+import { playAhead, type Stages } from './ahead.js';
+import { copyAhead, copyVoices, recordOf, standIn } from './copy.js';
+import { doubts } from './doubt.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAhead, hostAt } from './tape.js';
 
@@ -31,8 +31,13 @@ export function projectAll(
   const kept = transport.history !== undefined;
   let t: number;
   let numbered: Frame | undefined;
-  if (typeof at === 'number') t = at;
-  else {
+  if (typeof at === 'number') {
+    if (!Number.isFinite(at))
+      throw new RangeError(
+        `blits: project was given ${at}; it takes a mix time as a finite number`,
+      );
+    t = at;
+  } else {
     if (!kept) throw new Error('blits: reading a frame back needs a mix made with history');
     numbered = coverFrame(transport, at.frame);
     t = numbered.at;
@@ -46,13 +51,15 @@ export function projectAll(
   // Behind, the last frame at or before `t`, read as it showed when `t` is that frame's own time.
   let cut: Cut = { seq: transport.seq, strict: false };
   let u = ahead ? hostAhead(transport, t) : hostAt(transport, t);
+  // Ahead of a clock that never gets there, the copies start where it stands and jump on from there.
+  if (ahead && !Number.isFinite(u)) u = transport.u;
   if (!ahead && kept) {
     if (numbered === undefined) cover(transport, t);
     const frame = numbered ?? transport.frames.at(t);
-    if (frame !== undefined) {
-      cut = { seq: frame.seq, strict: frame.at === t };
-      if (frame.at === t) u = frame.u;
-    }
+    if (frame === undefined)
+      throw new Error(`blits: ${t} is older than this mix's history reaches`);
+    cut = { seq: frame.seq, strict: frame.at === t };
+    if (frame.at === t) u = frame.u;
   } else if (!ahead) stands(transport, t);
   const c = new Transport(undefined, true);
   c.offset = transport.offset;
@@ -144,9 +151,12 @@ export function projectAll(
         stages === undefined
           ? null
           : (subject: I) => {
-              if (stages.met.has(subject)) return;
-              stages.met.add(subject);
-              for (const stage of stages.at) stage.fold(subject);
+              // Counted as each stop is read, so a read that throws leaves the rest for a retry.
+              const at = stages.at;
+              for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
+                (at[i] as Mixer<unknown, unknown>).fold(subject);
+                stages.met.set(subject, i + 1);
+              }
             };
       return {
         timestamp: t,
@@ -174,11 +184,13 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
   const host = mix.opts.host;
   const then =
     was && typeof host === 'object' && host !== null
-      ? Object.assign(Object.create(host) as object, was.fields)
+      ? Object.create(host, ownFields(was.fields))
       : undefined;
   if (was) c.hostThen = was;
   const voices = byId(
-    [...mix.cued, ...mix.gone].filter((v) => v.cuedSeq <= cut.seq && !within(cut, v.doneSeq, true)),
+    [...mix.cued, ...mix.gone].filter(
+      (v) => within(cut, v.cuedSeq, cuedEarly(v)) && !within(cut, v.doneSeq, doneEarly(v)),
+    ),
   );
   // Not pinned again: the controls kept give each start where the mix's rate had moved it.
   copyVoices(
@@ -192,10 +204,10 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
         controlsAt(log, cut),
       );
       if (then !== undefined) copy.setting.host = then;
-      // Its own, which a fade the copy plays out writes to.
+      // Its own, which a fade the copy plays out writes to, as they stood at the cut.
       if (v.parts !== null) copy.parts = new Map(v.parts);
       if (v.parted !== null) copy.parted = new Map(v.parted);
-      if (v.left !== null) fadesAt(copy, v.left.after(cut), cut.seq);
+      fadesThen(copy, v.left?.after(cut) ?? [], cut.seq);
       if (copy.parted !== null)
         for (const [subject, p] of copy.parted) {
           // A ramp that has ended since was still running at `t`.
@@ -210,6 +222,14 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
   );
   stateAt(c, t, cut);
   recount(c);
+}
+
+/** Recorded host fields as own properties, which a getter on the host they shadow cannot refuse. */
+function ownFields(fields: Record<string, unknown>): PropertyDescriptorMap {
+  const out: PropertyDescriptorMap = {};
+  for (const [k, value] of Object.entries(fields))
+    out[k] = { value, writable: true, enumerable: true, configurable: true };
+  return out;
 }
 
 /**
@@ -237,7 +257,9 @@ export function recall<I, O>(
     voice.left?.at(subject, cut) ??
     heldAt(voice, subject, recordOf(mix, voice, subject), t, cut.seq);
   if (live === undefined) return undefined;
-  const snap = live.snaps && last(live.snaps, t, true);
+  const snaps = live.snaps;
+  const snap =
+    snaps === undefined ? undefined : snaps[upTo(snaps, lastIndex(snaps, t, true), cut.seq)];
   if (snap) {
     const h = copyHeld(voice, snap.held);
     restedBy(h, live.restedAt, t);
@@ -263,62 +285,4 @@ export function recall<I, O>(
   h.unknown = voice.spec.from === 'current' || fresh;
   h.replay = live.inputs;
   return h;
-}
-
-/** Per channel, the least sure voice that fed it this frame. */
-function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: Doubt } {
-  const out = {} as Record<string, Doubt>;
-  for (const name of mix.names) out[name] = 'exact';
-  const rank = { exact: 0, stepped: 1, held: 2 } as const;
-  // A voice still waiting on an anchor nothing has answered may yet play, or stop, by now.
-  for (const voice of mix.cued) {
-    const anchor = voice.spec.anchor;
-    if (anchor === undefined || voice.state === 'done') continue;
-    const waiting =
-      (voice.state === 'pending' && !Number.isFinite(voice.start)) ||
-      (voice.state !== 'pending' &&
-        voice.state !== 'fading' &&
-        (anchor.out !== undefined || anchor.end !== undefined) &&
-        !Number.isFinite(voice.outAt));
-    if (!waiting || !mix.aims(voice, subject)) continue;
-    for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
-  }
-  const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
-    if (voice.state === 'done' || held.weight <= 0) return;
-    const d = doubtOf(mix, voice, held);
-    for (const slot of voice.slots) {
-      const name = mix.names[slot] as string;
-      if (rank[d] > rank[out[name] as Doubt]) out[name] = d;
-    }
-  };
-  for (let held: Subject<unknown> | null = mix.chain(subject); held !== null; held = held.next)
-    if (held.voice !== null) feed(held.voice as Voice<I, O>, held);
-  // A voice sharing one record is in no chain; its record holds the weight the fold just gave.
-  for (const voice of mix.sharers)
-    if (voice.everyone !== null && voice.state !== 'pending') feed(voice, voice.everyone);
-  return out as { [K in keyof O]-?: Doubt };
-}
-
-function doubtOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): Doubt {
-  const weight = voice.spec.weight;
-  if (held.unknown) return 'held';
-  // A weight read back from a recording is what the mix used then, so its signal's state is moot.
-  const replayed = held.replay !== undefined && last(held.replay, mix.now, true) !== undefined;
-  if (typeof weight === 'function' && weight.input && !replayed) return 'held';
-  if (voice.owner !== null && heldByInput(voice)) return 'held';
-  const reads = voice.patch.reads;
-  if (reads !== undefined && reads.length > 0) {
-    const then = mix.hostThen?.fields;
-    if (then === undefined || !reads.every((f) => f in then)) return 'held';
-  }
-  if (mix.now > (held.from ?? mix.now)) {
-    const fixed = stepOf(mix, voice) !== undefined;
-    // A read ahead reads a signal's state at every known event, and one step across a stretch
-    // with none in it is as good as any number; a read back steps it from a copy in one go.
-    const kept = held.kept !== null && held.kept.size > 0 && !replayed && mix.backward;
-    if ((voice.patch.step && !fixed) || kept) return 'stepped';
-  }
-  // A seek stepped it from a copy, and what it keeps now goes on from there.
-  if (held.copied && held.kept !== null && held.kept.size > 0 && !replayed) return 'stepped';
-  return 'exact';
 }

@@ -152,6 +152,57 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   used to keep the live object and so miss every change to it.
 - `checkDriver` reports a driver that throws a value with no string conversion, such as
   `Object.create(null)`, where it used to throw a `TypeError` of its own.
+- A read ahead through a frame whose read fell between its calls reads the frame before the calls
+  made after the read, so a voice cued and faded at rest after it is not taken out there, where the
+  read ahead took it out.
+- A call made in the frame a `rebase` resumed on replays after a seek back at the mix time it was
+  made at, and the clock keeps the step the rebase held, where both read a held step later.
+- `assess` reports a fixed-step voice read back on a mix with `maxDt` as `stepped`, as a seek there
+  does, where it reported `exact` though the cap skipped steps.
+- `assess` marks a channel `held` only where a doubtful voice gave it a value in that read, where it
+  marked every channel the voice declares in `writes`.
+- A read back leaves out a subject fade requested after the frame it reads, where reduced motion
+  turned on since could drop the subject from a frame that showed it.
+- A read of a numbered frame shows a voice faded out with `over: 0` after that frame was read, where
+  it left the voice out.
+- A read of a numbered frame leaves out a voice cued in that frame after it was read, where the
+  voice showed in it.
+- A read back with no history to a time before a mix was dropped from its transport throws, as one
+  before any other change does, where it read the transport without the dropped mix.
+- A `Mix.call` callback that syncs or seeks its own mix is made once when a seek back plays past it,
+  where the nested sync made it again, up to exhausting the stack.
+- A `Mix.call` labeled `jump` replays after a seek back at its own time, where it replayed as a
+  seek's jump and moved the clock a held step on.
+- A read ahead across a taped rate change stops at a start pinned to host time where the new rate
+  puts it, so a signal weight that keeps state meets the subject there, where it met it only at the
+  time read.
+- A read ahead past a paused mix clock leaves a voice cued for a later host time waiting, as a seek
+  there does, where it started the voice at once.
+- A read ahead that ends on a taped call no longer keeps the mixes that call was made on from being
+  collected after they are closed.
+- A projection read from inside another projection's read, as a patch probing one does, no longer
+  leaves the outer read reading the live mix.
+- A read back with recorded host fields no longer throws for a field the host gives through a getter
+  with no setter.
+- A read ahead whose patch throws partway through warming a subject reads the stops it did not
+  finish when that subject is asked again, where it skipped straight to the time read.
+- A projection read across known events no longer holds on to every object subject it was asked
+  about until the projection itself is let go.
+- A read ahead made before the first sync stops at each known start and mark on the way, so a signal
+  weight that keeps state carries it from there, where it met the subject only at the time read.
+- A read back with history to a time before the first frame throws, as one older than the history
+  reaches does, where it read the mix as it stands.
+- `project` throws a `RangeError` for a time that is not a finite number, as `sync` and `seek` do,
+  where a projection to Infinity could hang a mix with `stepMs`.
+- A read or seek to a numbered frame whose mix time a later frame shares, with the mix clock held,
+  starts a stateful voice from the copy that frame kept, where it took the later frame's.
+- A mix that joins a transport inside one of its `onSeek` listeners is no longer told of the seek
+  that landed before it joined.
+- Calling the function `onSeek` or `onWake` answers a second time no longer takes off
+  another registration of the same listener.
+- A rate written inside `Mix.call` acts as one written outside it: a negative rate on a mix without
+  a tape throws, and one on a taped mix drives, where it used to install a running-back pace
+  directly.
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
 - `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an

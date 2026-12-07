@@ -48,3 +48,13 @@ export function insertById<V extends { readonly id: number }>(list: V[], v: V): 
   while (i > 0 && (list[i - 1] as V).id > v.id) i--;
   list.splice(i, 0, v);
 }
+
+/** Steps back from `i` past the entries taken after frame `seq`, as one of several at a time is. */
+export function upTo<T extends { seq: number }>(
+  list: readonly T[],
+  i: number,
+  seq: number,
+): number {
+  while (i >= 0 && (list[i] as T).seq > seq) i--;
+  return i;
+}

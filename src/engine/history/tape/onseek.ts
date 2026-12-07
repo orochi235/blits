@@ -2,12 +2,16 @@ import type { Sought } from '../../../types/mix.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { record } from './tape.js';
+import { calling, record } from './tape.js';
 
 /** Adds `fn` to `fns`, answering the function that takes it off again. */
 export function listen<F>(fns: F[], fn: F): () => void {
   fns.push(fn);
+  let on = true;
   return () => {
+    // Called again, it would take off another registration of the same function.
+    if (!on) return;
+    on = false;
     const i = fns.indexOf(fn);
     if (i >= 0) fns.splice(i, 1);
   };
@@ -25,8 +29,10 @@ export function onSeek<I, O>(this: Mixer<I, O>, fn: (s: Sought) => void): () => 
  */
 export function told(transport: Transport, s: Sought): void {
   const n = transport.seeks;
+  // Taken first: a mix a transport listener joins took no part in the seek.
+  const members = [...transport.members];
   if (!tell(transport.seekFns, s, transport, n)) return;
-  for (const m of [...transport.members]) {
+  for (const m of members) {
     const fns = m.seekFns;
     if (fns !== null && !tell(fns, s, transport, n)) return;
   }
@@ -50,16 +56,16 @@ export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): vo
   this.attached();
   const transport = this.transport;
   // What `fn` calls on the mix is the call's own, made again with it, so it is not recorded apart.
-  const was = transport.replaying;
+  const was = calling.has(transport);
   const from = transport.nextId;
   // Hushed, so an onWake listener runs once the call is taped, and what it does is taped apart.
   transport.hushed++;
   try {
-    transport.replaying = true;
+    calling.add(transport);
     try {
       fn();
     } finally {
-      transport.replaying = was;
+      if (!was) calling.delete(transport);
       // What `fn` made before it threw is kept, so it is made again too.
       recordCall(this, label, fn, from, transport.nextId);
     }

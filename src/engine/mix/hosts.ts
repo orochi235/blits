@@ -4,6 +4,7 @@ import { readOf } from '../../values/motion/easing/velocity.js';
 import { numericOf } from '../fold/channels.js';
 import { noted, recordBands, remember } from '../history/history.js';
 import { leap } from '../history/seek/leaps.js';
+import { fixedSteps } from '../history/tape/doubt.js';
 import { record, taping } from '../history/tape/tape.js';
 import { Arg } from '../lanes/lane.js';
 import type { LaneHost, Lanes } from '../lanes/lanes.js';
@@ -12,7 +13,6 @@ import { listed } from '../marks/listed.js';
 import { hostOf, markOf, readingAt } from '../marks/marks.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
-import { stepOf } from '../time/clock.js';
 import { descendants, ownerReading, ownWeight, signalled } from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { Book, type BookHost } from '../time/transport/book.js';
@@ -205,8 +205,7 @@ function seekDoubt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, rebuild: boolean)
     return 'held';
   if (voice.keeping) return 'stepped';
   if (patch.step === undefined) return 'exact';
-  const fixed = stepOf(mix, voice) !== undefined && mix.opts.maxDt === undefined;
-  return fixed ? 'exact' : 'stepped';
+  return fixedSteps(mix, voice) ? 'exact' : 'stepped';
 }
 
 /** A voice's patch kept state on a record: it is stateful from now on. */

@@ -463,3 +463,322 @@ describe("a read at the mix's own time", () => {
     }
   });
 });
+
+describe('a read of a numbered frame', () => {
+  it('starts from the copy that frame kept, not a later one at the same mix time', () => {
+    const a = { id: 'a' };
+    const owner = {};
+    /** Holds the mix clock for frames at host times 100, 200 and so on up to `held`, then runs on. */
+    const run = (held: number) => {
+      const host = { v: 0 };
+      const count = patch<Part, Pose>(
+        0,
+        (_p, _s, st) => {
+          const k = st.keep(owner, () => ({ n: 0 }));
+          k.n += (st.host as typeof host).v;
+          return { x: k.n };
+        },
+        { writes: ['x'], reads: ['v'] },
+      );
+      const m = mix<Part, Pose>(K, { host, history: { ms: 5000, every: 0, inputs: true } });
+      const h = m.cue({ patch: count });
+      m.sync(0);
+      m.rate = 0;
+      const seqs: number[] = [];
+      for (let t = 100; t <= held; t += 100) {
+        host.v = t;
+        m.sync(t);
+        // Read again at the same mix time, so each frame keeps a copy of its own.
+        h.seek(0);
+        m.probe(a);
+        seqs.push(m.seq);
+      }
+      m.rate = 1;
+      m.sync(held + 100);
+      m.probe(a);
+      return { m, seqs };
+    };
+    const all = run(300);
+    for (const [i, frame] of all.seqs.entries()) {
+      const alone = run(100 * (i + 1));
+      expect(all.m.project({ frame }).probe(a).x).toBe(alone.m.project({ frame }).probe(a).x);
+    }
+  });
+});
+
+describe('a read back with history', () => {
+  it('throws for a time before the first frame, inside the history window', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000 } });
+    m.cue({ patch: wave });
+    m.sync(0);
+    m.sync(20);
+    expect(() => m.project(-10)).toThrow(/older than this mix's history reaches/);
+  });
+});
+
+describe('a read ahead before the first sync', () => {
+  it('stops at a known start on the way, as syncing there would', () => {
+    const a = { id: 'a' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const build = () => {
+      const m = mix<Part, Pose>(K, { name: 'm' });
+      m.cue({ patch: still, start: 96, weight: slew(level<Part>(1), { riseMs: 100, from: 0 }) });
+      return m;
+    };
+    const live = build();
+    live.sync(96);
+    live.probe(a);
+    live.sync(112);
+    const want = live.probe(a).x;
+    expect(want).toBeGreaterThan(0);
+    expect(build().project(112).probe(a).x).toBeCloseTo(want, 9);
+  });
+});
+
+describe('a read ahead that throws while warming a subject', () => {
+  it('reads the stops it did not finish when the subject is asked again', () => {
+    const a = { id: 'a' };
+    let boom = false;
+    const run = (throwing: boolean) => {
+      const stepped = patch<Part, Pose, { x: number }>(
+        0,
+        (_p, _s, st) => {
+          if (boom && st.timestamp === 100) {
+            boom = false;
+            throw new Error('not yet');
+          }
+          return { x: st.state.x };
+        },
+        {
+          writes: ['x'],
+          state: () => ({ x: 0 }),
+          step: (s, dt) => {
+            s.x += (50 - s.x) * Math.min(1, dt / 200);
+          },
+        },
+      );
+      const m = mix<Part, Pose>(K, { name: 'm' });
+      m.cue({ patch: stepped });
+      m.cue({ patch: wave, start: 100 });
+      m.cue({ patch: wave, start: 200 });
+      m.sync(0);
+      m.probe(a);
+      const p = m.project(300);
+      boom = throwing;
+      if (throwing) expect(() => p.probe(a)).toThrow('not yet');
+      return p.probe(a).x;
+    };
+    expect(run(true)).toBe(run(false));
+  });
+});
+
+describe('a read back through recorded host fields', () => {
+  it('reads a field the host gives through a getter', () => {
+    const a = { id: 'a' };
+    let x = 1;
+    const host = {
+      get x() {
+        return x;
+      },
+    };
+    const follow = patch<Part, Pose>(0, (_p, _s, st) => ({ x: (st.host as typeof host).x }), {
+      writes: ['x'],
+      reads: ['x'],
+    });
+    const m = mix<Part, Pose>(K, { host, history: { ms: 5000, inputs: true } });
+    m.cue({ patch: follow });
+    m.sync(0);
+    expect(m.probe(a).x).toBe(1);
+    x = 2;
+    m.sync(100);
+    m.probe(a);
+    expect(m.project(0).probe(a).x).toBe(1);
+  });
+});
+
+describe('a projection read inside another', () => {
+  it('leaves the outer read as it found it', async () => {
+    const { reading } = await import('../../../../src/engine/mix/signals/reading.js');
+    const a = { id: 'a' };
+    const other = mix<Part, Pose>(K, { name: 'other' });
+    other.cue({ patch: wave });
+    other.sync(0);
+    const after: unknown[] = [];
+    const nested = patch<Part, Pose>(
+      0,
+      () => {
+        if (!reading.live) {
+          other.project(0).probe(a);
+          after.push([reading.live, reading.back]);
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'] },
+    );
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 } });
+    m.cue({ patch: nested });
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    m.probe(a);
+    m.project(0).probe(a);
+    expect(after.length).toBeGreaterThan(0);
+    for (const e of after) expect(e).toEqual([false, { seq: expect.any(Number), strict: true }]);
+  });
+});
+
+describe('a read ahead past a paused clock', () => {
+  it('leaves a voice cued for a later host time waiting, as a seek there does', () => {
+    const a = { id: 'a' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm' });
+    m.sync(0);
+    m.sync(100);
+    m.rate = 0;
+    m.sync(200);
+    m.cue({ patch: still, start: 1000 });
+    expect(m.project(150).probe(a).x).toBe(m.probe(a).x);
+  });
+});
+
+describe('a read ahead across a taped rate change', () => {
+  it('stops at a start pinned to host time where the new rate puts it', () => {
+    const a = { id: 'a' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 10_000, tape } });
+    m.sync(0);
+    m.rate = 2;
+    // A weight that rises from where it first meets the subject, so a later first read shows less.
+    m.cue({ patch: still, start: 100, weight: slew(level<Part>(1), { riseMs: 100, from: 0 }) });
+    const seen = new Map<number, number>();
+    for (let u = 10; u <= 200; u += 10) {
+      m.sync(u);
+      if (u === 20) m.rate = 1;
+      seen.set(m.now, m.probe(a).x);
+    }
+    expect(seen.get(150)).toBeGreaterThan(0);
+    m.seek(20);
+    expect(m.project(150).probe(a).x).toBeCloseTo(seen.get(150) as number, 9);
+  });
+});
+
+describe('a read of a numbered frame after a cue in it', () => {
+  it('shows a voice cued before the frame was read, and not one cued after', () => {
+    const a = { id: 'a' };
+    const still = (x: number) => patch<Part, Pose>(10_000, () => ({ x }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 } });
+    m.sync(0);
+    m.sync(100);
+    const frame = m.seq;
+    m.cue({ patch: still(1) });
+    const shown = m.probe(a).x;
+    m.cue({ patch: still(10) });
+    m.sync(200);
+    expect(shown).toBe(1);
+    expect(m.project({ frame }).probe(a).x).toBe(shown);
+  });
+});
+
+describe('a read of a numbered frame after a fade in it', () => {
+  it('shows a voice faded out after the frame was read', () => {
+    const a = { id: 'a' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 } });
+    const h = m.cue({ patch: still });
+    m.sync(0);
+    m.sync(100);
+    const frame = m.seq;
+    const shown = m.probe(a).x;
+    h.fade({ over: 0 });
+    m.sync(200);
+    expect(shown).toBe(1);
+    expect(m.project({ frame }).probe(a).x).toBe(shown);
+  });
+});
+
+describe('a read back to before a subject fade', () => {
+  it('leaves out the fade, with reduced motion turned on since', () => {
+    const a = { id: 'a' };
+    let reduced = false;
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 }, reduce: () => reduced });
+    const h = m.cue({ patch: still });
+    m.sync(0);
+    m.sync(100);
+    const frame = m.seq;
+    const shown = m.probe(a).x;
+    m.sync(200);
+    h.fade({ subject: a, over: 1000 });
+    m.probe(a);
+    reduced = true;
+    m.sync(300);
+    m.probe(a);
+    expect(shown).toBe(1);
+    expect(m.project({ frame }).probe(a).x).toBe(shown);
+  });
+});
+
+describe('assess', () => {
+  it('holds only the channels a doubtful voice gave a value', () => {
+    const a = { id: 'a' };
+    const half = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x', 'gain'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 } });
+    m.cue({ patch: half, weight: slew(level<Part>(1), { riseMs: 100, from: 0 }) });
+    for (let t = 0; t <= 200; t += 20) {
+      m.sync(t);
+      m.probe(a);
+    }
+    expect(m.project(100).assess(a)).toEqual({ x: 'held', gain: 'exact' });
+  });
+});
+
+describe('assess under maxDt', () => {
+  it('reports a fixed-step voice read back across a capped gap as stepped', () => {
+    const a = { id: 'a' };
+    const count = patch<Part, Pose, { n: number }>(0, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s) => {
+        s.n++;
+      },
+    });
+    const m = mix<Part, Pose>(K, {
+      name: 'm',
+      stepMs: 10,
+      maxDt: 20,
+      history: { ms: 5000, every: 200 },
+    });
+    m.cue({ patch: count });
+    for (let t = 0; t <= 300; t += 10) {
+      m.sync(t);
+      m.probe(a);
+    }
+    expect(m.project(100).assess(a).x).toBe('stepped');
+  });
+});
+
+describe('a read ahead through a frame read between its calls', () => {
+  it('reads the frame before the calls made after its read', () => {
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    // At rest where it starts, so a fade at rest read there takes it out.
+    const rise = patch<Part, Pose>(1000, (p) => ({ x: 10 * p }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 10_000, tape } });
+    const seen = new Map<number, number>();
+    for (let t = 0; t <= 400; t += 20) {
+      m.sync(t);
+      if (t === 200) {
+        m.cue({ patch: still, subjects: [b] });
+        m.probe(a);
+        m.cue({ patch: rise, subjects: [a] }).fade({ at: 'rest' });
+        // Not read again this frame, so the voice first meets its subject next frame.
+        continue;
+      }
+      seen.set(t, m.probe(a).x);
+    }
+    expect(seen.get(300)).toBeGreaterThan(0);
+    m.seek(100);
+    expect(m.project(300).probe(a).x).toBeCloseTo(seen.get(300) as number, 9);
+  });
+});

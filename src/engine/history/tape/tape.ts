@@ -5,6 +5,7 @@ import { dozing, type Woke } from '../../time/transport/doze.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { held, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
+import { beforeRead } from '../seek/cut.js';
 
 /**
  * Where a recorded call is made again: on the mixes the host made it on, or, for a read ahead, on
@@ -24,6 +25,13 @@ let stage = live;
 let failed: { error: unknown } | undefined;
 /** The mixes whose frame read after a call a read ahead's stage has made again, since `takeFramed`. */
 let shown = new Set<Mixer<unknown, unknown>>();
+/**
+ * The mixes a call a read ahead's stage has made again came after their frame's read, since
+ * `takeLate`, each with the mix time of the last such call.
+ */
+let late = new Map<Mixer<unknown, unknown>, number>();
+/** The mix time of the call the tape is making again. */
+let playing = Number.NaN;
 
 /**
  * The mixes whose frame at the time of the calls a read ahead's stage made since the last ask read
@@ -32,6 +40,13 @@ let shown = new Set<Mixer<unknown, unknown>>();
 export function takeFramed(): ReadonlySet<Mixer<unknown, unknown>> {
   const out = shown;
   if (out.size > 0) shown = new Set();
+  return out;
+}
+
+/** As `takeFramed`, the mixes a call came after their frame's read, and forgets them. */
+export function takeLate(): ReadonlyMap<Mixer<unknown, unknown>, number> {
+  const out = late;
+  if (out.size > 0) late = new Map();
   return out;
 }
 
@@ -66,16 +81,28 @@ interface Recorder {
   readonly projecting: boolean;
 }
 
+/** Tapes a replay is walking. */
+const walking = new Set<Tape>();
+
+/** Transports running a `Mix.call` callback, whose calls are the call's own, not taped apart. */
+export const calling = new Set<Transport>();
+
 /** Whether `record` keeps a call made on `on` now, so a caller can skip making one it would drop. */
 export function taping(on: Recorder): boolean {
-  return on.tape !== undefined && !on.replaying && !on.projecting;
+  if (on.tape === undefined || on.replaying || on.projecting) return false;
+  return !calling.has((on as { transport?: Transport }).transport ?? (on as unknown as Transport));
 }
 
 /**
  * Records a host call, which `again` makes once more when the mix plays past it after a seek, or
- * when a read ahead does, on the stage it is given.
+ * when a read ahead does, on the stage it is given. `jump` marks a seek's jump, which replays as one.
  */
-export function record(on: Recorder, label: string, again: (stage: Stage) => void): void {
+export function record(
+  on: Recorder,
+  label: string,
+  again: (stage: Stage) => void,
+  jump = false,
+): void {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return;
   const slept = on.members === undefined ? (on as unknown as Mixer<unknown, unknown>) : null;
@@ -84,9 +111,9 @@ export function record(on: Recorder, label: string, again: (stage: Stage) => voi
     again = inSleep(slept, slept.woke, again);
   }
   // A call made before anything read its mix this frame shows in that frame's read.
-  const before = (on.members ?? [on as unknown as Mixer<unknown, unknown>]).filter(
-    (m) => m.syncing || !m.looked,
-  );
+  const mixes = on.members ?? [on as unknown as Mixer<unknown, unknown>];
+  const before = mixes.filter(beforeRead);
+  const after = before.length === mixes.length ? [] : mixes.filter((m) => !beforeRead(m));
   const op: TapeOp = {
     label,
     apply() {
@@ -95,6 +122,7 @@ export function record(on: Recorder, label: string, again: (stage: Stage) => voi
         return;
       }
       for (const m of before) shown.add(m);
+      for (const m of after) late.set(m, playing);
       // Thrown inside the tape's `redo`, it would leave the tape without the entry.
       try {
         again(stage);
@@ -105,7 +133,8 @@ export function record(on: Recorder, label: string, again: (stage: Stage) => voi
     invert: () => undone,
   };
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
-  t.stamps.mint(madeTo(tape), { at: t.now, u: t.u, seq: t.seq, jump: label === 'jump' });
+  const early = before.length > 0;
+  t.stamps.mint(madeTo(tape), { at: t.now, u: t.u, seq: t.seq, jump, early });
   tape.recordEntry([op], label);
 }
 
@@ -183,7 +212,8 @@ export function hostAhead(
  * made to read the recorded one. Answers the host time of the last frame it played, NaN for none.
  * Given `onto` and the stage of its copies, it makes them on those, and the caller puts the tape
  * back. `lands` is a sync's own frame landing what waits with the mix clock standing still, as a
- * rebase's does.
+ * rebase's does. With `stops`, it stops short between a frame's calls made before its read and those
+ * made after, where a read ahead stops.
  */
 export function replay(
   transport: Transport,
@@ -191,18 +221,24 @@ export function replay(
   onto: Transport = transport,
   on: Stage = live,
   lands = false,
+  stops = false,
 ): number {
   const tape = transport.tape;
-  if (tape === undefined) return Number.NaN;
+  // A sync or read a replayed call makes would replay that call again, which the tape still holds.
+  if (tape === undefined || walking.has(tape)) return Number.NaN;
   const u = onto.u;
   let last = Number.NaN;
   let seq = Number.NaN;
+  let early = true;
+  walking.add(tape);
   try {
     for (;;) {
       const k = tape.timestampAt(tape.undoDepth());
       if (k === undefined) return last;
       const s = transport.stamps.of(madeTo(tape), k);
       if (!due(s)) return last;
+      if (stops && !Number.isNaN(seq) && s.seq === seq && early && s.early === false) return last;
+      early = s.early !== false;
       if (s.seq !== seq) {
         seq = s.seq;
         // A jump left the frame the host made it in, a held step before it, which plays first.
@@ -223,21 +259,26 @@ export function replay(
         last = at;
         onto.u = at;
         let now = onto.pace === null ? at : onto.pace.reading(at);
+        // A rebase's hold a seek back cut is held again, as a jump's is; one still on the pace is not.
+        const rehold = s.held === true && !s.jump && now !== s.at;
+        const stepped = s.jump || rehold;
         if (
-          (off || s.jump || transport.drive !== null) &&
+          (off || stepped || transport.drive !== null) &&
           now !== s.at &&
           s.at > Number.NEGATIVE_INFINITY
         ) {
-          // A jump on the recorded run held the clock, any ramp with it, for a step before it landed.
-          onto.fix(s.at, s.jump && !off && transport.drive === null ? from : at);
+          // A jump or a rebase on the recorded run held the clock, any ramp with it, for a step
+          // before the frame.
+          onto.fix(s.at, stepped && !off && transport.drive === null ? from : at);
           now = s.at;
         }
-        // The jump moved host time on a held step past the host's own clock; so does its replay.
-        if (s.jump) onto.lag += step;
+        // A jump or a rebase moved host time a held step past the host's clock; so does its replay.
+        if (stepped) onto.lag += step;
         begin(onto, at, now, lands && at === u);
       }
       transport.replaying = true;
       stage = on;
+      playing = s.at;
       try {
         tape.redo();
       } finally {
@@ -251,6 +292,7 @@ export function replay(
       }
     }
   } finally {
+    walking.delete(tape);
     onto.u = u;
   }
 }

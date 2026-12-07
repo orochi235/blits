@@ -297,8 +297,10 @@ export interface Mix<I, O, H = unknown> {
    * at every known event on the way: each call, and each mark `marks` would list. It throws
    * for the two a copy cannot take: a `drop` of a subject a motion patch holds, and a retarget or
    * push made before its voice met the subject. Behind it, with {@link MixOptions.history | `history`}, it reads the last frame at or before `time`
-   * as that frame showed, and throws for a time older than the history reaches. On a transport it
-   * reads every mix on it together, so anchors across them answer.
+   * as that frame showed, and throws for a time older than the history reaches. Reduced motion is
+   * not recorded, so it reads as `reduce` answers now. On a transport it
+   * reads every mix on it together, so anchors across them answer. A `time` that is not a finite
+   * number throws.
    *
    * Without {@link MixOptions.history | `history`} it reads back only where how the mix stands now says what it showed then,
    * and throws otherwise, saying why. Every voice has to play as it was cued and read by its clock
