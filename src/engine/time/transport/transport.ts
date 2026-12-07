@@ -14,16 +14,16 @@ import {
   type Clock,
   clampTime,
   elapsedWith,
-  ended,
   rampOf,
   rampTime,
   rateWith,
   rebaseWith,
   retime,
-  timeWith,
 } from '../clock.js';
 import { pin } from '../place.js';
+import type { Announced } from './announce.js';
 import { dozing } from './doze.js';
+import { type Drive, driveFloor, driven, drivenWhen, steer } from './drive.js';
 import { Pace } from './pace.js';
 import { above, HELD, Stamps } from './stamps.js';
 import { throwLater } from './ticker.js';
@@ -41,29 +41,6 @@ import type {
   TransportOptions,
   TransportProjection,
 } from '../../../types.js';
-
-/**
- * A mark the host announced on a score: `at` in host time, so the rate never moves one, and NaN
- * until the next sync for one announced as now before any sync.
- */
-export interface Announced {
-  name: string;
-  score: string | undefined;
-  tags: readonly string[];
-  at: number;
-  order: number;
-  /** The frame it was announced in, for a read back to know what was known. */
-  seq: number;
-  /** The slot of the mix that announced it, -1 for the transport; only it sees an unnamed score. */
-  slot: number;
-  /** That mix's name, for `Marked.mix`. */
-  mix: string | undefined;
-  /**
-   * Its mix time, fixed when a store takes the clocks before it out of memory, which reading `at`
-   * through the clocks left would misplace: see `markAt`.
-   */
-  t?: number;
-}
 
 type Member = Mixer<unknown, unknown>;
 
@@ -94,7 +71,7 @@ export class Transport implements TransportApi {
   holders: ScoreHolders = new Map();
   private wakeFns: (() => void)[] = [];
   /** Whether it has woken since the last sync, so it wakes once. */
-  private woken = false;
+  woken = false;
   /** The mix clock at the last sync or seek. */
   now = Number.NaN;
   /**
@@ -145,7 +122,7 @@ export class Transport implements TransportApi {
    * as a function of `wall`, the host ms counted since, less what `rebase` took out. Each sync
    * seeks there, so the mixes show what they showed when they played through it. Null otherwise.
    */
-  drive: { clock: Clock; wall: number } | null = null;
+  drive: Drive | null = null;
   /** True while a sync seeks by `drive`, so the seek leaves the drive's clock where it is. */
   driving = false;
   /** True while the tape makes a recorded call again, so it is not recorded twice. */
@@ -336,7 +313,7 @@ export class Transport implements TransportApi {
     // A host clock that went back counts no time, as a rebase does, and reads on from there.
     if (timestamp < this.last) this.rebasing = true;
     if (this.drive !== null) {
-      this.driven(timestamp);
+      driven(this, timestamp);
       return;
     }
     const before = this.now;
@@ -441,61 +418,6 @@ export class Transport implements TransportApi {
   }
 
   /**
-   * A sync under `drive`: seeks to where its clock reads, held at the earliest moment history
-   * reaches. Once the clock runs forward at a steady rate with no recorded call left ahead, the
-   * drive ends there and that rate becomes the mix's own, so syncs play on live.
-   */
-  private driven(timestamp: number): void {
-    const drive = this.drive as { clock: Clock; wall: number };
-    if (!this.rebasing && !Number.isNaN(this.last)) drive.wall += timestamp - this.last;
-    this.rebasing = false;
-    this.last = timestamp;
-    this.woken = false;
-    const clock = drive.clock;
-    let t = clampTime(elapsedWith(clock, drive.wall));
-    const floor = this.driveFloor;
-    if (t < floor) {
-      t = floor;
-      drive.clock = { anchorNow: drive.wall, anchorElapsed: floor, rate: 0, ramp: null };
-    }
-    if (t !== this.now) {
-      this.driving = true;
-      try {
-        seek(this, t);
-      } finally {
-        this.driving = false;
-      }
-    } else {
-      // Held where it stands, a call the host made since the last frame begins a new one, numbered
-      // so a seek back finds the frame before it as it showed. Ticking every sync would grow the
-      // frame records without end while it stays held.
-      if (this.members.some((m) => m.stirred)) {
-        this.tick(t);
-        for (const m of this.members) if (waits(m)) move(m, t);
-      }
-      for (const m of this.members) {
-        m.frame = nextFrame();
-        m.lanes?.refill();
-      }
-    }
-    const c = drive.clock;
-    const steady = ended(c, drive.wall);
-    const rate = rateWith(c, drive.wall);
-    if (steady && rate >= 0 && !this.callsAhead) {
-      this.drive = null;
-      // Its syncs moved the clock by seeks, if at all, so the host reads on from where it stands now.
-      this.offset = this.last - this.u;
-      // A ramp the mix's own clock has under way would carry on from here, so it is replaced too.
-      if (rate !== this.pacedRate || (this.pace?.rampAt(this.u) ?? null) !== null)
-        this.ramp(rate, 0);
-    }
-    for (const m of this.members) {
-      const bookers = m.bookers;
-      if (bookers !== null) for (const b of bookers) b.sync();
-    }
-  }
-
-  /**
    * Moves the mix clock to `t` at once, a held step of host time on, its rate and any ramp running on
    * from there as they stood; answers the host time it lands at. A seek ahead the rate never carries
    * the mix to jumps this way.
@@ -533,7 +455,7 @@ export class Transport implements TransportApi {
   }
 
   /** The rate the mix's own clock plays at, apart from any drive. */
-  private get pacedRate(): number {
+  get pacedRate(): number {
     return this.pace === null ? 1 : this.pace.rateAt(this.u);
   }
 
@@ -543,30 +465,11 @@ export class Transport implements TransportApi {
   }
 
   /** Whether the tape holds calls ahead of where the transport stands, after a seek back. */
-  private get callsAhead(): boolean {
+  get callsAhead(): boolean {
     const tape = this.tape;
     return (
       tape !== undefined && !this.projecting && tape.timestampAt(tape.undoDepth()) !== undefined
     );
-  }
-
-  /** Runs the mix by `drive` from now, at `rate`, reached over `over` host ms. */
-  private steer(rate: number, over: number): void {
-    if (this.history === undefined || this.tape === undefined)
-      throw new RangeError(
-        `blits: a mix's rate goes below 0 only under history with a tape, since running back replays what it showed; ${rate} was given`,
-      );
-    if (Number.isNaN(this.now))
-      throw new Error('blits: a mix that has never synced has nothing to run back through');
-    let drive = this.drive;
-    if (drive === null) {
-      const clock = { anchorNow: 0, anchorElapsed: this.now, rate: this.pacedRate, ramp: null };
-      drive = { clock, wall: 0 };
-      this.drive = drive;
-    }
-    retime(drive.clock, drive.wall, rate, over);
-    for (const m of this.members) m.stir();
-    this.woke();
   }
 
   /** A seek the host made while a drive runs: the drive runs on from where it landed. */
@@ -688,7 +591,7 @@ export class Transport implements TransportApi {
     }
     // The host time since the last sync first: added to `wall` alone, it could vanish below an ulp.
     const t = clampTime(elapsedWith(drive.clock, drive.wall + (timestamp - this.last)));
-    const floor = this.driveFloor;
+    const floor = driveFloor(this);
     return t < floor ? floor : t;
   }
 
@@ -703,20 +606,10 @@ export class Transport implements TransportApi {
     return u < this.u ? this.u : u;
   }
 
-  /** The earliest mix time a drive runs back to: where history reaches, held there. */
-  private get driveFloor(): number {
-    const first = this.pager === null ? (this.frames.first?.at ?? this.born) : this.born;
-    return Math.max(this.born, this.floor, first);
-  }
-
   when(time: number): number {
     const drive = this.drive;
     if (drive === null) return hostOf(this, time);
-    const c = { ...drive.clock };
-    rebaseWith(c, drive.wall);
-    // Behind, the clock is read as its mirror, which runs forward wherever it runs back.
-    const at = time < c.anchorElapsed ? timeWith(mirror(c), -time) : timeWith(c, time);
-    return at + this.last - drive.wall;
+    return drivenWhen(this, drive, time);
   }
 
   get rate(): number {
@@ -742,7 +635,7 @@ export class Transport implements TransportApi {
     // A call the tape plays again sets the rate it recorded; a drive is the host's, never taped. A
     // rate set while recorded calls lie ahead drives too, so it plays them on rather than cutting them.
     if (!this.replaying && !this.bare && (rate < 0 || this.drive !== null || this.callsAhead)) {
-      this.steer(rate, over);
+      steer(this, rate, over);
       return;
     }
     const reach = this.history === undefined ? Number.NEGATIVE_INFINITY : this.keepsFrom();
@@ -756,44 +649,6 @@ export class Transport implements TransportApi {
     }
     if (this.members.length === 0) this.woke();
   }
-}
-
-/** A clock reading the negative of `c` at every moment. */
-function mirror(c: Clock): Clock {
-  const r = c.ramp;
-  return {
-    anchorNow: c.anchorNow,
-    anchorElapsed: -c.anchorElapsed,
-    rate: -c.rate,
-    ramp: r === null ? null : { from: -r.from, to: -r.to, over: r.over },
-  };
-}
-
-/** Puts a mark on a score: one the transport announced, or a mix on it, `slot`. */
-export function announce(
-  transport: Transport,
-  name: string,
-  opts: { at?: number; score?: string; tags?: readonly string[] },
-  slot: number,
-  mix: string | undefined,
-): void {
-  const at = opts.at !== undefined ? opts.at - transport.offset : transport.u;
-  const mark: Announced = {
-    name,
-    score: opts.score,
-    tags: opts.tags ?? [],
-    at,
-    order: transport.takeId(),
-    seq: transport.seq,
-    slot,
-    mix,
-  };
-  transport.announced.push(mark);
-  transport.settle();
-  record(transport, 'announce', (stage) => {
-    const to = stage.transport(transport);
-    to.announced.push({ ...mark, seq: to.seq });
-  });
 }
 
 /**
