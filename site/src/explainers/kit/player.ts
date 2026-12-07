@@ -49,7 +49,7 @@ export class Player<I, O, C> {
   private readonly solos: Played<I, O>[];
   private readonly clock: Pick<Mix<I, O>, 'sync' | 'seek' | 'onSeek'>;
   /** The clock's sequence after each visible frame. */
-  private readonly seqs: number[] = [];
+  private readonly seqs: (number | undefined)[] = [];
   private readonly subjects: I[];
   private readonly voices: VoiceDef<I, O>[];
   private readonly events: SceneEvent<I, O>[];
@@ -136,7 +136,7 @@ export class Player<I, O, C> {
             this.stalled = false;
           }
           if (!s.back) return;
-          const i = this.seqs.findIndex((seq) => seq > s.frame);
+          const i = this.seqs.findIndex((seq) => seq !== undefined && seq > s.frame);
           if (i >= 0) this.seqs.length = i;
           if (!this.own) {
             this.reached = Math.min(this.reached, this.lastNow(this.k, true)?.k ?? -1);
@@ -336,7 +336,7 @@ export class Player<I, O, C> {
   private lastNow(k: number, held = false): ({ k: number } & Nows[number]) | undefined {
     for (let j = k; j >= 0; j--) {
       const kept = this.nows[j];
-      if (kept !== undefined && (!held || this.seqs[j] !== undefined)) return { k: j, ...kept };
+      if (kept !== undefined && (!held || this.keeps(j))) return { k: j, ...kept };
     }
     return undefined;
   }
@@ -383,21 +383,21 @@ export class Player<I, O, C> {
    * that did, and the frames up to it show as a fresh run shows them.
    */
   private back(k: number): void {
-    const last = this.lastNow(k, true) ?? this.firstHeld();
+    const last = this.stalled ? undefined : this.seekKept(k);
     const main = this.main.mix;
     if (last === undefined) {
+      if (!Number.isNaN(main.now)) {
+        this.follow(main.now);
+        return;
+      }
       this.wall = (k + 1) * FRAME;
       this.k = k;
       this.hidden = this.hiddenAt(k);
       this.fresh(k);
       return;
     }
-    if (!this.stalled) {
-      const s = this.seqs[last.k];
-      if (s !== undefined) this.clock.seek({ frame: s });
-      this.stalled = Math.abs(main.now - last.now) > 0.5;
-    }
-    if (this.stalled) {
+    this.stalled = Math.abs(main.now - last.now) > 0.5;
+    if (this.stalled || (last.k > k && this.lastNow(k) !== undefined)) {
       this.follow(main.now);
       return;
     }
@@ -415,11 +415,31 @@ export class Player<I, O, C> {
     for (let j = last.k + 1; j <= k; j++) this.keep(j * FRAME);
   }
 
-  /** The first frame that synced and is still held, and where the mix's clock stood then. */
-  private firstHeld(): ({ k: number } & Nows[number]) | undefined {
-    const k = this.nows.findIndex((kept, j) => kept !== undefined && this.seqs[j] !== undefined);
+  /** The closest retained frame at or before the request, or the first still in memory. */
+  private seekKept(k: number): ({ k: number } & Nows[number]) | undefined {
+    for (;;) {
+      const index = this.lastNow(k, true)?.k ?? this.nows.findIndex((_, j) => this.keeps(j));
+      const kept = this.nows[index];
+      const seq = this.seqs[index];
+      if (kept === undefined || seq === undefined) return undefined;
+      try {
+        this.clock.seek({ frame: seq });
+        return { ...kept, k: index };
+      } catch (error) {
+        // A long pause at one mix time can age out a sequence without moving the horizon.
+        if (
+          !(error instanceof Error) ||
+          !error.message.startsWith(`blits: frame ${seq} is not one this mix's history holds:`)
+        )
+          throw error;
+        this.seqs[index] = undefined;
+      }
+    }
+  }
+
+  private keeps(k: number): boolean {
     const kept = this.nows[k];
-    return kept === undefined ? undefined : { k, ...kept };
+    return this.seqs[k] !== undefined && kept !== undefined && kept.now >= this.main.mix.horizon;
   }
 
   /** Shows frame `k`, before any frame synced, as a fresh run shows it: nothing probed yet. */
@@ -457,7 +477,7 @@ export class Player<I, O, C> {
       if (!moved) return;
       for (let j = Math.floor(t / FRAME + 1e-6) - 1; j >= 0; j--) {
         const seq = this.seqs[j];
-        if (seq === undefined || !scene.probing(j * FRAME, s, config)) continue;
+        if (seq === undefined || !this.keeps(j) || !scene.probing(j * FRAME, s, config)) continue;
         this.poses[i] = this.main.mix.project({ frame: seq }).probe(s, {} as O);
         return;
       }

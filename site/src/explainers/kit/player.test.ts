@@ -559,6 +559,16 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('scrubs as far back as history still reaches', () => {
+    const p = new Player(scene, {}, { name: 'player-scrub-expired', duration: 1000 });
+    p.at(4000);
+    const horizon = mixOf(p).horizon;
+    const f = p.at(0);
+    expect(f.now).toBeGreaterThanOrEqual(horizon);
+    expect(f.t).toBeGreaterThan(0);
+    p.close();
+  });
+
   it('counts hidden time once after rewinding before the first sync', () => {
     const hiding: Scene<string, Pose, object> = { ...scene, syncing: (t) => t >= 600 };
     const p = new Player(hiding, {}, { name: 'player-first-hidden-rewind', duration: 1000 });
