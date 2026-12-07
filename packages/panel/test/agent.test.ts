@@ -126,7 +126,10 @@ describe('the agent', () => {
     a.send({ kind: 'mix', id });
     a.send({ kind: 'hold', on: true });
     expect(last('hold')?.hold.canStep).toBe(false);
+    a.send({ kind: 'hold', on: false });
     m.rate = 1;
+    m.sync(200);
+    a.send({ kind: 'hold', on: true });
     a.send({ kind: 'rate', rate: 0 });
     expect(last('hold')?.hold.canStep).toBe(true);
   });
