@@ -7,6 +7,7 @@ import {
   type Segment,
 } from '../../../values/motion/laws/stretch.js';
 import { type Motions, RunField } from '../../../values/motion/motions.js';
+import type { Frames } from '../../history/frames.js';
 import { type Cut, within } from '../../history/seek/cut.js';
 import { reading } from '../../mix/signals/reading.js';
 import { absent } from '../../subject/numbers.js';
@@ -66,9 +67,9 @@ export function release<I>(
   reach = Number.NEGATIVE_INFINITY,
   seq = Number.NaN,
   early = false,
-  first = Number.NEGATIVE_INFINITY,
+  frames?: Frames,
 ): void {
-  if (at !== undefined) expireReleased(this, reach, first);
+  if (at !== undefined) expireReleased(this, reach, frames);
   this.firsts?.delete(subject);
   this.paged?.delete(subject);
   const s = this.known(subject);
@@ -80,11 +81,14 @@ export function release<I>(
 }
 
 /** Releases that no in-memory read reaches are paged before their runs are forgotten. */
-export function expireReleased<I>(motions: Motions<I>, reach: number, first: number): void {
-  const out = motions.released.filter((e) => e.at < reach || e.seq < first);
+export function expireReleased<I>(motions: Motions<I>, reach: number, frames?: Frames): void {
+  if (motions.released.length === 0) return;
+  const out: Released<I>[] = [];
+  const kept: Released<I>[] = [];
+  for (const e of motions.released) (e.at < reach || frames?.passed(e.seq) ? out : kept).push(e);
   if (out.length === 0) return;
   pageReleased(motions, out);
-  motions.released = motions.released.filter((e) => e.at >= reach && !(e.seq < first));
+  motions.released = kept;
 }
 
 /** Each subject the patch holds a run for, probed or only changed. */

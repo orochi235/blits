@@ -15,7 +15,6 @@ import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
 import { popDue, schedule } from '../voice/due.js';
 import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js';
 import { expireGone } from '../voice/gone/gone.js';
-import { expireReleased } from '../voice/gone/lives.js';
 import { pageVoice } from '../voice/gone/revive.js';
 import { changed } from '../voice/records/chain.js';
 import { begin, reorigin } from '../voice/records/held.js';
@@ -581,11 +580,6 @@ export function forget<I, O>(mix: Mixer<I, O>): void {
   const history = mix.opts.history;
   if (!mix.projecting && mix.transport.tape !== undefined && mix.transport.pager === null)
     mix.places?.prune(mix.transport.keepsFrom());
-  if (history && !mix.projecting) {
-    const reach = mix.now - history.ms;
-    const first = mix.transport.frames.first?.seq ?? Number.NEGATIVE_INFINITY;
-    for (const motion of mix.playing.keys()) expireReleased(motion, reach, first);
-  }
   if (history && mix.gone.length > 0) {
     // With a store a voice that has left pages out where it can, and stays where it cannot.
     if (mix.transport.pager !== null) expireGone(mix, mix.now - history.ms, pageVoice);

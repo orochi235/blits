@@ -8,6 +8,7 @@ import { nowSoFar } from '../time/now.js';
 import { schedule } from '../voice/due.js';
 import type { WholeRecord } from '../voice/records/record.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
+import type { Frames } from './frames.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
 import { beforeRead, type Cut, within } from './seek/cut.js';
@@ -479,18 +480,12 @@ export function leave<I, O>(
 
 /**
  * The mix time a motion patch keeps a released subject from, how far back, the frame, and whether
- * the release came before anything read it, and the first frame memory still holds.
+ * the release came before anything read it, and the frames memory still holds.
  */
 export function releasing<I, O>(
   mix: Mixer<I, O>,
-): [at?: number, reach?: number, seq?: number, early?: boolean, first?: number] {
+): [at?: number, reach?: number, seq?: number, early?: boolean, frames?: Frames] {
   const history = mix.opts.history;
   if (history === undefined || Number.isNaN(mix.now)) return [];
-  return [
-    mix.now,
-    mix.now - history.ms,
-    mix.transport.seq,
-    beforeRead(mix),
-    mix.transport.frames.first?.seq,
-  ];
+  return [mix.now, mix.now - history.ms, mix.transport.seq, beforeRead(mix), mix.transport.frames];
 }

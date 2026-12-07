@@ -12,6 +12,7 @@ import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { waits } from '../../mix/move.js';
 import { standStill } from '../../mix/touch.js';
+import { expireReleased } from '../../voice/gone/lives.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
   type Clock,
@@ -412,6 +413,12 @@ export class Transport implements TransportApi {
     }
     const history = this.history;
     this.kept();
+    if (history !== undefined && !this.projecting)
+      for (const m of this.members) {
+        const ms = m.opts.history?.ms;
+        if (ms === undefined) continue;
+        for (const motion of m.playing.keys()) expireReleased(motion, now - ms, this.frames);
+      }
     const reach = this.keepsFrom();
     // With no mix to move, the transport lands and lets go of its marks itself.
     if (this.members.length === 0) landAnnounced(this, history === undefined ? this.now : reach);
