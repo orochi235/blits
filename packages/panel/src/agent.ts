@@ -114,7 +114,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           (mix === undefined ||
             mix.rate !== 0 ||
             mix.ramping != null ||
-            entry.history?.tape === true),
+            entry?.history?.tape === true),
         reach: hold.reach,
         seek: sought,
         seekAck,
