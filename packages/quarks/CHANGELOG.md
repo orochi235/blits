@@ -60,6 +60,8 @@ section here.
 
 ### Fixed
 
+- Rates above the safe particle-count range throw without corrupting the next frame's carry.
+
 - A subject whose probe or `rate` throws in a `write` loses only its own particles that frame. The
   subjects before it lost theirs too, those after it lost the frame's time, and the authored values
   were not put back.

@@ -1,5 +1,19 @@
 // Error-free transforms: each returns a result and the rounding error it dropped, exactly.
 const SPLIT = 134217729; // 2^27 + 1
+const MAX_OWED = Number.MAX_SAFE_INTEGER * 1000;
+const splitBits = new DataView(new ArrayBuffer(8));
+
+function high(a: number): number {
+  const t = SPLIT * a;
+  if (Number.isFinite(t)) return t - (t - a);
+  splitBits.setFloat64(0, a);
+  splitBits.setUint32(4, splitBits.getUint32(4) & 0xf8000000);
+  return splitBits.getFloat64(0);
+}
+
+function tooMany(): RangeError {
+  return new RangeError('blits-quarks: rate owes more than a safe integer particle count');
+}
 
 let err = 0;
 
@@ -12,11 +26,9 @@ function twoSum(a: number, b: number): number {
 
 function twoProduct(a: number, b: number): number {
   const p = a * b;
-  let t = SPLIT * a;
-  const ah = t - (t - a);
+  const ah = high(a);
   const al = a - ah;
-  t = SPLIT * b;
-  const bh = t - (t - b);
+  const bh = high(b);
   const bl = b - bh;
   err = ah * bh - p + ah * bl + al * bh + al * bl;
   return p;
@@ -32,6 +44,7 @@ export class Carry {
 
   add(rate: number, dt: number): void {
     const p = twoProduct(rate, dt);
+    if (p + this.hi > MAX_OWED) throw tooMany();
     const pe = err;
     const s = twoSum(this.hi, p);
     const se = err;
@@ -42,17 +55,20 @@ export class Carry {
   /** Takes the whole particles owed out of the carry and returns how many. */
   take(): number {
     let n = Math.max(0, Math.floor(this.hi / 1000));
-    while (n > 0 && !this.reaches(n * 1000)) n--;
-    while (this.reaches((n + 1) * 1000)) n++;
+    while (n > 0 && !this.reaches(n)) n--;
+    while (n < Number.MAX_SAFE_INTEGER && this.reaches(n + 1)) n++;
     if (n > 0) {
-      const s = twoSum(this.hi, -n * 1000);
-      this.set(s, err + this.lo);
+      const cost = twoProduct(n, 1000);
+      const rounding = err;
+      const s = twoSum(this.hi, -cost);
+      this.set(s, err + this.lo - rounding);
     }
     return n;
   }
 
-  private reaches(k: number): boolean {
-    return this.hi > k || (this.hi === k && this.lo >= 0);
+  private reaches(n: number): boolean {
+    const k = twoProduct(n, 1000);
+    return this.hi > k || (this.hi === k && this.lo >= err);
   }
 
   private set(hi: number, lo: number): void {
@@ -69,7 +85,9 @@ export class Sum {
   private owed = 0;
 
   add(rate: number, dt: number): void {
-    this.owed += rate * (dt / 1000);
+    const owed = this.owed + rate * (dt / 1000);
+    if (owed > Number.MAX_SAFE_INTEGER) throw tooMany();
+    this.owed = owed;
   }
 
   take(): number {
