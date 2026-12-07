@@ -33,7 +33,7 @@ const props = () => shown.mock.lastCall?.[0] as DiagramViewProps;
 const node = (id: string) => {
   const spec = props().specs.find((spec) => id === spec.id);
   if (!spec) throw new Error(`missing node ${id}`);
-  return spec;
+  return { ...spec, id };
 };
 
 let root: Root;
@@ -86,15 +86,15 @@ describe('the flow diagram', () => {
   it('rebuilds paint options when the tone changes and honors hidden ports in read-only mode', async () => {
     const fillAt = () => {
       const fill = props().portOptions?.fill;
-      return typeof fill === 'function' ? fill(port('a')).paint.color : undefined;
+      return typeof fill === 'function' ? fill(port('a')) : undefined;
     };
     await show({ portTone: () => 'flow' });
     expect(props().ports).toBe('show');
     const options = props().portOptions;
-    expect(fillAt()).toBe(portColorOf('flow'));
+    expect(fillAt()).toEqual({ paint: { color: portColorOf('flow') } });
     await show({ portTone: (id) => (id === 'a' ? 'timing' : null) });
     expect(props().portOptions).not.toBe(options);
-    expect(fillAt()).toBe(portColorOf('timing'));
+    expect(fillAt()).toEqual({ paint: { color: portColorOf('timing') } });
     expect(props().portOptions?.showsPort?.(port('b'))).toBe(false);
     expect(props().onConnect).toBeUndefined();
   });
