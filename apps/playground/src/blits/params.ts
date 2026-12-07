@@ -1,5 +1,6 @@
 import type { Hit, Placement } from '@msb235/blits';
 import { placesStart } from './anchor';
+import { isAst, parseExpression } from './ast';
 import type {
   Expr,
   FitStep,
@@ -108,7 +109,13 @@ function scoreParams(x: { tags?: string[]; score?: string; hits?: Hit<string>[] 
 }
 
 function fitText(f: FitStep): string {
-  if (f.kind === 'code') return code(f);
+  if (f.kind === 'code') {
+    const parsed = parseExpression(f.code);
+    const body = parsed?.root.body;
+    return code({
+      code: parsed && isAst(body) ? parsed.source.slice(body.start, body.end) : f.code,
+    });
+  }
   if (f.kind === 'overrun' && f.cap !== undefined) return `overrun cap ${f.cap}`;
   return f.kind;
 }

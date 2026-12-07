@@ -165,10 +165,15 @@ it('displays an explicitly immediate fade in', () => {
   ]);
 });
 
-it('previews a custom fit', () => {
-  const code = '(span, kids, plan) => plan';
-  const params = groupParams(
-    group({ id: 's', kind: 'span', span: { fit: [{ kind: 'code', code }] } }),
-  );
-  expect(params).toContainEqual(['fit', '(span, kids, plan) => p…']);
+it('shows different bodies of custom fits with identical parameters', () => {
+  const fit = (body: string) =>
+    groupParams(
+      group({
+        id: 's',
+        kind: 'span',
+        span: { fit: [{ kind: 'code', code: `(span, kids, plan) => ${body}` }] },
+      }),
+    );
+  expect(fit('plan')).toContainEqual(['fit', 'plan']);
+  expect(fit('({ ...plan, share: 0.75 })')).toContainEqual(['fit', '({ ...plan, share: 0.75…']);
 });
