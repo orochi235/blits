@@ -14,6 +14,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `Mix.call` callback cannot sync its own transport. Rate writes in recorded callbacks change the recorded pace even while a host drive is active. Wake listeners run after the callback is recorded.
+- Cues in recorded callbacks count from the wake time of the mix they affect, including other mixes sharing the transport.
+- Tape replay preserves each call's read phase and keeps early and late calls in the same frame during projection. Nested tape replay preserves the outer projection.
+
 - The playground can wire timing links across owners on a named score, and a host announcement can break a timing cycle. Invalid group weights record a fault and fold as zero. A blend selector that fails to compile marks every omitted member.
 
 - The playground timing graph follows placement clocks and waits for queries and joins to resolve. Score links preserve multiline IDs and meet fade marks at their visible boundaries.

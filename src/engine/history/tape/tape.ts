@@ -5,7 +5,7 @@ import { dozing, type Woke } from '../../time/transport/doze.js';
 import type { Pace } from '../../time/transport/pace.js';
 import { held, type Stamp } from '../../time/transport/stamps.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { beforeRead } from '../seek/cut.js';
+import { beforeRead, replayedBeforeRead } from '../seek/cut.js';
 
 /**
  * Where a recorded call is made again: on the mixes the host made it on, or, for a read ahead, on
@@ -116,26 +116,38 @@ export function record(
   label: string,
   again: (stage: Stage) => void,
   jump = false,
+  sleeping?: readonly Mixer<unknown, unknown>[],
 ): void {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return;
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
   if (muteHeldTape.get(t)?.()) return;
   forkStaggers(on);
-  const slept = on.members === undefined ? (on as unknown as Mixer<unknown, unknown>) : null;
-  if (slept !== null && dozing(slept)) {
-    slept.woke ??= { at: Number.NaN };
-    again = inSleep(slept, slept.woke, again);
+  const mixes =
+    sleeping === undefined ? (on.members ?? [on as unknown as Mixer<unknown, unknown>]) : t.members;
+  const slept = sleeping ?? (on.members === undefined ? mixes.filter(dozing) : []);
+  for (const m of slept) {
+    m.woke ??= { at: Number.NaN };
+    again = inSleep(m, m.woke, again);
   }
   // A call made before anything read its mix this frame shows in that frame's read.
-  const mixes = on.members ?? [on as unknown as Mixer<unknown, unknown>];
   const before = mixes.filter(beforeRead);
-  const after = before.length === mixes.length ? [] : mixes.filter((m) => !beforeRead(m));
+  const after = mixes.filter((m) => !before.includes(m));
   const op: TapeOp = {
     label,
     apply() {
       if (stage === live) {
-        again(stage);
+        const prior = mixes.map((m) => [m, replayedBeforeRead.get(m)] as const);
+        for (const m of before) replayedBeforeRead.set(m, true);
+        for (const m of after) replayedBeforeRead.set(m, false);
+        try {
+          again(stage);
+        } finally {
+          for (const [m, phase] of prior) {
+            if (phase === undefined) replayedBeforeRead.delete(m);
+            else replayedBeforeRead.set(m, phase);
+          }
+        }
         return;
       }
       for (const m of before) shown.add(m);
@@ -163,11 +175,12 @@ function inSleep(
   return (stage) => {
     const m = stage.mix(mix);
     if (m === undefined) return again(stage);
+    const prior = m.wokeTo;
     m.wokeTo = woke.at;
     try {
       again(stage);
     } finally {
-      m.wokeTo = Number.NaN;
+      m.wokeTo = prior;
     }
   };
 }
@@ -251,7 +264,8 @@ export function replay(
   const u = onto.u;
   let last = Number.NaN;
   let prev: Stamp | undefined;
-  let seq = Number.NaN;
+  let seq = pausedStop === undefined ? Number.NaN : onto.pausedReplaySeq;
+  onto.pausedReplaySeq = Number.NaN;
   let early = true;
   walking.add(tape);
   try {
@@ -261,8 +275,11 @@ export function replay(
       const s = transport.stamps.of(madeTo(tape), k);
       if (!due(s)) return last;
       if (pausedStop !== undefined && prev !== undefined) {
-        if (s.seq === seq ? early && s.early === false : s.at === prev.at && pausedStop())
+        if (s.seq === seq && early && s.early === false) {
+          onto.pausedReplaySeq = seq;
           return last;
+        }
+        if (s.seq !== seq && s.at === prev.at && pausedStop()) return last;
       }
       prev = s;
       early = s.early !== false;
@@ -303,19 +320,23 @@ export function replay(
         if (stepped) onto.lag += step;
         begin(onto, at, now, lands && at === u);
       }
+      const beforeReplay = transport.replaying;
+      const beforeStage = stage;
+      const beforePlaying = playing;
+      const beforeFailed = failed;
+      failed = undefined;
       transport.replaying = true;
       stage = on;
       playing = s.at;
       try {
         tape.redo();
+        const failure = failed as { error: unknown } | undefined;
+        if (failure !== undefined) throw failure.error;
       } finally {
-        transport.replaying = false;
-        stage = live;
-      }
-      if (failed !== undefined) {
-        const { error } = failed;
-        failed = undefined;
-        throw error;
+        transport.replaying = beforeReplay;
+        stage = beforeStage;
+        playing = beforePlaying;
+        failed = beforeFailed;
       }
     }
   } finally {

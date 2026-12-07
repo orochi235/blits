@@ -164,7 +164,8 @@ function playTo(
     // A rate the calls set moves a start pinned to host time now, so the next stop is found there.
     for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
     const after = hostAhead(c, to);
-    c.u = Math.max(last, Number.isFinite(after) ? after : c.u);
+    if (Number.isFinite(after)) c.u = after;
+    if (!Number.isNaN(last)) c.u = Math.max(last, c.u);
   }
   if (!Number.isFinite(hostAhead(c, to))) {
     // A clock that never reaches `to` jumps there a held step on, as a seek there does.
@@ -185,6 +186,8 @@ function restage(c: Transport): Transport {
   next.u = c.u;
   next.nextId = c.nextId;
   next.seq = c.seq;
+  next.pausedReplaySeq = c.pausedReplaySeq;
+  next.ticked = c.ticked;
   next.now = c.now;
   next.pace = c.pace === null ? null : c.pace.until(Number.POSITIVE_INFINITY);
   next.announced = c.announced.map((a) => ({ ...a }));

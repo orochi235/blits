@@ -32,6 +32,7 @@ import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
 import { checkChild, checkPatchChild, refit } from '../time/spans.js';
 import { checkHits } from '../time/transport/book-items.js';
+import { dozing } from '../time/transport/doze.js';
 import { schedule } from './due.js';
 import { finiteRate, plainWeight, VoiceHandle } from './handle.js';
 import { changed } from './records/chain.js';
@@ -57,12 +58,13 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
         ? (spec.start ?? (local > 0 ? local : 0))
         : spec.start !== undefined
           ? mixAt(mix, spec.start - mix.offset)
-          : Number.isNaN(mix.now)
-            ? 0
-            : // A loop asleep on an inert mix syncs next when it wakes, which is the cue's "now".
-              mix.asleep
-              ? Number.POSITIVE_INFINITY
-              : mix.now;
+          : !Number.isNaN(mix.wokeTo)
+            ? mix.wokeTo
+            : Number.isNaN(mix.now)
+              ? 0
+              : dozing(mix)
+                ? Number.POSITIVE_INFINITY
+                : mix.now;
   if (spec.replaces !== undefined)
     checkReplaces(
       spec,
