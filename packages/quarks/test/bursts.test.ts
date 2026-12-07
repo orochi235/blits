@@ -8,14 +8,16 @@ const a: Spot = { id: 'a' };
 const b: Spot = { id: 'b' };
 
 // Sends one burst of `count`, and holds speed at 4 for its subject.
-const pop = (count = 3) =>
+const pop = (count = 3) => popEvent({ count });
+
+const popEvent = (event: unknown) =>
   patch<Spot, Emission, { sent: boolean }>(0, () => ({ speed: 4 }), {
     writes: ['speed'],
     state: () => ({ sent: false }),
     step: (st, _dt, _subject, setting) => {
       if (st.sent) return;
       st.sent = true;
-      setting.send({ count });
+      setting.send(event);
     },
   });
 
@@ -146,4 +148,70 @@ describe('bursts', () => {
     }
     expect(born(s).filter((p) => p.position.x === 1)).toHaveLength(10);
   });
+});
+
+it.each([true, false])(
+  'routes a valid event past a null payload to every attachment (%s)',
+  (first) => {
+    const m = mix<Spot, Emission>(K);
+    m.cue({ patch: popEvent(null), subjects: [a], tags: ['sparks'] });
+    m.cue({ patch: pop(3), subjects: [a], tags: ['sparks'] });
+    const one = drive(m, { kit: K, bursts: 'sparks' });
+    const two = drive(m, { kit: K, bursts: 'sparks' });
+    const left = system();
+    const right = system();
+    one.attach(a, left, { at: [1, 0, 0] });
+    two.attach(a, right, { at: [2, 0, 0] });
+    for (const t of [0, 100]) {
+      m.sync(t);
+      (first ? one : two).write();
+      (first ? two : one).write();
+    }
+    expect(born(left).map((p) => p.position.x)).toEqual([1, 1, 1]);
+    expect(born(right).map((p) => p.position.x)).toEqual([2, 2, 2]);
+  },
+);
+
+it('drops the queued burst when its subject fails to probe', () => {
+  const m = mix<Spot, Emission>(K, { lanes: false });
+  const q = drive(m, { kit: K, bursts: 'sparks' });
+  const left = system();
+  const right = system();
+  q.attach(a, left, { at: [0, 0, 0] });
+  q.attach(b, right, { at: [0, 0, 0] });
+  m.cue({
+    patch: patch(
+      100,
+      () => {
+        throw new Error('bad pose');
+      },
+      { writes: ['size'] },
+    ),
+    subjects: [a],
+  });
+  m.sync(0);
+  q.burst(a, 1);
+  q.burst(b, 1);
+  expect(() => q.write()).toThrow('bad pose');
+  expect(left.particleNum).toBe(0);
+  expect(right.particleNum).toBe(1);
+});
+
+it('saves a burst queued by an earlier emitter for the next write', () => {
+  const m = mix<Spot, Emission>(K);
+  const q = drive(m, { kit: K });
+  const right = system();
+  q.attach(a, system(), {
+    at: () => {
+      q.burst(b, 2);
+      return [0, 0, 0];
+    },
+  });
+  q.attach(b, right, { at: [0, 0, 0] });
+  m.sync(0);
+  q.burst(a, 1);
+  q.write();
+  expect(right.particleNum).toBe(0);
+  q.write();
+  expect(right.particleNum).toBe(2);
 });

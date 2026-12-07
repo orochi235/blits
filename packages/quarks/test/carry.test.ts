@@ -77,3 +77,17 @@ describe('the carry', () => {
     expect(s.particleNum).toBe(1);
   });
 });
+
+it.each([1e305, 2 ** 53])('recovers after an unsafe finite rate of %s', (unsafe) => {
+  const m = mix<Spot, Emission>(K);
+  const q = drive(m, { kit: K });
+  const s = system();
+  let rate = unsafe;
+  q.attach(a, s, { at: [0, 0, 0], rate: () => rate });
+  m.sync(0);
+  m.sync(1000);
+  expect(() => q.write()).toThrow(/safe integer/);
+  rate = 1000;
+  m.sync(1001);
+  expect(q.write().get(a)).toBe(1);
+});
