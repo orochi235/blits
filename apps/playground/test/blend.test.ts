@@ -61,7 +61,12 @@ describe('a blend', () => {
     const built = compile(c, subjects);
     expect(built.errors).toEqual([]);
     expect([...built.handles.keys()]).toEqual(['m0', 'm1', 'middle', 'waiting']);
-    expect(clipsOf(c).map((clip) => clip.id)).toEqual(['m0', 'm1', 'middle', 'waiting']);
+    expect(clipsOf(c, subjects).clips.map((clip) => clip.id)).toEqual([
+      'm0',
+      'm1',
+      'middle',
+      'waiting',
+    ]);
     expect(Object.values(timingOf(c).picks)[0]?.from).toEqual(['voice:m1', 'voice:middle']);
     for (let at = 0; at <= 500; at += 10) built.transport.sync(at);
     expect(
@@ -176,6 +181,25 @@ describe('editing a blend', () => {
     expect(tagged.voices.map((v) => v.tags)).toEqual([undefined, ['mid'], undefined]);
     expect(tagged.voices.map((v) => v.hits?.length)).toEqual([undefined, 1, undefined]);
     expect(next.voices[0]?.patch).toBe(c.voices[0]?.patch);
+  });
+
+  it('uses the shortest pass for new shared marks and reopens saved marks outside it', () => {
+    const long = member(0, { patch: { ...patchOf(2), period: 1000 }, marks: { peak: 800 } });
+    const short = member(1);
+    const plain = comp([long, short]);
+    expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
+
+    const active = blended([{ ...long, marks: undefined }, short]);
+    expect(withVoice(active, long)).toBe(active);
+
+    const saved = blended([long, { ...short, marks: long.marks }]);
+    const reopened = load(JSON.parse(JSON.stringify(saved)));
+    expect(reopened).toEqual(saved);
+    if (!reopened) throw new Error('saved blend failed to open');
+    expect(compile(reopened, subjects).errors.map((error) => [error.voice, error.field])).toEqual([
+      ['m1', 'marks'],
+      ['m0', 'role'],
+    ]);
   });
 
   it("makes one member's marks every member's, since blits gives a blend member no marks of its own", () => {

@@ -1,4 +1,5 @@
 import { MARKS } from '@pg/blits/anchor';
+import { blendMarkPass, blendOf } from '@pg/blits/blend';
 import {
   type Group,
   inPass,
@@ -130,7 +131,9 @@ function marksOf(draft: unknown): Record<string, number> | undefined {
 
 function MarksDialog({ row, note }: { row: LeafContext; note: string }) {
   const draft = marksIn(row.value);
-  const pass = usePass();
+  const { x, comp } = useSpec();
+  const blend = 'patch' in x ? blendOf(comp, x) : undefined;
+  const pass = atIn(blend === undefined ? passOf(x) : blendMarkPass(blend.members));
   return (
     <div className={g.dialog}>
       <ListEditor<Mark>

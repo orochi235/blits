@@ -1,5 +1,5 @@
 import { waitsOnSelfIn } from './anchor';
-import type { Composition, Expr, Voice } from './composition';
+import { type Composition, type Expr, inPass, periodOf, type Voice } from './composition';
 import { sameJson } from './same';
 
 /**
@@ -90,9 +90,31 @@ export function blendFromFault(c: Composition, role: string | undefined): string
     : null;
 }
 
+/** A shared mark must fit the shortest finite pass in the blend. */
+export function blendMarkPass(members: readonly Voice[]): number | undefined {
+  let min = Number.POSITIVE_INFINITY;
+  for (const member of members) {
+    const pass = periodOf(member.patch);
+    if (pass !== undefined && pass > 0 && pass < min) min = pass;
+  }
+  return Number.isFinite(min) ? min : undefined;
+}
+
+function blendMarkFault(c: Composition, role: string | undefined): string | null {
+  const members = c.voices.filter((voice) => voice.role === role);
+  const pass = blendMarkPass(members);
+  const marks = members[0]?.marks ?? {};
+  return Object.values(marks).some((at) => !inPass(at, pass))
+    ? `shared marks must fit every member's pass (shortest: ${pass} ms)`
+    : null;
+}
+
+export const blendActivationFault = (c: Composition, role: string | undefined): string | null =>
+  blendFromFault(c, role) ?? blendMarkFault(c, role);
+
 /** Role `role` blended by `by`, its voices taking the first one's shared fields; undefined unblends it. */
 export function setBlend(c: Composition, role: string, by: Expr | undefined): Composition {
-  if (by !== undefined && blendBy(c, role) === undefined && blendFromFault(c, role) !== null)
+  if (by !== undefined && blendBy(c, role) === undefined && blendActivationFault(c, role) !== null)
     return c;
   // Built from entries, so a role such as `__proto__` is a key of its own, not the prototype.
   const blends = Object.fromEntries([

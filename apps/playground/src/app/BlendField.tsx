@@ -1,4 +1,4 @@
-import { blendFromFault, blendOf, stopOf } from '@pg/blits/blend';
+import { blendActivationFault, blendOf, stopOf } from '@pg/blits/blend';
 import type { Voice } from '@pg/blits/composition';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext } from '@weasel-js/ui';
@@ -18,7 +18,7 @@ function BlendRow({ row }: { row: LeafContext }) {
   const v = x as Voice;
   const blend = blendOf(comp, v);
   if (!blend) {
-    const fault = blendFromFault(comp, v.role);
+    const fault = blendActivationFault(comp, v.role);
     return (
       <Row row={row} hint={fault ?? 'one signal in place of a weight each'}>
         <Button size="sm" disabled={fault !== null} onClick={() => row.setValue({ code: FRESH })}>
