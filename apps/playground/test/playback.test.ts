@@ -84,3 +84,18 @@ it.each([
     ui.close();
   }
 });
+
+it('leaves Space on a focused button available for its native activation', () => {
+  const ui = controls(1000);
+  try {
+    ui.button.focus();
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    act(() => {
+      ui.button.dispatchEvent(space);
+    });
+    expect(space.defaultPrevented).toBe(false);
+    expect(ui.button.textContent).toBe('true');
+  } finally {
+    ui.close();
+  }
+});

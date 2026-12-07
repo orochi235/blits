@@ -71,15 +71,19 @@ export function usePlayback(
       e.preventDefault();
       if (!e.repeat) play(!playing);
     };
-    // A handle that takes space itself cancels it first; a button's own use of it is canceled.
+    // Controls keep the browser’s own Space action, along with custom controls that cancel it.
     const key = (e: KeyboardEvent) => {
       if (!space(e) || e.defaultPrevented) return;
-      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+      if (
+        e.target instanceof Element &&
+        e.target.closest('button, input, textarea, select, [role="button"], [contenteditable]')
+      )
+        return;
       toggle(e);
     };
     // A tab swallows space without using it, so it is heard on the way down.
     const tab = (e: KeyboardEvent) => {
-      if (space(e) && (e.target as HTMLElement).closest('[role="tab"]')) toggle(e);
+      if (space(e) && e.target instanceof Element && e.target.closest('[role="tab"]')) toggle(e);
     };
     window.addEventListener('keydown', key);
     window.addEventListener('keydown', tab, true);
