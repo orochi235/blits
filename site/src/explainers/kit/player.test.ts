@@ -232,12 +232,15 @@ describe('the explainer player', () => {
     };
     const p = new Player(counted, {}, { name: 'player-held-event', duration: 1000 });
     const m = mixOf(p);
-    for (let t = 0; t <= 300 - FRAME; t += FRAME) p.at(t);
+    for (let k = 0; k <= 12; k++) p.at(k * FRAME);
     const entry = watched()
       .entries()
       .find((e) => e.mix === (m as unknown));
     const h = (entry as NonNullable<typeof entry>).hold();
-    for (let t = 300 - FRAME; t <= 400; t += FRAME) p.at(t);
+    p.at(13 * FRAME);
+    // Stepped by the debugger to the frame before the event, it is still held there.
+    h.step(5 * FRAME);
+    for (let t = 17 * FRAME; t <= 400; t += FRAME) p.at(t);
     expect(at).toEqual([]);
     h.free();
     for (let t = 300; t <= 600; t += FRAME) p.at(t);
