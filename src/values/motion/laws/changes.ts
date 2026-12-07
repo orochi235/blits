@@ -33,11 +33,12 @@ function landingFor(n: number): Landing {
  * The queue keeps the changes with a time in time order, ahead of any still waiting for one.
  */
 export function change<I>(this: Motions<I>, subject: I, c: Change): void {
-  const back = this.owner === null ? Number.NaN : this.owner.revive(this.ownerId, subject);
   const s = this.slot(subject);
   this.check(c.to, this.n);
   this.check(c.x, this.n);
   this.check(c.v, this.n);
+  // Brought back only once the change is known good: a refused one leaves it faded out.
+  const back = this.owner === null ? Number.NaN : this.owner.revive(this.ownerId, subject);
   c.made = this.owner === null ? Number.NaN : this.owner.now();
   c.seq = this.owner === null ? Number.NaN : this.owner.seq();
   c.early = this.owner?.early() === true;

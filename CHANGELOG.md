@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A motion change refused for having the wrong number of axes leaves a subject faded out of its
+  voice faded out, where it brought the subject back before throwing.
 - A motion change whose release throws, as a `tween` whose per-subject `ms` answers 0 does, stays
   queued, so a later read releases it once the callback answers again, where every later read threw.
 - A change on a motion whose custom easing reads another patch's pending change starts from where

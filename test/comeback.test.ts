@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, sum } from '../src/engine/fold/channels.js';
+import { kit, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import type { Handle, Mix } from '../src/types.js';
 import { spring, tween } from '../src/values/motion/motion.js';
@@ -129,4 +129,25 @@ describe('a motion change given a time before the frame it was made in, read bac
         m.seek(240);
         expect(m.probe(a).x).toBeCloseTo(seen.get(240) as number, 9);
       });
+});
+
+describe('a change refused for its axes', () => {
+  it('leaves a subject faded out of its voice', () => {
+    interface Wide {
+      p: number[];
+    }
+    const m = mix<Part, Wide>(kit<Wide>({ p: vec(2, sum()) }));
+    const p = tween<Part, Wide, number[]>('p', { from: [0, 0], to: [100, 100], ms: 400 });
+    m.sync(0);
+    const h = m.cue({ patch: p });
+    m.probe(a);
+    m.sync(100);
+    h.fade({ subject: a, over: 0 });
+    m.probe(a);
+    m.sync(200);
+    expect(() => p.set(a, [1, 2, 3])).toThrow(/same number of axes/);
+    expect(m.probe(a).p).toEqual([0, 0]);
+    m.sync(220);
+    expect(m.probe(a).p).toEqual([0, 0]);
+  });
 });
