@@ -1,0 +1,483 @@
+{
+ "area": "apps.stress.scenarios.deck",
+ "commit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+ "files": [
+  "apps/stress/src/scenarios/deck/build.ts",
+  "apps/stress/src/scenarios/deck/done.ts",
+  "apps/stress/src/scenarios/deck/scenario.ts",
+  "apps/stress/src/scenarios/deck/script.ts",
+  "apps/stress/src/scenarios/deck/view.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.212162,
+   "minutes": 1.8958833333333334,
+   "at": "2026-12-07T02:32:04.287Z",
+   "findings": 14
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.21369840000000004,
+   "minutes": 1.7964666666666667,
+   "at": "2026-12-07T02:33:52.850Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.19635399999999997,
+   "minutes": 2.064416666666667,
+   "at": "2026-12-07T02:35:57.775Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Builds appear fully opaque before their entrance starts",
+   "where": "apps/stress/src/scenarios/deck/build.ts:20 (BUILD)",
+   "severity": "medium",
+   "scenario": "Open the first slide before its second build starts. The pending voice has no contribution, so its opacity reads as the multiply channel's identity of 1. The renderer draws its card at full opacity at x=16, then the entrance resets it to zero and fades it in. The card should stay hidden until its entrance.",
+   "size": "line",
+   "cause": "opacity channel has an opaque resting value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/view.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Browser playback speed depends on the display refresh rate",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:70 (step)",
+   "severity": "medium",
+   "scenario": "Open the deck on a 120 Hz display. The browser calls step once per animation frame, and the deck supplies 16.67 synthetic milliseconds per call, so a 400 ms entrance plays in about 200 ms of wall time. Host timestamps should drive the browser mix clock under CLAUDE.md, with deterministic timestamps supplied by the stress runner.",
+   "fix": [
+    "apps/stress/src/main.ts",
+    "apps/stress/src/scenario.ts",
+    "apps/stress/src/scenarios/deck/script.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic frame timestamps drive browser playback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Large decks forget slide starts that the presenter can still select",
+   "where": "apps/stress/src/scenarios/deck/build.ts:66 (build)",
+   "severity": "medium",
+   "scenario": "Run with size 5 and let a seeded jump reach slide index 175 at mix time 700000. The retained history then starts at 100000 or later. A later jump to slide 0 throws, and seeking earlier within the retained subset never restores the discarded beginning. The presenter selects from the entire deck, so its history must cover that range.",
+   "size": "function",
+   "cause": "fixed history window for a variable-length score",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/script.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The done watcher retains every previously resolved promise",
+   "where": "apps/stress/src/scenarios/deck/done.ts:14 (doneWatch)",
+   "severity": "medium",
+   "scenario": "Run a small deck for many wraps. Rewinding revives the same handles with fresh promises, and each completion adds a promise to the strong set. The map only tracks the latest promise per handle, but the set keeps every old resolved promise for the entire scenario, so memory grows with completions even at constant deck size.",
+   "size": "function",
+   "cause": "strong retention of obsolete promise identities",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Duplicate done reports are stamped with the frame that registered the promise",
+   "where": "apps/stress/src/scenarios/deck/done.ts:39 (hook)",
+   "severity": "low",
+   "scenario": "After a voice completes, suppose a regression replaces its promise while the handle remains done, and that replacement resolves several frames later. The duplicate-resolution finding points at the replacement's registration frame instead of the frame that delivered the duplicate completion, sending triage to the wrong step.",
+   "size": "function",
+   "cause": "promise callback captures hook frame",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Fresh runs use the same sync schedule for some checkpoints labeled 60 and 45 fps",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:100 (check)",
+   "severity": "medium",
+   "scenario": "For a checkpoint roughly 50 ms after seeking, both nominal cadences give three steps and the loop splits the interval into the same three 16.67 ms steps. A bug triggered by the wider 45 fps step can pass this check. Each run should use its requested cadence, with a final partial step to land on the common checkpoint.",
+   "size": "function",
+   "cause": "interval divided evenly by rounded frame count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Checkpoint comparison silently accepts nonfinite poses",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:27 (same)",
+   "severity": "medium",
+   "scenario": "If a regression returns Infinity for a live coordinate and 42 in both fresh decks, the difference and tolerance both become Infinity and the comparator passes. If all decks return NaN, Object.is also passes. These channels are computed from finite inputs and invalid poses should produce findings.",
+   "size": "line",
+   "cause": "tolerance and identity comparison accept nonfinite values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Finished entrances can be counted as mid-build coverage",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:55 (keep)",
+   "severity": "medium",
+   "scenario": "A 300 ms build is sought before sync on frame f. That sync already advances the mix one frame, so by f+18 the entrance is finished. The target is considered unsettled until f+19, causing sampled finished poses to be labeled mid-build and counted toward checkedMid. The classification should use the mix position against the build's end.",
+   "size": "function",
+   "cause": "mid-build classification uses a conservative host-frame deadline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Rechecking the same captured frames inflates coverage statistics",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:107 (check)",
+   "severity": "low",
+   "scenario": "Call check twice without stepping in between. The same checkpoints are rechecked, doubling checked and checkedMid and doubling framedAt if any checkpoint is cadence-sensitive. These stats should describe the captured checkpoints in the result independently of how often it is inspected.",
+   "size": "function",
+   "cause": "result counters accumulate across repeated checks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Presses keep seeking through the deck while its mix is paused",
+   "where": "apps/stress/src/scenarios/deck/script.ts:74 (act)",
+   "severity": "medium",
+   "scenario": "Pause the deck mix while the browser continues calling step. The frame number still reaches the next scheduled press and act seeks to another build, moving the rendered deck even though its mix is paused. Demo playback and scheduled advances should follow blits' clock and stay put during pause.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "presenter schedule advances on an independent frame counter",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A BACK roll at the first build advances and increments the backward count",
+   "where": "apps/stress/src/scenarios/deck/script.ts:85 (act)",
+   "severity": "low",
+   "scenario": "Roll BACK on the first press, or immediately after wrapping to the first build. The presenter moves from build 0 to build 1, logs NEXT, and increments backs anyway. The run claims backward coverage even though this press made a forward seek.",
+   "size": "line",
+   "cause": "backward counter increments before boundary fallback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Build labels fall outside their cards on short screens",
+   "where": "apps/stress/src/scenarios/deck/view.ts:22 (draw)",
+   "severity": "low",
+   "scenario": "On a 320 px tall landscape viewport the canvas can be 192 px tall. A six-build slide gets 24 px rows and 14 px tall cards, but every label baseline sits 22 px below the card top. The dark labels spill onto the dark stage instead of remaining legible inside their cards.",
+   "size": "function",
+   "cause": "fixed text baseline with variable card height",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A frame sampled by both reservoirs is checked and reported twice",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:92 (check)",
+   "severity": "low",
+   "scenario": "With a successful first press, its first settled frame falls within the first 40 anytime offers and is initially stored in both reservoirs. End the run there and check. That frame is replayed twice at both cadences, inflates checked and can produce two identical live mismatch findings.",
+   "size": "function",
+   "cause": "reservoir union retains duplicate frame numbers",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The presenter keeps an unbounded log of repeated seek failures",
+   "where": "apps/stress/src/scenarios/deck/script.ts:55 (go)",
+   "severity": "low",
+   "scenario": "Keep a large deck running after its first slides have fallen out of retained history. Repeated seeded jumps to those slides each append another error string, even for the same target and underlying throw. Long runs retain every occurrence and expand the final findings without bound.",
+   "size": "function",
+   "cause": "every failed press is retained indefinitely",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Fresh comparison failures abort the check and discard its findings",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:99 (check)",
+   "severity": "medium",
+   "scenario": "If a regression makes a fresh deck's direct seek throw for a sampled build that the live run reached through earlier presses, the exception leaves check after closing the fresh mix. The runner never receives the existing presenter or done findings, or a finding identifying the failed fresh replay.",
+   "size": "function",
+   "cause": "replay errors propagate out of the findings collector",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The last slide is displayed after all of its builds have ended",
+   "where": "apps/stress/src/scenarios/deck/view.ts:8 (draw)",
+   "severity": "medium",
+   "scenario": "Let the mix reach the end of the last slide before the next press wraps. The clock is outside every slide's scheduled interval, but the clamp still selects the last slide and draws its cards with their resting poses. The display should reflect that no slide is active.",
+   "size": "line",
+   "cause": "active slide index is clamped past the end of the score",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/stress/src/scenarios/deck/view.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Checkpoints are marked settled using a frame deadline instead of mix time",
+   "where": "apps/stress/src/scenarios/deck/script.ts:65 (go)",
+   "severity": "medium",
+   "scenario": "Pause the deck mix in the panel while an entrance is underway. The browser continues stepping the presenter, so settled emits the press when its frame deadline arrives even though the mix has not played out the entrance. The same deadline feeds the mid-build label in the checker. Settlement should track the mix reaching the build's end.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "function",
+   "cause": "frame-count deadline assumes uninterrupted unit-rate mix playback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The checker silently drops settled actions from long runs",
+   "where": "apps/stress/src/scenarios/deck/scenario.ts:63 (record)",
+   "severity": "medium",
+   "scenario": "Run long enough to settle 41 presses. The settled reservoir retains only 40, and the independent anytime sample need not contain a frame for the discarded action. The README and deck test describe checking every stop, so a defect confined to the discarded action can go unreported.",
+   "size": "design",
+   "cause": "action coverage is capped by a reservoir intended for sampling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/stress/README.md",
+    "apps/stress/src/registry.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "A returned start mark can silently overwrite a known build start.",
+   "where": "apps/stress/src/scenarios/deck/build.ts:121 (markStarts)",
+   "severity": "medium",
+   "scenario": "If the mark index returns a late timestamp for slide 0 build 1, markStarts replaces the independently computed start and still reports complete mark coverage. Both the presenter and the fresh oracle then seek to the same incorrect time, so even a late mark that consistently skips the beginning of an entrance can pass the check.",
+   "fix": [
+    "apps/stress/src/scenarios/deck/scenario.ts"
+   ],
+   "size": "function",
+   "cause": "the oracle checks mark presence and discards the expected timestamp",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 523
+}
