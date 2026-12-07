@@ -90,12 +90,17 @@ function compileIn<F extends (...args: never[]) => unknown>(
     return { error: message(err), line: lineOf(err) };
   }
   if (typeof made !== 'function') return { error: 'must be a function', line: null };
+  if (made.constructor !== Function)
+    return { error: 'must not be async or a generator', line: null };
   const faults: Faults = { count: 0, first: null };
   if (bare.has(made)) return { fn: made as F, faults };
   const inner = made as (...args: unknown[]) => unknown;
   const fn = ((...args: Parameters<F>) => {
     try {
-      return inner(...args);
+      const out = inner(...args);
+      if (!(out instanceof Promise)) return out;
+      out.catch(() => {});
+      throw new Error('must answer now, not with a promise');
     } catch (err) {
       faults.count++;
       faults.first ??= message(err);

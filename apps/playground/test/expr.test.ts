@@ -41,6 +41,16 @@ describe('compileExpr', () => {
     expect(r).toEqual({ error: 'must be a function', line: null });
   });
 
+  it('refuses an async function, and counts a promise returned as a fault', async () => {
+    const a = compileExpr({ code: 'async () => { throw new Error("bad weight"); }' }, scope, 0);
+    expect(a).toEqual({ error: 'must not be async or a generator', line: null });
+    const p = compileExpr<() => number>({ code: '() => Promise.reject(new Error("x"))' }, scope, 0);
+    if ('error' in p) throw new Error(p.error);
+    expect(p.fn()).toBe(0);
+    expect(p.faults.count).toBe(1);
+    await new Promise((r) => setTimeout(r, 0));
+  });
+
   it('rests a call that throws, counts it, and keeps the first message', () => {
     const r = compileExpr<(s: { col: number }) => number>(
       { code: '(s) => { if (s.col > 0) throw new Error("boom " + s.col); return 1; }' },
