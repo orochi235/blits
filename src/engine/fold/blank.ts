@@ -1,8 +1,9 @@
 import type { Channel } from '../../types.js';
+import { copy } from '../mix/debug/clone.js';
 
 /**
  * A maker of empty poses for one kit: plain objects holding each channel with a rest, in kit order,
- * a number rest at its value and any other as `undefined` until the fold writes it.
+ * each initialized from its own copy of the rest.
  *
  * `{}` shares V8's chain of shapes with every small object literal, so a host's
  * `kit({ gain: mul() })` leaves `gain` a field that boxes each number stored in it. A constructor of
@@ -14,14 +15,18 @@ export function blanks<O>(
 ): () => O {
   const keys: string[] = [];
   const starts: unknown[] = [];
+  const copies: ((value: unknown) => unknown)[] = [];
   for (let i = 0; i < names.length; i++) {
-    const rest = (channels[i] as Channel<unknown>).rest;
+    const channel = channels[i] as Channel<unknown>;
+    const rest = channel.rest;
     if (rest === undefined) continue;
     keys.push(names[i] as string);
-    starts.push(typeof rest === 'number' ? rest : undefined);
+    starts.push(rest);
+    copies.push(channel.copy ?? copy);
   }
   function Pose(this: Record<string, unknown>): void {
-    for (let i = 0; i < keys.length; i++) this[keys[i] as string] = starts[i];
+    for (let i = 0; i < keys.length; i++)
+      this[keys[i] as string] = (copies[i] as (value: unknown) => unknown)(starts[i]);
   }
   Pose.prototype = Object.prototype;
   const P = Pose as unknown as new () => O;

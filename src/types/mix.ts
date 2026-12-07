@@ -273,9 +273,8 @@ export interface Mix<I, O, H = unknown> {
    */
   probe(subject: I, out?: O): O;
   /**
-   * A new empty pose, to pass as `probe`'s `out`. Each call makes its own object, holding every
-   * channel with a rest in kit order: a number rest at its value, any other `undefined` until a
-   * probe writes it. Make one and pass it as `probe`'s `out` every frame. An `out` made as `{}` or
+   * A new pose initialized with a copy of every channel's rest, in kit order. Use it as `probe`'s
+   * `out` every frame. An `out` made as `{}` or
    * a literal shares V8's shapes with the host's other small objects, which can leave each number
    * written into it boxed; this one has a shape of its own, so the mix writes numbers into it
    * without allocating.

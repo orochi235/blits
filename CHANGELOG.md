@@ -14,6 +14,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Mix subject key and label callbacks are typed to receive the mix's subject. Blend specs disallow
+  replacements.
+- Kits reject symbol channel names, and cues reject channels with a rest and no scaling operation.
+- New poses initialize their channel rests. In-place folds no longer mutate nested array rests.
+
 - Debugger snapshots retain shared channel values and read each ordinary output getter once.
 - Driver checks catch events emitted on the first paused frame, even in nested logs, and
   preserve array holes and named fields in their comparisons.

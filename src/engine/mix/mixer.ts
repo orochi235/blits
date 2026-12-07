@@ -475,6 +475,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     /** The lanes an entry was built with; null in one that leaves them out. */
     readonly lanesOf: typeof Lanes | null,
   ) {
+    if (Object.getOwnPropertySymbols(kit).length > 0)
+      throw new TypeError('blits: a kit cannot contain symbol channel names');
     this.retargets = opts.retargets === true;
     this.names = Object.keys(kit as object) as Key<O>[];
     this.channels = this.names.map((k) => kit[k] as Channel<unknown>);

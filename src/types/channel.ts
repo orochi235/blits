@@ -49,4 +49,6 @@ export interface Channel<V> {
  *
  * @category channel
  */
-export type Kit<O> = { readonly [K in keyof O]-?: Channel<NonNullable<O[K]>> };
+export type Kit<O> = {
+  readonly [K in keyof O]-?: K extends symbol ? never : Channel<NonNullable<O[K]>>;
+};
