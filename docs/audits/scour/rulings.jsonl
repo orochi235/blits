@@ -719,3 +719,4 @@
 {"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D2","ruling":"fixed","why":"Composition loading already supports vector glide bounds.","in":"98e19d32","date":"2026-12-07T19:18:06.358Z"}
 {"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D5","ruling":"fixed","why":"The loader already applies the validation covered by this finding.","in":"95a338e9","date":"2026-12-07T19:18:07.498Z"}
 {"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D6","ruling":"fixed","why":"Packed key colors are checked against the RGB range.","in":"763f331f","date":"2026-12-07T19:18:08.947Z"}
+{"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D17","ruling":"dismiss","why":"Duplicate of D4, which addresses the same loading path.","date":"2026-12-07T19:18:10.118Z"}
