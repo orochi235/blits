@@ -86,7 +86,10 @@ it('keeps faults, child processing steps, and a parameter edge on the owner box'
 
 it('keeps redirected edge identities distinct when imported endpoints contain delimiters', () => {
   const c = comp(
-    [voice({ id: 'one', owner: 'c' }), voice({ id: 'two', owner: 'b->group:c' })],
+    [
+      voice({ id: 'one', patch: keys, owner: 'c' }),
+      voice({ id: 'two', patch: keys, owner: 'b->group:c' }),
+    ],
     [
       group({ id: 'c', weight: { code: 'level("a->group:b")' } }),
       group({ id: 'b->group:c', weight: { code: 'level("a")' } }),

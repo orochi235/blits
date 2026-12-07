@@ -1,4 +1,4 @@
-import type { FitStep, Voice } from '@pg/blits/composition';
+import type { FitStep, PatchSource, Voice } from '@pg/blits/composition';
 import { groupParams, levelParams, paramLine, voiceParams } from '@pg/blits/params';
 import { describe, expect, it } from 'vitest';
 import { group } from './helpers';
@@ -145,9 +145,9 @@ it('previews the sampler of a function patch', () => {
 });
 
 it('preserves vector boundaries in motion options', () => {
-  const patch = {
-    kind: 'glide' as const,
-    channel: 'offset' as const,
+  const patch: PatchSource = {
+    kind: 'glide',
+    channel: 'offset',
     opts: {
       bounds: [
         [-100, -50],
