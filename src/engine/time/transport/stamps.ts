@@ -1,5 +1,5 @@
 /** The least host ms a rebase or a jump holds the mix clock for under a tape. */
-const HELD = 2 ** -10;
+export const HELD = 2 ** -10;
 
 /**
  * The host ms a rebase or a jump at host time `u` holds the mix clock for under a tape: a power of
