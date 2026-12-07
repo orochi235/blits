@@ -927,3 +927,4 @@
 {"area":"core.voice.fade","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D11","ruling":"fixed","why":"Attribute guided run 96 to its own fix commit after merging main.","in":"60e1e38457","date":"2026-12-07T22:49:15.816Z"}
 {"area":"core.voice.fade","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D12","ruling":"fixed","why":"Attribute guided run 96 to its own fix commit after merging main.","in":"60e1e38457","date":"2026-12-07T22:49:15.816Z"}
 {"area":"core.voice.fade","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D3","ruling":"fixed","why":"Attribute guided run 96 to its own fix commit after merging main.","in":"60e1e38457","date":"2026-12-07T22:49:15.816Z"}
+{"area":"core.fold.vec","commit":"fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2","id":"D13","ruling":"fixed","why":"The existing quaternion and ink fold test covers this case after the earlier fix.","in":"13db2e7d","date":"2026-12-07T22:53:10.774Z"}
