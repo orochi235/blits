@@ -3,6 +3,7 @@ import type { Flow, FlowBox, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/
 import { answers, hears as hearsHost, placesStart } from './anchor';
 import type { Composition, Group, Voice } from './composition';
 import { rowsOf, treeFault } from './groups';
+import { markId } from './markNode';
 import { writesOf } from './writes';
 
 export type Slot = 'start' | 'in' | 'out' | 'end';
@@ -24,6 +25,11 @@ export interface Timing extends Flow {
   boxes: FlowBox[];
   /** By query node id. */
   picks: Record<string, QueryPick>;
+  /**
+   * By mark node id: which of the announcements of its name on its score it is, counting from 0 in
+   * time order, as the mix lists them.
+   */
+  ranks: Record<string, number>;
 }
 
 type Item = Voice | Group;
@@ -32,35 +38,6 @@ const isVoice = (x: Item): x is Voice => 'patch' in x;
 const nodeOf = (x: Item) => `${isVoice(x) ? 'voice' : 'group'}:${x.id}`;
 const ms = (n: number) => `${n} ms`;
 
-// A score as it sits in a mark node's id: ':' and '%' escaped, and the empty score, which blits
-// keeps apart from none, as a lone '%' no escaped score can be.
-const scoreCode = (score: string | undefined) =>
-  score === undefined
-    ? ''
-    : score === ''
-      ? '%'
-      : score.replace(/[%:]/g, (c) => (c === '%' ? '%25' : '%3A'));
-const scoreOfCode = (code: string): string | undefined =>
-  code === ''
-    ? undefined
-    : code === '%'
-      ? ''
-      : code.replace(/%(25|3A)/g, (_, c) => (c === '25' ? '%' : ':'));
-
-/** The node of the mark the host announces as `name` on `score`. */
-export const markId = (score: string | undefined, name: string) =>
-  `mark:${scoreCode(score)}:${name}`;
-
-/** The score and name of the mark node `id` (`markId`), or undefined for another node. */
-export function markOf(id: string): { score?: string; name: string } | undefined {
-  if (!id.startsWith('mark:')) return undefined;
-  const rest = id.slice('mark:'.length);
-  const at = rest.indexOf(':');
-  if (at < 0) return undefined;
-  const score = scoreOfCode(rest.slice(0, at));
-  const name = rest.slice(at + 1);
-  return score === undefined ? { name } : { score, name };
-}
 const moved = (by: number | undefined) => (by ? ` ${by > 0 ? '+' : '−'}${ms(Math.abs(by))}` : '');
 
 /** Whom a one-voice anchor asks, the mark it waits on, and how an edge says so. */
@@ -93,6 +70,7 @@ class Builder {
   readonly nodes = new Map<string, FlowNode>();
   readonly edges = new Map<string, TimingEdge>();
   readonly picks: Record<string, QueryPick> = {};
+  readonly ranks: Record<string, number> = {};
   /** What blits can find: every voice and group but those that failed to compile. */
   private readonly items: readonly Item[];
   constructor(
@@ -112,11 +90,22 @@ class Builder {
     if (!this.edges.has(id)) this.edges.set(id, { id, ...e });
   }
 
-  mark(score: string | undefined, name: string): string {
-    const said = this.c.announced?.find((a) => a.score === score && a.name === name);
+  /** Every announcement of `name` on `score`, in the composition's order, which is blits'. */
+  said(score: string | undefined, name: string) {
+    return (this.c.announced ?? []).filter((a) => a.score === score && a.name === name);
+  }
+
+  /** The node of the `k`th announcement of `name` on `score`, or of one the host makes as it plays. */
+  mark(score: string | undefined, name: string, k = 0): string {
+    const all = this.said(score, name);
+    const said = all[k];
     const on = score === undefined ? '' : ` on ${score}`;
+    const id = markId(score, name, k);
+    this.ranks[id] = said
+      ? all.filter((a, i) => a.at < said.at || (a.at === said.at && i < k)).length
+      : 0;
     return this.node({
-      id: markId(score, name),
+      id,
       kind: 'mark',
       label: name,
       detail: said ? `announced at ${ms(said.at)}${on}` : `when the host announces it${on}`,
@@ -134,7 +123,9 @@ class Builder {
     if (plain && name !== undefined) {
       const x = this.items.find((x) => x.name === name && answers(asker, x, score));
       if (x) return nodeOf(x);
-      if (hears) return this.mark(score ?? asker.score, name);
+      // A name alone asks for the last announcement of it, as blits' default resolver picks.
+      const on = score ?? asker.score;
+      if (hears) return this.mark(on, name, Math.max(0, this.said(on, name).length - 1));
     }
     const found = this.items.filter(
       (x) =>
@@ -159,7 +150,10 @@ class Builder {
       label: queryText(query),
       ...(found.length + heard.length === 0 ? { detail: 'no voice yet' } : {}),
     });
-    const from = [...new Set(heard.map((a) => this.mark(on, a.name))), ...found.map(nodeOf)];
+    const from = [
+      ...heard.map((a) => this.mark(on, a.name, this.said(on, a.name).indexOf(a))),
+      ...found.map(nodeOf),
+    ];
     for (const f of from) this.edge({ from: f, to: id, mark, dashed: true });
     this.picks[id] = { resolver: query.resolver ?? 'last', from };
     return id;
@@ -293,5 +287,11 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
       });
     }
   }
-  return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], boxes, picks: b.picks };
+  return {
+    nodes: [...b.nodes.values()],
+    edges: [...b.edges.values()],
+    boxes,
+    picks: b.picks,
+    ranks: b.ranks,
+  };
 }
