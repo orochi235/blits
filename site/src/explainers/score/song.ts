@@ -1,5 +1,5 @@
 import { kit, patch, sum } from '@msb235/blits';
-import type { VoiceDef } from '../kit/scene';
+import { FRAME, type VoiceDef } from '../kit/scene';
 
 /**
  * One sung syllable or played chord: a subject, carrying where it falls in its line and how long it
@@ -243,7 +243,7 @@ function notesOf(l: Line, s: Syllable, c: SongConfig): number[] {
 
 /** How long the reverb rings on after the last note, in ms. */
 const TAIL = 1500;
-const OUT = 120;
+export const OUT = 120;
 
 /** Where the song starts, in ms. */
 const OPEN = 300;
@@ -256,7 +256,8 @@ export function songMs(c: Pick<SongConfig, 'tempo' | 'lag'> & { cut?: number }):
   const beats = sung.reduce((n, l) => n + l.beats, 0) + answers * c.lag;
   const end = cutEnd(c);
   const line = sung.find((l) => l.name === 'line 2');
-  const cut = c.cut ?? Number.POSITIVE_INFINITY;
+  const at = c.cut ?? Number.POSITIVE_INFINITY;
+  const cut = Math.ceil(at / FRAME - 1e-6) * FRAME;
   const saved = line && cut >= end - line.beats * beat && cut < end ? end - cut : 0;
   return OPEN + beats * beat + sung.length * OUT - saved + TAIL;
 }

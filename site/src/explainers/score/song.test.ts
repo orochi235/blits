@@ -105,7 +105,7 @@ it('spells chord roots by their scale degree', () => {
   expect(chordName(4, { key: 'A♭', mode: 'major' })).toBe('E♭');
 });
 
-it.each([Infinity, 8350])('leaves the full tail after the last end with cut %s', (cut) => {
+it.each([Infinity, 8350, 8351])('leaves the full tail after the last end with cut %s', (cut) => {
   const config = { ...c, cut };
   let marks: () => Marked[] = () => [];
   const duration = songMs(config);
