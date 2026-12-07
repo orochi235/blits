@@ -349,3 +349,45 @@ it('types subject callbacks from the mix subject', () => {
   // @ts-expect-error Subject callbacks cannot require an unrelated subject.
   mix<Part, Pose>(PART, { keyOf: (subject: { key: number }) => subject.key });
 });
+
+it('reports the same rest result for repeated gap-dependent reads', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false });
+  m.cue({
+    patch: patch(100, () => ({ crawl: 1 }), { writes: ['crawl'] }),
+    weight: (_owner, setting) => (setting.dt > 0 ? 1 : 0),
+  });
+  m.sync(0);
+  m.probe(part);
+  m.sync(10);
+  expect(m.atRest(part)).toBe(false);
+  expect(m.atRest(part)).toBe(false);
+});
+
+it('ignores a settled role member on the first rest check after probing', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false });
+  const a = m.cue({
+    patch: patch(100, (u) => ({ crawl: u ? 0 : 10 }), { writes: ['crawl'] }),
+    role: 'pair',
+  });
+  m.cue({ patch: patch(100, () => ({ crawl: 10 }), { writes: ['crawl'] }), role: 'pair' });
+  m.cue({ patch: patch(100, () => ({ crawl: -10 }), { writes: ['crawl'] }) });
+  m.sync(0);
+  m.probe(part);
+  a.fade({ at: 'rest' });
+  m.sync(10);
+  expect(m.probe(part).crawl).toBe(0);
+  expect(m.atRest(part)).toBe(true);
+});
+
+it('allows a settling voice to return an undeclared diagnostic property', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false });
+  const patchWithExtra = patch<Part, Pose>(100, (u) => ({ crawl: u ? 0 : 1, diagnostic: 2 }), {
+    writes: ['crawl'],
+  });
+  const h = m.cue({ patch: patchWithExtra });
+  m.sync(0);
+  m.probe(part);
+  h.fade({ at: 'rest' });
+  m.sync(10);
+  expect(m.probe(part).crawl).toBe(0);
+});

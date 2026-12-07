@@ -74,3 +74,32 @@ describe('probes kept under retargets', () => {
     expect(frames(true, K2)).toEqual(allowed);
   });
 });
+
+it('keeps an outer send attributed to its own subject after a nested probe', () => {
+  const m = mix<string, { x: number }>(kit({ x: sum() }), { lanes: false });
+  m.cue({ patch: patch(100, () => ({ x: 1 }), { writes: ['x'] }), subjects: ['inner'] });
+  m.cue({
+    patch: patch(
+      100,
+      (_phase, _subject, setting) => {
+        m.probe('inner');
+        setting.send('outer');
+        return { x: 2 };
+      },
+      { writes: ['x'] },
+    ),
+    subjects: ['outer'],
+    tags: ['outer-tag'],
+  });
+  m.sync(0);
+  expect(m.probe('outer').x).toBe(2);
+  expect(m.drain('outer-tag').map((sent) => sent.subject)).toEqual(['outer']);
+});
+
+it('keeps a prototype-named channel as an own property', () => {
+  const m = mix<string, { __proto__: number }>(kit({ ['__proto__']: sum() }));
+  expect(Object.hasOwn(m.pose(), '__proto__')).toBe(true);
+  expect(m.pose().__proto__).toBe(0);
+  m.sync(0);
+  expect(m.probe('subject', {} as { __proto__: number }).__proto__).toBe(0);
+});

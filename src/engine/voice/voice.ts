@@ -36,7 +36,7 @@ import {
   spanOf,
   timeWith,
 } from '../time/clock.js';
-import { leftCount, type Past, pastAt, pastRunBack } from '../time/origin.js';
+import { leftCount, ownedRunBack, type Past, pastAt, pastRunBack } from '../time/origin.js';
 import {
   childPlayed,
   Holding,
