@@ -9,7 +9,7 @@ import {
   registerOutline,
   roundRectOutline,
 } from '@weasel-js/diagram';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { edgesOf } from './edges';
 import { boxLabelOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
 import type { Flow, FlowBox, FlowEnd, FlowNode, FlowPortTone } from './types';
@@ -88,7 +88,7 @@ export function FlowDiagram({
       }),
     [],
   );
-  const specs = useMemo(() => {
+  const layout = useMemo(() => {
     const byId = new Map(flow.nodes.map((n) => [n.id, n]));
     const boxes = new Map((flow.boxes ?? []).map((b) => [b.id, b]));
     const edges = edgesOf(flow.edges, direction, [...byId.keys(), ...boxes.keys()]);
@@ -123,11 +123,14 @@ export function FlowDiagram({
         edgeStyle: edges.styleOf,
       },
     );
-    stood.current = new Map(
+    const at = new Map(
       built.flatMap((x) => (x.id && byId.has(x.id) ? [[x.id, { x: x.pose.x, y: x.pose.y }]] : [])),
     );
-    return built;
+    return { specs: built, at };
   }, [flow, direction, positions, hold, portLabel, collapsed]);
+  useLayoutEffect(() => {
+    stood.current = layout.at;
+  }, [layout]);
   // DiagramView rebuilds its port layer when these change, so they read the latest props instead.
   const latest = useRef({ canConnect, portTone });
   latest.current = { canConnect, portTone };
@@ -154,7 +157,7 @@ export function FlowDiagram({
   }, []);
   return (
     <DiagramView
-      specs={specs}
+      specs={layout.specs}
       width={width}
       height={height}
       minScale={minScale}
