@@ -216,7 +216,12 @@ it('drops tracked records of bounded voices that always use the general fold', (
   type Text = { text: string };
   const m = mix<Dot, Text>(
     kit({
-      text: { rest: '', merge: (a, b) => a + b, scale: (text, w) => (w > 0 ? text : '') },
+      text: {
+        rest: '',
+        merge: (a, b) => a + b,
+        scale: (text, w) => (w > 0 ? text : ''),
+        lerp: (a, b, u) => (u < 1 ? a : b),
+      },
     }),
   );
   const dot = { seed: 0, x: 0, y: 0 };
