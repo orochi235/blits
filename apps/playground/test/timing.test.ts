@@ -43,11 +43,11 @@ describe('timingOf', () => {
 
   it('draws a name no voice has as a mark', () => {
     const t = timingOf(marksHits);
-    expect(t.nodes.find((n) => n.id === 'mark:beat')).toMatchObject({
+    expect(t.nodes.find((n) => n.id === 'mark::beat')).toMatchObject({
       kind: 'mark',
       detail: 'announced at 3000 ms',
     });
-    expect(edges(marksHits)).toContainEqual(['mark:beat', 'voice:on-beat', 'start with']);
+    expect(edges(marksHits)).toContainEqual(['mark::beat', 'voice:on-beat', 'start with']);
   });
 
   it("draws a name only from a sibling on the asker's score, as blits finds it, else a mark", () => {
@@ -63,11 +63,11 @@ describe('timingOf', () => {
       [group({ id: 'g' }), group({ id: 'h', score: 's' }), group({ id: 'k' })],
     );
     const from = (to: string) => edges(c).find(([, t]) => t === `voice:${to}`)?.[0];
-    expect(from('a')).toBe('mark:b');
-    expect(from('c')).toBe('mark:b');
-    expect(from('d')).toBe('mark:b');
-    expect(from('e')).toBe('mark:h');
-    expect(from('f')).toBe('mark:k');
+    expect(from('a')).toBe('mark::b');
+    expect(from('c')).toBe('mark:s:b');
+    expect(from('d')).toBe('mark::b');
+    expect(from('e')).toBe('mark::h');
+    expect(from('f')).toBe('mark::k');
     expect(
       edges(
         comp(
@@ -94,7 +94,7 @@ describe('timingOf', () => {
     expect(edges(anchors)).toEqual(
       expect.arrayContaining([
         ['voice:intro', 'join:both:start', 'after'],
-        ['mark:beat', 'join:both:start', 'with'],
+        ['mark::beat', 'join:both:start', 'with'],
         ['join:both:start', 'voice:both', 'start'],
         ['voice:both', 'group:pair', 'start after'],
         ['group:pair', 'voice:outro', 'start its end +200 ms'],
@@ -153,10 +153,10 @@ describe('lit', () => {
 
   it('meets an all only once every anchor in it has passed', () => {
     expect(met(1500, 'voice:intro', 'join:both:start')).toBe(true);
-    expect(met(1500, 'mark:beat', 'join:both:start')).toBe(false);
+    expect(met(1500, 'mark::beat', 'join:both:start')).toBe(false);
     expect(met(1500, 'join:both:start', 'voice:both')).toBe(false);
     expect(tone(1500, 'voice:both')).toBe('waiting');
-    expect(met(2100, 'mark:beat', 'join:both:start')).toBe(true);
+    expect(met(2100, 'mark::beat', 'join:both:start')).toBe(true);
     expect(met(2100, 'join:both:start', 'voice:both')).toBe(true);
   });
 
@@ -181,6 +181,28 @@ describe('lit', () => {
     expect(drop(200)?.label).toBe('its drop');
     expect(drop(200)?.met).toBe(false);
     expect(drop(400)?.met).toBe(true);
+  });
+
+  it('keeps an announcement on each score apart, with its own time', () => {
+    const c: Composition = {
+      ...comp([
+        voice({ id: 'x', patch: keys, score: 'A', anchor: { start: { all: [{ with: 'beat' }] } } }),
+        voice({ id: 'y', patch: keys, score: 'B', anchor: { start: { all: [{ with: 'beat' }] } } }),
+      ]),
+      announced: [
+        { name: 'beat', at: 100, score: 'A' },
+        { name: 'beat', at: 500, score: 'B' },
+      ],
+    };
+    const subs = subjectsOf(c.stage);
+    const p = new Player(() => compile(c, subs), subs, { levels: c.levels });
+    p.seek(300);
+    const t = timingOf(c);
+    expect(t.nodes.find((n) => n.id === 'mark:B:beat')?.detail).toBe('announced at 500 ms on B');
+    const f = lit(t, liveOf(p.built, p.built.transport.timestamp));
+    const met = (from: string) => f.edges.find((e) => e.from === from)?.met;
+    expect(met('mark:A:beat')).toBe(true);
+    expect(met('mark:B:beat')).toBe(false);
   });
 
   it("tones a span's box, and meets each child's turn as it starts", () => {

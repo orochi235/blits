@@ -24,6 +24,10 @@ type Leaf = Exclude<Anchor, { all: unknown } | { any: unknown }>;
 const isVoice = (x: Item): x is Voice => 'patch' in x;
 const nodeOf = (x: Item) => `${isVoice(x) ? 'voice' : 'group'}:${x.id}`;
 const ms = (n: number) => `${n} ms`;
+
+/** The node of the mark the host announces as `name` on `score`. */
+export const markId = (score: string | undefined, name: string) =>
+  `mark:${encodeURIComponent(score ?? '')}:${name}`;
 const moved = (by: number | undefined) => (by ? ` ${by > 0 ? '+' : '−'}${ms(Math.abs(by))}` : '');
 
 /** Whom a one-voice anchor asks, the mark it waits on, and how an edge says so. */
@@ -70,13 +74,14 @@ class Builder {
     if (!this.edges.has(id)) this.edges.set(id, { id, ...e });
   }
 
-  mark(name: string): string {
-    const said = this.c.announced?.find((a) => a.name === name);
+  mark(score: string | undefined, name: string): string {
+    const said = this.c.announced?.find((a) => a.score === score && a.name === name);
+    const on = score === undefined ? '' : ` on ${score}`;
     return this.node({
-      id: `mark:${name}`,
+      id: markId(score, name),
       kind: 'mark',
       label: name,
-      detail: said ? `announced at ${ms(said.at)}` : 'when the host announces it',
+      detail: said ? `announced at ${ms(said.at)}${on}` : `when the host announces it${on}`,
     });
   }
 
@@ -89,7 +94,7 @@ class Builder {
     const name = typeof q === 'string' ? q : q.name;
     if (plain && name !== undefined) {
       const x = this.items.find((x) => x.name === name && answers(asker, x, score));
-      return x ? nodeOf(x) : this.mark(name);
+      return x ? nodeOf(x) : this.mark(score ?? asker.score, name);
     }
     const query = q as Query;
     const found = this.c.voices.filter(

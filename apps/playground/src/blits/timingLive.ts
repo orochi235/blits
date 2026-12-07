@@ -1,13 +1,14 @@
 import type { Handle, Mark, MarkName } from '@msb235/blits';
 import type { Flow, FlowTone } from '@pg/widgets/FlowDiagram/types';
 import type { Built } from './compile';
-import type { Timing, TimingEdge } from './timing';
+import { markId, type Timing, type TimingEdge } from './timing';
 
 export type Phase = Handle<unknown>['state'];
 
 /**
- * What a running mix says of a composition: each voice's and group's state by id, the marks
- * announced so far, and whether a voice or group has reached a mark placed inside it.
+ * What a running mix says of a composition: each voice's and group's state by id, the mark
+ * nodes (`markId`) announced so far, and whether a voice or group has reached a mark placed
+ * inside it.
  */
 export interface Live {
   phaseOf(id: string): Phase | undefined;
@@ -21,7 +22,7 @@ export function liveOf(built: Built, host: number): Live {
   const inner = new Set<string>();
   for (const m of built.mix.marks(Number.NEGATIVE_INFINITY, host)) {
     if (m.timestamp > host) continue;
-    if (m.voice === undefined && m.name !== undefined) heard.add(m.name);
+    if (m.voice === undefined && m.name !== undefined) heard.add(markId(m.score, m.name));
     else if (m.voice !== undefined && m.mark !== undefined && !Object.hasOwn(PAST, m.mark))
       inner.add(`${m.voice}\u0000${m.mark}`);
   }
@@ -66,7 +67,7 @@ export function lit(t: Timing, live: Live): Flow {
   const into = (node: string) => t.edges.filter((e) => e.to === node);
   const reached = (node: string, mark: MarkName): boolean | undefined => {
     const n = kind.get(node);
-    if (n?.kind === 'mark') return live.heard.has(n.label);
+    if (n?.kind === 'mark') return live.heard.has(node);
     if (n?.kind === 'query') return into(node).some((e) => reached(e.from, mark) === true);
     if (n?.kind === 'join') {
       const each = into(node).map((e) => reached(e.from, e.mark) === true);
