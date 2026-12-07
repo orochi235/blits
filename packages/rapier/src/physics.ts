@@ -237,11 +237,14 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const read = () => {
     if (closed) return;
     stale = false;
+    // A second probe in one frame reads the first's pose, without calling the world patch again.
+    if (m.seq !== readSeq) {
+      // A time before the world was cued has no world to probe, and shows none.
+      seen = undefined;
+      m.probe(WORLD);
+    }
     readSeq = m.seq;
     readPlayed = m.played;
-    // A time before the world was cued has no world to probe, and shows none.
-    seen = undefined;
-    m.probe(WORLD);
     live = seen;
     // A seek plays on from a copy, so the world it played before is done with.
     worlds.keep(live);
