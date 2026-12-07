@@ -50,6 +50,8 @@ export function projectAll(
   // Behind, the last frame at or before `t`, read as it showed when `t` is that frame's own time.
   let cut: Cut = { seq: transport.seq, strict: false };
   let u = ahead ? hostAhead(transport, t) : hostAt(transport, t);
+  // Ahead of a clock that never gets there, the copies start where it stands and jump on from there.
+  if (ahead && !Number.isFinite(u)) u = transport.u;
   if (!ahead && kept) {
     if (numbered === undefined) cover(transport, t);
     const frame = numbered ?? transport.frames.at(t);
