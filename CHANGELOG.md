@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Numbered reads retain their own input samples while paused. Repeated syncs at the same timestamp
+  and paused changes to controls, bands, and host fields no longer accumulate expired history.
+
 - Historical motion projections exclude later backdated changes, apply waiting changes when read,
   and release IDs only visited in projections.
 

@@ -14,7 +14,7 @@ import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
 import { beforeRead, type Cut, within } from './seek/cut.js';
 import { Leavings } from './seek/leavings.js';
-import { last } from './sorted.js';
+import { last, lastIndex } from './sorted.js';
 
 /**
  * The last entry of a list kept in the order it was made that falls inside `cut`, an entry made
@@ -93,6 +93,7 @@ export function noted<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   if (log === null) return;
   voice.note(nowSoFar(mix), mix.transport.seq, mix.moving || !mix.looked);
   const reach = mix.now - (mix.opts.history as { ms: number }).ms;
+  prunePaused(log, mix.transport.frames, mix.now);
   const drop = past(log, reach);
   if (drop > 0) pageOut(mix, 'controls', voice.id, undefined, log.splice(0, drop), copied, reach);
 }
@@ -105,6 +106,20 @@ const nothing: readonly never[] = Object.freeze([]);
 function older<T extends { at: number }>(list: T[], reach: number): readonly T[] {
   const n = past(list, reach);
   return n === 0 ? nothing : list.splice(0, n);
+}
+
+/** Lets go of unreadable frames within a pause, keeping the latest value that can seed a read. */
+function prunePaused<T extends { at: number; seq: number }>(
+  log: T[],
+  frames: Frames,
+  at: number,
+): void {
+  const first = frames.firstAt(at);
+  if (first === undefined) return;
+  const start = lastIndex(log, at, false) + 1;
+  let end = start;
+  while (log[end + 1]?.at === at && (log[end + 1] as T).seq <= first.seq) end++;
+  if (end > start) log.splice(start, end - start);
 }
 
 /** How many entries at the front of a list kept by time a read back to `reach` no longer needs. */
@@ -270,6 +285,7 @@ export function recordHost<I, O>(mix: Mixer<I, O>, now: number): void {
     return;
   }
   log.push({ at: now, seq, fields });
+  prunePaused(log, mix.transport.frames, now);
   const reach = now - (mix.opts.history as { ms: number }).ms;
   pageOut(mix, 'host', undefined, undefined, older(log, reach), (e) => e.fields, reach);
 }
@@ -287,14 +303,14 @@ export function recordInput<I, O>(
   const inputs = held.inputs ?? [];
   held.inputs = inputs;
   const prev = inputs[inputs.length - 1];
-  if (prev !== undefined && (prev.value === value || prev.at === mix.now)) {
-    if (prev.at === mix.now) {
-      prev.value = value;
-      prev.seq = mix.transport.seq;
-    }
+  const seq = mix.transport.seq;
+  if (prev?.seq === seq) {
+    prev.value = value;
     return;
   }
-  inputs.push({ at: mix.now, seq: mix.transport.seq, value });
+  if (prev?.value === value) return;
+  inputs.push({ at: mix.now, seq, value });
+  prunePaused(inputs, mix.transport.frames, mix.now);
   const reach = mix.now - history.ms;
   const out = older(inputs, reach);
   if (out.length > 0)
@@ -325,6 +341,7 @@ export function recordBands<I, O>(
     return;
   }
   log.push({ at: mix.now, seq, bands, role: kept });
+  prunePaused(log, mix.transport.frames, mix.now);
   const reach = mix.now - history.ms;
   const out = older(log, reach);
   if (out.length > 0)

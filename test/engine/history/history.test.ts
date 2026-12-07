@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Frames } from '../../../src/engine/history/frames.js';
 import { copyHeld, copyHeldInto, recordInput } from '../../../src/engine/history/history.js';
 import type { Subject } from '../../../src/engine/subject/subject.js';
 import { wholeRecord } from '../../../src/engine/voice/records/record.js';
@@ -57,8 +58,8 @@ describe('copyHeldInto', () => {
 });
 
 describe('recordInput', () => {
-  it('stamps a value read again at the same mix time with the frame that read it', () => {
-    const transport = { seq: 10, pager: null };
+  it('keeps each numbered input value at the same mix time', () => {
+    const transport = { seq: 10, pager: null, frames: new Frames() };
     const m = {
       opts: { history: { ms: 1000, inputs: true } },
       projecting: false,
@@ -69,6 +70,9 @@ describe('recordInput', () => {
     recordInput(m as never, {} as never, 's', h, 0.2);
     transport.seq = 11;
     recordInput(m as never, {} as never, 's', h, 0.8);
-    expect(h.inputs).toEqual([{ at: 500, seq: 11, value: 0.8 }]);
+    expect(h.inputs).toEqual([
+      { at: 500, seq: 10, value: 0.2 },
+      { at: 500, seq: 11, value: 0.8 },
+    ]);
   });
 });
