@@ -222,3 +222,15 @@ describe('a voice cued partway in', () => {
     expect(hits().map((t) => [t.name, t.when, t.lateBy])).toEqual([['after#0', 1116, 6]]);
   });
 });
+
+describe('a seek before the host clock restarts', () => {
+  it('lets the marks after the restart be booked', () => {
+    const { m, took, sync } = booked({}, { history: { ms: 20000, tape } });
+    for (let t = 0; t <= 10000; t += 1000) sync(t);
+    m.seek(9000);
+    sync(0);
+    m.announce('x', { at: 100 });
+    sync(50);
+    expect(took.map((t) => t.name)).toContain('x');
+  });
+});

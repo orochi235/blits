@@ -21,6 +21,8 @@ export interface BookHost<I, O> {
   readonly voices: readonly Voice<I, O>[];
   /** The host's timestamp at the last sync. */
   readonly timestamp: number;
+  /** The host's timestamp less the transport's own host time, which a rebase moves. */
+  readonly offset: number;
   /** The mix clock at the last sync. */
   readonly now: number;
   /** The host timestamp the mix clock reads mix time `t` at; Infinity where it never will. */
@@ -92,7 +94,10 @@ export class Book<I, O> implements Booker {
   private canceled = false;
   /** Counts cancels and seeks, so a batch of takes knows one of its takes made one. */
   private epoch = 0;
-  /** The host time the mix last sought at: a mark at or before it was taken before the seek. */
+  /**
+   * The host time the mix last sought at, less the offset then, so a host clock restarted since
+   * does not move it: a mark at or before it was taken before the seek.
+   */
   private floor = Number.NEGATIVE_INFINITY;
   /** Bookings of marks, by `keyOf`, kept while listed so one already taken is not taken late. */
   private readonly marked = new Map<number | string, Booking>();
@@ -179,7 +184,7 @@ export class Book<I, O> implements Booker {
     this.marked.clear();
     this.tracks.clear();
     const host = this.host;
-    this.floor = host.timestamp;
+    this.floor = host.timestamp - host.offset;
     this.prev = host.now;
     for (const voice of host.voices)
       if (voice.spec.hits !== undefined && voice.state !== 'done')
@@ -208,11 +213,12 @@ export class Book<I, O> implements Booker {
   }
 
   private marks(now: number): void {
-    const listed = this.host.marks(now - this.opts.late, now + this.opts.ahead);
+    const host = this.host;
+    const listed = host.marks(now - this.opts.late, now + this.opts.ahead);
     const marked = this.marked;
     const seen = new Set<number | string>();
     for (const m of listed) {
-      if (!this.fits(m.score, m.tags) || m.timestamp <= this.floor) continue;
+      if (!this.fits(m.score, m.tags) || m.timestamp - host.offset <= this.floor) continue;
       const key = keyOf(m);
       seen.add(key);
       const b = marked.get(key);

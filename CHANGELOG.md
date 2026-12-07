@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker books the marks that come after a seek once the host clock restarts from an earlier
+  timestamp, where every mark before the old seek timestamp was ignored.
 - An unsubscribe returned by a ticker's `after` takes off only the registration it came from, so
   calling it twice no longer removes a second registration of the same callback.
 - A remove returned by a ticker's `add` undoes only the registration it came from, where calling it

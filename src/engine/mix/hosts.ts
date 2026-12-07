@@ -40,6 +40,9 @@ export function book<I, O>(mix: Mixer<I, O>, opts: BookOptions<unknown, I>): Boo
     get timestamp() {
       return mix.last;
     },
+    get offset() {
+      return mix.offset;
+    },
     get now() {
       return mix.now;
     },
