@@ -97,13 +97,16 @@ describe('a placement typed as JSON', () => {
     ['{"start": {"after": "a", "with": "b"}}', 'takes one of'],
     ['{"start": {"after": {"tagged": "x"}}}', '"tagged"'],
     ['{"start": {"all": []}}', 'a list of anchors'],
-    ['{"start": {"with": ""}}', 'names no voice'],
-    ['{"start": {"with": {"name": ""}}}', 'names no voice'],
     ['{"start": {"after": "a", "by": "soon"}}', 'by is a number'],
     ['{start: 1}', 'JSON'],
   ])('refuses %s', (text, why) => {
     const r = parsePlacement(text);
     expect('error' in r && r.error).toContain(why);
+  });
+
+  it.each(['', { name: '' }])('accepts an exact empty-name selector %j', (withQuery) => {
+    const placement = { start: { with: withQuery } };
+    expect(parsePlacement(JSON.stringify(placement))).toEqual({ placement });
   });
 });
 
