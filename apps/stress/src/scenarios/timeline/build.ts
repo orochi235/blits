@@ -95,6 +95,7 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
           loop: false,
           faster: 3,
           slower: 3,
+          overlap: true,
         });
         voices.push(v);
       }
