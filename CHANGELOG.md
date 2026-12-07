@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read or seek to a numbered frame whose mix time a later frame shares, with the mix clock held,
+  starts a stateful voice from the copy that frame kept, where it took the later frame's.
 - A mix that joins a transport inside one of its `onSeek` listeners is no longer told of the seek
   that landed before it joined.
 - Calling the function `onSeek` or `onWake` answers a second time no longer takes off

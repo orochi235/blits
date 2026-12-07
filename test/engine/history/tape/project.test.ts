@@ -463,3 +463,32 @@ describe("a read at the mix's own time", () => {
     }
   });
 });
+
+describe('a read of a numbered frame', () => {
+  it('starts from the copy that frame kept, not a later one at the same mix time', () => {
+    const a = { id: 'a' };
+    const owner = {};
+    const count = patch<Part, Pose>(
+      0,
+      (_p, _s, st) => {
+        const k = st.keep(owner, () => ({ n: 0 }));
+        k.n++;
+        return { x: k.n };
+      },
+      { writes: ['x'] },
+    );
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, every: 0 } });
+    m.cue({ patch: count });
+    m.sync(0);
+    m.rate = 0;
+    const seqs: number[] = [];
+    for (const t of [100, 200, 300]) {
+      m.sync(t);
+      m.probe(a);
+      seqs.push(m.seq);
+    }
+    const read = seqs.map((frame) => m.project({ frame }).probe(a).x);
+    expect(read[0]).toBeLessThan(read[1] as number);
+    expect(read[1]).toBeLessThan(read[2] as number);
+  });
+});

@@ -13,7 +13,7 @@ import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
 import { type Cut, within } from '../seek/cut.js';
-import { byId, last } from '../sorted.js';
+import { byId, last, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
 import { copyAhead, copyVoices, playAhead, recordOf, type Stages, standIn } from './ahead.js';
 import { copyStanding, stands } from './standing.js';
@@ -235,7 +235,9 @@ export function recall<I, O>(
     voice.left?.at(subject, cut) ??
     heldAt(voice, subject, recordOf(mix, voice, subject), t, cut.seq);
   if (live === undefined) return undefined;
-  const snap = live.snaps && last(live.snaps, t, true);
+  const snaps = live.snaps;
+  const snap =
+    snaps === undefined ? undefined : snaps[upTo(snaps, lastIndex(snaps, t, true), cut.seq)];
   if (snap) {
     const h = copyHeld(voice, snap.held);
     restedBy(h, live.restedAt, t);
