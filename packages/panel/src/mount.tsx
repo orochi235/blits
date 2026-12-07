@@ -50,43 +50,61 @@ function takeHistory(registry: ReturnType<typeof watched>, requested: number | f
  * Returns what takes it off again, freeing any clock it holds.
  */
 export function mount(opts: MountOptions = {}): () => void {
-  const releaseHistory = takeHistory(watched(), opts.history);
-
-  const host = document.createElement('div');
-  host.setAttribute('data-blits-panel', '');
-  const shadow = host.attachShadow({ mode: 'open' });
-  if ('adoptedStyleSheets' in shadow && typeof CSSStyleSheet.prototype.replaceSync === 'function') {
-    const sheets = [panelStyles].map((text) => {
-      const sheet = new CSSStyleSheet();
-      sheet.replaceSync(text);
-      return sheet;
-    });
-    shadow.adoptedStyleSheets = sheets;
-  } else
-    for (const text of [panelStyles]) {
-      const style = document.createElement('style');
-      style.textContent = text;
-      shadow.appendChild(style);
+  const cleanup = [takeHistory(watched(), opts.history)];
+  const dispose = () => {
+    const errors: unknown[] = [];
+    for (const clean of cleanup.splice(0).reverse()) {
+      try {
+        clean();
+      } catch (error) {
+        errors.push(error);
+      }
     }
-  const mountPoint = document.createElement('div');
-  shadow.appendChild(mountPoint);
-  document.body.appendChild(host);
-
-  const page = agent({ ...opts, ignore: host });
-  const root = createRoot(mountPoint);
-  root.render(
-    <ThemeProvider selection={{ mode: 'auto' }} className="bp-root">
-      <Panel source={page} />
-    </ThemeProvider>,
-  );
-
-  let gone = false;
-  return () => {
-    if (gone) return;
-    gone = true;
-    root.unmount();
-    page.dispose();
-    host.remove();
-    releaseHistory();
+    if (errors.length === 1) throw errors[0];
+    if (errors.length > 1) throw new AggregateError(errors, 'panel cleanup failed');
   };
+
+  try {
+    const host = document.createElement('div');
+    cleanup.push(() => host.remove());
+    host.setAttribute('data-blits-panel', '');
+    const shadow = host.attachShadow({ mode: 'open' });
+    if (
+      'adoptedStyleSheets' in shadow &&
+      typeof CSSStyleSheet.prototype.replaceSync === 'function'
+    ) {
+      const sheets = [panelStyles].map((text) => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(text);
+        return sheet;
+      });
+      shadow.adoptedStyleSheets = sheets;
+    } else
+      for (const text of [panelStyles]) {
+        const style = document.createElement('style');
+        style.textContent = text;
+        shadow.appendChild(style);
+      }
+    const mountPoint = document.createElement('div');
+    shadow.appendChild(mountPoint);
+    document.body.appendChild(host);
+
+    const page = agent({ ...opts, ignore: host });
+    cleanup.push(() => page.dispose());
+    const root = createRoot(mountPoint);
+    cleanup.push(() => root.unmount());
+    root.render(
+      <ThemeProvider selection={{ mode: 'auto' }} className="bp-root">
+        <Panel source={page} />
+      </ThemeProvider>,
+    );
+  } catch (error) {
+    try {
+      dispose();
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], 'panel setup and cleanup failed');
+    }
+    throw error;
+  }
+  return dispose;
 }

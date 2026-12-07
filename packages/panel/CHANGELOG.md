@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- A failed panel mount removes its host and restores the prior history setting.
 - The panel’s history default remains in use until its last mounted panel is removed.
 - A nonnumeric plot frame cap falls back to the default without disabling time-based eviction.
 - Plot keys distinguish literal dots and brackets in field names from nested vector and affine paths.
