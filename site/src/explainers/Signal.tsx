@@ -113,7 +113,7 @@ export default function Signal() {
           [
             { color: ink.soft, points: points(0), width: 1.5 },
             { color: ink.voice('v2'), points: points(2), width: 2, dash: [6, 3] },
-            { color: ink.voice('v1'), points: points(1), width: 2.5 },
+            { color: ink.voice('v1'), points: points(1), width: 2.5, dash: [9, 5] },
           ],
           { t: frame.t, span: SPAN, min, max },
         );
