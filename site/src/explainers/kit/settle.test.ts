@@ -1,7 +1,8 @@
 import { type Channel, kit, last, sum } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import type { Frame } from './scene';
-import { settled } from './settle';
+import { Settle, settled } from './settle';
+import { SETTLE } from './settle-ms';
 
 type Pose = { x: number };
 
@@ -44,5 +45,26 @@ describe('settling an explainer frame', () => {
     expect(settled(k, f, 0).poses[0]?.tag).toBeUndefined();
     expect(settled(k, f, 0).alone[0]?.tag).toBeUndefined();
     expect(settled(k, f, 0.2, 0.25).poses[0]?.tag).toBeUndefined();
+  });
+
+  it('shows where a debugger seeks a settle at rest, and plays on from there', () => {
+    const s = new Settle('settle-seek', 0);
+    s.go(true);
+    for (let t = 0; t <= 2 * SETTLE; t += 50) s.at(t);
+    expect(s.still).toBe(true);
+    expect(s.shown).toBe(0);
+    let heard = 0;
+    const stop = s.onMoved(() => heard++);
+    // Halfway down the fade, which ran from 0 to SETTLE.
+    s.mix.seek(SETTLE / 2);
+    expect(heard).toBeGreaterThan(0);
+    const mid = s.shown;
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(1);
+    // Long after, the first frame plays on from the seek rather than counting the time between.
+    expect(s.at(10 * SETTLE)).toBeCloseTo(mid, 6);
+    expect(s.at(10 * SETTLE + 50)).toBeLessThan(mid);
+    stop();
+    s.close();
   });
 });
