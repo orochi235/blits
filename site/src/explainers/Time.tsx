@@ -96,8 +96,8 @@ function dials(
   ink: Ink,
   rows: { name: string; color: string; seconds: number; note?: string }[],
 ): void {
-  const r = Math.min(h * 0.34, w / (rows.length * 3));
-  const cy = 14 + r;
+  const r = Math.min((h - 44) / 2, w / (rows.length * 3));
+  const cy = 6 + r;
   const turn = 6;
   rows.forEach((row, i) => {
     const cx = (w * (i + 1)) / (rows.length + 1);
@@ -138,12 +138,12 @@ function dials(
       ctx,
       `${row.name}  ${row.seconds.toFixed(2)} s`,
       cx,
-      cy + r + 20,
+      cy + r + 17,
       ink.ink,
       'center',
       true,
     );
-    if (row.note) label(ctx, row.note, cx, cy + r + 38, ink.soft, 'center');
+    if (row.note) label(ctx, row.note, cx, cy + r + 33, ink.soft, 'center');
   });
 }
 
@@ -164,7 +164,7 @@ export function CatchUp() {
       }
       draw={(ctx, frame, size, ink, cfg) => {
         const span = awayOf(cfg);
-        const stage = Math.round(size.h * 0.36);
+        const stage = Math.max(64, Math.round(size.h * 0.36));
         const away = frame.t >= span.from && frame.t < span.to;
         dials(
           ctx,
