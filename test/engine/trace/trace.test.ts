@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import { kit, sum } from '../../../src/index.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { keys } from '../../../src/values/motion/patch.js';
 import { K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';

@@ -295,3 +295,46 @@ describe.each([true, false])('a rotation at its rest a different way, lanes %s',
     expect(m.probe({ id: '0' }).q[3]).toBeCloseTo(-1, 12);
   });
 });
+
+it('starts new poses with independent copies of nested channel rests', () => {
+  const rest = [[0]];
+  const channel: Channel<number[][]> = {
+    rest,
+    merge: (a, b) => [[(a[0]?.[0] ?? 0) + (b[0]?.[0] ?? 0)]],
+    scale: (v, w) => [[(v[0]?.[0] ?? 0) * w]],
+    lerp: (a) => a,
+    fold(into, v, w) {
+      const row = into[0] as number[];
+      row[0] = (row[0] ?? 0) + (v[0]?.[0] ?? 0) * w;
+      return into;
+    },
+  };
+  type RestPose = { xy: number[][] };
+  const m = mix<Part, RestPose>(kit({ xy: channel }));
+  const pose = m.pose();
+  expect(pose.xy[0]?.[0]).toBe(0);
+  m.cue({
+    patch: patch<Part, RestPose>(0, () => ({ xy: [[3]] }), { writes: ['xy'] }),
+  });
+  m.sync(0);
+  expect(m.probe(part, pose).xy).toEqual([[3]]);
+  expect(m.probe({ id: 'b' }).xy).toEqual([[3]]);
+  expect(m.pose().xy).toEqual([[0]]);
+  expect(rest).toEqual([[0]]);
+});
+
+it('rejects a channel with a rest and no scaling operation', () => {
+  const m = mix<Part, { n: number }>(
+    kit({ n: { rest: 0, merge: (a, b) => a + b, lerp: (a, b, u) => a + (b - a) * u } }),
+  );
+  expect(() => m.cue({ patch: patch(0, () => ({ n: 2 }), { writes: ['n'] }) })).toThrow(
+    /channel n has a rest but no scale/,
+  );
+});
+
+it('rejects symbol channels', () => {
+  const symbol = Symbol('hidden');
+  const channels = kit({ [symbol]: sum() });
+  // @ts-expect-error Symbol channels are unsupported.
+  expect(() => mix<object, { [symbol]: number }>(channels)).toThrow(/symbol channel names/);
+});
