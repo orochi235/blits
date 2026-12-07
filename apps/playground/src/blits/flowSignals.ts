@@ -1,6 +1,8 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { parseExpressionAt, tokenizer, tokTypes } from 'acorn';
+import { type AstNode, freeOf, isAst } from './ast';
 import type { Expr, Level } from './composition';
+import { EXPR_NAMES } from './expr';
 import { levelParams } from './params';
 
 const OPS = new Set(['gate', 'lag', 'around', 'peak', 'slew']);
@@ -8,10 +10,6 @@ const OPS = new Set(['gate', 'lag', 'around', 'peak', 'slew']);
 export const STEPS = ['stagger', 'target', 'weight'] as const;
 
 const MAX_LABEL = 28;
-
-type AstNode = { type: string; start: number; end: number; [k: string]: unknown };
-const isAst = (v: unknown): v is AstNode =>
-  typeof v === 'object' && v !== null && typeof (v as AstNode).type === 'string';
 
 const clip = (s: string) => {
   const flat = s.replace(/\s+/g, ' ').trim();
@@ -58,7 +56,8 @@ function parse(code: string): AstNode | null {
   }
 }
 
-/** A flow, with the source of each node that stands for a signal: a level, a signal call, or a whole `weight`. */
+/** A flow, with the source of each node that stands for a signal: a level, a signal call that
+ *  reads only what `compileExpr` binds, or a whole `weight`. */
 export interface SignalFlow extends Flow {
   code: ReadonlyMap<string, string>;
 }
@@ -120,7 +119,9 @@ export class Builder {
       kind: 'signal',
       label: clip(`${op}(${parts.join(', ')})`),
     });
-    this.code.set(id, code.slice(n.start, n.end));
+    // Only a call that reads nothing but compileExpr's names still compiles copied elsewhere.
+    if ([...freeOf(n)].every((x) => EXPR_NAMES.has(x)))
+      this.code.set(id, code.slice(n.start, n.end));
     for (const input of inputs) this.edge(input, id);
     return id;
   }

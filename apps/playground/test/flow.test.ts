@@ -85,6 +85,17 @@ describe('flowOf', () => {
     expect(edges(c)).toContainEqual(['level:gain', 'sig:v:weight:0', '']);
   });
 
+  it('keeps the source of a signal op only when it reads nothing local', () => {
+    const sigs = (code: string) =>
+      [...flowOf(comp([voice({ weight: { code } })])).code.keys()].filter((k) =>
+        k.startsWith('sig:'),
+      );
+    expect(sigs('(s) => lag(level("a"), { riseMs: 100 })(s)')).toHaveLength(1);
+    expect(
+      sigs('(() => { const gain = level("a"); return lag(gain, { riseMs: 100 }); })()'),
+    ).toEqual([]);
+  });
+
   it('marks a level the composition lacks', () => {
     const c = comp([voice({ weight: { code: 'level("gone")' } })]);
     expect(node(c, 'level:gone')).toMatchObject({ faulted: true, detail: 'missing: reads 0' });
