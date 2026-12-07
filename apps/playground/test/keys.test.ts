@@ -1,7 +1,7 @@
 import { curve, type Kit, oklab, toHex } from '@msb235/blits';
 import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
-import { stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
+import { seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { kitOf, type Mixed } from '@pg/blits/kit';
 import { sampleTrack } from '@weasel-js/animator';
 import { resolveEasing } from '@weasel-js/core';
@@ -16,7 +16,14 @@ const stops = [
 describe('tracksOf / stopsOf', () => {
   it('splits stops into one track per channel, in ms', () => {
     const tracks = tracksOf(stops, 400);
-    expect(tracks.map((t) => t.label)).toEqual(['offset', 'scale']);
+    expect(tracks.map((t) => t.label)).toEqual([
+      'offset',
+      'scale',
+      'turn',
+      'color',
+      'opacity',
+      'glow',
+    ]);
     expect(tracks[0]?.keys.map((k) => k.t)).toEqual([0, 400]);
     expect(tracks[1]?.keys.map((k) => k.t)).toEqual([0, 200, 400]);
   });
@@ -144,8 +151,11 @@ describe('keys at one time with different eases', () => {
   it('ties keys on different tracks to the same authored stop even with different delays', () => {
     const shared: Stop = { at: 0.5, delta: { scale: 2, opacity: 0 }, ease: { steps: 4 } };
     const tracks = tracksOf([shared], 1000, { delayBy: { scale: 200 } });
-    expect(tracks.map((track) => track.keys[0]?.t)).toEqual([600, 500]);
-    expect(tracks.map((track) => stopOfKey(track.keys[0]?.easing))).toEqual([shared, shared]);
+    expect(tracks.slice(0, 2).map((track) => track.keys[0]?.t)).toEqual([600, 500]);
+    expect(tracks.slice(0, 2).map((track) => stopOfKey(track.keys[0]?.easing))).toEqual([
+      shared,
+      shared,
+    ]);
   });
 
   it('share a stop where they share an ease', () => {
@@ -231,4 +241,17 @@ it('samples the held value before a channel delay and saves keys in authored pha
   expect(sampleTrack(track, 200)).toBe(1);
   expect(sampleTrack(track, 700)).toBe(1.5);
   expect(stopsOf(tracks, 1000, delayBy)).toEqual(before);
+});
+
+it('seeds newly keyed lanes with the kit rest when the timeline inserts zero', () => {
+  const kit = kitOf();
+  const before = tracksOf([], 1000, { kit });
+  const edited = before.map((track) =>
+    track.label === 'offset' || track.label === 'scale'
+      ? { ...track, keys: [{ t: 500, value: 0 }] }
+      : track,
+  );
+  expect(stopsOf(seedEmptyTracks(edited, before, kit), 1000)).toEqual([
+    { at: 0.5, delta: { offset: [0, 0], scale: 1 } },
+  ]);
 });

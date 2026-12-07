@@ -3,7 +3,7 @@ import type { SampledTrack } from '@weasel-js/animator';
 import type { EasingSpec } from '@weasel-js/core';
 import type { Stop } from './composition';
 import type { Ease } from './easing';
-import { CHANNELS, type ChannelName, type Mixed } from './kit';
+import { CHANNELS, type ChannelName, KIT, type Mixed } from './kit';
 
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 /** How a channel's track samples between keys: a color as `kit`'s color channel travels. */
@@ -52,7 +52,8 @@ export function tracksOf(
   const ordered = [...keyed].sort(
     (a, b) => firstAt(stops, a) - firstAt(stops, b) || CHANNELS.indexOf(a) - CHANNELS.indexOf(b),
   );
-  return ordered.map((ch) => {
+  const lanes = [...ordered, ...CHANNELS.filter((ch) => !keyed.includes(ch))];
+  return lanes.map((ch) => {
     const interpolate = interpolateOf(ch, cx.kit);
     const delay = cx.delayBy?.[ch] ?? 0;
     return {
@@ -68,6 +69,27 @@ export function tracksOf(
       ...(interpolate ? { interpolate: interpolate as never } : {}),
       onTick: () => {},
     };
+  });
+}
+
+/** Weasel 2.0 seeds an empty lane with zero. Replace that seed with the kit's authored rest. */
+export function seedEmptyTracks(
+  next: readonly SampledTrack<unknown>[],
+  old: readonly SampledTrack<unknown>[],
+  kit: Kit<Mixed>,
+): SampledTrack<unknown>[] {
+  const empty = new Set(old.filter((track) => track.keys.length === 0).map((track) => track.label));
+  return next.map((track) => {
+    if (!empty.has(track.label) || track.keys.length === 0) return track;
+    const ch = track.label as ChannelName;
+    const rest = kit[ch].rest ?? KIT[ch].rest;
+    const value =
+      ch === 'color'
+        ? toHex(kit.color.rest ?? [0, 0, 0, 0])
+        : Array.isArray(rest)
+          ? [...rest]
+          : (rest ?? 0);
+    return { ...track, keys: track.keys.map((key) => ({ ...key, value })) };
   });
 }
 

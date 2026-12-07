@@ -9,7 +9,7 @@ import {
   type Voice,
 } from '@pg/blits/composition';
 import { withKey } from '@pg/blits/keyed';
-import { stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
+import { seedEmptyTracks, stopOfKey, stopsOf, tracksOf } from '@pg/blits/keys';
 import { CHANNELS, type ChannelName, type Mixed } from '@pg/blits/kit';
 import type { FieldError } from '@pg/blits/spec';
 import { CodePane } from '@pg/widgets/CodePane';
@@ -200,6 +200,7 @@ export function PatchPanel({
   onSeek,
 }: PatchPanelProps) {
   const p = v.patch;
+  const [selectedKey, setSelectedKey] = useState<{ channel: string; index: number } | null>(null);
   const [mode, setMode] = useState<'dope' | 'graph'>('dope');
   const schema = useMemo(schemaOf, []);
   const set = (patch: PatchSource) => onChange({ ...v, patch });
@@ -273,6 +274,7 @@ export function PatchPanel({
       easeBy: p.easeBy,
       delayBy: p.delayBy,
     });
+    const selectedTrack = tracks.findIndex((track) => track.label === selectedKey?.channel);
     renderers['keys.timeline'] = () => (
       <div className={m.timeline} style={{ '--tracks': tracks.length } as CSSProperties}>
         <Timeline
@@ -281,6 +283,18 @@ export function PatchPanel({
           playhead={phase}
           mode={mode}
           onModeChange={setMode}
+          selection={
+            selectedKey && selectedTrack >= 0
+              ? {
+                  trackPath: [selectedTrack],
+                  keyIndex: selectedKey.index,
+                }
+              : null
+          }
+          onSelectionChange={(next) => {
+            const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
+            setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
+          }}
           onSeek={(t) => onSeek?.(t)}
           renderKeyEditor={(editor) => {
             const stop = stopOfKey(editor.key.easing);
@@ -311,7 +325,11 @@ export function PatchPanel({
           onChange={(next) =>
             set({
               ...p,
-              stops: stopsOf(next as SampledTrack<unknown>[], p.period, p.delayBy),
+              stops: stopsOf(
+                seedEmptyTracks(next as SampledTrack<unknown>[], tracks, kit),
+                p.period,
+                p.delayBy,
+              ),
             })
           }
         />
