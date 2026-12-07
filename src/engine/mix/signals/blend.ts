@@ -153,7 +153,9 @@ export function blended<I, O>(
     weight: 0,
     state: undefined,
     host: from.host,
-    keep: from.keep,
+    get keep() {
+      return from.keep;
+    },
     send: from.send,
   };
   const k = of.by(subject, setting);
