@@ -1,4 +1,5 @@
 import { MARKS, placementFault } from './anchor';
+import { isPackedRgb } from './color';
 import {
   type Composition,
   inPass,
@@ -46,7 +47,10 @@ const byChannel = (ok: (v: unknown) => boolean) => (v: unknown) =>
   obj(v) && Object.entries(v).every(([k, x]) => channel(k) && ok(x));
 const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(num);
 const delta = (v: unknown) =>
-  obj(v) && Object.entries(v).every(([k, x]) => channel(k) && (k === 'offset' ? pair(x) : num(x)));
+  obj(v) &&
+  Object.entries(v).every(
+    ([k, x]) => channel(k) && (k === 'offset' ? pair(x) : k === 'color' ? isPackedRgb(x) : num(x)),
+  );
 const stop = (v: unknown) => obj(v) && num(v.at) && delta(v.delta) && opt(v.ease, isEase);
 const vector = (v: unknown) => Array.isArray(v) && v.every(num);
 const option = (v: unknown) => num(v) || vector(v) || expr(v);

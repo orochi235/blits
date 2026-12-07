@@ -14,6 +14,7 @@ import {
   wave,
 } from '@msb235/blits';
 import { placesStart } from './anchor';
+import { isPackedRgb } from './color';
 import { type Expr, isExpr, type PatchSource, type Voice } from './composition';
 import { compileExpr, type Faults, type Scope } from './expr';
 import { FRAME } from './frame';
@@ -184,10 +185,6 @@ function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number 
   return key === 'velocity' ? zero : 0;
 }
 
-/** False for a number that is no 0xrrggbb color; anything else is left to the channel's check. */
-const fitsRgb = (c: unknown) =>
-  typeof c !== 'number' || (Number.isInteger(c) && c >= 0 && c <= 0xffffff);
-
 /** An authored delta as the mix folds it: its 0xrrggbb color in OKLab. */
 const mixedDelta = (d: Partial<Pose>): Partial<Mixed> =>
   typeof d.color === 'number' ? { ...d, color: oklab(d.color) } : (d as Partial<Mixed>);
@@ -209,6 +206,10 @@ function patchOf(
   if (p.kind === 'keys') {
     try {
       const { easeBy, delayBy } = p;
+      if (p.stops.some(({ delta }) => delta.color !== undefined && !isPackedRgb(delta.color))) {
+        fail('stops', 'color keys take an integer from 0x000000 to 0xffffff');
+        return undefined;
+      }
       return keys<Subject, Mixed>(p.period, p.stops.map(mixedStop), {
         ...(p.ease ? { ease: p.ease } : {}),
         ...(easeBy ? { easeBy: (ch) => easeBy[ch] } : {}),
@@ -244,7 +245,8 @@ function patchOf(
         }
         let d = mixedDelta(out as Partial<Pose>) as Record<string, unknown>;
         // `oklab` coerces bitwise, so a color that is no 0xrrggbb is refused before it reads as black.
-        if (!fitsRgb((out as { color?: unknown }).color)) d = { ...d, color: null };
+        const rgb = (out as { color?: unknown }).color;
+        if (typeof rgb === 'number' && !isPackedRgb(rgb)) d = { ...d, color: null };
         for (const [ch, refusal] of checks) {
           if (d[ch] === undefined) continue;
           const wrong = refusal(d[ch]);

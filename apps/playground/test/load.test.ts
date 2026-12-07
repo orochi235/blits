@@ -73,6 +73,11 @@ describe('load', () => {
     expect(load({ ...copy(), rules: blend })?.rules).toEqual(blend);
   });
 
+  it.each([-1, 0xffffff + 1, 16711680.5])('refuses an invalid packed key color %s', (color) => {
+    const patch = { kind: 'keys', period: 100, stops: [{ at: 0, delta: { color } }] };
+    expect(load(withVoice({ patch }))).toBeNull();
+  });
+
   it('round-trips a glide with vector bounds', () => {
     const patch = {
       kind: 'glide',
