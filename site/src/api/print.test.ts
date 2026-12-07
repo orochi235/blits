@@ -90,6 +90,13 @@ describe('type', () => {
   });
 });
 
+describe('literal types', () => {
+  it('escapes quotes and backslashes in a string literal', () => {
+    expect(text({ type: 'literal', value: "don't" })).toBe("'don\\'t'");
+    expect(text({ type: 'literal', value: 'a\\b' })).toBe("'a\\\\b'");
+  });
+});
+
 describe('type grouping', () => {
   const callback: Type = {
     type: 'reflection',

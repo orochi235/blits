@@ -51,7 +51,7 @@ export function type(t: Type | undefined): Tok[] {
     case 'array':
       return [...at(t.elementType, 4), p('[]')];
     case 'literal':
-      return [tok('lit', typeof t.value === 'string' ? `'${t.value}'` : String(t.value))];
+      return [tok('lit', literal(t.value))];
     case 'tuple':
       return [p('['), ...join((t.elements ?? []).map(type), ', '), p(']')];
     case 'namedTupleMember':
@@ -119,6 +119,17 @@ export function type(t: Type | undefined): Tok[] {
     default:
       return [tok('type', t.name ?? t.type)];
   }
+}
+
+/** A literal type's value as TypeScript source; TypeDoc gives a bigint as `{ value, negative }`. */
+function literal(v: unknown): string {
+  if (typeof v === 'string')
+    return `'${v.replace(/[\\']/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}'`;
+  if (v && typeof v === 'object' && 'value' in v) {
+    const big = v as { value: string; negative?: boolean };
+    return `${big.negative ? '-' : ''}${big.value}n`;
+  }
+  return String(v);
 }
 
 /** A function type with nothing else in its object: printed as an arrow. */
