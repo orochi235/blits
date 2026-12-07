@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { entries, type Row } from './entries';
+import { entries, paragraphs, type Row } from './entries';
 import type { Tok } from './print';
 
 const fixture = vi.hoisted(() => {
@@ -156,5 +156,14 @@ describe('class and interface entries', () => {
       'class HistoryMiss {\n  constructor(mix: string, at: number);\n}',
     );
     expect(miss?.params.map((r) => r.name)).toEqual(['mix']);
+  });
+});
+
+describe('paragraphs', () => {
+  it('splits at a blank line that holds only indentation', () => {
+    expect(paragraphs([{ kind: 'text', text: 'First.\n  \nSecond.' }])).toEqual([
+      [{ kind: 'text', text: 'First.' }],
+      [{ kind: 'text', text: 'Second.' }],
+    ]);
   });
 });

@@ -54,7 +54,7 @@ export function paragraphs(parts: Part[]): Doc {
       out[out.length - 1]?.push(part);
       continue;
     }
-    part.text.split(/\n{2,}/).forEach((text, i) => {
+    part.text.split(/\n\s*\n/).forEach((text, i) => {
       if (i) out.push([]);
       if (text) out[out.length - 1]?.push({ kind: 'text', text });
     });
