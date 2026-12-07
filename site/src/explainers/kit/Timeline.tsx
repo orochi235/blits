@@ -83,7 +83,7 @@ export function Timeline({
           ArrowUp: STEP_MS,
         }[e.key];
         let to: ((now: number) => number) | undefined;
-        if (by !== undefined) to = (now) => clamp(now + by * (e.shiftKey ? 4 : 1));
+        if (by !== undefined) to = (now) => clamp(clamp(now) + by * (e.shiftKey ? 4 : 1));
         else if (e.key === 'Home') to = () => 0;
         else if (e.key === 'End') to = () => duration;
         if (to === undefined) return;
