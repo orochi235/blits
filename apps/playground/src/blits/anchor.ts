@@ -1,6 +1,6 @@
 import type { Anchor, Mark, Placement, Query } from '@msb235/blits';
 import type { Composition, Group, Voice } from './composition';
-import { orderedItems } from './cueOrder';
+import { orderedItems } from './groups';
 import { writesOf } from './writes';
 
 type Rec = Record<string, unknown>;

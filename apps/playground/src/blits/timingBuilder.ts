@@ -2,7 +2,7 @@ import type { Anchor, MarkName, Query } from '@msb235/blits';
 import type { FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { answers, hears as hearsHost, MARKS } from './anchor';
 import type { Composition, Group, Voice } from './composition';
-import { orderedItems } from './cueOrder';
+import { orderedItems } from './groups';
 import { markId } from './markNode';
 import type { QueryPick, Slot, TimingEdge } from './timing';
 import { writesOf } from './writes';
