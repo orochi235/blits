@@ -19,7 +19,11 @@ export function prune(root: string, name: string): void {
   const now = Date.now();
   const dirs = readdirSync(root)
     .filter((d) => mine.test(d))
-    .map((d) => ({ d, t: statSync(join(root, d)).mtimeMs }))
+    .flatMap((d) => {
+      // Another run's prune may remove it between the listing and here.
+      const t = statSync(join(root, d), { throwIfNoEntry: false })?.mtimeMs;
+      return t === undefined ? [] : [{ d, t }];
+    })
     .sort((a, b) => b.t - a.t);
   for (const { d, t } of dirs.slice(KEEP - 1)) {
     if (now - t < IN_FLIGHT_MS) continue;
