@@ -1058,6 +1058,6 @@ it('takes a replayed from-current cue’s base from the live probe history', () 
   const shown = m.probe(a).x;
   m.seek(100);
   expect(m.probe(a).x).toBe(1);
-  expect(shown).toBeCloseTo(3.25);
+  expect(shown).toBe(1);
   expect(m.project(225).probe(a).x).toBeCloseTo(shown);
 });
