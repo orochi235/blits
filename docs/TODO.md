@@ -53,6 +53,20 @@ Owner tags:
   namespace authors write roles in, so an authored role "blend:1" silently joins a blend. Reserve the
   prefix and refuse it at cue (breaks such roles), or make generated roles uncollidable (a non-string
   key, which changes what the panel and `describe` show)?
+- **[maintainer] Must a restoring driver's `output()` be right straight after a seek, before the next
+  `frame()`?** (2026-12-07, `core.mix.debug` D51, guided fix 22): nothing documents it; `frame()` is
+  described only as what the host calls after each sync. Checking for it in `checkDriver` tightens a
+  public contract and fails the passing driver in "passes a driver whose frame work reads what its
+  taped call set", whose output updates only in `frame()`.
+- **[maintainer] How does a step after a pending rebase settle that rebase?** (2026-12-07,
+  `core.mix.debug` D15, guided fix 22): under a tape, the rebase's sync moves the transport's host-time
+  cursor on by `held`, and `paced().hold` keeps the clock still for the next frame number. Settling it
+  without a frame changes `Transport.syncAt` (and `transport.ts`, at 699 lines, needs splitting
+  first); the lighter option settles it when the hold is taken, which starts one frame at hold time.
+- **[maintainer] Should a step that replays a recorded rate change land exactly?** (2026-12-07,
+  `core.mix.debug` D6, guided fix 22): the step computes its end at the old rate and overshoots.
+  Landing exactly means stopping at each recorded rate change on the tape (`replay`/`hostAhead`);
+  the alternative accepts the overshoot and documents it.
 - **[maintainer] May a blend's `by` read member state?** (2026-12-07, `apps.playground.blits.kit`
   D5): the engine reads `by` with the setting of whichever member asks first, so even the full mix
   depends on order, and a solo can't reproduce it. Document that `by` must not read member state, or
