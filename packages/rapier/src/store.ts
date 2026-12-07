@@ -3,6 +3,7 @@ import type { HistoryStore, Paged } from '@msb235/blits';
 /** The subject key the world's frame records go under in a history store, on the `host` stream. */
 export const FRAMES = 'blits-rapier frames';
 export const HOLDS = 'blits-rapier holds';
+export const BRANCH = 'blits-rapier branch ';
 
 /** A world paging its frames through a store: whose they are, and how to take them back. */
 export interface Pages {
@@ -44,7 +45,11 @@ export function physicsStore(store: HistoryStore): HistoryStore {
         if (worlds.has(w)) w.restore(records, from);
       }
       return all.filter(
-        (r) => !(r.stream === 'host' && (r.subject === FRAMES || r.subject === HOLDS)),
+        (r) =>
+          !(
+            r.stream === 'host' &&
+            (r.subject === FRAMES || r.subject === HOLDS || r.subject?.startsWith(BRANCH))
+          ),
       );
     },
   };

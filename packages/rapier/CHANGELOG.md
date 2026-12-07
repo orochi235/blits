@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- A paged history keeps the recorded physics controls of alternate tape branches.
+
 - A forward seek along a selected tape branch restores that branch's physics controls.
 
 - A seek to a specific paused frame restores the authored holds from that frame.

@@ -1,6 +1,6 @@
 import type { Paged } from '@msb235/blits';
 import type { Goal, Placed } from './rapier.js';
-import { FRAMES, HOLDS, type Pages } from './store.js';
+import { BRANCH, FRAMES, HOLDS, type Pages } from './store.js';
 
 /** Each pushed body's force, then torque, by key. */
 export type Pushes = Record<number, number[]>;
@@ -60,9 +60,14 @@ export class FrameLog implements Pages {
 
   /** Takes back the frames a store loaded, from the latest at or before `from` on. */
   readonly restore = (records: readonly Paged[], from: number): void => {
-    for (const r of records)
-      if (r.mix === this.name && r.stream === 'host' && r.subject === HOLDS)
-        this.hold(r.seq, r.at, r.data as Holds);
+    for (const r of records) {
+      if (r.mix !== this.name || r.stream !== 'host') continue;
+      if (r.subject === HOLDS) this.hold(r.seq, r.at, r.data as Holds);
+      else if (r.subject?.startsWith(BRANCH)) {
+        const key = r.subject.slice(BRANCH.length);
+        if (!this.aside.has(key)) this.aside.set(key, { from: r.at, frames: r.data as Frame[] });
+      }
+    }
     let start = Number.NEGATIVE_INFINITY;
     for (const r of records) if (this.ours(r) && r.at <= from && r.at > start) start = r.at;
     const byAt = new Map<number, Paged>();
@@ -123,8 +128,22 @@ export class FrameLog implements Pages {
   }
 
   /** Lets go of the branches aside that forked before `t`, which a seek from memory no longer reaches. */
-  forget(t: number): void {
-    for (const [key, kept] of this.aside) if (kept.from < t) this.aside.delete(key);
+  forget(t: number, page?: (records: readonly Paged[]) => void): void {
+    for (const [key, kept] of this.aside) {
+      if (kept.from >= t) continue;
+      // Alternate futures survive a cut even when the seek returns to before their fork.
+      page?.([
+        {
+          mix: this.name,
+          stream: 'host',
+          subject: BRANCH + key,
+          at: kept.from,
+          seq: 0,
+          data: kept.frames,
+        },
+      ]);
+      this.aside.delete(key);
+    }
   }
 
   /** How many frames are logged at or before `t`. */

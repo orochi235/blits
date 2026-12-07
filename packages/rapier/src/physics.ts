@@ -342,7 +342,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // Stepped before older frames are paged, since a world behind after a seek steps through them.
     read();
     const gone = frames.takeBefore(at - keep);
-    frames.forget(at - keep);
+    frames.forget(at - keep, store?.page);
     const olderHolds = frames.forgetHolds(at - keep);
     if (store !== undefined && olderHolds.length > 0) store.page(olderHolds);
     if (gone !== undefined && store !== undefined)
