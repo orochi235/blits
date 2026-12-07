@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed callback during restoration leaves the subject eligible for restoration on its next read.
+
 - Seeking repeatedly at a paused mix time restores subject records from the correct numbered frame.
 
 - Dropping value-keyed subjects after a rewind releases their restoration entries.

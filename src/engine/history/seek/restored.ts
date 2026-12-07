@@ -187,7 +187,8 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   /** `get`, given what `own` holds for `key`. */
   private from(key: I, own: Subject<unknown> | undefined): Subject<unknown> | undefined {
     const mark = own?.reaches;
-    const at = (mark ? own.restored : this.at.get(key)) ?? this.first;
+    const previous = mark ? own.restored : this.at.get(key);
+    const at = previous ?? this.first;
     const now = this.stamp;
     if (at === now) return own;
     if (mark) own.restored = now;
@@ -196,13 +197,22 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     // now. Leaving is a write, so only a seek since `at` was filled can have taken that leaving.
     const root = rootOf(at);
     const went = this.went.get(key);
-    let left: Subject<unknown> | undefined;
-    if (went !== undefined) {
-      this.went.delete(key);
-      if (went.n >= at.n) left = went.held;
+    const left = went !== undefined && went.n >= at.n ? went.held : undefined;
+    let made: Subject<unknown> | undefined;
+    try {
+      const live = left ?? this.now(key, own, root);
+      made = live && this.make(live, root, left === undefined);
+    } catch (error) {
+      // A nested read may have set or removed the record while the callback ran.
+      if (mark) {
+        if (own.restored === now) own.restored = previous ?? null;
+      } else if (this.at.get(key) === now && this.own.get(key) === own) {
+        if (previous == null) this.at.delete(key);
+        else this.at.set(key, previous);
+      }
+      throw error;
     }
-    const live = left ?? this.now(key, own, root);
-    const made = live && this.make(live, root, left === undefined);
+    if (went !== undefined && this.went.get(key) === went) this.went.delete(key);
     // Looked up again, not taken from `own`: a call made while it was put back may have set it.
     if (made === undefined) {
       this.shed(key);
