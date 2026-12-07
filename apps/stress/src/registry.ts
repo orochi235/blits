@@ -83,7 +83,7 @@ export const scenarios: Record<string, Entry> = Object.assign(
       size: 1,
       frames: 3600,
       blurb:
-        'A slide deck: 40 slides of builds, stepped with next, back, jump, and next pressed mid-build, each stop checked against a fresh deck sought straight there.',
+        'A slide deck: 40 slides of builds, stepped with next, back, jump, and next pressed mid-build.',
     },
   } satisfies Record<string, Entry>,
 );

@@ -1,8 +1,8 @@
 import { rng } from '@stress/rng';
-import type { Build, Deck } from './build';
-import { FRAME_MS } from './build';
+import { type Build, buildEnd, type Deck } from './build';
 
 const RECENT = 5;
+const MAX_ERRORS = 40;
 const MIN_GAP = 60;
 const GAP_SPREAD = 60;
 /** A second press while the first build is still playing, in frames after the first. */
@@ -11,8 +11,6 @@ const MID_SPREAD = 12;
 
 export interface Target {
   build: Build;
-  /** Frame the deck has settled at: the build has played out. */
-  settleAt: number;
   recent: string[];
 }
 
@@ -26,7 +24,7 @@ export function presenter(seed: number, d: Deck) {
   const last = d.builds.length - 1;
   const slides = (d.builds[last] as Build).slide + 1;
   const recent: string[] = [];
-  const errors: string[] = [];
+  const errors = new Map<string, string>();
   let at = 0;
   let next = 20 + r.int(MIN_GAP);
   let second = -1;
@@ -52,9 +50,13 @@ export function presenter(seed: number, d: Deck) {
     try {
       d.m.seek(b.start);
     } catch (e) {
-      errors.push(
-        `${what} to slide ${b.slide} build ${b.build} threw ${String(e)}; recent: ${recent.join('; ')}`,
-      );
+      const key = `${to}: ${String(e)}`;
+      if (errors.size < MAX_ERRORS && !errors.has(key)) {
+        errors.set(
+          key,
+          `${what} to slide ${b.slide} build ${b.build} threw ${String(e)}; recent: ${recent.join('; ')}`,
+        );
+      }
       return;
     }
     seeks++;
@@ -62,7 +64,6 @@ export function presenter(seed: number, d: Deck) {
     at = to;
     pending = {
       build: b,
-      settleAt: f + Math.ceil(b.ms / FRAME_MS) + 1,
       recent: recent.slice(),
     };
     latest = { ...pending, at: f };
@@ -82,8 +83,10 @@ export function presenter(seed: number, d: Deck) {
     const roll = r.next();
     if (roll < 0.7) press(f);
     else if (roll < 0.85) {
-      backs++;
-      go(f, at > 0 ? at - 1 : 1, at > 0 ? 'back' : 'next');
+      if (at > 0) {
+        backs++;
+        go(f, at - 1, 'back');
+      } else press(f);
     } else if (roll < 0.9) {
       jumps++;
       const s = r.int(slides);
@@ -98,9 +101,9 @@ export function presenter(seed: number, d: Deck) {
     }
   }
 
-  /** The press that has settled by frame `f`, handed over once. */
-  function settled(f: number): Target | undefined {
-    if (!pending || f < pending.settleAt) return undefined;
+  /** The press whose entrance has played out, handed over once. */
+  function settled(): Target | undefined {
+    if (!pending || d.m.now < buildEnd(pending.build)) return undefined;
     const t = pending;
     pending = undefined;
     return t;
@@ -112,7 +115,7 @@ export function presenter(seed: number, d: Deck) {
     /** The last press that went through, and the frame it was made at, settled or not. */
     latest: () => latest,
     recent: () => recent.slice(),
-    errors: () => errors,
+    errors: () => [...errors.values()],
     stats: () => ({ seeks, backs, jumps, mids, superseded, slide: (d.builds[at] as Build).slide }),
   };
 }

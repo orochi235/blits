@@ -16,7 +16,7 @@ const play = async (name: string, size: number, frames: number, seed = 1, lanes?
   return { s, trace };
 };
 
-test('every stop of the presenter, and frames mid-build, read as a fresh deck sought straight there', async () => {
+test('sampled stops of the presenter, and frames mid-build, read as a fresh deck sought straight there', async () => {
   const { s } = await play('deck', 0.25, 900);
   const found = s.check();
   expect(found.filter((f) => f.kind === 'fail')).toEqual([]);
@@ -35,4 +35,17 @@ test('the same seed plays the same bits, lanes on or off', async () => {
   expect(a.trace.every((row, f) => row.every((v, k) => Object.is(v, b.trace[f]?.[k])))).toBe(true);
   a.s.close();
   b.s.close();
+});
+
+test('settled and anytime samples check each frame once, even on repeated checks', async () => {
+  const { s } = await play('deck', 0.05, 80, 0);
+  try {
+    expect(s.check()).toEqual([]);
+    expect(s.stats().checked).toBe(39);
+    const stats = s.stats();
+    expect(s.check()).toEqual([]);
+    expect(s.stats()).toEqual(stats);
+  } finally {
+    s.close();
+  }
 });

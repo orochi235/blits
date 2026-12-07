@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, FRAME_MS, readInto, where } from './build';
+import { build, buildEnd, FRAME_MS, readInto, where } from './build';
 import { doneWatch } from './done';
 import { presenter, type Target } from './script';
 import { draw } from './view';
@@ -52,14 +52,14 @@ export const deck: Make = ({ seed, size, lanes }) => {
       now: d.m.now,
       start: t.build.start,
       label: `slide ${t.build.slide} build ${t.build.build}`,
-      mid: f < t.settleAt,
+      mid: d.m.now < buildEnd(t.build),
       values,
       recent: t.recent,
     };
   }
 
   function record(f: number): void {
-    const t = pres.settled(f);
+    const t = pres.settled();
     if (t) keep(kept, CHECKPOINTS, ++seen, f, t);
     const l = pres.latest();
     if (l) keep(anytime, ANYTIME, ++seenAny, f, l);
@@ -78,35 +78,64 @@ export const deck: Make = ({ seed, size, lanes }) => {
    * they are reported once and left out of the comparison with the live deck.
    */
   function check(): Finding[] {
+    checked = 0;
+    checkedMid = 0;
+    framedAt = 0;
     const found: Finding[] = [
       ...pres.errors().map((what) => ({ kind: 'fail' as const, what })),
       ...watch.findings(),
     ];
-    if (!d.marked) {
-      found.push({
-        kind: 'gap',
-        what: 'marks did not list every build’s start, so the scenario computed those starts itself',
-      });
-    }
+    if (d.markIssue) found.push(d.markIssue);
     let framed: Finding | undefined;
-    for (const cp of [...kept, ...anytime].sort((a, b) => a.frame - b.frame)) {
-      const runs = STEPS.map((ms) => {
-        const fresh = build(seed, size, lanes);
-        const got = new Float64Array(width);
-        const delta = cp.now - cp.start;
-        const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
+    const sampled = new Map(kept.map((cp) => [cp.frame, cp]));
+    for (const cp of anytime) sampled.set(cp.frame, cp);
+    for (const cp of [...sampled.values()].sort((a, b) => a.frame - b.frame)) {
+      const runs = STEPS.flatMap((ms) => {
         try {
-          fresh.m.seek(cp.start);
-          for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : (delta * j) / n);
-          readInto(fresh, got);
-        } finally {
-          fresh.m.close();
+          const fresh = build(seed, size, lanes);
+          const got = new Float64Array(width);
+          const delta = cp.now - cp.start;
+          const n = Math.max(1, Math.ceil(delta / ms - 1e-9));
+          try {
+            fresh.m.seek(cp.start);
+            for (let j = 1; j <= n; j++) fresh.m.sync(j === n ? delta : j * ms);
+            readInto(fresh, got);
+          } finally {
+            fresh.m.close();
+          }
+          return [{ ms, got }];
+        } catch (e) {
+          found.push({
+            kind: 'fail',
+            at: cp.frame,
+            what: `fresh replay of ${cp.label} at mix ${cp.now.toFixed(3)} and ${(1000 / ms).toFixed(0)} fps threw ${String(e)}`,
+          });
+          return [];
         }
-        return { ms, got };
       });
+      const [base] = runs;
+      if (!base || runs.length !== STEPS.length) continue;
       checked++;
       if (cp.mid) checkedMid++;
-      const base = runs[0] as (typeof runs)[number];
+      const poses = [
+        { label: 'live', values: cp.values },
+        ...runs.map(({ ms, got }) => ({
+          label: `fresh at ${(1000 / ms).toFixed(0)} fps`,
+          values: got,
+        })),
+      ];
+      const invalid = poses.flatMap(({ label, values }) => {
+        const k = values.findIndex((value) => !Number.isFinite(value));
+        return k < 0 ? [] : [`${label} ${where(d, k)} is ${values[k]}`];
+      });
+      if (invalid.length > 0) {
+        found.push({
+          kind: 'fail',
+          at: cp.frame,
+          what: `nonfinite pose at ${cp.label} at mix ${cp.now.toFixed(3)}: ${invalid.join(', ')}`,
+        });
+        continue;
+      }
       const unstable = new Set<number>();
       for (const run of runs.slice(1)) {
         for (let k = 0; k < width; k++) {
