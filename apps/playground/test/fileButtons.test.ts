@@ -39,3 +39,16 @@ it('ignores an older file read after opening a newer file', async () => {
   expect(onOpen).toHaveBeenCalledTimes(1);
   expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ title: 'recent' }));
 });
+
+it('reports a file that could not be read', async () => {
+  const { choose, onOpen } = buttons();
+  await act(async () => {
+    choose('unavailable.json', async () => {
+      throw new Error('offline');
+    });
+  });
+  expect(document.querySelector('[role=status]')?.textContent).toBe(
+    'could not read unavailable.json',
+  );
+  expect(onOpen).not.toHaveBeenCalled();
+});
