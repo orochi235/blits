@@ -1,6 +1,6 @@
-import { aimOf } from '@pg/app/AimField';
+import { aimExample, aimOf } from '@pg/app/AimField';
 import { compile } from '@pg/blits/compile';
-import type { PatchSource } from '@pg/blits/composition';
+import type { Motion, PatchSource } from '@pg/blits/composition';
 import { scopeOf } from '@pg/blits/expr';
 import { Player } from '@pg/blits/player';
 import { describe, expect, it } from 'vitest';
@@ -48,4 +48,15 @@ it('sends no batch when all the targets are invalid', () => {
 it('leaves rejected targets blank when another subject has a valid value', () => {
   const aim = aimOf(TWEEN, scopeOf([]), subjects, 's => s.col === 0 ? [10, 20] : 5');
   expect(aim.values?.slice(0, 2)).toEqual([[10, 20], undefined]);
+});
+
+it.each<Motion>([
+  { kind: 'spring', channel: 'opacity', opts: { to: 1 } },
+  { kind: 'glide', channel: 'scale', opts: { from: 1 } },
+  { kind: 'spring', channel: 'color', opts: { to: [0.5, 0, 0, 1] } },
+  { kind: 'glide', channel: 'color', opts: { from: [0.5, 0, 0, 1] } },
+])('suggests a valid example for a $channel $kind', (patch) => {
+  const aim = aimOf(patch, scopeOf([]), subjects, aimExample(patch));
+  expect(aim.error).toBeNull();
+  expect(aim.values).toHaveLength(subjects.length);
 });

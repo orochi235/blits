@@ -44,6 +44,13 @@ export function aimOf(
   };
 }
 
+export function aimExample(p: Motion): string {
+  const push = p.kind === 'glide';
+  if (p.channel === 'offset') return push ? '(s) => [200, 0]' : '(s) => [0, 40]';
+  if (p.channel === 'color') return push ? '(s) => [0, 0.1, 0, 0]' : '(s) => [0.5, 0, 0, 1]';
+  return push ? '(s) => 0.5' : '(s) => 1';
+}
+
 /** A per-subject `to` for a motion voice as it runs, or a glide's `velocity` by `push`. */
 export function AimField({ player, id, patch: p, act }: AimFieldProps) {
   const [code, setCode] = useState('');
@@ -66,7 +73,7 @@ export function AimField({ player, id, patch: p, act }: AimFieldProps) {
     <>
       <ExprInput
         label={key === 'to' ? 'retarget' : 'push'}
-        placeholder={key === 'to' ? '(s) => [0, 40]' : '(s) => [200, 0]'}
+        placeholder={aimExample(p)}
         value={code}
         error={error}
         onCommit={(next) => {
