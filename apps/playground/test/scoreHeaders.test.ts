@@ -1,0 +1,82 @@
+import { compile } from '@pg/blits/compile';
+import type { Composition } from '@pg/blits/composition';
+import { clipsOf } from '@pg/blits/score';
+import { describe, expect, it } from 'vitest';
+import { comp, group, subjects, voice } from './helpers';
+
+const keys = { kind: 'keys' as const, period: 400, stops: [{ at: 0, delta: { glow: 1 } }] };
+const laid = (c: Composition) => clipsOf(c, subjects, { built: compile(c, subjects) });
+
+describe('a group header', () => {
+  it('runs on past the coast of a member that freezes there', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, loop: false, owner: 'o', freeze: 'after' })],
+      [group({ id: 'o' })],
+    );
+    const s = laid(c);
+    expect(s.headers[0]?.end).toBe(Number.POSITIVE_INFINITY);
+    expect(s.clips[0]).not.toHaveProperty('cut');
+  });
+});
+
+describe('a group header’s fades', () => {
+  it('are none under reduced motion', () => {
+    const c: Composition = {
+      ...comp(
+        [voice({ id: 'a', patch: keys, owner: 'o' })],
+        [group({ id: 'o', fade: { in: 300 } })],
+      ),
+      mix: { reduce: true },
+    };
+    expect(laid(c).headers[0]).not.toHaveProperty('fadeIn');
+  });
+
+  it('draw no fade out at an end it reaches with nothing to fade', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, loop: false, owner: 's' })],
+      [group({ id: 's', kind: 'span', span: { duration: 1000 }, fade: { out: 200 } })],
+    );
+    expect(laid(c).headers[0]).not.toHaveProperty('fadeOut');
+  });
+});
+
+describe('a group header waiting on its start', () => {
+  it('draws no hit or budget before blits places it', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, owner: 's' })],
+      [
+        group({
+          id: 's',
+          kind: 'span',
+          span: { duration: 500 },
+          hits: [{ at: 50, event: 'x' }],
+          anchor: { start: { with: 'cue' } },
+        }),
+      ],
+    );
+    const h = laid(c).headers[0];
+    expect(h).not.toHaveProperty('ticks');
+    expect(h).not.toHaveProperty('budget');
+  });
+});
+
+describe('a span header’s budget', () => {
+  it('counts from where its clock starts, past its seek', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, loop: false, owner: 's' })],
+      [group({ id: 's', kind: 'span', start: 100, seek: 200, span: { duration: 500 } })],
+    );
+    expect(laid(c).headers[0]?.budget).toBe(400);
+    expect(clipsOf(c, subjects).headers[0]?.budget).toBe(400);
+  });
+});
+
+describe('a group header’s hits', () => {
+  it('include one its seek passed, which the player books late', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: keys, owner: 'o' })],
+      [group({ id: 'o', start: 1000, seek: 300, hits: [{ at: 100, event: 'x' }] })],
+    );
+    expect(laid(c).headers[0]?.ticks).toEqual([800]);
+  });
+});

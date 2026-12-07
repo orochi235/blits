@@ -1,9 +1,9 @@
-import type { Anchor, MarkName, Query } from '@msb235/blits';
-import type { Flow, FlowBox, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { answers, hears as hearsHost, placesStart } from './anchor';
-import type { Composition, Group, Voice } from './composition';
+import type { MarkName, Query } from '@msb235/blits';
+import type { Flow, FlowBox, FlowEdge } from '@pg/widgets/FlowDiagram/types';
+import { placesStart } from './anchor';
+import type { Composition, Group } from './composition';
 import { rowsOf, treeFault } from './groups';
-import { writesOf } from './writes';
+import { Builder, type Item, ms, nodeOf } from './timingBuilder';
 
 export type Slot = 'start' | 'in' | 'out' | 'end';
 const SLOTS: readonly Slot[] = ['start', 'in', 'out', 'end'];
@@ -13,57 +13,30 @@ export interface TimingEdge extends FlowEdge {
   mark: MarkName;
   /** What of `to` it sets: one of its marks, or its turn in a span. Unset into a join or a query. */
   sets?: Slot | 'turn';
+  /** How far past the mark it waits on the anchor answers, ms; negative for one before it. */
+  by?: number;
 }
 /** How a query node picks: its resolver, and the nodes it picks among, announcements first. */
 export interface QueryPick {
   resolver: NonNullable<Query['resolver']>;
   from: string[];
+  /** Those of `from` that have no mark of the name it asks for, so never give it a time. */
+  lacking: string[];
+  /** The voice or group whose anchor asks: a `next` picks what falls once it asks. */
+  asker: string;
 }
 export interface Timing extends Flow {
   edges: TimingEdge[];
   boxes: FlowBox[];
   /** By query node id. */
   picks: Record<string, QueryPick>;
-}
-
-type Item = Voice | Group;
-type Leaf = Exclude<Anchor, { all: unknown } | { any: unknown }>;
-const isVoice = (x: Item): x is Voice => 'patch' in x;
-const nodeOf = (x: Item) => `${isVoice(x) ? 'voice' : 'group'}:${x.id}`;
-const ms = (n: number) => `${n} ms`;
-
-/** The node of the mark the host announces as `name` on `score`. */
-export const markId = (score: string | undefined, name: string) =>
-  `mark:${encodeURIComponent(score ?? '')}:${name}`;
-
-/** The score and name of the mark node `id` (`markId`), or undefined for another node. */
-export function markOf(id: string): { score?: string; name: string } | undefined {
-  if (!id.startsWith('mark:')) return undefined;
-  const rest = id.slice('mark:'.length);
-  const at = rest.indexOf(':');
-  if (at < 0) return undefined;
-  const score = decodeURIComponent(rest.slice(0, at));
-  const name = rest.slice(at + 1);
-  return score === '' ? { name } : { score, name };
-}
-const moved = (by: number | undefined) => (by ? ` ${by > 0 ? '+' : '−'}${ms(Math.abs(by))}` : '');
-
-/** Whom a one-voice anchor asks, the mark it waits on, and how an edge says so. */
-function leafOf(a: Leaf): { q: string | Query; mark: MarkName; text: string } {
-  if ('after' in a) return { q: a.after, mark: 'end', text: `after${moved(a.by)}` };
-  if ('with' in a) return { q: a.with, mark: 'start', text: `with${moved(a.by)}` };
-  if ('before' in a)
-    return { q: a.before, mark: 'start', text: a.by ? `${ms(a.by)} before` : 'before' };
-  return { q: a.of, mark: a.mark, text: `its ${a.mark}${moved(a.by)}` };
-}
-
-function queryText(q: Query): string {
-  const parts: string[] = [];
-  if (q.name !== undefined) parts.push(`named ${q.name}`);
-  if (q.tag !== undefined) parts.push(`tagged ${q.tag}`);
-  if (q.writes !== undefined) parts.push(`writing ${q.writes}`);
-  if (q.score !== undefined) parts.push(`in ${q.score}`);
-  return `${q.resolver ?? 'last'} ${parts.join(', ')}`;
+  /**
+   * By mark node id: which of the announcements of its name on its score it is, counting from 0 in
+   * time order, as the mix lists them.
+   */
+  ranks: Record<string, number>;
+  /** How far before the mark it waits on any anchor answers, ms: the `ahead` its `Live` reads. */
+  lead: number;
 }
 
 /** A fixed time on each mark a placement gives as a number. */
@@ -74,105 +47,12 @@ const FIXED: Record<Slot, (t: number) => string> = {
   end: (t) => `gone by ${ms(t)}`,
 };
 
-class Builder {
-  readonly nodes = new Map<string, FlowNode>();
-  readonly edges = new Map<string, TimingEdge>();
-  readonly picks: Record<string, QueryPick> = {};
-  private readonly items: readonly Item[];
-  constructor(private readonly c: Composition) {
-    this.items = [...c.voices, ...(c.groups ?? [])];
-  }
-
-  node(n: FlowNode): string {
-    if (!this.nodes.has(n.id)) this.nodes.set(n.id, n);
-    return n.id;
-  }
-
-  edge(e: Omit<TimingEdge, 'id'>) {
-    const id = JSON.stringify([e.from, e.to, e.label ?? '']);
-    if (!this.edges.has(id)) this.edges.set(id, { id, ...e });
-  }
-
-  mark(score: string | undefined, name: string): string {
-    const said = this.c.announced?.find((a) => a.score === score && a.name === name);
-    const on = score === undefined ? '' : ` on ${score}`;
-    return this.node({
-      id: markId(score, name),
-      kind: 'mark',
-      label: name,
-      detail: said ? `announced at ${ms(said.at)}${on}` : `when the host announces it${on}`,
-    });
-  }
-
-  /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over them. */
-  source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
-    const query: Query = typeof q === 'string' ? { name: q } : q;
-    const score = query.score;
-    const hears = hearsHost(asker, query);
-    const plain =
-      query.tag === undefined && query.writes === undefined && query.resolver === undefined;
-    const name = query.name;
-    if (plain && name !== undefined) {
-      const x = this.items.find((x) => x.name === name && answers(asker, x, score));
-      if (x) return nodeOf(x);
-      if (hears) return this.mark(score ?? asker.score, name);
-    }
-    const found = this.items.filter(
-      (x) =>
-        answers(asker, x, score) &&
-        (query.name === undefined || x.name === query.name) &&
-        (query.tag === undefined || (x.tags ?? []).includes(query.tag)) &&
-        (query.writes === undefined ||
-          (isVoice(x) && (writesOf(x.patch) as string[]).includes(query.writes))),
-    );
-    const on = score ?? asker.score;
-    const heard = hears
-      ? (this.c.announced ?? []).filter(
-          (a) =>
-            a.score === on &&
-            (query.name === undefined || a.name === query.name) &&
-            (query.tag === undefined || (a.tags ?? []).includes(query.tag)),
-        )
-      : [];
-    const id = this.node({
-      id: `query:${path}`,
-      kind: 'query',
-      label: queryText(query),
-      ...(found.length + heard.length === 0 ? { detail: 'no voice yet' } : {}),
-    });
-    const from = [...new Set(heard.map((a) => this.mark(on, a.name))), ...found.map(nodeOf)];
-    for (const f of from) this.edge({ from: f, to: id, mark, dashed: true });
-    this.picks[id] = { resolver: query.resolver ?? 'last', from };
-    return id;
-  }
-
-  /** Draws anchor `a` into `to`; `sets` is the mark of `to` it places, unset into a join. */
-  anchor(a: Anchor, asker: Item, to: string, path: string, sets?: Slot) {
-    const said = (text: string) => (sets ? `${sets} ${text}` : text);
-    const join = 'all' in a ? 'all' : 'any' in a ? 'any' : null;
-    if (join) {
-      const id = this.node({ id: `join:${path}`, kind: 'join', label: join });
-      const list = (a as Record<string, readonly Anchor[]>)[join] ?? [];
-      for (const [i, x] of list.entries()) this.anchor(x, asker, id, `${path}.${i}`);
-      this.edge({
-        from: id,
-        to,
-        mark: 'start',
-        ...(sets ? { sets, label: sets } : {}),
-      });
-      return;
-    }
-    const leaf = leafOf(a as Leaf);
-    const from = this.source(leaf.q, asker, leaf.mark, path);
-    this.edge({ from, to, mark: leaf.mark, label: said(leaf.text), ...(sets ? { sets } : {}) });
-  }
-}
-
-function groupText(g: Group): string {
-  const parts = [g.name, g.kind];
+/** A group's kind, and a span's budget and order. */
+function groupParts(g: Group): string[] {
+  const parts: string[] = [g.kind];
   if (g.span?.duration !== undefined) parts.push(ms(g.span.duration));
   if (g.kind === 'span') parts.push(g.span?.order ?? 'queue');
-  return parts.join(' · ');
+  return parts;
 }
 
 /**
@@ -183,7 +63,7 @@ function groupText(g: Group): string {
  * that failed to compile.
  */
 export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set()): Timing {
-  const b = new Builder(c);
+  const b = new Builder(c, faulted);
   const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
   const kids = new Map<string, string[]>();
   const spanned = new Set<string>();
@@ -218,10 +98,10 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     const mark = faulted.has(g.id) ? { faulted: true } : {};
     const fixed = fixedOf(g);
     if (members) {
-      const label = [groupText(g), ...fixed].join(' · ');
+      const label = [g.name, ...groupParts(g), ...fixed].join(' · ');
       boxes.push({ id: nodeOf(g), label, members, hue: g.hue, ...mark });
     } else {
-      const detail = [g.kind, ...fixed].join(' · ');
+      const detail = [...groupParts(g), ...fixed].join(' · ');
       b.node({ id: nodeOf(g), kind: 'group', label: g.name, detail, hue: g.hue, ...mark });
     }
   }
@@ -252,24 +132,34 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
   const hintsOf = (node: string) => byNode.get(node)?.hints;
   for (const g of groups.values()) {
     const order = g.span?.order ?? 'queue';
-    const members = kids.get(g.id) ?? [];
+    // A child that failed to compile is never cued, so the next one follows the one before it.
+    const members = (kids.get(g.id) ?? []).filter((m) => !faulted.has(m.slice(m.indexOf(':') + 1)));
     if (g.kind !== 'span' || order === 'together') continue;
     const label = order === 'queue' ? 'then' : `${Math.round((g.span?.share ?? 0.5) * 100)}% in`;
     for (const [i, to] of members.entries()) {
       const from = members[i - 1];
       if (from === undefined) continue;
-      // Under a budget, a fit may start a child that allows overlap before the last one ends.
-      const overlaps =
-        order === 'queue' && g.span?.duration !== undefined && hintsOf(to)?.overlap === true;
+      // Under a budget, a fit may start a child that allows overlap sooner than its order says.
+      const fits = g.span?.duration !== undefined && hintsOf(to)?.overlap === true;
+      const overlaps = order === 'queue' && fits;
       b.edge({
         from,
         to,
-        label: overlaps ? 'then · may overlap' : label,
-        mark: order === 'queue' && !overlaps ? 'end' : 'start',
+        label: overlaps ? 'then · may overlap' : fits ? `up to ${label}` : label,
+        // A fit lays a queue out by pass length, so the next child starts as the last fades out.
+        mark: order === 'queue' && !overlaps ? 'out' : 'start',
         sets: 'turn',
         dashed: true,
       });
     }
   }
-  return { nodes: [...b.nodes.values()], edges: [...b.edges.values()], boxes, picks: b.picks };
+  const all = [...b.edges.values()];
+  return {
+    nodes: [...b.nodes.values()],
+    edges: all,
+    boxes,
+    picks: b.picks,
+    ranks: b.ranks,
+    lead: Math.max(0, ...all.map((e) => -(e.by ?? 0))),
+  };
 }

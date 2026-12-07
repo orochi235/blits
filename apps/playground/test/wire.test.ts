@@ -1,6 +1,6 @@
 import { flowOf } from '@pg/blits/flow';
+import { markId } from '@pg/blits/markNode';
 import blend from '@pg/blits/presets/blend';
-import { markId } from '@pg/blits/timing';
 import { jobOf, wired } from '@pg/blits/wire';
 import { describe, expect, it } from 'vitest';
 import { comp, group, voice } from './helpers';

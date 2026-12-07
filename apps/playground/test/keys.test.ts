@@ -1,6 +1,8 @@
+import { curve, type Kit, oklab, toHex } from '@msb235/blits';
 import type { Stop } from '@pg/blits/composition';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { stopsOf, tracksOf } from '@pg/blits/keys';
+import { kitOf, type Mixed } from '@pg/blits/kit';
 import { resolveEasing } from '@weasel-js/core';
 import { describe, expect, it } from 'vitest';
 
@@ -64,7 +66,7 @@ describe('stopsOf keeps eases weasel cannot express', () => {
 describe('easing', () => {
   it('maps named curves through bezier points', () => {
     expect(toWeasel('ease-out')).toEqual({ bezier: [0, 0, 0.58, 1] });
-    expect(toWeasel('linear')).toBeUndefined();
+    expect(toWeasel('linear')).toBe('linear');
     expect(toBlits({ bezier: [0.1, 0.2, 0.3, 0.4] })).toEqual({ bezier: [0.1, 0.2, 0.3, 0.4] });
     expect(toBlits(undefined)).toBeUndefined();
   });
@@ -85,7 +87,7 @@ describe('easing', () => {
     expect(toBlits(resolveEasing('easeOutQuad'))).toBeNull();
   });
 
-  it('keeps the old ease when the timeline picks a refused curve, and stays JSON', () => {
+  it('leaves a key no ease when the timeline picks a curve blits cannot hold, and stays JSON', () => {
     const before: Stop[] = [
       { at: 0, delta: { scale: 1 } },
       { at: 1, delta: { scale: 2 }, ease: 'ease-out' },
@@ -94,7 +96,123 @@ describe('easing', () => {
     const key = tracks[0]?.keys[1];
     if (key) key.easing = resolveEasing('easeOutBounce');
     const after = stopsOf(tracks, 400, before);
-    expect(after[1]?.ease).toBe('ease-out');
+    expect(after[1]).not.toHaveProperty('ease');
     expect(JSON.parse(JSON.stringify(after))).toEqual(after);
+  });
+});
+
+describe('stopsOf keeps each stop’s time', () => {
+  it('keeps two stops a hair apart from merging', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { glow: 0 } },
+      { at: 0.5, delta: { glow: 1 } },
+      { at: 0.5000000001, delta: { glow: 0.5 } },
+    ];
+    expect(stopsOf(tracksOf(before, 400), 400, before)).toEqual(before);
+  });
+
+  it('gives back a stop’s authored time where its ms do not divide back exactly', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { glow: 0 } },
+      { at: 0.1, delta: { glow: 1 } },
+    ];
+    expect(stopsOf(tracksOf(before, 300), 300, before)[1]?.at).toBe(0.1);
+  });
+});
+
+describe('a key set to linear', () => {
+  it('keeps linear as its own ease, over the patch’s', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1 } },
+      { at: 1, delta: { scale: 2 }, ease: 'ease-out' },
+    ];
+    const tracks = tracksOf(before, 400);
+    const key = tracks[0]?.keys[1];
+    if (key) key.easing = 'linear';
+    expect(stopsOf(tracks, 400, before)[1]?.ease).toBe('linear');
+  });
+});
+
+describe('a moved key', () => {
+  it('keeps an ease the timeline cannot show as data', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1 } },
+      { at: 0.5, delta: { scale: 2 }, ease: { steps: 4 } },
+      { at: 1, delta: { scale: 1 } },
+    ];
+    const tracks = tracksOf(before, 1000);
+    const key = tracks[0]?.keys[1];
+    if (key) key.t = 550;
+    const after = stopsOf(tracks, 1000, before);
+    expect(after.map((x) => [x.at, x.ease])).toEqual([
+      [0, undefined],
+      [0.55, { steps: 4 }],
+      [1, undefined],
+    ]);
+  });
+});
+
+describe('keys at one time with different eases', () => {
+  it('become stops of their own, so each channel keeps its curve', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1, opacity: 1 } },
+      { at: 0.5, delta: { scale: 2, opacity: 0 } },
+    ];
+    const tracks = tracksOf(before, 1000);
+    const scale = tracks.find((t) => t.label === 'scale')?.keys[1];
+    if (scale) scale.easing = 'easeInQuad';
+    expect(stopsOf(tracks, 1000, before)).toEqual([
+      { at: 0, delta: { scale: 1, opacity: 1 } },
+      { at: 0.5, delta: { scale: 2 }, ease: 'easeInQuad' },
+      { at: 0.5, delta: { opacity: 0 } },
+    ]);
+  });
+
+  it('share a stop where they share an ease', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1, opacity: 1 } },
+      { at: 0.5, delta: { scale: 2, opacity: 0 }, ease: 'ease-in' },
+    ];
+    expect(stopsOf(tracksOf(before, 1000), 1000, before)).toEqual(before);
+  });
+});
+
+describe('a color track', () => {
+  it('samples between keys as the kit’s color channel travels', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { color: 0xff0000 } },
+      { at: 1, delta: { color: 0x0000ff } },
+    ];
+    const mid = (kit: Kit<Mixed>) => {
+      const travel = tracksOf(before, 1000, { kit })[0]?.interpolate;
+      if (travel === undefined) throw new Error('no interpolate');
+      return (travel as (a: number, b: number, u: number) => number)(0xff0000, 0x0000ff, 0.5);
+    };
+    const straight = kitOf({ color: { rule: 'replace', type: 'color' } });
+    const round = kitOf({ color: { rule: 'replace', type: 'ink' } });
+    expect(mid(straight)).toBe(toHex(straight.color.lerp(oklab(0xff0000), oklab(0x0000ff), 0.5)));
+    expect(mid(straight)).not.toBe(mid(round));
+  });
+});
+
+describe('a key with no ease of its own', () => {
+  const before: Stop[] = [
+    { at: 0, delta: { scale: 1, glow: 0 } },
+    { at: 1, delta: { scale: 2, glow: 1 } },
+  ];
+  const cx = { ease: 'ease-in' as const, easeBy: { glow: 'easeOutQuad' as const } };
+
+  it('shows the curve it follows, the channel’s or else the patch’s', () => {
+    const tracks = tracksOf(before, 1000, cx);
+    const into = (ch: string) => {
+      const e = tracks.find((t) => t.label === ch)?.keys[1]?.easing;
+      return e === undefined ? undefined : resolveEasing(e)(0.3);
+    };
+    expect(into('scale')).toBeCloseTo(curve('ease-in')(0.3), 6);
+    expect(into('glow')).toBeCloseTo(curve('easeOutQuad')(0.3), 6);
+  });
+
+  it('still follows it once saved', () => {
+    expect(stopsOf(tracksOf(before, 1000, cx), 1000, before)).toEqual(before);
   });
 });

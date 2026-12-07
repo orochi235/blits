@@ -1,4 +1,4 @@
-import { type Easing, type PennerName, penner } from '@msb235/blits';
+import { curve, type Easing, type PennerName, penner } from '@msb235/blits';
 import type { EasingSpec } from '@weasel-js/core';
 import { easingBezier } from '@weasel-js/geom';
 
@@ -53,21 +53,33 @@ const same = (a: readonly number[], b: readonly number[]) => a.every((x, i) => x
 const nameOf = (b: readonly number[]) =>
   (Object.keys(CSS) as CssName[]).find((k) => same(CSS[k], b));
 
-/** How the timeline shows a blits ease; undefined for linear and for eases it cannot show. */
+/** The ease each curve `toWeasel` made stands for, so `toBlits` gives it back. */
+const held = new WeakMap<object, Ease>();
+
+/**
+ * How the timeline shows a blits ease: by name or bezier points, else as blits' own curve, which
+ * `toBlits` reads back as the ease it came from. Undefined for none and for a function of your own.
+ */
 export function toWeasel(e: Easing | undefined): EasingSpec | undefined {
-  if (e === undefined || e === 'linear' || typeof e === 'function') return undefined;
+  if (e === undefined || typeof e === 'function') return undefined;
+  if (e === 'linear') return 'linear';
   // weasel's named curves are blits' Penner names.
   if (typeof e === 'string') return isCss(e) ? { bezier: CSS[e] } : (e as EasingSpec);
   if ('bezier' in e) return { bezier: e.bezier };
-  return undefined;
+  const c = curve(e);
+  const shown = (u: number) => c(u);
+  held.set(shown, e);
+  return shown;
 }
 
 /**
- * A timeline ease as blits data: a named curve by its name, a CSS name when the points are one,
- * else bezier points. undefined is linear; null refuses a curve that is neither, such as a function.
+ * A timeline ease as blits data: a named curve by its name, a CSS name when the points are one, a
+ * curve `toWeasel` made as the ease it came from, else bezier points. undefined is none; null
+ * refuses a curve that is none of these, such as a function of your own.
  */
 export function toBlits(e: EasingSpec | undefined): Ease | undefined | null {
   if (e === undefined) return undefined;
+  if (typeof e === 'function') return held.get(e) ?? null;
   if (e === 'linear') return 'linear';
   if (typeof e === 'string') return e as PennerName;
   const b = easingBezier(e);

@@ -5,8 +5,8 @@ import { type Composition, type Group, isExpr, type Voice } from './composition'
 import { setGroup } from './groupEdits';
 import { underSpan } from './groups';
 import { load } from './load';
+import { markOf } from './markNode';
 import { sameJson } from './same';
-import { markOf } from './timing';
 
 /**
  * What a port of a diagram node does when dragged in the Both tab. A voice or group takes a weight
@@ -29,7 +29,7 @@ export function jobOf(code: ReadonlyMap<string, string>, node: string, port: str
   if (isItem(node))
     return port === 'n' ? 'weight' : port === 'w' ? 'start' : port === 'e' ? 'end' : null;
   if (port !== 's') return null;
-  if (node.startsWith('mark:')) return 'mark';
+  if (/^mark[:@]/.test(node)) return 'mark';
   return code.has(node) ? 'signal' : null;
 }
 

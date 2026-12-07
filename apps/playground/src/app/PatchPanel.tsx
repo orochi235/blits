@@ -248,7 +248,7 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
 
   const renderers: Record<string, LeafRenderer> = {};
   if (p.kind === 'keys') {
-    const tracks = tracksOf(p.stops, p.period);
+    const tracks = tracksOf(p.stops, p.period, { kit, ease: p.ease, easeBy: p.easeBy });
     renderers['keys.timeline'] = () => (
       <div className={m.timeline} style={{ '--tracks': tracks.length } as CSSProperties}>
         <Timeline

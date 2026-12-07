@@ -31,37 +31,46 @@ export function headerOf(
     label: `${g.name} · ${g.kind}${clock < 0 ? ' · backward' : ''}`,
     hue: g.hue,
     start,
-    end: p?.end ?? p?.coast ?? Number.POSITIVE_INFINITY,
+    // A coast is no end: a member that freezes there still plays after it.
+    end: p?.end ?? Number.POSITIVE_INFINITY,
     folded,
   };
-  if (g.fade.in && !o.reduce) h.fadeIn = g.fade.in;
-  if (g.fade.out && !o.reduce) h.fadeOut = g.fade.out;
-  const ticks = hitTimes(g, start, h.end, clock);
+  // The fades blits placed, which reduced motion or an end with nothing to fade can shorten to none.
+  const fadeIn = p?.start !== undefined && p.in !== undefined ? p.in - p.start : g.fade.in;
+  const fadeOut = p?.end !== undefined && p.out !== undefined ? p.end - p.out : g.fade.out;
+  if (fadeIn && !o.reduce) h.fadeIn = fadeIn;
+  if (fadeOut && !o.reduce) h.fadeOut = fadeOut;
+  // Where blits has yet to place a group it laid out, nothing on its clock has a time yet.
+  const placed = o.placed === undefined || p?.start !== undefined;
+  const ticks = placed ? hitTimes(g, start, h.end, clock) : [];
   if (ticks.length > 0) h.ticks = ticks;
   const inner = p ? innerOf(g.marks, p) : [];
   if (inner.length > 0) h.inner = inner;
   const marks = p ? builtInOf(p) : {};
   if (Object.keys(marks).length > 0) h.marks = marks;
   if (g.kind !== 'span') return h;
+  if (!placed) return h;
+  // Its clock reads its seek at its start, so a budget on that clock is that much nearer.
+  const seek = g.seek ?? 0;
   if (handle && p && clock > 0) {
     const r = handle.result;
-    if (Number.isFinite(r.budget)) h.budget = start + r.budget / clock;
+    if (Number.isFinite(r.budget)) h.budget = start + (r.budget - seek) / clock;
     if (r.over > 0) h.over = r.over / clock;
     h.fell = r.fell;
-  } else if (g.span?.duration !== undefined && g.rate > 0)
-    h.budget = start + g.span.duration / g.rate;
+  } else if (o.placed === undefined && g.span?.duration !== undefined && g.rate > 0)
+    h.budget = start + (g.span.duration - seek) / g.rate;
   return h;
 }
 
 /**
  * Score ms of each of `g`'s hits, its clock reading `seek` at `start` and running at `clock`: those
- * from its seek on and before its end. blits books none while a clock runs back.
+ * before its end, one its seek passed included, which the player's booker takes late. blits books
+ * none while a clock runs back.
  */
 function hitTimes(g: Group, start: number, end: number, clock: number): number[] {
   if (!g.hits?.length || !(clock > 0)) return [];
   const from = g.seek ?? 0;
   return g.hits
-    .filter((x) => x.at >= from)
     .map((x) => start + (x.at - from) / clock)
     .filter((t) => t < end)
     .sort((a, b) => a - b);
