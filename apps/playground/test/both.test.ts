@@ -4,6 +4,7 @@ import { flowOf, itemOf } from '@pg/blits/flow';
 import { PRESETS } from '@pg/blits/presets';
 import anchors from '@pg/blits/presets/anchors';
 import { timingOf } from '@pg/blits/timing';
+import { edgesOf } from '@pg/widgets/FlowDiagram/edges';
 import { describe, expect, it } from 'vitest';
 import { comp, group, voice } from './helpers';
 
@@ -78,6 +79,9 @@ it('keeps faults, child processing steps, and a parameter edge on the owner box'
   const weight = diagram.edges.find((e) => e.from === 'level:weight' && e.to === 'group:g');
   expect(weight?.param).toBe(true);
   expect(weight?.port).toBeUndefined();
+  expect(edgesOf(diagram.edges, 'down', [], new Set(['group:g'])).specs).toContainEqual(
+    expect.objectContaining({ from: 'level:weight', to: 'group:g', toPort: 'n' }),
+  );
 });
 
 it('keeps redirected edge identities distinct when imported endpoints contain delimiters', () => {

@@ -63,7 +63,11 @@ export function bothOf(flow: Flow, timing: Flow): Flow {
   for (const e of flow.edges) {
     if (into.has(e.from) && (isItem(e.to) || into.has(e.to))) continue;
     const to = into.get(e.to);
-    edges.push(to === undefined ? e : { ...e, id: `${e.from}->${to}`, to });
+    if (to === undefined) edges.push(e);
+    else {
+      const { port: _, ...edge } = e;
+      edges.push({ ...edge, id: `${e.from}->${to}`, to });
+    }
   }
   return {
     nodes,
