@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A debugger's `read` of a mix dropped from its transport reads it at the time it stopped, where it
+  used to throw.
 - A registry change a listener raises while hearing another, such as closing a mix it was just told
   of, reaches every listener after that one, so none hears a mix gone before it is added.
 - A registry listener's stop, called again after the same callback subscribed anew, no longer takes
