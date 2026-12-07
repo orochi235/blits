@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Dragging respects viewport and panel size changes and never reverts the open state.
+
 - Host links and other interactive controls in the floating panel bar keep their own pointer gestures.
 
 - Bounds overlays follow the horizontal and vertical scales of the host’s screen coordinates.

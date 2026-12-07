@@ -58,6 +58,7 @@ export function onScreen(x: number, y: number, size: Size, view: Size): { x: num
  */
 export function usePlace() {
   const [kept, setKept] = useState(placed);
+  const openNow = useRef(kept.open);
   const [el, ref] = useState<HTMLElement | null>(null);
   // Until it is measured, enough of a corner to grab.
   const [size, setSize] = useState<Size>({ w: 120, h: 40 });
@@ -84,11 +85,13 @@ export function usePlace() {
 
   const place = { ...kept, ...onScreen(kept.x, kept.y, size, view) };
 
-  const move = (open: boolean, x = place.x, y = place.y) => {
-    const next = { ...onScreen(x, y, size, view), open };
+  const save = (open: boolean, x: number, y: number, box: Size, view: Size) => {
+    const next = { ...onScreen(x, y, box, view), open };
+    openNow.current = open;
     setKept(next);
     keep(next);
   };
+  const move = (open: boolean) => save(open, place.x, place.y, size, view);
 
   // The pointer moving the panel: another pressed meanwhile neither moves it nor ends the drag.
   const dragging = useRef<number | null>(null);
@@ -106,9 +109,11 @@ export function usePlace() {
     const target = ev.currentTarget as HTMLElement;
     target.setPointerCapture?.(id);
     dragging.current = id;
-    const open = place.open;
     const onMove = (e: PointerEvent) => {
-      if (e.pointerId === id) move(open, e.clientX - from.x, e.clientY - from.y);
+      if (e.pointerId !== id) return;
+      const measured = el?.getBoundingClientRect();
+      const box = measured ? { w: measured.width, h: measured.height } : size;
+      save(openNow.current, e.clientX - from.x, e.clientY - from.y, box, viewport());
     };
     const onUp = (e: PointerEvent) => {
       if (e.pointerId !== id) return;

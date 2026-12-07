@@ -109,3 +109,35 @@ it('lets a host link in the floating bar keep its pointer events', async () => {
     await act(async () => root.unmount());
   }
 });
+
+it('keeps the panel open and uses its new bounds when the viewport changes mid-drag', async () => {
+  viewport(300, 400);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 120, 40),
+  );
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(Panel, { source: quiet })));
+  try {
+    const pill = host.querySelector('.bp-pill') as HTMLElement;
+    await act(async () => {
+      pill.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerId: 1, clientX: 20, bubbles: true }),
+      );
+    });
+    await act(async () => {
+      (pill.querySelector('[title="open"]') as HTMLButtonElement).click();
+      viewport(1000, 400);
+    });
+    await act(async () => {
+      pill.dispatchEvent(
+        new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }),
+      );
+    });
+    const floating = host.querySelector('.bp-window') as HTMLElement;
+    expect(floating.style.left).toBe('796px');
+    expect(JSON.parse(localStorage.getItem('blits-panel:place') as string).open).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
