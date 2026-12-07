@@ -1,3 +1,4 @@
+import { once } from 'node:events';
 import type { Writable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 
@@ -7,6 +8,8 @@ const MARKER_ROOM = Buffer.byteLength(`${JSON.stringify({ capped: Number.MAX_SAF
 export interface Recorder {
   /** Writes `rec` as one JSON line, or once the cap is reached, a marker naming frame `f`. */
   write(rec: unknown, f?: number): void;
+  /** Resolves once the stream has written enough of what it holds to take more. */
+  drain(): Promise<void>;
   /** Ends the stream; resolves once it is flushed. */
   end(): Promise<void>;
 }
@@ -28,6 +31,9 @@ export function createRecorder(out: Writable, cap: number, onCap?: () => void): 
       }
       bytes += size;
       out.write(line);
+    },
+    async drain() {
+      if (out.writableNeedDrain) await once(out, 'drain');
     },
     async end() {
       out.end();

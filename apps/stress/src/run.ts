@@ -119,6 +119,8 @@ export async function run(o: RunOptions): Promise<string> {
     } else {
       write({ f, step: round(step), read: round(read) }, f);
     }
+    // Records left queued would grow the heap the windows measure.
+    await records.drain();
     recent.push(step);
     if (recent.length > every) recent.shift();
     if (!o.quiet && (f + 1) % every === 0) {
