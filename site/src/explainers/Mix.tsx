@@ -40,7 +40,7 @@ const config = f.schema({
   flicker: f.number(1).range(0, 1).step(0.05).label('Weight of flicker'),
   muteAt: f
     .number(5000)
-    .range(0, LAST_MUTE + MUTE_STEP)
+    .range(0, LAST_MUTE)
     .step(MUTE_STEP)
     .suffix('ms')
     .endless('never')
