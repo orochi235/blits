@@ -1,4 +1,5 @@
 import {
+  mergePlacement,
   PLACEMENTS,
   parsePlacement,
   placesStart,
@@ -24,7 +25,7 @@ function AnchorRow({ row }: { row: LeafContext }) {
   const [replacement, setReplacement] = useState(0);
   const it = waitableOf(comp, x)?.name;
   const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
-    const fault = presetFault(x, preset, spanned);
+    const fault = presetFault(x, preset, spanned, it !== undefined);
     return fault === null
       ? { value: k, label: k }
       : { value: k, label: k, disabled: true, disabledReason: fault };
@@ -49,7 +50,7 @@ function AnchorRow({ row }: { row: LeafContext }) {
       <ExprRow
         key={replacement}
         row={row}
-        placeholder={`{"start": {"after": "${it ?? 'intro'}"}}`}
+        placeholder={JSON.stringify({ start: { after: it ?? 'intro' } })}
         value={x.anchor ? JSON.stringify(x.anchor) : ''}
         error={error}
         onCommit={commit}
@@ -60,12 +61,11 @@ function AnchorRow({ row }: { row: LeafContext }) {
           label="insert…"
           aria-label="insert an anchor"
           items={inserts}
-          disabled={it === undefined}
-          disabledReason="no voice to wait on"
+          disabled={inserts.every((item) => item.disabled)}
           onAction={(k) => {
             const preset = PLACEMENTS[k];
-            if (it === undefined || !preset || presetFault(x, preset, spanned) !== null) return;
-            replace(JSON.stringify(preset.make(it)));
+            if (!preset || presetFault(x, preset, spanned, it !== undefined) !== null) return;
+            replace(JSON.stringify(mergePlacement(x.anchor, preset.make(it ?? ''))));
           }}
         />
         {x.anchor && (
