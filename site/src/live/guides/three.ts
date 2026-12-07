@@ -36,6 +36,7 @@ import { createFit } from './three-fit';
 
 const HEIGHT = 360;
 const BASE = 0x8899aa;
+let pickingOwner: symbol | undefined;
 
 // Meshes as subjects: a part is a mesh, where it rests, and its place in the row.
 interface Part {
@@ -212,6 +213,8 @@ export default demo((d) => {
     }
     return new DOMRect(left, top, right - left, bottom - top);
   };
+  const owner = Symbol();
+  pickingOwner = owner;
   offer({
     pick: (x, y) => {
       const hit = under(x, y);
@@ -228,7 +231,11 @@ export default demo((d) => {
       return part === undefined ? undefined : screenBox(new Box3().setFromObject(part.mesh));
     },
   });
-  d.stops(() => offer({}));
+  d.stops(() => {
+    if (pickingOwner !== owner) return;
+    pickingOwner = undefined;
+    offer({});
+  });
 
   d.stops(() => release());
 
