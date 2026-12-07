@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A rejected cue leaves the running motion’s channel configuration intact.
+
 - Reintroduced subjects start with their own velocity, and a retained motion no longer holds released subjects through borrowed velocity.
 
 - A trace and its projection use the same initial tween stretch, even when its duration is supplied by a callback.

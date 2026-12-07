@@ -189,11 +189,10 @@ export class Motions<I> {
    * where every subject's value is one kind, else on the first sample of a subject whose value is not.
    * `space` for a channel whose values lie in one, `turns` for one holding angles.
    */
-  cuedOn(
+  checkChannel(
     channel: string,
     holdsNumber: boolean,
     space: Space | null = null,
-    turns: readonly number[] | null = null,
   ): void {
     const form = this.shape.law[0];
     if (space !== null && (form === BOUND || form === REFLECT))
@@ -213,6 +212,15 @@ export class Motions<I> {
         (((this.runs[this.base(s) + RunField.FLAGS] as number) & SCALAR) !== 0) !== holdsNumber
       )
         throw wrongKind(channel, holdsNumber);
+  }
+
+  /** Applies the channel configuration once its cue has passed validation. */
+  cuedOn(
+    channel: string,
+    holdsNumber: boolean,
+    space: Space | null,
+    turns: readonly number[] | null,
+  ): void {
     this.holdsNumber = holdsNumber;
     this.channel = channel;
     this.space = space;
