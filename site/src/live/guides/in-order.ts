@@ -92,6 +92,7 @@ export default demo((d) => {
   load.textContent = 'Data loaded';
   const scrub = document.createElement('input');
   scrub.type = 'range';
+  scrub.step = 'any';
   scrub.ariaLabel = 'Time';
   controls.append(load, scrub);
   const read = document.createElement('p');
