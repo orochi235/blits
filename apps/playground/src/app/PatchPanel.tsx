@@ -322,7 +322,12 @@ export function PatchPanel({ voice: v, kit, errors, elapsed, onChange }: PatchPa
       );
     if (p.kind === 'tween')
       renderers['tween.ease'] = () => (
-        <EaseField label="ease" value={p.ease} onChange={(ease) => set(withKey(p, 'ease', ease))} />
+        <EaseField
+          label="ease"
+          value={p.ease}
+          defaultEase="ease"
+          onChange={(ease) => set(withKey(p, 'ease', ease))}
+        />
       );
   }
 

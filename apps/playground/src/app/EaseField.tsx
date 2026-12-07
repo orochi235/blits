@@ -31,10 +31,19 @@ export interface EaseFieldProps {
   inherit?: string;
   /** The row's help text, such as the blits doc comment of the field it writes. */
   description?: string;
+  /** The runtime curve an unset value uses when there is no inheritance toggle. */
+  defaultEase?: Ease;
 }
 
 /** Any blits ease as data, on one property row: a curve through weasel's picker, or a count of steps. */
-export function EaseField({ label, value, onChange, inherit, description }: EaseFieldProps) {
+export function EaseField({
+  label,
+  value,
+  onChange,
+  inherit,
+  description,
+  defaultEase,
+}: EaseFieldProps) {
   const burst = useBurst();
   const steps = isSteps(value) ? value : undefined;
   const inherited = inherit !== undefined && value === undefined;
@@ -56,7 +65,7 @@ export function EaseField({ label, value, onChange, inherit, description }: Ease
             control="toggle"
             name="steps"
             value={steps !== undefined}
-            onChange={(on) => onChange(on ? { steps: 4, jump: 'end' } : undefined)}
+            onChange={(on) => onChange(on ? { steps: 4, jump: 'end' } : 'linear')}
           />
         )}
         {!inherited &&
@@ -84,11 +93,11 @@ export function EaseField({ label, value, onChange, inherit, description }: Ease
           ) : (
             <span className={m.curve}>
               <EasingPicker
-                value={toWeasel(value)}
+                value={toWeasel(value ?? defaultEase)}
                 onChange={(next) => {
                   const e = toBlits(next);
                   // null: a curve with no bezier form, which blits cannot hold as data.
-                  if (e !== null) onChange(e);
+                  if (e !== null) onChange(e ?? 'linear');
                 }}
               />
             </span>
