@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Easing } from '../../../src/index.js';
-import { curve, curveData } from '../../../src/values/motion/easing/easing.js';
+import { curve, curveData, startSlope } from '../../../src/values/motion/easing/easing.js';
 
 describe('curveData', () => {
   it('packs a named bezier as its four numbers', () => {
@@ -106,4 +106,10 @@ describe('curve', () => {
 
 it.each(['constructor', '__proto__', 'toString'])('refuses an inherited easing name %s', (name) => {
   expect(() => curve(name as Easing)).toThrow(`no easing named ${name}`);
+});
+
+it('uses an exact linear easing’s start jump or first segment slope for retargeting', () => {
+  expect(startSlope(curve({ linear: [0.0005, 1] }))).toBe(Infinity);
+  expect(startSlope(curve({ linear: [-0.0005, 1] }))).toBe(-Infinity);
+  expect(startSlope(curve({ linear: [0, [0.5, 0.00025], 1] }))).toBe(2000);
 });

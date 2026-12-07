@@ -211,6 +211,14 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
   const points: number[] = [];
   for (let i = 0; i < n; i++) points.push(xs[i] as number, ys[i] as number);
   packed.set(made, [3, CURVE_WIDTH, n, 0, 0, ...points]);
+  const initial = made(0);
+  if (initial !== 0) starts.set(made, Math.sign(initial) * Number.POSITIVE_INFINITY);
+  else {
+    const next = xs.findIndex((x) => x > 0);
+    const a = next < 0 ? n - 2 : Math.max(next - 1, 0);
+    const dx = (xs[a + 1] as number) - (xs[a] as number);
+    starts.set(made, dx === 0 ? 0 : ((ys[a + 1] as number) - (ys[a] as number)) / dx);
+  }
   return made;
 }
 

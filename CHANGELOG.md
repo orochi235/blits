@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Retargeting distinguishes steep linear easings from small jumps at their start.
+
 - Unknown easing names such as constructor are rejected when the easing is built.
 
 - A tween that later overshoots does not report landed when its easing first crosses the goal.
