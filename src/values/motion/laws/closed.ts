@@ -1,39 +1,42 @@
 import { same } from '../../../engine/time/clock.js';
 import type { Curve } from '../easing/easing.js';
 import { eased, progress } from '../easing/tweened.js';
+import { coastCutoff, coastDistance, coastShare, peakOf, scaledLength } from './coast.js';
 
-/** The closed forms a motion patch's law picks between, by its first number. */
-export const UNDER = 0;
-export const CRITICAL = 1;
-export const OVER = 2;
-export const COAST = 3;
-export const EASED = 4;
-export const BOUND = 5;
-/** A spring with neither stiffness nor damping: it keeps the velocity it is given. */
-export const DRIFT = 6;
-/**
- * A glide whose bounds turn it back, keeping the law's `k3` of its speed at each edge. Its stretch
- * carries both edges of every axis, since a bounce may carry it to the far one.
- */
-export const REFLECT = 7;
+import {
+  BOUND,
+  COAST,
+  CRITICAL,
+  DRIFT,
+  EASED,
+  OVER,
+  REFLECT,
+  SPEED,
+  STOP,
+  UNDER,
+} from './forms.js';
 
-/** A bounded glide's law `k3` where an edge stops a coast that crosses it; 0 springs it back. */
-export const STOP = 1;
-
-/** A coast's law `k2` where it lands once slow, where it stands then (`settleOn: 'speed'`). */
-export const SPEED = 1;
+export {
+  BOUND,
+  COAST,
+  CRITICAL,
+  DRIFT,
+  EASED,
+  OVER,
+  REFLECT,
+  SPEED,
+  STOP,
+  UNDER,
+} from './forms.js';
+export { landsAfter } from './landing-bound.js';
 
 /**
  * The length of the `n` numbers of `a` from `at`, each scaled by the largest first, so no square
  * overflows or underflows where the length itself does not.
  */
 export function lengthOf(a: ArrayLike<number>, at: number, n: number): number {
-  let top = 0;
-  for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(a[at + i] as number));
-  if (!(top > 0 && top < Number.POSITIVE_INFINITY)) return top;
-  let sum = 0;
-  for (let i = 0; i < n; i++) sum += ((a[at + i] as number) / top) ** 2;
-  return top * Math.sqrt(sum);
+  const peak = peakOf(a, at, n);
+  return peak > 0 && Number.isFinite(peak) ? peak * scaledLength(a, at, n, peak) : peak;
 }
 
 /**
@@ -49,11 +52,10 @@ export function coastRest(
   if (law[3] !== SPEED) return x.map((xi, i) => xi + (v[i] as number) * tau);
   const by = law[1] as number;
   const settle = by < 0 ? -by : by;
-  const speed = by < 0 ? lengthOf(v, 0, v.length) : 0;
+  const shared = by < 0 ? Math.max(0, 1 - coastCutoff(settle, v, 0, v.length)) : null;
   return x.map((xi, i) => {
     const vi = v[i] as number;
-    const s = by < 0 ? speed : Math.abs(vi);
-    return s <= settle ? xi : xi + vi * tau * (1 - settle / s);
+    return xi + coastDistance(tau, vi, shared ?? coastShare(Math.abs(vi), settle));
   });
 }
 
@@ -124,7 +126,7 @@ function prepare(law: Float64Array, t: number): void {
     case DRIFT:
       return;
     default:
-      timed.e = Math.exp(-t / (law[2] as number));
+      timed.e = t === 0 ? 1 : Math.exp(-t / (law[2] as number));
   }
 }
 
@@ -137,7 +139,7 @@ function solve(law: Float64Array, y0: number, v0: number, t: number): void {
   const form = law[0];
   if (form === UNDER) solveUnder(law, y0, v0);
   else if (form === CRITICAL) solveCritical(law, y0, v0, t);
-  else if (form === OVER) solveOver(law, y0, v0);
+  else if (form === OVER) solveOver(law, y0, v0, t);
   else if (form === DRIFT) solveDrift(y0, v0, t);
   else solveGlide(y0, v0);
 }
@@ -164,11 +166,16 @@ function solveCritical(law: Float64Array, y0: number, v0: number, t: number): vo
   solved.dy = e * b - w0 * y;
 }
 
-function solveOver(law: Float64Array, y0: number, v0: number): void {
+function solveOver(law: Float64Array, y0: number, v0: number, t: number): void {
+  if (t === 0) {
+    solved.y = y0;
+    solved.dy = v0;
+    return;
+  }
   const r1 = law[2] as number;
   const r2 = law[3] as number;
-  const a = (v0 - r2 * y0) / (r1 - r2);
-  const b = y0 - a;
+  const b = (r1 * y0 - v0) / (r1 - r2);
+  const a = y0 - b;
   const e1 = timed.e;
   const e2 = timed.e2;
   solved.y = a * e1 + b * e2;
@@ -191,28 +198,40 @@ function solveGlide(y0: number, v0: number): void {
  * stretch was released (`Motions.moving`), so it never creeps and then snaps.
  */
 function solveDrift(y0: number, v0: number, t: number): void {
-  solved.y = y0 + v0 * t;
+  solved.y = v0 === 0 ? y0 : y0 + v0 * t;
   solved.dy = v0;
+}
+
+/** A coast ending exactly on an edge cannot enter the bounds from outside. */
+export function backsAtRest(x: number, rest: number, lo?: number, hi?: number): boolean {
+  return (lo !== undefined && x < lo && rest === lo) || (hi !== undefined && x > hi && rest === hi);
 }
 
 /**
  * A glide with bounds, heading for `goal`: the rest point itself where the coast stops inside them,
- * else the edge it springs back to. Which one is read off the stretch, so no stretch carries more
- * than an unbounded one: the coast's own rest, worked out as the glide's `aim` does, is `goal`
- * exactly when it stops inside; past it on the side `x0` is on too, the subject was let go past the
- * edge and springs back at once; else it coasts until it crosses the edge and springs from there,
+ * else the edge it springs back to. Its release and rest point tell whether it starts outside
+ * and cannot coast inside, so it springs back at once. Otherwise it coasts until it crosses the edge and springs from there,
  * at the speed it crossed at. The spring is critically damped, its ω₀ the law's `k2`.
  */
-function solveBound(law: Float64Array, x0: number, goal: number, v0: number, t: number): void {
+function solveBound(
+  law: Float64Array,
+  x0: number,
+  goal: number,
+  v0: number,
+  t: number,
+  lo: number | undefined,
+  hi: number | undefined,
+): void {
   const tau = law[2] as number;
   const y0 = x0 - goal;
   const over = x0 + v0 * tau - goal;
-  if (over === 0) {
+  const back = over === 0 && backsAtRest(x0, goal, lo, hi);
+  if (over === 0 && !back) {
     solveGlide(y0, v0);
     return;
   }
   const w0 = law[3] as number;
-  if (y0 * over > 0) {
+  if (back || y0 * over > 0) {
     springBack(w0, y0, v0, t);
     return;
   }
@@ -363,7 +382,16 @@ export function closed(
   prepare(law, dt);
   for (let i = 0; i < n; i++) {
     const goal = to[g + i] as number;
-    if (law[0] === BOUND) solveBound(law, x0[x + i] as number, goal, v0[v + i] as number, dt);
+    if (law[0] === BOUND)
+      solveBound(
+        law,
+        x0[x + i] as number,
+        goal,
+        v0[v + i] as number,
+        dt,
+        edges?.[e + i],
+        edges?.[e + n + i],
+      );
     else if (law[0] === REFLECT) {
       const lo = (edges as ArrayLike<number>)[e + i] as number;
       const hi = (edges as ArrayLike<number>)[e + n + i] as number;
@@ -403,117 +431,23 @@ function coastSlowing(
   vo: Float64Array,
   dt: number,
 ): boolean {
-  const e = Math.exp(-dt / tau);
-  const speed = length ? lengthOf(v0, v, n) : 0;
+  const e = dt === 0 ? 1 : Math.exp(-dt / tau);
+  const shared = length ? coastCutoff(settle, v0, v, n) : null;
   let still = true;
   for (let i = 0; i < n; i++) {
     const vi = v0[v + i] as number;
-    const s = length ? speed : Math.abs(vi);
     const goal = to[g + i] as number;
-    if (s * e <= settle) {
+    const speed = Math.abs(vi);
+    const cutoff = shared ?? (speed === 0 ? 1 : settle / speed);
+    const stopped = settle === 0 ? vi === 0 : shared === null ? speed * e <= settle : e <= cutoff;
+    if (stopped) {
       xo[i] = goal;
       vo[i] = 0;
     } else {
-      // From where it stops, back along the speed it still has above settle.
-      xo[i] = goal - vi * tau * (e - settle / s);
+      xo[i] = goal - coastDistance(tau, vi, Math.max(0, e - cutoff));
       vo[i] = vi * e;
       still = false;
     }
   }
   return still;
-}
-
-/** Shaves an exact landing time by a hair, so rounding never sets it after the frame that lands. */
-const SOONER = 1 - 1e-9;
-
-/**
- * The fewest ms after a stretch stands `y` from where it heads and moves at `v` (each `n` axes)
- * before `closed` can find it still: exact for a coast, from its energy for a spring, which damping
- * takes out no faster than e^(−4ζω₀t), twice the rate its amplitude falls at; 0 for a bounded
- * glide, Infinity where it never lands.
- */
-export function landsAfter(
-  law: ArrayLike<number>,
-  n: number,
-  y: ArrayLike<number>,
-  v: ArrayLike<number>,
-): number {
-  const form = law[0] as number;
-  const by = law[1] as number;
-  const length = by < 0;
-  const settle = length ? -by : by;
-  if (form === BOUND || form === REFLECT || form === EASED) return 0;
-  if (form === COAST || form === DRIFT) {
-    let far = length ? lengthOf(y, 0, n) : 0;
-    let fast = length ? lengthOf(v, 0, n) : 0;
-    if (!length)
-      for (let i = 0; i < n; i++) {
-        far = Math.max(far, Math.abs(y[i] as number));
-        fast = Math.max(fast, Math.abs(v[i] as number));
-      }
-    // A coast on speed alone is still once slow; under reach, its distance left falls with it.
-    const top = law[3] === SPEED ? fast : Math.max(far, fast);
-    if (top <= settle) return 0;
-    if (form === DRIFT) return Number.POSITIVE_INFINITY;
-    return 1000 * (law[2] as number) * Math.log(top / settle) * SOONER;
-  }
-  let w2: number;
-  let rate: number;
-  if (form === OVER) {
-    w2 = (law[2] as number) * (law[3] as number);
-    rate = -2 * ((law[2] as number) + (law[3] as number));
-  } else {
-    const w0 = law[3] as number;
-    w2 = w0 * w0;
-    rate = 4 * (form === UNDER ? (law[2] as number) : 1) * w0;
-  }
-  let energy = 0;
-  for (let i = 0; i < n; i++) energy += w2 * (y[i] as number) ** 2 + (v[i] as number) ** 2;
-  // Still, every axis is within settle in both, or with `length` each length is.
-  const still = (w2 + 1) * settle * settle * (length ? 1 : n);
-  if (!(rate > 0)) return everStill(w2, settle, length, n, y, v) ? 0 : Number.POSITIVE_INFINITY;
-  if (!(energy > still)) return 0;
-  return ((1000 * Math.log(energy / still)) / rate) * SOONER;
-}
-
-/**
- * Whether an undamped spring of ω₀² `w2`, `y` from its goal moving at `v`, is ever within `settle`:
- * each axis keeps its energy, and with `length` the squared distance swings between C − R and C + R.
- */
-function everStill(
-  w2: number,
-  settle: number,
-  length: boolean,
-  n: number,
-  y: ArrayLike<number>,
-  v: ArrayLike<number>,
-): boolean {
-  const s2 = settle * settle;
-  const slack = 1 + 1e-12;
-  if (!length) {
-    for (let i = 0; i < n; i++) {
-      const yi = y[i] as number;
-      const vi = v[i] as number;
-      if (!(w2 * yi * yi + vi * vi <= (1 + w2) * s2 * slack)) return false;
-    }
-    return true;
-  }
-  let energy = 0;
-  let c = 0;
-  let cos = 0;
-  let sin = 0;
-  for (let i = 0; i < n; i++) {
-    const yi = y[i] as number;
-    const vi = v[i] as number;
-    energy += w2 * yi * yi + vi * vi;
-    c += yi * yi + (vi * vi) / w2;
-    cos += yi * yi - (vi * vi) / w2;
-    sin += (2 * yi * vi) / Math.sqrt(w2);
-  }
-  const r = Math.hypot(cos, sin) / 2;
-  c /= 2;
-  // Still where the squared distance is at most settle² and leaves the speed within it too.
-  const lo = Math.max(c - r, (energy - s2) / w2);
-  const hi = Math.min(c + r, s2);
-  return lo <= hi * slack;
 }

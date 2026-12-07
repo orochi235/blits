@@ -265,8 +265,8 @@ class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
   }
 
   edges(x: number[], s: I, put: boolean, box = this.bounds(x, s)): number[] | undefined {
-    if (this.law[0] !== REFLECT) return undefined;
-    const [min, max] = box as Bounds;
+    if (box === undefined) return undefined;
+    const [min, max] = box;
     const n = x.length;
     const out = new Array<number>(2 * n);
     for (let i = 0; i < n; i++) {

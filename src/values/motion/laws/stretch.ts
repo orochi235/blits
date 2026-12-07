@@ -12,7 +12,7 @@ export interface Segment {
   x0: number[];
   v0: number[];
   to: number[];
-  /** A reflecting glide's edges: every axis's least, then every axis's greatest. */
+  /** A bounded glide's edges: every axis's least, then every axis's greatest. */
   edges?: number[];
   /** The change that released it; undefined for a subject's first stretch. */
   change?: Change;
@@ -142,7 +142,7 @@ export interface Shape<I> {
     box?: Bounds,
   ) => number[];
   /**
-   * A reflecting glide's edges for a stretch released from `x` (least per axis, then greatest),
+   * A bounded glide's edges for a stretch released from `x` (least per axis, then greatest),
    * which `aim` heads it inside of; undefined on every other shape.
    */
   edges?: (x: number[], subject: I, put: boolean, box?: Bounds) => number[] | undefined;

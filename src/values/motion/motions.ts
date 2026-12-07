@@ -330,9 +330,10 @@ export class Motions<I> {
     return out;
   }
 
-  /** Whether each run carries its edges after `to`, as a reflecting glide's does. */
-  get reflects(): boolean {
-    return this.shape.law[0] === REFLECT;
+  /** Whether each run carries its bounds after `to`. */
+  get hasEdges(): boolean {
+    const form = this.shape.law[0];
+    return form === REFLECT || form === BOUND;
   }
 
   /** The run a subject the patch has not met starts with, as plain data, made once until a release. */
@@ -353,7 +354,7 @@ export class Motions<I> {
     if (this.space !== null && n !== this.space.axes) throw notIn(this.channel, this.space);
     if (this.lawBuf !== this.runs && n !== this.lodgedAxes) this.unlodge();
     this.n = n;
-    this.stride = RunField.X0 + (this.reflects ? 5 : 3) * n;
+    this.stride = RunField.X0 + (this.hasEdges ? 5 : 3) * n;
     if (shared.xs.length < n) shared = { xs: new Float64Array(n), vs: new Float64Array(n) };
     this.xs = shared.xs;
     this.vs = shared.vs;
@@ -442,7 +443,7 @@ export class Motions<I> {
     const b = this.base(s);
     if (((runs[b + RunField.FLAGS] as number) & (PENDING | OLDER)) !== 0) return false;
     if (out === runs && o === b) return true;
-    if (this.reflects) return false;
+    if (this.hasEdges) return false;
     const end = RunField.X0 + 3 * this.n;
     for (let i = 0; i < end; i++) out[o + i] = runs[b + i] as number;
     return true;
@@ -732,7 +733,7 @@ export class Motions<I> {
    * or moves on other axes than the row's `axes`.
    */
   lodge(hot: Float64Array, at: number, law: Float64Array, axes: number): boolean {
-    if (this.numbers.size > 1 || (this.n >= 0 && this.n !== axes) || this.reflects) return false;
+    if (this.numbers.size > 1 || (this.n >= 0 && this.n !== axes) || this.hasEdges) return false;
     if (this.cap > 0 && this.numbers.size === 1) {
       const b = this.base(0);
       for (let i = 0; i < this.stride; i++) hot[at + i] = this.runs[b + i] as number;
@@ -792,8 +793,10 @@ export class Motions<I> {
       this.runs[b + RunField.X0 + 2 * n + i] = seg.to[i] as number;
     }
     const edges = seg.edges;
-    if (edges !== undefined && this.reflects)
-      for (let i = 0; i < 2 * n; i++) this.runs[b + RunField.X0 + 3 * n + i] = edges[i] as number;
+    if (this.hasEdges)
+      for (let i = 0; i < 2 * n; i++)
+        this.runs[b + RunField.X0 + 3 * n + i] =
+          edges?.[i] ?? (i < n ? -Number.MAX_VALUE : Number.MAX_VALUE);
   }
 
   /** The stretch subject `s` is playing now, as an object. */
@@ -806,7 +809,7 @@ export class Motions<I> {
       x0: numbers(this.runs, x, n),
       v0: numbers(this.runs, x + n, n),
       to: numbers(this.runs, x + 2 * n, n),
-      ...(this.reflects && { edges: numbers(this.runs, x + 3 * n, 2 * n) }),
+      ...(this.hasEdges && { edges: numbers(this.runs, x + 3 * n, 2 * n) }),
       change: this.causes?.[s],
     };
   }

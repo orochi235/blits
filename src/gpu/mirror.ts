@@ -4,7 +4,7 @@ import type { Motions } from '../values/motion/motions.js';
 import { warnOnce } from '../warn.js';
 import { Anchors } from './anchors.js';
 import { Numbering } from './numbering.js';
-import { putRun, rangesOf, spliced } from './run-row.js';
+import { putRun, rangesOf, runWidth, spliced } from './run-row.js';
 
 /** The warning where two voices fold one motion patch, each taking its one watch from the other. */
 export const SHARED =
@@ -74,7 +74,7 @@ export class Mirror<I> {
     this.due = new Set();
     for (const s of numbering.slots)
       if (s >= 0 && this.flags(s) & (PENDING | OLDER)) this.due.add(s);
-    this.stride = m.stride;
+    this.stride = runWidth(m.n);
     this.rows = new Float32Array(this.list.length * this.stride);
     this.touched.clear();
     this.rewrite = true;

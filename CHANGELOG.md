@@ -32,6 +32,19 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Voices fading to rest use CPU reads so settled subjects can retire and stay retired.
 
+- A bounded glide released outside springs back when its coast would only approach the edge.
+
+- Spring and coast landing estimates stay finite with very large displacements, very small
+  settle thresholds, and slow overdamped motion.
+
+- Speed-settled coasts preserve finite displacement and use the combined speed even when its
+  initial length overflows. A zero speed threshold keeps moving runs exact.
+- Solved coasts preserve the release position, and trajectories with no finite landing keep
+  reporting that at Infinity.
+
+- Spring sampling preserves the release velocity at extreme damping and handles finite frequencies
+  and roots without overflowing intermediate ratios. Zero-stiffness springs with an unrepresentably
+  long time constant drift.
 - Read-ahead projections settle fades at rest in the paused frame where they would have settled live.
 
 - Projection assessments leave out uncertainty from voices whose weight band blocked their contribution.

@@ -126,3 +126,60 @@ describe('solveSpring', () => {
     expect(() => solveSpring({ to: [1], stiffness: 10, settleOn: 'speed' })).toThrow(RangeError);
   });
 });
+
+it('has a finite landing for a slow overdamped spring', () => {
+  const run = solveSpring({ from: [2], to: [0], stiffness: 1, damping: 1000, settle: 1 });
+  expect(run.landsIn(0) / 1000).toBeCloseTo(693.147, 2);
+});
+
+it('keeps the displacement and velocity of a strongly overdamped release', () => {
+  const run = solveSpring({ from: [1], to: [0], velocity: [1], stiffness: 1, damping: 1e16 });
+  const x = new Float64Array(1);
+  const v = new Float64Array(1);
+  expect(run.at(0, x, v)).toBe(false);
+  expect([x[0], v[0]]).toEqual([1, 1]);
+  run.at(1e-13, x, v);
+  expect(v[0]).toBeCloseTo(Math.exp(-1), 12);
+});
+
+it('settles finite large springs and coasts with tiny positive thresholds', () => {
+  const coast = solveSpring({
+    from: [0],
+    to: [0],
+    velocity: [1],
+    stiffness: 0,
+    damping: 1,
+    settle: 1e-310,
+  });
+  const critical = solveSpring({ from: [1e155], to: [0], stiffness: 1, damping: 2, settle: 1 });
+  const fine = solveSpring({ from: [1], to: [0], stiffness: 1, damping: 2, settle: 1e-310 });
+  const x = new Float64Array(1);
+  const v = new Float64Array(1);
+  expect(coast.at(720_000, x, v)).toBe(true);
+  expect(critical.at(400_000, x, v)).toBe(true);
+  expect(fine.at(740_000, x, v)).toBe(true);
+});
+
+it('keeps the exact release position of a coast with a distant rest point', () => {
+  const run = solveSpring({ from: [1], to: [1], velocity: [1e16], stiffness: 0, damping: 1 });
+  const x = new Float64Array(1);
+  const v = new Float64Array(1);
+  expect(run.at(0, x, v)).toBe(false);
+  expect([x[0], v[0]]).toEqual([1, 1e16]);
+});
+
+it('keeps a never-landed drift moving when read at Infinity', () => {
+  const run = solveSpring({
+    from: [1, 2],
+    to: [1, 2],
+    velocity: [10, 0],
+    stiffness: 0,
+    damping: 0,
+  });
+  const x = new Float64Array(2);
+  const v = new Float64Array(2);
+  expect(run.landsIn(Infinity)).toBe(Infinity);
+  expect(run.at(Infinity, x, v)).toBe(false);
+  expect([...x]).toEqual([Infinity, 2]);
+  expect([...v]).toEqual([10, 0]);
+});

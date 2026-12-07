@@ -2,7 +2,7 @@ import { curveData } from '../../values/motion/easing/easing.js';
 import { BOUND, COAST, EASED, REFLECT, SPEED } from '../../values/motion/laws/closed.js';
 import { motionOf } from '../../values/motion/motion.js';
 import { SECOND } from '../anchors.js';
-import { BOUND_AXES } from '../run-row.js';
+import { BOUND_AXES, runWidth } from '../run-row.js';
 import {
   type ChannelLookup,
   cachedRunner,
@@ -38,7 +38,7 @@ function motionRunner(
       ].join(' '),
       writes: [writes],
       fields: [],
-      stride: 3 + 3 * axes,
+      stride: runWidth(axes),
     };
   });
 }
