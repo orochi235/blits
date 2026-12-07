@@ -138,7 +138,13 @@ export function apply<I, O>(
     const slot = slots[i] as number;
     const key = this.names[slot] as string;
     const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
-    if (value === undefined) continue;
+    if (value === undefined) {
+      if (held.bands?.[i] === 1 && weight <= this.band.off) {
+        held.bands[i] = 2;
+        banded = true;
+      }
+      continue;
+    }
     const op = this.scalars[slot];
     if (op !== undefined && typeof value === 'number') {
       // Called through the channel, `scale` boxes the double it hands `merge`.

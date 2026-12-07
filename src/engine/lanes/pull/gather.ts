@@ -390,7 +390,15 @@ export function foldRun<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, xs: Fl
 
 /** Folds one channel's value into a subject's laned values, or its role, at `Arg.WEIGHT`. */
 export function foldInto<I, O>(this: Lanes<I, O>, ch: Laned, slot: number, value: unknown): void {
-  if (value === undefined) return;
+  if (value === undefined) {
+    if (
+      ch.op === 'last' &&
+      this.into === null &&
+      (this.arg[Arg.WEIGHT] as number) <= this.host.band.off
+    )
+      this.gate(ch, slot);
+    return;
+  }
   if (this.into !== null) {
     gatherInto(this, this.into, ch, slot, value);
     return;

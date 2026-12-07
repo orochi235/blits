@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A rest-less channel turns off when its weight falls below the band even if the patch omits the channel on that frame.
+
 - Folded poses use only a delta’s own channel fields, including when a channel name matches an inherited property.
 
 - Typed-array channels clamp to representable values inside their bounds and reject ranges that the array cannot represent.
