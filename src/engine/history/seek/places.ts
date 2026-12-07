@@ -267,7 +267,7 @@ export class Places<I> extends Grid {
   /** Whether `subject` is within `r` of (`x`, `y`, `z`), by the same test `query` makes. */
   inside(subject: I, x: number, y: number, z: number, r2: number): boolean {
     const i = this.at.get(subject);
-    if (i === undefined || !this.positioned(i)) return false;
+    if (i === undefined || !this.positioned(i) || !this.finite(i)) return false;
     return this.d2(i, x, y, z) <= r2;
   }
 

@@ -52,7 +52,9 @@ export class Grid {
     const col = Math.floor(units(x, this.x0, this.size));
     const row = a === 1 ? 0 : Math.floor(units(y, this.y0, this.size));
     const c =
-      col >= 0 && col < this.cols && row >= 0 && row < this.rows ? row * this.cols + col : -2;
+      col >= 0 && col < this.cols && row >= 0 && row < this.rows && (a < 3 || Number.isFinite(z))
+        ? row * this.cols + col
+        : -2;
     if (c === this.home[i] || this.stray[i] === 1) return;
     this.stray[i] = 1;
     this.strays.push(i);
@@ -78,7 +80,7 @@ export class Grid {
       if (!this.positioned(i)) continue;
       const x = xy[a * i] as number;
       const y = a > 1 ? (xy[a * i + 1] as number) : 0;
-      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      if (!this.finite(i)) continue;
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
       if (y < y0) y0 = y;
@@ -130,7 +132,7 @@ export class Grid {
     const order = this.order;
     // A position that is not a finite number is in no cell, and no ball finds it.
     for (let i = 0; i < n; i++) {
-      const c = this.positioned(i) ? cellOf(xy, a, i, x0, y0, size, cols) : -1;
+      const c = this.positioned(i) && this.finite(i) ? cellOf(xy, a, i, x0, y0, size, cols) : -1;
       this.home[i] = c;
       if (c >= 0) starts[c + 1] = (starts[c + 1] as number) + 1;
     }
@@ -147,6 +149,17 @@ export class Grid {
     }
     for (let c = 0; c < cells; c++) starts[c] = starts[c + 1] as number;
     starts[cells] = placed;
+  }
+
+  /** Whether the registered coordinates are all finite. */
+  finite(i: number): boolean {
+    const { axes, xy } = this;
+    const k = i * axes;
+    return (
+      Number.isFinite(xy[k]) &&
+      (axes === 1 || Number.isFinite(xy[k + 1])) &&
+      (axes < 3 || Number.isFinite(xy[k + 2]))
+    );
   }
 
   private push(i: number, count: number): number {
@@ -209,7 +222,8 @@ export class Grid {
         } else if (this.d2(i, x, cy, z) <= r2) count = this.push(i, count);
       }
     }
-    for (const i of this.strays) if (this.d2(i, x, cy, z) <= r2) count = this.push(i, count);
+    for (const i of this.strays)
+      if (this.finite(i) && this.d2(i, x, cy, z) <= r2) count = this.push(i, count);
     this.count = count;
     return count;
   }
@@ -251,6 +265,7 @@ export class Grid {
         }
       }
     for (const i of this.strays) {
+      if (!this.finite(i)) continue;
       const d2 = this.d2(i, x, cy, z);
       if (d2 > r2 && d2 <= out2) count = this.push(i, count);
     }
@@ -270,8 +285,6 @@ function cellOf(
 ): number {
   const x = xy[a * i] as number;
   const y = a > 1 ? (xy[a * i + 1] as number) : 0;
-  if (!(x >= x0) || !(y >= y0) || x === Number.POSITIVE_INFINITY || y === Number.POSITIVE_INFINITY)
-    return -1;
   return Math.floor(units(x, x0, size)) + Math.floor(units(y, y0, size)) * cols;
 }
 
@@ -282,9 +295,14 @@ function units(x: number, origin: number, size: number): number {
 }
 
 /** A conservative cell bound for the rounded distance test at a ball's edge. */
-function edgeOf(center: number, radius: number, origin: number, size: number, side: number): number {
-  const pad =
-    4 * Number.EPSILON * Math.max(Math.abs(center), radius) + Math.sqrt(Number.MIN_VALUE);
+function edgeOf(
+  center: number,
+  radius: number,
+  origin: number,
+  size: number,
+  side: number,
+): number {
+  const pad = 4 * Number.EPSILON * Math.max(Math.abs(center), radius) + Math.sqrt(Number.MIN_VALUE);
   const u = units(center + side * (radius + pad), origin, size);
   const c = Math.floor(u);
   if (side < 0) return u - c < 1e-6 ? c - 1 : c;
