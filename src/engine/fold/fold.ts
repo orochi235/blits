@@ -33,6 +33,7 @@ function indexed(v: unknown): v is Indexed {
 }
 
 export function near(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
   if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
   if (indexed(a) && indexed(b)) {
     if (a.length !== b.length) return false;
@@ -81,6 +82,7 @@ const axesOfRest = (rest: unknown): number => (indexed(rest) ? rest.length : 1);
 
 /** Whether a number is its channel's rest number: within 1e-9, or for an angle, of whole turns from it. */
 export function nearRest(v: number, rest: number, turn: number): boolean {
+  if (v === rest) return true;
   const d = v - rest;
   return Math.abs(turn > 0 ? shortWay(d, turn) : d) < 1e-9;
 }
@@ -94,7 +96,7 @@ export function axesRest(
   sign: 1 | -1,
 ): boolean {
   for (let a = 0; a < axes; a++)
-    if (!(Math.abs((values[base + a] as number) - sign * (rest[a] as number)) < 1e-9)) return false;
+    if (!nearRest(values[base + a] as number, sign * (rest[a] as number), 0)) return false;
   return true;
 }
 
