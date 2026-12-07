@@ -245,6 +245,8 @@ export interface VoicePanelProps {
   onBlend(by: Expr | undefined): void;
   errors: FieldError[];
   faults: Faults | undefined;
+  blendMembers: ReadonlyMap<string, readonly string[]>;
+  blendFaults: ReadonlyMap<string, Faults>;
   onChange(v: Voice): void;
   onDelete(): void;
 }
@@ -270,6 +272,8 @@ export function VoicePanel(p: VoicePanelProps) {
           spanned,
           errors: p.errors,
           faultsOf: (key) => (key === v.id ? p.faults : undefined),
+          blendMembers: p.blendMembers,
+          blendFaults: p.blendFaults,
           onDelete: p.onDelete,
         }}
       >

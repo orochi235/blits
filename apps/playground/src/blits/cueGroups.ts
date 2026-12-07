@@ -16,6 +16,9 @@ export interface Voices {
   patches: Map<string, Patch<Subject, Mixed, unknown>>;
   /** A span's is a `SpanHandle`. */
   groupHandles: Map<string, Handle<Subject>>;
+  /** The members actually cued, in blend stop order, and the faults of their shared signal. */
+  blendMembers: Map<string, readonly string[]>;
+  blendFaults: Map<string, Faults>;
 }
 
 export interface CueContext {
@@ -123,7 +126,13 @@ interface Ready<S = Spec | GroupSpec> {
 export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): Voices {
   const voices = new Map(c.voices.map((v) => [v.id, v]));
   const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
-  const out: Voices = { handles: new Map(), patches: new Map(), groupHandles: new Map() };
+  const out: Voices = {
+    handles: new Map(),
+    patches: new Map(),
+    groupHandles: new Map(),
+    blendMembers: new Map(),
+    blendFaults: new Map(),
+  };
   const named = new Map<string, 'voice' | 'group'>();
   const blended = new Set<string>();
   const report = (...e: FieldError[]) => {
@@ -201,9 +210,13 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     const by = compileExpr<Signal<Subject>>(blend.by, cx.scope, 0);
     if ('error' in by)
       return report({ voice: first.id, field: 'blend', error: by.error, line: by.line });
-    first.list.push(by.faults);
     try {
       const handles = cueBlend(m, members, by.fn, blend.role, cx.only);
+      out.blendMembers.set(
+        blend.role,
+        members.map((member) => member.id),
+      );
+      out.blendFaults.set(blend.role, by.faults);
       members.forEach((r, i) => {
         out.handles.set(r.id, handles[i] as Handle<Subject>);
         out.patches.set(r.id, r.spec.patch);

@@ -102,6 +102,8 @@ export function VoiceColumn(p: VoiceColumnProps) {
           onBlend={(by) => voice.role !== undefined && p.onComp(setBlend(p.comp, voice.role, by))}
           errors={p.player.built.errors}
           faults={p.player.built.faults.get(voice.id)}
+          blendMembers={p.player.built.blendMembers}
+          blendFaults={p.player.built.blendFaults}
           onChange={p.onVoice}
           onDelete={() => p.onDeleteVoice(voice.id)}
         />

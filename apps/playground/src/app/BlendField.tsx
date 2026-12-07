@@ -3,7 +3,7 @@ import type { Voice } from '@pg/blits/composition';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext } from '@weasel-js/ui';
 import g from './Group.module.css';
-import { ExprRow, Row, useSpec } from './SpecFields';
+import { ExprRow, FaultLine, Row, useSpec } from './SpecFields';
 
 const FRESH = '(s) => s.x';
 
@@ -14,7 +14,7 @@ const FRESH = '(s) => s.x';
 export const blendRow: LeafRenderer = (row) => <BlendRow row={row} />;
 
 function BlendRow({ row }: { row: LeafContext }) {
-  const { x, comp, errors } = useSpec();
+  const { x, comp, errors, blendMembers, blendFaults } = useSpec();
   const v = x as Voice;
   const blend = blendOf(comp, v);
   if (!blend)
@@ -25,8 +25,9 @@ function BlendRow({ row }: { row: LeafContext }) {
         </Button>
       </Row>
     );
-  const n = blend.members.length;
-  const i = blend.members.findIndex((m) => m.id === v.id);
+  const cued = blendMembers?.get(blend.role) ?? [];
+  const i = cued.indexOf(v.id);
+  const n = cued.length;
   const error = errors.find(
     (e) => e.field === 'blend' && blend.members.some((m) => m.id === e.voice),
   );
@@ -35,7 +36,7 @@ function BlendRow({ row }: { row: LeafContext }) {
       row={row}
       label="blend by"
       wide
-      readout={`stop ${i + 1} of ${n}: full at ${stopOf(i, n).toFixed(2)}`}
+      readout={i < 0 ? 'not cued' : `stop ${i + 1} of ${n}: full at ${stopOf(i, n).toFixed(2)}`}
     >
       <ExprRow
         row={row}
@@ -46,6 +47,7 @@ function BlendRow({ row }: { row: LeafContext }) {
           if (code.trim() !== '') row.setValue({ code });
         }}
       />
+      <FaultLine faults={blendFaults?.get(blend.role)} />
       <div className={g.actions}>
         <Button size="sm" variant="ghost" onClick={() => row.setValue(undefined)}>
           unblend

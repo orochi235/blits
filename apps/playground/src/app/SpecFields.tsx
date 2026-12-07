@@ -32,6 +32,8 @@ export interface Spec {
   errors: FieldError[];
   /** Faults by voice or group id, and by `fitFaultKey` for each code fit step. */
   faultsOf(key: string): Faults | undefined;
+  blendMembers?: ReadonlyMap<string, readonly string[]>;
+  blendFaults?: ReadonlyMap<string, Faults>;
   /** For a running span, how it last fitted its children. */
   result?: FitResult;
   onDelete(): void;
