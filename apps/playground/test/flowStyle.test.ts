@@ -1,5 +1,12 @@
 import { hueColor } from '@msb235/blits-panel';
-import { boxLabelOf, edgeStyleOf, FAULT, rowsOf, styleOf } from '@pg/widgets/FlowDiagram/style';
+import {
+  boxLabelOf,
+  edgeStyleOf,
+  FAULT,
+  nodePorts,
+  rowsOf,
+  styleOf,
+} from '@pg/widgets/FlowDiagram/style';
 import { describe, expect, it } from 'vitest';
 
 describe('FlowDiagram styling', () => {
@@ -14,6 +21,30 @@ describe('FlowDiagram styling', () => {
   it('heads a named node with its label, uppercased, and the aside beside it', () => {
     const [head] = rowsOf({ id: 'voice:a', kind: 'voice', label: 'a', aside: 'keys' });
     expect(head).toMatchObject({ kind: 'header', text: 'A', aside: 'KEYS' });
+  });
+
+  it('keeps named inputs off the flow axis and away from compass ports', () => {
+    const node = { id: 'a', kind: 'step', label: 'weight', inputs: ['amount', 'n'] } as const;
+    expect(rowsOf(node)).toContainEqual({
+      kind: 'ports',
+      left: [
+        { id: 'input:amount', label: 'amount' },
+        { id: 'input:n', label: 'n' },
+      ],
+    });
+    expect(nodePorts(node, 'down', false)).toBeUndefined();
+    for (const direction of ['left', 'right'] as const) {
+      const ports = nodePorts(node, direction, false);
+      expect(ports?.find((p) => p.id === 'input:n')).toMatchObject({ at: { v: 0 }, label: 'n' });
+      expect(ports?.find((p) => p.id === 'input:n')?.at).not.toEqual(
+        ports?.find((p) => p.id === 'n')?.at,
+      );
+    }
+    const folded = nodePorts(node, 'down', true);
+    expect(folded?.find((p) => p.id === 'input:amount')?.at.u).toBe(0);
+    expect(folded?.find((p) => p.id === 'input:n')?.at).not.toEqual(
+      folded?.find((p) => p.id === 'w')?.at,
+    );
   });
 
   it('follows the name of a box with its parameters and detail', () => {

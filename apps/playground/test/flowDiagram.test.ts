@@ -1,0 +1,154 @@
+// @vitest-environment happy-dom
+import { FlowDiagram, type FlowDiagramProps } from '@pg/widgets/FlowDiagram/FlowDiagram';
+import { portColorOf } from '@pg/widgets/FlowDiagram/style';
+import { type DiagramViewProps, diagramNodeOf, type Port } from '@weasel-js/diagram';
+import { act, createElement, Suspense, startTransition, useLayoutEffect } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { shown, rendered } = vi.hoisted(() => ({ shown: vi.fn(), rendered: vi.fn() }));
+vi.mock('@weasel-js/diagram', async (load) => ({
+  ...(await load<typeof import('@weasel-js/diagram')>()),
+  DiagramView(props: DiagramViewProps) {
+    rendered(props);
+    useLayoutEffect(() => {
+      shown(props);
+    }, [props]);
+    return null;
+  },
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const flow: FlowDiagramProps['flow'] = {
+  nodes: [
+    { id: 'a', kind: 'step', label: 'weight', inputs: ['amount'] },
+    { id: 'b', kind: 'voice', label: 'voice' },
+  ],
+  edges: [{ id: 'through', from: 'a', to: 'b' }],
+};
+const dimensions = { width: 400, height: 300 };
+const port = (nodeId: string): Port => ({ nodeId, id: 'n', point: { x: 0, y: 0 }, normal: null });
+const props = () => shown.mock.lastCall?.[0] as DiagramViewProps;
+const node = (id: string) => {
+  const spec = props().specs.find((spec) => id === spec.id);
+  if (!spec) throw new Error(`missing node ${id}`);
+  return { ...spec, id };
+};
+
+let root: Root;
+beforeEach(() => {
+  shown.mockClear();
+  rendered.mockClear();
+  root = createRoot(document.createElement('div'));
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+});
+const show = (more: Partial<FlowDiagramProps> = {}) =>
+  act(async () => root.render(createElement(FlowDiagram, { flow, ...dimensions, ...more })));
+
+describe('the flow diagram', () => {
+  it('forgets a node’s collapse state when its ID disappears', async () => {
+    await show();
+    const height = node('a').pose.height;
+    await act(async () => props().onHeaderClick?.('a'));
+    expect(node('a').pose.height).toBeLessThan(height);
+    expect(diagramNodeOf(node('a'))?.ports?.map((port) => port.id)).toContain('input:amount');
+
+    await show({ flow: { nodes: [{ id: 'b', kind: 'voice', label: 'voice' }], edges: [] } });
+    await show();
+    expect(node('a').pose.height).toBe(height);
+  });
+
+  it('uses a fresh axis when hold stays on across direction changes', async () => {
+    await show({ hold: true });
+    expect(node('b').pose.y).toBeGreaterThan(node('a').pose.y);
+    await show({ hold: true, direction: 'right' });
+    expect(node('b').pose.x).toBeGreaterThan(node('a').pose.x);
+    expect(node('b').pose.y).toBe(node('a').pose.y);
+  });
+
+  it('lays nodes out again when explicit pins are cleared under hold', async () => {
+    await show({ hold: true, positions: new Map([['a', { x: 400, y: 500 }]]) });
+    expect(node('a').pose).toMatchObject({ x: 400, y: 500 });
+    await show({ hold: true, positions: new Map() });
+    expect(node('a').pose).not.toMatchObject({ x: 400, y: 500 });
+    expect(diagramNodeOf(node('a'))?.pinned).not.toBe(true);
+  });
+
+  it('rejects distinct objects for the same endpoint and still accepts different ports', async () => {
+    await show({ onConnect: vi.fn() });
+    expect(props().canConnect?.(port('a'), port('a'))).toBe(false);
+    expect(props().canConnect?.(port('a'), port('b'))).toBe(true);
+  });
+
+  it('rebuilds paint options when the tone changes and honors hidden ports in read-only mode', async () => {
+    const fillAt = () => {
+      const fill = props().portOptions?.fill;
+      return typeof fill === 'function' ? fill(port('a')) : undefined;
+    };
+    await show({ portTone: () => 'flow' });
+    expect(props().ports).toBe('show');
+    const options = props().portOptions;
+    expect(fillAt()).toEqual({ paint: { color: portColorOf('flow') } });
+    await show({ portTone: (id) => (id === 'a' ? 'timing' : null) });
+    expect(props().portOptions).not.toBe(options);
+    expect(fillAt()).toEqual({ paint: { color: portColorOf('timing') } });
+    expect(props().portOptions?.showsPort?.(port('b'))).toBe(false);
+    expect(props().onConnect).toBeUndefined();
+  });
+
+  it('attaches a labelled port mark to a group box', async () => {
+    await show({
+      flow: { ...flow, boxes: [{ id: 'group', label: 'owner', members: ['a'] }] },
+      portLabel: (node, port) => (node === 'group' && port === 'w' ? 'start' : null),
+    });
+    const label = props().specs.find((spec) => spec.data?.text === 'start');
+    expect(label).toMatchObject({ pickable: false, dependsOn: ['group'] });
+    expect(label?.pose.x).toBeLessThan(node('group').pose.x);
+    expect(label?.pose.width).toBeGreaterThan(0);
+  });
+
+  it('keeps positions and connection rules from the committed diagram during a suspended render', async () => {
+    const never = new Promise<never>(() => undefined);
+    const canConnect = () => true;
+    const render = (suspended: boolean, more: Partial<FlowDiagramProps>) => {
+      function Gate() {
+        if (suspended) throw never;
+        return null;
+      }
+      root.render(
+        createElement(
+          Suspense,
+          { fallback: null },
+          createElement(FlowDiagram, {
+            flow,
+            ...dimensions,
+            onConnect: vi.fn(),
+            canConnect,
+            ...more,
+          }),
+          createElement(Gate),
+        ),
+      );
+    };
+    await act(async () => render(false, {}));
+    const committed = node('a').pose;
+    const lastShown = props();
+    rendered.mockClear();
+    await act(async () =>
+      startTransition(() =>
+        render(true, {
+          positions: new Map([['a', { x: 400, y: 500 }]]),
+          canConnect: () => false,
+        }),
+      ),
+    );
+    expect(rendered).toHaveBeenCalled();
+    expect(props()).toBe(lastShown);
+    expect(lastShown.canConnect?.(port('a'), port('b'))).toBe(true);
+    await act(async () => render(false, { hold: true }));
+    expect(node('a').pose).toMatchObject({ x: committed.x, y: committed.y });
+  });
+});

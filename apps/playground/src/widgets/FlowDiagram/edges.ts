@@ -1,5 +1,5 @@
 import type { DataEdge, EdgeStyle, LayoutDirection } from '@weasel-js/diagram';
-import { edgeStyleOf } from './style';
+import { edgeStyleOf, inputPortId } from './style';
 import type { FlowEdge } from './types';
 
 /** Where a flow edge leaves and meets its nodes: what a node acts on runs along the flow's axis, in
@@ -12,14 +12,26 @@ const AXIS: Record<LayoutDirection, { out: string; in: string; param: string }> 
 };
 const portsOf = (direction: LayoutDirection, e: Pick<FlowEdge, 'param' | 'port'>) => {
   const a = AXIS[direction];
-  return { fromPort: a.out, toPort: e.port ?? (e.param ? a.param : a.in) };
+  return {
+    fromPort: a.out,
+    toPort: e.port === undefined ? (e.param ? a.param : a.in) : inputPortId(e.port),
+  };
 };
 
-// Prefixed so an edge's id never reads as a node's, as `voice:a->b` would to a picker.
-const idOf = (e: FlowEdge) => `edge:${e.id}`;
+function edgePrefix(ids: readonly string[]): string {
+  let prefix = 'edge:';
+  while (ids.some((id) => id.startsWith(prefix))) prefix = `edge:${prefix}`;
+  return prefix;
+}
 
 /** The scene's edges for a flow's, and each one's style, found by the edge's own id. */
-export function edgesOf(edges: readonly FlowEdge[], direction: LayoutDirection) {
+export function edgesOf(
+  edges: readonly FlowEdge[],
+  direction: LayoutDirection,
+  participantIds: readonly string[] = [],
+) {
+  const prefix = edgePrefix(participantIds);
+  const idOf = (edge: FlowEdge) => prefix + edge.id.replaceAll('%', '%25').replaceAll('/', '%2F');
   const byId = new Map(edges.map((e) => [idOf(e), e]));
   return {
     specs: edges.map(
@@ -27,7 +39,11 @@ export function edgesOf(edges: readonly FlowEdge[], direction: LayoutDirection) 
         id: idOf(e),
         from: e.from,
         to: e.to,
-        ...(e.timing ? {} : portsOf(direction, e)),
+        ...(e.timing
+          ? e.port === undefined
+            ? {}
+            : { toPort: inputPortId(e.port) }
+          : portsOf(direction, e)),
         ...(e.label ? { label: e.label } : {}),
       }),
     ),

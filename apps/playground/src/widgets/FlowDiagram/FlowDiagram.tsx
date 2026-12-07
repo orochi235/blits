@@ -9,27 +9,22 @@ import {
   registerOutline,
   roundRectOutline,
 } from '@weasel-js/diagram';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { edgesOf } from './edges';
-import { boxLabelOf, boxStyleOf, portColorOf, rowsOf, styleOf } from './style';
+import { labelsOf, withBoxPortLabels } from './portLabels';
+import { boxLabelOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
 import type { Flow, FlowBox, FlowEnd, FlowNode, FlowPortTone } from './types';
 
 // diagramScene sets text in sans-serif and title bars in Oswald; text paints blank in a family
 // that isn't registered.
-registerCanvasFont('sans-serif');
-registerCanvasFont('Oswald');
-registerOutline('card', roundRectOutline(5));
-
-const COMPASS = ['n', 'e', 's', 'w'] as const;
-
-function labelsOf(node: string, label: (node: string, port: string) => string | null) {
-  const out: Record<string, string> = {};
-  for (const port of COMPASS) {
-    const text = label(node, port);
-    if (text !== null) out[port] = text;
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
-}
+const releases = [
+  registerCanvasFont('sans-serif'),
+  registerCanvasFont('Oswald'),
+  registerOutline('card', roundRectOutline(5)),
+];
+import.meta.hot?.dispose(() => {
+  for (const release of releases) release();
+});
 
 export interface FlowDiagramProps {
   flow: Flow;
@@ -45,7 +40,7 @@ export interface FlowDiagramProps {
   onMove?: (moves: readonly NodeMove[]) => void;
   /** Set to let a port be dragged onto another; hears the two, in the order dragged. */
   onConnect?: (from: FlowEnd, to: FlowEnd) => void;
-  /** Which pairs of ports `onConnect` may hear. Default: any two. */
+  /** Which pairs of ports `onConnect` may hear. Default: any two distinct ports. */
   canConnect?: (from: FlowEnd, to: FlowEnd) => boolean;
   /** The tone each port of a node is drawn in, by its compass name; null hides it. Default: all
    *  four, in the flow's tone. */
@@ -72,8 +67,20 @@ export function FlowDiagram({
   portLabel,
   hold = false,
 }: FlowDiagramProps) {
-  const stood = useRef(new Map<string, { x: number; y: number }>());
+  const stood = useRef<{
+    direction: LayoutDirection;
+    pins: ReadonlyMap<string, { x: number; y: number }> | undefined;
+    at: ReadonlyMap<string, { x: number; y: number }>;
+  } | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  useLayoutEffect(() => {
+    setCollapsed((was) => {
+      if (was.size === 0) return was;
+      const present = new Set(flow.nodes.map((node) => node.id));
+      const next = new Set([...was].filter((id) => present.has(id)));
+      return next.size === was.size ? was : next;
+    });
+  }, [flow.nodes]);
   const toggle = useCallback(
     (id: string) =>
       setCollapsed((was) => {
@@ -83,21 +90,28 @@ export function FlowDiagram({
       }),
     [],
   );
-  const specs = useMemo(() => {
+  const layout = useMemo(() => {
     const byId = new Map(flow.nodes.map((n) => [n.id, n]));
     const boxes = new Map((flow.boxes ?? []).map((b) => [b.id, b]));
-    const edges = edgesOf(flow.edges, direction);
+    const last = stood.current;
+    const released =
+      last?.pins !== undefined && [...last.pins.keys()].some((id) => !positions?.has(id));
+    const previous = last?.direction === direction && !released ? last.at : undefined;
+    const edges = edgesOf(flow.edges, direction, [...byId.keys(), ...boxes.keys()]);
     const built = diagramScene(
       {
         nodes: flow.nodes.map((n) => {
-          const at = positions?.get(n.id) ?? (hold ? stood.current.get(n.id) : undefined);
+          const at = positions?.get(n.id) ?? (hold ? previous?.get(n.id) : undefined);
           const labels = portLabel && labelsOf(n.id, portLabel);
+          const folded = collapsed.has(n.id);
+          const ports = nodePorts(n, direction, folded);
           return {
             id: n.id,
-            rows: rowsOf(n),
+            rows: rowsOf(n, ports === undefined),
+            ...(ports ? { ports } : {}),
             ...(labels ? { portLabels: labels } : {}),
             ...(at ? { at, pinned: true } : {}),
-            ...(collapsed.has(n.id) ? { collapsed: true } : {}),
+            ...(folded ? { collapsed: true } : {}),
           };
         }),
         edges: edges.specs,
@@ -115,38 +129,40 @@ export function FlowDiagram({
         edgeStyle: edges.styleOf,
       },
     );
-    stood.current = new Map(
+    const at = new Map(
       built.flatMap((x) => (x.id && byId.has(x.id) ? [[x.id, { x: x.pose.x, y: x.pose.y }]] : [])),
     );
-    return built;
+    return { specs: portLabel ? withBoxPortLabels(built, portLabel) : built, at };
   }, [flow, direction, positions, hold, portLabel, collapsed]);
-  // DiagramView rebuilds its port layer when these change, so they read the latest props instead.
-  const latest = useRef({ canConnect, portTone });
-  latest.current = { canConnect, portTone };
-  const ports = useMemo<Pick<DiagramViewProps, 'canConnect' | 'portOptions'>>(() => {
+  useLayoutEffect(() => {
+    stood.current = { direction, pins: positions, at: layout.at };
+  }, [direction, positions, layout]);
+  const latest = useRef(canConnect);
+  useLayoutEffect(() => {
+    latest.current = canConnect;
+  }, [canConnect]);
+  const allows = useCallback<NonNullable<DiagramViewProps['canConnect']>>(
+    (a, b) =>
+      !isBodyEnd(a) &&
+      !isBodyEnd(b) &&
+      (latest.current?.({ node: a.nodeId, port: a.id }, { node: b.nodeId, port: b.id }) ??
+        (a.nodeId !== b.nodeId || a.id !== b.id)),
+    [],
+  );
+  const portOptions = useMemo<DiagramViewProps['portOptions']>(() => {
     const tone = (p: { nodeId: string; id: string }) =>
-      latest.current.portTone ? latest.current.portTone(p.nodeId, p.id) : 'flow';
+      portTone ? portTone(p.nodeId, p.id) : 'flow';
     return {
-      canConnect: (a, b) =>
-        !isBodyEnd(a) &&
-        !isBodyEnd(b) &&
-        (latest.current.canConnect?.(
-          { node: a.nodeId, port: a.id },
-          { node: b.nodeId, port: b.id },
-        ) ??
-          a !== b),
-      portOptions: {
-        shape: 'circle',
-        sizePx: 9,
-        hitRadiusPx: 10,
-        showsPort: (p) => tone(p) !== null,
-        fill: (p) => ({ paint: { color: portColorOf(tone(p) ?? 'flow') } }),
-      },
+      shape: 'circle',
+      sizePx: 9,
+      hitRadiusPx: 10,
+      showsPort: (p) => tone(p) !== null,
+      fill: (p) => ({ paint: { color: portColorOf(tone(p) ?? 'flow') } }),
     };
-  }, []);
+  }, [portTone]);
   return (
     <DiagramView
-      specs={specs}
+      specs={layout.specs}
       width={width}
       height={height}
       minScale={minScale}
@@ -161,9 +177,11 @@ export function FlowDiagram({
                 { node: e.from, port: e.fromPort ?? '' },
                 { node: e.to, port: e.toPort ?? '' },
               ),
-            ...ports,
+            canConnect: allows,
+            portOptions,
           }
         : {})}
+      {...(!onConnect && portTone ? { ports: 'show' as const, portOptions } : {})}
       onHeaderClick={toggle}
       enableKeybindings={false}
     />
