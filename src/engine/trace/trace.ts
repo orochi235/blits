@@ -129,9 +129,9 @@ export function traceMix<I, O>(
         // A stretch that could bend but fits a line is a line, bends asked for or not.
         const fit = bows !== null && bows.length <= MOST_BENDS ? fitBent(a, b, bows, value) : null;
         if (fit !== null && (bending || fit.flat)) {
-          add(a, fit.va, fit.tol);
+          add(a, fit.va, fit.edgeError);
           if (!fit.flat) bends.push({ index: at.length - 1, off: fit.off });
-          add(b, fit.vb, fit.tol);
+          add(b, fit.vb, fit.edgeError);
           continue;
         }
         exact = false;
