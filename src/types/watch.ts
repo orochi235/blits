@@ -186,7 +186,10 @@ export interface Hold {
    * names, as `Mix.seek` takes it.
    */
   seek(to: number | { readonly frame: number }): void;
-  /** Plays the mixes `ms` of mix time further on, in one frame. */
+  /**
+   * Plays the mixes `ms` of mix time further on, in one frame. Throws if the underlying clock
+   * cannot advance that far, as when its own rate is 0. The hold's `rate` can still be 0.
+   */
   step(ms: number): void;
   /**
    * Gives the clock back to the host. The host's next sync carries on from where the hold left the
