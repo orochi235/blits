@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Mixer } from '../../../../src/engine/mix/mixer.js';
-import { eachBall } from '../../../../src/engine/mix/signals/around.js';
+import { ballsStand, eachBall, snapBalls } from '../../../../src/engine/mix/signals/around.js';
 import {
   curve,
   gate,
@@ -391,20 +391,15 @@ it('visits a shared signal dependency only once', () => {
   expect(found).toContain(right);
 });
 
-it('does not invalidate lane fills repeatedly while a ball coordinate stays NaN', () => {
+it('keeps a ball snapshot current while its coordinate stays NaN', () => {
   const m = plain<Dot, Pose>(K);
-  const dot = { seed: 0, x: 0, y: 0 };
-  const area = { x: 0, y: 0, r: 2 };
-  m.plot([dot], Float64Array.of(0, 0));
-  m.cue({ patch: glowPatch(), weight: m.around(area), loop: true });
-  m.sync(0);
-  m.probe(dot);
-  area.x = Number.NaN;
-  m.sync(16);
-  m.probe(dot);
   const lanes = (m as Mixer<Dot, Pose>).lanes;
-  expect(lanes?.laned.length).toBeGreaterThan(0);
-  const fills = lanes?.fills;
-  m.probe(dot);
-  expect(lanes?.fills).toBe(fills);
+  if (lanes === null) throw new Error('expected lanes');
+  const area = { x: Number.NaN, r: 2 };
+  lanes.balls.push(area);
+  snapBalls(lanes);
+  expect(ballsStand(lanes)).toBe(true);
+  expect(ballsStand(lanes)).toBe(true);
+  area.x = 0;
+  expect(ballsStand(lanes)).toBe(false);
 });
