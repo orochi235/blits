@@ -94,10 +94,10 @@ export default demo((d) => {
   const { root } = d;
   const canvas = document.createElement('canvas');
   canvas.className = 'three-scene';
-  root.append(canvas);
-
+  // Made before the canvas goes in, so a browser that refuses WebGL leaves nothing behind.
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(devicePixelRatio);
+  root.append(canvas);
   const scene = new Scene();
   const camera = new PerspectiveCamera(40, 2, 0.1, 50);
   camera.position.set(0, 2.8, 6.2);
