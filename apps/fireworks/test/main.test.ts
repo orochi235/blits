@@ -14,7 +14,10 @@ const audio = vi.hoisted(() => {
   };
 });
 
-vi.mock('tone', () => ({ start: () => audio.started }));
+vi.mock('tone', () => ({
+  start: () => audio.started,
+  getContext: () => ({ rawContext: { suspend: async () => {}, resume: async () => {} } }),
+}));
 vi.mock('@msb235/blits-panel', () => ({ mount: () => {} }));
 vi.mock('@msb235/blits-tone', () => ({
   drive: () => ({ attach() {}, detach() {}, write() {} }),
