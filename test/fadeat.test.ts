@@ -158,3 +158,22 @@ describe.each([true, false])('a fade out begun during a fade in, lanes %s', (lan
     expect(seen.at(-1)).toBe(0);
   });
 });
+
+describe('fade at, on a mix that could sleep', () => {
+  it('keeps a frozen voice from going inert until its booked fade begins', () => {
+    const m = mix<string, Pose>(K);
+    m.sync(0);
+    const h = m.cue({
+      patch: patch<string, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+      subjects: ['a'],
+      freeze: 'after',
+    });
+    m.sync(200);
+    m.probe('a');
+    expect(m.inert).toBe(true);
+    h.fade({ at: 1000, over: 100 });
+    m.sync(216);
+    m.probe('a');
+    expect(m.inert).toBe(false);
+  });
+});

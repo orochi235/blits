@@ -78,7 +78,9 @@ export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolea
 export function still<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, now: number): boolean {
   if (voice.state === 'done') return true;
   if (voice.state !== 'frozen' && voice.state !== 'live') return false;
-  if (!steadyWeight(this, voice) || voice.parts !== null) return false;
+  // A fade booked for later begins only at a frame, which a sleeping ticker would never run.
+  if (!steadyWeight(this, voice) || voice.parts !== null || Number.isFinite(voice.outAt))
+    return false;
   const fadeIn = this.reducedNow ? 0 : (voice.fade.in ?? 0);
   if (fadeIn > 0 && now - this.sinceOf(voice, voice.latest) < fadeIn) return false;
   if (voice.state === 'frozen' || voice.holding !== null) return true;
