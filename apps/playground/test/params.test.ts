@@ -133,3 +133,42 @@ describe('levelParams and paramLine', () => {
     expect(paramLine(params)).toBe('value 0.5 · range 0–1');
   });
 });
+
+it('previews the sampler of a function patch', () => {
+  const patch = {
+    kind: 'fn' as const,
+    at: '() => ({ glow: 0.8 })',
+    period: 10,
+    writes: ['glow' as const],
+  };
+  expect(voiceParams(voice({ patch }), false)).toContainEqual(['at', patch.at]);
+});
+
+it('preserves vector boundaries in motion options', () => {
+  const patch = {
+    kind: 'glide' as const,
+    channel: 'offset' as const,
+    opts: {
+      bounds: [
+        [-100, -50],
+        [100, 50],
+      ],
+    },
+  };
+  expect(voiceParams(voice({ patch }), false)).toContainEqual(['bounds', '[[-100,-50],[100,50]]']);
+});
+
+it('displays an explicitly immediate fade in', () => {
+  expect(voiceParams(voice({ fade: { in: 0, out: 400 } }), false)).toContainEqual([
+    'fade in',
+    '0 ms',
+  ]);
+});
+
+it('previews a custom fit', () => {
+  const code = '(span, kids, plan) => plan';
+  const params = groupParams(
+    group({ id: 's', kind: 'span', span: { fit: [{ kind: 'code', code }] } }),
+  );
+  expect(params).toContainEqual(['fit', '(span, kids, plan) => p…']);
+});

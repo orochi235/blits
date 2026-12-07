@@ -64,3 +64,31 @@ describe('bothOf', () => {
     expect(bothOf(flowOf(c), toned).nodes.find((n) => n.id === 'voice:a')?.tone).toBe('playing');
   });
 });
+
+it('keeps faults, child processing steps, and a parameter edge on the owner box', () => {
+  const c = comp(
+    [voice({ id: 'a', patch: keys, owner: 'g', stagger: { code: 's => s.index * 30' } })],
+    [group({ id: 'g', weight: { code: 'level("weight")' } })],
+  );
+  const diagram = bothOf(flowOf(c, new Set(['g'])), timingOf(c));
+  expect(diagram.boxes?.find((b) => b.id === 'group:g')).toMatchObject({
+    faulted: true,
+    members: ['voice:a', 'step:voice:a:stagger'],
+  });
+  const weight = diagram.edges.find((e) => e.from === 'level:weight' && e.to === 'group:g');
+  expect(weight?.param).toBe(true);
+  expect(weight?.port).toBeUndefined();
+});
+
+it('keeps redirected edge identities distinct when imported endpoints contain delimiters', () => {
+  const c = comp(
+    [voice({ id: 'one', owner: 'c' }), voice({ id: 'two', owner: 'b->group:c' })],
+    [
+      group({ id: 'c', weight: { code: 'level("a->group:b")' } }),
+      group({ id: 'b->group:c', weight: { code: 'level("a")' } }),
+    ],
+  );
+  const redirected = both(c).edges.filter((e) => e.from.startsWith('level:'));
+  expect(redirected).toHaveLength(2);
+  expect(new Set(redirected.map((e) => e.id)).size).toBe(2);
+});
