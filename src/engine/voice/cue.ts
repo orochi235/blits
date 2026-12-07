@@ -351,6 +351,17 @@ export function checkFitted<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void
   if (spec.owner !== undefined && ownerOf(mix, spec.owner).fitting) checkPatchChild(spec);
 }
 
+/** Refuses, before its voice is made, a placement `cue` would, `pending` cued just before it. */
+export function checkPlaced<I, O>(
+  mix: Mixer<I, O>,
+  spec: VoiceSpec<I, O>,
+  pending: readonly VoiceSpec<I, O>[],
+): void {
+  if (spec.anchor === undefined) return;
+  const owner = spec.owner === undefined ? null : ownerOf(mix, spec.owner);
+  checkPlacement(mix, spec, spec.anchor, owner, pending);
+}
+
 /** The owner a handle names, refused where it is not one of this mix's or has left. */
 function ownerOf<I, O>(mix: Mixer<I, O>, handle: Handle<I>): Voice<I, O> {
   const found = mix.owners?.find((v) => v.handle === handle);

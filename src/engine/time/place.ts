@@ -43,12 +43,16 @@ export function startAt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: numbe
   return true;
 }
 
-/** Refuses a placement that names a mark twice on one side, or that waits on itself. */
+/**
+ * Refuses a placement that names a mark twice on one side, or that waits on itself. `pending`
+ * are voices about to be cued before this one, on the same owner, counted as if cued already.
+ */
 export function checkPlacement<I, O>(
   mix: Mixer<I, O>,
   spec: VoiceSpec<I, O>,
   anchor: Placement,
   owner: Voice<I, O> | null,
+  pending: readonly VoiceSpec<I, O>[] = [],
 ): void {
   if (anchor.start !== undefined && anchor.in !== undefined)
     throw new Error('blits: a placement anchors start or in, not both');
@@ -68,14 +72,15 @@ export function checkPlacement<I, O>(
       throw new RangeError(`blits: a placement's ${side} is a time in ms or an anchor, not NaN`);
     if (typeof a === 'object') offsets(side, a);
   }
-  const self: Placed<I, O> = {
-    id: mix.nextId,
-    spec,
+  const placed = (s: VoiceSpec<I, O>, i: number): Placed<I, O> => ({
+    id: mix.nextId + i,
+    spec: s,
     owner,
     slot: mix.slot,
-    writes: spec.patch?.writes ?? none,
-  };
-  const voices: Placed<I, O>[] = [self];
+    writes: s.patch?.writes ?? none,
+  });
+  const self = placed(spec, pending.length);
+  const voices: Placed<I, O>[] = [self, ...pending.map(placed)];
   for (const m of mix.transport.members)
     for (const list of [m.gone, m.cued] as Voice<I, O>[][])
       for (const v of list)
