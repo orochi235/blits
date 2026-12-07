@@ -1,6 +1,6 @@
 import type { Columns } from '../../types.js';
 import { laneOwnerWeights } from '../fold/weigh.js';
-import { pull as pullAll, type PullRead } from '../lanes/pull/pull.js';
+import { type PullRead, pull as pullAll } from '../lanes/pull/pull.js';
 import { readEarly } from './debug/early-reads.js';
 import type { Mixer } from './mixer.js';
 import { reading } from './signals/reading.js';

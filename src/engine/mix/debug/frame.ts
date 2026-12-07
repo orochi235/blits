@@ -1,4 +1,5 @@
 import type { WatchedFrame } from '../../../types.js';
+import { throwLater } from '../../time/transport/ticker.js';
 import { clonePose } from './clone.js';
 
 /** Copies the frame's records while retaining the subjects, handles, and event payloads they name. */
@@ -23,5 +24,37 @@ export function copyPose<T>(pose: T): T {
     return clonePose(pose);
   } catch {
     return {} as T;
+  }
+}
+
+type Frame = WatchedFrame<unknown, unknown>;
+type Watcher = (frame: Frame) => void;
+
+/** Delivers frames in order when a watcher itself advances and reads the mix. */
+export class FrameDelivery {
+  private active?: number;
+  private backlog: { frame: Frame; watchers: Watcher[] }[] = [];
+
+  delivering(seq: number): boolean {
+    return this.active === seq || this.backlog.some(({ frame }) => frame.seq === seq);
+  }
+
+  send(frame: Frame, watchers: Iterable<Watcher>): void {
+    this.backlog.push({ frame, watchers: [...watchers] });
+    if (this.active !== undefined) return;
+    try {
+      for (let next = this.backlog.shift(); next !== undefined; next = this.backlog.shift()) {
+        this.active = next.frame.seq;
+        const { frame, watchers } = next;
+        for (const [i, fn] of watchers.entries())
+          try {
+            fn(i + 1 === watchers.length ? frame : copyFrame(frame));
+          } catch (err) {
+            throwLater(err);
+          }
+      }
+    } finally {
+      delete this.active;
+    }
   }
 }

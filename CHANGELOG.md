@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watched frames keep each read at its original time and avoid duplicate deliveries from reentrant reads.
 - Watched pulls use the outputs and subjects the mix read and snapshot typed arrays without invoking their species.
 - Watched frames report the latest host sync timestamp during a hold.
 - A dropped mix without history reports its own final frame when watched.
