@@ -13,10 +13,14 @@ const blurb = $<HTMLElement>('blurb');
 const ctx = stage.getContext('2d') as CanvasRenderingContext2D;
 
 const SHOW_EVERY = 6;
+/** Frames one animation callback steps at most. */
+const CATCH_UP = 4;
 let live: Scenario | undefined;
 /** The picker's name for `live`. */
 let running = '';
 let frame = 0;
+/** Animation time frame 0 played at; unset until the first callback after a start. */
+let startedAt: number | undefined;
 /** Frames `live` plays before it restarts. */
 let frames = 0;
 let ms = 0;
@@ -57,6 +61,7 @@ function start(resetSize: boolean): void {
   buffer = new Float64Array(live.width);
   range = createRange();
   frame = 0;
+  startedAt = undefined;
   ms = 0;
 }
 
@@ -77,16 +82,27 @@ function show(): void {
   readout.value = `frame ${f}  step ${ms.toFixed(2).padStart(6)} ms`;
 }
 
-function tick(): void {
+/**
+ * Steps every frame due by `now` on the scenario's own frame length, so playback keeps time at
+ * any refresh rate, then draws.
+ */
+function tick(now: number): void {
+  requestAnimationFrame(tick);
   const s = live;
-  if (!s) {
-    requestAnimationFrame(tick);
-    return;
+  if (!s) return;
+  startedAt ??= now;
+  const due = Math.floor((now - startedAt) / s.frameMs);
+  if (frame > due) return;
+  for (let n = 0; n < CATCH_UP && frame <= due && frame < frames; n++) {
+    const t0 = performance.now();
+    s.step(frame);
+    const spent = performance.now() - t0;
+    ms = frame === 0 ? spent : ms * 0.95 + spent * 0.05;
+    if (frame % SHOW_EVERY === 0) show();
+    frame++;
   }
-  const t0 = performance.now();
-  s.step(frame);
-  const spent = performance.now() - t0;
-  ms = frame === 0 ? spent : ms * 0.95 + spent * 0.05;
+  // Further behind than one callback catches up (a slow machine, a tab coming back): drop the rest.
+  if (frame <= due) startedAt = now - frame * s.frameMs;
   const { w, h } = fit();
   ctx.clearRect(0, 0, w, h);
   if (s.draw) s.draw(ctx, w, h);
@@ -94,10 +110,7 @@ function tick(): void {
     s.read(buffer);
     drawGrid(ctx, buffer, w, h, range);
   }
-  if (frame % SHOW_EVERY === 0) show();
-  frame++;
   if (frame >= frames) start(false);
-  requestAnimationFrame(tick);
 }
 
 pick.addEventListener('change', () => start(true));
