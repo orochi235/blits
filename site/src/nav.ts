@@ -72,5 +72,5 @@ export const reading: readonly Entry[] = [
     ...(under[p.slug] ?? []).map((g) => ({ slug: `${p.slug}/${g.slug}`, title: g.title })),
   ]),
   ...words,
-  ...extra,
+  ...extra.filter((page) => page.slug !== 'playground'),
 ];

@@ -5,53 +5,60 @@
  */
 ---
 <script>
-  /** Copies `text`, then says how that went on `say` for a moment. */
-  async function copy(text: string, say: (word: string | null) => void) {
-    try {
-      await navigator.clipboard.writeText(text);
-      say('Copied');
-    } catch {
-      say('Select and copy');
-    }
-    setTimeout(() => say(null), 1500);
+  /** Each button gives its latest clipboard result its own feedback interval. */
+  function copyOnClick(
+    button: HTMLButtonElement,
+    text: () => string,
+    say: (word: string | null) => void,
+  ) {
+    let request = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    button.addEventListener('click', async () => {
+      const current = ++request;
+      let result = 'Copied';
+      try {
+        await navigator.clipboard.writeText(text());
+      } catch {
+        result = 'Select and copy';
+      }
+      if (current !== request) return;
+      clearTimeout(timer);
+      say(result);
+      timer = setTimeout(() => say(null), 1500);
+    });
   }
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
-    button.addEventListener('click', () =>
-      copy(button.innerText.trim(), (word) => {
-        if (word === null) delete button.dataset.said;
-        else button.dataset.said = word;
-      }),
-    );
+    const status = document.createElement('span');
+    status.className = 'copy-status';
+    status.setAttribute('role', 'status');
+    button.after(status);
+    copyOnClick(button, () => button.innerText.trim(), (word) => {
+      if (word === null) delete button.dataset.said;
+      else button.dataset.said = word;
+      status.textContent = word ?? '';
+    });
   }
 
   for (const pre of document.querySelectorAll<HTMLPreElement>('pre.astro-code')) {
     const wrap = document.createElement('div');
     wrap.className = 'code';
     pre.replaceWith(wrap);
-    wrap.append(pre);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'copy';
     button.textContent = 'Copy';
-    button.addEventListener('click', () =>
-      copy(pre.innerText, (word) => {
-        button.textContent = word ?? 'Copy';
-      }),
-    );
-    wrap.append(button);
+    copyOnClick(button, () => pre.innerText, (word) => {
+      button.textContent = word ?? 'Copy';
+    });
+    wrap.append(button, pre);
   }
 </script>
 
 <style is:global>
-  .code {
-    position: relative;
-  }
-
   .code .copy {
-    position: absolute;
-    top: 0.4rem;
-    right: 0.4rem;
+    display: block;
+    margin: 0.4rem 0.4rem 0.4rem auto;
     font: 500 0.75rem var(--label);
     padding: 0.2rem 0.5rem;
     color: var(--ink-soft);
@@ -94,6 +101,15 @@
     translate: 0 -50%;
     font: 500 0.75rem var(--label);
     color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .copy-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 
