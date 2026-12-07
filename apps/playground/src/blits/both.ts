@@ -29,6 +29,7 @@ export function bothOf(flow: Flow, timing: Flow): Flow {
       ...b,
       ...(n?.params?.length ? { params: n.params } : {}),
       ...(detail ? { detail } : {}),
+      ...(n?.faulted ? { faulted: true } : {}),
     };
   });
   const boxed = new Set(boxes.map((b) => b.id));
