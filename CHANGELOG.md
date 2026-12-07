@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watchers receive a pending frame even if its mix leaves the transport before the next sync.
+
 - A paused debugger hold no longer grows history on idle syncs at the same clock reading.
 
 - The debugger can hold a mix whose tape adapter is frozen.

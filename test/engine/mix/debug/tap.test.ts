@@ -28,6 +28,22 @@ const entryOf = <I, O>(m: Mix<I, O>) =>
     .find((e) => e.mix === (m as unknown)) as Watched<I, O>;
 
 describe('watching', () => {
+  it('hands the watcher its pending frame after the mix leaves the transport', () => {
+    const t = transport();
+    const m = mix<Part, Pose>(K, { transport: t });
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const stop = entryOf(m).watch((frame) => frames.push(frame));
+    t.sync(0);
+    m.probe(a);
+    t.drop(m);
+    t.sync(16);
+    t.sync(32);
+    expect(frames).toHaveLength(1);
+    expect(frames[0]?.probed.map((p) => p.subject)).toEqual([a]);
+    stop();
+    m.close();
+  });
+
   it('keeps one watch going when another with the same callback stops', () => {
     const m = mix<Part, Pose>(K);
     m.cue({ patch: clock, start: 0 });
