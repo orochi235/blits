@@ -74,14 +74,19 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
         ),
   );
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
-  const visit = mix.projecting || mix.walkAll ? mix.cued : popDue(mix, now);
+  const queued = !mix.projecting && !mix.walkAll;
+  const visit = queued ? popDue(mix, now) : mix.cued;
   let held: Voice<I, O>[] | null = null;
-  for (const voice of visit) {
-    if (voice.state === 'done') continue;
-    if (visitOne(mix, voice, now, voice.owner !== null && voice.owner.fitting !== null)) {
-      held ??= [];
-      held.push(voice);
+  try {
+    for (const voice of visit) {
+      if (voice.state === 'done') continue;
+      if (visitOne(mix, voice, now, voice.owner !== null && voice.owner.fitting !== null)) {
+        held ??= [];
+        held.push(voice);
+      }
     }
+  } finally {
+    if (queued) mix.due.finishEvery();
   }
   const back = mix.leapt === null && held === null ? null : turnedBack(mix, held, now);
   mix.leapt = null;

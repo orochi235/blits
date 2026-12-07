@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The scheduler releases retired batches and old fades after replacements, and stops revisiting frozen voices once their rate ramps have finished.
+
 - Handle writes replay with their original options and in the same order as writes from onWake listeners. Parked motion handles ignore writes, retired handles read undefined, and a pending ramp reports its initial rate.
 
 - Cues keep their target when the caller reuses a spec. Future replacements are refused before the old voice is affected, and a child waits at its exact start on a backward-running owner.
