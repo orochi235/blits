@@ -722,3 +722,4 @@
 {"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D17","ruling":"dismiss","why":"Duplicate of D4, which addresses the same loading path.","date":"2026-12-07T19:18:10.118Z"}
 {"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D18","ruling":"dismiss","why":"Duplicate of D9, which addresses the same loading path.","date":"2026-12-07T19:18:11.557Z"}
 {"area":"apps.stress.scenarios.deck","commit":"d8b31a915a333e45b6325147cd78ab129f6784bb","id":"D2","ruling":"dismiss","why":"Duplicate of apps.stress.app D9. The stress browser now paces the deck's fixed steps using elapsed host time.","date":"2026-12-07T19:19:27.708Z"}
+{"area":"core.types.mix","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D13","ruling":"fixed","why":"The existing dropped-mix regression verifies that drop removes the mix announcement.","in":"3f7a5e84","date":"2026-12-07T19:24:39.385Z"}
