@@ -48,6 +48,10 @@ export function copyAhead<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
       link.shared = copy.sharing;
       links.set(copy, link);
       copy.asked = link as Asked<I>;
+      if (mix.leapt?.has(v)) {
+        c.leapt ??= new Set();
+        c.leapt.add(copy);
+      }
       return copy;
     },
     true,
@@ -84,8 +88,8 @@ export function copyVoices<I, O>(
 export function mirror<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
   c.lastPoses = mix.lastPoses;
   c.wantsPose = mix.wantsPose;
-  c.poseHost = mix;
-  c.reducedNow = mix.reducedNow;
+  c.poseHost = mix.poseHost;
+  c.reducedNow = c.backward ? mix.reduced : mix.reducedNow;
 }
 
 /** A voice's record of a subject, the one it shares among those it does not reach included. */
@@ -187,7 +191,7 @@ function empty(voice: Voice<unknown, unknown>, link: Link): boolean {
  * the record there again. Not one a voice shares among subjects, or one the live mix holds.
  */
 function handable<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, h: Subject<unknown>): boolean {
-  return mix.projecting && h.reaches && !voice.sharing && h !== voice.unreached;
+  return mix.projecting && h.reaches && !voice.sharing && h !== voice.unreached && h.roles === null;
 }
 
 /** A record handed on as `copyHeld` would copy it, its place in the stop's chain let go. */
@@ -226,7 +230,11 @@ function carry<I, O>(
   }
   if (live === undefined) return undefined;
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
-  if (h.reaches && !(h.since <= mix.now)) originate(c, copy, h);
+  if (h.reaches && !(h.since <= mix.now)) {
+    const since = h.since;
+    originate(c, copy, h);
+    if (h.stepped === since || h.stepped > h.since) h.stepped = h.since;
+  }
   h.from = h.stepped;
   link.filled = true;
   return h;

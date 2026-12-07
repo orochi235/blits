@@ -7,7 +7,7 @@ import { held, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, standIn } from './copy.js';
-import { hostAhead, nextStamp, replay, takeFramed, takeLate } from './tape.js';
+import { hostAhead, nextStamp, replay, replayingTape, takeFramed, takeLate } from './tape.js';
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
@@ -30,6 +30,10 @@ export function playAhead(
   t: number,
   earlier: Map<Mixer<unknown, unknown>, Stages>,
 ): Transport {
+  if (replayingTape(transport)) {
+    playTo(transport, c, copies, t, false);
+    return c;
+  }
   const tape = transport.tape;
   const depth = tape?.undoDepth() ?? 0;
   takeFramed();
@@ -130,16 +134,17 @@ function nextEvent(transport: Transport, c: Transport, t: number): number {
 
 /**
  * Makes the calls the tape holds up to mix time `to` on a read ahead's copies and moves them
- * there, stopping short where `replay` with `stops` does. Answers whether it stopped short.
+ * there, stopping short where `replay` does. Answers whether it stopped short.
  */
 function playTo(
   transport: Transport,
   c: Transport,
   copies: Map<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
   to: number,
+  walk = true,
 ): boolean {
   const due = (s: Stamp) => s.at <= to;
-  const next = nextStamp(transport);
+  const next = walk ? nextStamp(transport) : undefined;
   const u = hostAhead(c, to);
   if (Number.isFinite(u)) c.u = u;
   if (next !== undefined && due(next)) {
@@ -154,7 +159,7 @@ function playTo(
       mix: <I, O>(of: Mixer<I, O>) =>
         copies.get(of as unknown as Mixer<unknown, unknown>) as Mixer<I, O> | undefined,
     };
-    const last = replay(transport, due, c, stage, false, true);
+    const last = replay(transport, due, c, stage, false, () => resting(c));
     c.lag = 0;
     // A rate the calls set moves a start pinned to host time now, so the next stop is found there.
     for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
@@ -169,7 +174,7 @@ function playTo(
   }
   // A call played at `to` itself moved the copies there before it, as a sync does.
   if (!(c.now >= to)) moveEach(c.members, to);
-  const rest = nextStamp(transport);
+  const rest = walk ? nextStamp(transport) : undefined;
   return rest !== undefined && due(rest);
 }
 

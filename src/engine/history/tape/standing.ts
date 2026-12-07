@@ -15,6 +15,8 @@ function unfit<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): string | undefined {
   const patch = voice.patch;
   const spec = voice.spec;
   if (patchKeeps(patch)) return 'its patch keeps state';
+  if (patch.reads?.length) return 'its patch reads host fields';
+  if (typeof spec.weight === 'function' && spec.weight.input) return 'its weight reads live input';
   if (voice.motion !== undefined) return 'it plays a motion';
   if (voice.keeping) return 'its patch or its weight keeps state';
   if (spec.from === 'current') return 'it starts from the pose its subjects had';

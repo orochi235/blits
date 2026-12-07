@@ -690,6 +690,7 @@ describe('a read of a numbered frame after a fade in it', () => {
     const frame = m.seq;
     const shown = m.probe(a).x;
     h.fade({ over: 0 });
+    expect(m.project({ frame }).probe(a).x).toBe(shown);
     m.sync(200);
     expect(shown).toBe(1);
     expect(m.project({ frame }).probe(a).x).toBe(shown);
@@ -863,4 +864,200 @@ it('lets go of paused host, band, and control records with their frames', () => 
   expect(raw.hostLog.length).toBeLessThan(100);
   expect(live?.log?.length).toBeLessThan(100);
   expect(live?.subjects.get(subject)?.bandLog?.length).toBeLessThan(100);
+});
+
+it('keeps a sleeping cue’s initial controls on the live clock', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000 } }) as Mixer<Part, Pose>;
+  m.sync(0);
+  expect(m.inert).toBe(true);
+  m.cue({ patch: wave });
+  const first = m.cued[0]?.first;
+  expect(first).not.toBeNull();
+  const before = { ...first };
+  m.project(100).probe({ id: 'a' });
+  expect(first).toEqual(before);
+});
+
+it('samples reduced motion for a read back without waiting for a live sync', () => {
+  const a = { id: 'a' };
+  let reduce = false;
+  const m = mix<Part, Pose>(K, {
+    history: { ms: 1000 },
+    reduce: () => reduce,
+  });
+  m.cue({ patch: patch(1000, () => ({ x: 10 }), { writes: ['x'] }), fade: { in: 200 } });
+  m.sync(0);
+  m.sync(100);
+  const frame = m.seq;
+  expect(m.probe(a).x).toBe(5);
+  m.sync(200);
+  reduce = true;
+  expect(m.project({ frame }).probe(a).x).toBe(10);
+});
+
+it('requires history to read past a live input weight', () => {
+  const a = { id: 'a' };
+  const weight = level<Part>(0.25);
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: patch(1000, () => ({ x: 8 }), { writes: ['x'] }), weight });
+  m.sync(0);
+  m.sync(100);
+  expect(m.probe(a).x).toBe(2);
+  weight.set(0.75);
+  m.sync(200);
+  expect(() => m.project(100)).toThrow('its weight reads live input');
+});
+
+it('requires history to read back with a patch that reads host fields', () => {
+  const a = { id: 'a' };
+  const host = { value: 2 };
+  const m = mix<Part, Pose, typeof host>(K, { host });
+  m.cue({
+    patch: patch<Part, Pose, void, typeof host>(
+      1000,
+      (_p, _a, setting) => ({ x: setting.host.value }),
+      { writes: ['x'], reads: ['value'] },
+    ),
+  });
+  m.sync(0);
+  m.sync(100);
+  expect(m.probe(a).x).toBe(2);
+  host.value = 6;
+  m.sync(200);
+  expect(() => m.project(100)).toThrow('its patch reads host fields');
+});
+
+it.each([undefined, 'selected'])('omits doubt from a band-gated channel for role %s', (role) => {
+  const a = { id: 'a' };
+  const m = mix<Part, { key: string }>(kit({ key: last() }), {
+    band: { on: 0.6, off: 0.4 },
+  });
+  m.cue({
+    patch: patch(1000, () => ({ key: 'on' }), { writes: ['key'] }),
+    weight: level<Part>(0.2),
+    role,
+  });
+  m.sync(0);
+  const projection = m.project(100);
+  expect(projection.probe(a).key).toBeUndefined();
+  expect(projection.assess(a).key).toBe('exact');
+});
+
+it('reads a resting fade before a handle seek in a later paused frame', () => {
+  const a = { id: 'paused' };
+  const b = { id: 'active' };
+  const paused = patch<Part, Pose>(
+    400,
+    (phase, subject) => ({ x: subject === a ? 10 * phase : 1 }),
+    { writes: ['x'] },
+  );
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(200);
+  const h = m.cue({ patch: paused });
+  h.fade({ at: 'rest', deadline: 900 });
+  expect(m.probe(a).x).toBe(0);
+  expect(m.probe(b).x).toBe(1);
+  m.sync(300);
+  h.seek(100);
+  expect(m.probe(a).x).toBe(0);
+  m.rate = 1;
+  m.sync(350);
+  expect(m.now).toBe(150);
+  expect(m.probe(a).x).toBe(0);
+  m.seek(0);
+  const projected = m.project(150);
+  expect(projected.probe(b).x).toBe(1);
+  expect(projected.probe(a).x).toBe(0);
+});
+
+it('reads ahead inside the callback for a taped frame', () => {
+  const a = { id: 'nested' };
+  let asking = false;
+  let nested: number | undefined;
+  const m = mix<Part, Pose>(K, {
+    history: { ms: 1000, tape },
+    reduce: () => {
+      if (asking) {
+        asking = false;
+        nested = m.project(250).probe(a).x;
+      }
+      return false;
+    },
+  });
+  m.sync(0);
+  m.sync(100);
+  m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(200);
+  m.seek(0);
+  asking = true;
+  expect(m.project(200).probe(a).x).toBe(1);
+  expect(nested).toBe(0);
+});
+
+it('carries a role switched on at a mark into the next read-ahead stage', () => {
+  const a = { id: 'role' };
+  const m = mix<Part, { key: string }>(kit({ key: last() }), {
+    band: { on: 0.6, off: 0.4 },
+  });
+  m.sync(0);
+  m.cue({
+    patch: patch(1000, () => ({ key: 'on' }), { writes: ['key'] }),
+    weight: (_subject, setting) => (setting.timestamp === 100 ? 0.8 : 0.5),
+    role: 'selected',
+  });
+  m.announce('on', { at: 100 });
+  expect(m.probe(a).key).toBeUndefined();
+  expect(m.project(200).probe(a).key).toBe('on');
+  m.sync(100);
+  expect(m.probe(a).key).toBe('on');
+  m.sync(200);
+  expect(m.probe(a).key).toBe('on');
+});
+
+it('counts a projected follower step from the last wake after sleep', () => {
+  const a = { id: 'sleeper' };
+  const input = level<Part>(0);
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  m.cue({
+    patch: patch(100, () => ({ x: 10 }), { writes: ['x'] }),
+    weight: slew(input, { riseMs: 1000 }),
+    freeze: 'after',
+  });
+  m.sync(200);
+  expect(m.probe(a).x).toBe(0);
+  expect(m.inert).toBe(true);
+  input.set(1);
+  m.sync(60_000);
+  m.announce('after wake', { at: 60_008 });
+  const projected = m.project(60_016).probe(a).x;
+  m.sync(60_016);
+  expect(projected).toBeCloseTo(m.probe(a).x);
+  expect(projected).toBeCloseTo(0.16);
+});
+
+it('takes a replayed from-current cue’s base from the live probe history', () => {
+  const a = { id: 'sampled' };
+  const m = mix<Part, { x: number }>(kit({ x: last() }), {
+    history: { ms: 1000, tape },
+  });
+  m.sync(0);
+  m.cue({
+    patch: patch(1000, (phase) => ({ x: phase * 10 }), { writes: ['x'] }),
+    weight: () => 1,
+  });
+  m.announce('stage', { at: 150 });
+  m.sync(100);
+  expect(m.probe(a).x).toBe(1);
+  m.sync(200);
+  m.cue({ patch: keys(100, [{ at: 1, delta: { x: 10 } }]), from: 'current' });
+  m.sync(225);
+  const shown = m.probe(a).x;
+  m.seek(100);
+  expect(m.probe(a).x).toBe(1);
+  expect(shown).toBe(1);
+  expect(m.project(225).probe(a).x).toBeCloseTo(shown);
 });

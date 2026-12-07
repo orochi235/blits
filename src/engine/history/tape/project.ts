@@ -42,11 +42,7 @@ export function projectAll(
     numbered = coverFrame(transport, at.frame);
     t = numbered.at;
   }
-  // The frame being played reads as the mix's own time does; any other is behind, whatever its time.
-  const ahead =
-    numbered !== undefined
-      ? numbered.seq === transport.seq
-      : Number.isNaN(transport.now) || t >= transport.now;
+  const ahead = numbered === undefined && (Number.isNaN(transport.now) || t >= transport.now);
   const pace = transport.pace;
   // Behind, the last frame at or before `t`, read as it showed when `t` is that frame's own time.
   let cut: Cut = { seq: transport.seq, strict: false };
@@ -122,6 +118,15 @@ export function projectAll(
         retimed ??= new Map();
         retimed.set(d.change, from + v.elapsedAt(t) - d.elapsed);
       }
+  const fold = <I, O>(copy: Mixer<I, O>, subject: I, out?: O): O => {
+    const outer = reading.mix;
+    reading.mix = copy;
+    try {
+      return copy.fold(subject, out);
+    } finally {
+      reading.mix = outer;
+    }
+  };
   const read = <T>(f: () => T): T => {
     // A probe nested in another projection's read hands that read its own context back.
     const outer = { ...reading };
@@ -154,7 +159,7 @@ export function projectAll(
               // Counted as each stop is read, so a read that throws leaves the rest for a retry.
               const at = stages.at;
               for (let i = stages.met.get(subject) ?? 0; i < at.length; i++) {
-                (at[i] as Mixer<unknown, unknown>).fold(subject);
+                fold(at[i] as Mixer<unknown, unknown>, subject);
                 stages.met.set(subject, i + 1);
               }
             };
@@ -163,12 +168,12 @@ export function projectAll(
         probe: (subject, out) =>
           read(() => {
             warm?.(subject);
-            return copy.fold(subject, out);
+            return fold(copy, subject, out);
           }),
         assess: (subject) =>
           read(() => {
             warm?.(subject);
-            copy.fold(subject);
+            fold(copy, subject);
             return doubts(copy, subject);
           }),
       };

@@ -24,18 +24,21 @@ export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: 
     if (!waiting || !mix.aims(voice, subject)) continue;
     for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
   }
+  const head = mix.chain(subject);
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
     if (voice.state === 'done' || held.weight <= 0) return;
     const d = doubtOf(mix, voice, held);
     const delta = held.delta;
+    const role = voice.spec.role;
+    const bands = role === undefined ? held.bands : head?.roles?.get(role);
     for (const slot of voice.slots) {
       const name = mix.names[slot] as string;
       // A channel it left out of this read, which the fold skipped, took nothing of its doubt.
-      if (delta !== null && delta[name] === undefined) continue;
+      if (bands?.[slot] === 2 || (delta !== null && delta[name] === undefined)) continue;
       if (rank[d] > rank[out[name] as Doubt]) out[name] = d;
     }
   };
-  for (let held: Subject<unknown> | null = mix.chain(subject); held !== null; held = held.next)
+  for (let held: Subject<unknown> | null = head; held !== null; held = held.next)
     if (held.voice !== null) feed(held.voice as Voice<I, O>, held);
   // A voice sharing one record is in no chain; its record holds the weight the fold just gave.
   for (const voice of mix.sharers)
