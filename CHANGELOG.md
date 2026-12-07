@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A coast (a `glide`, or a `spring` with no stiffness) reports the speed it was released at even
+  where its rest rounds to its start, as far from 0 it can, where it reported 0.
 - A `glide` with `edge: 'stop'` and `settle: 0` lands once its edge stops it, where it never
   reported landed.
 - An undamped `spring` that never comes within its settle answers `landsIn` with Infinity, where one

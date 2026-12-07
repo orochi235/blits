@@ -128,7 +128,7 @@ function solve(law: Float64Array, y0: number, v0: number, t: number): void {
   else if (form === CRITICAL) solveCritical(law, y0, v0, t);
   else if (form === OVER) solveOver(law, y0, v0);
   else if (form === DRIFT) solveDrift(y0, v0, t);
-  else solveGlide(law, y0);
+  else solveGlide(y0, v0);
 }
 
 function solveUnder(law: Float64Array, y0: number, v0: number): void {
@@ -166,13 +166,13 @@ function solveOver(law: Float64Array, y0: number, v0: number): void {
 
 /**
  * Released at x moving at v, a glide comes to rest at x + v·τ; y is the distance still to go,
- * which friction closes as e^(−t/τ), and its derivative at release is v again.
+ * which friction closes as e^(−t/τ). Its speed is read from `v0`, not `y0`, which a rest rounded
+ * to `x` can leave at 0.
  */
-function solveGlide(law: Float64Array, y0: number): void {
-  const tau = law[2] as number;
+function solveGlide(y0: number, v0: number): void {
   const e = timed.e;
   solved.y = y0 * e;
-  solved.dy = (-y0 / tau) * e;
+  solved.dy = v0 * e;
 }
 
 /**
@@ -197,7 +197,7 @@ function solveBound(law: Float64Array, x0: number, goal: number, v0: number, t: 
   const y0 = x0 - goal;
   const over = x0 + v0 * tau - goal;
   if (over === 0) {
-    solveGlide(law, y0);
+    solveGlide(y0, v0);
     return;
   }
   const w0 = law[3] as number;
