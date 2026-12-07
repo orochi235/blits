@@ -108,4 +108,12 @@ describe('compileFit', () => {
     expect(c.fn(SPAN, [KID], PLAN)).toBe(PLAN);
     expect(c.faults).toEqual({ count: 1, first: 'boom' });
   });
+
+  it('hands back the plan it was given when it returns no plan, and counts it', () => {
+    const c = compileFit('(span, kids, plan) => { plan.allow = 100 }');
+    if ('error' in c) throw new Error(c.error);
+    const plan = { ...PLAN };
+    expect(c.fn(SPAN, [KID], plan)).toBe(plan);
+    expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
+  });
 });
