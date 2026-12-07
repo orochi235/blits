@@ -100,17 +100,10 @@ export default function run(root: HTMLElement): () => void {
   // A hidden tab gets no frames, so stopping the ticker for a while stands in for one.
   hide.addEventListener('click', () => {
     frames.stop();
-    // Paused, the time already stood still comes off the clock, so a catch-up adds only the hiding.
-    if (away || held) {
-      m.rebase();
-      m.sync(performance.now());
-    }
     state = 'hidden';
     hiding = window.setTimeout(() => {
       hiding = 0;
       if (rebase) m.rebase();
-      // Still away, it catches up now: the rebase on return takes off only the time after.
-      else if (away || held) m.sync(performance.now());
       if (!away && !held) frames.wake();
       else state = 'paused';
       show();
@@ -127,21 +120,25 @@ export default function run(root: HTMLElement): () => void {
   });
 
   // Out of focus or paused it waits, and always takes the time away off the clock.
+  // A catch-up counts the hidden time only while the demo plays: pausing while hidden keeps what
+  // it has so far, and playing again while hidden counts from then.
   const stopped = () => {
     frames.stop();
     if (hiding === 0) state = 'paused';
+    else if (!rebase) m.sync(performance.now());
     show();
   };
   const going = () => {
     if (away || held) return;
-    // While hidden, the timeout decides whether the time away comes off the clock.
-    if (hiding !== 0) return;
     m.rebase();
-    frames.wake();
+    // While hidden, the timeout decides whether the time away comes off the clock.
+    if (hiding !== 0) m.sync(performance.now());
+    else frames.wake();
   };
   const blur = () => {
+    if (away) return;
     away = true;
-    stopped();
+    if (!held) stopped();
   };
   const focus = () => {
     if (!away) return;
@@ -151,7 +148,7 @@ export default function run(root: HTMLElement): () => void {
   const hold = (now: boolean) => {
     const was = held;
     held = now;
-    if (held && !was) stopped();
+    if (held && !was && !away) stopped();
     else if (!held && was) going();
   };
   window.addEventListener('blur', blur);
