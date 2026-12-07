@@ -214,7 +214,6 @@ export class Player<I, O, C> {
 
   /** Plays one frame on; false where the mix was found elsewhere and the player followed it. */
   private step(): boolean {
-    const { scene, config } = this;
     const k = this.k + 1;
     const t = k * FRAME;
     const held = this.held;
@@ -223,7 +222,7 @@ export class Player<I, O, C> {
     if (!held) this.reached = Math.max(this.reached, k);
     // A hidden frame passes on the host's clock too; only the sync is missing.
     this.wall += FRAME;
-    if (scene.syncing && !scene.syncing(t, config)) {
+    if (this.hiddenAt(k)) {
       this.hidden = true;
       this.keep(t);
       return true;
@@ -311,6 +310,7 @@ export class Player<I, O, C> {
     this.sought = false;
     this.forget(k);
     this.k = k;
+    this.hidden = this.hiddenAt(k);
     this.nows[k] = { now, lead };
     // A debugger moves the main mix alone; the solos go where it went, or the ledger and every
     // later seek back read them at another time.
@@ -343,10 +343,15 @@ export class Player<I, O, C> {
     }
     this.forget(last.k);
     this.k = k;
-    this.hidden = !!this.scene.syncing && !this.scene.syncing(k * FRAME, this.config);
+    this.hidden = this.hiddenAt(k);
     this.read(last.k * FRAME, true);
     // The frames between were hidden: the trace held what the last synced frame showed.
     for (let j = last.k + 1; j <= k; j++) this.keep(j * FRAME);
+  }
+
+  /** Whether the host gets no frame `k`: a hidden tab, as `syncing` models it. */
+  private hiddenAt(k: number): boolean {
+    return !!this.scene.syncing && !this.scene.syncing(k * FRAME, this.config);
   }
 
   /** Lets go of what was kept after frame `k`: a seek back to it replaces those frames. */

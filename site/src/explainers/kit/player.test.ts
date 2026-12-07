@@ -318,4 +318,20 @@ describe('the explainer player', () => {
     expect(g.history.at(-1)).toEqual({ t: g.t, values: [g.poses[0]?.x] });
     p.close();
   });
+
+  it('shows the tab visible where a debugger moves the mix out of a hidden stretch', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 400,
+    };
+    const p = new Player(hiding, {}, { name: 'player-hidden-follow', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 18; k++) p.at(k * FRAME);
+    expect(p.at(18 * FRAME).hidden).toBe(true);
+    m.seek(m.now - 100);
+    const f = p.at(18 * FRAME);
+    expect(f.t).toBeLessThan(200);
+    expect(f.hidden).toBe(false);
+    p.close();
+  });
 });
