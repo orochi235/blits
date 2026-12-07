@@ -93,9 +93,13 @@ class Builder {
   readonly nodes = new Map<string, FlowNode>();
   readonly edges = new Map<string, TimingEdge>();
   readonly picks: Record<string, QueryPick> = {};
+  /** What blits can find: every voice and group but those that failed to compile. */
   private readonly items: readonly Item[];
-  constructor(private readonly c: Composition) {
-    this.items = [...c.voices, ...(c.groups ?? [])];
+  constructor(
+    private readonly c: Composition,
+    faulted: ReadonlySet<string>,
+  ) {
+    this.items = [...c.voices, ...(c.groups ?? [])].filter((x) => !faulted.has(x.id));
   }
 
   node(n: FlowNode): string {
@@ -199,7 +203,7 @@ function groupParts(g: Group): string[] {
  * that failed to compile.
  */
 export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set()): Timing {
-  const b = new Builder(c);
+  const b = new Builder(c, faulted);
   const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
   const kids = new Map<string, string[]>();
   const spanned = new Set<string>();
@@ -268,7 +272,8 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
   const hintsOf = (node: string) => byNode.get(node)?.hints;
   for (const g of groups.values()) {
     const order = g.span?.order ?? 'queue';
-    const members = kids.get(g.id) ?? [];
+    // A child that failed to compile is never cued, so the next one follows the one before it.
+    const members = (kids.get(g.id) ?? []).filter((m) => !faulted.has(m.slice(m.indexOf(':') + 1)));
     if (g.kind !== 'span' || order === 'together') continue;
     const label = order === 'queue' ? 'then' : `${Math.round((g.span?.share ?? 0.5) * 100)}% in`;
     for (const [i, to] of members.entries()) {
