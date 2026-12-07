@@ -91,7 +91,6 @@ export function HeaderLane(p: HeaderLaneProps) {
           <Glyph name="ui:chevron" />
         </g>
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the label selects the group when its bar is off screen */}
       <text
         className={s.headerLabel}
         x={foldX + FOLD_W}
