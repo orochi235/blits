@@ -81,16 +81,19 @@ export function useSettle(name: string, rest: boolean): number {
 
 /**
  * `frame` with each pose, the solo poses the ledger shows included, weighed toward rest by `w`
- * through each channel's own `scale`.
+ * through each channel's own `scale`. A channel with no `scale`, such as `last()`, drops out at
+ * `off` or below, as the mix drops it: `off` is the mix's `band.off`, 0 by default.
  */
-export function settled<I, O>(kitOf: Kit<O>, frame: Frame<I, O>, w: number): Frame<I, O> {
+export function settled<I, O>(kitOf: Kit<O>, frame: Frame<I, O>, w: number, off = 0): Frame<I, O> {
   if (w >= 1) return frame;
   const channels = kitOf as Record<string, { scale?(v: unknown, w: number): unknown }>;
   const weigh = (pose: O): O => {
     const out: Record<string, unknown> = {};
     for (const [key, v] of Object.entries(pose as Record<string, unknown>)) {
       const channel = channels[key];
-      out[key] = channel?.scale === undefined || v === undefined ? v : channel.scale(v, w);
+      if (v === undefined) out[key] = v;
+      else if (channel?.scale !== undefined) out[key] = channel.scale(v, w);
+      else if (w > off) out[key] = v;
     }
     return out as O;
   };

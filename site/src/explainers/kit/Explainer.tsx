@@ -265,13 +265,14 @@ function ExplainerBody<I, O, C>({
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
     const other = second?.at(f.t);
+    const off = built.options?.(config).band?.off;
     draw(
       ctx,
-      settled(built.kit, f, shown),
+      settled(built.kit, f, shown, off),
       size,
       readInk(el),
       config,
-      other && settled(built.kit, other, shown),
+      other && settled(built.kit, other, shown, off),
     );
   }, [frame, second, size, draw, config, built, shown]);
 
