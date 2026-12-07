@@ -1,15 +1,37 @@
+import type { Marked, Mix } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { Player } from '../kit/player';
 import { FRAME } from '../kit/scene';
 import { cutEvents } from './cut';
-import { cutEnd, K, type SongConfig, SUBJECTS, songMs, voices } from './song';
+import {
+  cutEnd,
+  K,
+  type Pose,
+  type SongConfig,
+  SUBJECTS,
+  type Syllable,
+  songMs,
+  voices,
+} from './song';
 
 const c: SongConfig = { tempo: 160, lag: 0, key: 'D', mode: 'dorian', chords: true };
 
+const readMarks = (m: Mix<Syllable, Pose>) => () =>
+  m.marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY);
 describe('the score timeline', () => {
   it('starts a cut on the selected frame, on both the line and its backing chord', () => {
+    let marks: () => Marked[] = () => [];
     const p = new Player(
-      { kit: K, subjects: () => SUBJECTS, voices, events: () => cutEvents({ ...c, cut: 9000 }) },
+      {
+        kit: K,
+        subjects: () => SUBJECTS,
+        voices,
+        events: () => cutEvents({ ...c, cut: 9000 }),
+        attach: (m) => {
+          marks = readMarks(m);
+          return { close() {} };
+        },
+      },
       c,
       { name: 'score cut', duration: songMs(c) },
     );
@@ -22,8 +44,9 @@ describe('the score timeline', () => {
       const cut = p.at(9000);
       expect(handles.map((h) => h?.state)).toEqual(['fading', 'fading']);
       for (const handle of handles) {
-        const marks = handle?.marks();
-        expect(marks?.find((m) => m.name === 'out')?.at).toBeCloseTo(cut.now);
+        expect(
+          marks().find((m) => m.voice === handle?.id && m.mark === 'out')?.timestamp,
+        ).toBeCloseTo(cut.now);
       }
     } finally {
       p.close();
@@ -31,8 +54,17 @@ describe('the score timeline', () => {
   });
 
   it('includes each intervening fade before the last chorus reaches its tail', () => {
+    let marks: () => Marked[] = () => [];
     const p = new Player(
-      { kit: K, subjects: () => SUBJECTS, voices },
+      {
+        kit: K,
+        subjects: () => SUBJECTS,
+        voices,
+        attach: (m) => {
+          marks = readMarks(m);
+          return { close() {} };
+        },
+      },
       c,
       { name: 'score duration', duration: songMs(c) },
     );
@@ -40,7 +72,7 @@ describe('the score timeline', () => {
       const start = p.at(0);
       p.at(songMs(c) - 1500);
       const last = start.handles[start.voices.findIndex((v) => v.name === 'fa-la 4')];
-      const out = last?.marks().find((m) => m.name === 'out')?.at;
+      const out = marks().find((m) => m.voice === last?.id && m.mark === 'out')?.timestamp;
       expect(out).toBeCloseTo(start.now + songMs(c) - 1500);
     } finally {
       p.close();

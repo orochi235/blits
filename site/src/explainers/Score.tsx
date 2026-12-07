@@ -25,22 +25,23 @@ const CUT_STEP = 50;
 const lastCut = (c: Pick<Config, 'tempo' | 'lag'>) =>
   Math.ceil(cutEnd(c) / CUT_STEP) * CUT_STEP - CUT_STEP;
 
-const controls = (end: number) => f.schema({
-  sound: f.boolean(soundWanted()).label(SOUND),
-  tempo: f.number(160).range(140, 200).step(5).label('Tempo, beats a minute'),
-  lag: f.number(0).range(0, 1).step(0.25).label('Chorus answers late by, beats'),
-  key: f.enum<Key>('D', [...KEYS]).label('Key'),
-  mode: f.enum<Mode>('dorian', Object.keys(MODES) as Mode[]).label('Mode'),
-  chords: f.boolean(true).label('Chords'),
-  singers: f.enum<Singers>('dogs', ['dogs', 'choir']).label('Chorus sung by'),
-  cut: f
-    .number(Number.POSITIVE_INFINITY)
-    .range(0, end)
-    .step(CUT_STEP)
-    .suffix('ms')
-    .endless('never')
-    .label('Cut line 2 at'),
-});
+const controls = (end: number) =>
+  f.schema({
+    sound: f.boolean(soundWanted()).label(SOUND),
+    tempo: f.number(160).range(140, 200).step(5).label('Tempo, beats a minute'),
+    lag: f.number(0).range(0, 1).step(0.25).label('Chorus answers late by, beats'),
+    key: f.enum<Key>('D', [...KEYS]).label('Key'),
+    mode: f.enum<Mode>('dorian', Object.keys(MODES) as Mode[]).label('Mode'),
+    chords: f.boolean(true).label('Chords'),
+    singers: f.enum<Singers>('dogs', ['dogs', 'choir']).label('Chorus sung by'),
+    cut: f
+      .number(Number.POSITIVE_INFINITY)
+      .range(0, end)
+      .step(CUT_STEP)
+      .suffix('ms')
+      .endless('never')
+      .label('Cut line 2 at'),
+  });
 type Config = ReturnType<ReturnType<typeof controls>['defaults']>;
 const config = controls(lastCut({ tempo: 160, lag: 0 }));
 
@@ -70,7 +71,8 @@ export default function Score() {
           the tracks below give each part one row. Each answer hangs from its line's{' '}
           <code>end</code>, each line from the answer before it, and each run of chords starts{' '}
           <code>with</code> what it plays under. Cut line 2 short and it fades out there with{' '}
-          <code>fade()</code>, Its backing chord fades with it, and the answer and everything after come in early.
+          <code>fade()</code>, Its backing chord fades with it, and the answer and everything after
+          come in early.
         </>
       }
       draw={(ctx, frame, size, ink, c) => {
