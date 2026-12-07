@@ -89,14 +89,14 @@ answer whichever ones we can".
 - Agent runs (reviewers, fixers, the Codex delve) stay on this Mac; test runs (verifies, gates, a
   fixer's vitest) go to the fleet. `skulkr scour fix` without `--fleet` already splits it that way.
 
-## Overnight guided fix rounds (2026-12-07)
+## Guided fix rounds (2026-12-07)
 
-Mike, word for word: "push. do 4 guided fix rounds overnight". All four landed on `main` (756b8174d6): run 3
-`core` (32 of 32), 4 `site.src.snippets.guides` (30 of 31, D29 dismissed), 5 `site.src.explainers.kit.scene`
-(29 of 31: D3 waits on `kit.Explainer` D1, D24 a question), 6 `apps.playground.blits.score` (28 of 28). Their
-questions and leftovers are in `docs/TODO.md` (Engine, Site and diagrams). `core` D33 was past the 32 cap and is
-still open. To run more, follow skulkr's `docs/HANDOFF.md` "How a round runs", with `scour fix <area> --dry`'s
-"ask" ids left out of `--defects`.
+Runs 3–11 have landed on `main`. Questions and leftovers are in `docs/TODO.md` (Engine, Playground, Site and
+diagrams); dismissals are in `docs/audits/scour/rulings.jsonl`. Still open: `core` D33 (past the 32 cap),
+`kit.scene` D3 (waits on `kit.Explainer` D1, which run 11 fixed only in part: see its TODO question), `kit.scene`
+D24, `core.time.transport.transport` D26 (questions). To run more, follow skulkr's `docs/HANDOFF.md` "How a round
+runs", with `scour fix <area> --dry`'s "ask" ids left out of `--defects`: `scripts/scour-guided/open.sh <area> <scratch dir>` opens a run and
+writes its fixer brief from `brief.md` beside it.
 
 ## Traps
 
