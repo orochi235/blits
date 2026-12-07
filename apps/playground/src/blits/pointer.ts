@@ -1,6 +1,6 @@
 import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
 import { freeOf, parseExpression } from './ast';
-import type { Composition, StageSpec } from './composition';
+import type { Composition, Expr, StageSpec } from './composition';
 import { bare } from './expr';
 import type { Mixed } from './kit';
 import { lettersIn, type Subject } from './stage';
@@ -74,7 +74,8 @@ export class Pointer {
  * Whether the composition's code names `around`, whose mixes need `plot`'s subject positions. A
  * name, not a call, so an alias of it counts; read from the strings themselves, not their JSON.
  */
-export const usesAround = (c: Composition): boolean => namesAround(c);
+export const usesAround = (c: Composition, ...extra: Expr[]): boolean =>
+  namesAround(c) || extra.some((expr) => namesAround(expr.code));
 
 function namesAround(x: unknown): boolean {
   if (typeof x === 'string') {

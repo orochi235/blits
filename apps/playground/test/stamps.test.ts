@@ -55,11 +55,10 @@ it('previews pointer-dependent staggers and targets on the actual plotted subjec
   expect(
     stamped.nodes.find((n) => n.kind === 'step' && n.label === 'stagger')?.grid?.values,
   ).toEqual([0, 100, 0]);
-  expect(delaysOf(c, '() => 100', { target: { code: 's => around(1)(s) > 0' } })?.values).toEqual([
-    NaN,
-    100,
-    NaN,
-  ]);
+  const noPointer = { ...c, voices: staggerWave.voices };
+  expect(
+    delaysOf(noPointer, '() => 100', { target: { code: 's => around(1)(s) > 0' } })?.values,
+  ).toEqual([NaN, 100, NaN]);
 });
 
 it('replaces the old spread when stamping delays again', () => {

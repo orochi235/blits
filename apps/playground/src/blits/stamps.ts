@@ -1,9 +1,10 @@
+import { mix } from '@msb235/blits';
 import type { Flow, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { compile } from './compile';
 import type { Composition, Expr } from './composition';
 import { type Scope, scopeOf } from './expr';
 import { itemOf } from './flow';
-import { usesAround } from './pointer';
+import { kitOf, type Mixed } from './kit';
+import { Pointer, usesAround, xyOf } from './pointer';
 import { type Subject, subjectsOf } from './stage';
 import { delaysIn } from './stagger';
 import { drawnWeight } from './weight';
@@ -48,12 +49,14 @@ type PreviewScope = Scope & { subjects: readonly Subject[] };
  * A scope to read `comp`'s expressions ahead of play: its levels, and an `around` that reads as the
  * player's mix does, over the stage's positions with the pointer at its center.
  */
-function previewScopeOf(comp: Composition): PreviewScope {
+function previewScopeOf(comp: Composition, ...extra: Expr[]): PreviewScope {
   const subjects = subjectsOf(comp.stage);
-  const scope = usesAround(comp)
-    ? compile(comp, subjects, { listed: false, name: 'flow delays' }).scope
-    : scopeOf(comp.levels);
-  return { ...scope, subjects };
+  const scope = { ...scopeOf(comp.levels), subjects };
+  if (!usesAround(comp, ...extra)) return scope;
+  const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays' });
+  layer.close();
+  layer.plot(subjects, xyOf(subjects));
+  return { ...scope, around: Pointer.centerOf(comp.stage).aroundIn(layer) };
 }
 
 /** What `stagger` gives each subject of `comp`'s stage, ms, as `delaysIn` reads it for a voice
@@ -64,7 +67,8 @@ export function delaysOf(
   opts: { scope?: PreviewScope; target?: Expr } = {},
 ): Grid | null {
   const voice = { stagger: { code }, ...(opts.target ? { target: opts.target } : {}) };
-  const scope = opts.scope ?? previewScopeOf(comp);
+  const scope =
+    opts.scope ?? previewScopeOf(comp, voice.stagger, ...(opts.target ? [opts.target] : []));
   const { subjects } = scope;
   const values = delaysIn(voice, subjects, scope);
   if (values === null) return null;
