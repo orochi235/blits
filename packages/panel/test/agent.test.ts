@@ -105,8 +105,9 @@ describe('the agent', () => {
     expect(last('hold')?.hold.state).toBe('held');
     a.send({ kind: 'step', ms: 50 });
     expect(m.now).toBe(150);
-    a.send({ kind: 'seek', to: 20 });
+    a.send({ kind: 'seek', to: 20, seq: 3 });
     expect(m.now).toBe(20);
+    expect(last('hold')?.hold.seek).toBe(3);
     a.send({ kind: 'mix', id: ids.find((x) => x.name === 'agent-d')?.id as number });
     expect(last('hold')?.hold.state).toBe('free');
     expect(m.seek).toBe(Object.getPrototypeOf(m).seek);

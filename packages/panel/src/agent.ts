@@ -60,6 +60,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let unwatch: (() => void) | null = null;
   let hold: Hold | null = null;
   let elsewhere = false;
+  /** The highest `seq` of the seeks handled. */
+  let sought = 0;
   let lastList = '';
   let voicesAt = Number.NEGATIVE_INFINITY;
   let lastMarks = '';
@@ -94,9 +96,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const sendMixes = () => emit({ kind: 'mixes', mixes: entries().map(mixInfo) });
 
   const holdInfo = (): HoldInfo => {
-    if (hold !== null) return { state: 'held', rate: hold.rate, now: hold.now, reach: hold.reach };
+    if (hold !== null)
+      return { state: 'held', rate: hold.rate, now: hold.now, reach: hold.reach, seek: sought };
     const now = current()?.mix.now ?? Number.NaN;
-    return { state: elsewhere ? 'elsewhere' : 'free', rate: 1, now, reach: now };
+    return { state: elsewhere ? 'elsewhere' : 'free', rate: 1, now, reach: now, seek: sought };
   };
   const sendHold = () => emit({ kind: 'hold', hold: holdInfo() });
 
@@ -322,6 +325,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         sendHold();
         return;
       case 'seek':
+        if (c.seq !== undefined && c.seq > sought) sought = c.seq;
         try {
           hold?.seek(c.to);
         } catch {}

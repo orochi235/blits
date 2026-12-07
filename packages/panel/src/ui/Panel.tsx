@@ -71,7 +71,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
   const send = source.send.bind(source);
   const mix = s.mixes.find((m) => m.id === s.mix);
-  const scrub = useScrub(s.hold, s.frontier, send);
+  const scrub = useScrub(s.hold, s.frontier, source);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
   if (!docked && !place.open)

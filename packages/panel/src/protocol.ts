@@ -75,6 +75,8 @@ export interface HoldInfo {
   now: number;
   /** The earliest time a seek reaches; `now` where the mix cannot go back. */
   reach: number;
+  /** The highest `seq` of the seeks handled so far, so a panel knows its seek was answered. */
+  seek?: number;
 }
 
 export type Event =
@@ -97,7 +99,8 @@ export type Command =
   | { kind: 'hold'; on: boolean }
   | { kind: 'rate'; rate: number }
   | { kind: 'step'; ms: number }
-  | { kind: 'seek'; to: number }
+  /** `seq`: numbers the seek, echoed in `HoldInfo.seek` once it is handled. */
+  | { kind: 'seek'; to: number; seq?: number }
   | { kind: 'arm'; on: boolean }
   | { kind: 'circles'; on: boolean }
   | { kind: 'outline'; subject: number | null };

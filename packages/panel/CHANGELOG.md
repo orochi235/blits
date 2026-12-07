@@ -10,6 +10,10 @@ section here.
 
 ### Fixed
 
+- The panel's scrub bar stays where it was dragged until the page answers that seek: over a slow
+  connection, such as the DevTools extension's, a clock reading sent before the seek arrived no
+  longer snaps it back. The `seek` command takes an optional `seq`, which `agent()` echoes in
+  `HoldInfo.seek`.
 - The panel's circles button and a voice's ◯ marker count only bounds it can draw: a voice bounded
   by a finder no longer enables a toggle that draws nothing. `VoiceInfo` gains `circled`, which
   says so.

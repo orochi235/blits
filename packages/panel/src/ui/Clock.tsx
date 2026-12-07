@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { Command, HoldInfo } from '../protocol.js';
+import { useRef, useState } from 'react';
+import type { Command, HoldInfo, Source } from '../protocol.js';
 
 const RATES = [0, 0.1, 0.25, 0.5, 1, 2];
 const STEP_MS = 1000 / 60;
@@ -13,16 +13,29 @@ export interface Scrub {
 }
 
 /** The scrub bar's reach and position, kept by the panel so they outlast the pill and window. */
-export function useScrub(hold: HoldInfo, frontier: number, send: (c: Command) => void): Scrub {
-  // Where the scrub bar was put, shown until the page's next clock reading, which can come frames
-  // later: without it the bar snaps back to the reading before the seek.
-  const [sought, setSought] = useState<{ to: number; on: HoldInfo } | null>(null);
+export function useScrub(hold: HoldInfo, frontier: number, source: Source): Scrub {
+  // Where the scrub bar was put, shown until the page answers that seek, which can take frames:
+  // without it the bar snaps back to a reading sent before the seek arrived.
+  const [sought, setSought] = useState<{
+    to: number;
+    seq: number;
+    on: HoldInfo;
+    source: Source;
+  } | null>(null);
+  const seq = useRef(0);
+  const answered =
+    sought === null ||
+    sought.source !== source ||
+    // An agent that does not number seeks answers with the first reading after one.
+    (hold.seek === undefined ? sought.on !== hold : hold.seek >= sought.seq);
   return {
     frontier,
-    at: sought !== null && sought.on === hold ? sought.to : hold.now,
+    at: answered ? hold.now : sought.to,
     seek: (to) => {
-      setSought({ to, on: hold });
-      send({ kind: 'seek', to });
+      // Past any number another panel on the same page has used, so its answers count as later.
+      seq.current = Math.max(seq.current, hold.seek ?? 0) + 1;
+      setSought({ to, seq: seq.current, on: hold, source });
+      source.send({ kind: 'seek', to, seq: seq.current });
     },
   };
 }

@@ -61,7 +61,7 @@ describe('the scrub bar', () => {
     await act(async () => {
       slide(scrub, '100', ['input', 'change']);
     });
-    expect(sent).toEqual([{ kind: 'seek', to: 100 }]);
+    expect(sent).toEqual([{ kind: 'seek', to: 100, seq: 1 }]);
     expect(scrub.value).toBe('100');
     await act(async () => {
       emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 100, reach: 100 } });
@@ -144,6 +144,30 @@ describe('the scrub bar', () => {
     });
     const rate = document.querySelector('select[aria-label="rate"]') as HTMLSelectElement;
     expect(rate.selectedOptions[0]?.textContent).toBe('×0.75');
+    await act(async () => root.unmount());
+  });
+
+  it('stays where it was put until the page answers that seek, not an older reading', async () => {
+    const { root, sent, emit, scrub } = await mount();
+    await act(async () => {
+      emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 900, reach: 100, seek: 0 } });
+      await frame();
+    });
+    await act(async () => {
+      slide(scrub, '100', ['input']);
+    });
+    expect(sent.at(-1)).toEqual({ kind: 'seek', to: 100, seq: 1 });
+    // A reading sent before the page handled the seek.
+    await act(async () => {
+      emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 900, reach: 100, seek: 0 } });
+      await frame();
+    });
+    expect(scrub.value).toBe('100');
+    await act(async () => {
+      emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 120, reach: 100, seek: 1 } });
+      await frame();
+    });
+    expect(scrub.value).toBe('120');
     await act(async () => root.unmount());
   });
 });
