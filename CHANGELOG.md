@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reuse folded free-blend color poses as weighted layers on WebGPU.
+
 - Prevent a rounded staggered phase from advancing the GPU pass one sample early.
 
 - Return phase and pass zero for staggered GPU shaders with an infinite duration.

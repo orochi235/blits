@@ -211,6 +211,10 @@ export const LINEAR_WGSL = `fn blits_linear(L: f32, A: f32, B: f32) -> vec3f {
   );
 }`;
 
+const FREE_TAG_WGSL = `fn blits_free_tag(tag: f32) -> bool {
+  return tag <= -1.0 && tag >= -5.0 && floor(tag) == tag;
+}`;
+
 /** A voice's OKLab contribution `v` as the clipped linear sRGB its layer shows. */
 const LAYER =
   'let c = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));';
@@ -242,6 +246,7 @@ function travel(
  */
 function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode {
   if (rule.kind === 'free') {
+    const path = travel(rule);
     const x = rule.invert ? 'vec3f(1.0) - c' : 'c';
     const op =
       rule.op === 'screen'
@@ -252,8 +257,17 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
     return {
       axes: 4,
       rest: [0, 0, 0, 0],
-      ...travel(rule),
-      fold: `let cov = v[3]; if (cov > 0.0 && w > 0.0) { ${LAYER} let x = w * min(cov, 1.0) * (${x}); for (var a = 0u; a < 3u; a++) { ${op} } } acc[3] = ${literal(rule.tag)};`,
+      ...path,
+      helpers: [...helpersOf(path.helpers), FREE_TAG_WGSL],
+      fold: [
+        'let cov = v[3]; let folded = blits_free_tag(cov);',
+        'if (w > 0.0 && (cov > 0.0 || folded)) {',
+        '  var x = w * vec3f(v[0], v[1], v[2]);',
+        `  if (!folded) { ${LAYER} x = w * min(cov, 1.0) * (${x}); }`,
+        `  for (var a = 0u; a < 3u; a++) { ${op} }`,
+        '}',
+        `acc[3] = ${literal(rule.tag)};`,
+      ].join(' '),
     };
   }
   const axes = 2 + 4 * rule.layers;

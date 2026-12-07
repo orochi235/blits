@@ -256,3 +256,17 @@ for (const [name, make] of Object.entries(KEYED)) {
       axes,
     ));
 }
+
+test('a held folded color is reusable as a GPU layer', (d) =>
+  agreeArrays(
+    d,
+    () => color(add()),
+    (m, k) => {
+      m.cue({
+        patch: keys(1000, [{ at: 0, delta: { c: [0.2, 0.4, 0.1, -3] } }], { kit: k }),
+        subjects: cells,
+      });
+    },
+    [0, 400],
+    4,
+  ));
