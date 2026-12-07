@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The debugger recognizes subjects read before a mix’s first sync, even without an active watch.
+
 - Watchers receive a pending frame even if its mix leaves the transport before the next sync.
 
 - A paused debugger hold no longer grows history on idle syncs at the same clock reading.
@@ -20,7 +22,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Seeking to an unprepared paged frame throws immediately while a debugger holds the mix.
 
-- Debugger snapshots keep the bytes they first read when another property changes a shared buffer.
+- Debugger snapshots keep the bytes they first read before another property changes the buffer.
 
 - Folds get independent copies of typed arrays, including views backed by shared memory.
 
