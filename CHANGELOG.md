@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A hold whose waking the host answers by closing the mix is freed, where it used to throw later
+  and leave the transport held.
 - A held mix's `sync` refuses a host time that is not a finite number with the `RangeError` an
   unheld one throws; it used to ignore `NaN`, and lose the hold's place on `Infinity`.
 - A held mix's `seek({ frame })` seeks the frame named at the call, even where the host changes

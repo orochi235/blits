@@ -123,9 +123,6 @@ export function hold(t: Transport): Hold {
     },
     free: () => handle.free(),
   };
-  t.heldStill = true;
-  fit(t);
-  t.woke();
 
   const live = () => {
     if (freed) throw new Error('blits: that hold was freed');
@@ -202,5 +199,9 @@ export function hold(t: Transport): Hold {
       }
     },
   };
+  // Last, once `handle` is made: a host woken here may close the mix, which frees the hold.
+  t.heldStill = true;
+  fit(t);
+  t.woke();
   return handle;
 }

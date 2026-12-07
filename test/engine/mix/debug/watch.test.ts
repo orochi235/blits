@@ -810,6 +810,19 @@ describe('closing a mix', () => {
     expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
   });
 
+  it('frees a hold whose waking closes the last mix on its transport', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const e = entryOf(m);
+    const off = m.onWake(() => m.close());
+    let h: ReturnType<typeof e.hold> | undefined;
+    expect(thrownLater(() => (h = e.hold()))).toEqual([]);
+    off();
+    expect(() => h?.seek(0)).toThrow(/freed/);
+    const t = (m as unknown as { transport: { sync: unknown } }).transport;
+    expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
+  });
+
   it('leaves a hold that another listed mix on its transport shares', () => {
     const t = transport();
     const one = mix<Part, Pose>(K, { transport: t });
