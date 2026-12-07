@@ -131,7 +131,10 @@ export function App() {
     pickVoice(next.groups?.at(-1)?.id ?? null);
   };
   const removeGroup = (id: string) => {
-    set(deleteGroup(compRef.current, id));
+    const was = compRef.current;
+    const next = deleteGroup(was, id);
+    if (next === was) return;
+    set(next);
     setSelected(null);
   };
   const copyLink = () => {

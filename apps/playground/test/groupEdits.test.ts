@@ -56,13 +56,45 @@ describe('joinGroup', () => {
     loads(top);
   });
 
+  it('moves a whole blend in cue order without reversing its stops', () => {
+    const owner = group({ id: 'g' });
+    const members = [vv('a', { role: 'blend' }), vv('b', { role: 'blend' })] as const;
+    const blends = { blend: { code: '() => 0' } };
+    const c = { ...comp([vv('c', { owner: 'g' }), ...members], [owner]), blends };
+    expect(ids(joinGroup(c, 'b', 'g'))).toEqual(['c', 'a', 'b']);
+    const split = { ...comp([members[0], vv('x'), members[1]], [owner]), blends };
+    const joined = joinGroup(split, 'a', 'g');
+    expect(ids(joined)).toEqual(['a', 'b', 'x']);
+    expect(vo(joined, 'b')?.owner).toBe('g');
+  });
+
+  it('refuses a move that removes an anchor target from its sibling scope', () => {
+    const o = group({ id: 'o' });
+    const intro = vv('intro', { score: 'main' });
+    const follow = vv('follow', { score: 'main', anchor: { start: { after: 'intro' } } });
+    const c = comp([intro, follow], [o]);
+    expect(joinGroup(c, 'follow', 'o')).toBe(c);
+    expect(joinGroup(c, 'intro', 'o')).toBe(c);
+
+    const global = { ...follow, anchor: { start: { after: { name: 'intro', score: 'main' } } } };
+    const scoped = comp([intro, global], [o]);
+    expect(vo(joinGroup(scoped, 'follow', 'o'), 'follow')?.owner).toBe('o');
+  });
+
   it('joining a span drops the start and the start anchor, keeping the end anchor', () => {
     const c = comp(
-      [vv('a', { start: 300, anchor: { in: 50, end: { after: 'b' } } }), vv('b')],
+      [
+        vv('a', { start: 300, anchor: { in: 50, end: { after: { name: 'b', score: 'score' } } } }),
+        vv('b', { score: 'score' }),
+      ],
       [span('s')],
     );
     const d = joinGroup(c, 'a', 's');
-    expect(vo(d, 'a')).toMatchObject({ owner: 's', start: 0, anchor: { end: { after: 'b' } } });
+    expect(vo(d, 'a')).toMatchObject({
+      owner: 's',
+      start: 0,
+      anchor: { end: { after: { name: 'b', score: 'score' } } },
+    });
     expect(vo(d, 'a')?.anchor).not.toHaveProperty('in');
     loads(d);
     const bare = joinGroup({ ...c, voices: [vv('a', { anchor: { start: 5 } })] }, 'a', 's');
@@ -88,6 +120,13 @@ describe('joinGroup', () => {
     expect(g(d, 'k')).toMatchObject({ owner: 's', start: 0 });
     expect(g(d, 'k')).not.toHaveProperty('anchor');
     loads(d);
+  });
+
+  it('fits a reverse child at the same speed in the forward direction', () => {
+    const c = comp([vv('a', { rate: -2 })], [span('s'), group({ id: 'o' })]);
+    expect(vo(joinGroup(c, 'a', 's'), 'a')?.rate).toBe(2);
+    const owned = joinGroup(c, 'a', 'o');
+    expect(vo(setGroup(owned, { ...g(owned, 'o'), kind: 'span' }), 'a')?.rate).toBe(2);
   });
 
   it('leaving a span drops the hints', () => {
@@ -132,6 +171,13 @@ describe('deleteGroup', () => {
     expect(g(top, 'k')).not.toHaveProperty('owner');
     loads(top);
     expect(deleteGroup(c, 'nobody')).toBe(c);
+  });
+
+  it('refuses deleting a group that the remaining score timing depends on', () => {
+    const c = comp([vv('follow', { anchor: { start: { after: 'intro' } } })], [span('intro')]);
+    expect(deleteGroup(c, 'intro')).toBe(c);
+    const withMark = { ...c, announced: [{ name: 'intro', at: 400 }] };
+    expect(deleteGroup(withMark, 'intro').groups).toEqual([]);
   });
 
   it('a deleted span’s members lose their hints', () => {
@@ -200,6 +246,14 @@ describe('setGroup', () => {
     expect(g(d, 'k')).toMatchObject({ kind: 'owner' });
     expect(g(d, 'k')).not.toHaveProperty('owner');
     loads(d);
+  });
+
+  it('lets an imported backward span be edited without changing its rate', () => {
+    const raw = comp([], [span('s', { rate: -1 })]);
+    const c = load(raw) as Composition;
+    const renamed = setGroup(c, { ...g(c, 's'), name: 'renamed' });
+    expect(g(renamed, 's')).toMatchObject({ name: 'renamed', rate: -1 });
+    expect(setGroup(renamed, { ...g(renamed, 's'), rate: -2 })).toBe(renamed);
   });
 
   it('refuses a span that runs back', () => {

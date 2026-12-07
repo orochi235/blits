@@ -1,5 +1,5 @@
 import type { SpanHandle } from '@msb235/blits';
-import { setBlend, syncBlend } from '@pg/blits/blend';
+import { setBlend } from '@pg/blits/blend';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import { MAX_GROUPS, MAX_VOICES } from '@pg/blits/composition';
 import { groupsFull } from '@pg/blits/edit';
@@ -98,7 +98,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           voice={voice}
           comp={p.comp}
           spanned={underSpan(p.comp, voice.id)}
-          onJoin={(to) => p.onComp(syncBlend(joinGroup(p.comp, voice.id, to), voice.id))}
+          onJoin={(to) => p.onComp(joinGroup(p.comp, voice.id, to))}
           onBlend={(by) => voice.role !== undefined && p.onComp(setBlend(p.comp, voice.role, by))}
           errors={p.player.built.errors}
           faults={p.player.built.faults.get(voice.id)}

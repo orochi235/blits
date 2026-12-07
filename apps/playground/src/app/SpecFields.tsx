@@ -2,6 +2,7 @@ import type { FitResult } from '@msb235/blits';
 import { placesStart } from '@pg/blits/anchor';
 import type { Composition, Group, Voice } from '@pg/blits/composition';
 import type { Faults } from '@pg/blits/expr';
+import { deleteGroup } from '@pg/blits/groupEdits';
 import { withKey } from '@pg/blits/keyed';
 import type { FieldError } from '@pg/blits/spec';
 import { ExprInput } from '@pg/widgets/ExprInput';
@@ -267,11 +268,13 @@ export const deleteRow =
 
 function DeleteButton({ label }: { label: string }) {
   const spec = useSpec();
+  const blocked = !('patch' in spec.x) && deleteGroup(spec.comp, spec.x.id) === spec.comp;
   return (
     <PropertyRow group span layout="inline" label="">
-      <Button size="sm" onClick={spec.onDelete}>
+      <Button size="sm" onClick={spec.onDelete} disabled={blocked}>
         {label}
       </Button>
+      {blocked && <span>Another clip depends on this group’s timing.</span>}
     </PropertyRow>
   );
 }

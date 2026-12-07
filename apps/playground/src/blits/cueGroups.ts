@@ -168,7 +168,14 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     const spec = { ...r.spec, ...(owner ? { owner } : {}) };
     if (under) {
       delete spec.start;
-      Object.assign(spec, x.hints);
+      const { faster, slower, overlap, ballast, priority } = x.hints ?? {};
+      Object.assign(spec, {
+        ...(faster === undefined ? {} : { faster }),
+        ...(slower === undefined ? {} : { slower }),
+        ...(overlap === undefined ? {} : { overlap }),
+        ...(ballast === undefined ? {} : { ballast }),
+        ...(priority === undefined ? {} : { priority }),
+      });
     }
     return { x, spec, list, steps };
   };

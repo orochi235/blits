@@ -22,6 +22,18 @@ describe('file', () => {
     expect(fileName({ ...DEFAULT, title: 'Café Noël' })).toBe('café-noël.blits.json');
   });
 
+  it('fits multibyte titles and the full suffix in a filename component', () => {
+    const name = fileName({ ...DEFAULT, title: '東'.repeat(100) });
+    expect(name).toBe(`${'東'.repeat(81)}.blits.json`);
+    expect(new TextEncoder().encode(name).length).toBeLessThanOrEqual(255);
+  });
+
+  it('avoids Windows device names even with a file extension', () => {
+    expect(fileName({ ...DEFAULT, title: 'CON' })).toBe('con-composition.blits.json');
+    expect(fileName({ ...DEFAULT, title: 'LPT²' })).toBe('lpt²-composition.blits.json');
+    expect(fileName({ ...DEFAULT, title: 'COM10' })).toBe('com10.blits.json');
+  });
+
   describe('saving', () => {
     afterEach(() => {
       vi.useRealTimers();

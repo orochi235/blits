@@ -91,7 +91,7 @@ export function withAhead(c: Composition, ms: number | undefined): Composition {
 /** The levels with a fresh `level N` from 0 to 1 added, or unchanged at `MAX_LEVELS`. */
 export function addLevel(levels: readonly Level[]): Level[] {
   if (levels.length >= MAX_LEVELS) return [...levels];
-  const names = new Set(levels.map((l) => l.name));
+  const names = new Set(levels.map((l) => l.name.trim()));
   let n = levels.length + 1;
   while (names.has(`level ${n}`)) n++;
   return [...levels, { name: `level ${n}`, value: 0, min: 0, max: 1 }];

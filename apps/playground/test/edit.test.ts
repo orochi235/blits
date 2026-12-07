@@ -35,6 +35,13 @@ import { describe, expect, it } from 'vitest';
 
 const k: Level = { name: 'k', value: 0.5, min: 0, max: 1 };
 
+it('generates a level name that stays unique after trimming on reload', () => {
+  const levels = [{ ...k, name: ' level 2 ' }];
+  const next = addLevel(levels);
+  expect(next.map((l) => l.name)).toEqual([' level 2 ', 'level 3']);
+  expect(load({ ...DEFAULT, levels: next })).not.toBeNull();
+});
+
 describe('stage edits', () => {
   it('switching kind starts from a default; switching to the same kind keeps the stage', () => {
     const dots = { kind: 'dots', cols: 3, rows: 2 } as const;

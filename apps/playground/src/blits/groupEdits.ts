@@ -1,3 +1,5 @@
+import { losesAnchor } from './anchor';
+import { syncBlend } from './blend';
 import { type Composition, type Group, isMotion, type Voice } from './composition';
 import { groupsFull } from './edit';
 import { ancestorsOf, rowsOf } from './groups';
@@ -12,6 +14,7 @@ type Member = Voice | Group;
 function placedUnder<T extends Member>(x: T, parent: Group | undefined): T {
   let out = withKey<Member, 'owner'>(x, 'owner', parent?.id);
   if (parent?.kind === 'span') {
+    if (out.rate < 0) out = { ...out, rate: -out.rate };
     if ('loop' in out && out.loop === true && !isMotion(out.patch)) out = { ...out, loop: 1 };
     const anchor = out.anchor && without(without(out.anchor, 'start'), 'in');
     out = withKey(
@@ -88,7 +91,8 @@ export function deleteGroup(c: Composition, id: string): Composition {
   const parent = c.groups?.find((x) => x.id === g.owner);
   const up = <T extends Member>(x: T) => (x.owner === id ? placedUnder(x, parent) : x);
   const groups = (c.groups ?? []).filter((x) => x.id !== id).map(up);
-  return inCueOrder({ ...c, voices: c.voices.map(up), groups });
+  const next = { ...c, voices: c.voices.map(up), groups };
+  return losesAnchor(c, next) ? c : inCueOrder(next);
 }
 
 /**
@@ -106,11 +110,13 @@ export function joinGroup(c: Composition, id: string, to: string | null): Compos
     if (g.kind === 'owner' && target.kind === 'span') return c;
     if (target.id === g.id || ancestorsOf(c, target.id).some((x) => x.id === g.id)) return c;
   }
-  return inCueOrder(
-    v
-      ? { ...c, voices: c.voices.map((x) => (x.id === id ? placedUnder(x, target) : x)) }
-      : { ...c, groups: c.groups?.map((x) => (x.id === id ? placedUnder(x, target) : x)) },
-  );
+  const next = v
+    ? syncBlend(
+        { ...c, voices: c.voices.map((x) => (x.id === id ? placedUnder(x, target) : x)) },
+        id,
+      )
+    : { ...c, groups: c.groups?.map((x) => (x.id === id ? placedUnder(x, target) : x)) };
+  return losesAnchor(c, next) ? c : inCueOrder(next);
 }
 
 /**
@@ -124,7 +130,7 @@ export function setGroup(c: Composition, next: Group): Composition {
   if (!was) return c;
   const g: Group =
     next.kind === 'span' ? { ...next, span: next.span ?? {} } : without(next, 'span');
-  if (g.kind === 'span' && g.rate < 0) return c;
+  if (g.kind === 'span' && g.rate < 0 && (was.kind !== 'span' || was.rate !== g.rate)) return c;
   const moved = (g.owner ?? null) !== (was.owner ?? null);
   const parent = g.owner === undefined ? undefined : c.groups?.find((x) => x.id === g.owner);
   if (moved && g.owner !== undefined && !parent) return c;
@@ -138,6 +144,6 @@ export function setGroup(c: Composition, next: Group): Composition {
   const placed = moved ? placedUnder(g, parent) : g;
   const swapped = { ...c, groups: c.groups?.map((x) => (x.id === g.id ? placed : x)) };
   const fitted = g.kind === was.kind ? swapped : refit(swapped, g.id);
-  if (fitted === null) return c;
+  if (fitted === null || (moved && losesAnchor(c, fitted))) return c;
   return moved ? inCueOrder(fitted) : fitted;
 }
