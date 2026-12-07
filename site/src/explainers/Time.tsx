@@ -225,14 +225,21 @@ interface Pose {
 
 const tab = { id: 'tab' };
 const HIDE = 8000;
+const HIDDEN_MAX = 4000;
+const VISIBLE_AFTER = 500;
 
 const hiding = f.schema({
-  hideAt: f.number(2000).range(0, 6000).step(100).suffix('ms').label('Hide the tab at'),
-  hideFor: f.number(2500).range(100, 4000).step(100).suffix('ms').label('Hidden for'),
+  hideAt: f
+    .number(2000)
+    .range(0, HIDE - HIDDEN_MAX - VISIBLE_AFTER)
+    .step(100)
+    .suffix('ms')
+    .label('Hide the tab at'),
+  hideFor: f.number(2500).range(100, HIDDEN_MAX).step(100).suffix('ms').label('Hidden for'),
 });
 type HideConfig = ReturnType<typeof hiding.defaults>;
 
-const hiddenOf = (c: HideConfig) => ({ from: c.hideAt, to: Math.min(HIDE, c.hideAt + c.hideFor) });
+const hiddenOf = (c: HideConfig) => ({ from: c.hideAt, to: c.hideAt + c.hideFor });
 
 const hideScene =
   (rebase: boolean) =>
