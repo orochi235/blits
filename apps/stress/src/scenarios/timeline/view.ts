@@ -12,6 +12,7 @@ export function draw(
   t.m.pull(t.clips, { x: t.x, opacity: t.opacity, tint: t.tint });
   const n = t.clips.length;
   const row = h / n;
+  const bar = Math.min(8, row);
   let lo = 0;
   let hi = 1200;
   for (const x of t.x) {
@@ -31,8 +32,7 @@ export function draw(
     ctx.globalAlpha = Math.min(1, a);
     ctx.fillStyle = hex(t.tint.subarray(i * 4, i * 4 + 4));
     const x = t.x[i] as number;
-    if (Number.isFinite(x))
-      ctx.fillRect((x - lo) * scale, i * row - 4, width, Math.max(8, row + 1));
+    if (Number.isFinite(x)) ctx.fillRect((x - lo) * scale, i * row + (row - bar) / 2, width, bar);
   }
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#fff';
