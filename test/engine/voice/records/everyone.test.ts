@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../../src/engine/voice/handle.js';
-import { shareFrames } from '../../../../src/engine/voice/records/everyone.js';
+import { everyoneOf, shareFrames, unshare } from '../../../../src/engine/voice/records/everyone.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type { Handle, MixOptions, VoiceSpec } from '../../../../src/types.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
@@ -122,7 +122,7 @@ describe('a voice over every subject', () => {
     m.drop(parts[0] as Part);
     m.sync(200);
     expect(m.probe(parts[0] as Part).x).toBeCloseTo(2);
-    expect(voice.seen).toBe(parts.length + 1);
+    expect(voice.seen).toBe(parts.length);
   });
 
   it('gives a patch that starts keeping state the record it was called on', () => {
@@ -192,6 +192,82 @@ describe('a voice over every subject', () => {
     for (const p of parts) expect(voice.subjects.get(p)).toBeUndefined();
     m.sync(300);
     expect(parts.map((p) => m.probe(p).x)).toEqual(parts.map(() => 3));
+  });
+
+  it('keeps the previous gap when a shared patch is touched at the same time', () => {
+    const m = mix<Part, Pose>(K, { lanes: true });
+    const a = { id: 1 };
+    const b = { id: 2 };
+    const h = m.cue({
+      patch: patch<Part, Pose>(1000, (_p, _s, setting) => ({ x: setting.dt }), { writes: ['x'] }),
+    });
+    m.sync(0);
+    m.sync(100);
+    m.probe(a);
+    m.sync(120);
+    expect(m.probe(a).x).toBe(20);
+    m.probe(b);
+    m.touch(a);
+    expect(m.probe(a).x).toBe(20);
+    expect(voiceOf(h).sharing).toBe(true);
+  });
+
+  it('projects each shared subject with its own clock', () => {
+    const m = mix<Part, Pose>(K, { lanes: true });
+    const a = { id: 1 };
+    const b = { id: 2 };
+    m.cue({
+      patch: patch<Part, Pose>(1000, (_p, _s, setting) => ({ x: setting.dt }), { writes: ['x'] }),
+    });
+    m.sync(0);
+    m.sync(100);
+    m.probe(a);
+    m.sync(120);
+    expect(m.probe(a).x).toBe(20);
+    expect(m.project(120).probe(a).x).toBe(20);
+    const ahead = m.project(150);
+    expect(ahead.probe(a).x).toBe(30);
+    expect(ahead.probe(b).x).toBe(150);
+  });
+
+  it('invalidates the inherited delta when touch follows unsharing', () => {
+    const host = { value: 1 };
+    const m = mix<Part, Pose, typeof host>(K, { lanes: true, host });
+    const a = { id: 1 };
+    const b = { id: 2 };
+    const h = m.cue({
+      patch: patch<Part, Pose, void, typeof host>(
+        1000,
+        (_p, _s, setting) => ({ x: setting.host.value }),
+        { writes: ['x'], reads: ['value'] },
+      ),
+    });
+    m.sync(0);
+    expect(m.probe(a).x).toBe(1);
+    m.probe(b);
+    expect(voiceOf(h).sharing).toBe(true);
+    h.fade({ subject: b, over: 0 });
+    host.value = 2;
+    m.touch(a);
+    expect(m.probe(a).x).toBe(2);
+  });
+
+  it('promotes the shared record when a lane keeps state before chain sight', () => {
+    const m = mix<Part, Pose>(K, { lanes: true }) as Mixer<Part, Pose>;
+    const a = { id: 1 };
+    const owner = {};
+    m.sync(0);
+    m.probe(a);
+    const h = m.cue({ patch: ramp() });
+    const voice = voiceOf(h);
+    const shared = everyoneOf(m, voice);
+    expect(shared).not.toBeNull();
+    if (shared === null) return;
+    shared.kept = new Map([[owner, { n: 1 }]]);
+    expect(voice.seen).toBe(0);
+    unshare(m, voice, true, a);
+    expect(voice.subjects.get(a)).toBe(shared);
+    expect(voice.seen).toBe(1);
   });
 
   it('reads a subject again after touch(subject)', () => {
