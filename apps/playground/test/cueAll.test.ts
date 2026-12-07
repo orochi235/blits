@@ -88,3 +88,57 @@ describe("a blend's solo", () => {
     expect(cued.get('b')?.role).toBe(cued.get('a')?.role);
   });
 });
+
+describe('a name', () => {
+  it('is not held by a voice left out for errors', () => {
+    const b = compile(
+      comp([
+        voice({ id: 'a', name: 'pulse', weight: { code: '(' }, patch: blip }),
+        voice({ id: 'b', name: 'pulse', patch: blip }),
+      ]),
+      subjects,
+      { listed: false },
+    );
+    expect(b.handles.has('b')).toBe(true);
+    expect(b.errors.map((e) => e.voice)).toEqual(['a']);
+  });
+});
+
+describe('a blend with a broken member', () => {
+  it('is left out whole, its other members told why', () => {
+    const b = compile(
+      blended([
+        tone('a'),
+        tone('b', { patch: { kind: 'fn', period: 300, writes: ['glow'], at: '(' } }),
+        tone('c'),
+      ]),
+      subjects,
+      { listed: false },
+    );
+    expect([...b.handles.keys()]).toEqual([]);
+    expect(b.errors).toContainEqual({
+      voice: 'a',
+      field: 'role',
+      error: 'its blend has errors',
+      line: null,
+    });
+    expect(b.errors).toContainEqual(expect.objectContaining({ voice: 'b', field: 'at' }));
+  });
+});
+
+describe('a solo', () => {
+  it('cues no member of a blend the full mix refused', () => {
+    const b = compile(
+      blended([
+        voice({ id: 'k', patch: blip }),
+        tone('a'),
+        tone('b', { hits: [{ at: 600, event: 'late' }] }),
+      ]),
+      subjects,
+      { solos: true, listed: false },
+    );
+    expect(b.errors).toMatchObject([{ field: 'cue' }]);
+    expect([...b.handles.keys()]).toEqual(['k']);
+    expect(b.solos.get('k')?.voices()).toHaveLength(1);
+  });
+});

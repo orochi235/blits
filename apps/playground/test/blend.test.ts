@@ -92,11 +92,17 @@ describe('a blend', () => {
     expect(bad.errors.map((e) => [e.voice, e.field])).toEqual([['m0', 'blend']]);
     expect(bad.handles.size).toBe(0);
     const stray = compile(blended([member(0), member(1, { rate: 2 })]), subjects);
-    expect(stray.errors.map((e) => [e.voice, e.field])).toEqual([['m1', 'role']]);
-    expect([...stray.handles.keys()]).toEqual(['m0']);
+    expect(stray.errors.map((e) => [e.voice, e.field])).toEqual([
+      ['m1', 'role'],
+      ['m0', 'role'],
+    ]);
+    expect(stray.handles.size).toBe(0);
     for (const odd of [{ stepMs: 4 }, { catchUp: 'fresh' as const }]) {
       const strays = compile(blended([member(0), member(1, odd)]), subjects);
-      expect(strays.errors.map((e) => [e.voice, e.field])).toEqual([['m1', 'role']]);
+      expect(strays.errors.map((e) => [e.voice, e.field])).toEqual([
+        ['m1', 'role'],
+        ['m0', 'role'],
+      ]);
     }
   });
 
@@ -133,6 +139,7 @@ describe('editing a blend', () => {
     const built = compile(stray, subjects);
     expect(built.errors.map((e) => [e.voice, e.error])).toEqual([
       ['m1', "a blend plays its voices by one spec: its marks is not m0's"],
+      ['m0', 'its blend has errors'],
     ]);
   });
 
