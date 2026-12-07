@@ -1,4 +1,5 @@
 import { kit, type Mix, mix, mul, sum } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
 import {
   createContext,
   type ReactNode,
@@ -37,7 +38,10 @@ export function StageProvider({ children }: { children: ReactNode }) {
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
 
   useEffect(() => {
-    const m = mix<HTMLElement, CardPose>(CARD, { name: 'cards' });
+    const m = mix<HTMLElement, CardPose>(CARD, {
+      name: 'cards',
+      history: { ms: 10_000, tape: createHistory },
+    });
     setMix(m);
     const pose = { y: 0, scale: 1 };
     let id = requestAnimationFrame(function frame(now) {

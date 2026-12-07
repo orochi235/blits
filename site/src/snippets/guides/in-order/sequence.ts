@@ -13,9 +13,11 @@ declare const badge: HTMLElement;
 
 // ---
 import { kit, mix, sum } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
 
 const m = mix<HTMLElement, Pose>(kit<Pose>({ reveal: sum(), glow: sum() }), {
   name: 'heading',
+  history: { ms: 10_000, tape: createHistory },
 });
 
 // At a time: now, unless the spec gives a `start` on the host's clock. `freeze` holds the typed

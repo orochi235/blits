@@ -8,11 +8,16 @@ declare const cards: Card[];
 
 // ---
 import { kit, mix, sum, ticker } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
 
 const CARD = kit<CardPose>({ y: sum() });
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const m = mix<Card, CardPose>(CARD, { name: 'cards', reduce: () => reduced.matches });
+const m = mix<Card, CardPose>(CARD, {
+  name: 'cards',
+  reduce: () => reduced.matches,
+  history: { ms: 10_000, tape: createHistory },
+});
 
 const loop = ticker();
 loop.add(m);
