@@ -1,5 +1,10 @@
 import { scenarios } from '@stress/registry';
-import { expect, test } from 'vitest';
+import * as random from '@stress/rng';
+import * as timelineBuild from '@stress/scenarios/timeline/build';
+import { timeline } from '@stress/scenarios/timeline/scenario';
+import { editor } from '@stress/scenarios/timeline/script';
+import { draw } from '@stress/scenarios/timeline/view';
+import { expect, test, vi } from 'vitest';
 
 const play = (name: string, size: number, frames: number, seed = 1, lanes?: boolean) => {
   const entry = scenarios[name];
@@ -29,4 +34,220 @@ test('the same seed plays the same bits', () => {
   expect(a.trace.every((row, f) => row.every((v, k) => Object.is(v, b.trace[f]?.[k])))).toBe(true);
   a.s.close();
   b.s.close();
+});
+
+const { FRAME_MS } = timelineBuild;
+
+function scriptedEditor(seed: number, next: number[], picks: number[] = []): () => void {
+  const rng = random.rng;
+  const spy = vi.spyOn(random, 'rng').mockImplementation((value) => {
+    if (value !== (seed ^ 0x5bd1e995)) return rng(value);
+    return {
+      next: () => next.shift() ?? 0,
+      int: (n) => (n === 21 ? 10 : n === 1300 ? 1200 : 0),
+      pick: (xs) => xs[picks.shift() ?? 0] as (typeof xs)[number],
+    };
+  });
+  return () => spy.mockRestore();
+}
+
+test('the playhead reads the reel before zero without treating it as the first frame', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  try {
+    t.m.sync(0);
+    t.reel.seek(-5);
+    expect(timelineBuild.playhead(t, t.m.pose())).toBe(-5);
+  } finally {
+    t.m.close();
+  }
+});
+
+test('drawing and stats see the reel after a debugger seek between steps', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  built.mockRestore();
+  try {
+    s.step(0);
+    t.reel.seek(12_000);
+    expect(s.stats().reel).toBe(12_000);
+    const fillRect = vi.fn();
+    s.draw?.({ fillRect } as unknown as CanvasRenderingContext2D, 800, 400);
+    expect(fillRect).toHaveBeenLastCalledWith(0, 80, 800, 1);
+  } finally {
+    s.close();
+  }
+});
+
+test('reference playback keeps each nominal cadence between checkpoint reads', () => {
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  for (let f = 0; f <= 3; f++) s.step(f);
+  const builds = timelineBuild.build;
+  const grids: number[][] = [];
+  const references = vi.spyOn(timelineBuild, 'build').mockImplementation((...args) => {
+    const fresh = builds(...args);
+    const sync = fresh.m.sync.bind(fresh.m);
+    const grid: number[] = [];
+    grids.push(grid);
+    vi.spyOn(fresh.m, 'sync').mockImplementation((at) => {
+      grid.push(at);
+      sync(at);
+    });
+    return fresh;
+  });
+  try {
+    s.check();
+    expect(grids[0]?.slice(0, 3)).toEqual([0, FRAME_MS, 2 * FRAME_MS]);
+    expect(grids[1]?.slice(0, 3)).toEqual([0, 1000 / 61, 2000 / 61]);
+  } finally {
+    references.mockRestore();
+    s.close();
+  }
+});
+
+test('a live checkpoint with an infinite clip coordinate fails against finite references', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  built.mockRestore();
+  const pull = t.m.pull.bind(t.m);
+  vi.spyOn(t.m, 'pull').mockImplementation((subjects, out) => {
+    pull(subjects, out);
+    t.x[0] = Number.POSITIVE_INFINITY;
+    return out;
+  });
+  try {
+    s.step(0);
+    expect(s.check().some((f) => f.kind === 'fail' && f.what.includes('live Infinity fresh'))).toBe(
+      true,
+    );
+  } finally {
+    s.close();
+  }
+});
+
+test('does not keep a post-start checkpoint in preroll', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  built.mockRestore();
+  try {
+    s.step(0);
+    t.reel.seek(-100);
+    s.step(1);
+    s.check();
+    expect(s.stats().checked).toBe(1);
+  } finally {
+    s.close();
+  }
+});
+
+test('respects the retained history horizon after a rewind', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const restore = scriptedEditor(1, [0.1, 0, 0.9]);
+  const ed = editor(1, t);
+  restore();
+  try {
+    t.m.sync(0);
+    t.m.sync(80_000);
+    t.m.seek(30_000);
+    expect(t.m.horizon).toBeGreaterThan(3000);
+    ed.act(30, 5000);
+    expect(ed.stats().seeks).toBe(0);
+    expect(ed.findings()).toEqual([]);
+  } finally {
+    t.m.close();
+  }
+});
+
+test.each([0.5, 0.7])(
+  'a forward shuttle command cancels a running reverse ramp at roll %s',
+  (roll) => {
+    const t = timelineBuild.build(1, 0.1, false);
+    const restore = scriptedEditor(1, [0.7, roll], [0, 4]);
+    const ed = editor(1, t);
+    restore();
+    try {
+      t.m.sync(0);
+      t.reel.seek(5000);
+      ed.act(30, 5000);
+      t.m.sync(300);
+      expect(t.reel.rate).toBeGreaterThan(0);
+      ed.act(60, 5000);
+      t.m.sync(4000);
+      expect(t.reel.rate).toBe(1);
+    } finally {
+      t.m.close();
+    }
+  },
+);
+
+test('scrubs by the specified mix time without advancing between seeks', () => {
+  const restore = scriptedEditor(1, [0.3, 0.6 - 100 / 6000]);
+  const s = timeline({ seed: 1, size: 0.1, lanes: false });
+  restore();
+  try {
+    for (let f = 0; f < 30; f++) s.step(f);
+    const before = s.stats().now as number;
+    for (let f = 30; f < 50; f++) s.step(f);
+    expect(s.stats().now).toBeCloseTo(before - 100);
+    s.step(50);
+    expect(s.stats().now).toBeCloseTo(before - 100);
+    s.step(51);
+    expect(s.stats().now).toBeCloseTo(before - 100 + FRAME_MS);
+  } finally {
+    s.close();
+  }
+});
+
+test('a scene still plays its clips at stress size three', () => {
+  const t = timelineBuild.build(1, 3, false);
+  try {
+    t.m.sync(0);
+    t.m.sync(1000);
+    expect(t.voices.slice(0, 30).some((voice) => voice.state === 'playing')).toBe(true);
+  } finally {
+    t.m.close();
+  }
+});
+
+test('draws large position arrays without a call argument for each clip', () => {
+  const t = timelineBuild.build(1, 0.1, false);
+  const n = 300_000;
+  try {
+    t.clips = Array.from({ length: n }, () => ({ i: 0 }));
+    t.x = new Float64Array(n);
+    t.opacity = new Float64Array(n);
+    vi.spyOn(t.m, 'pull').mockImplementation((_subjects, out) => out);
+    const canvas = { fillRect() {} } as unknown as CanvasRenderingContext2D;
+    expect(() => draw(t, canvas, 800, 400, 0)).not.toThrow();
+  } finally {
+    t.m.close();
+  }
+});
+
+test('keeps a negative-position bar on the canvas and inside its row', () => {
+  const t = timelineBuild.build(1, 1, false);
+  try {
+    vi.spyOn(t.m, 'pull').mockImplementation((_subjects, out) => out);
+    t.x[1] = -180;
+    t.opacity[1] = 0.5;
+    t.tint[7] = 1;
+    const bars: number[][] = [];
+    const canvas = {
+      globalAlpha: 1,
+      fillRect(x: number, y: number, w: number, h: number) {
+        if (this.globalAlpha === 0.5) bars.push([x, y, w, h]);
+      },
+    } as unknown as CanvasRenderingContext2D;
+    draw(t, canvas, 1200, 400, 0);
+    const [x, y, w, h] = bars[0] as [number, number, number, number];
+    const row = 400 / t.clips.length;
+    expect(y).toBeGreaterThanOrEqual(row);
+    expect(y + h).toBeLessThanOrEqual(2 * row);
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + w).toBeLessThanOrEqual(1200);
+  } finally {
+    t.m.close();
+  }
 });
