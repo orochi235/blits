@@ -15,8 +15,8 @@ const config = f.schema({
   input: f.enum('steps', ['square', 'steps', 'sine']).radio().label('Input'),
   rise: f.number(600).range(0, 3000).step(50).suffix('ms').label('Slew rise'),
   fall: f.number(1500).range(0, 3000).step(50).suffix('ms').label('Slew fall'),
-  on: f.number(0.6).range(0, 1).step(0.05).label('Gate on at'),
-  off: f.number(0.4).range(0, 1).step(0.05).label('Gate off at'),
+  on: f.number(0.6).range(0.05, 1).step(0.05).label('Gate on at'),
+  off: f.number(0.4).range(0, 0.95).step(0.05).label('Gate off at'),
 });
 type Config = ReturnType<typeof config.defaults>;
 
@@ -65,6 +65,12 @@ export default function Signal() {
     <Explainer
       scene={scene}
       schema={config}
+      normalize={(c, edited) => {
+        if (c.off < c.on) return c;
+        return edited === 'on'
+          ? { ...c, off: (Math.round(c.on * 20) - 1) / 20 }
+          : { ...c, on: (Math.round(c.off * 20) + 1) / 20 };
+      }}
       duration={12000}
       aspect={0.42}
       caption="The gray line is the level the host writes. Each voice writes 1 and takes its weight from a signal: one slews toward the level, the other gates it."
