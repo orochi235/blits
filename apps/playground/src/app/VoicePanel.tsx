@@ -61,7 +61,13 @@ export const SCHEMA = specSchema({
     .enableIf(when<{ is: Is; anchored: boolean }>((c) => !c.is.spanned && !c.anchored)),
   // A voice plays backward below 0.
   rate: f.number(1).range(-4, 4).step(0.05).describe(d('rate')).section('timing'),
-  repeat: f.boolean(true).describe(d('loop')).section('timing'),
+  // Under a span, offered only to clear: a span fits a voice that ends.
+  repeat: f
+    .boolean(true)
+    .describe(d('loop'))
+    .section('timing')
+    .enableIf(when<{ is: Is; repeat: boolean }>((c) => !c.is.spanned || c.repeat))
+    .render(noted(undefined, 'a span needs it to end')),
   passes: f
     .number(1)
     .step(1)

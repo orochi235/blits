@@ -12,6 +12,12 @@ const enabled = (row: string, c: ReturnType<typeof config>) => {
 };
 
 describe('the voice panel', () => {
+  it('offers Repeat under a span only to clear, since a span fits a voice that ends', () => {
+    expect(enabled('repeat', config(voice({ id: 'a', patch: keys, loop: 2 }), true))).toBe(false);
+    expect(enabled('repeat', config(voice({ id: 'a', patch: keys, loop: 2 })))).toBe(true);
+    expect(enabled('repeat', config(voice({ id: 'a', patch: keys, loop: true }), true))).toBe(true);
+  });
+
   it('holds the pass count while it repeats, and brings it back with Repeat off', () => {
     const kept = new Map<string, number>();
     const v = voice({ id: 'a', patch: keys, loop: 4 });
