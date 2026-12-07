@@ -59,6 +59,22 @@ describe('holding', () => {
     m.close();
   });
 
+  it('hands off forward playback from a reverse drive during a running hold', () => {
+    const { m, e } = setup();
+    m.rate = -1;
+    m.sync(150);
+    m.rate = 2;
+    const h = e.hold();
+    h.rate = 1;
+    m.sync(175);
+    expect(m.rate).toBe(2);
+    const now = m.now;
+    m.sync(200);
+    expect(m.now - now).toBe(50);
+    h.free();
+    m.close();
+  });
+
   it("wakes the mix's own listeners when taken", () => {
     const { m, e } = setup();
     let woke = 0;

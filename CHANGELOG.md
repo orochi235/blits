@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix that resumes forward playback while held carries its new rate into the live clock.
+
 - A debugger hold reports an unsupported reverse rate when the host sets it.
 
 - Seeking to an unprepared paged frame throws immediately while a debugger holds the mix.

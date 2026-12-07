@@ -673,7 +673,12 @@ export class Transport implements TransportApi {
       steer(this, rate, over);
       return;
     }
-    // The host's latest rate stands over one it asked for in a sleep.
+    this.rampPaced(rate, over);
+  }
+
+  /** Sets the live clock after routing host requests through any reverse drive or debug hold. */
+  rampPaced(rate: number, over: number): void {
+    // The latest rate stands over one the host asked for in a sleep.
     if (!this.replaying) this.dozedRamp = null;
     const reach = this.history === undefined ? markedFrom(this, this.now) : this.keepsFrom();
     this.paced().change(this.u, rate, over, reach, this.seq);
