@@ -1,5 +1,4 @@
 import type { Bend, NumberChannel, Projection, Run, Trace, TraceOptions } from '../../types.js';
-import { nearly } from '../../values/geometry/nearly.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
@@ -9,9 +8,6 @@ import { type Plan, planOf } from './trace-plan.js';
  * where a voice may jump, and its end is read on its own side of the jump.
  */
 const NUDGE = 1e-6;
-
-/** Two values at one time this close are one point, not a jump. */
-const close = (a: number, b: number): boolean => nearly(a, b, 1e-6);
 
 /** The most points a trace reads on its grid: past it, a window and grid would run out of memory. */
 const MAX_POINTS = 1_000_000;
@@ -31,7 +27,7 @@ export function traceMix<I, O>(
   const bending = opts.bends === true;
   if (!(grid > 0 && grid < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a trace's grid is a finite number of ms above 0, not ${grid}`);
-  if ((to - from) / grid > MAX_POINTS)
+  if (Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
     throw new RangeError(
       `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
     );
@@ -63,7 +59,7 @@ export function traceMix<I, O>(
     from,
     to,
     of(subject: I, channel: NumberChannel<O>): Run {
-      const name = channel as string;
+      const name = String(channel);
       const slot = mix.slotOf.get(name);
       if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);
       const value = (t: number): number => {
@@ -97,13 +93,21 @@ export function traceMix<I, O>(
       const values: number[] = [];
       const bends: Bend[] = [];
       let exact = true;
-      const add = (t: number, v: number): void => {
+      let priorError = 0;
+      const add = (t: number, v: number, error = 0): void => {
         const n = at.length;
-        if (n > 0 && at[n - 1] === t && close(values[n - 1] as number, v)) values[n - 1] = v;
+        const prior = values[n - 1] as number;
+        if (
+          n > 0 &&
+          at[n - 1] === t &&
+          (Object.is(prior, v) || Math.abs(prior - v) <= priorError + error)
+        )
+          values[n - 1] = v;
         else {
           at.push(t);
           values.push(v);
         }
+        priorError = error;
       };
       const knots = [from, ...(plan.knots.get(slot) ?? []), to];
       for (let i = 0; i + 1 < knots.length; i++) {
@@ -115,17 +119,19 @@ export function traceMix<I, O>(
           const t1 = a + (b - a) / 3;
           const t2 = b - (b - a) / 3;
           const v1 = value(t1);
-          const slope = (value(t2) - v1) / (t2 - t1);
-          add(a, v1 - slope * (t1 - a));
-          add(b, v1 + slope * (b - t1));
+          const v2 = value(t2);
+          const slope = (v2 - v1) / (t2 - t1);
+          const error = 32 * Number.EPSILON * Math.max(Math.abs(v1), Math.abs(v2));
+          add(a, v1 - slope * (t1 - a), error);
+          add(b, v1 + slope * (b - t1), error);
           continue;
         }
         // A stretch that could bend but fits a line is a line, bends asked for or not.
         const fit = bows !== null && bows.length <= MOST_BENDS ? fitBent(a, b, bows, value) : null;
         if (fit !== null && (bending || fit.flat)) {
-          add(a, fit.va);
+          add(a, fit.va, fit.edgeError);
           if (!fit.flat) bends.push({ index: at.length - 1, off: fit.off });
-          add(b, fit.vb);
+          add(b, fit.vb, fit.edgeError);
           continue;
         }
         exact = false;
@@ -138,6 +144,7 @@ export function traceMix<I, O>(
         }
         add(b, value(b === to ? b : b - e));
       }
+      if (exact) add(to, value(to));
       return bending ? { at, value: values, exact, bends } : { at, value: values, exact };
     },
   };

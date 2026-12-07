@@ -24,6 +24,7 @@ export function cueBlend(
     name: _name,
     tags: _tags,
     hits: _hits,
+    replaces,
     ...shared
   } = first.spec;
   const own = ({ spec }: { spec: Spec }) => ({
@@ -32,11 +33,15 @@ export function cueBlend(
     ...(spec.tags !== undefined ? { tags: spec.tags } : {}),
     ...(spec.hits !== undefined ? { hits: spec.hits } : {}),
   });
-  if (only === null) return m.blend(members.map(own), by, shared);
+  if (only === null) {
+    if (replaces !== undefined)
+      throw new Error("blits: a blend's members are alternatives, and replace no voice");
+    return m.blend(members.map(own), by, shared);
+  }
   const n = members.length;
   return members.map((r, i) => {
     const weight = r.id === only ? share(by, i, n) : 0;
     // Every voice of role `role` is a member, so no other voice shares it.
-    return m.cue({ ...shared, ...own(r), weight, role });
+    return m.cue({ ...shared, ...own(r), replaces, weight, role });
   });
 }

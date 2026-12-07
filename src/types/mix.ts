@@ -23,7 +23,8 @@ import type {
  *
  * @category mix
  */
-export interface MixOptions<H = unknown> {
+// biome-ignore lint/suspicious/noExplicitAny: options declared without a subject can be reused across mixes
+export interface MixOptions<H = unknown, I = any> {
   engine?: Engine;
   /** Whether motion is reduced. Fades and warm-ups then snap, and {@link Setting.dt | `dt`} reads Infinity. */
   reduce?: boolean | (() => boolean);
@@ -70,12 +71,12 @@ export interface MixOptions<H = unknown> {
    * A subject's key, for a history {@link HistoryOptions.store | `store`}. It is unique among this mix's subjects for the session.
    * A string or number subject is its own key; with a store, an object subject needs this.
    */
-  keyOf?(subject: never): string | number;
+  keyOf?: (subject: I) => string | number;
   /**
    * What a debugger calls a subject (see `watched`). Where it gives nothing, the debugger uses the
    * subject's own `name` or `id`, a DOM element's tag, id and classes, or its class and a number.
    */
-  labelOf?(subject: never): string | undefined;
+  labelOf?: (subject: I) => string | undefined;
   /**
    * Whether a channel may run as a lane. A lane computes every subject at once in flat arrays, when
    * every voice writing the channel can run that way. On by default; what a host reads is the same
@@ -165,7 +166,10 @@ export interface Mix<I, O, H = unknown> {
     // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
     members: readonly (Patch<I, O, any, H> | BlendMember<I, O, H>)[],
     by: Signal<I, H>,
-    spec?: Omit<VoiceSpec<I, O, H>, 'patch' | 'weight' | 'role' | 'locus' | 'within'>,
+    spec?: Omit<
+      VoiceSpec<I, O, H>,
+      'patch' | 'weight' | 'role' | 'locus' | 'within' | 'replaces'
+    > & { replaces?: never },
   ): Handle<I>[];
 
   /**
@@ -208,9 +212,8 @@ export interface Mix<I, O, H = unknown> {
   arc(spec: ArcSpec<I, O, H>): ArcHandle<I>;
 
   /**
-   * The host reports the clock, once a frame. Nothing advances at the call. Throws for a timestamp
-   * earlier than the last sync's, short of a `rebase`: the host's clock only goes forward, and
-   * `seek` moves the mix.
+   * The host reports the clock once a frame. A timestamp earlier than the last sync's rebases
+   * the host clock automatically, leaving the backward gap uncounted. Use `seek` to move the mix.
    */
   sync(timestamp: number): void;
   /**
@@ -271,9 +274,8 @@ export interface Mix<I, O, H = unknown> {
    */
   probe(subject: I, out?: O): O;
   /**
-   * A new empty pose, to pass as `probe`'s `out`. Each call makes its own object, holding every
-   * channel with a rest in kit order: a number rest at its value, any other `undefined` until a
-   * probe writes it. Make one and pass it as `probe`'s `out` every frame. An `out` made as `{}` or
+   * A new pose initialized with a copy of every channel's rest, in kit order. Use it as `probe`'s
+   * `out` every frame. An `out` made as `{}` or
    * a literal shares V8's shapes with the host's other small objects, which can leave each number
    * written into it boxed; this one has a shape of its own, so the mix writes numbers into it
    * without allocating.
@@ -325,9 +327,10 @@ export interface Mix<I, O, H = unknown> {
    * stops are plain numbers, eased `linear` or `steps` (or any easing, with `bends`), or a `tween`
    * with no retarget timed inside the window (one with no time counts from when it was made); a
    * number weight; no owner, anchor, role, blend, {@link VoiceSpec.within | `within`},
-   * {@link VoiceSpec.stepMs | `stepMs`}, or `from: 'current'`; no ramp of its rate under way; a fade in finished by
-   * `from` and no fade out under way or due. The channel folds by `sum`, or by `mul` from one such
-   * voice, and has no `bounds`; with `bends`, no more than four bending stretches overlap. The
+   * {@link VoiceSpec.stepMs | `stepMs`}, or `from: 'current'`. Fades and rate ramps can be exact
+   * where their shape can be represented by lines or, with `bends`, bending stretches. The channel
+   * folds by `sum`, or by `mul` from one such voice, and has no `bounds`. A stretch can fit up to
+   * eight overlapping bends. The
    * window lies at or after the mix's own time, and the tape holds no calls ahead.
    */
   trace(from: number, to: number, opts?: TraceOptions): Trace<I, O>;
@@ -349,8 +352,10 @@ export interface Mix<I, O, H = unknown> {
    *
    * Forward, through a sync or a later seek, the mix plays the recorded calls again in the frames
    * they were made in: cues, handle writes, fades, retargets and pushes, its rate, marks, `mute`
-   * and `drop`. A call the host makes while there are recorded calls ahead starts a new branch, and
-   * the tape keeps the old future beside it; `tape.switchBranch` picks one back. Playing past a
+   * and `drop`. A call the host makes while there are recorded calls ahead starts a new branch,
+   * and the tape keeps the old future beside it. Writing `rate` or calling `ramp` while calls are
+   * ahead instead steers playback through the recorded future. `tape.switchBranch` picks a saved
+   * future back. Playing past a
    * time again sends its events and books its marks and hits again.
    *
    * The host goes on passing its own clock: the next `sync` reads the moment sought plus the host's
@@ -367,9 +372,9 @@ export interface Mix<I, O, H = unknown> {
   /** As `Transport.prepare`, for a mix made alone. */
   prepare(time: number): Promise<void>;
   /**
-   * The earliest mix time a `seek` reaches now, from memory: a seek to any time from here on lands,
-   * and one before it throws. With a history {@link HistoryOptions.store | `store`}, earlier times
-   * need `prepare` first. NaN before the first sync and where the mix cannot seek, without history.
+   * The earliest mix time history reaches in memory. Seeking requires a history tape. With a
+   * history {@link HistoryOptions.store | `store`}, a seek to earlier times needs `prepare` first.
+   * NaN before the first sync or without history.
    */
   readonly horizon: number;
   /**
@@ -489,8 +494,8 @@ export interface Mix<I, O, H = unknown> {
    */
   mute(opts?: VoiceFade): void;
   /**
-   * Forgets a subject's state, so nothing keeps the subject alive. That includes a motion patch's
-   * state for the subject, and any fade of the subject out of a voice.
+   * Drops the subject's state, including motion patch state and any fade out of a voice. The last
+   * `pull` may still hold the subject until another pull, and history can retain it for a seek.
    */
   drop(subject: I): void;
   /**
@@ -636,7 +641,7 @@ export interface Engine {
   readonly name: string;
   /** Which patch forms this engine can run. A voice it cannot run is refused at `cue`, by name. */
   readonly runs: ReadonlySet<'fn' | 'keys' | 'motion'>;
-  create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H>): Mix<I, O, H>;
+  create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H, I>): Mix<I, O, H>;
 }
 
 /**

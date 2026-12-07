@@ -36,7 +36,7 @@ export function gpu(opts: GpuOptions): Engine {
   return {
     name: 'gpu',
     runs: new Set<'fn' | 'keys' | 'motion'>(['fn', 'keys', 'motion']),
-    create<I, O, H = unknown>(kit: Kit<O>, mixOpts: MixOptions<H>): Mix<I, O, H> {
+    create<I, O, H = unknown>(kit: Kit<O>, mixOpts: MixOptions<H, I>): Mix<I, O, H> {
       const m = made<I, O, H>(kit, mixOpts, Lanes);
       sides.set(m, new GpuSide<I>(mixerOf(m) as never, opts.device) as GpuSide<unknown>);
       const close = m.close.bind(m);

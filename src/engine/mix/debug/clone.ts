@@ -174,7 +174,8 @@ function put(out: object, key: string, value: unknown): void {
 export function copy(v: unknown): unknown {
   if (typeof v !== 'object' || v === null) return v;
   // Written out rather than through `arrayCopy`: `pull` calls this per key per subject per frame.
-  if (Array.isArray(v)) return [...v];
+  if (Array.isArray(v))
+    return v.some((item) => typeof item === 'object' && item !== null) ? clone(v) : [...v];
   if (ArrayBuffer.isView(v)) return viewCopy(v);
   return plainObject(v) ? clone(v) : v;
 }

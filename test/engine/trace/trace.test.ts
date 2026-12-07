@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
+import { kit, sum } from '../../../src/index.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { keys } from '../../../src/values/motion/patch.js';
 import { K, matches, type Part, type Pose, rng } from '../../trace-helpers.js';
@@ -376,7 +377,7 @@ describe('a point within rounding of the window', () => {
     m.sync(0);
     // The loop's end at 1500, and a window ending a hair past it, as a rebased clock lands.
     const run = m.trace(1450, 1500 + 1e-12).of(p, 'x');
-    expect(run.at.filter((t) => Math.abs(t - 1500) < 1e-9)).toHaveLength(1);
+    expect(run.at.filter((t) => Math.abs(t - 1500) < 1e-9)).toEqual([1500 + 1e-12, 1500 + 1e-12]);
   });
 
   it('does not bend the stretch before it with the bend that starts there', () => {
@@ -396,4 +397,29 @@ describe('a point within rounding of the window', () => {
     const run = m.trace(1450, 1500 + 1e-12, { bends: true }).of(p, 'x');
     expect(run.bends).toEqual([]);
   });
+});
+
+it('reads numeric channel keys and preserves tiny jumps through the end of the window', () => {
+  type Numeric = { 0: number };
+  const subject = {};
+  const m = mix<object, Numeric>(kit({ 0: sum() }));
+  m.sync(0);
+  m.cue({
+    patch: keys<object, Numeric>(100, [
+      { at: 0, delta: { 0: 0 } },
+      { at: 1, delta: { 0: 5e-7 } },
+    ]),
+    loop: true,
+  });
+  const interior = m.trace(0, 120).of(subject, 0);
+  expect(interior.exact).toBe(true);
+  expect(interior.at.filter((t) => t === 100)).toHaveLength(2);
+  const terminal = m.trace(0, 100).of(subject, 0);
+  expect(terminal.at.slice(-2)).toEqual([100, 100]);
+  expect(terminal.value.at(-1)).toBe(0);
+});
+
+it('counts both endpoints against the grid limit', () => {
+  const m = mix<Part, Pose>(K);
+  expect(() => m.trace(0, 1_000_000, { grid: 1 })).toThrow(/at most 1000000 points/);
 });

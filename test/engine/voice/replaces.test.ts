@@ -277,6 +277,7 @@ describe('replaces', () => {
     expect(() => m.cue({ patch: still, subjects: [a], start: 500, replaces: 'k' })).toThrow(
       /starts at its cue/,
     );
+    // @ts-expect-error A blend cannot replace other voices.
     expect(() => m.blend([still], () => 0, { subjects: [a], replaces: 'k' })).toThrow(/blend/);
     const met = spring<Part, Pose>('x', { from: 0, to: 0 });
     met.push(a, 10, 0);

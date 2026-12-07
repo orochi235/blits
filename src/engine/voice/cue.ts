@@ -146,6 +146,8 @@ export function fitsKit<I, O, S, H>(patch: Patch<I, O, S, H>, kit: Kit<O>): void
     const wanted = patch.kit?.[channel] as Channel<unknown> | undefined;
     const here = kit[channel] as Channel<unknown>;
     const rest = here.rest;
+    if (rest !== undefined && here.scale === undefined)
+      throw new TypeError(`blits: channel ${String(channel)} has a rest but no scale`);
     if (here.fold && !here.copy && typeof rest === 'object' && rest !== null && !copyable(rest))
       throw new Error(
         `blits: channel ${String(channel)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,

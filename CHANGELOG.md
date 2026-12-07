@@ -36,6 +36,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Host history records changes to structured values such as dates and maps, signed zero, and
   prototype-named fields.
+- Traces accept numeric channel keys, include jumps at the window end, preserve small jumps, and
+  count both window endpoints toward the grid point limit.
+
+- Mix subject key and label callbacks are typed to receive the mix's subject. Blend specs disallow
+  replacements.
+- Kits reject symbol channel names, and cues reject channels with a rest and no scaling operation.
+- New poses initialize their channel rests. In-place folds no longer mutate nested array rests.
 
 - Debugger snapshots retain shared channel values and read each ordinary output getter once.
 - Driver checks catch events emitted on the first paused frame, even in nested logs, and

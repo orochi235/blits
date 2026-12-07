@@ -475,6 +475,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     /** The lanes an entry was built with; null in one that leaves them out. */
     readonly lanesOf: typeof Lanes | null,
   ) {
+    if (Object.getOwnPropertySymbols(kit).length > 0)
+      throw new TypeError('blits: a kit cannot contain symbol channel names');
     this.retargets = opts.retargets === true;
     this.names = Object.keys(kit as object) as Key<O>[];
     this.channels = this.names.map((k) => kit[k] as Channel<unknown>);
@@ -928,7 +930,7 @@ function named(transport: Transport, name: string | undefined): void {
 /** Makes a mix the host asked for, with the registry's history where it names none, and lists it there. */
 export function made<I, O, H>(
   kit: Kit<O>,
-  opts: MixOptions<H>,
+  opts: MixOptions<H, I>,
   lanes: typeof Lanes | null,
 ): Mix<I, O, H> {
   const { history, added } = historyFor(opts);
@@ -949,7 +951,7 @@ export function made<I, O, H>(
 export const mixer: Engine = {
   name: 'mixer',
   runs: new Set<'fn' | 'keys' | 'motion'>(['fn', 'keys', 'motion']),
-  create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H>): Mix<I, O, H> {
+  create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H, I>): Mix<I, O, H> {
     return made<I, O, H>(kit, opts, Lanes);
   },
 };
@@ -959,6 +961,6 @@ export const mixer: Engine = {
  *
  * @category mix
  */
-export function mix<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H> = {}): Mix<I, O, H> {
+export function mix<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H, I> = {}): Mix<I, O, H> {
   return (opts.engine ?? mixer).create<I, O, H>(kit, opts);
 }

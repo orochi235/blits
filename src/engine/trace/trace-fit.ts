@@ -68,7 +68,7 @@ export function fitBent(
   b: number,
   bows: readonly ((u: number) => number)[],
   value: (t: number) => number,
-): { va: number; vb: number; off: (u: number) => number; flat: boolean } | null {
+): { va: number; vb: number; off: (u: number) => number; flat: boolean; edgeError: number } | null {
   const span = b - a;
   const k = bows.length;
   const n = k + 2;
@@ -98,7 +98,8 @@ export function fitBent(
   if (!(Math.abs(check - fitted) <= tol)) return null;
   let most = 0;
   for (let j = 0; j < k; j++) most = Math.max(most, Math.abs(x[2 + j] as number));
-  return { va, vb, off, flat: most <= tol };
+  // Easing can invert its time to within 1e-8; fitting can magnify that at the ends.
+  return { va, vb, off, flat: most <= tol, edgeError: 1e-7 * scale };
 }
 
 /** Solves `m x = rhs` by elimination with partial pivoting; null where `m` is near singular. */
