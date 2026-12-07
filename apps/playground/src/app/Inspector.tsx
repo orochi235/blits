@@ -44,7 +44,7 @@ export function Inspector({ player, comp }: InspectorProps) {
               <ColorStrip
                 label={label}
                 times={times}
-                colors={h.map((x) => (x.full ? colorsOf(x.full.color) : undefined))}
+                colors={h.map((x) => (x.full?.color ? colorsOf(x.full.color) : undefined))}
                 playhead={t}
               />
               {voices.map((voice) => (
@@ -54,7 +54,7 @@ export function Inspector({ player, comp }: InspectorProps) {
                   times={times}
                   colors={h.map((sample) => {
                     const pose = sample.solos.get(voice.id);
-                    return pose ? colorsOf(pose.color) : undefined;
+                    return pose?.color ? colorsOf(pose.color) : undefined;
                   })}
                   playhead={t}
                 />
