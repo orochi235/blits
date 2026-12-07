@@ -303,3 +303,20 @@ it('shares new keep entries with the velocity callback in the same explicit read
   expect(h.read(a, 25)).toEqual({ value: 1, velocity: 4 });
   expect(made).toBe(2);
 });
+
+it('calls a function patch’s velocity method with the patch as receiver', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'receiver' };
+  const base = ramp(500);
+  const h = m.cue({
+    patch: {
+      ...base,
+      velocity() {
+        return { x: 1000 / this.duration };
+      },
+    },
+    subjects: [a],
+  });
+  frame(m, 0, a);
+  expect(h.read(a)?.velocity).toBe(2);
+});

@@ -115,9 +115,9 @@ function fnRead<I, O>(
   const value = (patch.at(phase, subject, setting as never) as Partial<Record<keyof O, unknown>>)[
     channel
   ];
-  const rate = (velocity(phase, subject, setting as never) as Partial<Record<keyof O, Value>>)[
-    channel
-  ];
+  const rate = (
+    velocity.call(patch, phase, subject, setting as never) as Partial<Record<keyof O, Value>>
+  )[channel];
   if (rate === undefined || !isValue(value)) return undefined;
   return {
     value: typeof value === 'number' ? value : [...value],
