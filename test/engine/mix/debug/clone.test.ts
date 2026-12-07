@@ -81,11 +81,13 @@ describe('clone copies what structuredClone copies', () => {
       enumerable: true,
       value: 42,
     });
+    let keys: string[];
     try {
-      expect(Object.keys(clone({ x: 1 }))).toEqual(['x']);
+      keys = Object.keys(clone({ x: 1 }));
     } finally {
       Reflect.deleteProperty(Object.prototype, 'cloneInherited');
     }
+    expect(keys).toEqual(['x']);
   });
 
   it('copies a buffer when first read and keeps views sharing that copy', () => {
