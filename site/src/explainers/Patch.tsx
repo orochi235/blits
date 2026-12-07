@@ -141,6 +141,7 @@ function plot(
     value: number | undefined;
     title: string;
     stops?: { at: number; value: number }[];
+    steps?: number;
   },
 ) {
   const py = frameBox(ctx, box, ink);
@@ -152,13 +153,19 @@ function plot(
   ctx.strokeStyle = opts.color;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  const n = Math.max(2, Math.round(box.w));
-  for (let i = 0; i <= n; i++) {
-    const u = i / n;
-    const x = px(u);
-    const y = py(opts.fn(u));
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+  if (opts.steps !== undefined) {
+    for (let i = 0; i < opts.steps; i++) {
+      const y = py(opts.fn((i + 0.5) / opts.steps));
+      ctx.moveTo(px(i / opts.steps), y);
+      ctx.lineTo(px((i + 1) / opts.steps), y);
+    }
+  } else {
+    const n = Math.max(2, Math.round(box.w));
+    ctx.moveTo(px(0), py(opts.fn(0)));
+    for (let i = 1; i <= n; i++) {
+      const u = i / n;
+      ctx.lineTo(px(u), py(opts.fn(u)));
+    }
   }
   ctx.stroke();
   ctx.fillStyle = opts.color;
@@ -306,6 +313,7 @@ export default function Patch() {
           at: keysAt,
           value: frame.alone[1]?.keys,
           title: 'keys(duration, stops)',
+          steps: c.ease === 'steps' ? 2 * c.count : undefined,
           stops: STOPS.map((s) => ({ at: s.at, value: s.delta.keys })),
         });
 
@@ -318,6 +326,7 @@ export default function Patch() {
           at: seg,
           value: ease(seg),
           title: 'The easing',
+          steps: c.ease === 'steps' ? c.count : undefined,
         });
         if (c.ease === 'bezier') {
           const px = (u: number) => box.x + u * box.w;
