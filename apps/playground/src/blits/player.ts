@@ -208,6 +208,11 @@ export class Player {
     return ok;
   }
 
+  /** Corrects a final playback overshoot using retained history, without dropping live changes. */
+  finishAt(t: number): void {
+    if (this.built.transport.now > t && this.seekBack(t)) this.emit();
+  }
+
   /**
    * Starts the score over at `t` after a loop `length` ms long, as a seek back would, but keeps the
    * picked subject's history: the plots carry on from the lap before rather than starting empty.

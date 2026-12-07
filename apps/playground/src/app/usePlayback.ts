@@ -27,7 +27,7 @@ export function usePlayback(
       // While something else moves the mix's clock, the score follows it and never loops.
       if (player.t >= end && !player.following) {
         if (!loop) {
-          player.seek(end);
+          player.finishAt(end);
           tick();
           setPlaying(false);
           return;
