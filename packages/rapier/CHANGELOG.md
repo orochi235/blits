@@ -41,6 +41,8 @@ section here.
 - A frame that takes no step, paused at rate 0 or synced at the time just sought, no longer
   replaces the record of the frame before it at that time: a later seek back replays the step
   ending there with the push it took, and an authored hold keeps its speed through the pause.
+- A seek to the frame the mix stands on keeps the authored holds due on the next step, where
+  the body went to free simulation for a step and lost the speed of its hold.
 
 ## 0.7.13
 

@@ -233,8 +233,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     let n = 0;
     while (n < list.length && (list[n] as Frame).at <= s.at + EPS) n++;
     const after = list[n];
-    if (after === undefined) authored.adopt({}, s.at);
-    else authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? s.at, s.at));
+    // With no frame after it, the seek is to the last frame, whose holds stand as they are.
+    if (after !== undefined) authored.adopt(after.holds, Math.min(list[n - 1]?.at ?? s.at, s.at));
     stale = true;
   });
   // The frame the world was last read in, and the mix time played by then.

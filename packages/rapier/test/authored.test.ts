@@ -186,3 +186,34 @@ it('keeps the speed of a hold through a paused frame', () => {
     expect(s.x).toBeCloseTo(want[i]?.x as number, 6);
   });
 });
+
+/** A ball carried by an authored voice, as the world has it from frame 30 to 50; given `seek`, sought to where it stands at frame 30. */
+function carriedFrom30(seek: boolean) {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    history: { ms: 10_000, every: 250, tape },
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  const out = [];
+  for (let f = 0; f <= 50; f++) {
+    sim.sync(at(f));
+    if (f === 0) {
+      ball.simulated.weight = 0;
+      ball.cue({
+        patch: patch<object, Pose2>(480, (u) => ({ position: [u * 2, 0] }), {
+          writes: ['position'],
+        }),
+        role: sim.role,
+        loop: true,
+      });
+    }
+    if (f === 30 && seek) sim.mix.seek(sim.mix.now);
+    if (f >= 30) out.push(state(sim));
+  }
+  return out;
+}
+
+it('keeps holding a body through a seek to the frame the mix stands on', () => {
+  expect(carriedFrom30(true)).toEqual(carriedFrom30(false));
+});
