@@ -800,9 +800,9 @@ export class Mixer<I, O> implements Mix<I, O> {
     record(this, 'mute', (stage) => stage.mix(this)?.mute(opts));
   }
 
-  touch(subject?: I): void {
+  touch(...subjects: [subject?: I]): void {
     this.attached();
-    touch(this, subject);
+    touch(this, subjects);
   }
 
   drain<E = unknown>(tag?: string): Sent<I, E>[] {

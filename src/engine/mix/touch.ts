@@ -8,9 +8,9 @@ import { reading } from './signals/reading.js';
  * What `Mix.touch` does: makes stale every delta read this frame, for one subject or for all, so
  * the next probe calls each patch again, on either path.
  */
-export function touch<I, O>(mix: Mixer<I, O>, subject?: I): void {
+export function touch<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
   mix.frame = nextFrame();
-  if (subject === undefined) {
+  if (subjects.length === 0) {
     // A motion patch reads nothing from outside the mix, and an owner has no delta.
     for (const voice of mix.cued)
       if (voice.motion === undefined && voice.holding === null) {
@@ -19,7 +19,7 @@ export function touch<I, O>(mix: Mixer<I, O>, subject?: I): void {
       }
   } else {
     // No voice's `seeks` is below 0, so no record stamped with it reads as current.
-    const head = headOf(mix, subject);
+    const head = headOf(mix, subjects[0] as I);
     for (let held: Subject<unknown> | null = head ?? null; held !== null; held = held.next)
       held.seeks = -1;
     const slot = head?.slot ?? -1;

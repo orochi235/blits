@@ -44,6 +44,28 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     expect(m.probe(a)).toEqual({ x: 2, tag: 'two' });
   });
 
+  it('refreshes only undefined when it is explicitly selected as the subject', () => {
+    const table = new Map<string | undefined, number>([
+      [undefined, 1],
+      ['other', 10],
+    ]);
+    const m = mix<string | undefined, Pose>(K, { lanes });
+    m.cue({
+      patch: patch<string | undefined, Pose>(0, (_phase, s) => ({ x: table.get(s) ?? 0 }), {
+        writes: ['x'],
+      }),
+    });
+    m.sync(0);
+    expect(m.probe(undefined).x).toBe(1);
+    expect(m.probe('other').x).toBe(10);
+    table.set(undefined, 2);
+    table.set('other', 20);
+    m.touch(undefined);
+    expect(m.probe(undefined).x).toBe(2);
+    expect(m.probe('other').x).toBe(10);
+    m.close();
+  });
+
   it('given none, reads every subject again, by probe and by pull', () => {
     const { m, table } = tabled();
     const cols = { x: new Float64Array(2) };

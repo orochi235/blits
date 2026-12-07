@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Passing an explicit undefined subject to touch invalidates only that subject.
+
 - After a shorter plot replaces a larger one, spatial queries find newly positioned subjects.
 
 - A subject placed past the plotted list has no position until it is given one.
