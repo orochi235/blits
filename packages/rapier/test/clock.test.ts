@@ -124,7 +124,7 @@ function stepped() {
 it('applies an impulse on the first step ending after the call', () => {
   const { ball, vx, sync } = stepped();
   sync(0);
-  sync(12);
+  sync(15.99);
   ball.impulse([1, 0]);
   sync(16);
   expect(vx()).toBeCloseTo(1, 6);
@@ -136,7 +136,7 @@ it('pushes each step by the frame that takes it, not one before it', () => {
   const h = ball.drive({
     patch: patch<object, Pose2>(0, () => ({ force: [10, 0] }), { writes: ['force'] }),
   });
-  sync(9);
+  sync(15.99);
   h.weight = 0;
   sync(16);
   expect(vx()).toBe(0);

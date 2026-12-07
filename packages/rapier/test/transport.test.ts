@@ -17,12 +17,12 @@ function joined(join: number) {
   });
   for (let f = 0; f < join; f++) t.sync(at(f));
   const sim = physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, name: 'world', transport: t });
-  sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  const body = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
   const frame = (f: number) => {
     t.sync(at(f));
     sim.step();
   };
-  return { t, sim, frame };
+  return { t, sim, body, frame };
 }
 
 it('shows no world at a time sought before the world was cued', () => {
@@ -48,4 +48,21 @@ it("shows the world sought to a transport's own seek listener", () => {
   t.seek(at(30));
   expect(heard).toBe(want);
   expect(y()).toBe(want);
+});
+
+it("shows the sought body pose to a transport's own seek listener", () => {
+  const { t, sim, body, frame } = joined(0);
+  const y = () => sim.mix.probe(body).position[1];
+  let want: number | undefined;
+  for (let f = 0; f <= 60; f++) {
+    frame(f);
+    if (f === 30) want = y();
+  }
+  expect(y()).not.toBe(want);
+  let heard: number | undefined;
+  t.onSeek(() => {
+    heard = y();
+  });
+  t.seek(at(30));
+  expect(heard).toBe(want);
 });

@@ -326,3 +326,8 @@ it('holds a body again on a seek past memory back into an authored voice that ha
   for (let f = 7; f <= 100; f++) got.push(sought.frame(f));
   expect(got).toEqual(want.slice(7));
 });
+
+it('reuses an existing physics store wrapper', () => {
+  const wrapped = physicsStore(jsonStore());
+  expect(physicsStore(wrapped)).toBe(wrapped);
+});
