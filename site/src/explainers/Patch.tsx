@@ -305,14 +305,14 @@ export default function Patch() {
           fn: (u) => fnPatch.at(u, subject, stub).fn ?? 0,
           color: ink.voice('v1'),
           at: fnAt,
-          value: frame.alone[0]?.fn,
+          value: pose?.fn,
           title: 'patch(duration, at)',
         });
         plot(ctx, { x: left.x, y: top + pad + rowH, w: left.w, h: rowH }, ink, {
           fn: (u) => kp.at(u, subject, stub).keys ?? 0,
           color: ink.voice('v2'),
           at: keysAt,
-          value: frame.alone[1]?.keys,
+          value: pose?.keys,
           title: 'keys(duration, stops)',
           steps: c.ease === 'steps' ? 2 * c.count : undefined,
           stops: STOPS.map((s) => ({ at: s.at, value: s.delta.keys })),
