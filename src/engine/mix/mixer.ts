@@ -120,8 +120,9 @@ import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, shareKept } from './signals/blend.js';
-import { atRest, restful, rests, restsKey, restsLaned, still } from './signals/rests.js';
-import { awaitInput, stopWaiting, wokenAt } from './signals/signals.js';
+import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
+import { wokenAt } from './signals/signals.js';
+import { stopWaiting } from './signals/sleepers.js';
 import { touch } from './touch.js';
 
 /**
@@ -757,10 +758,8 @@ export class Mixer<I, O> implements Mix<I, O> {
     const inert = this.restful();
     if (inert && !Number.isNaN(this.now)) {
       this.asleep = true;
-      if (this.cued.some((v) => v.state !== 'done' && typeof v.spec.weight === 'function')) {
-        this.self ??= new WeakRef(this);
-        awaitInput(this.self);
-      }
+      this.self ??= new WeakRef(this);
+      sleepOn(this, this.self);
     }
     return inert;
   }

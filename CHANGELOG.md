@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix asleep on a signal weight wakes only for a change reported by an input under its own
+  weights, where any `level` set or `input` touched anywhere woke every sleeping mix, and kept it
+  from going `inert` again that frame.
 - A `mix.blend` lets go of a member once it retires, with its records for every subject, where
   the members still playing kept it alive; a seek that brings the member back puts it back in.
 - A `mix.blend` whose signal keeps state shares only that state among its members: a patch

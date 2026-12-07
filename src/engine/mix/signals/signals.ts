@@ -2,6 +2,7 @@ import type { Easing, Setting, Signal } from '../../../types.js';
 import { curve as curveOf } from '../../../values/motion/easing/easing.js';
 import { clampWeight } from '../../time/clock.js';
 import { reading } from './reading.js';
+import { changedSince, report } from './sleepers.js';
 
 /** Input signals whose every change bumps `reading.inputs`: `input`'s, and those built only on them. */
 const told = new WeakSet<object>();
@@ -64,18 +65,19 @@ export function following<I, H>(
 }
 
 /**
- * Whether `signal` reads the same in `mix` from mix time `now` until an input reports a change. A
- * follower has to have been read by that mix in that frame and found on its input.
+ * Whether `signal` reads the same in `mix` from mix time `now` until an input reports a change. No
+ * input under it may have reported one since `reading.inputs` stood at `since`, and a follower has
+ * to have been read by that mix in that frame and found on its input.
  */
-export function steadyAt(signal: object, now: number, mix: object): boolean {
-  if (reports.has(signal)) return true;
+export function steadyAt(signal: object, now: number, mix: object, since: number): boolean {
+  if (reports.has(signal)) return !changedSince(signal, since);
   const of = parts.get(signal);
   if (of === undefined) return false;
   if (follows.has(signal)) {
     const f = follows.get(signal)?.get(mix);
     if (f === undefined || f.readAt !== now || f.movedAt === now) return false;
   } else if (!pure.has(signal)) return false;
-  return of.every((s) => steadyAt(s, now, mix));
+  return of.every((s) => steadyAt(s, now, mix, since));
 }
 
 /** Whether a follower lies anywhere under `signal`, itself included. */
@@ -90,26 +92,14 @@ export function wokenAt(signal: object, now: number, mix: object): void {
   for (const s of parts.get(signal) ?? []) wokenAt(s, now, mix);
 }
 
-/** A mix asleep with a signal on a weight, which a reported change wakes. */
-interface Sleeper {
-  nudge(): void;
+/** The inputs under `signal`, itself included, that report their changes, which wake a mix asleep on it. */
+export function* reporters(signal: object): Generator<object> {
+  if (reports.has(signal)) {
+    yield signal;
+    return;
+  }
+  for (const s of parts.get(signal) ?? []) yield* reporters(s);
 }
-
-const sleepers = new Set<WeakRef<Sleeper>>();
-/** The sleepers' count after the last sweep for mixes collected while asleep. */
-let swept = 0;
-
-/** Wakes the mix behind `ref` at the next reported change, unless `stopWaiting` takes it off. */
-export const awaitInput = (ref: WeakRef<Sleeper>): void => {
-  sleepers.add(ref);
-  if (sleepers.size < 2 * swept + 64) return;
-  for (const r of sleepers) if (r.deref() === undefined) sleepers.delete(r);
-  swept = sleepers.size;
-};
-
-export const stopWaiting = (ref: WeakRef<Sleeper>): void => {
-  sleepers.delete(ref);
-};
 
 const asPure = <S extends object>(signal: S): S => {
   pure.add(signal);
@@ -179,15 +169,6 @@ export function share<I, H = unknown>(by: Signal<I, H>, i: number, n: number): S
   return asPure(marked<I, H>((subject, setting) => shareOf(by(subject, setting), i, n - 1), [by]));
 }
 
-const touch = (): void => {
-  reading.inputs++;
-  if (sleepers.size === 0) return;
-  const waiting = [...sleepers];
-  sleepers.clear();
-  swept = 0;
-  for (const ref of waiting) ref.deref()?.nudge();
-};
-
 /**
  * The signal `input` returns, with `touch` to report a change.
  *
@@ -218,13 +199,16 @@ export function input<I, H = unknown>(
   read: (subject: I, setting: Setting<void, H>) => number,
   of?: readonly Signal<I, H>[],
 ): Input<I, H> {
-  if (of !== undefined) return Object.assign(marked(read, of), { touch });
+  if (of !== undefined) {
+    const signal = marked(read, of);
+    return Object.assign(signal, { touch: () => report(reporters(signal)) });
+  }
   told.add(read);
   return Object.assign(read, {
     input: true,
     touch() {
       reports.add(read);
-      touch();
+      report([read]);
     },
   });
 }
@@ -254,7 +238,7 @@ export function level<I, H = unknown>(initial = 0): Level<I, H> {
     set(v: number) {
       if (Object.is(v, value)) return;
       value = v;
-      touch();
+      report([read]);
     },
   });
 }

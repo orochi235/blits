@@ -7,7 +7,8 @@ import { isUnread, metLeft, unearly } from '../../voice/records/held.js';
 import type { Voice } from '../../voice/voice.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from './reading.js';
-import { followed, steadyAt } from './signals.js';
+import { followed, reporters, steadyAt } from './signals.js';
+import { awaitInputs } from './sleepers.js';
 
 export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
   const outer = reading.mix;
@@ -67,16 +68,14 @@ export function restful<I, O>(this: Mixer<I, O>): boolean {
 
 /**
  * Whether a voice's weight changes only by a call the mix hears of: a number, or a signal whose
- * inputs report their changes and whose followers have landed. Under `history` no follower counts:
+ * inputs report their changes, have reported none since the last sync, and whose followers have landed. Under `history` no follower counts:
  * a replay steps it through the time a sleeping loop skipped.
  */
 export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolean {
   const w = voice.spec.weight;
   return (
     typeof w !== 'function' ||
-    (reading.inputs === mix.inputs &&
-      steadyAt(w, mix.now, mix) &&
-      (mix.opts.history === undefined || !followed(w)))
+    (steadyAt(w, mix.now, mix, mix.inputs) && (mix.opts.history === undefined || !followed(w)))
   );
 }
 
@@ -156,4 +155,14 @@ export function restsKey<I, O>(this: Mixer<I, O>): number {
     this.restsStirs = this.stirs;
   }
   return this.restsEpoch;
+}
+
+/** Has the mix behind `ref` wake at the next change reported by an input under a weight it plays. */
+export function sleepOn<I, O>(mix: Mixer<I, O>, ref: WeakRef<Mixer<I, O>>): void {
+  const inputs = new Set<object>();
+  for (const v of mix.cued) {
+    const w = v.spec.weight;
+    if (v.state !== 'done' && typeof w === 'function') for (const s of reporters(w)) inputs.add(s);
+  }
+  if (inputs.size > 0) awaitInputs(ref, inputs);
 }
