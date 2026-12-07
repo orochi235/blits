@@ -31,12 +31,21 @@ function start(resetSize: boolean): void {
   const name = pick.value;
   const next = scenarios[name] as Entry;
   if (resetSize || !sizeIn.value) sizeIn.value = String(next.size);
+  const refuse = (why: string) => {
+    if (live) pick.value = running;
+    blurb.textContent = `${name} could not start: ${why}`;
+  };
+  // A value the inputs' min, max or step refuse never reaches make.
+  const bad = [seedIn, sizeIn].find((i) => !i.validity.valid);
+  if (bad) {
+    refuse(`${bad.id} ${bad.value || '(empty)'}: ${bad.validationMessage}`);
+    return;
+  }
   let made: Scenario;
   try {
-    made = next.make({ seed: Number(seedIn.value) || 0, size: Number(sizeIn.value) || next.size });
+    made = next.make({ seed: Number(seedIn.value), size: Number(sizeIn.value) });
   } catch (e) {
-    if (live) pick.value = running;
-    blurb.textContent = `${name} could not start: ${(e as Error).message}`;
+    refuse((e as Error).message);
     return;
   }
   live?.close();

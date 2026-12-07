@@ -10,7 +10,7 @@
     <main id="root">
       <div class="controls">
         <select id="pick" aria-label="Scenario"></select>
-        <label>seed <input id="seed" type="number" min="0" step="1" value="1" /></label>
+        <label>seed <input id="seed" type="number" min="0" max="4294967295" step="1" value="1" required /></label>
         <label>size <input id="size" type="number" min="0.1" step="any" /></label>
         <button id="restart" type="button">Restart</button>
         <output id="readout" class="readout"></output>
