@@ -1,6 +1,7 @@
-import { wireSource } from '@msb235/blits-panel';
+import { encode, wireSource } from '@msb235/blits-panel';
 import { describe, expect, it, vi } from 'vitest';
 import { type LinkPort, link } from '../src/link.js';
+import { createStatus } from '../src/status.js';
 
 class FakePort implements LinkPort {
   sent: string[] = [];
@@ -40,7 +41,7 @@ describe("the panel page's link to the worker", () => {
       wire.send('kept');
       ports[1]?.deliver('back');
       expect(ports[1]?.sent).toEqual(['kept']);
-      expect(got).toEqual(['back']);
+      expect(got).toEqual([encode({ ctl: 'waiting' }), 'back']);
     } finally {
       vi.useRealTimers();
     }
@@ -59,4 +60,33 @@ describe("the panel page's link to the worker", () => {
     expect(() => port.deliver('not json')).not.toThrow();
     expect(got).toEqual(['not json']);
   });
+});
+
+it('blocks history toggles between worker disconnect and the new attachment', () => {
+  vi.useFakeTimers();
+  try {
+    const ports: FakePort[] = [];
+    const wire = link(() => {
+      const port = new FakePort();
+      ports.push(port);
+      return port;
+    });
+    const status = createStatus(wire, () => {});
+    const attach = encode({ ctl: 'attached', history: null });
+    ports[0]?.deliver(attach);
+    expect(status.get()).toMatchObject({ attachment: 1 });
+    ports[0]?.drop();
+    expect(status.get()).toEqual({ state: 'waiting' });
+    status.toggle();
+    vi.advanceTimersByTime(100);
+    ports[0]?.deliver(attach);
+    status.toggle();
+    expect(ports[1]?.sent).toEqual([]);
+    ports[1]?.deliver(attach);
+    expect(status.get()).toMatchObject({ attachment: 2 });
+    status.toggle();
+    expect(ports[1]?.sent).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });

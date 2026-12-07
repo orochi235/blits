@@ -1,6 +1,6 @@
 import { decode, encode } from '@msb235/blits-panel';
-import { describe, expect, it } from 'vitest';
-import { MARK, PAGE_KEY, TAB_PORT } from '../src/names.js';
+import { describe, expect, it, vi } from 'vitest';
+import { historyOf, MARK, PAGE_KEY, TAB_PORT } from '../src/names.js';
 import { type Chrome, type Port, pair } from '../src/pair.js';
 
 class FakePort implements Port {
@@ -38,11 +38,17 @@ function fake() {
   const pages: FakePort[] = [];
   const storage = new Map<string, string>();
   let docs = 1;
+  let lifecycle = new EventTarget();
   const f = {
     log,
     pages,
     storage,
     doc: 'd1',
+    history: null as number | null,
+    reload(tab: number) {
+      log.push(`reload ${tab}`);
+      f.navigate();
+    },
     /** Whether the page leaves a token unanswered, as a document with no relay does. */
     silent: false,
     /** The agent running in `doc`, by the token that started it. */
@@ -52,6 +58,9 @@ function fake() {
     /** Runs before each inject. */
     beforeInject: (_file: string) => {},
     navigate() {
+      lifecycle.dispatchEvent(new Event('pagehide'));
+      lifecycle = new EventTarget();
+      f.history = historyOf(storage.get(MARK) ?? null);
       for (const p of pages) if (!p.closed) p.drop();
       f.doc = `d${++docs}`;
       f.agent = null;
@@ -95,18 +104,23 @@ function fake() {
     async run(tab, doc, fn, arg) {
       check(doc);
       const g = globalThis as Record<string | symbol, unknown>;
-      const was = [g.sessionStorage, g.location];
+      const was = [g.sessionStorage, g.location, g.addEventListener, g.removeEventListener];
+      const saved = g[Symbol.for(MARK)];
+      g[Symbol.for(MARK)] = f.history;
+      g.addEventListener = lifecycle.addEventListener.bind(lifecycle);
+      g.removeEventListener = lifecycle.removeEventListener.bind(lifecycle);
       const key = Symbol.for(PAGE_KEY);
       g.sessionStorage = {
         getItem: (k: string) => storage.get(k) ?? null,
         setItem: (k: string, v: string) => storage.set(k, v),
         removeItem: (k: string) => storage.delete(k),
       };
-      g.location = { reload: () => log.push(`reload ${tab}`) };
+      g.location = { reload: () => f.reload(tab) };
       g[key] = f.slot
         ? {
             start: (token: string) => {
               f.agent = { token };
+              return true;
             },
             end: (token: string) => {
               if (f.agent?.token === token) f.agent = null;
@@ -116,7 +130,8 @@ function fake() {
       try {
         return fn(arg as never);
       } finally {
-        [g.sessionStorage, g.location] = was;
+        [g.sessionStorage, g.location, g.addEventListener, g.removeEventListener] = was;
+        g[Symbol.for(MARK)] = saved;
         delete g[key];
       }
     },
@@ -386,4 +401,151 @@ describe('pairing a panel with its tab', () => {
     await settle();
     expect(f.log.filter((l) => l === 'reload 3')).toHaveLength(2);
   });
+});
+
+it('keeps the same attached agent when its document finishes loading', async () => {
+  const f = fake();
+  const panel = new FakePort();
+  pair(f.chrome, panel, 4);
+  await settle();
+  const original = f.agent;
+  f.load();
+  await settle();
+  expect(f.agent).toBe(original);
+  expect(f.pages).toHaveLength(1);
+  expect(ctls(panel)).toEqual([{ ctl: 'attached', history: null }]);
+  panel.drop();
+});
+
+it('detaches before starting a handshake on the replacement document', async () => {
+  const f = fake();
+  const panel = new FakePort();
+  pair(f.chrome, panel, 4);
+  await settle();
+  f.doc = 'next';
+  f.silent = true;
+  f.load();
+  await settle();
+  expect(ctls(panel).at(-1)).toEqual({ ctl: 'detached' });
+  const next = f.pages.at(-1);
+  expect(next).toBeDefined();
+  expect(f.pages[0]?.closed).toBe(true);
+  const sent = next?.sent.length;
+  panel.deliver(encode({ c: { kind: 'step' } }));
+  expect(next?.sent).toHaveLength(sent as number);
+  panel.drop();
+  expect(next?.closed).toBe(true);
+  expect(f.agent).toBeNull();
+});
+
+it('bounds a silent handshake and ends its agent', async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fake();
+    f.silent = true;
+    const panel = new FakePort();
+    pair(f.chrome, panel, 4);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(f.pages[0]?.closed).toBe(true);
+    expect(f.agent).toBeNull();
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'unreachable', why: 'the page did not answer' });
+    panel.drop();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('closes a superseded pending port without reporting failure for the new attach', async () => {
+  const f = fake();
+  f.silent = true;
+  const panel = new FakePort();
+  pair(f.chrome, panel, 4);
+  await settle();
+  f.silent = false;
+  f.load();
+  await settle();
+  expect(f.pages[0]?.closed).toBe(true);
+  expect(f.agent?.port).toBe(f.pages[1]);
+  expect(ctls(panel)).toEqual([{ ctl: 'attached', history: null }]);
+  panel.drop();
+});
+
+it('unwinds the pending port when posting the handshake throws', async () => {
+  const f = fake();
+  const connect = f.chrome.connect;
+  f.chrome.connect = (...args) => {
+    const port = connect(...args);
+    port.postMessage = () => {
+      throw new Error('disconnected during send');
+    };
+    return port;
+  };
+  const panel = new FakePort();
+  pair(f.chrome, panel, 4);
+  await settle();
+  expect(f.pages[0]?.closed).toBe(true);
+  expect(f.agent).toBeNull();
+  expect(ctls(panel).at(-1)).toEqual({ ctl: 'unreachable', why: 'disconnected during send' });
+  panel.drop();
+});
+
+it('keeps the preference and allows a retry after a canceled reload', async () => {
+  vi.useFakeTimers();
+  try {
+    const f = fake();
+    f.reload = () => {};
+    const panel = new FakePort();
+    pair(f.chrome, panel, 4);
+    await vi.advanceTimersByTimeAsync(0);
+    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(f.storage.has(MARK)).toBe(false);
+    expect(ctls(panel).at(-1)).toEqual({ ctl: 'refused', why: 'the reload was canceled' });
+    f.reload = () => f.navigate();
+    panel.deliver(encode({ ctl: 'history', ms: 10_000 }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(f.storage.get(MARK)).toBe('10000');
+    panel.drop();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('ignores a late history refusal from a previously attached page', async () => {
+  const f = fake();
+  const panel = new FakePort();
+  pair(f.chrome, panel, 4);
+  await settle();
+  const run = f.chrome.run;
+  const replies: ((error: Error) => void)[] = [];
+  f.chrome.run = (tab, doc, fn, arg) =>
+    Array.isArray(arg) && arg[0] === MARK
+      ? new Promise((_resolve, reject) => replies.push(reject))
+      : run(tab, doc, fn, arg);
+  const toggle = encode({ ctl: 'history', ms: 10_000 });
+  panel.deliver(toggle);
+  f.navigate();
+  f.load();
+  await settle();
+  panel.deliver(toggle);
+  expect(replies).toHaveLength(2);
+  replies[0]?.(new Error('old document'));
+  await settle();
+  expect(ctls(panel).at(-1)).toEqual({ ctl: 'attached', history: null });
+  panel.deliver(toggle);
+  expect(replies).toHaveLength(2);
+  replies[1]?.(new Error('new document'));
+  await settle();
+  expect(ctls(panel).at(-1)).toEqual({ ctl: 'refused', why: 'new document' });
+  panel.drop();
+});
+
+it('reports history applied to the document even after another page changes the preference', async () => {
+  const f = fake();
+  f.history = 10_000;
+  const panel = new FakePort();
+  pair(f.chrome, panel, 4);
+  await settle();
+  expect(ctls(panel).at(-1)).toEqual({ ctl: 'attached', history: 10_000 });
+  panel.drop();
 });

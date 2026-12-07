@@ -15,7 +15,11 @@ interface Data {
 /** The agent running, and the token of the attach that started it. */
 let live: { token: string; end(): void } | null = null;
 
-function start(token: string): void {
+function start(token: string): boolean {
+  const colon = token.lastIndexOf(':');
+  if (live !== null && colon >= 0 && live.token.slice(0, colon + 1) === token.slice(0, colon + 1)) {
+    if (Number(live.token.slice(colon + 1)) > Number(token.slice(colon + 1))) return false;
+  }
   live?.end();
   const a = agent();
   const wire: Wire = {
@@ -29,7 +33,13 @@ function start(token: string): void {
       return () => removeEventListener('message', on);
     },
   };
-  const stop = serve(a, wire);
+  let stop: () => void;
+  try {
+    stop = serve(a, wire);
+  } catch (error) {
+    a.dispose();
+    throw error;
+  }
   // The attach sends its token down the port it opened: that port is this agent's, and a bye ends
   // it only for that port, since the port of the agent this one replaced can close after it starts.
   let port: unknown = null;
@@ -43,14 +53,18 @@ function start(token: string): void {
   const me = {
     token,
     end() {
-      stop();
-      a.dispose();
       removeEventListener('message', own);
       if (live === me) live = null;
+      try {
+        stop();
+      } finally {
+        a.dispose();
+      }
     },
   };
   addEventListener('message', own);
   live = me;
+  return true;
 }
 
 const slot = globalThis as unknown as Record<symbol, unknown>;

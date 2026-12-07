@@ -31,6 +31,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Projected drops hide NaN subject keys and preserve position lookups through large batches of drops.
 
 - Reading back before a drop restores the position of a subject keyed by NaN.
+- DevTools keeps its selection when a document finishes loading, clears the panel during reconnection, and reports when a history reload is canceled. The history button shows the fallback applied by the current document.
 
 - Reversing a fade preserves the current weight, clears completed rest handovers, and restores the voice's automatic exit schedule. A NaN fade time is rejected.
 

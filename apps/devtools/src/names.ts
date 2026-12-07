@@ -20,6 +20,7 @@ export const PING_MS = 20_000;
 /** What the worker and the panel page say to each other besides the panel protocol. */
 export type Control =
   | { ctl: 'attached'; history: number | null }
+  | { ctl: 'waiting' }
   | { ctl: 'unreachable'; why: string }
   /** The port to the attached page closed, as when it navigates; an attach may follow. */
   | { ctl: 'detached' }
