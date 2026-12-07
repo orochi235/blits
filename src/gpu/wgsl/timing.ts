@@ -55,7 +55,8 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
   var q = floor(e / duration);
   var r = e - q * duration;
   if (r < 0.0) { r += duration; q -= 1.0; }
-  if (r >= duration) { r -= duration; q += 1.0; }
+  // A remainder can round up to the pass length while e is still below its seam.
+  if (r >= duration && e >= (q + 1.0) * duration) { r -= duration; q += 1.0; }
   let offset = i32(q);
   let low = -2147483647i - 1i;
   let high = 2147483647i;

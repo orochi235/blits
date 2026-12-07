@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Prevent a rounded staggered phase from advancing the GPU pass one sample early.
+
 - Return phase and pass zero for staggered GPU shaders with an infinite duration.
 
 - Match CPU role averaging for two GPU angles pointing in opposite directions.
