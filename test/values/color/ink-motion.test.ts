@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, last } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
@@ -89,6 +89,74 @@ describe('a tween on ink()', () => {
     expect(lch(half).C).toBeCloseTo(lch(BLUE).C, 9);
   });
 
+  it('keeps its endpoints while custom easing reads another ink motion', () => {
+    const part = { id: 'a' };
+    const sampler = spring<Part, Pose, number[]>('tint', { from: BLUE, to: oklab(0xffff00) });
+    const other = made(ink(), false);
+    other.cue({ patch: sampler });
+    other.sync(0);
+    other.probe(part);
+    const m = made(ink(), false);
+    m.cue({
+      patch: tween<Part, Pose, number[]>('tint', {
+        from: RED,
+        to: CYAN,
+        ms: 100,
+        ease: (u) => {
+          sampler.read(part, u * 100);
+          return u;
+        },
+      }),
+    });
+    m.sync(0);
+    m.probe(part);
+    m.sync(50);
+    const midpoint = m.probe(part).tint;
+    const expected = ink().lerp(RED, CYAN, 0.5);
+    for (const [i, value] of midpoint.entries())
+      expect(value).toBeCloseTo(expected[i] as number, 12);
+  });
+
+  it('keeps the near-neutral four-component endpoints exactly as authored', () => {
+    const round = ink(last());
+    const gray = [0.5, 0.00009, 0, 1];
+    const blue = [0.5, 0, 0.15, 1];
+    expect(round.lerp(gray, blue, 0)).toEqual(gray);
+    expect(round.lerp(blue, gray, 1)).toEqual(gray);
+  });
+
+  it('travels round the hue with ink channels made by another copy', async () => {
+    vi.resetModules();
+    const copy = await import('../../../src/values/color/color.js');
+    expect(copy.ink).not.toBe(ink);
+    const old = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      for (const channel of [
+        copy.ink(),
+        copy.ink(last()),
+        copy.color({ lerp: 'oklch' }),
+        copy.color(last(), { lerp: 'oklch' }),
+      ]) {
+        const m = made(channel, false);
+        m.cue({
+          patch: tween<Part, Pose, number[]>('tint', {
+            from: RED,
+            to: CYAN,
+            ms: 100,
+            ease: 'linear',
+          }),
+        });
+        const a = { id: 'a' };
+        m.sync(0);
+        m.probe(a);
+        m.sync(50);
+        expect(lch(m.probe(a).tint).C).toBeCloseTo((C_RED + C_CYAN) / 2, 10);
+      }
+    } finally {
+      old.mockRestore();
+    }
+  });
+
   it('leaves the default OKLab channel straight across each axis', () => {
     const m = made(color(), false);
     m.cue({
@@ -130,6 +198,33 @@ describe('a tween on ink() under a blend mode', () => {
 });
 
 describe('a spring on ink()', () => {
+  it.each([
+    [[0, 0, 0, 0], oklab(0xffffff), [0, 0, 0, 1]],
+    [
+      [0.6, 0, 0, 1],
+      [0.6, 0.2, 0, 1],
+      [0, 0, 0.4, 0],
+    ],
+    [
+      [0.5, 0.00005, 0, 1],
+      [0.5, 0, 0.15, 1],
+      [0, -0.1, 0, 0],
+    ],
+  ])(
+    'keeps premultiplied release velocity at a transparent or neutral start (%j)',
+    (from, to, velocity) => {
+      const m = made(ink(), false);
+      const motion = spring<Part, Pose, number[]>('tint', { from, to, velocity, settle: 0 });
+      const a = { id: 'a' };
+      m.cue({ patch: motion });
+      m.sync(0);
+      m.probe(a);
+      const release = motion.read(a, 0)?.velocity;
+      expect(release).toBeDefined();
+      for (const [i, value] of velocity.entries()) expect(release?.[i]).toBeCloseTo(value, 10);
+    },
+  );
+
   it('goes round the hue rather than through gray', () => {
     for (const lanes of [false, true]) {
       const m = made(ink(), lanes);
@@ -173,6 +268,33 @@ describe('a spring on ink()', () => {
 });
 
 describe('a glide on ink()', () => {
+  it('keeps the chroma release when the extrapolated coverage is zero', () => {
+    const results = [
+      [0, 0.2, 0, -4],
+      [0, 0, 0.2, -4],
+    ].map((velocity) => {
+      const m = made(ink(), false);
+      const g = glide<Part, Pose, number[]>('tint', {
+        from: [0.5, 0, 0, 1],
+        velocity,
+        ms: 250,
+        settle: 0,
+      });
+      const a = { id: 'a' };
+      m.cue({ patch: g });
+      m.sync(0);
+      m.probe(a);
+      const release = g.read(a, 0)?.velocity;
+      for (const [i, value] of velocity.entries()) expect(release?.[i]).toBeCloseTo(value, 10);
+      m.sync(100);
+      return m.probe(a).tint;
+    });
+    const a = results[0]?.[1] as number;
+    const b = results[1]?.[2] as number;
+    expect(a).toBeGreaterThan(0);
+    expect(b).toBeCloseTo(a, 10);
+  });
+
   it('coasts round the hue at the chroma it started at, and a push carries on from there', () => {
     for (const lanes of [false, true]) {
       const g = glide<Part, Pose, number[]>('tint', {

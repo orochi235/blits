@@ -38,7 +38,7 @@ export function difference(opts?: StackOptions): Channel<number> {
 }
 
 /**
- * Color dodge, for `color(colorDodge())` or `ink(colorDodge())`: brightens what is under the layer by dividing it by the layer's inverse, so black changes nothing and white blows out to white.
+ * Color dodge, for `color(colorDodge())` or `ink(colorDodge())`: brightens each base channel by dividing it by one minus the layer channel. A black layer leaves the base alone, and a full layer channel makes the base channel white except where the base is zero.
  *
  * @category channel
  */
@@ -47,7 +47,7 @@ export function colorDodge(opts?: StackOptions): Channel<number> {
 }
 
 /**
- * Color burn, for `color(colorBurn())` or `ink(colorBurn())`: darkens what is under the layer, the inverse of color dodge, so white changes nothing and black burns to black.
+ * Color burn, for `color(colorBurn())` or `ink(colorBurn())`: darkens each base channel by dividing its inverse by the layer channel and inverting again. White leaves the base alone, and a zero layer channel makes the base channel black except where the base is already full.
  *
  * @category channel
  */
@@ -110,7 +110,7 @@ export function linearLight(opts?: StackOptions): Channel<number> {
 }
 
 /**
- * Pin light, for `color(pinLight())` or `ink(pinLight())`: darken where the layer is darker than middle, lighten where it is lighter, each against twice the layer. CSS has no such mode, so `blendMode` gives `normal`.
+ * Pin light, for `color(pinLight())` or `ink(pinLight())`: darken against twice the layer channel at or below 0.5, and lighten against twice the layer channel minus 1 above 0.5. CSS has no such mode, so `blendMode` gives `normal`.
  *
  * @category channel
  */

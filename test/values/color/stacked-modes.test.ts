@@ -4,6 +4,7 @@ import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel } from '../../../src/types.js';
 import { blendMode } from '../../../src/values/color/blend-modes.js';
 import { color, css, ink, oklab, toHex } from '../../../src/values/color/color.js';
+import { STACKED } from '../../../src/values/color/stack-blends.js';
 import {
   colorBurn,
   colorDodge,
@@ -339,4 +340,13 @@ describe('layersOf', () => {
     expect(layersOf(m.probe('nobody').c)).toEqual([]);
     expect(layersOf(oklab(0xff0000))).toBeUndefined();
   });
+});
+
+it('uses the documented per-channel exceptions and pin light thresholds', () => {
+  expect(STACKED.colorDodge.axis?.(0, 1)).toBe(0);
+  expect(STACKED.colorDodge.axis?.(0.3, 1)).toBe(1);
+  expect(STACKED.colorBurn.axis?.(1, 0)).toBe(1);
+  expect(STACKED.colorBurn.axis?.(0.3, 0)).toBe(0);
+  expect(STACKED.pinLight.axis?.(0.3, 0.75)).toBe(0.5);
+  expect(STACKED.pinLight.axis?.(0.7, 0.25)).toBe(0.5);
 });

@@ -258,6 +258,22 @@ for (const [name, make] of Object.entries(KEYED)) {
     ));
 }
 
+test('a layered hue key preserves a near-neutral stop at zero easing progress', (d) =>
+  agreeArrays(
+    d,
+    () => ink(screen()),
+    keyed([
+      {
+        stops: [
+          { at: 0, delta: { c: lab(0.5, 0.00009, 0) } },
+          { at: 1, delta: { c: lab(0.5, 0, 0.15) }, ease: { steps: 1 } },
+        ],
+      },
+    ]),
+    [0, 500, 999],
+    4,
+  ));
+
 test('a held folded color is reusable as a GPU layer', (d) =>
   agreeArrays(
     d,
