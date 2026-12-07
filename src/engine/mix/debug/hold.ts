@@ -189,6 +189,8 @@ export function hold(t: Transport): Hold {
             throwLater(err);
           }
       } finally {
+        // A handle kept after its free keeps none of the calls it made.
+        queue.length = 0;
         for (const put of puts.reverse()) put();
         c.held = null;
         const still = t.heldStill;
