@@ -42,10 +42,16 @@ export type PatchSource =
       depth: Partial<Record<SwingName, number>>;
     }
   | {
-      kind: 'spring' | 'glide' | 'tween';
+      kind: 'spring' | 'glide';
       channel: ChannelName;
       opts: Record<string, number | number[] | Expr>;
-      /** A tween's curve; spring and glide have none. */
+      /** Spring and glide move by their own laws, with no curve. */
+      ease?: never;
+    }
+  | {
+      kind: 'tween';
+      channel: ChannelName;
+      opts: Record<string, number | number[] | Expr>;
       ease?: Ease;
     };
 

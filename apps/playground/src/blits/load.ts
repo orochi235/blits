@@ -81,7 +81,7 @@ function patch(p: unknown): boolean {
         channel(p.channel) &&
         obj(p.opts) &&
         Object.values(p.opts).every(option) &&
-        opt(p.ease, isEase)
+        (p.kind === 'tween' ? opt(p.ease, isEase) : p.ease === undefined)
       );
     default:
       return false;

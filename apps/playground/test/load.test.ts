@@ -184,6 +184,8 @@ describe('load', () => {
       withVoice({ patch: { kind: 'fn', period: 1, writes: [] } }),
       withVoice({ patch: { kind: 'spring', channel: 'size', opts: {} } }),
       withVoice({ patch: { kind: 'spring', channel: 'turn', opts: { to: 'far' } } }),
+      withVoice({ patch: { kind: 'spring', channel: 'turn', opts: {}, ease: 'ease-in' } }),
+      withVoice({ patch: { kind: 'glide', channel: 'turn', opts: {}, ease: 'linear' } }),
       withVoice({ patch: { kind: 'shake', period: 1 } }),
       withVoice({ patch: { kind: 'keys', period: 1, stops: [], easeBy: { size: 'ease' } } }),
       withVoice({ patch: { kind: 'keys', period: 1, stops: [], delayBy: { scale: '200' } } }),
