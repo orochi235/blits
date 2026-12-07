@@ -14,6 +14,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Spatial weights respect the positions of the mix that created them, clamp easing output to
+  the signal range, and handle invalid ball coordinates and shared dependencies consistently.
+- A negative `within` radius excludes every subject on all fold paths.
+
 - CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
 
 - Tiny positive signal weights commit motion changes consistently with a CPU probe, even when the shader rounds them to zero.

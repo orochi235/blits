@@ -1,24 +1,33 @@
 import type { Ball, Easing, Signal } from '../../../types.js';
 import { curve } from '../../../values/motion/easing/easing.js';
 import type { Lanes } from '../../lanes/lanes.js';
+import { clampWeight, same } from '../../time/clock.js';
 import type { Mixer } from '../mixer.js';
 import { reading } from './reading.js';
 import { partsOf } from './signals.js';
 
 /** Each `around` signal's ball, which a voice it weighs is bounded to as if cued `within` it. */
-const balls = new WeakMap<object, Ball>();
+const balls = new WeakMap<object, { ball: Ball; mix: object }>();
 
-/** The ball a weight carries: an `around` signal's own, or none. */
-export const carried = (weight: unknown): Ball | undefined =>
-  typeof weight === 'function' ? balls.get(weight) : undefined;
+/** The ball carried by an `around` weight over this mix's positions. */
+export const carried = (weight: unknown, mix: object): Ball | undefined => {
+  const own = typeof weight === 'function' ? balls.get(weight) : undefined;
+  return own?.mix === mix ? own.ball : undefined;
+};
 
-/** Calls `fn` with each ball a weight reads: its own, or one a signal it is built on reads. */
+/** Calls `fn` for the balls the weight or its dependencies read. */
 export function eachBall(weight: unknown, fn: (ball: Ball) => void): void {
-  if (typeof weight !== 'function') return;
-  const own = balls.get(weight);
-  if (own !== undefined) fn(own);
-  const of = partsOf(weight);
-  if (of !== undefined) for (const s of of) eachBall(s, fn);
+  const pending = [weight];
+  const seen = new Set<object>();
+  while (pending.length > 0) {
+    const signal = pending.pop();
+    if (typeof signal !== 'function' || seen.has(signal)) continue;
+    seen.add(signal);
+    const own = balls.get(signal);
+    if (own !== undefined) fn(own.ball);
+    const parts = partsOf(signal);
+    if (parts !== undefined) for (const part of parts) pending.push(part);
+  }
 }
 
 /** Keeps where each ball weighing a laned voice stands at a fill, for `ballsStand`. */
@@ -45,10 +54,10 @@ export function ballsStand<I, O>(lanes: Lanes<I, O>): boolean {
   for (let i = 0; i < list.length; i++) {
     const b = list[i] as Ball;
     if (
-      at[4 * i] !== b.x ||
-      at[4 * i + 1] !== (b.y ?? 0) ||
-      at[4 * i + 2] !== (b.z ?? 0) ||
-      at[4 * i + 3] !== b.r
+      !same(at[4 * i] as number, b.x) ||
+      !same(at[4 * i + 1] as number, b.y ?? 0) ||
+      !same(at[4 * i + 2] as number, b.z ?? 0) ||
+      !same(at[4 * i + 3] as number, b.r)
     )
       return false;
   }
@@ -66,7 +75,8 @@ export function around<I, O>(
 ): Signal<I> {
   if (typeof ball !== 'object' || ball === null)
     throw new TypeError('blits: around takes a ball, { x, y?, z?, r }');
-  const shape = curve(opts.ease ?? 'linear');
+  const ease = curve(opts.ease ?? 'linear');
+  const shape = (at: number) => clampWeight(ease(at));
   const read = (subject: I): number => {
     const live = this.places;
     if (live === null) return 0;
@@ -93,6 +103,6 @@ export function around<I, O>(
     const distance = places.distance(i, ball.x, y, z);
     return distance <= r ? shape(1 - distance / r) : 0;
   };
-  balls.set(read, ball);
+  balls.set(read, { ball, mix: this });
   return read as Signal<I>;
 }

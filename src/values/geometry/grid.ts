@@ -208,6 +208,7 @@ export class Grid {
     r: number,
     r2: number,
   ): boolean {
+    if (!(r >= 0)) return false;
     const d2 = this.d2(i, x, y, z);
     if (r2 !== Number.POSITIVE_INFINITY) return d2 <= r2;
     return this.finite(i) && (d2 < r2 || this.distance(i, x, y, z) <= r);

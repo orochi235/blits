@@ -98,7 +98,7 @@ export function checkWithin<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void
  */
 export function confine<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const spec = voice.spec;
-  const own = carried(spec.weight);
+  const own = carried(spec.weight, mix);
   const area = spec.within ?? (own !== undefined && mix.places !== null ? own : undefined);
   if (area === undefined) return;
   voice.bound = new Bound(mix, voice, area);
