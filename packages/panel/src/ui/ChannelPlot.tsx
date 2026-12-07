@@ -1,4 +1,5 @@
 import { modelToPlot, Plot2D } from '@weasel-js/ui';
+import { useId } from 'react';
 import { hueColor } from './hue.js';
 import { insetRange, pathOf, rangeOf, type Series, timeSpan } from './path.js';
 
@@ -20,7 +21,7 @@ const CSS = `
 .bp-plot { margin: 0; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
 .bp-plot-surface { margin-block-end: calc(var(--wzl-font-size-xs) + 6px); }
 .bp-plot-label { font-family: var(--wzl-font-ui); font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
-.bp-plot-thin, .bp-plot-thick { fill: none; stroke-linejoin: round; }
+.bp-plot-thin, .bp-plot-thick { fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .bp-plot-thin { stroke-width: 1; opacity: 0.65; }
 .bp-plot-thick { stroke-width: 2.5; }
 .bp-plot-playhead { stroke: var(--wzl-danger); stroke-width: 1; }
@@ -39,6 +40,7 @@ export function ChannelPlot({
   width = 320,
   height = 90,
 }: ChannelPlotProps) {
+  const clip = `bp-clip${useId().replace(/[^\w-]/g, '')}`;
   const [yMin, yMax] = insetRange(rangeOf(series), LABEL_ROOM, height);
   const [xMin, xMax] = timeSpan(times, span);
   const range = { xMin, xMax, yMin, yMax };
@@ -61,16 +63,24 @@ export function ChannelPlot({
         yTicks={{ labels: 'inside' }}
         aria-label={label}
       >
-        {series.map((ser) => (
-          <path
-            key={ser.id}
-            className={ser.thick ? 'bp-plot-thick' : 'bp-plot-thin'}
-            d={pathOf(times, ser.values, x, y)}
-            stroke={ser.color ?? hueColor(ser.hue)}
-          >
-            <title>{ser.label ?? ser.id}</title>
-          </path>
-        ))}
+        <defs>
+          <clipPath id={clip}>
+            <rect width={width} height={height} />
+          </clipPath>
+        </defs>
+        {/* The surface lets ticks and labels overflow it; samples outside `range` must not. */}
+        <g clipPath={`url(#${clip})`}>
+          {series.map((ser) => (
+            <path
+              key={ser.id}
+              className={ser.thick ? 'bp-plot-thick' : 'bp-plot-thin'}
+              d={pathOf(times, ser.values, x, y)}
+              stroke={ser.color ?? hueColor(ser.hue)}
+            >
+              <title>{ser.label ?? ser.id}</title>
+            </path>
+          ))}
+        </g>
         <line className="bp-plot-playhead" x1={px} x2={px} y1={0} y2={height} />
       </Plot2D>
     </figure>

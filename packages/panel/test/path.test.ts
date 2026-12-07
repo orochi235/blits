@@ -18,6 +18,20 @@ describe('ChannelPlot paths', () => {
     expect(timeSpan([])).toEqual([0, 1000]);
     expect(timeSpan([0, 40, 3000])).toEqual([0, 3000]);
     expect(timeSpan([0, 40], [200, 800])).toEqual([200, 800]);
+    expect(timeSpan([0, 16])).toEqual([0, 1000]);
+  });
+  it('draws a given span as given, however short', () => {
+    expect(timeSpan([0, 16], [0, 0.5])).toEqual([0, 0.5]);
+  });
+  it('marks a lone value with a zero-length segment, so a round cap draws it as a dot', () => {
+    expect(
+      pathOf(
+        [0],
+        [5],
+        (t) => t,
+        (v) => v,
+      ),
+    ).toBe('M0 5h0');
   });
   it('builds a polyline path, skipping non-finite values', () => {
     expect(
@@ -27,7 +41,7 @@ describe('ChannelPlot paths', () => {
         (t) => t * 10,
         (v) => v,
       ),
-    ).toBe('M0 0M20 2');
+    ).toBe('M0 0h0M20 2h0');
     expect(
       pathOf(
         [0, 1],

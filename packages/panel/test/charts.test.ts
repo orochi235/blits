@@ -1,0 +1,55 @@
+// @vitest-environment happy-dom
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { ChannelPlot } from '../src/ui/ChannelPlot.js';
+import { cellsOf } from '../src/ui/ColorStrip.js';
+
+const parse = (html: string) => {
+  const host = document.createElement('div');
+  host.innerHTML = html;
+  return host;
+};
+
+describe('ChannelPlot', () => {
+  it('clips samples outside a given range to the plot', () => {
+    const host = parse(
+      renderToStaticMarkup(
+        createElement(ChannelPlot, {
+          label: 'x',
+          times: [0, 100, 200, 300],
+          series: [{ id: 'x', hue: 0, values: [0, 1, 2, 3] }],
+          range: [100, 200],
+          playhead: 150,
+        }),
+      ),
+    );
+    const path = host.querySelector('path.bp-plot-thick, path.bp-plot-thin') as Element;
+    const group = path.closest('g[clip-path]') as Element;
+    expect(group).not.toBeNull();
+    const id = /url\(#(.+)\)/.exec(group.getAttribute('clip-path') ?? '')?.[1];
+    const rect = host.querySelector(`[id="${id}"] rect`);
+    expect(rect?.getAttribute('width')).toBe('320');
+    expect(rect?.getAttribute('height')).toBe('90');
+  });
+});
+
+describe('ColorStrip', () => {
+  const half = ['rgb(255 0 0 / 0.5)'];
+  it('shows the last sample at the right edge', () => {
+    const cells = cellsOf([0, 50, 100], [['a'], ['b'], ['c']], (t) => t, 100);
+    expect(cells.map((c) => [c.x0, c.x1, c.colors[0]])).toEqual([
+      [0, 50, 'a'],
+      [50, 99, 'b'],
+      [99, 100, 'c'],
+    ]);
+  });
+  it('never paints two samples over one pixel', () => {
+    const times = Array.from({ length: 720 }, (_, i) => i * (1000 / 60));
+    const colors = times.map(() => half);
+    const cells = cellsOf(times, colors, (t) => (t / 12_000) * 320, 320);
+    for (let i = 1; i < cells.length; i++)
+      expect(cells[i]?.x0).toBeGreaterThanOrEqual(cells[i - 1]?.x1 as number);
+    expect(cells.every((c) => c.x1 > c.x0)).toBe(true);
+  });
+});

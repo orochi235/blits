@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MarkInfo, VoiceInfo } from '../src/protocol.js';
 import { AHEAD_CAP_MS, AHEAD_MS } from '../src/store.js';
-import { axisOf, lanesOf } from '../src/ui/lanes.js';
+import { axisOf, lanesIn, lanesOf } from '../src/ui/lanes.js';
 
 const mark = (
   at: number,
@@ -61,6 +61,26 @@ describe('the plan', () => {
       ['lead', ['line 1', 'line 2']],
       ['chorus', ['fa-la 1']],
     ]);
+  });
+
+  it('keeps a voice with no track off a track named like it', () => {
+    const { lanes } = lanesOf(
+      [mark(100, 1, 'start', 'loose'), mark(200, 2, 'start', 'tracked', '#1')],
+      [],
+    );
+    expect(lanes.map((l) => [l.label, l.spans.map((s) => s.voice)])).toEqual([
+      ['loose', [1]],
+      ['#1', [2]],
+    ]);
+  });
+
+  it('leaves out the lanes whose voices all ended before the axis', () => {
+    const ended = Array.from({ length: 12 }, (_, i) => [
+      mark(100 + i, 10 + i, 'start', `old ${i}`),
+      mark(200 + i, 10 + i, 'end', `old ${i}`),
+    ]).flat();
+    const { lanes } = lanesOf([...ended, mark(2000, 1, 'start', 'next')], []);
+    expect(lanesIn(lanes, [1000, 3000]).map((l) => l.label)).toEqual(['next']);
   });
 
   it('runs the axis a little past now, out to the furthest mark within the cap', () => {

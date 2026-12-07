@@ -10,6 +10,60 @@ section here.
 
 ### Fixed
 
+- The panel's scrub bar stays where it was dragged until the page answers that seek: over a slow
+  connection, such as the DevTools extension's, a clock reading sent before the seek arrived no
+  longer snaps it back. The `seek` command takes an optional `seq`, which `agent()` echoes in
+  `HoldInfo.seek`.
+- The panel's circles button and a voice's ◯ marker count only bounds it can draw: a voice bounded
+  by a finder no longer enables a toggle that draws nothing. `VoiceInfo` gains `circled`, which
+  says so.
+- The panel lists a voice with an `around` weight cued before the mix's first `plot` as bounded
+  once the mix is plotted, so the circles button can be turned on to draw it.
+- The panel's pick button stays enabled while picking is armed, so it can be turned off after the
+  page's last mix goes away.
+- The panel's rate menu lists the held clock's rate when it is none of its presets, such as ×0.75
+  set by the page, rather than showing ×0.
+- The panel's step button is disabled while the held mix has never synced, which has nothing to
+  step, rather than enabled and doing nothing.
+- The panel's scrub bar reaches as far as every clock reading went, including readings that came
+  in the same frame as a later one: it no longer loses the latest time when a seek answers within
+  that frame, and no longer keeps an earlier hold's reach after the clock is freed and held again.
+- Picking another subject in the panel clears the last one's plots at once, rather than showing
+  them under the new pick until the next frame.
+- A `Panel` given another `source` forgets what the last one sent, so it no longer plots the old
+  page's samples, or lists its subjects, under the new page's pick.
+- The outline the panel draws around a hovered subject on the page clears when its row goes away
+  under the pointer: filtered out, collapsed with the window, or unmounted with the panel.
+- Dragging the floating panel follows only the finger or pointer that started the drag: a second
+  touch no longer pulls it elsewhere or ends the drag when it lifts.
+- The floating panel keeps all of its pill or window on screen, measuring it, rather than only a
+  120 px corner: its open, collapse, and resize controls stay reachable when it is dragged to the
+  right edge, opened in a narrow viewport, or left there as the viewport narrows. The window is
+  also no wider or taller than the viewport.
+- A docked panel in a narrow pane gives its sidebar at most 40% of the width, so the plots stay in
+  view rather than being pushed past the pane's edge.
+- The panel's top bar wraps its controls onto another line when the window is too narrow for them,
+  and caps the mix menu's width, so a long mix name no longer pushes the collapse button out of
+  the window.
+- The panel's plan draws the arrow of a voice that plays on from its start, rather than before it,
+  when it starts at the right edge.
+- The panel's plan gives its rows to voices on its time axis, so voices that ended before it no
+  longer fill every row and hide one still to come.
+- The panel's plan gives a voice with no track a lane of its own even when another voice plays on
+  a track named like it, such as `#1`.
+- `ColorStrip` shows a sample at the right edge of its range, as the last sample is when no
+  `range` is given, and paints each pixel with one sample's color, so a translucent color sampled
+  more often than once a pixel no longer shows more opaque than it is.
+- `ChannelPlot` clips its lines to the plot, so samples outside a given `range` no longer draw
+  over the page beside it.
+- `ChannelPlot` draws a value with no finite neighbor as a dot, so a channel with a single sample,
+  as when a subject is picked while its mix is held, shows its value instead of an empty plot.
+- `ChannelPlot` gives a channel with huge values, such as one that stays at `1e20` or spans
+  `-1e308` to `1e308`, a finite y-axis with room above and below its line, rather than a flat or
+  infinite one.
+- `ChannelPlot` and `ColorStrip` draw a `range` shorter than a millisecond as given, rather than
+  widening it to a second, and widen a span of samples shorter than a second to the second their
+  documentation promises.
 - A docked panel no longer keeps the floating window's 200 px minimum height, so in a pane shorter
   than that (a DevTools pane docked at the bottom, say) it fits the pane instead of clipping its lists
   and plots.

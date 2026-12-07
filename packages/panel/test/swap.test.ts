@@ -1,0 +1,83 @@
+// @vitest-environment happy-dom
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Event, Sample, Source } from '../src/protocol.js';
+import { Panel } from '../src/ui/Panel.js';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => {
+  document.body.innerHTML = '';
+});
+
+/** A source that answers a subscribe with `snapshot`, and can send more later. */
+function source(snapshot: Event[]) {
+  const fns = new Set<(e: Event) => void>();
+  const s: Source = {
+    subscribe(fn) {
+      fns.add(fn);
+      for (const e of snapshot) fn(e);
+      return () => fns.delete(fn);
+    },
+    send: () => {},
+  };
+  const emit = (e: Event) => {
+    for (const fn of [...fns]) fn(e);
+  };
+  return { source: s, emit };
+}
+
+const frame = () => new Promise((r) => requestAnimationFrame(() => r(undefined)));
+const sample = (now: number, x: number): Sample => ({
+  now,
+  values: { x },
+  weights: {},
+  read: false,
+});
+const picked = (subject: number): Event[] => [
+  { kind: 'mixes', mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }] },
+  { kind: 'picked', mix: 1, subject },
+];
+const plotted = (host: Element) =>
+  [...host.querySelectorAll('.bp-plot-label')].map((l) => l.textContent);
+
+describe("the panel's samples", () => {
+  it('are forgotten when the panel is given another source', async () => {
+    const a = source(picked(5));
+    const b = source(picked(5));
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { docked: true, source: a.source })));
+    await act(async () => {
+      a.emit({ kind: 'samples', samples: [sample(0, 1), sample(100, 2)], reset: true });
+      await frame();
+    });
+    expect(plotted(host)).toContain('x');
+    await act(async () => {
+      root.render(createElement(Panel, { docked: true, source: b.source }));
+      await frame();
+    });
+    expect(plotted(host)).not.toContain('x');
+    await act(async () => root.unmount());
+  });
+
+  it("are cleared as soon as another subject is picked, before the next frame's", async () => {
+    const a = source(picked(5));
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { docked: true, source: a.source })));
+    await act(async () => {
+      a.emit({ kind: 'samples', samples: [sample(0, 1), sample(100, 2)], reset: true });
+      await frame();
+    });
+    expect(plotted(host)).toContain('x');
+    await act(async () => {
+      a.emit({ kind: 'picked', mix: 1, subject: 6 });
+    });
+    expect(plotted(host)).not.toContain('x');
+    await act(async () => root.unmount());
+  });
+});

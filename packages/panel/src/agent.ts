@@ -31,6 +31,15 @@ export interface AgentOptions {
   ignore?: Element;
 }
 
+/** The circle a voice's bound draws as; none for a finder, whose bound has no shape. */
+function ringOf(
+  within: { readonly x: number; readonly y?: number; readonly r: number } | Finder | undefined,
+): { x: number; y: number; r: number } | undefined {
+  return within === undefined || 'find' in within
+    ? undefined
+    : { x: within.x, y: within.y ?? 0, r: within.r };
+}
+
 /** How far back a newly picked subject's plot is filled from history, ms. */
 const BACKFILL_MS = 10_000;
 const BACKFILL_STEP_MS = 100;
@@ -51,6 +60,8 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let unwatch: (() => void) | null = null;
   let hold: Hold | null = null;
   let elsewhere = false;
+  /** The highest `seq` of the seeks handled. */
+  let sought = 0;
   let lastList = '';
   let voicesAt = Number.NEGATIVE_INFINITY;
   let lastMarks = '';
@@ -85,9 +96,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const sendMixes = () => emit({ kind: 'mixes', mixes: entries().map(mixInfo) });
 
   const holdInfo = (): HoldInfo => {
-    if (hold !== null) return { state: 'held', rate: hold.rate, now: hold.now, reach: hold.reach };
+    if (hold !== null)
+      return { state: 'held', rate: hold.rate, now: hold.now, reach: hold.reach, seek: sought };
     const now = current()?.mix.now ?? Number.NaN;
-    return { state: elsewhere ? 'elsewhere' : 'free', rate: 1, now, reach: now };
+    return { state: elsewhere ? 'elsewhere' : 'free', rate: 1, now, reach: now, seek: sought };
   };
   const sendHold = () => emit({ kind: 'hold', hold: holdInfo() });
 
@@ -108,6 +120,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           within: cued?.within,
         };
         named.set(h.id, v);
+      } else if (v.within === undefined) {
+        // An `around` voice cued before `plot` is bounded once the mix has indices.
+        v.within = e.voice(h)?.within;
       }
       let weight = Number.NaN;
       if (subject !== undefined)
@@ -122,6 +137,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         state: h.state,
         weight,
         bounded: v.within !== undefined,
+        circled: ringOf(v.within) !== undefined,
       };
     });
   };
@@ -136,17 +152,13 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (!circling || e === null) return circles.clear();
     const rings: Ring[] = [];
     for (const h of e.mix.voices()) {
-      const c = named.get(h.id)?.within;
-      // A finder's bound has no shape to draw.
-      if (c !== undefined && !('find' in c))
-        rings.push({ voice: h.id, x: c.x, y: c.y ?? 0, r: c.r });
+      const c = ringOf(named.get(h.id)?.within);
+      if (c !== undefined) rings.push({ voice: h.id, ...c });
     }
     circles.draw(rings, opts.screen ?? offered().screen);
   };
   const circle = (on: boolean) => {
     circling = on;
-    // An `around` voice cued before `plot` was bounded after it was first listed.
-    if (on) named.clear();
     sendVoices();
     drawCircles();
     emit({ kind: 'circles', on });
@@ -313,6 +325,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         sendHold();
         return;
       case 'seek':
+        if (c.seq !== undefined && c.seq > sought) sought = c.seq;
         try {
           hold?.seek(c.to);
         } catch {}
