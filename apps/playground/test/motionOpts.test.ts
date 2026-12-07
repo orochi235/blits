@@ -60,3 +60,20 @@ describe('a sparse vector', () => {
     ).toBe(true);
   });
 });
+
+describe('a target expression', () => {
+  it('that answers other than true or false counts a fault and leaves the subject out', () => {
+    const p = playerOf(
+      comp([
+        voice({
+          id: 'a',
+          target: { code: "() => 'false'" },
+          patch: { kind: 'fn', period: 1000, writes: ['glow'], at: '() => ({ glow: 1 })' },
+        }),
+      ]),
+    );
+    step(p, 10);
+    expect(p.built.faults.get('a')?.first).toBe('target takes true or false');
+    expect(p.built.mix.probe(subjects[0] as (typeof subjects)[0]).glow).toBe(0);
+  });
+});

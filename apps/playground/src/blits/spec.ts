@@ -72,8 +72,16 @@ export function specOf(
       wrote.first ??= wrong;
     },
   );
-  const stagger = v.stagger ? fn<(s: Subject) => number>('stagger', v.stagger, 0) : undefined;
-  const target = v.target ? fn<(s: Subject) => boolean>('target', v.target, false) : undefined;
+  const stagger = v.stagger
+    ? fn<(s: Subject) => number>('stagger', v.stagger, 0, (out) =>
+        finite(out) ? null : 'takes a number',
+      )
+    : undefined;
+  const target = v.target
+    ? fn<(s: Subject) => boolean>('target', v.target, false, (out) =>
+        typeof out === 'boolean' ? null : 'takes true or false',
+      )
+    : undefined;
   const weight = isExpr(v.weight) ? fn<Signal<Subject>>('weight', v.weight, 0) : v.weight;
   if (errors.length > 0 || made === undefined || weight === undefined) return { errors };
   const spec: Spec = {
