@@ -42,10 +42,15 @@ export default demo((d) => {
     button.remove();
   });
 
+  if (ctx === null) {
+    button.textContent = 'Physics could not load';
+    return;
+  }
+
   void RAPIER.init()
     .then(() => {
-      if (gone || ctx === null) return;
-      const width = canvas.clientWidth / SCALE;
+      if (gone) return;
+      const width = Math.max(3, canvas.clientWidth / SCALE);
       // 0 leaves the boxes to physics, 1 puts them in their places; `lag` eases each box between.
       const tidied = level<object>(0);
       const toward = lag(tidied, { riseMs: 150, fallMs: 150 });
@@ -67,10 +72,12 @@ export default demo((d) => {
         RAPIER.RigidBodyDesc.fixed().setTranslation(width + 0.05, 3),
         RAPIER.ColliderDesc.cuboid(0.05, 3),
       );
-      const boxes = Array.from({ length: 12 }, (_, i) =>
+      // Leave each rotated square the room its circumscribed circle needs.
+      const starts = spotsFor(width, 12, SIZE * Math.SQRT2, 2.7);
+      const boxes = starts.map(([x, y], i) =>
         sim.body(
           RAPIER.RigidBodyDesc.dynamic()
-            .setTranslation(1 + ((i % 6) * (width - 2)) / 5, 3 + Math.floor(i / 6) * 1.2)
+            .setTranslation(x, y)
             .setRotation(i * 0.4),
           RAPIER.ColliderDesc.cuboid(SIZE, SIZE),
         ),
@@ -102,13 +109,14 @@ export default demo((d) => {
           canvas.height = HEIGHT * devicePixelRatio;
           ctx.scale(devicePixelRatio, devicePixelRatio);
           ctx.fillStyle = getComputedStyle(root).color;
-          ctx.fillRect(0, HEIGHT - 2, canvas.clientWidth, 2);
-          // The world keeps the width it started at, scaled to fit the canvas as it is now.
-          const px = width > 0 ? canvas.clientWidth / width : SCALE;
+          // Fit narrower canvases, and center the same world at its original scale when widened.
+          const px = Math.min(SCALE, canvas.clientWidth / width);
+          const left = (canvas.clientWidth - width * px) / 2;
+          ctx.fillRect(left, HEIGHT - FLOOR * px, width * px, 2);
           for (const box of boxes) {
             sim.mix.probe(box, pose);
             ctx.save();
-            ctx.translate(pose.position[0] * px, HEIGHT - pose.position[1] * px);
+            ctx.translate(left + pose.position[0] * px, HEIGHT - pose.position[1] * px);
             ctx.rotate(-pose.rotation);
             ctx.fillRect(-SIZE * px, -SIZE * px, 2 * SIZE * px, 2 * SIZE * px);
             ctx.restore();
