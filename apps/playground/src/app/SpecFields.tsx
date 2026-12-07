@@ -268,7 +268,7 @@ export const deleteRow =
 
 function DeleteButton({ label }: { label: string }) {
   const spec = useSpec();
-  const blocked = 'kind' in spec.x && deleteGroup(spec.comp, spec.x.id) === spec.comp;
+  const blocked = !('patch' in spec.x) && deleteGroup(spec.comp, spec.x.id) === spec.comp;
   return (
     <PropertyRow group span layout="inline" label="">
       <Button size="sm" onClick={spec.onDelete} disabled={blocked}>

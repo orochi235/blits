@@ -83,11 +83,18 @@ describe('joinGroup', () => {
 
   it('joining a span drops the start and the start anchor, keeping the end anchor', () => {
     const c = comp(
-      [vv('a', { start: 300, anchor: { in: 50, end: { after: 'b' } } }), vv('b')],
+      [
+        vv('a', { start: 300, anchor: { in: 50, end: { after: { name: 'b', score: 'score' } } } }),
+        vv('b', { score: 'score' }),
+      ],
       [span('s')],
     );
     const d = joinGroup(c, 'a', 's');
-    expect(vo(d, 'a')).toMatchObject({ owner: 's', start: 0, anchor: { end: { after: 'b' } } });
+    expect(vo(d, 'a')).toMatchObject({
+      owner: 's',
+      start: 0,
+      anchor: { end: { after: { name: 'b', score: 'score' } } },
+    });
     expect(vo(d, 'a')?.anchor).not.toHaveProperty('in');
     loads(d);
     const bare = joinGroup({ ...c, voices: [vv('a', { anchor: { start: 5 } })] }, 'a', 's');
