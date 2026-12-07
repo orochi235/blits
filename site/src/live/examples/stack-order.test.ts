@@ -91,12 +91,13 @@ it('makes room for the latest Double hit bursts and stops syncing the replaced m
 });
 
 it('keeps neighboring swap buttons focused and drops both original mixes', async () => {
-  const { root } = await start(stack);
+  const { button } = await start(stack);
   vi.advanceTimersByTime(32);
   const old = [entry('stack-order-cued')?.mix, entry('stack-order-yours')?.mix];
   const times = old.map((mix) => mix?.now);
-  const swap = root.querySelector<HTMLButtonElement>('[aria-label="Swap C and A"]');
-  if (!swap) throw new Error('missing swap button');
+  expect(old.every((mix) => mix !== undefined)).toBe(true);
+  const swap = button('⇄');
+  expect(swap.ariaLabel).toBe('Swap C and A');
   swap.focus();
   swap.click();
   expect(document.activeElement).toBe(swap);
