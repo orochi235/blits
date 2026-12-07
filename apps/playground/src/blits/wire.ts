@@ -1,5 +1,5 @@
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { findsOnly, markQueryFor, waitOn } from './anchor';
+import { findsOnly, markQueryFor, waitOn, waitsOnSelfIn } from './anchor';
 import { blendOf, setBlend, withVoice } from './blend';
 import { type Composition, type Group, isExpr, type Voice } from './composition';
 import { setGroup } from './groupEdits';
@@ -80,16 +80,19 @@ function placed(
   if (!q) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (JSON.stringify(anchor) === JSON.stringify(item.anchor)) return c;
-  if ('patch' in item) return withVoice(c, { ...item, anchor });
-  return setGroup(c, { ...item, anchor });
+  const next =
+    'patch' in item ? withVoice(c, { ...item, anchor }) : setGroup(c, { ...item, anchor });
+  // A blend passes the anchor to every member, the source among them; a loop closes on itself.
+  return waitsOnSelfIn(c, next) ? c : next;
 }
 
 /**
  * `c` with the edge a drag from port `a` to port `b` describes, or null when it describes none,
- * changes nothing, or leaves something `load` refuses. A signal dropped on a voice's or group's top
- * becomes its `weight`, or a blend's signal for a voice in one. From a start or end, or a mark, to
- * a start or end anchors the second to the first: `{ with }` its start or a mark, `{ after }` its
- * end. A drag the other way, from a top or a start onto a signal or a mark, is read in reverse.
+ * changes nothing, leaves something `load` refuses, or leaves a voice or group waiting on itself.
+ * A signal dropped on a voice's or group's top becomes its `weight`, or a blend's signal for a
+ * voice in one. From a start or end, or a mark, to a start or end anchors the second to the first:
+ * `{ with }` its start or a mark, `{ after }` its end. A drag the other way, from a top or a start
+ * onto a signal or a mark, is read in reverse.
  * Under a span, a start is the span's to place and is refused.
  */
 export function wired(

@@ -89,6 +89,13 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
         (q.writes === undefined ||
           ('patch' in y && (writesOf(y.patch) as string[]).includes(q.writes))),
     );
+    // As blits refuses it: its own name, with no other item answering to it.
+    if (asker === self && met.length === 0 && q.name === self.name)
+      if ((q.score ?? self.score) === self.score)
+        return [
+          { x: self, side: 'start' },
+          { x: self, side: 'out' },
+        ];
     const resolver = q.resolver ?? 'last';
     const picked =
       met.length > 1 && (resolver === 'first' || resolver === 'last')
@@ -116,6 +123,18 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
     }
   }
   return false;
+}
+
+/** Whether a voice or group whose anchor `next` changed from `c`'s waits on itself in `next`. */
+export function waitsOnSelfIn(c: Composition, next: Composition): boolean {
+  const all = (k: Composition) => [...k.voices, ...(k.groups ?? [])];
+  const was = new Map(all(c).map((x) => [x.id, JSON.stringify(x.anchor)]));
+  return all(next).some(
+    (x) =>
+      x.anchor !== undefined &&
+      was.get(x.id) !== JSON.stringify(x.anchor) &&
+      waitsOnSelf(next, x, x.anchor),
+  );
 }
 
 /**

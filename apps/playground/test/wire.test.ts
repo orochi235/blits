@@ -127,6 +127,24 @@ describe('wired', () => {
     expect(wired(c, codes, end('voice:a2', 'e'), end('voice:b', 'w'))).toBe(null);
   });
 
+  it('refuses a wire between two members of one blend, which would name the source itself', () => {
+    const c = flowOf(blend).code;
+    const [m, n] = blend.voices;
+    expect(wired(blend, c, end(`voice:${m?.id}`, 'e'), end(`voice:${n?.id}`, 'w'))).toBe(null);
+  });
+
+  it('refuses a wire that closes a loop of anchors', () => {
+    const c = {
+      ...base,
+      voices: base.voices.map((v) =>
+        v.id === 'a' ? { ...v, anchor: { start: { after: 'b' } } } : v,
+      ),
+    };
+    const codes = flowOf(c).code;
+    expect(wired(c, codes, end('voice:a', 'e'), end('voice:b', 'w'))).toBe(null);
+    expect(wired(c, codes, end('voice:b', 'e'), end('voice:a', 'e'))).not.toBe(null);
+  });
+
   it('refuses to anchor a voice to one outside its group, which blits never finds', () => {
     expect(wired(base, code, end('voice:a', 'e'), end('voice:k', 'e'))).toBe(null);
     expect(wired(base, code, end('group:s', 'e'), end('voice:a', 'w'))).not.toBe(null);
