@@ -23,9 +23,10 @@ Open DevTools on a page running blits and choose the **blits** tab. It finds mix
 blits release that has `watched()`.
 
 - **Scrubbing back** needs history, which most apps don't keep. Press **Reload with history**:
-  the tab reloads, and every mix made from then on keeps 10 s of history. That lasts until the
-  tab closes or you press **Stop history**. It is per origin, so going to another site or
-  another localhost port needs the button again there.
+  the tab reloads with a 10 s history fallback for mixes without explicit history settings.
+  Mixes with their own settings still use them and need a tape to scrub. **Stop history** removes
+  the fallback on reload. The preference lasts until the tab closes and is per origin, so use
+  the button again on a different site or localhost port.
 - **Picking on the page** works for DOM subjects as it is. For a three.js scene, the app can
   hand over its own lookup with `offer({ pick, outline })` from `@msb235/blits-panel`.
 - Top frame only: blits inside an iframe isn't shown.
@@ -36,7 +37,7 @@ blits release that has `watched()`.
 
 | Piece | Runs in | Does |
 |---|---|---|
-| `start.js` | every page, as it starts, in the page's world | Reads the history mark from `sessionStorage`; if set, gives the page's mixes history. |
+| `start.js` | every page, as it starts, in the page's world | Reads the history mark from `sessionStorage`; if set, supplies a history fallback. |
 | `page.js` | the inspected page's world, once the tab connects | Leaves a slot the worker starts and ends the panel's `agent()` through, by the token of the attach that owns it, and speaks over `window` messages. |
 | `relay.js` | the inspected page's isolated world, once the tab connects | Carries those messages to and from the worker. |
 | `worker.js` | the extension's service worker | Pairs each DevTools tab with its page, and sets and clears the history mark. |

@@ -6,6 +6,7 @@ export type Status =
   | { state: 'waiting' }
   | {
       state: 'attached';
+      attachment: number;
       history: number | null;
       /** Whether a history change was asked for and has not attached or been refused yet. */
       changing: boolean;
@@ -26,6 +27,7 @@ export interface StatusStore {
  * before anyone reads it is kept. `attached` runs on each attach.
  */
 export function createStatus(wire: Wire, attached: () => void): StatusStore {
+  let attachment = 0;
   let status: Status = { state: 'waiting' };
   const fns = new Set<() => void>();
   const set = (next: Status) => {
@@ -35,9 +37,16 @@ export function createStatus(wire: Wire, attached: () => void): StatusStore {
   wire.listen((text) => {
     const m = decode<Partial<Control>>(text);
     if (m.ctl === 'attached') {
-      set({ state: 'attached', history: m.history ?? null, changing: false, refused: null });
+      set({
+        state: 'attached',
+        attachment: ++attachment,
+        history: m.history ?? null,
+        changing: false,
+        refused: null,
+      });
       attached();
-    } else if (m.ctl === 'unreachable')
+    } else if (m.ctl === 'waiting') set({ state: 'waiting' });
+    else if (m.ctl === 'unreachable')
       set({ state: 'unreachable', why: m.why ?? 'the page could not be reached' });
     else if (m.ctl === 'detached') set({ state: 'detached' });
     else if (m.ctl === 'refused' && status.state === 'attached')
@@ -51,8 +60,9 @@ export function createStatus(wire: Wire, attached: () => void): StatusStore {
     get: () => status,
     toggle() {
       if (status.state !== 'attached' || status.changing) return;
-      wire.send(encode({ ctl: 'history', ms: status.history === null ? HISTORY_MS : null }));
+      const ms = status.history === null ? HISTORY_MS : null;
       set({ ...status, changing: true });
+      wire.send(encode({ ctl: 'history', ms }));
     },
   };
 }
