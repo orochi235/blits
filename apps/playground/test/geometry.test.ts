@@ -168,6 +168,14 @@ describe('slopePolygon', () => {
   });
 });
 
+describe('blockEnd', () => {
+  it('runs past a blank lane to the deeper rows below it', () => {
+    const top = header({ lane: 0 });
+    const clips = [clip({ id: 'm', lane: 2, depth: 1 }), clip({ id: 'n', lane: 3, depth: 0 })];
+    expect(blockEnd(top, clips, [top])).toBe(2);
+  });
+});
+
 describe('groupBrackets', () => {
   it('shares a column between spans that do not overlap, whatever order they come in', () => {
     const clips = [

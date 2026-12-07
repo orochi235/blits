@@ -149,14 +149,20 @@ export function groupBrackets(clips: readonly Clip[]): Bracket[] {
 export const laneCount = (clips: readonly Clip[], headers: readonly Header[]): number =>
   Math.max(1, ...clips.map((c) => c.lane + 1), ...headers.map((h) => h.lane + 1));
 
-/** The last lane of `h`'s block: every lane below it holding a row deeper than it. */
+/** The last lane of `h`'s block: its last row deeper than it before the next that is not; blank
+ *  lanes between end nothing. */
 export function blockEnd(h: Header, clips: readonly Clip[], headers: readonly Header[]): number {
   const depths = new Map<number, number>();
   for (const c of clips) depths.set(c.lane, c.depth ?? 0);
   for (const x of headers) depths.set(x.lane, x.depth);
+  const lanes = laneCount(clips, headers);
   let last = h.lane;
-  for (let d = depths.get(last + 1); d !== undefined && d > h.depth; d = depths.get(last + 1))
-    last++;
+  for (let lane = h.lane + 1; lane < lanes; lane++) {
+    const d = depths.get(lane);
+    if (d === undefined) continue;
+    if (d <= h.depth) break;
+    last = lane;
+  }
   return last;
 }
 
