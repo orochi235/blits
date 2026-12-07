@@ -399,36 +399,6 @@ describe("an owned voice's start mark", () => {
   const startMark = (m: ReturnType<typeof mix<Part, Pose>>, id: number) =>
     m.marks(-10_000, 10_000).find((k) => k.voice === id && k.mark === 'start')?.timestamp;
 
-  it('falls no earlier than its owner opens, for the child and for those that follow it', () => {
-    const m = mix<Part, Pose>(K);
-    m.sync(0);
-    const owner = m.owns({ start: 1000, seek: 500 });
-    const lead = m.cue({
-      owner,
-      name: 'lead',
-      score: 's',
-      patch: hold(2000),
-      loop: false,
-      start: 0,
-    });
-    const top = m.cue({
-      name: 'top',
-      patch: hold(100),
-      loop: false,
-      anchor: { start: { with: { score: 's', name: 'lead' } } },
-    });
-    const sib = m.cue({
-      owner,
-      name: 'sib',
-      score: 's',
-      patch: hold(100),
-      loop: false,
-      anchor: { start: { with: 'lead' } },
-    });
-    m.sync(10);
-    expect([lead, top, sib].map((h) => startMark(m, h.id))).toEqual([1000, 1000, 1000]);
-  });
-
   it('has none where a paused clock below a clock running back never reaches it', () => {
     const m = mix<Part, Pose>(K);
     m.sync(0);

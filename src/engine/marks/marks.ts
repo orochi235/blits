@@ -1,7 +1,7 @@
 import type { Mark, MarkName } from '../../types.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
-import { markedStartOf } from '../time/place.js';
+import { startOf } from '../time/place.js';
 import { inPass, type Listed } from '../time/transport/book.js';
 import type { Transport } from '../time/transport/transport.js';
 import { none, type Voice } from '../voice/voice.js';
@@ -164,7 +164,7 @@ export function markOf<I, O>(
 ): number | undefined {
   if (!Number.isFinite(voice.start)) return undefined;
   // A mark is known only while every clock above it is fixed.
-  const start = markedStartOf(voice);
+  const start = startOf(voice);
   if (!Number.isFinite(start)) return undefined;
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))

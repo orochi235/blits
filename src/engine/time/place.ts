@@ -4,26 +4,13 @@ import type { Mixer } from '../mix/mixer.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Voice } from '../voice/voice.js';
 import { fadeMsFor, same } from './clock.js';
-import { mixTime, ownerReading, turnedBack } from './owner.js';
+import { mixTime, ownerReading } from './owner.js';
 import { mixAt, resolve } from './resolve.js';
 import { refloor } from './spans.js';
 
 /** A voice's start as mix time. */
 export function startOf<I, O>(voice: Voice<I, O>): number {
   return voice.owner === null ? voice.start : mixTime(voice.owner, voice.start);
-}
-
-/**
- * A voice's start as its mark gives it, mix time: no earlier than its owner opens, where a clock
- * running forward shows it from then, partway in; Infinity where a clock running back never gets to it.
- */
-export function markedStartOf<I, O>(voice: Voice<I, O>): number {
-  const owner = voice.owner;
-  if (owner === null) return voice.start;
-  const t = mixTime(owner, voice.start);
-  const opens = markedStartOf(owner);
-  if (!(t < opens)) return t;
-  return turnedBack(voice) ? Number.POSITIVE_INFINITY : opens;
 }
 
 export function pin<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, u: number): void {
