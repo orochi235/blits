@@ -1,4 +1,4 @@
-import { type Kit, passesOf, phaseAt } from '@msb235/blits';
+import { type Kit, passAt, passesOf, phaseAt } from '@msb235/blits';
 import {
   type Expr,
   isMotion,
@@ -71,6 +71,32 @@ export function phaseOf(
     period *
     phaseAt(Number.isFinite(passes) ? Math.max(0, elapsed) : elapsed, period, passes, rate < 0)
   );
+}
+
+/** Seek within the current pass, staying on its side of a boundary shared with another pass. */
+export function elapsedForPhase(
+  phase: number,
+  elapsed: number | undefined,
+  period: number,
+  rate: number,
+  loop: Voice['loop'],
+): number {
+  if (!(period > 0)) return 0;
+  const passes = passesOf(loop);
+  const where = Number.isFinite(elapsed) ? (elapsed as number) : 0;
+  const pass = passAt(
+    Number.isFinite(passes) ? Math.max(0, where) : where,
+    period,
+    passes,
+    rate < 0,
+  );
+  const start = pass * period;
+  const end = Math.min((pass + 1) * period, passes * period);
+  const at = Math.min(start + Math.max(0, phase), end);
+  const step = Math.max(Number.MIN_VALUE, Math.abs(at) * Number.EPSILON);
+  if (rate >= 0 && at === end) return Math.max(start, end - step);
+  if (rate < 0 && at === start && start > 0) return Math.min(end, start + step);
+  return at;
 }
 
 function blank(kind: Kind): PatchSource {
@@ -186,7 +212,7 @@ export interface PatchPanelProps {
   /** The voice's clock, its handle's `elapsed`; undefined when it is not cued. */
   elapsed: number | undefined;
   rate?: number;
-  onSeek?(phase: number): void;
+  onSeek?(elapsed: number): void;
   onChange(v: Voice): void;
 }
 
@@ -295,7 +321,7 @@ export function PatchPanel({
             const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
             setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
           }}
-          onSeek={(t) => onSeek?.(t)}
+          onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}
           renderKeyEditor={(editor) => {
             const stop = stopOfKey(editor.key.easing);
             const channel = editor.track.label as ChannelName;

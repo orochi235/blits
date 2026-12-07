@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { createEdits } from '@pg/app/edits';
 import { openAsEdit, openLink, shareUrl } from '@pg/app/useComposition';
 import type { Composition } from '@pg/blits/composition';
@@ -43,3 +44,27 @@ describe('openLink', () => {
     expect(openLink(new URL(url).hash, () => {})).toBe('opened');
   });
 });
+
+it.each(['weight', 'bounds', 'fit cap'])(
+  'blurs the pending %s before opening the composition',
+  (field) => {
+    const start = comp([]);
+    const draft = { ...start, title: field };
+    const e = createEdits<Composition>(start, () => {});
+    const control = document.createElement('input');
+    document.body.append(control);
+    control.focus();
+    control.onblur = () => e.draft(draft);
+    try {
+      openAsEdit(e)(c);
+      expect(document.activeElement).not.toBe(control);
+      expect(e.now()).toBe(c);
+      e.undo();
+      expect(e.now()).toBe(draft);
+      e.undo();
+      expect(e.now()).toBe(start);
+    } finally {
+      control.remove();
+    }
+  },
+);
