@@ -24,7 +24,9 @@ function toggle(d: Pick<Demo, 'on'>, clock: { rate: number }, button: HTMLElemen
   let shown: boolean | undefined;
   let speed = clock.rate === 0 ? 1 : clock.rate;
   const label = () => {
-    const paused = clock.rate === 0;
+    const rate = clock.rate;
+    const paused = rate === 0;
+    if (!paused) speed = rate;
     if (paused !== shown) showPlay(button, paused);
     shown = paused;
   };
