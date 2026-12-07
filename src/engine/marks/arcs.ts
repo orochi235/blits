@@ -2,7 +2,7 @@ import type { ArcHandle, ArcSpec, ArcVoice, Handle, VoiceSpec } from '../../type
 import { remapLength } from '../../values/motion/easing/remap.js';
 import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
-import { fadeMsFor } from '../time/clock.js';
+import { fadeMsFor, spanOf } from '../time/clock.js';
 import { ownerReading } from '../time/owner.js';
 import { startAt } from '../time/place.js';
 import { refit } from '../time/spans.js';
@@ -88,14 +88,17 @@ export function arcShare<I, O>(
   return total > 1 ? own / total : own;
 }
 
-/** How long a part lasts: its longest voice's `duration`, or patch duration times passes. */
+/**
+ * How long a part lasts: its longest voice's `duration`, or patch duration times passes, Infinity
+ * for a patch with no duration, as a voice's own clock plays it.
+ */
 function lengthOf<I, O, H>(part: readonly ArcVoice<I, O, H>[]): number {
   let most = 0;
   for (const v of part) {
     const loop = v.loop;
     const passes = loop === undefined || loop === false ? 1 : loop === true ? Infinity : loop;
     const pass = v.remap === undefined ? v.patch.duration : remapLength(v.remap, v.patch.duration);
-    const own = v.duration ?? (pass > 0 ? pass * passes : 0);
+    const own = v.duration ?? spanOf(pass, passes);
     if (!(own >= 0)) throw new RangeError(`blits: an arc's part lasts 0 ms or more, not ${own}`);
     if (own > most) most = own;
   }
@@ -131,7 +134,9 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
   const lengths = parts.map((p) => (p === undefined ? 0 : lengthOf(p)));
   for (const p of [0, 2])
     if (!Number.isFinite(lengths[p]))
-      throw new Error(`blits: an arc's ${PARTS[p]} has to end, so it cannot loop for good`);
+      throw new Error(
+        `blits: an arc's ${PARTS[p]} has to end, so it cannot loop for good or go without a duration`,
+      );
   const held = hold === 'open' ? Number.POSITIVE_INFINITY : (hold ?? lengths[1] ?? 0);
   if (!(held >= 0)) throw new RangeError(`blits: an arc holds for 0 ms or more, not ${hold}`);
   const fade = blend ?? 0;

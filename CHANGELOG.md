@@ -144,6 +144,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   1.06, and a spring each in 2.29, from 2.84, with the same values.
 - An arc given an empty list for a part treats it as a part it lacks, so the part before plays on,
   where the empty part used to take the arc's weight and play nothing.
+- An arc part whose patch has no duration, and no `duration` of its own, plays for good as an
+  active, held open, and is refused as an enter or an exit, which have to end; it used to last 0 ms,
+  so the arc left at once.
 
 ## 1.8.2
 
