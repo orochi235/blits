@@ -16,6 +16,11 @@ Owner tags:
 
 ## Engine
 
+- **[maintainer] What should GPU readback return for an oversized destination?** (2026-12-07,
+  `core.gpu.side` D11, guided fix 35): `GpuSide.read` promises to return the supplied array if it
+  fits, while `GpuRead.values` promises the exact result length. The implementation and tests
+  return a truncated view. Confirm whether to document that view or return the supplied array.
+
 - **[maintainer] A mix can't start off the debug list** (2026-12-07, `site.src.explainers.kit.scene`
   D24): `mix()` always registers it (`made` → `register` in `src/engine/mix/mixer.ts`), so a scratch
   mix an explainer makes shows in the panel. Fixing it takes a new `MixOptions` field.
