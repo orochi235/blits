@@ -146,10 +146,11 @@ export function traceMix<I, O>(
         exact = false;
         const e = Math.min(NUDGE, grid / 2, (b - a) / 4);
         add(a, value(a === from ? a : a + e));
+        const slack = Math.min(grid / 2, Number.EPSILON * Math.max(Math.abs(a), Math.abs(b)));
         for (let k = Math.max(0, Math.ceil((a - from) / grid)); ; k++) {
           const g = from + k * grid;
-          if (g >= b) break;
-          if (g > a) add(g, value(g));
+          if (g >= b - slack) break;
+          if (g > a + slack) add(g, value(g));
         }
         add(b, value(b === to ? b : b - e));
       }
