@@ -186,7 +186,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     e.subjects().map((s) => ({ id: ids.of(s), label: e.label(s) }));
 
   /** Sends the subject list where it changed, and notes which mix lists each subject. */
-  const sendSubjects = () => {
+  const sendSubjects = (prepared?: SubjectInfo[]) => {
     const next = new Map<unknown, number>();
     const e = current();
     for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
@@ -194,7 +194,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     owners = next;
     ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
     if (e === null) return;
-    const list = subjectList(e);
+    const list = prepared ?? subjectList(e);
     const text = JSON.stringify(list);
     if (text === lastList) return;
     lastList = text;
@@ -264,6 +264,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const pickMix = (id: number | null) => {
     const e = id === null ? undefined : byId(id);
+    const prepared = e === undefined ? undefined : subjectList(e);
     if (hold !== null && (e === undefined || !hold.mixes.includes(e.mix))) freeHold();
     unwatch?.();
     unwatch = null;
@@ -275,7 +276,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (e !== undefined) unwatch = e.watch(onFrame);
     emit({ kind: 'picked', mix: curId, subject: null });
     emit({ kind: 'samples', samples: [], reset: true });
-    sendSubjects();
+    sendSubjects(prepared);
     sendVoices();
     drawCircles();
     sendHold();
@@ -371,7 +372,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const offRegistry = registry.on((change) => {
     sendMixes();
     if (change.kind === 'gone' && curId === change.id) pickMix(null);
-    pickOnly();
+    try {
+      pickOnly();
+    } catch {}
   });
   const timer = setInterval(sendSubjects, LIST_MS);
   const dispose = () => {

@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- A throwing subject label leaves an automatic mix selection untouched.
+
 - A panel subscription that throws during initialization no longer receives later updates.
 
 - Page picking still finds a subject after its previous mix closes.

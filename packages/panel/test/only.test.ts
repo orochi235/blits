@@ -53,6 +53,37 @@ it('takes back its hooks when picking the only mix throws', () => {
   }
 });
 
+it('leaves a failed automatic selection unpicked and unwatched', () => {
+  const other = mix<unknown, { x: number }>(K, { name: 'automatic-other' });
+  let fail = true;
+  const m = mix<unknown, { x: number }>(K, {
+    name: 'automatic-bad-label',
+    labelOf: () => {
+      if (fail) throw new Error('no label');
+      return 'subject';
+    },
+  });
+  m.cue({
+    patch: patch<unknown, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: [{}],
+  });
+  const { a, last } = setup();
+  try {
+    other.close();
+    const seen: Event[] = [];
+    fail = false;
+    a.subscribe((e) => seen.push(e))();
+    expect(seen.find((e) => e.kind === 'picked')).toMatchObject({ mix: null });
+    expect(m.probe).toBe(Object.getPrototypeOf(m).probe);
+    a.send({ kind: 'mix', id: last('mixes')?.mixes[0]?.id as number });
+    expect(last('subjects')?.subjects[0]?.label).toBe('subject');
+  } finally {
+    a.dispose();
+    other.close();
+    m.close();
+  }
+});
+
 it('picks the only mix on the page, and nothing once there are two', () => {
   const first = setup();
   expect(first.last('picked')?.mix).toBeNull();
