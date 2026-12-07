@@ -33,11 +33,19 @@ export function picking(
     opts.ignore !== undefined && ev.composedPath().includes(opts.ignore);
 
   /** The subject under a point, and the mix that lists it. */
-  const at = (x: number, y: number): [unknown, number] | undefined => {
+  const at = (ev: MouseEvent): [unknown, number] | undefined => {
+    const { clientX: x, clientY: y } = ev;
     const custom = (opts.pick ?? offered().pick)?.(x, y);
     if (custom !== undefined) {
       const e = hooks.owner(custom);
       if (e !== undefined) return [custom, e];
+    }
+    // The event path reaches inside an open shadow root even when document hit testing
+    // returns its host.
+    for (const el of ev.composedPath()) {
+      if (!(el instanceof Element) || !(el.getRootNode() instanceof ShadowRoot)) continue;
+      const e = hooks.owner(el);
+      if (e !== undefined) return [el, e];
     }
     const els =
       typeof document.elementsFromPoint === 'function'
@@ -55,14 +63,14 @@ export function picking(
 
   const onMove = (ev: PointerEvent) => {
     if (inPanel(ev)) return;
-    const hit = at(ev.clientX, ev.clientY);
+    const hit = at(ev);
     outline(hit === undefined ? null : { subject: hit[0] });
   };
   const onClick = (ev: MouseEvent) => {
     if (inPanel(ev)) return;
     ev.preventDefault();
     ev.stopPropagation();
-    const hit = at(ev.clientX, ev.clientY);
+    const hit = at(ev);
     arm(false);
     if (hit !== undefined) hooks.picked(hit[0], hit[1]);
   };

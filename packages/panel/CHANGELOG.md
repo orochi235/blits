@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Page picking finds tracked elements inside open shadow roots.
+
 - A disposed panel no longer keeps subjects from its last scene alive.
 
 - Disposing the panel releases its clock, watchers, and overlays even when a subscriber throws.

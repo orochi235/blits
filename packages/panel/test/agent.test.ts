@@ -510,3 +510,25 @@ it('completes disposal when a disarming subscriber throws', () => {
   expect(m.now).toBeGreaterThan(0);
   expect(() => a.dispose()).not.toThrow();
 });
+
+it('picks a registered child in an open shadow root', () => {
+  const host = document.createElement('div');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const button = document.createElement('button');
+  shadow.append(button);
+  document.body.append(host);
+  const m = mix<unknown, Pose>(K, { name: 'agent-shadow' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [button] });
+  const { a, last } = setup();
+  const id = last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number;
+  a.send({ kind: 'mix', id });
+  a.send({ kind: 'arm', on: true });
+  const hit = vi.spyOn(document, 'elementsFromPoint').mockReturnValue([host]);
+  try {
+    button.dispatchEvent(new MouseEvent('click', { composed: true, bubbles: true }));
+    expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
+  } finally {
+    hit.mockRestore();
+  }
+});
