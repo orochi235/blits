@@ -1,0 +1,629 @@
+{
+ "area": "apps.playground.app.PatchPanel",
+ "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+ "files": [
+  "apps/playground/src/app/ChannelTiming.tsx",
+  "apps/playground/src/app/EaseField.tsx",
+  "apps/playground/src/app/KeyEditor.tsx",
+  "apps/playground/src/app/PatchLive.module.css",
+  "apps/playground/src/app/PatchPanel.tsx",
+  "apps/playground/src/app/WaveFields.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.31191359999999996,
+   "minutes": 2.6679666666666666,
+   "at": "2026-12-07T01:30:30.947Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.28966040000000004,
+   "minutes": 2.202033333333333,
+   "at": "2026-12-07T01:32:44.136Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.36482159999999997,
+   "minutes": 2.9313,
+   "at": "2026-12-07T01:35:40.965Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.276146,
+   "minutes": 2.1919166666666667,
+   "at": "2026-12-07T01:37:53.125Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.3423392,
+   "minutes": 2.3483666666666667,
+   "at": "2026-12-07T01:40:14.841Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Selecting linear on a multi-channel key leaves the old curve playing",
+   "where": "apps/playground/src/app/KeyEditor.tsx:40 (KeyEditor)",
+   "severity": "medium",
+   "scenario": "At a stop with both offset and scale keys and an ease-in curve, select linear on the offset key → the picker sets that track's easing to undefined, but the scale key still carries ease-in. Reconstructing the shared stop restores ease-in for both and the selector snaps back.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/src/blits/keys.ts"
+   ],
+   "size": "design",
+   "cause": "the key editor edits one track while authored easing is shared by every channel at the stop",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D16",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A voice frozen after its last pass shows the playhead at the first key.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:59 (phaseOf)",
+   "severity": "medium",
+   "scenario": "Play a 1,000 ms keys patch once with freeze set to after. At the last frame the handle still reports elapsed time, so modulo wraps the playhead to 0 at 1,000 ms and keeps cycling it as raw time advances. The engine holds the last key at 1,000 ms.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "raw elapsed wrapped without the voice's finite pass limit",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Another channel can silently overwrite a key's curve change.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:263 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Give a stop both offset and scale values and an explicit ease. Edit the curve on whichever track is iterated first. The unchanged key on the later track still carries the old ease at that time and overwrites the edited curve when the panel rebuilds the shared stop.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts",
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/src/app/KeyEditor.tsx"
+   ],
+   "size": "design",
+   "cause": "one shared stop ease round-tripped as independent track eases",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The key editor displays step easing as linear.",
+   "where": "apps/playground/src/app/KeyEditor.tsx:40 (KeyEditor)",
+   "severity": "medium",
+   "scenario": "Select a key on an imported stop with a four-step ease. The track adapter supplies undefined to the picker, which already displays linear, while playback still steps. Choosing linear cannot clear the old ease because the stop rebuild preserves step easing whenever the track supplies no representable replacement.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts",
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "unsupported stored ease and an explicit linear edit share the same representation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Scrub gestures on the timeline ruler have no effect.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:261 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Press or drag the ruler of a running keys patch. Timeline starts its scrub interaction and sends seek times to the supplied callback, which ignores them. The voice and its playhead continue playing through the gesture.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx",
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "enabled ruler uses an empty seek callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Graph mode is unreachable in the keys timeline.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:260 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Open a keys patch and try to switch its timeline from dope sheet to graph. The panel initializes dope mode and hides Timeline's transport row, which contains the only Graph switch, so the mode cannot change.",
+   "size": "function",
+   "cause": "hiding transport also hides the mode switch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Selecting linear on a tween restores its default eased curve.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:308 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Open a newly created tween. Its picker displays linear while TweenShape defaults to CSS ease. Change it to another named curve and then select linear. The picker sends undefined and the panel deletes the ease property, so playback again uses CSS ease.",
+   "fix": [
+    "apps/playground/src/app/EaseField.tsx"
+   ],
+   "size": "function",
+   "cause": "keys and tween eases share a linear interpretation of an absent value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Choosing a named curve can make a saved composition fail to reopen.",
+   "where": "apps/playground/src/app/EaseField.tsx:89 (EaseField)",
+   "severity": "high",
+   "scenario": "Choose easeOutQuad for a patch or channel, then export and reopen the composition. The editor writes the name as a string and playback accepts it, but the import validator only accepts linear, CSS names, and the supported object forms. It rejects the composition. The key editor's named-curve path can write the same value.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "picker and loader accept different named eases",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Moving a key can delete its authored step easing.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:263 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Import a scale key at 500 ms with a four-step ease and drag it to 600 ms. The old ease was omitted from the timeline key, and the rebuild looks it up by the new time. The moved key loses the steps and takes the channel or patch fallback.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts",
+    "apps/playground/src/blits/easing.ts"
+   ],
+   "size": "design",
+   "cause": "unsupported ease recovered by timestamp instead of key identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The wave controls reject negative cycle counts that playback supports.",
+   "where": "apps/playground/src/app/WaveFields.tsx:25 (waveNodes)",
+   "severity": "low",
+   "scenario": "Import a sine wave with cycles set to -1, which runs the wave backward, then try to author -2 in the cycles field. The field has a zero minimum and writtenWave rejects negative edits, although the loader and wave sampler both accept them.",
+   "size": "function",
+   "cause": "editor imposes a nonnegative cycle count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Setting a channel to linear can make it inherit subsequent patch ease edits.",
+   "where": "apps/playground/src/app/ChannelTiming.tsx:27 (channelEase)",
+   "severity": "medium",
+   "scenario": "With the patch ease unset, set one channel to ease-in and then choose linear for that channel. The matrix deletes its override. Later change the patch ease to ease-out and the channel starts easing out too, even though the user selected linear in the channel editor and never reset it to inheritance.",
+   "size": "function",
+   "cause": "an explicit linear choice is collapsed into inheritance when the current patch is linear",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Deleting a channel's last key removes the lane needed to add it back.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:251 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Delete both scale keys in a new keys patch. The scale track disappears because tracksOf only returns channels still present on a stop. The editor has no add-track control and the timing matrix also disappears when the patch has no writes. Ordinary key insertion is unavailable until the user undoes the deletion or replaces the patch.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts"
+   ],
+   "size": "design",
+   "cause": "editable lanes are derived only from existing keys",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The timeline jumps to the last key when a fractional loop finishes.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:59 (phaseOf)",
+   "severity": "medium",
+   "scenario": "Play a 1000 ms keyed patch forward with loop set to 1.5 → the final pass ends at 500 ms, but when the handle reports done as NaN the playhead jumps to 1000 ms. It should stop at 500 ms.",
+   "size": "function",
+   "cause": "terminal phase ignores the pass count",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The key's curve picker displays an inherited curve as linear.",
+   "where": "apps/playground/src/app/KeyEditor.tsx:40 (KeyEditor)",
+   "severity": "medium",
+   "scenario": "Set the patch ease to Ease In, then select the final key with no stop override → the Curve In control displays linear while the key uses Ease In. An imported key with a steps override also displays linear while the animation jumps in steps.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/src/blits/keys.ts"
+   ],
+   "size": "design",
+   "cause": "picker receives the timeline adapter's lossy override value",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Choosing linear in the key editor makes the key inherit the patch curve.",
+   "where": "apps/playground/src/app/KeyEditor.tsx:39 (KeyEditor)",
+   "severity": "medium",
+   "scenario": "Set a keys patch's ease to ease-in, give a destination key ease-out, then choose linear in its curve picker. The picker sends undefined and the timeline write removes the stop's ease, so the runtime uses ease-in instead of the selected linear curve.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts",
+    "apps/playground/src/blits/easing.ts"
+   ],
+   "size": "function",
+   "cause": "picker default conflated with an explicit stop override",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The default tween is displayed as linear even though playback uses CSS ease.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:308 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Switch a voice to a blank tween. Its unset ease runs with blits' CSS ease, but the picker displays a straight linear curve. Choosing linear after another curve also stores undefined, restoring CSS ease instead of the selected curve.",
+   "fix": [
+    "apps/playground/src/app/EaseField.tsx"
+   ],
+   "size": "function",
+   "cause": "shared easing field assumes every runtime default is linear",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Before a reverse one-shot starts, the playhead appears at the first key.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:62 (phaseOf)",
+   "severity": "medium",
+   "scenario": "Set a nonlooping 1000 ms keys voice to rate -1 with a future start. Its pending handle reports elapsed 1000, the end where the voice will begin, but phaseOf wraps that to 0 until playback starts. A forward one-shot on its exact final sample can likewise display 0 before the handle reports done.",
+   "size": "function",
+   "cause": "modulo wraps exact endpoints without considering finite passes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The keys playhead keeps advancing while the voice is frozen at its final pose.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:195 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Give a 1000 ms one-shot keys voice freeze-after and let its clock advance to 1250 ms. Its handle remains frozen at the final pose and reports raw elapsed 1250, which the timeline turns into 250 ms. The playhead should stay at the holding point.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "the timeline wraps the raw clock without respecting freeze and pass limits",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Live reversal can leave the finished playhead at the wrong end of the keys timeline.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:195 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "While a forward one-shot keys voice is partway through, use its live rate setter to run it backward to completion. Its handle then reports NaN, but the authored rate remains positive, so the playhead goes to the last key even though playback ended at the first.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "done endpoint uses the authored rate instead of the live direction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Editing a key value can remove an explicit linear override.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:264 (PatchPanel)",
+   "severity": "medium",
+   "scenario": "Load a patch with ease-in at patch level and a stop with explicit linear easing, then change only a key's value → tracksOf turns the explicit linear into undefined, and stopsOf does not restore it, so the segment begins following ease-in. Value edits should preserve the authored stop curve.",
+   "fix": [
+    "apps/playground/src/blits/keys.ts"
+   ],
+   "size": "function",
+   "cause": "explicit linear and absent easing share the same track representation",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The period field cannot author an aperiodic function patch.",
+   "where": "apps/playground/src/app/PatchPanel.tsx:124 (schemaOf)",
+   "severity": "medium",
+   "scenario": "Switch a patch to fn and enter a period of 0 to make a stateful function run without an end → the number field enforces a minimum of 1 ms, even though the write handler accepts zero and the playground documents zero-period fn voices. The field should allow the aperiodic setting, and the composition should reopen with it intact.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "form and loader require a positive period for a patch that supports zero",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.app.part1",
+  "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.43262280000000003,
+    "minutes": 3.152083333333333,
+    "at": "2026-12-07T00:06:00.030Z",
+    "findings": 17
+   }
+  ]
+ },
+ "lines": 762
+}
