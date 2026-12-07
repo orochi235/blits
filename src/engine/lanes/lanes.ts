@@ -45,7 +45,7 @@ import { markBounds } from './off.js';
 import { flush, pullRun, writeLater } from './pull/columns.js';
 import { type Copier, copy } from './pull/copyout.js';
 import { fold, foldDelta, foldInto, foldRun, gate, gather, unplain } from './pull/gather.js';
-import type { Column } from './pull/pull.js';
+import type { Column } from './pull/layout.js';
 import { requalify, retouch } from './qualify.js';
 import {
   alone,

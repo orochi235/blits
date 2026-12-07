@@ -81,7 +81,7 @@ import { call, listen, onSeek } from '../history/tape/onseek.js';
 import { projectAll } from '../history/tape/project.js';
 import { record } from '../history/tape/tape.js';
 import { Lanes } from '../lanes/lanes.js';
-import type { Column } from '../lanes/pull/pull.js';
+import type { ColumnLayout } from '../lanes/pull/layout.js';
 import { keep } from '../lanes/pull/pull.js';
 import type { Probes, Trail } from '../lanes/pull/trail.js';
 import { cueArc } from '../marks/arc-cue.js';
@@ -220,7 +220,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   pulledVersion = Number.NaN;
   pulledRelinks = -1;
   /** What `pull` knows of each channel it has written, by name; none until the first pull. */
-  pullColumns: Map<string, Column> | null = null;
+  pullColumns: Map<string, ColumnLayout> | null = null;
   /** What `pull` wrote in its last two frames before a retarget was cued; see `Trail`. */
   pullTrail: Trail<I> | null = null;
   /** The poses a host probing into its own object leaves, before a retarget asks for them; see `Probes`. */

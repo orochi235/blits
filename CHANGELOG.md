@@ -38,6 +38,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Projecting a sleeping mix leaves its live cue controls intact.
 
+- Probe history releases copied values after drop, seek, and collection, and preserves mixed-type tuples.
+- Pull history reuses repeated reads, forgets dropped subjects, and preserves vector shape, special channel names, and channels cleared by a later pull.
+- Pull preserves earlier rows when lane slots move and reads later rows from chains updated during the call.
+- Pull follows custom array iterators and reads the mix time after consuming an iterable.
+- Each pull keeps its own output buffers, including when a subject iterator makes a nested pull.
 - Motion history under an owner retains stretches reached by rewinds. Owner weight signals restore
   their historical state, and frozen children finish stepping at their clock crossings.
 

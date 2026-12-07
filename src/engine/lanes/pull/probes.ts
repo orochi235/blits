@@ -1,0 +1,237 @@
+import type { Channel } from '../../../types.js';
+import { axesOf } from '../../fold/channels.js';
+import { copy } from '../../mix/debug/clone.js';
+import type { Subject } from '../../subject/subject.js';
+import { valueAt } from './sample.js';
+import { written } from './written.js';
+
+/** One frame's pose of a subject, and whether it holds every channel or only those pulled. */
+export interface Sample {
+  at: number;
+  pose: Record<string, unknown>;
+  whole: boolean;
+}
+
+/**
+ * Every probed subject's last two poses, where a host probes into its own object and the mix keeps
+ * no poses: one row a subject in one buffer, its number on the subject's chain head, so a probe
+ * makes no lookup and allocates nothing for it. Typed arrays a head, or a plain object written by
+ * key, cost a 10,000-subject probe frame 30–60% (2026-11-08). A row holds its two frames' times and
+ * which half is the latest, then both halves; a value that is not numbers goes in `other`.
+ */
+export class Probes {
+  private readonly names: readonly string[];
+  /** Where each channel's numbers start in a half; the last entry is the half's width. */
+  private readonly layout: Int32Array;
+  private readonly width: number;
+  private readonly stride: number;
+  private rows = new Float64Array(0);
+  private other: unknown[] = [];
+  private count = 0;
+  private free: number[] = [];
+  private readonly collected = new FinalizationRegistry<{ row: number; epoch: number }>(
+    ({ row, epoch }) => {
+      if (epoch === this.epoch) this.recycle(row);
+    },
+  );
+  /** Whether `other` has held a value: until it does, a note leaves it unread. */
+  private odd = false;
+  private readonly noter: Noter;
+  /** Moved on by a seek: a head noted before then holds a row no longer its own. */
+  epoch = 0;
+
+  constructor(names: readonly string[], channels: readonly Channel<unknown>[]) {
+    this.names = names;
+    const at = new Int32Array(channels.length + 1);
+    for (let i = 0; i < channels.length; i++)
+      at[i + 1] = (at[i] as number) + axesOf(channels[i] as Channel<unknown>);
+    this.layout = at;
+    this.width = at[channels.length] as number;
+    this.stride = 3 + 2 * this.width;
+    this.noter = noterFor(names, at);
+  }
+
+  /** Copies a probe's pose into the head's row, over the older half once the frame moves on. */
+  note(
+    head: Subject<unknown>,
+    pose: Record<string, unknown>,
+    clock: { readonly now: number },
+  ): void {
+    // Read here, not passed: a double handed to a call V8 does not inline is boxed, 16 B a probe.
+    const now = clock.now;
+    const rows = this.rowOf(head);
+    const base = head.probeRow * this.stride;
+    if (rows[base] !== now) {
+      rows[base + 1] = rows[base] as number;
+      rows[base] = now;
+      rows[base + 2] = 1 - (rows[base + 2] as number);
+    }
+    const half = rows[base + 2] as number;
+    const into = base + 3 + half * this.width;
+    const others = (head.probeRow * 2 + half) * this.names.length;
+    if (this.noter(rows, this.other, into, others, pose, this.odd)) this.odd = true;
+  }
+
+  /** The head's row, given one first where it has none since the last seek. */
+  private rowOf(head: Subject<unknown>): Float64Array {
+    if (head.probeEpoch === this.epoch && head.probeRow >= 0) return this.rows;
+    const row = this.free.length > 0 ? (this.free.pop() as number) : this.count++;
+    if ((row + 1) * this.stride > this.rows.length) {
+      const grown = new Float64Array(Math.max(64, row + 1) * 2 * this.stride);
+      grown.set(this.rows);
+      this.rows = grown;
+      const want = (grown.length / this.stride) * 2 * this.names.length;
+      for (let i = this.other.length; i < want; i++) this.other.push(undefined);
+    }
+    this.collected.unregister(head);
+    this.collected.register(head, { row, epoch: this.epoch }, head);
+    head.probeRow = row;
+    head.probeEpoch = this.epoch;
+    const base = row * this.stride;
+    // A time no frame has, so the note that follows takes the row's first half as its latest.
+    this.rows[base] = Number.NaN;
+    this.rows[base + 1] = Number.NaN;
+    this.rows[base + 2] = 1;
+    return this.rows;
+  }
+
+  /** Keeps a row when the subject's next chain begins at a different record. */
+  move(from: Subject<unknown>, to: Subject<unknown>): void {
+    const row = from.probeRow;
+    if (row < 0) return;
+    this.collected.unregister(from);
+    from.probeRow = -1;
+    if (from.probeEpoch !== this.epoch) return;
+    to.probeRow = row;
+    to.probeEpoch = this.epoch;
+    this.collected.register(to, { row, epoch: this.epoch }, to);
+  }
+
+  /** Gives a dropped subject's row back. */
+  release(head: Subject<unknown>): void {
+    this.collected.unregister(head);
+    if (head.probeEpoch === this.epoch && head.probeRow >= 0) this.recycle(head.probeRow);
+    head.probeRow = -1;
+  }
+
+  private recycle(row: number): void {
+    this.free.push(row);
+    const from = row * 2 * this.names.length;
+    this.other.fill(undefined, from, from + 2 * this.names.length);
+  }
+
+  /** Forgets every row, as a seek makes them stale. */
+  clear(): void {
+    this.epoch++;
+    this.count = 0;
+    this.free = [];
+    if (this.odd) this.other.fill(undefined);
+    this.odd = false;
+  }
+
+  /** The poses noted on a head, latest first, pushed onto `out`; none from before a seek. */
+  samples(head: Subject<unknown> | undefined, out: Sample[]): void {
+    if (head === undefined || head.probeEpoch !== this.epoch || head.probeRow < 0) return;
+    const base = head.probeRow * this.stride;
+    const half = this.rows[base + 2] as number;
+    const at = this.rows[base] as number;
+    const prevAt = this.rows[base + 1] as number;
+    out.push({ at, pose: this.poseOf(head.probeRow, half), whole: true });
+    if (!Number.isNaN(prevAt))
+      out.push({ at: prevAt, pose: this.poseOf(head.probeRow, 1 - half), whole: true });
+  }
+
+  /** One half of a row as a pose: a channel with no number and no other value is left out. */
+  private poseOf(row: number, half: number): Record<string, unknown> {
+    const pose = Object.create(null) as Record<string, unknown>;
+    const from0 = row * this.stride + 3 + half * this.width;
+    const others = (row * 2 + half) * this.names.length;
+    for (let i = 0; i < this.names.length; i++) {
+      const key = this.names[i] as string;
+      const from = from0 + (this.layout[i] as number);
+      const axes = (this.layout[i + 1] as number) - (this.layout[i] as number);
+      const kept = this.other[others + i];
+      if (kept !== undefined) pose[key] = kept;
+      else {
+        const v = valueAt(this.rows, from, axes);
+        if (v !== undefined) pose[key] = v;
+      }
+    }
+    return pose;
+  }
+}
+
+/**
+ * Copies a pose's channels into a row's half from `into`, a value that is not numbers into `other`
+ * from `others`, clearing what `other` held there only where `clear`; true where one went there.
+ */
+type Noter = (
+  rows: Float64Array,
+  other: unknown[],
+  into: number,
+  others: number,
+  pose: Record<string, unknown>,
+  clear: boolean,
+) => boolean;
+
+/** A noter for these channels, each read by its name in place, or a loop where `Function` is refused. */
+function noterFor(names: readonly string[], layout: Int32Array): Noter {
+  const lines: string[] = [];
+  for (let i = 0; i < names.length; i++) {
+    const at = layout[i] as number;
+    const axes = (layout[i + 1] as number) - at;
+    const fits = axes === 1 ? `typeof v === 'number'` : `numbers(v, ${axes})`;
+    const store =
+      axes === 1
+        ? `r[into + ${at}] = v;`
+        : Array.from({ length: axes }, (_, a) => `r[into + ${at + a}] = v[${a}];`).join(' ');
+    lines.push(`v = p[${JSON.stringify(names[i])}];`);
+    lines.push(
+      `if (${fits}) { ${store} if (clear && o[others + ${i}] !== undefined) o[others + ${i}] = undefined; }`,
+    );
+    lines.push(
+      `else { r[into + ${at}] = NaN; if ((o[others + ${i}] = copy(v)) !== undefined) odd = true; }`,
+    );
+  }
+  const make = written<(c: typeof copy, n: typeof numbers) => Noter>(
+    ['copy', 'numbers'],
+    `return function note(r, o, into, others, p, clear) {\nlet v, odd = false;\n${lines.join('\n')}\nreturn odd;\n};`,
+  );
+  return make === undefined ? (...args) => noteLoop(names, layout, ...args) : make(copy, numbers);
+}
+
+function noteLoop(
+  names: readonly string[],
+  layout: Int32Array,
+  rows: Float64Array,
+  other: unknown[],
+  into: number,
+  others: number,
+  pose: Record<string, unknown>,
+  clear: boolean,
+): boolean {
+  let odd = false;
+  for (let i = 0; i < names.length; i++) {
+    const v = pose[names[i] as string];
+    const from = into + (layout[i] as number);
+    const axes = (layout[i + 1] as number) - (layout[i] as number);
+    if (axes === 1 && typeof v === 'number') rows[from] = v;
+    else if (axes > 1 && numbers(v, axes))
+      for (let a = 0; a < axes; a++) rows[from + a] = v[a] as number;
+    else {
+      rows[from] = Number.NaN;
+      const kept = copy(v);
+      other[others + i] = kept;
+      if (kept !== undefined) odd = true;
+      continue;
+    }
+    if (clear && other[others + i] !== undefined) other[others + i] = undefined;
+  }
+  return odd;
+}
+
+function numbers(v: unknown, axes: number): v is number[] {
+  if (!Array.isArray(v) || v.length !== axes) return false;
+  for (let a = 0; a < axes; a++) if (typeof v[a] !== 'number') return false;
+  return true;
+}
