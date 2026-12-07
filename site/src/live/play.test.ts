@@ -17,6 +17,18 @@ describe('a demo play button', () => {
   });
 });
 
+it('restores the last running speed after an external pause', () => {
+  const clock = { rate: 1 };
+  const button = document.createElement('button');
+  const label = playPause({ on }, clock, button);
+  clock.rate = 2;
+  label();
+  clock.rate = 0;
+  label();
+  button.click();
+  expect(clock.rate).toBe(2);
+});
+
 describe('a demo slider', () => {
   const rig = (rate: number) => {
     const clock = { rate };
