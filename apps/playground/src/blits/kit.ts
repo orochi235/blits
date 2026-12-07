@@ -122,7 +122,8 @@ export const COLOR_RULES = [
 ] as const;
 
 /**
- * `replace`: the last voice's color wins, eased by weight; `average`: weights blend every color;
+ * `replace`: the last voice past the mix's weight band wins outright, its weight easing it in only
+ * from another voice of its role; `average`: weights blend every color;
  * a blend mode lays each voice over the subject's base color as a layer, its weight the opacity.
  * `color` travels straight across OKLab, as light mixes; `ink` goes round the hue.
  */
