@@ -150,7 +150,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
   const first = read();
   const second = read();
   const stray = new Set<PropertyKey>();
-  for (const deltas of [first, second])
+  for (const deltas of [first, second] as (typeof first)[])
     if (deltas !== failed)
       for (const delta of deltas)
         if (typeof delta !== 'object' || delta === null)
