@@ -18,6 +18,10 @@ export interface Live {
   host: number;
   /** Host-to-owner rate for a voice or group placement. */
   clockOf?(id: string): number | undefined;
+  shift?(id: string, host: number, by: number): number | undefined;
+  /** A scheduled mark can already be known to a latest query beyond the graph's lookahead. */
+  futureAt?(id: string, mark: MarkName): number | undefined | null;
+  futureHeardAt?(score: string | undefined, name: string, rank: number): number | undefined;
   phaseOf(id: string): Phase | undefined;
   /** When the `rank`th announcement of `name` on `score` falls, in time order; undefined for none yet. */
   heardAt(score: string | undefined, name: string, rank: number): number | undefined;
@@ -36,40 +40,62 @@ export interface Live {
  */
 export function liveOf(built: Built, host: number, ahead: number | Timing = 0): Live {
   const handleOf = (id: string) => built.handles.get(id) ?? built.groupHandles.get(id);
-  const clock = (id: string): number | undefined => {
-    const h = handleOf(id);
-    return h === undefined ? undefined : clockOf(h.owner) * built.transport.rate;
+  const ownerRate = (id: string): number => clockOf(handleOf(id)?.owner);
+  const clock = (id: string): number | undefined =>
+    handleOf(id) === undefined ? undefined : ownerRate(id) * built.transport.rate;
+  const shift = (id: string, from: number, by: number): number | undefined => {
+    if (by === 0) return from;
+    const local = hostOffset(by, ownerRate(id));
+    if (local === undefined) return undefined;
+    const moved = built.transport.when(built.transport.time(from) + local);
+    return Number.isFinite(moved) ? moved : undefined;
   };
-  const look =
-    typeof ahead === 'number'
-      ? ahead
-      : hostLead(ahead.edges, (asker) => {
-          const id = itemOf(asker);
-          return (id !== undefined ? clock(id) : undefined) ?? built.transport.rate;
-        });
-  // Each name's announcements on each score, in time order, as `marks` lists them.
-  const heard = new Map<string, number[]>();
-  const key = (score: string | undefined, name: string) => JSON.stringify([score ?? null, name]);
-  const passed = new Map<string, number>();
-  for (const m of built.mix.marks(Number.NEGATIVE_INFINITY, host + look)) {
-    if (m.voice === undefined && m.name !== undefined) {
-      const k = key(m.score, m.name);
-      heard.set(k, [...(heard.get(k) ?? []), m.timestamp]);
-    } else if (m.voice !== undefined && m.mark !== undefined) {
-      const k = `${m.voice}\u0000${m.mark}`;
-      if (!passed.has(k)) passed.set(k, m.timestamp);
+  let look = typeof ahead === 'number' ? ahead : 0;
+  if (typeof ahead !== 'number') {
+    look = hostLead(ahead.edges, (asker) => clock(itemOf(asker) ?? '') ?? built.transport.rate);
+    for (const { asker, by } of ahead.edges) {
+      if (asker === undefined || by === undefined) continue;
+      const id = itemOf(asker) ?? '';
+      const rate = ownerRate(id) * built.transport.rate;
+      if (by * rate >= 0) continue;
+      const horizon = shift(id, host, -by);
+      if (horizon !== undefined) look = Math.max(look, horizon - host);
     }
   }
+  const key = (score: string | undefined, name: string) => JSON.stringify([score ?? null, name]);
+  const collect = (until: number) => {
+    const heard = new Map<string, number[]>();
+    const passed = new Map<string, number>();
+    for (const m of built.mix.marks(Number.NEGATIVE_INFINITY, until)) {
+      if (m.voice === undefined && m.name !== undefined) {
+        const k = key(m.score, m.name);
+        const marks = heard.get(k);
+        if (marks === undefined) heard.set(k, [m.timestamp]);
+        else marks.push(m.timestamp);
+      } else if (m.voice !== undefined && m.mark !== undefined) {
+        const k = `${m.voice}\u0000${m.mark}`;
+        if (!passed.has(k)) passed.set(k, m.timestamp);
+      }
+    }
+    return { heard, passed };
+  };
+  const marks = collect(host + look);
+  let future: ReturnType<typeof collect> | undefined;
+  const far = () => (future ??= collect(Number.POSITIVE_INFINITY));
+  const at = (id: string, mark: MarkName, times: ReadonlyMap<string, number>) => {
+    const h = handleOf(id);
+    return h === undefined ? null : times.get(`${h.id}\u0000${mark}`);
+  };
   return {
     host,
     clockOf: clock,
+    shift,
     phaseOf: (id) => handleOf(id)?.state,
     idOf: (id) => handleOf(id)?.id,
-    heardAt: (score, name, rank) => heard.get(key(score, name))?.[rank],
-    at: (id, mark) => {
-      const h = handleOf(id);
-      return h === undefined ? null : passed.get(`${h.id}\u0000${mark}`);
-    },
+    heardAt: (score, name, rank) => marks.heard.get(key(score, name))?.[rank],
+    at: (id, mark) => at(id, mark, marks.passed),
+    futureHeardAt: (score, name, rank) => far().heard.get(key(score, name))?.[rank],
+    futureAt: (id, mark) => at(id, mark, far().passed),
   };
 }
 
@@ -106,8 +132,13 @@ export function lit(t: Timing, live: Live): Flow {
   const answerAt = (e: TimingEdge): number | undefined | null => {
     const at = timeAt(e.from, e.mark);
     if (!known(at)) return at;
-    const by = hostOffset(e.by ?? 0, clock(e));
-    return by === undefined ? undefined : at + by;
+    return shifted(e, at, e.by ?? 0);
+  };
+  const shifted = (e: TimingEdge, at: number, by: number): number | undefined => {
+    const id = e.asker === undefined ? undefined : itemOf(e.asker);
+    if (id !== undefined && live.shift !== undefined) return live.shift(id, at, by);
+    const offset = hostOffset(by, clock(e));
+    return offset === undefined ? undefined : at + offset;
   };
   /** The earliest unresolved answer in owner ms, following the same join rules as blits. */
   const leadOf = (e: TimingEdge): number => {
@@ -121,18 +152,19 @@ export function lit(t: Timing, live: Live): Flow {
   };
   const answers = new Map<string, number | undefined | null>();
   /** When `node` answers for `mark`, host time; undefined while unknown, null for no handle. */
-  const timeAt = (node: string, mark: MarkName): number | undefined | null => {
-    const key = JSON.stringify([node, mark]);
+  const timeAt = (node: string, mark: MarkName, future = false): number | undefined | null => {
+    const key = JSON.stringify([node, mark, future]);
     if (answers.has(key)) return answers.get(key);
-    const value = read(node, mark);
+    const value = read(node, mark, future);
     answers.set(key, value);
     return value;
   };
-  const read = (node: string, mark: MarkName): number | undefined | null => {
+  const read = (node: string, mark: MarkName, future: boolean): number | undefined | null => {
     const n = kind.get(node);
     if (n?.kind === 'mark') {
       const m = markOf(node);
-      return m && live.heardAt(m.score, m.name, t.ranks[node] ?? 0);
+      const heardAt = (future && live.futureHeardAt) || live.heardAt;
+      return m && heardAt(m.score, m.name, t.ranks[node] ?? 0);
     }
     if (n?.kind === 'query') return picked(node, mark);
     if (n?.kind === 'join') {
@@ -155,19 +187,21 @@ export function lit(t: Timing, live: Live): Flow {
       }
       if (answer === undefined) return;
       if (any && lead !== Number.POSITIVE_INFINITY) {
-        const offset = hostOffset(lead, rate);
-        if (offset === undefined || (answer - live.host - offset) * direction > 0) return;
+        const edge = edges[0];
+        const limit = edge === undefined ? undefined : shifted(edge, live.host, lead);
+        if (limit === undefined || (answer - limit) * direction > 0) return;
       }
       return answer;
     }
     const id = itemOf(node);
-    return id === undefined ? undefined : live.at(id, mark);
+    const at = (future && live.futureAt) || live.at;
+    return id === undefined ? undefined : at(id, mark);
   };
   // Latest and earliest choose among known times. A running out or end anchor asks from now.
   const picked = (node: string, mark: MarkName): number | undefined => {
     const p = t.picks[node];
     if (p === undefined) return undefined;
-    const times = p.from.map((f) => timeAt(f, mark));
+    const times = p.from.map((f) => timeAt(f, mark, p.resolver === 'latest'));
     if (p.resolver === 'latest' || p.resolver === 'earliest' || p.resolver === 'next') {
       const asker = itemOf(p.asker) ?? '';
       const started = live.at(asker, 'start');
