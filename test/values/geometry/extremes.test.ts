@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { affine, matrix } from '../../../src/values/geometry/affine.js';
+import { matrix } from '../../../src/values/geometry/affine.js';
 import { Grid } from '../../../src/values/geometry/grid.js';
 import { nearly } from '../../../src/values/geometry/nearly.js';
+import { closedParts } from '../../../src/values/geometry/parts.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
-import { spring } from '../../../src/values/motion/motion.js';
+import { DRIFT } from '../../../src/values/motion/laws/closed.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 it('indexes an exact point in an overflowing span', () => {
@@ -55,19 +56,27 @@ it('distinguishes a transition to infinity from consecutive identical infinities
 });
 
 it('keeps the angular rate of a small nonzero affine axis finite', () => {
-  const subject = 'tiny';
-  type Pose = { transform: number[] };
-  const m = mix<string, Pose>(kit<Pose>({ transform: affine() }));
-  const motion = spring<string, Pose>('transform', {
-    from: matrix({ scaleX: 1e-170 }),
-    to: matrix({}),
-    velocity: [0, 1e-170, 0, 0, 0, 0],
-    settle: 0,
-  });
-  m.cue({ patch: motion });
-  m.sync(0);
-  expect(m.probe(subject).transform.every(Number.isFinite)).toBe(true);
-  expect((motion.read(subject)?.velocity as number[] | undefined)?.[1]).toBe(1e-170);
+  const from = matrix({ scaleX: 1e-170 });
+  const originalRate = [0, 1e-170, 0, 0, 0, 0];
+  const pose = new Float64Array(6);
+  const rate = new Float64Array(6);
+  closedParts(
+    Float64Array.of(DRIFT, 0),
+    undefined,
+    0,
+    1000,
+    from,
+    0,
+    originalRate,
+    0,
+    from,
+    0,
+    0,
+    pose,
+    rate,
+  );
+  expect(pose.every(Number.isFinite)).toBe(true);
+  expect(rate[1]).toBe(1e-170);
 });
 
 it.each([true, false])('checks large finite bounds and distance weights with lanes %s', (lanes) => {
@@ -78,7 +87,8 @@ it.each([true, false])('checks large finite bounds and distance weights with lan
   m.plot(['near', 'far'], Float64Array.of(5e169, 0, 1e180, 0), { cell: 1e181 });
   m.cue({
     patch: patch(0, () => ({ bounded: 1 }), { writes: ['bounded'] }),
-    bound: ball,
+    weight: () => 1,
+    within: ball,
   });
   m.cue({
     patch: patch(0, () => ({ near: 1 }), { writes: ['near'] }),

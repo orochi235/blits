@@ -176,7 +176,7 @@ it.each([1, 0.5])('takes the same half turn as the channel lerp at scale %s', (s
   const from = matrix({ scale });
   const to = matrix({ scale, rotate: Math.PI });
   const m = mix<Part, Pose>(kit<Pose>({ at: ch }));
-  m.cue({ patch: tween<Part, Pose>('at', { from, to, ms: 1000, ease: 'linear' }) });
+  m.cue({ patch: tween<Part, Pose, number[]>('at', { from, to, ms: 1000, ease: 'linear' }) });
   m.sync(0);
   m.sync(500);
   closeAll(m.probe({ id: 0 }).at, ch.lerp(from, to, 0.5));
@@ -185,7 +185,7 @@ it.each([1, 0.5])('takes the same half turn as the channel lerp at scale %s', (s
 it('preserves the initial velocity of a flattened transform', () => {
   const m = mix<Part, Pose>(kit<Pose>({ at: affine() }));
   const s = { id: 0 };
-  const movement = spring<Part, Pose>('at', {
+  const movement = spring<Part, Pose, number[]>('at', {
     from: matrix({ scaleX: 0 }),
     to: matrix({}),
     velocity: [0, 1, 0, 0, 0, 0],
@@ -194,7 +194,7 @@ it('preserves the initial velocity of a flattened transform', () => {
   m.cue({ patch: movement });
   m.sync(0);
   m.probe(s);
-  closeAll(movement.read(s)?.velocity as number[], [0, 1, 0, 0, 0, 0]);
+  closeAll(movement.read(s)?.velocity, [0, 1, 0, 0, 0, 0]);
 });
 
 it('does not exchange endpoints with a spring sampled inside easing', () => {
@@ -202,13 +202,13 @@ it('does not exchange endpoints with a spring sampled inside easing', () => {
   const k = kit<Pose>({ at: affine() });
   const inside = mix<Part, Pose>(k);
   inside.cue({
-    patch: spring<Part, Pose>('at', { from: matrix({ x: 100 }), to: matrix({ x: 200 }) }),
+    patch: spring<Part, Pose, number[]>('at', { from: matrix({ x: 100 }), to: matrix({ x: 200 }) }),
   });
   inside.sync(0);
   inside.sync(20);
   const outside = mix<Part, Pose>(k);
   outside.cue({
-    patch: tween<Part, Pose>('at', {
+    patch: tween<Part, Pose, number[]>('at', {
       from: matrix({ x: 0 }),
       to: matrix({ x: 10 }),
       ms: 1000,
