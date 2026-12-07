@@ -122,22 +122,26 @@ export default demo((d) => {
   };
   const partOf = (hit: ReturnType<typeof under>) => parts.find((p) => p.mesh === hit?.object);
 
-  let hovered: Part | undefined;
-  let release = () => {};
-  // Where the pointer rests, so a part that moves under or away from it lights or dims each frame.
+  const glows = 'hover glow';
+  const tag = (part: Part) => `glow ${part.index}`;
+  // Where the pointer rests, so a part moving under it can light.
   let pointer: { x: number; y: number } | undefined;
   const hover = () => {
     const part = pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
-    if (part === hovered) return;
-    release();
-    hovered = part;
+    const keep = part === undefined ? undefined : m.voices(tag(part))[0];
+    for (const voice of m.voices(glows))
+      if (voice !== keep && voice.state !== 'fading') voice.fade();
     canvas.classList.toggle('three-over', part !== undefined);
-    if (part === undefined) {
-      release = () => {};
-      return;
-    }
-    const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 }, name: 'glow' });
-    release = () => h.fade();
+    if (part === undefined) return;
+    if (keep?.state === 'fading') keep.rise({ over: 200 });
+    else if (keep === undefined)
+      m.cue({
+        patch: glow,
+        subjects: [part],
+        fade: { in: 200, out: 400 },
+        name: 'glow',
+        tags: [glows, tag(part)],
+      });
   };
   const point = (ev: PointerEvent) => {
     pointer = { x: ev.clientX, y: ev.clientY };
@@ -198,8 +202,6 @@ export default demo((d) => {
     pickingOwner = undefined;
     offer({});
   });
-
-  d.stops(() => release());
 
   const draw = drawThree({
     renderer,
