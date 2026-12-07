@@ -9,6 +9,8 @@ export interface State {
   voices: VoiceInfo[];
   marks: MarkInfo[];
   hold: HoldInfo;
+  /** The latest time the held clock has reached, which a seek forward can return to. */
+  frontier: number;
   arming: boolean;
   circles: boolean;
   /** Bumped as samples arrive, so the plots draw again. */
@@ -23,13 +25,18 @@ export const initial: State = {
   voices: [],
   marks: [],
   hold: { state: 'free', rate: 1, now: Number.NaN, reach: Number.NaN },
+  frontier: Number.NEGATIVE_INFINITY,
   arming: false,
   circles: false,
   drawn: 0,
 };
 
 /** `forget`: what came from a source the panel no longer shows. */
-export type Action = Event | { kind: 'drawn' } | { kind: 'forget' };
+export type Action =
+  | Exclude<Event, { kind: 'hold' }>
+  | { kind: 'hold'; hold: HoldInfo; frontier: number }
+  | { kind: 'drawn' }
+  | { kind: 'forget' };
 
 export function reduce(s: State, a: Action): State {
   switch (a.kind) {
@@ -44,7 +51,7 @@ export function reduce(s: State, a: Action): State {
     case 'marks':
       return { ...s, marks: a.marks };
     case 'hold':
-      return { ...s, hold: a.hold };
+      return { ...s, hold: a.hold, frontier: a.frontier };
     case 'arming':
       return { ...s, arming: a.on };
     case 'circles':

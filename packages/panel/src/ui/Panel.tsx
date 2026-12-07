@@ -29,9 +29,11 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     // Samples and the clock come every frame of the mix; both are drawn at most once a frame here.
     let queued = 0;
     let hold: HoldInfo | null = null;
+    // Taken from every reading, not just those drawn: one frame can carry several.
+    let frontier = Number.NEGATIVE_INFINITY;
     const draw = () => {
       queued = 0;
-      if (hold !== null) dispatch({ kind: 'hold', hold });
+      if (hold !== null) dispatch({ kind: 'hold', hold, frontier });
       hold = null;
       dispatch({ kind: 'drawn' });
     };
@@ -56,6 +58,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         later();
       } else if (e.kind === 'hold') {
         hold = e.hold;
+        if (hold.state !== 'held') frontier = Number.NEGATIVE_INFINITY;
+        else if (hold.now > frontier) frontier = hold.now;
         later();
       } else dispatch(e);
     });
@@ -67,7 +71,7 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
 
   const send = source.send.bind(source);
   const mix = s.mixes.find((m) => m.id === s.mix);
-  const scrub = useScrub(s.hold, send);
+  const scrub = useScrub(s.hold, s.frontier, send);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
   if (!docked && !place.open)

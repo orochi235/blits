@@ -10,6 +10,9 @@ section here.
 
 ### Fixed
 
+- The panel's scrub bar reaches as far as every clock reading went, including readings that came
+  in the same frame as a later one: it no longer loses the latest time when a seek answers within
+  that frame, and no longer keeps an earlier hold's reach after the clock is freed and held again.
 - Picking another subject in the panel clears the last one's plots at once, rather than showing
   them under the new pick until the next frame.
 - A `Panel` given another `source` forgets what the last one sent, so it no longer plots the old

@@ -71,4 +71,56 @@ describe('the scrub bar', () => {
     expect(host.querySelector('.bp-bar .bp-time')?.textContent).toBe('0.10s');
     await act(async () => root.unmount());
   });
+
+  async function mount() {
+    const { source, sent, emit } = slow();
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(createElement(Panel, { docked: true, source }));
+    });
+    await act(async () => {
+      emit({
+        kind: 'mixes',
+        mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+      });
+      emit({ kind: 'picked', mix: 1, subject: null });
+    });
+    const scrub = host.querySelector('.bp-scrub') as HTMLInputElement;
+    return { root, sent, emit, scrub };
+  }
+  const held = (now: number, reach: number) =>
+    ({ kind: 'hold', hold: { state: 'held', rate: 0, now, reach } }) as const;
+
+  it('forgets how far one hold reached once the clock is freed, within one frame', async () => {
+    const { root, emit, scrub } = await mount();
+    await act(async () => {
+      emit(held(60_000, 0));
+      await frame();
+    });
+    expect(Number(scrub.max)).toBe(60_000);
+    await act(async () => {
+      emit({ kind: 'hold', hold: { state: 'free', rate: 1, now: 2000, reach: 2000 } });
+      emit(held(2000, 2000));
+      await frame();
+    });
+    expect(scrub.disabled).toBe(true);
+    await act(async () => root.unmount());
+  });
+
+  it('reaches as far as any reading went, even one drawn over in the same frame', async () => {
+    const { root, emit, scrub } = await mount();
+    await act(async () => {
+      emit(held(1000, 0));
+      await frame();
+    });
+    await act(async () => {
+      emit(held(1016, 0));
+      emit(held(900, 0));
+      await frame();
+    });
+    expect(Number(scrub.max)).toBe(1016);
+    await act(async () => root.unmount());
+  });
 });

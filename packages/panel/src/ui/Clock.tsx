@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { Command, HoldInfo } from '../protocol.js';
 
 const RATES = [0, 0.1, 0.25, 0.5, 1, 2];
@@ -13,16 +13,12 @@ export interface Scrub {
 }
 
 /** The scrub bar's reach and position, kept by the panel so they outlast the pill and window. */
-export function useScrub(hold: HoldInfo, send: (c: Command) => void): Scrub {
-  const frontier = useRef(Number.NEGATIVE_INFINITY);
+export function useScrub(hold: HoldInfo, frontier: number, send: (c: Command) => void): Scrub {
   // Where the scrub bar was put, shown until the page's next clock reading, which can come frames
   // later: without it the bar snaps back to the reading before the seek.
   const [sought, setSought] = useState<{ to: number; on: HoldInfo } | null>(null);
-  const held = hold.state === 'held';
-  if (held && hold.now > frontier.current) frontier.current = hold.now;
-  if (!held) frontier.current = Number.NEGATIVE_INFINITY;
   return {
-    frontier: frontier.current,
+    frontier,
     at: sought !== null && sought.on === hold ? sought.to : hold.now,
     seek: (to) => {
       setSought({ to, on: hold });
