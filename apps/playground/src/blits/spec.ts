@@ -237,7 +237,8 @@ function patchOf(
     if (!at || (p.state && !state) || (p.step && !step)) return undefined;
     try {
       const authored = at as unknown as (...a: unknown[]) => Partial<Pose>;
-      const checks = p.writes.map((ch) => [ch, refusalOf(ch, 'to', kit)] as const);
+      const writes = [...new Set(p.writes)];
+      const checks = writes.map((ch) => [ch, refusalOf(ch, 'to', kit)] as const);
       // A wrong value would reach the mix's pull, which throws on it; it rests instead.
       const mixed = (...a: unknown[]) => {
         const out: unknown = authored(...a);
@@ -262,7 +263,7 @@ function patchOf(
         return d;
       };
       return patch<Subject, Mixed, unknown>(p.period, mixed as never, {
-        writes: p.writes,
+        writes,
         ...(state ? { state } : {}),
         ...(step ? { step: step as never } : {}),
       }) as Patch<Subject, Mixed, unknown>;
