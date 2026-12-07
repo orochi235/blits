@@ -104,11 +104,13 @@ export default function Signal() {
         label(ctx, `last ${SPAN / 1000} s`, box.x, size.h - 10, ink.soft);
         label(ctx, 'now', box.x + box.w, size.h - 10, ink.soft, 'right');
 
-        const now = frame.history[frame.history.length - 1]?.values ?? [0, 0, 0];
+        // The level is the host's input, which the trace keeps; the lamps are the pose, which settles.
+        const level = frame.history[frame.history.length - 1]?.values[0] ?? 0;
+        const pose = frame.poses[0];
         const lamps = [
-          { name: 'Level', value: now[0] ?? 0, color: ink.soft },
-          { name: 'Slewed', value: now[1] ?? 0, color: ink.voice('v1') },
-          { name: 'Gated', value: now[2] ?? 0, color: ink.voice('v2') },
+          { name: 'Level', value: level, color: ink.soft },
+          { name: 'Slewed', value: pose?.glow ?? 0, color: ink.voice('v1') },
+          { name: 'Gated', value: pose?.lit ?? 0, color: ink.voice('v2') },
         ];
         const x = size.w - side + 24;
         const r = Math.max(8, Math.min(22, (size.h - 40) / 8, side / 7));
