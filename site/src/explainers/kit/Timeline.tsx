@@ -39,7 +39,8 @@ export function Timeline({
   seek(to: (t: number) => number): void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const held = useRef(false);
+  /** The pointer dragging the time, which alone moves it until it lets go. */
+  const held = useRef<number | null>(null);
   const paths = useMemo(
     () =>
       tracks.map((tr) => ({
@@ -67,11 +68,16 @@ export function Timeline({
       tabIndex={0}
       aria-label="Time"
       aria-valuemin={0}
-      aria-valuemax={duration}
+      aria-valuemax={Math.round(duration)}
       aria-valuenow={Math.round(t)}
       aria-valuetext={`${(t / 1000).toFixed(2)} s`}
       onKeyDown={(e) => {
-        const by = { ArrowLeft: -STEP_MS, ArrowRight: STEP_MS }[e.key];
+        const by = {
+          ArrowLeft: -STEP_MS,
+          ArrowDown: -STEP_MS,
+          ArrowRight: STEP_MS,
+          ArrowUp: STEP_MS,
+        }[e.key];
         const clamp = (v: number) => Math.min(duration, Math.max(0, v));
         let to: ((now: number) => number) | undefined;
         if (by !== undefined) to = (now) => clamp(now + by * (e.shiftKey ? 4 : 1));
@@ -82,21 +88,25 @@ export function Timeline({
         seek(to);
       }}
       onPointerDown={(e) => {
+        if (held.current !== null) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = true;
+        held.current = e.pointerId;
         const ms = msAt(e);
         seek(() => ms);
       }}
       onPointerMove={(e) => {
-        if (!held.current) return;
+        if (held.current !== e.pointerId) return;
         const ms = msAt(e);
         seek(() => ms);
       }}
-      onPointerUp={() => {
-        held.current = false;
+      onPointerUp={(e) => {
+        if (held.current === e.pointerId) held.current = null;
       }}
-      onPointerCancel={() => {
-        held.current = false;
+      onPointerCancel={(e) => {
+        if (held.current === e.pointerId) held.current = null;
+      }}
+      onLostPointerCapture={(e) => {
+        if (held.current === e.pointerId) held.current = null;
       }}
     >
       {tracks.map((tr, i) => {

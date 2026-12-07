@@ -189,6 +189,11 @@ export class Player<I, O, C> {
     return this.frame();
   }
 
+  /** Tells the scene it stopped moving, as a pause does, so it hushes what it set sounding. */
+  halt(): void {
+    this.attached?.moving?.(false);
+  }
+
   /**
    * Calls `fn` when something other than this player wakes the mix: a debugger taking its clock,
    * or setting it going, while the explainer is paused. Returns a function that stops listening.

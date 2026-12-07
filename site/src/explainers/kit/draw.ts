@@ -11,6 +11,40 @@ export interface Row {
   strong?: boolean;
 }
 
+/** Space a number line keeps above its rows, and below them for the axis labels. */
+const LINE_TOP = 18;
+const LINE_BOTTOM = 28;
+/** The least height a row needs to hold its label, bar, and dot without touching the next. */
+const ROW_MIN = 18;
+
+/** The least height a number line of `rows` rows needs; any less and its rows overlap. */
+export const numberLineHeight = (rows: number): number => LINE_TOP + LINE_BOTTOM + rows * ROW_MIN;
+
+/** Room an axis label needs beside the next, in px. */
+const TICK_GAP = 40;
+
+/**
+ * Where to tick a scale from `from` to `to`, at most `most` ticks: whole numbers 1, 2 or 5 times a
+ * power of ten apart, one apart at the closest.
+ */
+export function ticksFor(from: number, to: number, most: number): number[] {
+  const span = to - from;
+  if (!(span >= 0) || !Number.isFinite(span) || most < 1) return [];
+  let step = 1;
+  if (span / step > most) {
+    const base = 10 ** Math.floor(Math.log10(span / most));
+    step = [1, 2, 5, 10].map((m) => m * base).find((s) => span / s <= most) ?? 10 * base;
+  }
+  const first = Math.ceil(from / step) * step;
+  const out: number[] = [];
+  for (let i = 0; i <= most; i++) {
+    const v = first + i * step;
+    if (v > to) break;
+    if (out[out.length - 1] !== v) out.push(v);
+  }
+  return out;
+}
+
 /** Rows of values on one shared scale, each drawn as a bar from rest to its value. */
 export function numberLine(
   ctx: CanvasRenderingContext2D,
@@ -27,9 +61,14 @@ export function numberLine(
 ): void {
   const left = 72;
   const right = size.w - 64;
-  const top = 18;
-  const bottom = size.h - 28;
+  const top = LINE_TOP;
+  const bottom = size.h - LINE_BOTTOM;
   const x = (v: number) => left + ((v - opts.from) / (opts.to - opts.from)) * (right - left);
+  /** Where value `v` sits on the axis, through `place`, held within the scale. */
+  const xOf = (v: number) => {
+    const at = opts.place ? opts.place(v) : v;
+    return x(Math.max(opts.from, Math.min(opts.to, at)));
+  };
   const rowH = (bottom - top) / opts.rows.length;
 
   ctx.strokeStyle = ink.rule;
@@ -37,7 +76,11 @@ export function numberLine(
   ctx.font = MONO;
   ctx.textAlign = 'center';
   ctx.lineWidth = 1;
-  for (let v = Math.ceil(opts.from); v <= opts.to; v++) {
+  for (const v of ticksFor(
+    opts.from,
+    opts.to,
+    Math.max(2, Math.floor((right - left) / TICK_GAP)),
+  )) {
     ctx.beginPath();
     ctx.moveTo(x(v) + 0.5, top);
     ctx.lineTo(x(v) + 0.5, bottom);
@@ -45,14 +88,15 @@ export function numberLine(
     ctx.fillText(String(v), x(v), size.h - 10);
   }
   if (opts.rest !== undefined) {
+    const at = xOf(opts.rest);
     ctx.strokeStyle = ink.soft;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
-    ctx.moveTo(x(opts.rest) + 0.5, top - 6);
-    ctx.lineTo(x(opts.rest) + 0.5, bottom);
+    ctx.moveTo(at + 0.5, top - 6);
+    ctx.lineTo(at + 0.5, bottom);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillText('rest', x(opts.rest), top - 8);
+    ctx.fillText('rest', at, top - 8);
   }
 
   opts.rows.forEach((row, i) => {
@@ -67,9 +111,8 @@ export function numberLine(
       ctx.fillText('no value', left + 4, cy + 4);
       return;
     }
-    const from = x(opts.rest ?? opts.from);
-    const at = opts.place ? opts.place(row.value) : row.value;
-    const to = x(Math.max(opts.from, Math.min(opts.to, at)));
+    const from = xOf(opts.rest ?? opts.from);
+    const to = xOf(row.value);
     const h = row.strong ? 12 : 8;
     ctx.fillStyle = row.color;
     ctx.globalAlpha = row.strong ? 1 : 0.85;
@@ -152,7 +195,8 @@ export function trace(
     ctx.lineWidth = s.width ?? 2;
     const unread = (t: number) => s.unread?.some((w) => t >= w.from && t < w.to) ?? false;
     // A dashed segment is stroked alone, its pattern offset by where it starts in time, so the
-    // dashes stay put as the window scrolls and old points drop off the front.
+    // dashes stay put as the window scrolls and old points drop off the front. The pattern is
+    // stretched along a sloped segment to span its width, so it carries on unbroken at each join.
     const solid = new Path2D();
     let joined = false;
     s.points.forEach(([t, v], i) => {
@@ -169,8 +213,10 @@ export function trace(
       const piece = new Path2D();
       piece.moveTo(px(prev[0]), py(prev[1]));
       piece.lineTo(px(t), py(v));
-      ctx.setLineDash(dash);
-      ctx.lineDashOffset = (prev[0] / opts.span) * box.w;
+      const dx = Math.abs(px(t) - px(prev[0]));
+      const along = dx > 0 ? Math.hypot(dx, py(v) - py(prev[1])) / dx : 1;
+      ctx.setLineDash(dash.map((d) => d * along));
+      ctx.lineDashOffset = (prev[0] / opts.span) * box.w * along;
       ctx.stroke(piece);
     });
     ctx.setLineDash([]);
