@@ -2,7 +2,7 @@ import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
 import { ownerReading } from '../time/owner.js';
-import { startAt } from '../time/place.js';
+import { startAt, startOf } from '../time/place.js';
 import { refit } from '../time/spans.js';
 import { retire } from '../voice/fade.js';
 import type { Voice } from '../voice/voice.js';
@@ -166,18 +166,17 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
   }
 }
 
-/**
- * The mix time an arc's part leaves it, once the blend after it is over; Infinity for the arc's
- * last part, which leaves with the arc, and for a voice that is no part.
- */
+/** When a part leaves, at its own blend boundary or the arc's earlier end. */
 export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   const owner = child.owner;
   const arc = owner?.arc;
   if (child.part < 0 || owner == null || arc == null) return Number.POSITIVE_INFINITY;
+  const end = arcMark(mix, owner, startOf(owner), 'end') ?? Number.POSITIVE_INFINITY;
   const hold = heldOf(owner);
-  const s = segments(arc, hold)[child.part];
-  if (s == null || s[1] === arc.enter + hold + arc.exit) return Number.POSITIVE_INFINITY;
-  return owner.timeAt(s[1] + (mix.reduced ? 0 : arc.blend / 2));
+  const s = playingSegments(owner, hold)[child.part];
+  if (s == null) return Math.min(owner.out?.at ?? Infinity, end);
+  if (s[1] === arc.enter + hold + arc.exit) return end;
+  return Math.min(end, owner.timeAt(s[1] + arc.blend / 2));
 }
 
 /**

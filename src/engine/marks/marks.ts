@@ -82,13 +82,16 @@ export function markOf<I, O>(
   }
   if (mark === 'out') return voice.state === 'done' && outAt === undefined ? voice.doneAt : outAt;
   if (voice.state === 'done') return voice.doneAt;
-  if (out !== null) {
-    if (out.rest) return out.deadline === undefined ? undefined : out.at + out.deadline;
-    return out.at + out.over;
-  }
-  if (leaves) return outAt;
+  const part = partEnd(mix, voice);
+  const limit = (t = Infinity) => {
+    const end = Math.min(t, part);
+    return Number.isFinite(end) ? end : undefined;
+  };
+  if (out !== null)
+    return limit(out.rest ? out.at + (out.deadline ?? Infinity) : out.at + out.over);
+  if (leaves) return limit(outAt);
   const over = !set || Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
-  return outAt === undefined ? undefined : outAt + fadeMsFor(mix, over);
+  return limit(outAt === undefined ? undefined : outAt + fadeMsFor(mix, over));
 }
 
 /**
