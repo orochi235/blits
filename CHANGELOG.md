@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The playground timing graph follows placement clocks and waits for queries and joins to resolve. Score links preserve multiline IDs and meet fade marks at their visible boundaries.
 - A failed callback during restoration leaves the subject eligible for restoration on its next read.
 
 - Seeking repeatedly at a paused mix time restores subject records from the correct numbered frame.

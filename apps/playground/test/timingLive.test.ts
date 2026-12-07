@@ -6,7 +6,7 @@ import { subjectsOf } from '@pg/blits/stage';
 import { timingOf } from '@pg/blits/timing';
 import { lit, liveOf } from '@pg/blits/timingLive';
 import { describe, expect, it } from 'vitest';
-import { comp, voice } from './helpers';
+import { comp, group, voice } from './helpers';
 
 const keys = { kind: 'keys' as const, period: 500, stops: [{ at: 0, delta: { glow: 1 } }] };
 
@@ -16,7 +16,7 @@ const metAt = (c: Composition, ms: number, from: string, to: string) => {
   const p = new Player(() => compile(c, subs), subs, { levels: c.levels });
   p.seek(ms);
   const t = timingOf(c);
-  return lit(t, liveOf(p.built, p.built.transport.timestamp, t.lead)).edges.find(
+  return lit(t, liveOf(p.built, p.built.transport.timestamp, t)).edges.find(
     (e) => e.from === from && e.to === to,
   )?.met;
 };
@@ -41,7 +41,7 @@ describe('lit on nested joins', () => {
 });
 
 describe('lit on queries', () => {
-  it('meets a latest query once every candidate with the mark has passed it', () => {
+  it('meets a latest query among the candidates that actually have a mark', () => {
     const c = comp([
       voice({ id: 'a', patch: keys, loop: false, tags: ['lead'], marks: { peak: 100 } }),
       voice({ id: 'b', patch: keys, loop: false, tags: ['lead'] }),
@@ -79,4 +79,106 @@ describe('lit on a next query', () => {
     expect(metAt(c, 1600, 'query:x:start.0', 'join:x:start')).toBe(false);
     expect(metAt(c, 1900, 'query:x:start.0', 'join:x:start')).toBe(true);
   });
+});
+
+it('waits for a join member’s offset instead of lighting on the source mark', () => {
+  const c = {
+    ...comp([
+      voice({ id: 'x', patch: keys, anchor: { start: { all: [{ with: 'beat', by: 500 }] } } }),
+    ]),
+    announced: [{ name: 'beat', at: 100 }],
+  };
+  expect(metAt(c, 300, 'mark::beat', 'join:x:start')).toBe(false);
+  expect(metAt(c, 700, 'mark::beat', 'join:x:start')).toBe(true);
+});
+
+it('keeps an any join dark while an unknown nested member can still win', () => {
+  const c = {
+    ...comp([
+      voice({
+        id: 'x',
+        patch: keys,
+        anchor: {
+          start: { all: [{ any: [{ with: 'beat' }, { all: [{ with: 'never', by: -500 }] }] }] },
+        },
+      }),
+    ]),
+    announced: [{ name: 'beat', at: 1000 }],
+  };
+  expect(metAt(c, 1100, 'join:x:start.0', 'join:x:start')).toBe(false);
+  expect(metAt(c, 1500, 'join:x:start.0', 'join:x:start')).toBe(true);
+});
+
+it('takes the latest known end even if another candidate never starts', () => {
+  const c = comp([
+    voice({ id: 'known', patch: keys, loop: false, tags: ['lead'] }),
+    voice({
+      id: 'unknown',
+      patch: keys,
+      loop: false,
+      tags: ['lead'],
+      anchor: { start: { with: 'never' } },
+    }),
+    voice({
+      id: 'follower',
+      patch: keys,
+      anchor: { start: { all: [{ after: { tag: 'lead', resolver: 'latest' } }] } },
+    }),
+  ]);
+  expect(metAt(c, 600, 'query:follower:start.0', 'join:follower:start')).toBe(true);
+});
+
+it('asks from the current frame for a running out query', () => {
+  const c = {
+    ...comp([
+      voice({
+        id: 'x',
+        patch: keys,
+        anchor: { out: { all: [{ with: { tag: 'beat', resolver: 'next' } }, { with: 'never' }] } },
+      }),
+    ]),
+    announced: [{ name: 'beat', at: 500, tags: ['beat'] }],
+  };
+  expect(metAt(c, 800, 'query:x:out.0', 'join:x:out')).toBe(false);
+});
+
+it('leaves the edge for an unresolved end anchor dark after the natural end', () => {
+  const c = comp([
+    voice({
+      id: 'x',
+      patch: keys,
+      loop: false,
+      anchor: { end: { with: 'never' } },
+    }),
+  ]);
+  expect(metAt(c, 800, 'mark::never', 'voice:x')).toBe(false);
+});
+
+it('measures offsets on the owner clock and reads farther ahead at a slow transport rate', () => {
+  const c = comp(
+    [
+      voice({ id: 'a', patch: keys, owner: 'o', start: 500 }),
+      voice({
+        id: 'x',
+        patch: keys,
+        owner: 'o',
+        anchor: { start: { all: [{ all: [{ with: 'a', by: 500 }] }] } },
+      }),
+      voice({
+        id: 'preview',
+        patch: keys,
+        anchor: { start: { all: [{ with: 'beat', by: -500 }] } },
+      }),
+    ],
+    [group({ id: 'o', rate: 2 })],
+  );
+  c.announced = [{ name: 'beat', at: 800 }];
+  expect(metAt(c, 490, 'join:x:start.0', 'join:x:start')).toBe(false);
+  expect(metAt(c, 510, 'join:x:start.0', 'join:x:start')).toBe(true);
+  const b = compile(c, subjectsOf(c.stage));
+  b.transport.rate = 0.5;
+  b.transport.sync(800);
+  const timing = timingOf(c);
+  const edge = lit(timing, liveOf(b, 800, timing)).edges.find((e) => e.to === 'join:preview:start');
+  expect(edge?.met).toBe(true);
 });

@@ -2,8 +2,9 @@ import type { MarkName, Query } from '@msb235/blits';
 import type { Flow, FlowBox, FlowEdge } from '@pg/widgets/FlowDiagram/types';
 import { placesStart } from './anchor';
 import type { Composition, Group } from './composition';
-import { rowsOf, treeFault } from './groups';
+import { ancestorsOf, rowsOf, treeFault } from './groups';
 import { Builder, type Item, ms, nodeOf } from './timingBuilder';
+import { hostLead } from './timingClock';
 
 export type Slot = 'start' | 'in' | 'out' | 'end';
 const SLOTS: readonly Slot[] = ['start', 'in', 'out', 'end'];
@@ -15,6 +16,8 @@ export interface TimingEdge extends FlowEdge {
   sets?: Slot | 'turn';
   /** How far past the mark it waits on the anchor answers, ms; negative for one before it. */
   by?: number;
+  /** The voice or group whose owner clock measures the offset. */
+  asker?: string;
 }
 /** How a query node picks: its resolver, and the nodes it picks among, announcements first. */
 export interface QueryPick {
@@ -24,6 +27,7 @@ export interface QueryPick {
   lacking: string[];
   /** The voice or group whose anchor asks: a `next` picks what falls once it asks. */
   asker: string;
+  slot: Slot | undefined;
 }
 export interface Timing extends Flow {
   edges: TimingEdge[];
@@ -37,6 +41,8 @@ export interface Timing extends Flow {
   ranks: Record<string, number>;
   /** How far before the mark it waits on any anchor answers, ms: the `ahead` its `Live` reads. */
   lead: number;
+  /** Each anchor asker's owner rate at the authored cue. */
+  clocks: ReadonlyMap<string, number>;
 }
 
 /** A fixed time on each mark a placement gives as a number. */
@@ -160,12 +166,19 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     }
   }
   const all = [...b.edges.values()];
+  const clocks = new Map<string, number>();
+  for (const [node, item] of byNode)
+    clocks.set(
+      node,
+      ancestorsOf(c, item.id).reduce((rate, owner) => rate * owner.rate, 1),
+    );
   return {
     nodes: [...b.nodes.values()],
     edges: all,
     boxes,
     picks: b.picks,
     ranks: b.ranks,
-    lead: all.reduce((lead, e) => Math.max(lead, -(e.by ?? 0)), 0),
+    clocks,
+    lead: hostLead(all, (asker) => clocks.get(asker) ?? 1),
   };
 }

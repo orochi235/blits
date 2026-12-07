@@ -574,3 +574,15 @@ describe('voice → clip → edit → voice', () => {
     expect(clipsOf(longer, subjects).clips[0]?.passes).toBe(1.25);
   });
 });
+
+it('keeps join links to voices with multiline ids', () => {
+  const c = comp([
+    v({ id: 'first\npart', tags: ['lead'] }),
+    v({ id: 'follower', anchor: { start: { all: [{ with: { tag: 'lead' } }] } } }),
+  ]);
+  expect(clipsOf(c, []).links).toContainEqual({
+    from: { clip: 'follower', edge: 'start' },
+    to: { clip: 'first\npart', edge: 'start' },
+    join: 'any',
+  });
+});
