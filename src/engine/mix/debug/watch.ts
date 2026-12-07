@@ -3,7 +3,7 @@ import type { MixOptions, Registry, Watched } from '../../../types.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Mixer } from '../mixer.js';
 import { hold, reachOf } from './hold.js';
-import { ctlOf, tap, taps, untap } from './tap.js';
+import { ctlOf, recentReads, tap, untap } from './tap.js';
 
 type Change = Parameters<Parameters<Registry['on']>[0]>[0];
 type Any = Mixer<unknown, unknown>;
@@ -210,9 +210,7 @@ function guess(subject: unknown): string {
 }
 
 function subjectsOf(mix: Any): unknown[] {
-  const t = taps.get(mix);
-  const out = new Set<unknown>(t?.was);
-  for (const s of t?.seen ?? []) out.add(s);
+  const out = new Set<unknown>(recentReads(mix));
   for (const v of mix.cued)
     if (v.state !== 'done') for (const s of v.spec.subjects ?? []) out.add(s);
   return [...out];

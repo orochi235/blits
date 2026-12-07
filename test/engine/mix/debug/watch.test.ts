@@ -321,6 +321,20 @@ describe('watching', () => {
     off();
   });
 
+  it('drops a subject read once two frames on, though nothing is read since', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    const e = entryOf(m);
+    const off = e.watch(() => {});
+    m.sync(0);
+    m.probe(a);
+    m.sync(100);
+    expect(e.subjects()).toContain(a);
+    m.sync(200);
+    expect(e.subjects()).not.toContain(a);
+    off();
+  });
+
   it('reads a subject the host never probed without starting its slew', () => {
     const run = (look: boolean) => {
       const m = mix<Part, Pose>(K, { history: { ms: 2000 } });

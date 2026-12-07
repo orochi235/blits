@@ -43,6 +43,7 @@ export function fit(t: Transport): void {
       const held = c.held;
       if (held === null) sync.call(t, ts);
       else held.sync(ts);
+      for (const m of t.members) age(m);
     });
   } else if (!wants && c.unsync !== null) {
     c.unsync();
@@ -75,6 +76,9 @@ interface Tap {
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
   seen: Set<unknown>;
   was: Set<unknown>;
+  /** The frames `seen` and `was` were read in. */
+  seenAt: number;
+  wasAt: number;
   untap: () => void;
 }
 
@@ -123,6 +127,8 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       frame: null,
       seen: new Set(),
       was: new Set(),
+      seenAt: Number.NaN,
+      wasAt: Number.NaN,
       untap: () => {
         for (const put of puts) put();
       },
@@ -161,6 +167,27 @@ function stopper(
   };
 }
 
+/** Whether subjects read in frame `at` are recent where the mix stands: that frame or the one before. */
+const recent = (mix: Any, at: number) => Math.abs(mix.transport.seq - at) <= 1;
+
+/** The subjects the host read in the frame the mix stands at and the one before. */
+export function recentReads(mix: Any): unknown[] {
+  const t = taps.get(mix);
+  const out: unknown[] = [];
+  if (t === undefined) return out;
+  if (recent(mix, t.wasAt)) for (const s of t.was) out.push(s);
+  if (recent(mix, t.seenAt)) for (const s of t.seen) out.push(s);
+  return out;
+}
+
+/** Lets go of the subjects no longer recent, which the sync just made so with no read since. */
+function age(mix: Any): void {
+  const t = taps.get(mix);
+  if (t === undefined) return;
+  if (t.was.size > 0 && !recent(mix, t.wasAt)) t.was = new Set();
+  if (t.seen.size > 0 && !recent(mix, t.seenAt)) t.seen = new Set();
+}
+
 /** Puts back what watching `mix` swapped, whoever is still watching. */
 export function untap(mix: Any): void {
   const own = taps.get(mix);
@@ -183,7 +210,9 @@ function readyFrame(mix: Any): Tap | undefined {
   t = taps.get(mix);
   if (t === undefined) return undefined;
   t.was = t.seen;
+  t.wasAt = t.seenAt;
   t.seen = new Set();
+  t.seenAt = mix.transport.seq;
   t.frame = {
     seq: mix.transport.seq,
     now: mix.now,
