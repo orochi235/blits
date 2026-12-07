@@ -125,8 +125,8 @@ export class Hosted {
 
   /**
    * Works out each hosted voice's values for every subject in `list` and lays them from `from`; each
-   * voice's offset, undefined for one not hosted. Null where an `at` gave a value the GPU cannot
-   * read, or kept state or sent.
+   * voice's offset, undefined for one not hosted. A refusal names the voices that cannot be
+   * sampled here. Null means the rows do not fit.
    */
   place<I>(
     mix: Mixer<I, unknown>,
@@ -135,22 +135,22 @@ export class Hosted {
     codes: ChannelLookup,
     from: number,
     limit: number,
-  ): (number | undefined)[] | null {
+  ): { offsets: (number | undefined)[] } | { refused: Voice<I, unknown>[] } | null {
     const layout = slotsOf(codes);
     const count = voices.filter((v) => v !== undefined).length;
     if ((from + count * list.length * layout.stride) * 4 > limit) return null;
-    const rows = voices.map((v) =>
-      v === undefined ? undefined : this.values(mix, v, list, layout),
-    );
-    if (rows.includes(null)) return null;
-    const { placed, offsets, end } = lay(
-      rows as (Float32Array | undefined)[],
-      from,
-      (r) => r.length,
-    );
+    const refused: Voice<I, unknown>[] = [];
+    const rows = voices.map((v) => {
+      if (v === undefined) return undefined;
+      const values = this.values(mix, v, list, layout);
+      if (values === null) refused.push(v.voice);
+      return values ?? undefined;
+    });
+    if (refused.length > 0) return { refused };
+    const { placed, offsets, end } = lay(rows, from, (r) => r.length);
     this.placed = placed;
     this.length = end - from;
-    return offsets;
+    return { offsets };
   }
 
   private values<I>(

@@ -53,11 +53,12 @@ export function roomOf<I>(
 
 /**
  * The frame's table and placement; 'unfit' where a mirror's stride disagreed and was unpacked, and
- * 'unhosted' where a hosted voice's values could not be worked out or would not fit.
+ * 'unhosted' where hosted values would not fit. Returns the refused voices where the host
+ * runner cannot sample their patches.
  */
 export function prepare<I>(
   p: Preparing<I>,
-): { table: Table; placed: Placement } | 'unfit' | 'unhosted' {
+): { table: Table; placed: Placement } | { refused: Voice<I, unknown>[] } | 'unfit' | 'unhosted' {
   const { mix, voices, runners, codes, list, answers, mirrors: all, timings, reads, hosting } = p;
   const mirrors: (Mirror<unknown> | undefined)[] = [];
   const weighs = voices.map((v) => weighsOf(mix, v));
@@ -122,6 +123,7 @@ export function prepare<I>(
     p.limit,
   );
   if (host === null) return 'unhosted';
+  if ('refused' in host) return host;
   // Each fade curve's entry after every voice's, at `curves[k]` for voice k.
   const curves = voices.map((v, k) => {
     if (runners[k] === ROLE_PLACEHOLDER) return undefined;
@@ -137,7 +139,7 @@ export function prepare<I>(
     return {
       runner: r === ROLE_PLACEHOLDER ? NO_RUNNER : (p.index.get(r.key) as number),
       values: placed.offsets[k] as number,
-      sub: host[k] ?? (subs[k] as number),
+      sub: host.offsets[k] ?? (subs[k] as number),
       timing: timing[k],
       ...(c === undefined ? {} : { ease: placed.offsets[c] as number }),
       ...(w === undefined ? {} : { weights: w }),

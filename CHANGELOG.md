@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- When a shader fallback needs state or sends an event, unrelated channels can keep folding on the GPU.
 - GPU shader fallbacks check the device’s per-subject buffer limit before allocating rows or calling patches.
 - While a GPU shader compiles, its JavaScript fallback samples only reached, audible subjects and receives their effective weight.
 - GPU motion patches initialize only the subjects their voices reach.

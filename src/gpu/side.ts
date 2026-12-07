@@ -53,6 +53,7 @@ export class GpuSide<I> {
   private rested = false;
   private readonly kernels: Kernels;
   private readonly hosted = new Hosted();
+  private readonly unhostable = new WeakSet<Voice<I, unknown>>();
   private readonly twins = new Twins();
   private readonly regions = new Regions();
   private readonly mirrors = new Mirrors();
@@ -286,12 +287,12 @@ export class GpuSide<I> {
       channels,
       n,
       codes,
-      (v) => hostable(v, this.answers),
+      (v) => !this.unhostable.has(v) && hostable(v, this.answers),
     );
     let picked:
       | {
           choice: Choice<I>;
-          prepared: Exclude<ReturnType<typeof prepare<I>>, string>;
+          prepared: Extract<ReturnType<typeof prepare<I>>, { table: unknown }>;
           sample: Sample | null;
         }
       | undefined;
@@ -318,10 +319,14 @@ export class GpuSide<I> {
         this.dispatch();
         return;
       }
-      if (prepared !== 'unhosted') {
-        picked = { choice, prepared, sample };
-        break;
+      if (prepared === 'unhosted') continue;
+      if ('refused' in prepared) {
+        for (const v of prepared.refused) this.unhostable.add(v);
+        this.dispatch();
+        return;
       }
+      picked = { choice, prepared, sample };
+      break;
     }
     if (picked === undefined) {
       this.waiting = true;
