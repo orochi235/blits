@@ -56,8 +56,14 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
         undo.push(fn);
       },
     };
+    // One undo that throws is reported, and the rest still run.
     const stop = () => {
-      for (const fn of undo.splice(0).reverse()) fn();
+      for (const fn of undo.splice(0).reverse())
+        try {
+          fn();
+        } catch (err) {
+          console.error(err);
+        }
     };
     try {
       setup(d);
