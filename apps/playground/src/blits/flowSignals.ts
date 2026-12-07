@@ -16,18 +16,21 @@ const clip = (s: string) => {
 };
 const bodyOf = (code: string) => code.replace(/^\s*(\([^)]*\)|\w+)\s*=>\s*/, '');
 
-const calleeOf = (n: AstNode): AstNode | null =>
-  n.type === 'CallExpression' && isAst(n.callee) && n.callee.type === 'Identifier'
-    ? n.callee
-    : null;
-
 /** `n` without the parentheses around it. */
 const unwrapped = (n: AstNode): AstNode =>
   n.type === 'ParenthesizedExpression' && isAst(n.expression) ? unwrapped(n.expression) : n;
 
+function calleeOf(n: AstNode): AstNode | null {
+  if (n.type !== 'CallExpression' || !isAst(n.callee)) return null;
+  const callee = unwrapped(n.callee);
+  return callee.type === 'Identifier' ? callee : null;
+}
+
 function levelNameOf(n: AstNode): string | null {
-  const [arg] = n.arguments as AstNode[];
-  return arg?.type === 'Literal' && typeof arg.value === 'string' ? arg.value : null;
+  const [first] = n.arguments as AstNode[];
+  if (first === undefined) return null;
+  const arg = unwrapped(first);
+  return arg.type === 'Literal' && typeof arg.value === 'string' ? arg.value : null;
 }
 
 function argText(n: AstNode, code: string): string {

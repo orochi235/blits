@@ -351,3 +351,10 @@ it('shows the level inside a weight’s arithmetic', () => {
   const flow = comp([voice({ weight: { code: '(s) => level("amount")(s) * 0.5' } })]);
   expect(edges(flow)).toContainEqual(['level:amount', 'expr:voice:v:weight', '']);
 });
+
+it('keeps the flow of parenthesized helper names and level arguments', () => {
+  const code = '(lag)((level)(("speed")), 100)';
+  const flow = comp([voice({ weight: { code } })]);
+  expect(edges(flow)).toContainEqual(['level:speed', 'sig:voice:v:weight:0', '']);
+  expect(flowOf(flow).code.get('sig:voice:v:weight:0')).toBe(code);
+});
