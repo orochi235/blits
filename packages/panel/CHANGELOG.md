@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Page picking still finds a subject after its previous mix closes.
+
 - A delayed subject command from another mix no longer selects a subject the current mix has never met.
 
 - Plots use host pull rows when a subject was read through pull, including when a host pulls channels separately.

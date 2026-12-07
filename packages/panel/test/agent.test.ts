@@ -452,3 +452,24 @@ it('clears a delayed subject command from a mix that is no longer selected', () 
   a.send({ kind: 'subject', id: old });
   expect(last('picked')).toMatchObject({ mix: mixId(bMix.name), subject: null });
 });
+
+it('picks from the current live mix when the old listed owner closes', () => {
+  const el = document.createElement('i');
+  document.body.appendChild(el);
+  const old = mix<unknown, Pose>(K, { name: 'agent-closed-owner' });
+  const live = mix<unknown, Pose>(K, { name: 'agent-live-owner' });
+  disposers.push(
+    () => old.close(),
+    () => live.close(),
+  );
+  old.cue({ patch: clock, subjects: [el] });
+  live.sync(0);
+  live.pull([el], { x: new Float64Array(1) });
+  const { a, last } = setup({ pick: () => el });
+  const id = last('mixes')?.mixes.find((x) => x.name === live.name)?.id as number;
+  a.send({ kind: 'mix', id });
+  a.send({ kind: 'arm', on: true });
+  old.close();
+  el.click();
+  expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
+});

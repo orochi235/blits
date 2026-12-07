@@ -295,13 +295,13 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
 
   const page = picking(opts, {
-    // A mix knows subjects it reads unwatched, through pull, that its subject list leaves out.
     owner: (subject) => {
-      const listed = owners.get(subject);
-      if (listed !== undefined) return listed;
       const e = current();
-      if (e?.knows?.(subject)) return e.id;
-      return entries().find((x) => x.knows?.(subject))?.id;
+      if (e !== null && knows(e, subject)) return e.id;
+      const live = entries();
+      const listed = live.find((x) => x.id === owners.get(subject));
+      if (listed !== undefined && knows(listed, subject)) return listed.id;
+      return live.find((x) => knows(x, subject))?.id;
     },
     arming: (on) => {
       if (on) sendSubjects();
