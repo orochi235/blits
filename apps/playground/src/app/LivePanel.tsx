@@ -81,7 +81,11 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
       fade: fadeNodes({
         whole: !v,
         picked: subject !== undefined,
-        onFade: () => act(id, (h) => h.fade(fadeOptions(held.fade, auto, subject))),
+        one: v !== undefined && held.fade.one,
+        onFade: () => {
+          const options = fadeOptions(v ? held.fade : { ...held.fade, one: false }, auto, subject);
+          if (options !== null) act(id, (h) => h.fade(options));
+        },
         onRise: () => act(id, (h) => h.rise(riseOptions(held.fade, auto))),
       }),
       seek: f
