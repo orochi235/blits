@@ -1,4 +1,10 @@
-import { type Curve, curveData, pointsOf, stepsOf, straight } from '../../values/motion/easing/easing.js';
+import {
+  type Curve,
+  curveData,
+  pointsOf,
+  stepsOf,
+  straight,
+} from '../../values/motion/easing/easing.js';
 import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
 import type { Mixer } from '../mix/mixer.js';
 import { clampWeight, elapsedWith } from '../time/clock.js';
@@ -60,7 +66,8 @@ function shapeOf<I, O>(
   if (patch.step !== undefined) return false;
   if (typeof spec.weight === 'function' || voice.owner !== null || voice.holding !== null)
     return false;
-  if (voice.fitting !== null || voice.arc !== null || voice.blend !== null || voice.remap !== null) return false;
+  if (voice.fitting !== null || voice.arc !== null || voice.blend !== null || voice.remap !== null)
+    return false;
   if (spec.anchor !== undefined || spec.role !== undefined || spec.within !== undefined)
     return false;
   if (spec.stepMs !== undefined || spec.from !== undefined) return false;
@@ -90,7 +97,12 @@ function shapeOf<I, O>(
     return t;
   };
   /** The subject's own time on the voice's clock at mix time `t`. */
-  const clock = { anchorNow: voice.anchorNow, anchorElapsed: voice.anchorElapsed, rate: voice.rate, ramp };
+  const clock = {
+    anchorNow: voice.anchorNow,
+    anchorElapsed: voice.anchorElapsed,
+    rate: voice.rate,
+    ramp,
+  };
   const own = (t: number): number => elapsedWith(clock, t) - delay;
   const e0 = own(from);
   /** An easing run from 0 at the subject's own time `r0` to 1 at `r1`. */
@@ -178,7 +190,12 @@ function shapeOf<I, O>(
           const raw = base + wait + clampWeight(pt.at) * (duration - wait);
           at(time(raw));
           const ease = pt.ease;
-          if (ease !== undefined && raw > before && !easeKnots(before, raw, ease) && !straight(ease)) {
+          if (
+            ease !== undefined &&
+            raw > before &&
+            !easeKnots(before, raw, ease) &&
+            !straight(ease)
+          ) {
             const list = bentBy.get(slot);
             const span = easeOver(before, raw, ease as Curve);
             if (list === undefined) bentBy.set(slot, [span]);
@@ -229,4 +246,3 @@ function shapeOf<I, O>(
   }
   return true;
 }
-

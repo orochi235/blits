@@ -60,7 +60,8 @@ export function delayAhead<I, O>(
   if (next !== undefined) return next;
   const delay = asked(voice, subject);
   const into = hold ? staggersOf(mix, voice) : null;
-  if (into !== null) into.hold(subject, mix.now, mix.transport.seq, delay, mix.transport.memoryFrom());
+  if (into !== null)
+    into.hold(subject, mix.now, mix.transport.seq, delay, mix.transport.memoryFrom());
   else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
     let waits = reserved.get(voice);
     if (waits === undefined) {
