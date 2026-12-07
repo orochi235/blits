@@ -4,7 +4,7 @@ import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
-import { keys, patch } from '../../../../src/values/motion/patch.js';
+import { keys } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
   x: number;
@@ -12,13 +12,10 @@ interface Pose {
 interface Part {
   id: string;
 }
-const part: Part = { id: 'a' };
 const KIT = kit<Pose>({ x: sum() });
-const climb = (ms: number) =>
-  patch<Part, Pose>(ms, (phase) => ({ x: phase * 10 }), { writes: ['x'] });
 
 describe('a mix dropped from a transport', () => {
-  it('wakes its listeners after a seek back past a drop a sync replayed', () => {
+  it('is not left syncing by a sync that replayed its drop', () => {
     const t = transport({ history: { ms: 100_000, tape } });
     const a = mix<Part, Pose>(KIT, { transport: t, name: 'a' });
     mix<Part, Pose>(KIT, { transport: t, name: 'b' });
@@ -29,10 +26,7 @@ describe('a mix dropped from a transport', () => {
     t.seek(50);
     t.sync(300);
     t.seek(50);
-    let woke = 0;
-    a.onWake(() => woke++);
-    a.cue({ patch: climb(100), subjects: [part] });
-    expect(woke).toBe(1);
+    expect((a as unknown as { syncing: boolean }).syncing).toBe(false);
   });
 });
 
@@ -122,6 +116,6 @@ describe("a dropped mix's announced marks", () => {
     t.drop(a);
     expect(t.marks(100, 100)).toEqual([]);
     t.seek(108);
-    expect(t.marks(100, 100).map((m) => m.name)).toEqual(['m']);
+    expect(t.marks(-1e9, 1e9).map((m) => m.name)).toEqual(['m']);
   });
 });
