@@ -95,7 +95,7 @@ export default demo((d) => {
     kit<GlowPose>({ ...glowChannels }),
     d.options('patch-library: lamps', {
       labelOf: (b: Bulb) => `lamp ${bulbs.indexOf(b) + 1}`,
-      history: { ...d.history(), every: 250 },
+      history: { ...d.history(), every: 250, inputs: true },
       host,
     }),
   );
@@ -105,32 +105,45 @@ export default demo((d) => {
   m.cue({ patch: pulse, subjects: bulbs, loop: true, weight: 0.5, name: 'pulse' });
   m.cue({ patch: near, subjects: bulbs, name: 'near' });
 
-  // Every place is measured from the stage's center, the lamps' from where the layout put them.
+  let pointer: { x: number; y: number } | null = null;
+  // Keep client coordinates so a layout change can update the distance without a pointer move.
   const measure = () => {
     const box = stage.getBoundingClientRect();
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
     for (const b of bulbs) {
       const r = b.el.getBoundingClientRect();
-      b.x = r.left + r.width / 2 - box.left - box.width / 2;
-      b.y = r.top + r.height / 2 - box.top - box.height / 2;
+      b.x = r.left + r.width / 2 - cx;
+      b.y = r.top + r.height / 2 - cy;
     }
-    return box;
+    const at = pointer;
+    const inside =
+      at !== null && at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
+    host.pointer = inside ? { x: at.x - cx, y: at.y - cy } : { x: FAR, y: 0 };
+    m.touch();
   };
+  const resize = new ResizeObserver(measure);
+  resize.observe(stage);
+  for (const b of bulbs) resize.observe(b.el);
+  d.stops(() => resize.disconnect());
+  d.on(window, 'resize', measure);
   measure();
   d.on(stage, 'pointermove', (e) => {
-    const box = measure();
-    host.pointer.x = e.clientX - box.left - box.width / 2;
-    host.pointer.y = e.clientY - box.top - box.height / 2;
-    m.touch();
+    pointer = { x: e.clientX, y: e.clientY };
+    measure();
   });
   d.on(stage, 'pointerleave', () => {
-    host.pointer.x = FAR;
-    m.touch();
+    pointer = null;
+    measure();
   });
 
   const faults = new Set<Fault>();
   const recue = () => {
-    const p = flicker(faults);
-    const problems = checkPatch(p, { subject: { x: 0, y: 0 }, kit: glowChannels });
+    const snapshot = new Set(faults);
+    const problems = checkPatch(flicker(snapshot), {
+      subject: { x: 0, y: 0 },
+      kit: glowChannels,
+    });
     const lines = [
       'checkPatch(flicker, { subject, kit: glowChannels })',
       ...(problems.length === 0 ? ['  []'] : problems.map((s) => `  ${s}`)),
@@ -139,7 +152,13 @@ export default demo((d) => {
     checked.textContent = lines.join('\n');
     // Read from the mix, which a seek back puts as it was, so no flicker it brings back stays on.
     for (const v of m.voices('flicker')) if (v.state !== 'fading') v.fade({ over: 300 });
-    m.cue({ patch: p, subjects: bulbs, fade: { in: 300 }, name: 'flicker', tags: ['flicker'] });
+    m.cue({
+      patch: flicker(snapshot),
+      subjects: bulbs,
+      fade: { in: 300 },
+      name: 'flicker',
+      tags: ['flicker'],
+    });
   };
   for (const [fault, b] of toggles)
     d.on(b, 'click', () => {

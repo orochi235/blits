@@ -45,6 +45,7 @@ export default demo((d) => {
   });
   const scrubber = document.createElement('input');
   scrubber.type = 'range';
+  scrubber.disabled = true;
   scrubber.step = 'any';
   scrubber.ariaLabel = 'Mix time';
   const time = document.createElement('span');
@@ -67,16 +68,18 @@ export default demo((d) => {
   let latest = 0;
   let held = false;
   const seek = () => {
+    m.seek(Math.max(m.horizon, Number(scrubber.value)));
     held = true;
-    m.seek(Number(scrubber.value));
   };
   const release = () => {
+    if (!held) return;
     held = false;
     latest = m.now;
     m.rebase();
   };
   d.on(scrubber, 'input', seek);
   d.on(scrubber, 'change', release);
+  d.on(scrubber, 'pointercancel', release);
 
   const pose: DotPose = { y: 0 };
   d.frame(
@@ -85,9 +88,10 @@ export default demo((d) => {
       if (!held) {
         m.sync(now);
         latest = m.now;
-        scrubber.min = String(Math.max(0, latest - MEMORY + 50));
+        scrubber.min = String(m.horizon);
         scrubber.max = String(latest);
         scrubber.value = String(latest);
+        scrubber.disabled = m.horizon >= latest;
       }
       const ahead = m.project(m.now + AHEAD);
       for (const dot of dots) {

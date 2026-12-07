@@ -1,4 +1,4 @@
-import { color, type Handle, kit, type Mix, mul, oklab, patch, sum, tween } from '@msb235/blits';
+import { color, kit, type Mix, mul, oklab, patch, sum, tween } from '@msb235/blits';
 
 export interface Light {
   el: HTMLElement;
@@ -38,28 +38,30 @@ export function statusLights(m: Mix<Light, LightPose>) {
     ms: 250,
   });
   m.cue({ patch: tint, name: 'status' });
-  const pulses = new Map<Light, Handle<Light>>();
+  const tags = new WeakMap<Light, string>();
+  let next = 0;
+  const active = (tag: string) => m.voices(tag).find((h) => h.state !== 'fading');
 
   return {
     /** Shows `light` in `status`, pulsing while `busy`. */
     show(light: Light, status: Status, busy: boolean) {
       tint.to(light, TINTS[status]);
-      const playing = pulses.get(light);
-      if (busy && playing === undefined) {
-        pulses.set(
-          light,
-          m.cue({
-            patch: pulse,
-            subjects: [light],
-            loop: true,
-            fade: { in: 200, out: 200 },
-            name: 'busy',
-          }),
-        );
-      } else if (!busy && playing !== undefined) {
-        playing.fade();
-        pulses.delete(light);
+      let tag = tags.get(light);
+      if (tag === undefined) {
+        tag = `busy:${next++}`;
+        tags.set(light, tag);
       }
+      const playing = active(tag);
+      if (busy && playing === undefined) {
+        m.cue({
+          patch: pulse,
+          subjects: [light],
+          loop: true,
+          fade: { in: 200, out: 200 },
+          name: 'busy',
+          tags: [tag],
+        });
+      } else if (!busy) playing?.fade();
     },
     /** Flashes `light` once. */
     flash(light: Light) {
@@ -67,8 +69,8 @@ export function statusLights(m: Mix<Light, LightPose>) {
     },
     /** Forgets a light that is gone. */
     drop(light: Light) {
-      pulses.get(light)?.fade({ over: 0 });
-      pulses.delete(light);
+      const tag = tags.get(light);
+      if (tag !== undefined) active(tag)?.fade({ over: 0 });
       m.drop(light);
     },
   };

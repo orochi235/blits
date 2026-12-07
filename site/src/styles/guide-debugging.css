@@ -22,3 +22,9 @@
 .live .debug-lamp[aria-pressed='true'] {
   border-color: var(--voice-1);
 }
+
+.live .debug-read {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}

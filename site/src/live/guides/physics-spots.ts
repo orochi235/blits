@@ -14,10 +14,11 @@ export function spotsFor(
   floor: number,
 ): [number, number][] {
   const pitch = 2 * half + GAP;
-  const cols = Math.max(1, Math.floor((width - GAP) / pitch));
-  const left = (width - (cols * pitch - GAP)) / 2 + half;
-  return Array.from({ length: count }, (_, i) => [
-    left + (i % cols) * pitch,
-    floor + half + CLEAR + Math.floor(i / cols) * (2 * half + CLEAR),
-  ]);
+  const cols = Math.max(1, Math.floor((width + GAP) / pitch));
+  return Array.from({ length: count }, (_, i) => {
+    const row = Math.floor(i / cols);
+    const occupied = Math.min(cols, count - row * cols);
+    const x = width / 2 + ((i % cols) - (occupied - 1) / 2) * pitch;
+    return [x, floor + half + CLEAR + row * (2 * half + CLEAR)];
+  });
 }
