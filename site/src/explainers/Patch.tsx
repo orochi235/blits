@@ -1,6 +1,7 @@
-import type { Easing, Setting } from '@msb235/blits';
+import type { Easing, Handle, Setting } from '@msb235/blits';
 import { curve, keys, kit, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
+import { useRef } from 'react';
 import { label, lamp } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
@@ -190,9 +191,36 @@ function plot(
 
 const stub = {} as Setting<void>;
 
-/** How far back, in phase, a rail's ghosts reach: enough to show a snap as one jump. */
-const TRAIL = 0.1;
+const TRAIL_MS = DURATION * 0.1;
 const GHOSTS = 10;
+
+interface Trail {
+  handle: Handle | undefined;
+  t: number;
+  elapsed: number;
+  values: { t: number; value: number }[];
+}
+
+function sampleTrail(
+  last: Trail | undefined,
+  handle: Handle | undefined,
+  t: number,
+  value: number | undefined,
+): Trail {
+  const elapsed = handle?.elapsed ?? Number.NaN;
+  const dt = t - (last?.t ?? t);
+  const continues =
+    last !== undefined &&
+    last.handle === handle &&
+    dt >= 0 &&
+    Math.abs(elapsed - last.elapsed - dt * (handle?.rate ?? 1)) < 1;
+  const values = continues ? last.values.filter((sample) => t - sample.t <= TRAIL_MS) : [];
+  if (value !== undefined) {
+    if (values.at(-1)?.t === t) values.pop();
+    values.push({ t, value });
+  }
+  return { handle, t, elapsed, values: values.slice(-(GHOSTS + 1)) };
+}
 
 /**
  * One thing a channel drives: a puck gliding along a rail to `value`, trailed by where it was a
@@ -202,7 +230,12 @@ function rail(
   ctx: CanvasRenderingContext2D,
   box: Box,
   ink: Ink,
-  opts: { name: string; color: string; value: number | undefined; past: (k: number) => number },
+  opts: {
+    name: string;
+    color: string;
+    value: number | undefined;
+    past: readonly { t: number; value: number }[];
+  },
 ) {
   const gutter = 52;
   const x0 = box.x + gutter;
@@ -230,12 +263,12 @@ function rail(
   }
   const r = Math.min(9, box.h * 0.3);
   ctx.fillStyle = opts.color;
-  for (let k = GHOSTS; k >= 1; k--) {
-    ctx.globalAlpha = 0.28 * (1 - k / (GHOSTS + 1));
+  opts.past.forEach(({ value }, i) => {
+    ctx.globalAlpha = (0.28 * (i + 1)) / opts.past.length;
     ctx.beginPath();
-    ctx.arc(px(opts.past(k)), cy, r * 0.8, 0, Math.PI * 2);
+    ctx.arc(px(value), cy, r * 0.8, 0, Math.PI * 2);
     ctx.fill();
-  }
+  });
   ctx.globalAlpha = 1;
   if (opts.value !== undefined) {
     ctx.beginPath();
@@ -249,6 +282,7 @@ function rail(
 }
 
 export default function Patch() {
+  const trails = useRef<Trail[]>([]);
   return (
     <Explainer
       scene={scene}
@@ -274,19 +308,23 @@ export default function Patch() {
         const pad = 12;
         const kp = keysPatch(c);
         const pose = frame.poses[0];
-        const ago = (phase: number, k: number) => (((phase - (k * TRAIL) / GHOSTS) % 1) + 1) % 1;
+        const trailOf = (i: number, value: number | undefined) => {
+          const trail = sampleTrail(trails.current[i], frame.handles[i], frame.t, value);
+          trails.current[i] = trail;
+          return trail.values.slice(0, -1);
+        };
         const railH = Math.max(28, Math.min(44, size.w * 0.055));
         rail(ctx, { x: pad, y: pad, w: size.w - 2 * pad, h: railH }, ink, {
           name: 'fn',
           color: ink.voice('v1'),
           value: pose?.fn,
-          past: (k) => fnPatch.at(ago(fnAt, k), subject, stub).fn ?? 0,
+          past: trailOf(0, pose?.fn),
         });
         rail(ctx, { x: pad, y: 2.4 * pad + railH, w: size.w - 2 * pad, h: railH }, ink, {
           name: 'keys',
           color: ink.voice('v2'),
           value: pose?.keys,
-          past: (k) => kp.at(ago(keysAt, k), subject, stub).keys ?? 0,
+          past: trailOf(1, pose?.keys),
         });
 
         const top = 3 * pad + 2 * railH + 18;
