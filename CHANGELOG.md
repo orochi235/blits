@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owned voice's `start` mark, and the marks that count from it, fall no earlier than its owner
+  opens, so a child placed before an owner's `seek` no longer advertises a start before the owner
+  exists, and a sibling anchored to it is placed. A child that a paused clock never reaches, under
+  an owner running back, has no marks rather than one at the outer owner's anchor.
 - An anchored voice whose target is still in the mix but has no time for the mark now waits again,
   rather than keeping where the target last put it: a pending voice whose query now picks a voice
   not yet placed, a fade out anchored to a voice that paused before its end, and a member of an

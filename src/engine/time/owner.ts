@@ -61,6 +61,8 @@ export function ownedElapsed<I, O>(voice: Voice<I, O>, owner: Voice<I, O>, now: 
 
 /** The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. */
 export function mixTime<I, O>(owner: Voice<I, O>, t: number): number {
+  // A time a clock below never reaches stays out of reach, however this clock runs.
+  if (t === Number.POSITIVE_INFINITY) return t;
   const own = ownTimeFor(owner, t);
   const up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
   return owner.owner === null ? up : mixTime(owner.owner, up);
