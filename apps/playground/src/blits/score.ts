@@ -129,7 +129,8 @@ export function clipsOf(
 
 /**
  * A link from each voice an `all`, an `any`, or a query anchor could wait on, as the Timing tab
- * resolves them: `all` when every step from the anchor to that voice is an `all`, else `any`.
+ * resolves them: `all` when every step on some path from the anchor to that voice is an `all`,
+ * else `any`.
  */
 function joinedLinks(c: Composition): Link[] {
   const t = timingOf(c);
@@ -150,7 +151,8 @@ function joinedLinks(c: Composition): Link[] {
         };
         const link: Link = { from, to, join: every ? 'all' : 'any' };
         const key = linkKey(link);
-        if (to.clip !== from.clip && !out.has(key)) out.set(key, link);
+        // A target some path requires is required, whichever path reaches it first.
+        if (to.clip !== from.clip && (every || !out.has(key))) out.set(key, link);
       } else if (e.from.startsWith('join:') || e.from.startsWith('query:'))
         walk(e.from, from, every);
     }

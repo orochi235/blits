@@ -130,6 +130,23 @@ describe('clipsOf', () => {
       { from: { clip: 'y', edge: 'end' }, to: { clip: 'b', edge: 'end' }, join: 'any' },
     ]);
   });
+  it('links a voice that one path of a join requires as all, in either order', () => {
+    const [x, y] = [{ after: 'a' }, { any: [{ after: 'a' }, { after: 'b' }] }];
+    for (const all of [
+      [x, y],
+      [y, x],
+    ]) {
+      const d = {
+        ...c,
+        voices: [v({ id: 'a' }), v({ id: 'b' }), v({ id: 'z', anchor: { start: { all } } })],
+      };
+      expect(clipsOf(d, subjects).links).toContainEqual({
+        from: { clip: 'z', edge: 'start' },
+        to: { clip: 'a', edge: 'end' },
+        join: 'all',
+      });
+    }
+  });
   it('links an anchor on a group, and one to a group, as it does a voice’s', () => {
     const d = {
       ...c,
