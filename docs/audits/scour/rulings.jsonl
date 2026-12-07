@@ -451,3 +451,4 @@
 {"area":"core.time.resolve","commit":"6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214","id":"D17","ruling":"fixed","why":"duplicate of D5","in":"87ed9a89","date":"2026-12-07T14:49:40.848Z"}
 {"area":"core.time.resolve","commit":"6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214","id":"D18","ruling":"fixed","why":"duplicate of D9","in":"8cdddf5c","date":"2026-12-07T14:49:41.525Z"}
 {"area":"core.time.resolve","commit":"6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214","id":"D23","ruling":"filed","why":"whether a start mark may precede its owner's opening conflicts with span-floors' test; needs a ruling","in":"docs/TODO.md","date":"2026-12-07T14:49:42.122Z"}
+{"area":"core.time.resolve","commit":"6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214","id":"D32","ruling":"filed","why":"whether a start mark may precede its owner's opening conflicts with span-floors' test; needs a ruling","in":"docs/TODO.md","date":"2026-12-07T14:49:42.759Z"}
