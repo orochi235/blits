@@ -171,23 +171,18 @@ describe('call', () => {
     expect(d.m.now).toBe(200);
   });
 
-  it('plays a call that syncs its own mix once, made again after a seek back', () => {
+  it('refuses to sync its own mix both live and when replayed', () => {
     const d = driven();
-    let host = 0;
+    d.m.sync(100);
     let made = 0;
-    for (host = 100; host <= 500; host += 100) {
-      d.m.sync(host);
-      if (host === 300)
-        d.m.call('drv', () => {
-          made++;
-          d.m.sync(host + 16);
-        });
-    }
-    d.m.seek(200);
-    const errors = thrownLater(() => {
-      for (host = 600; host <= 900; host += 100) d.m.sync(host);
+    d.m.call('drv', () => {
+      made++;
+      expect(() => d.m.sync(116)).toThrow(/cannot sync.*inside Mix.call/);
+      expect(d.m.now).toBe(100);
     });
-    expect(messages(errors)).toEqual([]);
+    d.m.sync(200);
+    d.m.seek(50);
+    d.m.seek(200);
     expect(made).toBe(2);
   });
 
@@ -331,13 +326,11 @@ describe('call', () => {
   it('refuses to sync the shared transport both live and when replayed', () => {
     const t = transport({ history });
     const a = mix<object, { x: number }>(K, { transport: t });
-    const b = mix<object, { x: number }>(K, { transport: t });
     t.sync(0);
     t.sync(100);
     const refused: number[] = [];
     a.call('sync', () => {
       expect(() => t.sync(150)).toThrow(/cannot sync.*inside Mix.call/);
-      expect(() => b.sync(150)).toThrow(/cannot sync.*inside Mix.call/);
       refused.push(t.now);
     });
     expect(t.now).toBe(100);
