@@ -68,4 +68,26 @@ describe('watching', () => {
     off();
     m.close();
   });
+
+  it('keeps a read a watcher makes while handed the last frame in the frame it began', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 10_000, tape } });
+    m.cue({ patch: clock, start: 0 });
+    m.sync(0);
+    m.sync(100);
+    const e = entryOf(m);
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const off = e.watch((f) => {
+      frames.push(f);
+      if (frames.length === 1) m.probe(b);
+    });
+    m.probe(a);
+    const h = e.hold();
+    h.step(100);
+    m.probe(a);
+    m.sync(200);
+    expect(frames[1]?.probed.map((p) => p.subject)).toEqual([b, a]);
+    h.free();
+    off();
+    m.close();
+  });
 });

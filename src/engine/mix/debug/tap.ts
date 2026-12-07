@@ -212,10 +212,15 @@ function readyFrame(mix: Any): Tap | undefined {
   flush(mix);
   t = taps.get(mix);
   if (t === undefined) return undefined;
-  t.was = t.seen;
-  t.wasAt = t.seenAt;
-  t.seen = new Set();
-  t.seenAt = mix.transport.seq;
+  // A read the watcher made while handed the last frame began this one already.
+  if (t.frame !== null && t.frame.seq === mix.transport.seq) return t;
+  // Moved on only where the frame number has: a sync may hand over a frame and keep its number.
+  if (t.seenAt !== mix.transport.seq) {
+    t.was = t.seen;
+    t.wasAt = t.seenAt;
+    t.seen = new Set();
+    t.seenAt = mix.transport.seq;
+  }
   t.frame = {
     seq: mix.transport.seq,
     now: mix.now,

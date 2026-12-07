@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read a watcher makes while handed a frame lands in the next frame it hands over, where the read
+  that handed the frame over used to overwrite it; and the subjects a mix lists as recently read
+  keep the frame before's when a sync hands over a frame without moving to the next.
 - A watcher gets each event as `drain` gave it, where a host that changed the drained record before
   the next sync used to change the watcher's too.
 - A watched `pull` of an array records its subjects by index, as `pull` reads them, where an array
