@@ -159,3 +159,88 @@ it('lands a queued seek at the reach once its target has expired during a hold',
   expect(m.now).toBe(reachable);
   m.close();
 });
+
+it('defers an entire driver call, including its cues and clock changes', () => {
+  const { m, e } = setup();
+  const hold = e.hold();
+  let calls = 0;
+  m.call('speed', () => {
+    calls++;
+    m.cue({ patch: clock, name: 'deferred' });
+    m.rate = 2;
+  });
+  expect(calls).toBe(0);
+  expect(m.voices()).toHaveLength(1);
+  expect(m.rate).toBe(1);
+  hold.free();
+  expect(calls).toBe(1);
+  expect(m.voices()).toHaveLength(2);
+  expect(m.rate).toBe(2);
+  m.close();
+});
+
+it('steps a taped clock that the host has paused', () => {
+  const { m, e } = setup();
+  m.rate = 0;
+  const hold = e.hold();
+  hold.step(16);
+  expect(hold.now).toBe(116);
+  expect(m.rate).toBe(0);
+  hold.free();
+  m.close();
+});
+
+it('does not multiply an overflowing host gap by a paused rate', () => {
+  const m = mix<object, Pose>(K);
+  m.sync(-Number.MAX_VALUE);
+  const hold = entryOf(m).hold();
+  expect(() => m.sync(Number.MAX_VALUE)).not.toThrow();
+  expect(m.now).toBe(-Number.MAX_VALUE);
+  hold.free();
+  m.close();
+});
+
+it.each(['step', 'seek'] as const)('does not %s after a frame watcher frees the hold', (move) => {
+  const { m, e } = setup();
+  const hold = e.hold();
+  const off = e.watch(() => hold.free());
+  m.probe(a);
+  if (move === 'step') hold.step(20);
+  else hold.seek(50);
+  expect(m.now).toBe(100);
+  off();
+  m.sync(200);
+  expect(m.now).toBe(100);
+  m.close();
+});
+
+it('reports real host input on watched frames and holds the transport timestamp still', () => {
+  const { m, e } = setup();
+  const stamps: number[] = [];
+  const off = e.watch((f) => stamps.push(f.timestamp));
+  const hold = e.hold();
+  m.sync(116);
+  m.probe(a);
+  m.sync(132);
+  expect(stamps).toEqual([116]);
+  expect(m.timestamp).toBe(100);
+  hold.free();
+  off();
+  m.close();
+});
+
+it('preserves a rate queued by a sleeping mix through a held seek', () => {
+  const m = mix<object, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  m.sync(100);
+  expect(m.inert).toBe(true);
+  m.rate = 2;
+  const hold = entryOf(m).hold();
+  hold.seek(50);
+  hold.free();
+  m.sync(200);
+  m.sync(220);
+  expect(m.rate).toBe(2);
+  expect(m.now).toBe(90);
+  m.close();
+});

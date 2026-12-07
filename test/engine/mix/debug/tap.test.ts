@@ -169,3 +169,100 @@ describe('watching', () => {
     expect(t.sync).toBe(own);
   });
 });
+
+it('takes a watched output column getter only once', () => {
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  entryOf(m).watch((f) => frames.push(f));
+  m.sync(10);
+  const writes: Float64Array[] = [];
+  m.pull([a], {
+    get x() {
+      const data = new Float64Array(1);
+      writes.push(data);
+      return data;
+    },
+  });
+  m.sync(20);
+  expect(writes).toHaveLength(1);
+  expect(frames[0]?.pulled[0]?.columns.x).toEqual(writes[0]);
+  m.close();
+});
+
+it('copies typed-array columns without consulting their species', () => {
+  class Column extends Float64Array {
+    static get [Symbol.species](): Float64ArrayConstructor {
+      throw new Error('species was called');
+    }
+  }
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  entryOf(m).watch((f) => frames.push(f));
+  m.sync(10);
+  m.pull([a], { x: new Column(1) });
+  m.sync(20);
+  expect(frames[0]?.pulled[0]?.columns.x?.[0]).toBe(10);
+  m.close();
+});
+
+it('attributes a pulled row to the subject read before the host list changed', () => {
+  const m = mix<Part, Pose>(K, { lanes: false });
+  const list = [a];
+  m.cue({
+    patch: patch<Part, Pose>(
+      0,
+      () => {
+        list[0] = b;
+        return { x: 10 };
+      },
+      { writes: ['x'] },
+    ),
+  });
+  const frames: WatchedFrame<Part, Pose>[] = [];
+  entryOf(m).watch((f) => frames.push(f));
+  m.sync(10);
+  m.pull(list, { x: new Float64Array(1) });
+  m.sync(20);
+  expect(list).toEqual([b]);
+  expect(frames[0]?.pulled[0]?.subjects).toEqual([a]);
+  m.close();
+});
+
+it('retains the probe time if delivering the older frame moves the clock again', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.cue({ patch: clock, start: 0 });
+  const samples: [number, number][] = [];
+  entryOf(m).watch((f) => {
+    for (const { pose } of f.probed) samples.push([f.now, pose.x]);
+    if (f.now === 100) m.seek(75);
+  });
+  m.sync(0);
+  m.sync(100);
+  m.probe(a);
+  m.seek(50);
+  expect(m.probe(a).x).toBe(50);
+  m.sync(200);
+  expect(samples).toEqual([
+    [100, 100],
+    [50, 50],
+  ]);
+  m.close();
+});
+
+it('does not deliver the same frame again after a watcher probes reentrantly', () => {
+  const m = mix<Part, Pose>(K);
+  m.cue({ patch: clock, start: 0 });
+  const read: number[] = [];
+  entryOf(m).watch((f) => {
+    read.push(f.now);
+    if (read.length === 1) m.probe(a);
+  });
+  m.sync(0);
+  m.probe(a);
+  m.sync(100);
+  m.sync(200);
+  expect(read).toEqual([0]);
+  m.close();
+});
