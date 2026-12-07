@@ -12,7 +12,7 @@ export * from './index.js';
 export const lean: Engine = {
   name: 'lean',
   runs: new Set<'fn' | 'keys' | 'motion'>(['fn', 'keys', 'motion']),
-  create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H>): Mix<I, O, H> {
+  create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H, I>): Mix<I, O, H> {
     return made<I, O, H>(kit, opts, null);
   },
 };
@@ -24,6 +24,6 @@ export const lean: Engine = {
  *
  * @category mix
  */
-export function mix<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H> = {}): Mix<I, O, H> {
+export function mix<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H, I> = {}): Mix<I, O, H> {
   return (opts.engine ?? lean).create<I, O, H>(kit, opts);
 }

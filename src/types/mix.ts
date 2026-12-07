@@ -23,7 +23,7 @@ import type {
  *
  * @category mix
  */
-export interface MixOptions<H = unknown> {
+export interface MixOptions<H = unknown, I = never> {
   engine?: Engine;
   /** Whether motion is reduced. Fades and warm-ups then snap, and {@link Setting.dt | `dt`} reads Infinity. */
   reduce?: boolean | (() => boolean);
@@ -70,12 +70,12 @@ export interface MixOptions<H = unknown> {
    * A subject's key, for a history {@link HistoryOptions.store | `store`}. It is unique among this mix's subjects for the session.
    * A string or number subject is its own key; with a store, an object subject needs this.
    */
-  keyOf?(subject: never): string | number;
+  keyOf?: (subject: I) => string | number;
   /**
    * What a debugger calls a subject (see `watched`). Where it gives nothing, the debugger uses the
    * subject's own `name` or `id`, a DOM element's tag, id and classes, or its class and a number.
    */
-  labelOf?(subject: never): string | undefined;
+  labelOf?: (subject: I) => string | undefined;
   /**
    * Whether a channel may run as a lane. A lane computes every subject at once in flat arrays, when
    * every voice writing the channel can run that way. On by default; what a host reads is the same
@@ -636,7 +636,7 @@ export interface Engine {
   readonly name: string;
   /** Which patch forms this engine can run. A voice it cannot run is refused at `cue`, by name. */
   readonly runs: ReadonlySet<'fn' | 'keys' | 'motion'>;
-  create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H>): Mix<I, O, H>;
+  create<I, O, H = unknown>(kit: Kit<O>, opts: MixOptions<H, I>): Mix<I, O, H>;
 }
 
 /**
