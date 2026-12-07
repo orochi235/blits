@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reading a declared host field again after touch updates the stored value for that frame.
+
 - Touch starts a new tape branch after seeking back, like other host changes.
 
 - Passing an explicit undefined subject to touch invalidates only that subject.

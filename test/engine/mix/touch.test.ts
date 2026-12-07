@@ -125,6 +125,32 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     m.close();
   });
 
+  it('keeps refreshed declared host fields in the same history frame', () => {
+    const host = { x: 1 };
+    const m = mix<Part, Pose, typeof host>(K, {
+      lanes,
+      host,
+      history: { ms: 1000, tape, inputs: true },
+    });
+    m.cue({
+      patch: patch<Part, Pose, undefined, typeof host>(
+        0,
+        (_p, _s, setting) => ({
+          x: setting.host.x,
+        }),
+        { writes: ['x'], reads: ['x'] },
+      ),
+    });
+    m.sync(0);
+    expect(m.probe(a).x).toBe(1);
+    host.x = 2;
+    m.touch(a);
+    expect(m.probe(a).x).toBe(2);
+    m.sync(100);
+    expect(m.project(0).probe(a).x).toBe(2);
+    m.close();
+  });
+
   it('steps no state again, and leaves a motion where it is', () => {
     let steps = 0;
     const m = mix<Part, Pose>(K, { lanes });

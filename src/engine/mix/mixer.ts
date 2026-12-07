@@ -175,6 +175,7 @@ export class Mixer<I, O> implements Mix<I, O> {
    * a projection reading back, the copy in force then.
    */
   hostLog: { at: number; seq: number; fields: Record<string, unknown> }[] = [];
+  hostTouched = false;
   hostThen: { fields: Record<string, unknown> } | undefined;
   /** Each subject's last two poses and when they were probed, for `from: 'current'`. */
   lastPoses = new Store<I, { pose: O; at: number; prev: O | undefined; prevAt: number }>();
