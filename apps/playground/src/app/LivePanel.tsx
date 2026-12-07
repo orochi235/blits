@@ -64,9 +64,8 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
     player.live(at, fn);
     onActed();
   };
-  // A voice plays backward below 0; a group's rate does not go below it.
   const rate = (def: number) =>
-    v ? f.number(def).step(0.05) : f.number(def).range(0, 1000).input().step(0.05);
+    v ? f.number(def).step(0.05) : f.number(def).range(-1000, 1000).input().step(0.05);
 
   const rated = `rate · now ${handle.rate.toFixed(2)}`;
   const schema = resolveConfigSchema(
