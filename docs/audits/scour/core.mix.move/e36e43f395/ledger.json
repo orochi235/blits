@@ -1,0 +1,500 @@
+{
+ "area": "core.mix.move",
+ "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "files": [
+  "src/engine/mix/hosts.ts",
+  "src/engine/mix/move.ts",
+  "src/engine/mix/plot.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4016516,
+   "minutes": 2.7198166666666665,
+   "at": "2026-12-07T03:44:57.113Z",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.33725920000000004,
+   "minutes": 2.3807833333333335,
+   "at": "2026-12-07T03:47:21.167Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3442796,
+   "minutes": 2.3472,
+   "at": "2026-12-07T03:49:42.745Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An owner seek starts a pending child at the exact edge while running backward",
+   "where": "src/engine/mix/hosts.ts:260 (handleHost)",
+   "severity": "medium",
+   "scenario": "On an ordinary owner with a pending child at elapsed 500, turn the owner backward and seek it to exactly 500. The seek calls begin for the child. The regular starts predicate rejects equality on a backward-running owner because the child would leave as it starts. The seek can therefore link and mark a child as begun even though the next tick takes the owner's clock away from its start.",
+   "size": "line",
+   "cause": "seek uses an inclusive comparison in place of the shared start predicate",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Moving a subject into a spare plot slot can leave it out of the spatial grid",
+   "where": "src/engine/mix/plot.ts:86 (put)",
+   "severity": "medium",
+   "scenario": "Plot a large list into a buffer with spare room and build the grid. Plot a shorter list with spare room and build again, leaving the grid's larger home array allocated. Place a new subject just past the shorter list and put it into the cell whose number remains in home at that index. Grid.put sees matching cell numbers and skips both the rebuild and the stray list, but the fresh grid's order contains only the shorter list. A bounded fill misses the new subject while a direct distance test sees it.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/values/geometry/grid.ts"
+   ],
+   "size": "function",
+   "cause": "new plot indices can inherit stale grid home entries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Lanes miss history enabled through a shared transport",
+   "where": "src/engine/mix/hosts.ts:119 (laneHost)",
+   "severity": "medium",
+   "scenario": "Create a history-enabled transport and put a mix with lanes on it. Mixer constructs the lane host before copying transport.history into mix.opts. The host captures keeps as false permanently, so lane fills skip their history hooks, including remember, which stamps when a subject was first met and snapshots its record. Equivalent lanes on a standalone history-enabled mix take those hooks.",
+   "size": "line",
+   "cause": "lane host snapshots history before transport options are inherited",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A later scheduled fade can replace the natural end of a voice frozen only before its start",
+   "where": "src/engine/mix/move.ts:228 (visitOne)",
+   "severity": "medium",
+   "scenario": "Play a forward one-shot from 0 to 100 with freeze set to before and no default fade out. Schedule fade at 150 over 200. Syncing at 100 removes the voice naturally, but jumping from 0 to 160 starts the explicit fade from 150 because freezesBefore bypasses the end-time check. The voice then remains fading, although it has already passed its non-frozen end.",
+   "size": "function",
+   "cause": "scheduled-fade precedence checks both freeze flags instead of the exit edge",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A numeric fade scheduled before a pending voice's start misses its requested time",
+   "where": "src/engine/mix/move.ts:223 (visitOne)",
+   "severity": "medium",
+   "scenario": "At mix time 0 cue a voice to start at 500 and schedule fade at 100 over 50. The public fade option and the out and end marks put the fade at 100 through 150, and issuing the same fade at time 100 acts on the pending voice immediately. Scheduling it in advance leaves the voice pending until 500 and starts a fade from 500 instead, so it can contribute after its advertised end.",
+   "fix": [
+    "src/engine/voice/due.ts"
+   ],
+   "size": "function",
+   "cause": "pending voices ignore explicit fade deadlines until they start",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A rate reversal can hide a one-shot's earlier natural end",
+   "where": "src/engine/mix/move.ts:239 (visitOne)",
+   "severity": "medium",
+   "scenario": "Start a 100 ms one-shot at time 0 and ramp its rate from 1 to -1 over 800 ms. It passes elapsed 100 near mix time 117, turns at 400, and is back at elapsed 150 at mix time 600. A sync at 120 finds it over and retires it with the default zero fade. Jump straight to 600 and visitOne processes the turn first, then checks only the opening edge because the clock is running backward. The voice is still live after it should have left.",
+   "size": "function",
+   "cause": "reversal discards the opportunity to process an edge crossed before the turn",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A nested probe can give a sharing patch's newly kept state to the wrong subject",
+   "where": "src/engine/mix/hosts.ts:206 (stateful)",
+   "severity": "medium",
+   "scenario": "A shareable function patch with no declared state reads subject A, probes B on the same mix, then uses setting.keep to save A's data. The nested probe takes the general path and leaves B as mix.sending.subject, even after returning to A. When the outer read detects the first keep, stateful passes B to unshare, which assigns the shared record to B if B was sighted. A loses its state and B can inherit A's data.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/lanes/keys/fill.ts"
+   ],
+   "size": "function",
+   "cause": "keeper identity is read from mutable ambient probe state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A handle seek can report an exact rebuild under an input-weighted owner",
+   "where": "src/engine/mix/hosts.ts:191 (seekDoubt)",
+   "severity": "medium",
+   "scenario": "Give a stateful child a fixed step and have its step accumulate setting.weight. Put it under a plain owner weighted by an external level signal, change the level, and seek the child. The rebuild uses the current owner input and cannot reproduce the previous accumulation, but seekDoubt checks only the child's own weight and returns exact. Projection's doubt check already recognizes an input weight on an ancestor.",
+   "size": "line",
+   "cause": "seek doubt ignores input weights inherited from owners",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A subject placed after plot inherits coordinates from the unused tail of the array",
+   "where": "src/engine/mix/plot.ts:47 (place)",
+   "severity": "medium",
+   "scenario": "Call plot(['a'], Float64Array.of(100, 100, 0, 0)), then place('b') without putting a position. The new index is 1, and a ball centered at (0, 0) can give b full weight because the spatial lookup checks the backing array's capacity. The documented contract gives a fresh index past the plotted list no position until the host supplies one.",
+   "fix": [
+    "src/engine/history/seek/places.ts",
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "function",
+   "cause": "spare array capacity treated as initialized positions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A sync drops late announcements before bookers can take them",
+   "where": "src/engine/mix/move.ts:66 (moveTo)",
+   "severity": "medium",
+   "scenario": "In a mix without history, sync at 0, register a booker with ahead 10 and late 100, announce a mark at 50, then sync at 70. The mark is filtered out before the booker lists its window, so no callback fires even though the mark is only 20 ms late.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/transport/book.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "design",
+   "cause": "announcement retention ignores booking lateness",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An owner's weightOf reads a new subject and returns the current weight instead of the last probed weight",
+   "where": "src/engine/mix/hosts.ts:272 (handleHost.weightOf)",
+   "severity": "medium",
+   "scenario": "Make an owner with a subject signal and a child, probe subject A, then ask the owner for weightOf(B) before B has ever been probed. The owner branch runs the signal for B and returns its value. With a numeric owner weight, changing it after probing A also changes weightOf(A) immediately. The handle contract specifies zero for an unprobed subject and the last probed weight otherwise.",
+   "fix": [
+    "src/engine/fold/weigh.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "design",
+   "cause": "owner weight diagnostic bypasses probe records",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A late sync starts an anchored fade after the voice has already ended.",
+   "where": "src/engine/mix/move.ts:225 (visitOne)",
+   "severity": "medium",
+   "scenario": "Cue a forward-playing 100 ms voice with `freeze: 'before'`, a 10 ms fade out, and `anchor: { out: 200 }`. Sync at 0 and then 205. The scheduled fade wins because the guard excludes voices that freeze before, so the voice is still fading at 205. Syncing through 100 first starts the natural fade and retires the voice at 110. The same voice should retire at 110 in either sequence.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "scheduled-out precedence checks both freeze directions regardless of playback direction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A history drop leaves a plotted subject in place after its retention window closes.",
+   "where": "src/engine/mix/move.ts:546 (forget)",
+   "severity": "medium",
+   "scenario": "With finite in-memory taped history, plot an object subject, drop it, release the host's references, and keep syncing without further calls to `place`, `plot`, or `drop`. `Places.drop` parks a strong reference so seek can restore the index. Frame expiry never prunes parked indices, so the subject and index stay retained indefinitely after the drop is unreachable.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "line",
+   "cause": "parked position indices are pruned only by later placement or drop calls",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Retiring a voice skips the unbooked hits from its last pass.",
+   "where": "src/engine/mix/move.ts:88 (moveTo)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms voice with a hit at voice time 95 and no fade out. Use a booker with `ahead: 5` and `late: 20` and sync at 85 and 105. At 85 the hit is outside lookahead. At 105 the voice has retired and been pruned before the booker scans, so the hit is lost even though it was played 10 ms ago.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "design",
+   "cause": "late hit scans only see voices that survived the current sync",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Replotting the same live objects accumulates finalizer registrations.",
+   "where": "src/engine/mix/plot.ts:42 (plot)",
+   "severity": "medium",
+   "scenario": "A host repeatedly replots its list of long-lived object subjects as their order changes. Each `Places.set` drops the old token array and registers each subject again on the same registry. The old registrations retain their tokens as long as those objects stay alive. Even dropping a subject only unregisters its latest token, so registrations grow with each replot.",
+   "fix": [
+    "src/engine/history/seek/places.ts"
+   ],
+   "size": "function",
+   "cause": "replacing a plot discards its tokens without unregistering them",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Replotting can apply a finder's old membership to the wrong subject.",
+   "where": "src/engine/mix/plot.ts:43 (plot)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, plot subjects A and B in that order and probe a voice whose finder returns index 0 to select A. Replot in order B, A, update the finder to return 1, and probe again before syncing. `plot` installs the new indices immediately but leaves the frame stamp alone, so the finder membership stamped for the old plot selects B and excludes A.",
+   "fix": [
+    "src/engine/mix/plot.ts"
+   ],
+   "size": "line",
+   "cause": "replacing indices leaves cached finder membership valid for the current frame",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Touch cannot invalidate only the undefined subject",
+   "where": "src/engine/mix/touch.ts:12 (touch), src/engine/mix/mixer.ts:814 (Mixer.touch)",
+   "severity": "low",
+   "scenario": "Use a mix keyed by string or undefined and probe both undefined and a string key. Update the table for both keys and call touch(undefined) to refresh the undefined subject. Both cached deltas are invalidated, so the string subject also sees its update before the next sync.",
+   "size": "function",
+   "cause": "the all-subject overload uses a valid subject value as its sentinel",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.mixer",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Touch misses cached deltas when a voice has just stopped sharing records",
+   "where": "src/engine/mix/touch.ts:20 (touch)",
+   "severity": "medium",
+   "scenario": "Probe subject A on a stateless general voice that shares records but folds off lanes, for example one writing a custom channel with a rest value. Fade a different subject B out of the voice. That unshares it and makes A's chain stale. Change the table for A and call touch(A) before relinking. The old chain has no record for the voice and the voice is no longer in sharers, so A's next probe inherits the old shared stamp and returns the old delta.",
+   "size": "function",
+   "cause": "subject invalidation uses the previous chain and only current sharers",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.mixer",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D9",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Touch leaves the old tape branch active after a seek back",
+   "where": "src/engine/mix/touch.ts:28 (touch)",
+   "severity": "medium",
+   "scenario": "With history and a tape, record a later cue, seek back before it, change an external pose table, and call `touch(subject)`. The call stirs the mix but writes no tape entry. Seeking ahead still plays the old cue, although the repository's scrubbing rules say a host call other than a rate write cuts off the tape ahead.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "touch bypasses tape recording",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.mixer",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Touch can refresh a declared host field without preserving the new reading",
+   "where": "src/engine/mix/touch.ts:11 (touch)",
+   "severity": "medium",
+   "scenario": "With `history.inputs`, probe a patch that declares `reads: ['x']` at one sync with host x = 1. Set x to 2, touch, and probe again before the next sync. The second pose reads 2, but the host snapshot still contains 1 because it is keyed by the unchanged transport sequence. A later projection to that frame can report the old pose as exact.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "cache invalidation has no corresponding host history boundary",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.mix.mixer",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  }
+ ],
+ "lines": 961
+}
