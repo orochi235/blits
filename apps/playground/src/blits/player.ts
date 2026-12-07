@@ -97,6 +97,8 @@ export class Player {
   // Where the transport's clock stood after the player's last sync of it; null before the first.
   private lastNow: number | null = null;
   private follows = false;
+  private shownSeq = -1;
+  private offSeek: (() => void) | undefined;
   // A rebase waits in the transport until the next sync, whatever ops come between.
   private rebased = false;
   private readonly scratch: Columns;
@@ -162,6 +164,7 @@ export class Player {
     if (on) this.rebuild();
     else {
       this.events.detach();
+      this.offSeek?.();
       close(this.built);
     }
   }
@@ -428,7 +431,8 @@ export class Player {
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
   private shown(): void {
-    const now = this.built.transport.now;
+    const { now, seq } = this.built.transport;
+    this.shownSeq = seq;
     const t = Math.max(0, now);
     if (t < this.t) {
       this.events.cut(now);
@@ -526,6 +530,7 @@ export class Player {
 
   private fresh(): Built {
     // Unset only while the constructor makes the first.
+    this.offSeek?.();
     if (this.built as Built | undefined) close(this.built);
     const built = this.build(this.isListed);
     for (const [name, value] of this.slid) built.levels.get(name)?.set(value);
@@ -539,6 +544,18 @@ export class Player {
     this.samples = [];
     this.t = 0;
     this.events.attach(built, () => this.lastHost);
+    if (this.isListed) {
+      this.offSeek = built.transport.onSeek(() => {
+        // The player draws its own seeks before this microtask. A debugger seek may happen
+        // between frames, including while the playground's playback is paused.
+        queueMicrotask(() => {
+          if (!this.isListed || this.built !== built || this.shownSeq === built.transport.seq)
+            return;
+          this.shown();
+          this.emit();
+        });
+      });
+    }
     return built;
   }
 

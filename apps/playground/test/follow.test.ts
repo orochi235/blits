@@ -54,6 +54,22 @@ describe('a clock held elsewhere', () => {
     hold.free();
   });
 
+  it('publishes a debugger seek without another playback frame', async () => {
+    const p = player();
+    p.pick(0);
+    play(p, 60 * FRAME);
+    const hold = holdOf(p);
+    try {
+      hold.seek(200);
+      await Promise.resolve();
+      expect(p.t).toBeCloseTo(200);
+      expect(p.columns.turn[0]).toBeCloseTo(18, 3);
+      expect(p.getSnapshot().samples.at(-1)?.t).toBeCloseTo(200);
+    } finally {
+      hold.free();
+    }
+  });
+
   it('moves the score where the hold seeks, and plays on from there once freed', () => {
     const p = player();
     play(p, 60 * FRAME);

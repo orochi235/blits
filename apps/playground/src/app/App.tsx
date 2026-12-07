@@ -61,6 +61,7 @@ export function App() {
   }, [player]);
   const [frame, setFrame] = useState(0);
   const tick = useCallback(() => setFrame((f) => f + 1), []);
+  useEffect(() => player.subscribe(tick), [player, tick]);
   const [loop, setLoop] = useState(true);
   const { playing, play } = usePlayback(player, compRef, { loop, tick });
   const [live, setLive] = useState(false);
