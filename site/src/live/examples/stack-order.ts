@@ -328,8 +328,10 @@ export default demo((d) => {
         cpu: probed(left as Mix<Cell, Tint>, CELLS),
       });
 
-    let drawn = '';
-    let counted = Number.NaN;
+    let drawn = -1;
+    let drawnAt = Number.NaN;
+    let countedAt = Number.NaN;
+    let sought = false;
     const rebuild = () => {
       const before = [left, right].filter((m) => m !== undefined);
       left = build(['A', 'B', 'C'], 'stack-order-cued');
@@ -344,8 +346,8 @@ export default demo((d) => {
       yoursCaption.textContent = `cued ${order.join(', ')}`;
       for (const { n, b } of modeButtons) b.ariaPressed = String(n === mode);
       drawOrder();
-      drawn = '';
-      counted = Number.NaN;
+      drawn = -1;
+      countedAt = Number.NaN;
     };
     refresh = rebuild;
 
@@ -366,19 +368,29 @@ export default demo((d) => {
       left?.close();
       right?.close();
     });
+    d.stops(
+      show.onSeek(() => {
+        sought = true;
+      }),
+    );
     d.frame(
       show,
       (now) => {
         show.sync(now);
         relabel();
-        const key = `${show.seq}`;
-        if (key === drawn) return;
-        drawn = key;
-        // The share is counted from probes, so on the GPU it is counted four times a second of mix
-        // time rather than every frame.
-        const count = device === null || !(Math.floor(show.now / 250) === counted);
+        const at = show.now;
+        const stopped = show.rate === 0 || at === drawnAt;
+        const count =
+          sought ||
+          (drawn !== show.seq && device === null) ||
+          Math.floor(at / 250) !== Math.floor(countedAt / 250) ||
+          (stopped && at !== countedAt);
+        if (!count && show.seq === drawn) return;
+        drawn = show.seq;
+        drawnAt = at;
+        sought = false;
         if (count) {
-          counted = Math.floor(show.now / 250);
+          countedAt = at;
           probe(left, fixed);
           probe(right, yours);
         }
