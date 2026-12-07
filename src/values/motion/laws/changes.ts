@@ -178,10 +178,17 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): void {
   const pending = this.pending?.[s];
   const current = this.latest(s);
   const stretches = older === undefined ? [current] : [...older, current];
+  const by = (c: Change | undefined): boolean =>
+    c === undefined || c.seq === undefined || !(c.seq > seq);
+  // It plays again from its earliest stretch made by then: one set earlier since goes too.
+  const first = Math.max(
+    0,
+    stretches.findIndex((seg) => by(seg.change)),
+  );
   const kept: Change[] = [];
-  let cut = false;
-  for (const c of [...stretches.slice(1).map((seg) => seg.change), ...(pending ?? [])])
-    if (c === undefined || c.seq === undefined || !(c.seq > seq)) {
+  let cut = first > 0;
+  for (const c of [...stretches.slice(first + 1).map((seg) => seg.change), ...(pending ?? [])])
+    if (by(c)) {
       if (c !== undefined) kept.push(c);
     } else cut = true;
   if (!cut) return;
@@ -189,7 +196,7 @@ export function cut<I>(this: Motions<I>, s: number, seq: number): void {
     (this.older as (Segment[] | undefined)[])[s] = undefined;
     this.flag(s, OLDER, false);
   }
-  this.write(s, stretches[0] as Segment);
+  this.write(s, stretches[first] as Segment);
   // Applied again in the order they take effect; one never stamped waits for the next read.
   const timed = kept
     .filter((c) => c.at !== undefined)

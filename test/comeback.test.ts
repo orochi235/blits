@@ -151,3 +151,21 @@ describe('a change refused for its axes', () => {
     expect(m.probe(a).p).toEqual([0, 0]);
   });
 });
+
+describe('a seek back past a backdated change', () => {
+  it('takes the change out of the run, though it lands before every stretch kept', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const p = tween<Part, Pose>('x', { from: 0, to: 100, ms: 400, ease: 'linear' });
+    m.sync(0);
+    m.cue({ patch: p });
+    m.probe(a);
+    for (let t = 20; t <= 100; t += 20) {
+      m.sync(t);
+      if (t === 100) p.set(a, 20, -50);
+      m.probe(a);
+    }
+    expect(p.read(a, -25)?.value).not.toBe(0);
+    m.seek(60);
+    expect(p.read(a, -25)?.value).toBe(0);
+  });
+});

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek back takes out a motion change made after it even where the change was set at a time before
+  every stretch the motion kept, where the change stayed in the run.
 - A motion's `to`, `set`, or `push` given a time of NaN throws a `RangeError`, where it queued a
   change that a live read and a projection disagreed on and that could leave the subject at NaN.
 - A motion change refused for having the wrong number of axes leaves a subject faded out of its
