@@ -8,7 +8,7 @@ const demos = new Set<Toggleable>();
 
 /** Space types, presses or moves these, so a demo never takes it from them. */
 const OWNS_SPACE =
-  'input, textarea, select, button, a[href], summary, [contenteditable=""], [contenteditable="true"], [role="button"], [role="slider"], [role="checkbox"], [role="spinbutton"], [role="textbox"], [role="switch"], [role="menuitem"]';
+  'input, textarea, select, button, a[href], summary, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"], [role="button"], [role="slider"], [role="checkbox"], [role="spinbutton"], [role="textbox"], [role="switch"], [role="menuitem"]';
 
 /** How much of `el` shows in the viewport, in square px. */
 function shown(el: Element): number {
@@ -19,9 +19,11 @@ function shown(el: Element): number {
 }
 
 function onKey(event: KeyboardEvent): void {
-  if (event.key !== ' ' || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+  if (event.key !== ' ' || event.defaultPrevented) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
   const at = event.target;
   if (at instanceof Element && at.closest(OWNS_SPACE)) return;
+  if (at instanceof HTMLElement && at.isContentEditable) return;
   let best: Toggleable | null = null;
   let most = 0;
   for (const d of demos) {
@@ -33,7 +35,8 @@ function onKey(event: KeyboardEvent): void {
   }
   if (best === null) return;
   event.preventDefault();
-  best.toggle();
+  // Held down, the key repeats: the page must not scroll, and the demo toggles only once.
+  if (!event.repeat) best.toggle();
 }
 
 /**
