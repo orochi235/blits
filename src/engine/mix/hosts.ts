@@ -13,7 +13,7 @@ import { listed } from '../marks/listed.js';
 import { hostOf, markOf, readingAt } from '../marks/marks.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
-import { descendants, ownerReading, ownWeight, signalled } from '../time/owner.js';
+import { descendants, ownerReading, ownWeight, signalled, starts } from '../time/owner.js';
 import { localNow } from '../time/resolve.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes } from '../time/transport/doze.js';
@@ -272,7 +272,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
             v.state === 'pending' &&
             !Number.isNaN(mix.now) &&
             owner.fitting === null &&
-            ownerReading(owner, mix.now) >= v.start
+            starts(v, ownerReading(owner, mix.now), mix.now)
           )
             begin(mix, v, mix.now);
           schedule(mix, v);

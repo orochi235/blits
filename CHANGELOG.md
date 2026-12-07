@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Seeking an owner running backward to a child’s exact start leaves the child pending.
+
 - Lanes retain history when the mix inherits it from a shared transport.
 
 - A voice that freezes only at its entrance still leaves at its natural end when a later fade is set.
