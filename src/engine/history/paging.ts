@@ -172,9 +172,10 @@ export function pageTransport(transport: Transport): void {
     records.push({ mix: '', stream: 'frame', at: f.at, seq: f.seq, data: { u: f.u, k: f.k } });
   const pace = transport.pace;
   const timeOf = (a: Announced) => a.t ?? (pace === null ? a.at : pace.reading(a.at));
+  const isPaged = (a: Announced) => a.t !== undefined && pager.marks.has(a);
   let kept: Announced[] | undefined;
   const marked: Announced[] = [];
-  if (transport.announced.some((a) => !pager.marks.has(a) && timeOf(a) < reach)) {
+  if (transport.announced.some((a) => !isPaged(a) && timeOf(a) < reach)) {
     const first = transport.frames.at(reach) ?? transport.frames.first;
     const ends = endMarks(transport.announced, timeOf, first?.seq ?? transport.seq);
     kept = [];
@@ -185,7 +186,7 @@ export function pageTransport(transport: Transport): void {
         continue;
       }
       // Freeze only the archived copy. Tape replay reads the timestamp through its own clock.
-      const paged = pager.marks.has(a);
+      const paged = isPaged(a);
       const saved = paged ? a : { ...a, t };
       if (!paged)
         records.push({

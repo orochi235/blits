@@ -20,7 +20,7 @@ export function endMarks(
       ends.set(key, [a, a, a, a]);
       return;
     }
-    if (a.seq > firstSeq) keep(e);
+    if (a.seq >= firstSeq) keep(e);
     const t = timeOf(a);
     if (a.order < e[0].order) e[0] = a;
     if (a.order > e[1].order) e[1] = a;
