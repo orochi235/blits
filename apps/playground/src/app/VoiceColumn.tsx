@@ -32,6 +32,7 @@ const GROUP_KINDS: MenuButtonItem<Group['kind']>[] = [
 export interface VoiceColumnProps {
   comp: Composition;
   onComp: (c: Composition) => void;
+  onOpen: (c: Composition) => void;
   voice: Voice | undefined;
   /** The selected group, shown in place of a voice. */
   group: Group | undefined;
@@ -75,7 +76,7 @@ export function VoiceColumn(p: VoiceColumnProps) {
           onAction={p.onAddGroup}
         />
         <Button onClick={p.onShare}>share</Button>
-        <FileButtons comp={p.comp} onOpen={p.onComp} />
+        <FileButtons comp={p.comp} onOpen={p.onOpen} />
         {p.shared?.copied && <span role="status">link copied</span>}
       </div>
       {p.shared && !p.shared.copied && (

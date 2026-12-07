@@ -34,7 +34,7 @@ import { selectLink, VoiceColumn } from './VoiceColumn';
 const NOTICE_MS = 3000;
 
 export function App() {
-  const { comp, set, drafts, history, share, refusedLink } = useComposition(DEFAULT);
+  const { comp, set, open, drafts, history, share, refusedLink } = useComposition(DEFAULT);
   const compRef = useRef(comp);
   compRef.current = comp;
   const subjects = useMemo(() => subjectsOf(comp.stage), [comp.stage]);
@@ -190,6 +190,7 @@ export function App() {
         <VoiceColumn
           comp={comp}
           onComp={set}
+          onOpen={open}
           voice={voice}
           group={group}
           player={player}
@@ -253,6 +254,7 @@ export function App() {
               selected={selected}
               onVoice={pickVoice}
               onComp={set}
+              onOpen={open}
             />
           }
           score={
