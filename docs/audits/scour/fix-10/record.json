@@ -1,0 +1,301 @@
+{
+ "run": 10,
+ "area": "apps.playground.widgets.ScoreLanes.index",
+ "commit": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T14:08:18.467Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "36ec24b10e2720b04e6bd25290ed9ddf9d826237",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/drag.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/drag.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/drag.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Marks.tsx",
+      "apps/playground/src/widgets/ScoreLanes/Ruler.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 2eb11f6ab8 (guided)",
+     "sha": "2eb11f6ab8"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 098b37f678 (guided)",
+     "sha": "098b37f678"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 01b3c72bba (guided)",
+     "sha": "01b3c72bba"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 14c8e2288c (guided)",
+     "sha": "14c8e2288c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 84d9bc411f (guided)",
+     "sha": "84d9bc411f"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3f2cfeb849 (guided)",
+     "sha": "3f2cfeb849"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 4d7b98583a (guided)",
+     "sha": "4d7b98583a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 166d39b47b (guided)",
+     "sha": "166d39b47b"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed c015b6822f (guided)",
+     "sha": "c015b6822f"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed e69f7d95b4 (guided)",
+     "sha": "e69f7d95b4"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed e69f7d95b4 (guided)",
+     "sha": "e69f7d95b4"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed e69f7d95b4 (guided)",
+     "sha": "e69f7d95b4"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed e69f7d95b4 (guided)",
+     "sha": "e69f7d95b4"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 3d636b60fa (guided)",
+     "sha": "3d636b60fa"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 1900f86223 (guided)",
+     "sha": "1900f86223"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed b16038c0d8 (guided)",
+     "sha": "b16038c0d8"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 6f4564aae9 (guided)",
+     "sha": "6f4564aae9"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 2eb11f6ab8 (guided)",
+     "sha": "2eb11f6ab8"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed eae8e67cd9 (guided)",
+     "sha": "eae8e67cd9"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 6dbbd3b3ac (guided)",
+     "sha": "6dbbd3b3ac"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour10-apps.playground.widgets.ScoreLanes.index-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 9,
+     "total": 9
+    },
+    "tip": "6dbbd3b3ac9a0fdb965e72d7c10c589010981415"
+   },
+   "repairs": 0,
+   "costUsd": 3.4059906000000018,
+   "minutes": 8.9451,
+   "guided": true
+  }
+ ]
+}
