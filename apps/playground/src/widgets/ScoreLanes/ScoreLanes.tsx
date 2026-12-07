@@ -14,6 +14,7 @@ import {
 } from './geometry';
 import { HeaderLane } from './HeaderLane';
 import type { Clip, ClipEdit, Edge, ScoreLanesProps } from './index';
+import { linkKey } from './link';
 import { activates, nudge } from './keys';
 import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
@@ -293,7 +294,7 @@ function Lanes(props: ScoreLanesProps) {
         const midY = (a.y + b.y) / 2;
         return (
           <path
-            key={`${l.from.clip}.${l.from.edge}-${l.to.clip}.${l.to.mark ?? l.to.edge}`}
+            key={linkKey(l)}
             className={l.join ? `${s.link} ${l.join === 'all' ? s.linkAll : s.linkAny}` : s.link}
             d={`M${b.x} ${b.y} C ${b.x} ${midY}, ${a.x} ${midY}, ${a.x} ${a.y}`}
           />

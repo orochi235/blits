@@ -95,4 +95,5 @@ export interface ScoreLanesProps {
 
 export { hatchOf } from './drag';
 export { MAX_PASSES } from './geometry';
+export { linkKey } from './link';
 export { ScoreLanes } from './ScoreLanes';

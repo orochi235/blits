@@ -1,5 +1,13 @@
 import type { Anchor, Mark, MarkName, Query } from '@msb235/blits';
-import type { Clip, ClipEdit, Edge, Header, Link, ScoreMark } from '@pg/widgets/ScoreLanes';
+import {
+  type Clip,
+  type ClipEdit,
+  type Edge,
+  type Header,
+  type Link,
+  linkKey,
+  type ScoreMark,
+} from '@pg/widgets/ScoreLanes';
 import { answers, MARKS, waitOn } from './anchor';
 import { blendOf, syncBlend } from './blend';
 import { clipOf, freezeOf, passesOf, placeFrom, playOf, startsPartway, stopsOf } from './clip';
@@ -140,9 +148,9 @@ function joinedLinks(c: Composition): Link[] {
           edge: edgeOfMark(e.mark),
           ...innerMark(e.mark),
         };
-        const key = `${from.clip}.${from.edge}-${to.clip}.${to.mark ?? to.edge}`;
-        if (to.clip !== from.clip && !out.has(key))
-          out.set(key, { from, to, join: every ? 'all' : 'any' });
+        const link: Link = { from, to, join: every ? 'all' : 'any' };
+        const key = linkKey(link);
+        if (to.clip !== from.clip && !out.has(key)) out.set(key, link);
       } else if (e.from.startsWith('join:') || e.from.startsWith('query:'))
         walk(e.from, from, every);
     }

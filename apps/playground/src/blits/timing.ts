@@ -67,7 +67,7 @@ class Builder {
   }
 
   edge(e: Omit<TimingEdge, 'id'>) {
-    const id = `${e.from}->${e.to}${e.label ? `:${e.label}` : ''}`;
+    const id = JSON.stringify([e.from, e.to, e.label ?? '']);
     if (!this.edges.has(id)) this.edges.set(id, { id, ...e });
   }
 
