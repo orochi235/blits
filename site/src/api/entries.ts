@@ -1,5 +1,16 @@
 import { words } from '../nav';
-import { arrow, body, call, generics, join, type Tok, tok, type as typeOf, width } from './print';
+import {
+  arrow,
+  body,
+  call,
+  generics,
+  head,
+  join,
+  type Tok,
+  tok,
+  type as typeOf,
+  width,
+} from './print';
 import {
   CONSTRUCTOR,
   type Comment,
@@ -128,11 +139,31 @@ function signature(n: Node, kind: string): Tok[] {
         ...join(n.extendedTypes.map(typeOf), ', '),
       ]
     : [];
+  const lines = calls(n, kind).map((line) => [
+    tok('punct', '\n  '),
+    ...line.map((t) => ({ ...t, text: t.text.replace(/\n/g, '\n  ') })),
+    tok('punct', ';'),
+  ]);
   return [
     ...intro(kind === 'class' ? 'class' : 'interface'),
     ...generics(n.typeParameters),
     ...ext,
+    ...(lines.length ? [tok('punct', ' {'), ...lines.flat(), tok('punct', '\n}')] : []),
   ];
+}
+
+/** The ways to call or construct a class or interface, which its member rows don't show. */
+function calls(n: Node, kind: string): Tok[][] {
+  if (kind === 'interface') return callable(n, kind).map((s) => call(s, 2));
+  if (kind !== 'class') return [];
+  return callable(n, kind).map((s) => [tok('kw', 'constructor'), ...head(s, 13)]);
+}
+
+/** The signatures whose parameters an entry tables: a function's, a class's constructor's, or an interface's call's. */
+function callable(n: Node, kind: string): Signature[] {
+  if (kind === 'function' || kind === 'interface') return n.signatures ?? [];
+  if (kind === 'class') return n.children?.find((c) => c.kind === CONSTRUCTOR)?.signatures ?? [];
+  return [];
 }
 
 function entry(n: Node): Entry {
@@ -154,7 +185,7 @@ function entry(n: Node): Entry {
     members: hasMembers
       ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR && !c.inheritedFrom).flatMap(member)
       : [],
-    params: kind === 'function' ? params(n.signatures ?? []) : [],
+    params: params(callable(n, kind)),
   };
 }
 

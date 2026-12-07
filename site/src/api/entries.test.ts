@@ -69,6 +69,50 @@ const fixture = vi.hoisted(() => {
         },
       ],
     },
+    {
+      // Signal<I>, whose call lives in its signatures, not its children
+      id: 4,
+      name: 'Signal',
+      kind: 256,
+      comment: category('signal'),
+      typeParameters: [{ name: 'I' }],
+      signatures: [
+        {
+          name: 'Signal',
+          parameters: [{ name: 'subject', type: { type: 'reference', name: 'I' } }],
+          type: num,
+        },
+      ],
+      children: [{ id: 5, name: 'input', kind: 1024, type: num }],
+    },
+    {
+      // HistoryMiss, a class whose constructor takes documented arguments
+      id: 6,
+      name: 'HistoryMiss',
+      kind: 128,
+      comment: category('mix'),
+      children: [
+        {
+          id: 7,
+          name: 'constructor',
+          kind: 512,
+          signatures: [
+            {
+              name: 'HistoryMiss',
+              parameters: [
+                {
+                  name: 'mix',
+                  type: { type: 'intrinsic', name: 'string' },
+                  comment: { summary: [{ kind: 'text', text: 'The mix.' }] },
+                },
+                { name: 'at', type: num },
+              ],
+              type: { type: 'reference', name: 'HistoryMiss' },
+            },
+          ],
+        },
+      ],
+    },
   ];
 });
 
@@ -96,5 +140,21 @@ describe('entries', () => {
       { name: 'plot', type: '(opts: number) => number', deprecated: false },
       { name: 'plot', type: '(cell: number) => number', deprecated: true },
     ]);
+  });
+});
+
+describe('class and interface entries', () => {
+  it("prints an interface's call signatures", () => {
+    expect(text(named('Signal')?.signature ?? [])).toBe(
+      'interface Signal<I> {\n  (subject: I): number;\n}',
+    );
+  });
+
+  it("prints a class's constructor and tables its documented arguments", () => {
+    const miss = named('HistoryMiss');
+    expect(text(miss?.signature ?? [])).toBe(
+      'class HistoryMiss {\n  constructor(mix: string, at: number);\n}',
+    );
+    expect(miss?.params.map((r) => r.name)).toEqual(['mix']);
   });
 });

@@ -208,7 +208,7 @@ function param(x: Param): Tok[] {
 }
 
 /** `<T>(a: A, b: B)`, broken one parameter per line when `lead` plus the flat form runs wide. */
-function head(s: Signature, lead = 0): Tok[] {
+export function head(s: Signature, lead = 0): Tok[] {
   const ps = (s.parameters ?? []).map(param);
   const flat = [...generics(s.typeParameters), p('('), ...join(ps, ', '), p(')')];
   if (ps.length < 2 || lead + width(flat) + width(type(s.type)) <= WIDE) return flat;
