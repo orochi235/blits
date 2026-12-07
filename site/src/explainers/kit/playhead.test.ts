@@ -1,4 +1,4 @@
-import { kit, type Mix, patch, sum } from '@msb235/blits';
+import { kit, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
 import { Player } from './player';
 import { advance, Playhead } from './playhead';
@@ -68,6 +68,59 @@ describe('where an explainer run stands', () => {
     for (let now = FRAME; !ended; now += FRAME) ended = head.sync(now, 'once').ended;
     expect(head.t).toBe(duration);
     expect(m.timestamp).toBeGreaterThanOrEqual((end?.timestamp ?? Number.POSITIVE_INFINITY) - 1e-6);
+    p.close();
+  });
+
+  it('keeps a loop at its end until time passes', () => {
+    const p = new Player(sceneWith(), {}, { name: 'playhead-loop-resume', duration: 1000 });
+    const head = new Playhead(p, 1000);
+    head.seek(1000);
+    head.sync(5000, 'loop');
+    expect(head.t).toBe(1000);
+    head.sync(5020, 'loop');
+    expect(head.t).toBeCloseTo(20);
+    p.close();
+  });
+
+  it.each(['loop', 'boomerang'] as const)('plays the final frame before a %s turns', (repeat) => {
+    let ends = 0;
+    const p = new Player(
+      { ...sceneWith(), events: () => [{ at: 1000, run: () => ends++ }] },
+      {},
+      { name: 'playhead-wrap-end', duration: 1000 },
+    );
+    const head = new Playhead(p, 1000);
+    head.seek(980);
+    head.sync(980, repeat);
+    head.sync(1020, repeat);
+    expect(ends).toBe(1);
+    p.close();
+  });
+
+  it('keeps once playback running when the debugger holds it before the end', () => {
+    const p = new Player(sceneWith(), {}, { name: 'playhead-held-end', duration: 1000 });
+    const head = new Playhead(p, 1000);
+    head.seek(900);
+    head.sync(900, 'once');
+    const h = watched()
+      .entries()
+      .find((entry) => entry.name === 'playhead-held-end')
+      ?.hold();
+    expect(h).toBeDefined();
+    expect(head.sync(1200, 'once').ended).toBe(false);
+    expect(head.t).toBeLessThan(1000);
+    h?.free();
+    p.close();
+  });
+
+  it('clamps the slider when it follows a debugger past the end', () => {
+    const p = new Player(sceneWith(), {}, { name: 'playhead-moved-clamp', duration: 1000 });
+    const head = new Playhead(p, 1000);
+    head.seek(100);
+    const m = mixOf(p);
+    m.seek(m.now + 1200);
+    expect(head.moved()?.t).toBeGreaterThan(1000);
+    expect(head.t).toBe(1000);
     p.close();
   });
 
