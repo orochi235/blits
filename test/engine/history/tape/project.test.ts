@@ -962,3 +962,27 @@ it('reads a resting fade before a handle seek in a later paused frame', () => {
   m.seek(0);
   expect(m.project(150).probe(a).x).toBe(0);
 });
+
+it('reads ahead inside the callback for a taped frame', () => {
+  const a = { id: 'nested' };
+  let asking = false;
+  let nested: number | undefined;
+  const m = mix<Part, Pose>(K, {
+    history: { ms: 1000, tape },
+    reduce: () => {
+      if (asking) {
+        asking = false;
+        nested = m.project(250).probe(a).x;
+      }
+      return false;
+    },
+  });
+  m.sync(0);
+  m.sync(100);
+  m.cue({ patch: patch(1000, () => ({ x: 1 }), { writes: ['x'] }) });
+  m.sync(200);
+  m.seek(0);
+  asking = true;
+  expect(m.project(200).probe(a).x).toBe(1);
+  expect(nested).toBe(0);
+});
