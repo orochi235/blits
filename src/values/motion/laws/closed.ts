@@ -57,6 +57,17 @@ export function coastRest(
   });
 }
 
+/**
+ * The velocity a stretch under `law` released at `v` starts with: a drift stops each axis within
+ * settle, or with a length settle every axis where its speed as one length is within it.
+ */
+export function velocityFor(law: ArrayLike<number>, v: number[]): number[] {
+  if (law[0] !== DRIFT) return v;
+  const by = law[1] as number;
+  if (by < 0) return lengthOf(v, 0, v.length) <= -by ? v.map(() => 0) : v;
+  return v.map((vi) => (Math.abs(vi) <= by ? 0 : vi));
+}
+
 /** The most edges a reflecting coast meets; at the last it stops, as its rest does. */
 const BOUNCES = 256;
 

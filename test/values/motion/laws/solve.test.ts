@@ -70,6 +70,22 @@ describe('solveSpring', () => {
     expect(x[0]).toBe(3);
   });
 
+  it('stops a drift axis within settle at release, as a cued drift does', () => {
+    const drift = solveSpring({
+      from: [0, 0],
+      to: [0, 0],
+      velocity: [0.05, 1],
+      stiffness: 0,
+      damping: 0,
+      settle: 0.1,
+    });
+    const x = new Float64Array(2);
+    const v = new Float64Array(2);
+    drift.at(1000, x, v);
+    expect([...x]).toEqual([0, 1]);
+    expect([...v]).toEqual([0, 1]);
+  });
+
   it('answers Infinity for an undamped orbit that never comes within settle', () => {
     const orbit = solveSpring({
       from: [2, 0],

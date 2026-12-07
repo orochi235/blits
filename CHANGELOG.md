@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `solveSpring` stops a drift's axes within settle at release, as a cued drift does, where it kept
+  them moving.
 - A coast (a `glide`, or a `spring` with no stiffness) reports the speed it was released at even
   where its rest rounds to its start, as far from 0 it can, where it reported 0.
 - A `glide` with `edge: 'stop'` and `settle: 0` lands once its edge stops it, where it never

@@ -1,5 +1,5 @@
 import type { SpringOptions } from '../../../types/motion.js';
-import { COAST, closed, coastRest, DRIFT, landsAfter } from './closed.js';
+import { COAST, closed, coastRest, DRIFT, landsAfter, velocityFor } from './closed.js';
 import { springLaw } from './laws.js';
 
 /**
@@ -53,7 +53,7 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
   const { law } = springLaw(k, c, m, opts.settle ?? 1e-4, opts.settleBy, opts.settleOn);
   const n = opts.to.length;
   const x0 = (opts.from ?? opts.to).slice();
-  const v0 = opts.velocity ? opts.velocity.slice() : new Array<number>(n).fill(0);
+  const v0 = velocityFor(law, opts.velocity ? opts.velocity.slice() : new Array<number>(n).fill(0));
   if (x0.length !== n || v0.length !== n)
     throw new RangeError('blits: a solved spring takes from, to and velocity on as many axes');
   // As a voice aims one: with no stiffness, toward where damping stops it.

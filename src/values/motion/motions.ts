@@ -40,9 +40,9 @@ import {
   DRIFT,
   EASED,
   landsAfter,
-  lengthOf,
   REFLECT,
   SPEED,
+  velocityFor,
 } from './laws/closed.js';
 import type { LandsAfterIn, Space } from './laws/spaces.js';
 import {
@@ -227,11 +227,7 @@ export class Motions<I> {
    * here in doubles, since the GPU reads the stretch in floats and must not decide it again.
    */
   moving(v: number[]): number[] {
-    const law = this.shape.law;
-    if (law[0] !== DRIFT) return v;
-    const by = law[1] as number;
-    if (by < 0) return lengthOf(v, 0, v.length) <= -by ? v.map(() => 0) : v;
-    return v.map((vi) => (Math.abs(vi) <= by ? 0 : vi));
+    return velocityFor(this.shape.law, v);
   }
 
   aim(x: number[], v: number[], was: number[] | null, subject: I, put: boolean): number[] {
