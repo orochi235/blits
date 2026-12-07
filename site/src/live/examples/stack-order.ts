@@ -203,32 +203,36 @@ export default demo((d) => {
   let mode: Mode = 'overlay';
   let order: Name[] = ['C', 'A', 'B'];
 
+  const tag = document.createElement('span');
+  tag.className = 'rig-label';
+  tag.textContent = 'Right-hand order';
+  orderRow.append(tag);
+  const chips = order.map((_, i) => {
+    const chip = document.createElement('span');
+    orderRow.append(chip);
+    const swap = i < order.length - 1 ? button('⇄') : undefined;
+    if (swap !== undefined) {
+      d.on(swap, 'click', () => {
+        const next = [...order];
+        [next[i], next[i + 1]] = [next[i + 1] as Name, next[i] as Name];
+        order = next;
+        refresh();
+      });
+      orderRow.append(swap);
+    }
+    return { chip, swap };
+  });
+  orderRow.append(play);
+
   // The picks live out here, so one made before the device is ready still counts.
   let refresh = () => drawOrder();
   const drawOrder = () => {
-    orderRow.replaceChildren();
-    const tag = document.createElement('span');
-    tag.className = 'rig-label';
-    tag.textContent = 'Right-hand order';
-    orderRow.append(tag);
-    order.forEach((n, i) => {
-      const chip = document.createElement('span');
+    chips.forEach(({ chip, swap }, i) => {
+      const n = order[i] as Name;
       chip.className = `rig-chip rig-chip-${n.toLowerCase()}`;
       chip.textContent = n;
-      orderRow.append(chip);
-      if (i < order.length - 1) {
-        const swap = button('⇄');
-        swap.ariaLabel = `Swap ${n} and ${order[i + 1]}`;
-        swap.addEventListener('click', () => {
-          const next = [...order];
-          [next[i], next[i + 1]] = [next[i + 1] as Name, next[i] as Name];
-          order = next;
-          refresh();
-        });
-        orderRow.append(swap);
-      }
+      if (swap !== undefined) swap.ariaLabel = `Swap ${n} and ${order[i + 1]}`;
     });
-    orderRow.append(play);
   };
 
   for (const { n, b } of modeButtons)
