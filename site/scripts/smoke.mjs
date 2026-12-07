@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { explainerChecks } from './explainer-checks.mjs';
 import { referenceChecks } from './reference-checks.mjs';
 
 const root = process.env.BLITS_SITE_OUT
@@ -163,6 +164,13 @@ try {
   console.log('ok    reference navigation and search');
 } catch (error) {
   console.log('FAIL  reference navigation and search', error);
+  failed++;
+}
+try {
+  await explainerChecks(browser, origin + base);
+  console.log('ok    narrow and high-contrast explainers');
+} catch (error) {
+  console.log('FAIL  narrow and high-contrast explainers', error);
   failed++;
 }
 await browser.close();

@@ -25,70 +25,73 @@ export function Ledger<I, O>({
   };
   const pose = (frame.poses[focus] ?? {}) as Record<string, unknown>;
   return (
-    <table className="ledger">
-      <thead>
-        <tr>
-          <th scope="col">Voice</th>
-          <th scope="col" className="num">
-            Weight
-          </th>
-          {channels.map((c) => (
-            <th key={c} scope="col" className="num">
-              {c}
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: makes the scroll container keyboard-accessible even without row controls.
+    <section className="ledger-scroll" aria-label="Voice ledger" tabIndex={0}>
+      <table className="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Voice</th>
+            <th scope="col" className="num">
+              Weight
             </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows(frame.voices, toggles).map(({ key, i, name, color, toggle }) => {
-          const v = i < 0 ? undefined : frame.voices[i];
-          const h = i < 0 ? undefined : frame.handles[i];
-          const alone = (i < 0 ? {} : (frame.alone[i] ?? {})) as Record<string, unknown>;
-          const off = toggle !== undefined && !toggle.on;
-          return (
-            <tr key={key} className={off || h?.state === 'done' ? 'gone' : undefined}>
-              <th scope="row">
-                {toggle ? (
-                  <label className="ledger-toggle">
-                    <input
-                      type="checkbox"
-                      checked={toggle.on}
-                      onChange={(e) => toggle.set(e.target.checked)}
-                    />
-                    <span className="swatch" style={tint('--swatch', color)} />
-                    {name}
-                  </label>
-                ) : (
-                  <>
-                    <span className="swatch" style={tint('--swatch', color)} />
-                    {name}
-                  </>
-                )}
+            {channels.map((c) => (
+              <th key={c} scope="col" className="num">
+                {c}
               </th>
-              <td className="num">
-                {h ? fmt(h.weightOf(frame.subjects[focus] as I) * (frame.fade ?? 1)) : ''}
-              </td>
-              {channels.map((c) => (
-                <td key={c} className="num">
-                  {v ? show(c, alone) : ''}
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows(frame.voices, toggles).map(({ key, i, name, color, toggle }) => {
+            const v = i < 0 ? undefined : frame.voices[i];
+            const h = i < 0 ? undefined : frame.handles[i];
+            const alone = (i < 0 ? {} : (frame.alone[i] ?? {})) as Record<string, unknown>;
+            const off = toggle !== undefined && !toggle.on;
+            return (
+              <tr key={key} className={off || h?.state === 'done' ? 'gone' : undefined}>
+                <th scope="row">
+                  {toggle ? (
+                    <label className="ledger-toggle">
+                      <input
+                        type="checkbox"
+                        checked={toggle.on}
+                        onChange={(e) => toggle.set(e.target.checked)}
+                      />
+                      <span className="swatch" style={tint('--swatch', color)} />
+                      {name}
+                    </label>
+                  ) : (
+                    <>
+                      <span className="swatch" style={tint('--swatch', color)} />
+                      {name}
+                    </>
+                  )}
+                </th>
+                <td className="num">
+                  {h ? fmt(h.weightOf(frame.subjects[focus] as I) * (frame.fade ?? 1)) : ''}
                 </td>
-              ))}
-            </tr>
-          );
-        })}
-      </tbody>
-      <tfoot>
-        <tr>
-          <th scope="row">Folded</th>
-          <td className="num" />
-          {channels.map((c) => (
-            <td key={c} className="num">
-              {show(c, pose)}
-            </td>
-          ))}
-        </tr>
-      </tfoot>
-    </table>
+                {channels.map((c) => (
+                  <td key={c} className="num">
+                    {v ? show(c, alone) : ''}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Folded</th>
+            <td className="num" />
+            {channels.map((c) => (
+              <td key={c} className="num">
+                {show(c, pose)}
+              </td>
+            ))}
+          </tr>
+        </tfoot>
+      </table>
+    </section>
   );
 }
 

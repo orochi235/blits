@@ -16,3 +16,9 @@
 [data-glyph='pause']::before {
   background: linear-gradient(to right, currentColor 36%, transparent 36% 64%, currentColor 64%);
 }
+
+@media (forced-colors: active) {
+  [data-glyph]::before {
+    forced-color-adjust: none;
+  }
+}

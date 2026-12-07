@@ -25,3 +25,11 @@
   text-align: center;
   max-width: 40rem;
 }
+
+@media (forced-colors: active) {
+  .live .glow-lamp {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: color-mix(in srgb, Highlight calc(var(--glow, 0) * 100%), Canvas);
+  }
+}

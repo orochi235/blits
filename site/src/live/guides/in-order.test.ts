@@ -81,3 +81,15 @@ it('follows a panel seek and updates the retained range on a paused stage', () =
     hold.free();
   }
 });
+
+it('exposes the live badge only while its reveal is visible, including after rewinding', () => {
+  const badge = root.querySelector('.in-order-badge');
+  expect(badge?.getAttribute('aria-hidden')).toBe('true');
+  vi.advanceTimersByTime(1000);
+  const before = scrub().value;
+  load().click();
+  vi.advanceTimersByTime(500);
+  expect(badge?.hasAttribute('aria-hidden')).toBe(false);
+  scrubTo(before);
+  expect(badge?.getAttribute('aria-hidden')).toBe('true');
+});

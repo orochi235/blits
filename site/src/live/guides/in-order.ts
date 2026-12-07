@@ -73,6 +73,7 @@ export default demo((d) => {
   const badge = document.createElement('span');
   badge.className = 'in-order-badge';
   badge.textContent = 'live';
+  badge.setAttribute('aria-hidden', 'true');
   head.append(h, badge);
   card.append(head, rule);
   const heading: Part = { el: h };
@@ -150,6 +151,8 @@ export default demo((d) => {
     }
     m.probe(flagged, pose);
     badge.style.setProperty('--show', String(pose.reveal));
+    if (pose.reveal > 0) badge.removeAttribute('aria-hidden');
+    else badge.setAttribute('aria-hidden', 'true');
     badge.style.setProperty('--glow', String(pose.glow));
     // Read from the mix, so a seek to before the announcement offers it again.
     load.disabled = shone.state !== 'pending';

@@ -62,9 +62,20 @@
   flex-wrap: wrap;
 }
 
-.ledger {
+.ledger-scroll {
   flex: 2 1 22rem;
+  min-width: 0;
   max-width: 40rem;
+  overflow-x: auto;
+}
+
+.ledger-scroll:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.ledger {
+  width: 100%;
   font-family: var(--mono);
   font-size: 0.82rem;
   margin: 0;
@@ -98,7 +109,7 @@
   border-top: 2px solid var(--ink);
 }
 
-.ledger tr.gone {
+.ledger tr.gone > td {
   opacity: 0.4;
 }
 

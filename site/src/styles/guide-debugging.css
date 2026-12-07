@@ -28,3 +28,9 @@
   max-width: 100%;
   overflow-x: auto;
 }
+
+@media (forced-colors: active) {
+  .live .debug-lamp[aria-pressed='true'] {
+    border: 4px double ButtonText;
+  }
+}

@@ -10,7 +10,7 @@
   border-radius: 4px;
   background: var(--panel);
   cursor: ew-resize;
-  touch-action: none;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 
@@ -112,4 +112,12 @@
   border: 1px solid var(--rule);
   border-radius: 4px;
   cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .timeline-head {
+    forced-color-adjust: none;
+    background: CanvasText;
+    outline: 1px solid Canvas;
+  }
 }

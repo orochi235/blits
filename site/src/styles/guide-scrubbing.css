@@ -9,13 +9,13 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 1.25rem;
+  gap: clamp(0rem, (100% - 10.5rem) / 6, 1.25rem);
   height: 9rem;
 }
 
 .live .scrub-column {
   position: relative;
-  width: 1.5rem;
+  flex: 0 0 1.5rem;
   height: 1.5rem;
 }
 
@@ -48,4 +48,16 @@
   font: 500 0.8rem var(--mono);
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
+}
+
+@media (forced-colors: active) {
+  .live .scrub-dot {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .live .scrub-dot:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
 }
