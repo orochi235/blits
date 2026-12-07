@@ -87,7 +87,7 @@ it.each([false, true])(
           }
           return { x: 1 };
         },
-        { writes: ['x'] },
+        { writes: ['x'], reads: ['x'] },
       ),
     });
     const x = new Float64Array(2);
@@ -96,6 +96,7 @@ it.each([false, true])(
     m.sync(16);
     cue = true;
     m.pull([a, b], { x });
+    expect(cue).toBe(false);
     expect([...x]).toEqual([1, 31]);
   },
 );
