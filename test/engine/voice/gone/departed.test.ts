@@ -164,3 +164,73 @@ describe('an anchor to voices that have left without history', () => {
     );
   });
 });
+
+it('keeps all departures under a live owner, including during a pause', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ patch: hold(1000), loop: true, owner });
+  for (const start of [10, 20, 30]) {
+    m.cue({ patch: hold(10), loop: false, name: 'child', start, owner });
+  }
+  run(m, 10, 100);
+  owner.rate = 0;
+  m.cue({ patch: hold(10), loop: false });
+  run(m, 110, 200);
+  expect(
+    [...(m as unknown as { departed: { all: Set<{ name?: string }> } }).departed.all].filter(
+      (d) => d.name === 'child',
+    ),
+  ).toHaveLength(3);
+  owner.fade({ over: 0 });
+  run(m, 210, 240);
+  expect(
+    [...(m as unknown as { departed: { all: Set<{ name?: string }> } }).departed.all].filter(
+      (d) => d.name === 'child',
+    ),
+  ).toHaveLength(0);
+});
+
+it('lets future-only departures go as the mix passes their marks', () => {
+  const m = mix<Row, Pose>(K);
+  const index = (m as unknown as { departed: { all: Set<unknown> } }).departed;
+  m.sync(0);
+  for (const start of [100, 200, 300]) {
+    const h = m.cue({ patch: hold(10), loop: false, name: 'future', start });
+    h.fade({ over: 0 });
+    m.sync(m.now + 10);
+  }
+  expect(index.all.size).toBe(3);
+  run(m, 40, 400);
+  expect(index.all.size).toBe(2);
+});
+
+it('does not merge distinct names and tags containing the signature separator', () => {
+  const scene = (m: M) => {
+    m.cue({ patch: hold(10), loop: false, name: 'a', tags: ['b\0c'], start: 0 });
+    m.cue({ patch: hold(10), loop: false, name: 'a\0b', tags: ['c'], start: 20 });
+    m.cue({ patch: hold(10), loop: false, name: 'a', tags: ['b\0c'], start: 40 });
+    run(m, 10, 100);
+    return 100;
+  };
+  expect(follows(scene, { after: { name: 'a\0b', tag: 'c' }, by: 1000 })).toEqual([1030, 1030]);
+});
+
+it('keeps the child’s owner-relative start when it leaves history during a pause', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 100 } });
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ patch: hold(10), start: 80, name: 'short', loop: false, owner });
+  m.cue({ patch: hold(1000), loop: true, owner });
+  run(m, 10, 100);
+  owner.rate = 0;
+  run(m, 110, 300);
+  owner.rate = 1;
+  const h = m.cue({
+    patch: hold(10),
+    loop: false,
+    owner,
+    anchor: { start: { of: 'short', mark: 'start', by: 300 } },
+  });
+  expect(startOf(m, h, 300)).toBe(580);
+});

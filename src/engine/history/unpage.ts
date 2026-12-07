@@ -18,10 +18,10 @@ type Member = Mixer<unknown, unknown>;
  * Makes memory reach mix time `t` for a seek or read there, from what `prepare` loaded; true where
  * it took records from the store. Throws before anything moves where it cannot.
  */
-export function cover(transport: Transport, t: number): boolean {
+export function cover(transport: Transport, t: number, seq?: number): boolean {
   if (transport.reaches(t)) return false;
   const pager = transport.pager as Pager;
-  const loaded = covering(transport, t);
+  const loaded = covering(transport, t, seq);
   pager.loaded = null;
   unpage(transport, loaded.records);
   transport.floor = loaded.t;
@@ -39,17 +39,17 @@ export function coverFrame(transport: Transport, seq: number): Frame {
   if (frame === undefined && pager !== null && seq <= transport.seq) {
     const paged = preparedFrame(transport, seq);
     if (paged !== undefined) {
-      cover(transport, paged.at);
+      cover(transport, paged.at, seq);
       frame = transport.frames.numbered(seq);
     }
   }
   if (frame === undefined) throw unheld(seq);
-  cover(transport, frame.at);
+  cover(transport, frame.at, seq);
   return frame;
 }
 
 /** What `prepare` loaded that reaches mix time `t`, out of memory's reach; throws where none does. */
-function covering(transport: Transport, t: number): NonNullable<Pager['loaded']> {
+function covering(transport: Transport, t: number, seq?: number): NonNullable<Pager['loaded']> {
   const pager = transport.pager;
   if (pager === null) throw new Error(`blits: ${t} is older than this mix's history reaches`);
   const loaded = pager.loaded;
@@ -59,7 +59,7 @@ function covering(transport: Transport, t: number): NonNullable<Pager['loaded']>
   }
   for (const m of [...transport.members, ...transport.dropped.map((d) => d.mix)]) {
     const name = m.name ?? '';
-    const id = m.outs?.missing(loaded.t, (v) =>
+    const id = m.outs?.missing(loaded.t, seq, (v) =>
       loaded.records.some((r) => r.stream === 'voice' && r.voice === v && r.mix === name),
     );
     if (id !== undefined) throw new HistoryMiss(name, 'voice', t);

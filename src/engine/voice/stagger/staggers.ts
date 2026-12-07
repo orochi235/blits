@@ -19,6 +19,11 @@ interface Entry<I> {
   state: typeof GIVEN | typeof AHEAD | typeof SPENT;
 }
 
+export interface PackedStaggers<K> {
+  entries: { key: K; at: number; seq: number; delay: number | null; ahead: boolean }[];
+  sought?: number;
+}
+
 const isLeaving = (e: Entry<unknown>): boolean => Number.isNaN(e.delay);
 
 /**
@@ -40,6 +45,35 @@ export class Staggers<I> {
   private sought = Number.NEGATIVE_INFINITY;
   /** How many entries are kept, given or ahead. */
   size = 0;
+
+  /** Keeps the journal and each entry's replay state when a voice leaves memory. */
+  pack<K>(keyOf: (subject: I) => K): PackedStaggers<K> {
+    const entries: PackedStaggers<K>['entries'] = [];
+    for (let i = this.head; i < this.list.length; i++) {
+      const e = this.list[i] as Entry<I>;
+      if (e.state === SPENT) continue;
+      entries.push({
+        key: keyOf(e.subject),
+        at: e.at,
+        seq: e.seq,
+        delay: isLeaving(e) ? null : e.delay,
+        ahead: e.state === AHEAD,
+      });
+    }
+    return { entries, ...(Number.isFinite(this.sought) ? { sought: this.sought } : {}) };
+  }
+
+  static unpack<I, K>(packed: PackedStaggers<K>, subjectOf: (key: K) => I): Staggers<I> {
+    const journal = new Staggers<I>();
+    journal.sought = packed.sought ?? Number.NEGATIVE_INFINITY;
+    for (const e of packed.entries) {
+      const subject = subjectOf(e.key);
+      const delay = e.delay ?? Number.NaN;
+      if (e.ahead) journal.hold(subject, e.at, e.seq, delay, Number.NEGATIVE_INFINITY);
+      else journal.give(subject, e.at, e.seq, delay, Number.NEGATIVE_INFINITY);
+    }
+    return journal;
+  }
 
   /**
    * The answer the voice gives as it meets `subject` afresh, taken: where a seek back could not put

@@ -10,6 +10,7 @@ import type { Parted, Parting } from '../../subject/subject.js';
 import { leftCount, type Past } from '../../time/origin.js';
 import { playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
+import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
 import { type Controls, type Earlier, type Ramp, type Rise, Voice } from '../voice.js';
 import { flushReleased, subjectsOf } from './lives.js';
 
@@ -73,6 +74,7 @@ interface PackedVoice {
   met?: Key[] | null;
   /** Those read since, with the frame; absent from a store written before a voice kept them. */
   metRead?: [Key, number][] | null;
+  staggers?: PackedStaggers<Key>;
 }
 
 /**
@@ -80,14 +82,17 @@ interface PackedVoice {
  * one puts it behind its handle, and needs it back if it left after the moment sought.
  */
 export class Outs {
-  private readonly out = new Map<number, { doneAt: number; handle: WeakRef<object> }>();
+  private readonly out = new Map<
+    number,
+    { doneAt: number; doneSeq: number; handle: WeakRef<object> }
+  >();
   private readonly gone = new FinalizationRegistry<number>((id) => {
     if (this.out.get(id)?.handle.deref() === undefined) this.out.delete(id);
   });
 
   /** Notes a paged voice's handle, and the latest mix time a seek finds that voice playing. */
-  add(id: number, doneAt: number, h: object): void {
-    this.out.set(id, { doneAt, handle: new WeakRef(h) });
+  add(id: number, doneAt: number, doneSeq: number, h: object): void {
+    this.out.set(id, { doneAt, doneSeq, handle: new WeakRef(h) });
     // A handle paged again after a seek revived it is registered once, not once a paging.
     this.gone.unregister(h);
     this.gone.register(h, id, h);
@@ -103,8 +108,10 @@ export class Outs {
   }
 
   /** The id of a voice that left after `t` and that `has` lacks; undefined for none. */
-  missing(t: number, has: (id: number) => boolean): number | undefined {
-    for (const [id, e] of this.out) if (e.doneAt > t && !has(id)) return id;
+  missing(t: number, seq: number | undefined, has: (id: number) => boolean): number | undefined {
+    for (const [id, e] of this.out)
+      if ((e.doneAt > t || (e.doneAt === t && seq !== undefined && e.doneSeq > seq)) && !has(id))
+        return id;
     return undefined;
   }
 }
@@ -126,7 +133,9 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   if (!pageable(voice)) return false;
   const keys = mix.keys as Keys;
   pageSends(mix, voice, keys, reach);
-  if (voice.motion !== undefined) flushReleased(voice.motion);
+  const motion = voice.motion;
+  if (motion !== undefined && !mix.playing.has(motion) && motion.ownerId === voice.id)
+    flushReleased(motion);
   const data = packVoice(voice, keys);
   pageOut(
     mix,
@@ -139,7 +148,7 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   );
   const h = voice.handle as VoiceHandle<I, O>;
   VoiceHandle.page(h, { weight: voice.weight, played: voice.settled.played === true });
-  (mix.outs as Outs).add(voice.id, voice.reachedTo, h);
+  (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, h);
   mix.parters.delete(voice);
   return true;
 }
@@ -236,6 +245,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     ),
     met: voice.met === null ? null : [...voice.met].map((s) => keys.key(s)),
     metRead: voice.metRead?.map((e) => [keys.key(e.subject), e.seq]) ?? null,
+    staggers: voice.staggers?.pack((subject) => keys.key(subject)),
   };
 }
 
@@ -271,6 +281,8 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   voice.decidedAt = d.decidedAt ?? Number.NEGATIVE_INFINITY;
   voice.opened = d.opened;
   voice.pinned = d.pinned;
+  const anchor = spec.anchor;
+  voice.placing = anchor !== undefined && (anchor.start !== undefined || anchor.in !== undefined);
   voice.offset = d.offset ?? 0;
   voice.latest = d.latest;
   voice.soonest = d.soonest ?? 0;
@@ -283,6 +295,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   const keys = mix.keys as Keys;
   const subjectOf = (key: Key) => keys.subject(key) as I;
   voice.keyed = new Set();
+  if (d.staggers !== undefined) voice.staggers = Staggers.unpack(d.staggers, subjectOf);
   for (const [key, p] of d.records) {
     voice.subjects.set(subjectOf(key), unpackHeld(voice, p));
     voice.keyed.add(key);

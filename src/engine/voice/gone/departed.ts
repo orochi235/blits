@@ -13,6 +13,7 @@ import { none, type Voice } from '../voice.js';
  */
 export interface Departed {
   readonly id: number;
+  readonly cuedSeq: number;
   readonly score: string | undefined;
   /** Its owner's id, -1 for none. */
   readonly owner: number;
@@ -30,7 +31,8 @@ export interface Departed {
 /**
  * The departures of one match signature (score, owner, name, tags and channels) a query could still
  * pick: the lowest and highest id, for `first` and `last`; for each mark, the earliest and latest,
- * for `earliest` and `latest`; and every one with a mark still ahead, for `next`. Every query's
+ * for `earliest` and `latest`; and every one with a mark still ahead, for `next`. Live owners keep
+ * every departed child because their clocks can seek or pause. Every query's
  * matches are a union of whole buckets.
  */
 interface Bucket {
@@ -69,7 +71,7 @@ export function departedMark(d: Departed, mark: MarkName): number | undefined {
 
 /**
  * The departed voices a query could still pick. It grows with the distinct ways voices that left can
- * be matched, and the ones with marks still ahead, never with how many voices left.
+ * be matched, the ones with marks still ahead, and departed children of owners still playing.
  */
 export class DepartedIndex {
   private readonly scopes = new Map<string | undefined, Map<number, Scope>>();
@@ -89,7 +91,10 @@ export class DepartedIndex {
       const marks = new Marks();
       for (let i = 0; i < voiceMarks.length; i++) {
         const mark = voiceMarks[i] as Mark;
-        marks[mark] = onClock(clock, markOf(mix, voice, mark));
+        marks[mark] =
+          mark === 'start' && clock !== null && Number.isFinite(voice.start)
+            ? voice.start
+            : onClock(clock, markOf(mix, voice, mark));
       }
       const inner = voice.spec.marks;
       if (inner !== undefined)
@@ -97,6 +102,7 @@ export class DepartedIndex {
           marks[mark] = onClock(clock, markOf(mix, voice, mark));
       const d: Departed = {
         id: voice.id,
+        cuedSeq: voice.cuedSeq,
         score: voice.spec.score,
         owner: owner?.id ?? -1,
         name: voice.spec.name,
@@ -188,15 +194,15 @@ export class DepartedIndex {
       if (max === undefined || t > (max.marks[mark as MarkName] as number))
         b.max.set(mark, max === undefined ? this.swap(null, d) : this.swap(max, d));
     }
-    if (lastOf(d) >= now) {
+    if (d.clock !== null || lastOf(d) >= now) {
       b.ahead.push(d);
       this.hold(d, 1);
-      this.waiting.add(b);
+      if (d.clock === null) this.waiting.add(b);
     }
   }
 
   /** Lets go of the departures whose every mark the mix has passed, from where only `next` kept them. */
-  private pass(now: number): void {
+  pass(now: number): void {
     for (const b of this.waiting) {
       let n = 0;
       for (const d of b.ahead) {
@@ -205,6 +211,20 @@ export class DepartedIndex {
       }
       b.ahead.length = n;
       if (n === 0) this.waiting.delete(b);
+    }
+  }
+
+  /** When history branches, departures of voices cued on the discarded branch cease to answer. */
+  back(seq: number, now: number): void {
+    const retained = [...this.all].filter((d) => d.cuedSeq <= seq);
+    if (retained.length === this.all.size) return;
+    this.scopes.clear();
+    this.waiting.clear();
+    this.all.clear();
+    for (const d of retained) {
+      d.held = 0;
+      const scope = d.owner >= 0 && d.clock === null ? shared : d.owner;
+      this.put(this.scopeOf(d.score, scope), d, now);
     }
   }
 
@@ -258,9 +278,7 @@ function membersOf(b: Bucket): Set<Departed> {
 
 /** A departure's name and tags as one key, tags in order so any order of the same tags matches. */
 function keyOf(d: Departed): string {
-  const name = d.name === undefined ? '\u0000' : `=${d.name}`;
-  if (d.tags.length === 0) return name;
-  return `${name}\u0000${[...d.tags].sort().join('\u0001')}`;
+  return JSON.stringify([d.name ?? null, [...d.tags].sort()]);
 }
 
 function sameWrites(a: readonly unknown[], b: readonly unknown[]): boolean {

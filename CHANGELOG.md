@@ -8,6 +8,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An anchor can still find a departed child after its owner seeks or pauses, and no longer finds a
+  voice whose cue was erased by a history seek.
+- Future-only anchor candidates are released when their marks pass, and names and tags containing
+  separators remain distinct.
+- History releases old motion runs during playback, including during pause, and paging a retired
+  voice keeps the release history of a shared patch still playing.
+- A seek from a history store distinguishes paused frames when looking up retired voices, puts
+  same-frame stretches back in the life they belonged to, and restores stagger answers and pending
+  start anchors.
+
 - A GPU kernel can run shader patches whose private helpers use the same names.
 
 - Shader table calls accept template constructors, trailing commas, and surrounding comments.

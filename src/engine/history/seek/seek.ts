@@ -453,6 +453,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
  */
 function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void {
   mix.places?.back(seq);
+  mix.departed.back(seq, t);
   const all = byId([...mix.cued, ...mix.gone]);
   const kept: Voice<I, O>[] = [];
   const gone: Voice<I, O>[] = [];

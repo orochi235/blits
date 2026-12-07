@@ -1,3 +1,4 @@
+import { ordOf } from '../../../values/motion/laws/changes.js';
 import {
   type Change,
   type Paging,
@@ -6,6 +7,7 @@ import {
   type Segment,
 } from '../../../values/motion/laws/stretch.js';
 import { type Motions, RunField } from '../../../values/motion/motions.js';
+import type { Frames } from '../../history/frames.js';
 import { type Cut, within } from '../../history/seek/cut.js';
 import { reading } from '../../mix/signals/reading.js';
 import { absent } from '../../subject/numbers.js';
@@ -14,7 +16,15 @@ const PENDING = RunFlag.PENDING;
 const OLDER = RunFlag.OLDER;
 
 /** A run a release kept, with when: `early` where the release came before anything read its frame. */
-export type Released<I> = { subject: I; at: number; seq: number; early: boolean } & Run;
+export type Released<I> = {
+  subject: I;
+  at: number;
+  seq: number;
+  early: boolean;
+  ord?: number;
+} & Run;
+
+type PagedStretch = Segment & { endingOrd?: number };
 
 /** Whether two subjects are one, as the patch numbers them: 0 and -0 alike. */
 const sameSubject = (x: unknown, y: unknown): boolean => x === y || Object.is(x, y);
@@ -57,21 +67,28 @@ export function release<I>(
   reach = Number.NEGATIVE_INFINITY,
   seq = Number.NaN,
   early = false,
+  frames?: Frames,
 ): void {
+  if (at !== undefined) expireReleased(this, reach, frames);
   this.firsts?.delete(subject);
   this.paged?.delete(subject);
   const s = this.known(subject);
   if (s === undefined) return;
-  if (at !== undefined) {
-    const kept: typeof this.released = [];
-    const out: typeof this.released = [];
-    for (const e of this.released) (e.at >= reach ? kept : out).push(e);
-    pageReleased(this, out);
-    this.released = kept;
-    this.released.push({ subject, at, seq, early, ...this.runAt(s) });
-  }
+  if (at !== undefined)
+    this.released.push({ subject, at, seq, early, ord: ordOf(this, seq), ...this.runAt(s) });
   this.slots.delete(subject);
   this.numbers.release(s);
+}
+
+/** Releases that no in-memory read reaches are paged before their runs are forgotten. */
+export function expireReleased<I>(motions: Motions<I>, reach: number, frames?: Frames): void {
+  if (motions.released.length === 0) return;
+  const out: Released<I>[] = [];
+  const kept: Released<I>[] = [];
+  for (const e of motions.released) (e.at < reach || frames?.passed(e.seq) ? out : kept).push(e);
+  if (out.length === 0) return;
+  pageReleased(motions, out);
+  motions.released = kept;
 }
 
 /** Each subject the patch holds a run for, probed or only changed. */
@@ -96,7 +113,7 @@ function pageReleased<I>(motions: Motions<I>, out: readonly Released<I>[]): void
       entry = { subject: e.subject, records: new Map() };
       bySubject.push(entry);
     }
-    const run = { ...runOf(e), early: e.early };
+    const run = { ...runOf(e), early: e.early, ord: e.ord };
     const r = entry.records.get(e.seq);
     if (r === undefined) entry.records.set(e.seq, { at: e.at, seq: e.seq, data: [run] });
     else (r.data as unknown[]).push(run);
@@ -176,7 +193,9 @@ export function reclaim<I>(
   subject: I,
   at: number,
   seq: number,
-  run: (Run & { early?: boolean }) | readonly (Run & { early?: boolean })[],
+  run:
+    | (Run & { early?: boolean; ord?: number })
+    | readonly (Run & { early?: boolean; ord?: number })[],
 ): void {
   if (this.released.some((e) => e.seq === seq && sameSubject(e.subject, subject))) return;
   // A store written before one frame's releases were paged together gives a single run.
@@ -207,23 +226,32 @@ export function runThen<I>(this: Motions<I>, subject: I, cut: Cut): Run | undefi
  * subject, ended by a release, takes those from its own, ahead of the earliest it still keeps.
  */
 export function restretch<I>(this: Motions<I>, subject: I, back: readonly Paging[]): void {
+  const compare = (x: number | undefined, y: number | undefined) =>
+    x === undefined || y === undefined ? 0 : x - y;
   const lives = this.released
     .filter((e) => sameSubject(e.subject, subject))
-    .sort((x, y) => x.seq - y.seq);
-  let from = Number.NEGATIVE_INFINITY;
-  // A record holds every stretch in force by its frame; one written before that, a single one.
-  const within = (to: number) =>
-    back
-      .filter((r) => r.seq > from && r.seq <= to)
-      .flatMap((r) => (Array.isArray(r.data) ? (r.data as Segment[]) : [r.data as Segment]));
+    .sort((x, y) => x.seq - y.seq || compare(x.ord, y.ord));
+  const stretches = back.flatMap((r) =>
+    (Array.isArray(r.data) ? (r.data as PagedStretch[]) : [r.data as PagedStretch]).map((seg) => ({
+      seq: r.seq,
+      seg,
+    })),
+  );
+  let from: Released<I> | undefined;
+  const after = ({ seq, seg }: (typeof stretches)[number], e: Released<I>) =>
+    seq > e.seq || (seq === e.seq && compare(seg.endingOrd, e.ord) > 0);
+  const within = (to?: Released<I>) =>
+    stretches
+      .filter((r) => (from === undefined || after(r, from)) && (to === undefined || !after(r, to)))
+      .map(({ seg }) => seg);
   for (const e of lives) {
-    e.stretches = ahead(within(e.seq), e.stretches);
-    from = e.seq;
+    e.stretches = ahead(within(e), e.stretches);
+    from = e;
   }
   const s = this.known(subject);
   if (s === undefined) return;
   const older = this.older?.[s] ?? [];
-  const list = ahead(within(Number.POSITIVE_INFINITY), [...older, this.latest(s)]);
+  const list = ahead(within(), [...older, this.latest(s)]);
   if (list.length === older.length + 1) return;
   if (this.older === null) this.older = [undefined];
   this.older[s] = list.slice(0, -1);
@@ -263,8 +291,9 @@ function byFrame<I>(
   s: number,
   list: readonly Segment[],
   i: number,
-): { at: number; seq: number } {
-  return motions.made((list[i + 1] as Segment | undefined)?.change ?? motions.causes?.[s]);
+): { at: number; seq: number; ord?: number } {
+  const change = (list[i + 1] as Segment | undefined)?.change ?? motions.causes?.[s];
+  return { ...motions.made(change), ord: change?.ord };
 }
 
 /** Lets go of stretches no read reaches, older than the one in force at `reading.horizon`. */
@@ -289,8 +318,9 @@ export function prune<I>(this: Motions<I>, s: number): void {
     for (let i = 0; i < n; i++) {
       const by = byFrame(this, s, list, i);
       const r = records.get(by.seq);
-      if (r === undefined) records.set(by.seq, { ...by, data: [list[i]] });
-      else (r.data as Segment[]).push(list[i] as Segment);
+      const seg = { ...(list[i] as Segment), endingOrd: by.ord };
+      if (r === undefined) records.set(by.seq, { at: by.at, seq: by.seq, data: [seg] });
+      else (r.data as PagedStretch[]).push(seg);
     }
     const before = this.paged?.get(subject);
     if (before !== undefined)

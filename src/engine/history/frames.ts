@@ -83,6 +83,12 @@ export class Frames {
     return undefined;
   }
 
+  /** Whether memory has passed a numbered frame it no longer holds, even inside a paused run. */
+  passed(seq: number): boolean {
+    const last = this.list[this.list.length - 1];
+    return last !== undefined && seq < last.seq && this.numbered(seq) === undefined;
+  }
+
   /** Every frame held, oldest first. */
   all(): Frame[] {
     return this.list.slice(this.head);

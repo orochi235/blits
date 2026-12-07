@@ -171,3 +171,20 @@ describe("a voice's `stagger` answers", () => {
     expect(v.staggers ?? null).toBeNull();
   });
 });
+
+it('restores given stagger answers and answers still waiting to replay', () => {
+  const journal = new Staggers<string>();
+  journal.give('a', 0, 1, 20, -1);
+  journal.leave('a', 10, 2, -1);
+  journal.give('a', 20, 3, 80, -1);
+  journal.back(2);
+
+  const restored = Staggers.unpack(
+    journal.pack((key) => key),
+    (key) => key,
+  );
+  expect(restored.take('a')).toBe(80);
+  expect(restored.take('a')).toBeUndefined();
+  restored.back(1);
+  expect(restored.take('a')).toBe(20);
+});
