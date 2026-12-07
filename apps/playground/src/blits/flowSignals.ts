@@ -87,7 +87,12 @@ function levelNameOf(n: AstNode): string | null {
   const [first] = n.arguments as AstNode[];
   if (first === undefined) return null;
   const arg = unwrapped(first);
-  return arg.type === 'Literal' && typeof arg.value === 'string' ? arg.value : null;
+  if (arg.type === 'Literal' && typeof arg.value === 'string') return arg.value;
+  if (arg.type === 'TemplateLiteral') {
+    const [text, ...rest] = arg.quasis as (AstNode & { value: { cooked: string | null } })[];
+    if (rest.length === 0) return text?.value.cooked ?? null;
+  }
+  return null;
 }
 
 function argText(n: AstNode, code: string): string {
