@@ -100,8 +100,8 @@ export interface Setting<S = void, H = unknown> {
    * Reports an event at `timestamp`, for this voice and this subject. The mix queues it until the
    * host drains it, and never calls back. Meant for {@link Patch.step | `step`}, where under `stepMs` the timestamp is
    * the interval the event happened in rather than the frame that sampled it. Sent from a stateless
-   * patch's {@link Patch.at | `at`} while it runs on a lane, it goes out for every subject the lane fills, probed that
-   * that frame or the last. At weight 0, the mix skips {@link Patch.at | `at`} unless the voice
+   * patch's {@link Patch.at | `at`} while it runs on a lane, it goes out for every subject the
+   * lane fills: each subject probed that frame or the last. At weight 0, the mix skips `at` unless the voice
    * is fading to rest. In that case `at` can still send an event.
    */
   send(event: unknown): void;
@@ -209,9 +209,9 @@ export interface Patch<I, O, S = void, H = unknown> {
    */
   readonly writes: readonly (keyof O)[];
   /**
-   * The channels this patch was written against. `cue` requires the mix to have a channel of the
-   * same kind for each key the patch writes. When the patch's channel has no kind, the mix must
-   * use the same channel object.
+   * The channels this patch was written against. For each channel that appears both here and in
+   * `writes`, `cue` requires the mix to use the same kind. When that channel has no kind, the mix
+   * must use the same channel object.
    */
   readonly kit?: Partial<Kit<O>>;
   /** The fields of `setting.host` this patch reads. `cue` refuses a mix whose host lacks one. */
