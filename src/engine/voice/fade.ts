@@ -217,6 +217,12 @@ export function beginFade<I, O>(
   // One an owner keeps quiet past its passes under history is done as far as a fade goes: without
   // history it would have left, and fading it would bring back its last frame.
   if (voice.quietAt(nowFor(mix, voice))) return;
+  // Before the first sync, a voice no anchor has placed yet has shown nothing: it leaves at once,
+  // since a fade stamped at its unknown start would never end.
+  if (at === undefined && !Number.isFinite(nowFor(mix, voice))) {
+    retire(mix, voice);
+    return;
+  }
   const over = fadeMsFor(mix, opts.over ?? voice.fade.out ?? 0);
   // A voice is linked into its subjects' chains once it plays, and a fading one plays.
   const waiting = voice.state === 'pending';

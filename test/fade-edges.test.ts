@@ -149,3 +149,15 @@ for (const lanes of [true, false])
       };
       expect(run(true)).toEqual(run(false));
     });
+
+// docs/schema.html, Placement: "A voice whose anchor has no answer yet waits pending." Faded before
+// the first sync, before its anchor answers, it has shown nothing, so it leaves.
+test('a voice faded before the first sync, its anchor still unanswered, leaves', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({ patch: ten, subjects: [a], anchor: { start: { with: 'reply' } } });
+  h.fade({ over: 100 });
+  m.sync(0);
+  m.announce('reply');
+  m.sync(50);
+  expect([h.state, m.probe(a).x]).toEqual(['done', 0]);
+});
