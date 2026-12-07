@@ -203,9 +203,15 @@ test('scrubs by the specified mix time without advancing between seeks', () => {
 test('a scene still plays its clips at stress size three', () => {
   const t = timelineBuild.build(1, 3, false);
   try {
-    t.m.sync(0);
-    t.m.sync(1000);
-    expect(t.voices.slice(0, 30).some((voice) => voice.state === 'live')).toBe(true);
+    const visible = new Set<number>();
+    const values = new Float64Array(t.clips.length * 6);
+    for (let f = 0; f < 120; f++) {
+      t.m.sync(f * FRAME_MS);
+      timelineBuild.readInto(t, values);
+      for (let i = 0; i < 30; i++)
+        if ((t.tint[4 * i + 3] as number) > 0.01 && (t.opacity[i] as number) > 0.01) visible.add(i);
+    }
+    expect(visible.size).toBe(30);
   } finally {
     t.m.close();
   }
