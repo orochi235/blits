@@ -1,0 +1,157 @@
+{
+ "run": 9,
+ "area": "apps.playground.blits.flow",
+ "commit": "759b8c44fcc5dce55ba935393db3bc903045943c",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T14:05:12.278Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "759b8c44fcc5dce55ba935393db3bc903045943c",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/flow.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/flow.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/flow.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/flow.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/flow.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/desk.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/desk.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/FlowDiagram/types.ts",
+      "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/blend.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 94dfb1faa4 (guided)",
+     "sha": "94dfb1faa4"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 91070fc2bc (guided)",
+     "sha": "91070fc2bc"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 3512cc4d59 (guided)",
+     "sha": "3512cc4d59"
+    },
+    {
+     "id": "D18",
+     "verdict": "not fixed",
+     "line": "[D18] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 02c36026a1 (guided)",
+     "sha": "02c36026a1"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 580cf3b66b (guided)",
+     "sha": "580cf3b66b"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 580cf3b66b (guided)",
+     "sha": "580cf3b66b"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 0fea7d6fbf (guided)",
+     "sha": "0fea7d6fbf"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 956003d53c (guided)",
+     "sha": "956003d53c"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour9-apps.playground.blits.flow-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 31,
+     "total": 31
+    },
+    "tip": "3db133c881098207557e34a6d8a5e78f22fd65e8"
+   },
+   "repairs": 0,
+   "costUsd": 2.7581198,
+   "minutes": 7.32225,
+   "guided": true
+  }
+ ]
+}
