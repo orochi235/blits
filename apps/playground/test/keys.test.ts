@@ -216,3 +216,13 @@ describe('a key with no ease of its own', () => {
     expect(stopsOf(tracksOf(before, 1000, cx), 1000, before)).toEqual(before);
   });
 });
+
+it('samples turns as angles when the kit uses the angle rule', () => {
+  const before: Stop[] = [
+    { at: 0, delta: { turn: 350 } },
+    { at: 1, delta: { turn: 10 } },
+  ];
+  const kit = kitOf({ turn: { rule: 'angle' } });
+  const track = tracksOf(before, 1000, { kit })[0];
+  expect(track?.interpolate?.(350, 10, 0.5)).toBe(kit.turn.lerp(350, 10, 0.5));
+});

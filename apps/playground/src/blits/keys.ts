@@ -10,6 +10,7 @@ const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 function interpolateOf(ch: ChannelName, kit: Kit<Mixed> | undefined) {
   if (ch === 'offset')
     return (a: number[], b: number[], u: number) => a.map((x, i) => lerp(x, b[i] ?? x, u));
+  if (ch === 'turn') return kit?.turn.lerp;
   if (ch !== 'color') return undefined;
   const travel = kit?.color.lerp;
   return travel
