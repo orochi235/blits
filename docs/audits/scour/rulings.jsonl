@@ -703,3 +703,4 @@
 {"area":"apps.playground.app.docs","commit":"5575e83b7b5ece0865f1cefe55471888a1dbaa47","id":"D15","ruling":"fixed","why":"Sparse vectors are rejected by the motion input validation.","in":"6a63ee14","date":"2026-12-07T18:24:19.088Z"}
 {"area":"apps.playground.app.SpecFields","commit":"5575e83b7b5ece0865f1cefe55471888a1dbaa47","id":"D3","ruling":"fixed","why":"Voice suggestions are limited to the same score and owner scope.","in":"22923519","date":"2026-12-07T18:28:48.378Z"}
 {"area":"apps.playground.app.SpecFields","commit":"5575e83b7b5ece0865f1cefe55471888a1dbaa47","id":"D17","ruling":"fixed","why":"Span-child presets reject start and fade-in fields.","in":"63d2480f","date":"2026-12-07T18:28:49.789Z"}
+{"area":"apps.playground.app.SpecFields","commit":"5575e83b7b5ece0865f1cefe55471888a1dbaa47","id":"D13","ruling":"fixed","why":"Anchored start fields are disabled and explain how the start is set.","in":"c16039e2","date":"2026-12-07T18:28:50.858Z"}
