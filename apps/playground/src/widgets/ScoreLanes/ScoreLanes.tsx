@@ -1,5 +1,5 @@
 import { hueColor } from '@msb235/blits-panel';
-import { type KeyboardEvent, useId, useMemo, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
 import { dragEdit, type Handle, stepEnd } from './drag';
 import {
@@ -26,6 +26,12 @@ const BRACKET_STEP = 5;
 
 /** The score, a lane per clip and header; closed, a thin strip per lane that scrubs. */
 export function ScoreLanes(props: ScoreLanesProps) {
+  const { open, onScrubbing } = props;
+  useEffect(() => {
+    if (open === undefined) return;
+    return () => onScrubbing?.(false);
+  }, [open, onScrubbing]);
+
   return props.open === false ? <Strips {...props} /> : <Lanes {...props} />;
 }
 
@@ -50,6 +56,7 @@ function Lanes(props: ScoreLanesProps) {
     onSelect,
     onEdit,
     onScrub,
+    onScrubbing: props.onScrubbing,
   });
   const { drag, preview } = g;
 

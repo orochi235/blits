@@ -63,7 +63,8 @@ export function App() {
   const tick = useCallback(() => setFrame((f) => f + 1), []);
   useEffect(() => player.subscribe(tick), [player, tick]);
   const [loop, setLoop] = useState(true);
-  const { playing, play } = usePlayback(player, compRef, { loop, tick });
+  const [scrubbing, setScrubbing] = useState(false);
+  const { playing, play } = usePlayback(player, compRef, { loop, tick, scrubbing });
   const [live, setLive] = useState(false);
   const [seekBy, setSeekBy] = useState<SeekBy>('seek');
   // In live mode, how long a rate change ramps and a mute fades, ms; undefined at once.
@@ -299,6 +300,7 @@ export function App() {
                 selected={selected}
                 onSelect={pickVoice}
                 onScrub={scrub}
+                onScrubbing={setScrubbing}
                 onEdit={edit}
               />
             </section>

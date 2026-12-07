@@ -22,6 +22,7 @@ export interface GestureOptions {
   onSelect(id: string | null): void;
   onEdit(edit: ClipEdit): void;
   onScrub(t: number): void;
+  onScrubbing?(active: boolean): void;
 }
 
 /** A press that can start a gesture: a touch, a pen, or the main mouse button. */
@@ -69,6 +70,7 @@ export function useGesture(o: GestureOptions) {
     if (!primary(e) || drag) return;
     capture(e);
     setDrag({ pointerId: e.pointerId, scrub: true });
+    o.onScrubbing?.(true);
     scrubTo(local(e).x);
   };
   const beginGroup = (e: PointerEvent, clip: Clip) => {
@@ -129,6 +131,7 @@ export function useGesture(o: GestureOptions) {
   };
   const reset = (e?: PointerEvent) => {
     if (e && stray(e)) return;
+    if (drag && 'scrub' in drag) o.onScrubbing?.(false);
     setDrag(null);
     setPreview(null);
   };

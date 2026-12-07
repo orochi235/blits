@@ -12,7 +12,7 @@ const PITCH = STRIP + 2;
 
 /** The score with its lanes closed: a thin strip per lane, in its track's look, that scrubs. */
 export function Strips(props: ScoreLanesProps) {
-  const { clips, duration, playhead, onScrub } = props;
+  const { clips, duration, playhead, onScrub, onScrubbing } = props;
   const headers = props.headers ?? [];
   const labelW = labelWidthOf(props.labelWidth);
   const height = RULER + laneCount(clips, headers) * PITCH;
@@ -27,7 +27,9 @@ export function Strips(props: ScoreLanesProps) {
     onScrub(timeAt(scale, ((e.clientX - box.left) / box.width) * WIDTH, duration));
   };
   const release = (e: PointerEvent) => {
-    if (held.current === e.pointerId) held.current = null;
+    if (held.current !== e.pointerId) return;
+    held.current = null;
+    onScrubbing?.(false);
   };
   const rows = [
     ...clips.map((c) => ({ id: c.id, lane: c.lane, hue: c.hue, clip: c })),
@@ -45,6 +47,7 @@ export function Strips(props: ScoreLanesProps) {
         if (!primary(e) || held.current !== null) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         held.current = e.pointerId;
+        onScrubbing?.(true);
         scrub(e);
       }}
       onPointerMove={(e) => held.current === e.pointerId && scrub(e)}

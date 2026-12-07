@@ -89,6 +89,17 @@ describe('ScoreLanes', () => {
     expect(onEdit).not.toHaveBeenCalled();
   });
 
+  it.each([false, true])('reports the scrub lifetime when lanes are open=%s', (open) => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onScrubbing = vi.fn();
+    const svg = mount({ onScrubbing, open });
+    const ruler = svg.querySelector('[role="slider"]') as Element;
+    pointer(open ? ruler : svg, 'pointerdown', 380);
+    pointer(svg, 'pointermove', 450);
+    pointer(svg, 'pointercancel', 450);
+    expect(onScrubbing.mock.calls).toEqual([[true], [false]]);
+  });
+
   it('scrubs to 0 when the pointer runs left of the time axis', () => {
     vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
     const onScrub = vi.fn();

@@ -12,13 +12,13 @@ import { type RefObject, useCallback, useEffect, useState } from 'react';
 export function usePlayback(
   player: Player,
   comp: RefObject<Composition>,
-  opts: { loop: boolean; tick(): void },
+  opts: { loop: boolean; scrubbing?: boolean; tick(): void },
 ) {
-  const { loop, tick } = opts;
+  const { loop, tick, scrubbing } = opts;
   const [playing, setPlaying] = useState(true);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || scrubbing) return;
     player.rebase();
     let id = requestAnimationFrame(function step(now) {
       player.sync(now);
@@ -37,7 +37,7 @@ export function usePlayback(
       id = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(id);
-  }, [playing, loop, player, tick, comp]);
+  }, [playing, scrubbing, loop, player, tick, comp]);
 
   const play = useCallback(
     (on: boolean) => {
