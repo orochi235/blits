@@ -39,12 +39,11 @@ import {
   closed,
   DRIFT,
   EASED,
-  landsAfter,
   REFLECT,
   SPEED,
   velocityFor,
 } from './laws/closed.js';
-import type { LandsAfterIn, Space } from './laws/spaces.js';
+import type { Space } from './laws/spaces.js';
 import {
   type Bounds,
   type Change,
@@ -579,86 +578,6 @@ export class Motions<I> {
     return true;
   }
 
-  /** The voice's `seeks` when `landed` last flagged a run landed. */
-  private landedSeeks = 0;
-
-  /**
-   * Whether every subject has landed on its target at its voice time at the latest frame, as a
-   * sample there would find; one with a change waiting has not. Commits nothing. `seeks` is the
-   * voice's: a seek since the last ask may have taken a landed subject back into its stretch.
-   */
-  landed(seeks: number): boolean {
-    const runs = this.runs;
-    if (seeks !== this.landedSeeks) {
-      this.landedSeeks = seeks;
-      for (let s = 0; s < this.numbers.size; s++) {
-        const b = this.base(s);
-        runs[b + RunField.FLAGS] = (runs[b + RunField.FLAGS] as number) & ~LANDED;
-      }
-    }
-    for (let s = 0; s < this.numbers.size; s++) {
-      const b = this.base(s);
-      const flags = runs[b + RunField.FLAGS] as number;
-      if ((flags & (LANDED | PENDING)) === LANDED) continue;
-      const subject = this.numbers.subject(s);
-      if (subject === absent) continue;
-      if (flags & PENDING) return false;
-      const at = runs[b + RunField.AT] as number;
-      const t = this.frame(subject);
-      if (!(t >= at)) return false;
-      const x = b + RunField.X0;
-      const ms = runs[b + RunField.MS] as number;
-      if (!this.evaluateRun(at, ms, x, t, this.xs, this.vs)) return false;
-      runs[b + RunField.FLAGS] = flags | LANDED;
-    }
-    return true;
-  }
-
-  /**
-   * The fewest ms of voice time after the latest frame before `landed` can turn true: the most any
-   * subject not yet landed needs, 0 where one may land at the next frame or cannot be told (a change
-   * waiting, a glide with bounds, a channel in a space with no `landsAfter`). Reads each subject's stretch once, so a
-   * host asks it when it last found the voice moving, not every frame.
-   */
-  landsIn(): number {
-    const runs = this.runs;
-    const n = this.n;
-    const law = this.lawBuf;
-    let most = 0;
-    for (let s = 0; s < this.numbers.size; s++) {
-      const b = this.base(s);
-      const flags = runs[b + RunField.FLAGS] as number;
-      if ((flags & (LANDED | PENDING)) === LANDED) continue;
-      const subject = this.numbers.subject(s);
-      if (subject === absent) continue;
-      if (flags & PENDING) return 0;
-      const at = runs[b + RunField.AT] as number;
-      const t = this.frame(subject);
-      if (!(t >= at)) return 0;
-      const ms = runs[b + RunField.MS] as number;
-      if (law[0] === EASED) {
-        most = Math.max(most, at + ms - t);
-        continue;
-      }
-      const space = this.space;
-      if (space !== null && space.landsAfter === undefined) return 0;
-      const x = b + RunField.X0;
-      const xs = this.xs;
-      if (this.evaluateRun(at, ms, x, t, xs, this.vs)) continue;
-      if (space !== null) {
-        most = Math.max(
-          most,
-          (space.landsAfter as LandsAfterIn)(law, xs, 0, this.vs, 0, runs, x + 2 * n),
-        );
-      } else {
-        for (let i = 0; i < n; i++) xs[i] = (xs[i] as number) - (runs[x + 2 * n + i] as number);
-        most = Math.max(most, landsAfter(law, n, xs, this.vs));
-      }
-      if (most === Number.POSITIVE_INFINITY) return most;
-    }
-    return most;
-  }
-
   /**
    * Whether a live `sample` at `t` would leave the subject's state as it is: nothing to stamp or
    * commit by then, and nothing older than `reading.horizon` to let go of.
@@ -895,15 +814,15 @@ export class Motions<I> {
     return list[lastIndex(list, t, true)] as Segment;
   }
 
-  evaluateSegment(seg: Segment, t: number, xo: Float64Array, vo: Float64Array): void {
-    this.evaluate(seg.at, seg.ms, seg.x0, 0, seg.v0, 0, seg.to, 0, t, xo, vo, seg.edges, 0);
+  evaluateSegment(seg: Segment, t: number, xo: Float64Array, vo: Float64Array): boolean {
+    return this.evaluate(seg.at, seg.ms, seg.x0, 0, seg.v0, 0, seg.to, 0, t, xo, vo, seg.edges, 0);
   }
 
   /** `evaluateSegment` of `latest(s)`, read from the run without building it. */
-  evaluateLatest(s: number, t: number, xo: Float64Array, vo: Float64Array): void {
+  evaluateLatest(s: number, t: number, xo: Float64Array, vo: Float64Array): boolean {
     const runs = this.runs;
     const b = this.base(s);
-    this.evaluateRun(
+    return this.evaluateRun(
       runs[b + RunField.AT] as number,
       runs[b + RunField.MS] as number,
       b + RunField.X0,

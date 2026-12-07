@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Motion handles report landing from the stretch playing now, including after a rewind or reversal, and ignore subjects outside the voice.
+
 - Tween stretches created before the cue take the short route when later played on an angle channel.
 
 - A rejected cue leaves the running motion’s channel configuration intact.
