@@ -10,6 +10,9 @@ export interface Flags {
   root?: string;
 }
 
+/** `rng` keeps 32 bits of state, so a larger seed would replay a smaller one's workload. */
+export const MAX_SEED = 0xffff_ffff;
+
 type Rule = (v: string) => number | boolean | string | undefined;
 
 const positive: Rule = (v) => {
@@ -26,7 +29,7 @@ const RULES: Record<keyof Flags, Rule> = {
   window: count,
   seed: (v) => {
     const n = Number(v);
-    return Number.isInteger(n) && n >= 0 ? n : undefined;
+    return Number.isInteger(n) && n >= 0 && n <= MAX_SEED ? n : undefined;
   },
   lanes: (v) => (v === 'off' ? false : v === 'on' ? true : undefined),
   root: (v) => v,
