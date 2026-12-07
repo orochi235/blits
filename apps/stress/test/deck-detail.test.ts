@@ -129,9 +129,17 @@ test('the deck draws only active builds and centers labels in short cards', () =
   }
 });
 
+function completion() {
+  let resolve = () => {};
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
+
 test('duplicate done findings identify the frame the duplicate resolved', async () => {
-  const original = Promise.withResolvers<void>();
-  const duplicate = Promise.withResolvers<void>();
+  const original = completion();
+  const duplicate = completion();
   let done = original.promise;
   const handle = {
     id: 42,
