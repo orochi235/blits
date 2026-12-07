@@ -14,6 +14,7 @@ import type { PatchSource, Voice } from '@pg/blits/composition';
 import { fitFaultKey } from '@pg/blits/cueGroups';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, type Mixed } from '@pg/blits/kit';
+import { load } from '@pg/blits/load';
 import type { Subject } from '@pg/blits/stage';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
@@ -79,6 +80,16 @@ describe('compiling groups', () => {
     same(built, m);
     expect(resultOf(built.groupHandles, 's')).toEqual(s.result);
     expect(s.result.budget).toBe(600);
+  });
+
+  it('never lets extra imported span hints replace cue fields', () => {
+    const child = { ...once('v', { owner: 's' }), hints: { faster: 2, rate: 0 } };
+    const source = comp([child], [group({ id: 's', kind: 'span', span: {} })]);
+    const loaded = load(JSON.parse(JSON.stringify(source)));
+    if (!loaded) throw new Error('composition failed to load');
+    const built = compile(loaded, subjects);
+    expect(built.errors).toEqual([]);
+    expect(built.handles.get('v')?.rate).toBe(1);
   });
 
   it('a span inside an owner is cued depth-first, as written by hand', () => {
