@@ -127,12 +127,12 @@ export function choir(m: Mix<Syllable, Pose>, singers: Singers): Attached {
                 : undefined;
             const id = item.voice;
             const group = sounding.get(id) ?? new Set<Voice>();
-            sounding.set(id, group);
             const quiet = () => {
               if (sounding.get(id) === group) sounding.delete(id);
             };
             const notes = sing(e, item.event, when, group, singers, quiet);
-            if (group.size === 0) quiet();
+            if (group.size > 0) sounding.set(id, group);
+            else quiet();
             return {
               cancel: () => {
                 for (const v of notes) v.stop(30);
