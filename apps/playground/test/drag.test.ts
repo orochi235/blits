@@ -78,6 +78,11 @@ describe('dragEdit', () => {
     expect(dragEdit(open, 'end', -2400, 10000)).toEqual(to(8));
     expect(dragEdit(open, 'end', -8800, 10000)).toEqual(to(1));
   });
+  it('never moves the end against the drag', () => {
+    const over = clip({ passes: 250 });
+    expect(dragEdit(over, 'end', 500)).toBeNull();
+    expect(dragEdit(over, 'end', -500)).toEqual({ clip: 'a', kind: 'passes', passes: MAX_PASSES });
+  });
   it('caps passes at MAX_PASSES', () => {
     expect(dragEdit(clip({}), 'end', 1e9)).toEqual({
       clip: 'a',
