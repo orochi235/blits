@@ -3,7 +3,7 @@ import type { Mix } from '../../../types/mix.js';
 import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
 import { transport as makeTransport } from '../../time/transport/transport.js';
-import { describe, show, snapshot } from './outputs.js';
+import { Baseline, describe, show, snapshot } from './outputs.js';
 
 /**
  * What a driver's scene is made on: a mix built with these options plays it. A driver that makes
@@ -127,11 +127,11 @@ export function checkDriver(scene: DriverScene): string[] {
     );
   const half = Math.floor(frames / 2);
 
-  let want: unknown[];
+  let want: Baseline;
   let ms = HISTORY;
   try {
     let alone = run(scene, false, HISTORY);
-    want = [];
+    want = new Baseline();
     for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
     // Twice the mix time the run spans, so every seek back lands within history at any rate.
     const span = (alone.times[frames] as number) - (alone.times[0] as number);
@@ -139,7 +139,7 @@ export function checkDriver(scene: DriverScene): string[] {
       ms = span * 2;
       // Played again with the history every other run keeps, which a driver may read.
       alone = run(scene, false, ms);
-      want = [];
+      want = new Baseline();
       for (let f = 0; f <= frames; f++) want.push(alone.frame(f));
     }
   } catch (e) {
@@ -159,7 +159,7 @@ export function checkDriver(scene: DriverScene): string[] {
     const off = first(
       (f) => shared.frame(f),
       0,
-      (f) => want[f],
+      (f) => want.at(f),
     );
     if (off !== undefined) problems.push(`on a shared transport it puts out ${off} alone`);
   } catch (e) {
@@ -193,7 +193,7 @@ export function checkDriver(scene: DriverScene): string[] {
     const off = first(
       (f) => hidden.frame(f),
       half + 1,
-      (f) => want[f - 1],
+      (f) => want.at(f - 1),
     );
     if (off !== undefined)
       problems.push(`after a rebase over a hidden tab it puts out ${off} played straight through`);
@@ -210,7 +210,7 @@ export function checkDriver(scene: DriverScene): string[] {
       const off = first(
         (f) => sought.frame(f),
         back + 1,
-        (f) => want[f],
+        (f) => want.at(f),
       );
       if (off !== undefined)
         problems.push(
@@ -259,7 +259,7 @@ function seeksAgain(
   scene: DriverScene,
   ms: number,
   frames: number,
-  want: unknown[],
+  want: Baseline,
   first: First,
 ): string[] {
   const problems: string[] = [];
@@ -277,7 +277,7 @@ function seeksAgain(
     const off = first(
       (f) => sought.frame(f),
       on + 1,
-      (f) => want[f],
+      (f) => want.at(f),
     );
     if (off !== undefined)
       problems.push(
@@ -290,7 +290,7 @@ function seeksAgain(
   try {
     const called = run(scene, false, ms);
     if (called.r.call === undefined) return problems;
-    const wantCalled: unknown[] = [];
+    const wantCalled = new Baseline();
     // A replay makes the call in the sync of its frame, before the driver's frame work, so the
     // first run makes it there too.
     const play = (r: ReturnType<typeof run>, f: number) =>
@@ -302,7 +302,7 @@ function seeksAgain(
     let off = first(
       (f) => sought.frame(f),
       quarter + 1,
-      (f) => wantCalled[f],
+      (f) => wantCalled.at(f),
     );
     // A check that fails stops its run short of the frame the next seek counts from.
     if (off !== undefined)
@@ -316,7 +316,7 @@ function seeksAgain(
     off = first(
       (f) => sought.frame(f),
       quarter + 2,
-      (f) => want[f],
+      (f) => want.at(f),
     );
     if (off !== undefined)
       return [
@@ -334,7 +334,7 @@ function seeksAgain(
     off = first(
       (f) => sought.frame(f),
       quarter + 1,
-      (f) => wantCalled[f],
+      (f) => wantCalled.at(f),
     );
     if (off !== undefined)
       problems.push(

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` keeps a driver's output once a run where it is a log each frame extends, where it
+  used to keep a copy of the whole log every frame and could run out of memory over a long scene.
 - `checkDriver` compares a scene on a shared transport against a run alone that keeps the same
   history, where a fast scene used to be compared against one keeping only a minute, and a driver
   reading `history.ms` was reported as differing on a transport.

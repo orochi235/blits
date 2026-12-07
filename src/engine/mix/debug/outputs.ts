@@ -1,3 +1,4 @@
+import { same } from '../../history/history.js';
 import { clone } from './clone.js';
 
 /** An output as it stands, so a driver that reuses one object in place keeps each frame's own. */
@@ -65,4 +66,45 @@ export function describe(e: unknown): string {
   } catch {
     return text(e);
   }
+}
+
+/**
+ * A run's outputs, frame by frame. While each is an array the next extends, as a log of all put
+ * out so far is, it keeps the last and each frame's length rather than every frame's whole log.
+ */
+export class Baseline {
+  private whole: unknown[] | null = null;
+  private last: unknown[] = [];
+  private readonly lengths: number[] = [];
+
+  push(v: unknown): void {
+    if (this.whole === null) {
+      if (Array.isArray(v) && (this.lengths.length === 0 || extends_(this.last, v))) {
+        this.last = v;
+        this.lengths.push(v.length);
+        return;
+      }
+      this.whole = this.lengths.map((n) => this.last.slice(0, n));
+    }
+    this.whole.push(v);
+  }
+
+  /** The output of frame `f`. */
+  at(f: number): unknown {
+    if (this.whole !== null) return this.whole[f];
+    const n = this.lengths[f];
+    return n === undefined ? undefined : this.last.slice(0, n);
+  }
+
+  /** Whether the outputs are a log that grew, each frame's extending the last. */
+  get cumulative(): boolean {
+    const n = this.lengths.length;
+    return this.whole === null && n > 1 && (this.lengths[n - 1] as number) > (this.lengths[0] as number);
+  }
+}
+
+function extends_(from: unknown[], to: unknown[]): boolean {
+  if (to.length < from.length) return false;
+  for (let i = 0; i < from.length; i++) if (!same(from[i], to[i])) return false;
+  return true;
 }
