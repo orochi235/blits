@@ -6,7 +6,7 @@ import { channels2, type Pose2, physics } from '../src/index.js';
 import { at } from './scenes.js';
 
 /** A 1 kg ball with gravity off, pushed by a force that swings on the mix clock. */
-function swung(opts: { maxDt?: number } = {}) {
+function swung(opts: { maxDt?: number; reduce?: boolean } = {}) {
   const sim = physics<Pose2>(kit<Pose2>(channels2), {
     rapier: R2,
     gravity: [0, 0],
@@ -158,4 +158,19 @@ it("applies an impulse made before the world's first step once", () => {
     sim.step();
   }
   expect((sim.world() as unknown as R2.World).getRigidBody(0).linvel().x).toBeCloseTo(1, 6);
+});
+
+it('steps the world under reduced motion as it does at full motion', () => {
+  const run = (reduce: boolean) => {
+    const s = swung({ reduce });
+    const out = [];
+    for (let f = 0; f <= 120; f++) {
+      s.sim.sync(at(f));
+      out.push(s.x());
+    }
+    return out;
+  };
+  const full = run(false);
+  expect(full[120]?.[1]).toBeGreaterThan(0.5);
+  expect(run(true)).toEqual(full);
 });

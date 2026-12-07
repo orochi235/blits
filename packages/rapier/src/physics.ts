@@ -24,6 +24,7 @@ import {
   insert,
   pack,
   type State,
+  step as stepWorld,
   unpack,
 } from './world.js';
 
@@ -156,42 +157,17 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       step: (s, dt, _subject, setting) => {
         if (closed) return;
         const w = worlds.of(s);
-        w.timestep = dt / 1000;
+        const to = setting.timestamp;
         // Within rounding of where it ends, since replayed times can round apart; any more and a call
         // or a frame's reading before the end of the step goes to the one after.
-        applyLog(s, w, log, setting.timestamp, EPS, dims);
-        const frame = frames.at(setting.timestamp - EPS);
-        const pushes = frame?.pushes ?? {};
-        const holds = frame?.holds ?? {};
-        for (const k in holds) {
-          const handle = s.handles.get(+k);
-          const h = holds[k];
-          if (handle !== undefined && h !== undefined)
-            dims.place(w.getRigidBody(handle), h.now, h.before, h.dt);
-        }
-        const goals = frame?.goals ?? {};
-        for (const k in goals) {
-          const handle = s.handles.get(+k);
-          const g = goals[k];
-          if (handle !== undefined && g !== undefined) dims.aim(w.getRigidBody(handle), g);
-        }
-        const pushed: number[] = [];
-        for (const k in pushes) {
-          const handle = s.handles.get(+k);
-          if (handle === undefined) continue;
-          const v = pushes[k] as number[];
-          const b = w.getRigidBody(handle);
-          b.addForce(dims.vector(v), true);
-          dims.torque(b, dims.n === 2 ? (v[2] ?? 0) : v.slice(3));
-          pushed.push(handle);
-        }
-        w.step();
-        for (const handle of pushed) {
-          const b = w.getRigidBody(handle);
-          b.resetForces(false);
-          b.resetTorques(false);
-        }
-        s.t = setting.timestamp;
+        const take = (end: number, ms: number) =>
+          stepWorld(s, w, log, frames.at(end - EPS), end, ms, EPS, dims);
+        if (Number.isFinite(dt)) take(to, dt);
+        // Reduced motion steps once a frame by Infinity, so animation snaps to its end. A world has
+        // no end, so it takes the steps it owes, as it would have.
+        else
+          for (let base = s.t, n = 1; base + n * stepMs <= to + EPS; n++)
+            take(base + n * stepMs, stepMs);
       },
       clone: copy,
       pack,

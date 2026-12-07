@@ -36,6 +36,8 @@ section here.
   `body` made in the second half of a step's stretch waited a step longer, a step read the
   controls of an earlier frame that took no step, and an impulse made before the world's first
   step could apply twice.
+- Under reduced motion the world takes the same steps it does at full motion, where it took one
+  step of infinite length a frame and skipped every `impulse`, `drop` and `body` call.
 
 ## 0.7.13
 

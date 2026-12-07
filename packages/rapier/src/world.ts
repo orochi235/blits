@@ -1,3 +1,4 @@
+import type { Frame } from './frames.js';
 import type { Dims, RapierModule, RapierWorld } from './rapier.js';
 
 /**
@@ -164,4 +165,53 @@ export function applyLog(
       world.getRigidBody(handle).applyImpulse(dims.vector(e.v), true);
     }
   }
+}
+
+/**
+ * Steps the world from the state's time to `to`, `ms` long: the entries the step passes first, then
+ * `frame`'s holds, goals and pushes, the pushes taken off again after.
+ */
+export function step(
+  state: State,
+  world: RapierWorld,
+  log: readonly Entry[],
+  frame: Frame | undefined,
+  to: number,
+  ms: number,
+  slack: number,
+  dims: Dims,
+): void {
+  world.timestep = ms / 1000;
+  applyLog(state, world, log, to, slack, dims);
+  const holds = frame?.holds ?? {};
+  for (const k in holds) {
+    const handle = state.handles.get(+k);
+    const h = holds[k];
+    if (handle !== undefined && h !== undefined)
+      dims.place(world.getRigidBody(handle), h.now, h.before, h.dt);
+  }
+  const goals = frame?.goals ?? {};
+  for (const k in goals) {
+    const handle = state.handles.get(+k);
+    const g = goals[k];
+    if (handle !== undefined && g !== undefined) dims.aim(world.getRigidBody(handle), g);
+  }
+  const pushes = frame?.pushes ?? {};
+  const pushed: number[] = [];
+  for (const k in pushes) {
+    const handle = state.handles.get(+k);
+    if (handle === undefined) continue;
+    const v = pushes[k] as number[];
+    const b = world.getRigidBody(handle);
+    b.addForce(dims.vector(v), true);
+    dims.torque(b, dims.n === 2 ? (v[2] ?? 0) : v.slice(3));
+    pushed.push(handle);
+  }
+  world.step();
+  for (const handle of pushed) {
+    const b = world.getRigidBody(handle);
+    b.resetForces(false);
+    b.resetTorques(false);
+  }
+  state.t = to;
 }
