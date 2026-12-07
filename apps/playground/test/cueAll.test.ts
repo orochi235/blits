@@ -1,0 +1,144 @@
+import type { Mix } from '@msb235/blits';
+import { compile } from '@pg/blits/compile';
+import type { Composition, PatchSource, Voice } from '@pg/blits/composition';
+import { type CueContext, cueAll } from '@pg/blits/cueGroups';
+import { scopeOf } from '@pg/blits/expr';
+import { FRAME } from '@pg/blits/frame';
+import { KIT, type Mixed } from '@pg/blits/kit';
+import type { Spec } from '@pg/blits/spec';
+import type { Subject } from '@pg/blits/stage';
+import { describe, expect, it } from 'vitest';
+import { comp, subjects, voice } from './helpers';
+
+const blip = {
+  kind: 'keys',
+  period: 300,
+  stops: [
+    { at: 0, delta: { glow: 0 } },
+    { at: 1, delta: { glow: 1 } },
+  ],
+} as PatchSource;
+
+const play = (c: Composition, ms: number) => {
+  const b = compile(c, subjects, { solos: true, listed: false });
+  for (let t = 0; t <= ms; t += FRAME) b.transport.sync(t);
+  return b;
+};
+
+describe('a blank score', () => {
+  it('is kept, so a voice anchored on it finds the voice it names', () => {
+    const b = play(
+      comp([
+        voice({ id: 'first', score: '', loop: false, patch: blip }),
+        voice({
+          id: 'second',
+          score: '',
+          loop: false,
+          patch: blip,
+          anchor: { start: { after: { name: 'first', score: '' } } },
+        }),
+      ]),
+      500,
+    );
+    expect(b.errors).toEqual([]);
+    expect(b.handles.get('second')?.state).not.toBe('pending');
+  });
+});
+
+/** A mix that keeps the role and weight of every voice cued on it, by name. */
+function recorder() {
+  const cued = new Map<string, { role?: string; weight?: unknown }>();
+  const m = {
+    cue: (s: Spec) => {
+      cued.set(s.name ?? '', { role: s.role, weight: s.weight });
+      return {};
+    },
+    blend: (members: { name?: string }[]) =>
+      members.map((x) => {
+        cued.set(x.name ?? '', { role: 'blend' });
+        return {};
+      }),
+    owns: () => ({}),
+    span: () => ({}),
+  };
+  return { cued, m: m as unknown as Mix<Subject, Mixed> };
+}
+
+const cx = (only: string | null): CueContext => ({
+  scope: scopeOf([]),
+  kit: KIT,
+  only,
+  errors: [],
+  faults: new Map(),
+});
+
+const tone = (id: string, over: Partial<Voice> = {}) =>
+  voice({ id, role: 'morph', patch: blip, ...over });
+const blended = (voices: Voice[]): Composition => ({
+  ...comp(voices),
+  blends: { morph: { code: '() => 0.5' } },
+});
+
+describe("a blend's solo", () => {
+  it('plays its members in a role no other voice can hold', () => {
+    const c = blended([voice({ id: 'k', role: 'blend morph', patch: blip }), tone('a'), tone('b')]);
+    const { cued, m } = recorder();
+    cueAll(c, m, cx('a'));
+    expect(cued.get('a')?.role).not.toBe(cued.get('k')?.role);
+    expect(cued.get('b')?.role).toBe(cued.get('a')?.role);
+  });
+});
+
+describe('a name', () => {
+  it('is not held by a voice left out for errors', () => {
+    const b = compile(
+      comp([
+        voice({ id: 'a', name: 'pulse', weight: { code: '(' }, patch: blip }),
+        voice({ id: 'b', name: 'pulse', patch: blip }),
+      ]),
+      subjects,
+      { listed: false },
+    );
+    expect(b.handles.has('b')).toBe(true);
+    expect(b.errors.map((e) => e.voice)).toEqual(['a']);
+  });
+});
+
+describe('a blend with a broken member', () => {
+  it('is left out whole, its other members told why', () => {
+    const b = compile(
+      blended([
+        tone('a'),
+        tone('b', { patch: { kind: 'fn', period: 300, writes: ['glow'], at: '(' } }),
+        tone('c'),
+      ]),
+      subjects,
+      { listed: false },
+    );
+    expect([...b.handles.keys()]).toEqual([]);
+    expect(b.errors).toContainEqual({
+      voice: 'a',
+      field: 'role',
+      error: 'its blend has errors',
+      line: null,
+    });
+    expect(b.errors).toContainEqual(expect.objectContaining({ voice: 'b', field: 'at' }));
+  });
+});
+
+describe('a solo', () => {
+  it('cues no member of a blend the full mix refused', () => {
+    const b = compile(
+      blended([
+        voice({ id: 'k', patch: blip }),
+        tone('a'),
+        tone('b', { hits: [{ at: 600, event: 'late' }] }),
+      ]),
+      subjects,
+      { solos: true, listed: false },
+    );
+    expect(b.errors).toMatchObject([{ field: 'cue' }]);
+    expect([...b.handles.keys()]).toEqual(['k']);
+    expect(b.solos.get('k')?.voices()).toHaveLength(1);
+  });
+});

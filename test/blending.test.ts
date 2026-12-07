@@ -599,6 +599,17 @@ describe('blend between alternatives', () => {
     expect(m.probe(part).crawl).toBe(0);
   });
 
+  it('refusing one member whose placement waits on itself, cues none of them', () => {
+    const m = mix<Part, Pose>(PART);
+    m.sync(0);
+    const first = { patch: holds('crawl', 5), name: 'first' };
+    const second = { patch: holds('crawl', 10), name: 'second' };
+    const anchor = { start: { after: 'second' } };
+    expect(() => m.blend([first, second], level<Part>(0), { anchor })).toThrow(/waits on itself/);
+    m.sync(16);
+    expect(m.voices()).toHaveLength(0);
+  });
+
   it('refusing one member a span cannot fit, cues none of them', () => {
     const m = mix<Part, Pose>(PART);
     m.sync(0);

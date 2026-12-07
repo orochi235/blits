@@ -75,7 +75,7 @@ export function compile(
   // History lets the player seek back with blits' own `seek` rather than replaying from 0.
   const clock = transport({ history: { ms: c.length + HISTORY_SLACK, inputs: true, tape } });
   // Specs are built afresh per mix: a motion patch keeps its state on itself and plays on one voice.
-  const make = (only: string | null) => {
+  const make = (only: string | null, cued?: ReadonlySet<string>) => {
     const voice = only === null ? undefined : c.voices.find((v) => v.id === only);
     const name = opts.name && (voice ? `${opts.name} · solo ${voice.name}` : opts.name);
     const m = mix<Subject, Mixed>(kit, {
@@ -86,14 +86,15 @@ export function compile(
     if (xy !== null) m.plot(subjects, xy);
     for (const { name, at, ...opts } of c.announced ?? []) m.announce(name, { at, ...opts });
     const mixScope = { ...scope, around: pointer.aroundIn(m) };
-    return { m, ...cueAll(c, m, { scope: mixScope, kit, only, errors, faults }) };
+    return { m, ...cueAll(c, m, { scope: mixScope, kit, only, errors, faults, cued }) };
   };
   const full = make(null);
   const solos = new Map<string, Mix<Subject, Mixed>>();
   const soloVoices = new Map<string, Voices>();
+  const cued = new Set([...full.handles.keys(), ...full.groupHandles.keys()]);
   if (opts.solos)
     for (const id of full.handles.keys()) {
-      const made = make(id);
+      const made = make(id, cued);
       solos.set(id, made.m);
       soloVoices.set(id, made);
     }

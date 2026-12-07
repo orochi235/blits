@@ -99,7 +99,7 @@ import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
 import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
-import { checkFitted, checkPatch, cue, roleOf, roleTags } from '../voice/cue.js';
+import { checkFitted, checkPatch, checkPlaced, cue, roleOf, roleTags } from '../voice/cue.js';
 import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
 import { DueQueue } from '../voice/due.js';
 import { fadeVoice, parting } from '../voice/fade.js';
@@ -609,10 +609,12 @@ export class Mixer<I, O> implements Mix<I, O> {
       return own;
     });
     // Every member is checked before any is cued, so a refused one leaves none playing.
-    for (const own of owns) {
+    const roled = owns.map((own) => roleOf(this, own));
+    for (const [i, own] of roled.entries()) {
       this.checkEngine(own.patch);
-      checkPatch(this, roleOf(this, own));
+      checkPatch(this, own);
       checkFitted(this, own);
+      checkPlaced(this, own, roled.slice(0, i));
     }
     const of = blendOf<I, O>(by, members.length - 1);
     // Hushed whole, so an onWake listener reads the blend made, not its first members.

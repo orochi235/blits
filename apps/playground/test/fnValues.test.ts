@@ -18,6 +18,8 @@ const playerOf = (c: Composition) =>
 describe("an fn patch's values", () => {
   it.each([
     ['a string color', ['color'], "() => ({ color: '#ff0000' })", 'color'],
+    ['a NaN color', ['color'], '() => ({ color: 0 / 0 })', 'color'],
+    ['a color past 0xffffff', ['color'], '() => ({ color: 0x1000000 })', 'color'],
     ['a number offset', ['offset'], '() => ({ offset: 5 })', 'offset'],
     ['a string glow', ['glow'], "() => ({ glow: 'x' })", 'glow'],
     [

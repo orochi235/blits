@@ -1,5 +1,6 @@
 import { FIT_PRESETS, type FitStep } from '@pg/blits/composition';
 import { fitFaultKey } from '@pg/blits/cueGroups';
+import { sameJson } from '@pg/blits/same';
 import { CodePane } from '@pg/widgets/CodePane';
 import { Glyph } from '@pg/widgets/Glyph';
 import type { LeafRenderer } from '@weasel-js/labkit';
@@ -34,9 +35,6 @@ const ADDS = KINDS.map((k) => ({ value: k, label: k }));
 const fresh = (kind: Kind): FitStep =>
   kind === 'code' ? { kind, code: '(span, kids, plan) => plan' } : { kind };
 
-const same = (a: readonly FitStep[], b: readonly FitStep[]) =>
-  JSON.stringify(a) === JSON.stringify(b);
-
 /** A span's fit as a list of blits' fit steps, run in order: `pipe(...)`. Undefined plays blits' default. */
 export const fitRow: LeafRenderer = (row) => <FitRow row={row} />;
 
@@ -48,7 +46,7 @@ function FitRow({ row }: { row: LeafContext }) {
   // Adding to an unset fit starts from the default it was playing.
   const list: FitStep[] = steps ?? [...FIT_PRESETS.default];
   const preset =
-    steps === undefined ? BLITS : (PRESETS.find((p) => same(FIT_PRESETS[p], steps)) ?? CUSTOM);
+    steps === undefined ? BLITS : (PRESETS.find((p) => sameJson(FIT_PRESETS[p], steps)) ?? CUSTOM);
   const put = (i: number, step: FitStep) => onChange(list.map((x, j) => (j === i ? step : x)));
   const move = (i: number, by: -1 | 1) => {
     const next = [...list];

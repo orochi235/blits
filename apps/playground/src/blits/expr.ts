@@ -120,6 +120,32 @@ export const compileExpr = <F extends (...args: never[]) => unknown>(
   fallback: ReturnType<F>,
 ): Compiled<F> => compileIn<F>(expr.code, namesOf(scope), () => fallback);
 
-/** A span's fit, `(span, kids, plan) => plan`, with blits' `plain` and `layout` in scope. */
-export const compileFit = (code: string): Compiled<Fit> =>
-  compileIn<Fit>(code, { plain, layout }, (_span, _kids, plan) => plan);
+/** A plan with the fields blits reads off what a fit returns. */
+const isPlan = (x: unknown): x is ReturnType<Fit> => {
+  const p = x as Partial<ReturnType<Fit>> | null;
+  return (
+    typeof p === 'object' &&
+    p !== null &&
+    Array.isArray(p.rate) &&
+    Array.isArray(p.skip) &&
+    typeof p.share === 'number' &&
+    typeof p.allow === 'number'
+  );
+};
+
+/**
+ * A span's fit, `(span, kids, plan) => plan`, with blits' `plain` and `layout` in scope. One that
+ * throws or returns no plan hands back the plan it was given.
+ */
+export function compileFit(code: string): Compiled<Fit> {
+  const r = compileIn<Fit>(code, { plain, layout }, (_span, _kids, plan) => plan);
+  if ('error' in r) return r;
+  const fit: Fit = (span, kids, plan) => {
+    const out: unknown = r.fn(span, kids, plan);
+    if (isPlan(out)) return out;
+    r.faults.count++;
+    r.faults.first ??= 'a fit returns a plan';
+    return plan;
+  };
+  return { fn: fit, faults: r.faults };
+}

@@ -1,5 +1,6 @@
 import { mix, watched } from '@msb235/blits';
-import { coursesOf } from '@pg/blits/course';
+import type { Voice } from '@pg/blits/composition';
+import { coursesOf, tracing, weighing } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { KIT } from '@pg/blits/kit';
 import { area, curve, spread, stops } from '@pg/widgets/ScoreLanes/track';
@@ -111,6 +112,107 @@ describe('coursesOf, when a mix throws', () => {
       expect([...tracks.keys()].sort()).toEqual(['bob', 'g']);
     } finally {
       pull.mockRestore();
+    }
+    expect(watched().entries().length).toBe(open);
+  });
+});
+
+const held = (id: string, over: Partial<Voice> = {}) =>
+  voice({
+    id,
+    patch: { kind: 'fn', period: 1000, writes: ['glow'], at: '(p) => ({ glow: p })' },
+    ...over,
+  });
+
+describe('coursesOf, at the edges of the run', () => {
+  it('samples the end of a length that stops partway through a frame', () => {
+    const c = { ...comp([held('late', { start: 1005 })]), length: 1010 };
+    const t = coursesOf(c, subjects, 0, 21).get('late');
+    expect(t?.at.at(-1)).toBe(1010);
+    expect(t?.weights.at(-1)).toBeGreaterThan(0);
+  });
+});
+
+describe('coursesOf, for a group yet to start', () => {
+  it('draws no weight before it starts', () => {
+    const c = comp([held('kid', { owner: 'g', start: 0 })], [group({ id: 'g', start: 500 })]);
+    const w = coursesOf(c, subjects, 0, 21).get('g')?.weights ?? [];
+    expect(w[0]).toBe(0);
+    expect(w.at(-1)).toBe(1);
+  });
+});
+
+describe('coursesOf, for a voice that writes a clear color', () => {
+  it('reads it as the same color as none, so draws no color track', () => {
+    const c = comp([
+      voice({
+        id: 'clear',
+        start: 500,
+        patch: {
+          kind: 'fn',
+          period: 1000,
+          writes: ['color'],
+          at: '() => ({ color: [0, 0, 0, 0] })',
+        },
+      }),
+    ]);
+    expect(coursesOf(c, subjects, 0, 21).get('clear')?.channel).toBeUndefined();
+  });
+});
+
+describe('coursesOf, with gaps', () => {
+  it('picks a last channel that moves only once its voice starts', () => {
+    const c = {
+      ...comp([
+        voice({
+          id: 'spin',
+          start: 500,
+          patch: { kind: 'fn', period: 1000, writes: ['turn'], at: '(p) => ({ turn: p })' },
+        }),
+      ]),
+      rules: { turn: { rule: 'last' as const } },
+    };
+    const t = coursesOf(c, subjects, 0, 21).get('spin');
+    expect(t?.channel).toBe('turn');
+    expect(Number.isNaN(t?.values?.[0])).toBe(true);
+  });
+
+  it('leaves a blank sample where a solo throws on its probe, and still draws the rest', () => {
+    const c = comp([held('a')]);
+    let throws = false;
+    const probe = mix(KIT);
+    const real = Object.getPrototypeOf(probe).probe;
+    const spy = vi.spyOn(Object.getPrototypeOf(probe), 'probe').mockImplementation(function (
+      this: unknown,
+      ...a: unknown[]
+    ) {
+      if (throws) throw new Error('refused');
+      return real.apply(this, a);
+    });
+    probe.close();
+    try {
+      throws = true;
+      const t = coursesOf(c, subjects, 0, 21).get('a');
+      expect(t?.weights).toHaveLength(21);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('breaks a curve at a gap and spreads around it', () => {
+    expect(spread([0, Number.NaN, 2])).toEqual([0, Number.NaN, 1]);
+    expect(curve([0, Number.NaN, 1], [0, 50, 100], 100, 0)).toBe('M0.00000,1.000 M1.00000,0.000');
+  });
+});
+
+describe('the track passes', () => {
+  it('yield frame by frame, and close their mixes when canceled', () => {
+    const open = watched().entries().length;
+    const c = comp([bob], [group({ id: 'g' })]);
+    for (const g of [weighing(c, subjects), tracing(c, subjects)]) {
+      expect(g.next().done).toBe(false);
+      expect(g.next().done).toBe(false);
+      g.return(undefined as never);
     }
     expect(watched().entries().length).toBe(open);
   });

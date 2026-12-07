@@ -5,6 +5,7 @@ import { type Composition, type Group, isExpr, type Voice } from './composition'
 import { setGroup } from './groupEdits';
 import { underSpan } from './groups';
 import { load } from './load';
+import { sameJson } from './same';
 
 /**
  * What a port of a diagram node does when dragged in the Both tab. A voice or group takes a weight
@@ -75,7 +76,7 @@ function placed(
   if ('id' in from && !answers(item, from)) return c;
   const { name } = from;
   const anchor = waitOn(item.anchor, slot, name, edge);
-  if (JSON.stringify(anchor) === JSON.stringify(item.anchor)) return c;
+  if (sameJson(anchor, item.anchor)) return c;
   if ('patch' in item) return withVoice(c, { ...item, anchor });
   return setGroup(c, { ...item, anchor });
 }

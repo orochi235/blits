@@ -12,6 +12,7 @@ import {
   rulesFor,
   UNBOUNDED,
 } from '@pg/blits/kit';
+import { sameJson } from '@pg/blits/same';
 import { Glyph } from '@pg/widgets/Glyph';
 import {
   type ConfigEntry,
@@ -30,7 +31,6 @@ import r from './Rows.module.css';
 type NumberChannel = Exclude<keyof Rules, 'color'>;
 
 const ignore = () => {};
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const bandOf = (ch: string) => `${ch}Bounds`;
 const label = (spec: Rules[keyof Rules]) =>
   'type' in spec
@@ -70,7 +70,11 @@ export function RulesPanel({
   const rules = { ...DEFAULT_RULES, ...comp.rules };
   const kit = kitOf(comp.rules);
   const set = <K extends keyof Rules>(ch: K, spec: Rules[K]) => {
-    const next = withKey(comp.rules ?? {}, ch, same(spec, DEFAULT_RULES[ch]) ? undefined : spec);
+    const next = withKey(
+      comp.rules ?? {},
+      ch,
+      sameJson(spec, DEFAULT_RULES[ch]) ? undefined : spec,
+    );
     onChange(withKey(comp, 'rules', Object.keys(next).length > 0 ? next : undefined));
   };
   const reset = useLatest(() => onChange(withKey(comp, 'rules', undefined)));
@@ -99,7 +103,7 @@ export function RulesPanel({
     />
   );
   const back = (ch: keyof Rules) => (
-    <span className={same(rules[ch], DEFAULT_RULES[ch]) ? r.idle : undefined}>
+    <span className={sameJson(rules[ch], DEFAULT_RULES[ch]) ? r.idle : undefined}>
       <Button
         iconOnly
         variant="ghost"
@@ -120,7 +124,7 @@ export function RulesPanel({
       const options = rulesFor(ch);
       const kind = kit[ch].kind ?? 'custom';
       return (
-        <RowScope changed={!same(spec, DEFAULT_RULES[ch])}>
+        <RowScope changed={!sameJson(spec, DEFAULT_RULES[ch])}>
           <PropertyRow
             group
             layout="inline"
@@ -196,7 +200,7 @@ export function RulesPanel({
   const colorRow: LeafRenderer = () => {
     const spec: ColorRuleSpec = rules.color;
     return (
-      <RowScope changed={!same(spec, DEFAULT_RULES.color)}>
+      <RowScope changed={!sameJson(spec, DEFAULT_RULES.color)}>
         <PropertyRow group layout="inline" label="color">
           <span className={r.controls}>
             {select('color rule', spec.rule, COLOR_RULES, (v) =>

@@ -72,8 +72,16 @@ export function specOf(
       wrote.first ??= wrong;
     },
   );
-  const stagger = v.stagger ? fn<(s: Subject) => number>('stagger', v.stagger, 0) : undefined;
-  const target = v.target ? fn<(s: Subject) => boolean>('target', v.target, false) : undefined;
+  const stagger = v.stagger
+    ? fn<(s: Subject) => number>('stagger', v.stagger, 0, (out) =>
+        finite(out) ? null : 'takes a number',
+      )
+    : undefined;
+  const target = v.target
+    ? fn<(s: Subject) => boolean>('target', v.target, false, (out) =>
+        typeof out === 'boolean' ? null : 'takes true or false',
+      )
+    : undefined;
   const weight = isExpr(v.weight) ? fn<Signal<Subject>>('weight', v.weight, 0) : v.weight;
   if (errors.length > 0 || made === undefined || weight === undefined) return { errors };
   const spec: Spec = {
@@ -109,7 +117,7 @@ export function markInto(
   x: Marks,
 ) {
   if (x.tags?.length) spec.tags = x.tags;
-  if (x.score) spec.score = x.score;
+  if (x.score !== undefined) spec.score = x.score;
   if (x.hits?.length) spec.hits = x.hits;
   if (x.marks && Object.keys(x.marks).length > 0) spec.marks = x.marks;
 }
@@ -141,18 +149,34 @@ export function refusalOf(
     return (out) => (finite(out) ? null : 'takes a number');
   const n = channel === 'color' ? COLOR_WRITTEN : (rest as unknown[]).length;
   return (out) =>
-    Array.isArray(out) && out.length === n && out.every(finite) ? null : `takes ${n} numbers`;
+    // `Array.from` reads a hole as undefined, where `every` would skip it.
+    Array.isArray(out) && out.length === n && Array.from(out).every(finite)
+      ? null
+      : `takes ${n} numbers`;
+}
+
+/** Why blits would refuse `out` as a glide's `bounds`: a min and a max the channel takes. */
+function boundsRefusalOf(channel: ChannelName, kit: Kit<Mixed>): (out: unknown) => string | null {
+  const one = refusalOf(channel, 'to', kit);
+  return (out) =>
+    Array.isArray(out) && out.length === 2 && Array.from(out).every((x) => one(x) === null)
+      ? null
+      : 'takes a [min, max] pair of values the channel takes';
 }
 
 /** What a motion option gives a subject its expression throws on: a value the channel can take. */
 function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number | number[] {
+  if (key === 'ms') return FRAME;
   if (channel === 'color') return Array(COLOR_WRITTEN).fill(0);
   const rest = (kit[channel].rest ?? KIT[channel].rest) as number | number[] | undefined;
   const zero = Array.isArray(rest) ? rest.map(() => 0) : 0;
   if (key === 'to' || key === 'from') return rest ?? zero;
-  if (key === 'ms') return FRAME;
   return key === 'velocity' ? zero : 0;
 }
+
+/** False for a number that is no 0xrrggbb color; anything else is left to the channel's check. */
+const fitsRgb = (c: unknown) =>
+  typeof c !== 'number' || (Number.isInteger(c) && c >= 0 && c <= 0xffffff);
 
 /** An authored delta as the mix folds it: its 0xrrggbb color in OKLab. */
 const mixedDelta = (d: Partial<Pose>): Partial<Mixed> =>
@@ -209,6 +233,8 @@ function patchOf(
           return {};
         }
         let d = mixedDelta(out as Partial<Pose>) as Record<string, unknown>;
+        // `oklab` coerces bitwise, so a color that is no 0xrrggbb is refused before it reads as black.
+        if (!fitsRgb((out as { color?: unknown }).color)) d = { ...d, color: null };
         for (const [ch, refusal] of checks) {
           if (d[ch] === undefined) continue;
           const wrong = refusal(d[ch]);
@@ -251,9 +277,11 @@ function patchOf(
       const wrong =
         PER_SUBJECT.has(k) || (p.kind === 'tween' && k === 'ms')
           ? refusalOf(p.channel, k, kit)(v)
-          : finite(v)
-            ? null
-            : 'takes a number';
+          : p.kind === 'glide' && k === 'bounds'
+            ? boundsRefusalOf(p.channel, kit)(v)
+            : finite(v)
+              ? null
+              : 'takes a number';
       if (wrong !== null) bad(`opts.${k}`, wrong);
       opts[k] = v;
     } else if (!PER_SUBJECT.has(k) && !(p.kind === 'tween' && k === 'ms')) {

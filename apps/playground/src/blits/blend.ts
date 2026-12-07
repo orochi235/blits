@@ -1,4 +1,5 @@
 import type { Composition, Expr, Voice } from './composition';
+import { sameJson } from './same';
 
 /**
  * What `mix.blend` takes once for all its voices, so every member of a blend holds the same value.
@@ -49,7 +50,7 @@ export const stopOf = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
 
 /** The first shared field `v` holds differently from `lead`, or null when it matches. */
 export function strayOf(lead: Voice, v: Voice): (typeof SHARED)[number] | null {
-  return SHARED.find((k) => JSON.stringify(lead[k]) !== JSON.stringify(v[k])) ?? null;
+  return SHARED.find((k) => !sameJson(lead[k], v[k])) ?? null;
 }
 
 const follow = (v: Voice, lead: Voice): Voice => {
@@ -82,9 +83,11 @@ export function syncBlend(c: Composition, from: string): Composition {
 
 /** Role `role` blended by `by`, its voices taking the first one's shared fields; undefined unblends it. */
 export function setBlend(c: Composition, role: string, by: Expr | undefined): Composition {
-  const blends = { ...c.blends };
-  if (by === undefined) delete blends[role];
-  else blends[role] = by;
+  // Built from entries, so a role such as `__proto__` is a key of its own, not the prototype.
+  const blends = Object.fromEntries([
+    ...Object.entries(c.blends ?? {}).filter(([r]) => r !== role),
+    ...(by === undefined ? [] : [[role, by] as const]),
+  ]);
   const lead = c.voices.find((v) => v.role === role);
   return syncBlend({ ...c, blends }, lead?.id ?? '');
 }

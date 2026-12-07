@@ -23,6 +23,8 @@ export interface CueContext {
   kit: Kit<Mixed>;
   /** The soloed voice, or null for the full mix: only the full mix reports errors and faults. */
   only: string | null;
+  /** In a solo, the ids of every voice and group the full mix cued: nothing else is cued. */
+  cued?: ReadonlySet<string>;
   errors: FieldError[];
   faults: Map<string, Faults>;
 }
@@ -132,13 +134,13 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     report({ voice: x.id, field, error, line: null });
 
   const ready = (x: Voice | Group): Ready | undefined => {
+    if (cx.cued !== undefined && !cx.cued.has(x.id)) return undefined;
     const earlier = named.get(x.name);
     if (earlier) {
       const what = earlier === 'voice' ? 'another voice' : 'a group';
       fail(x, 'name', `${what} is named "${x.name}"`);
       return undefined;
     }
-    named.set(x.name, 'patch' in x ? 'voice' : 'group');
     const parent = x.owner === undefined ? undefined : groups.get(x.owner);
     const owner = x.owner === undefined ? undefined : out.groupHandles.get(x.owner);
     if (x.owner !== undefined && !owner) {
@@ -163,7 +165,9 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
     return { x, spec, list, steps };
   };
 
+  // A name is taken once its voice or group cues, so one left out holds no name from a later one.
   const keep = ({ x, list, steps }: Ready) => {
+    named.set(x.name, 'patch' in x ? 'voice' : 'group');
     if (cx.only !== null) return;
     cx.faults.set(x.id, faultsOf(list));
     for (const [i, f] of steps) cx.faults.set(fitFaultKey(x.id, i), f);
@@ -171,14 +175,28 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
 
   const cueMembers = (blend: Blend) => {
     const lead = blend.members[0] as Voice;
-    const members = blend.members.flatMap((v) => {
+    const names = new Set<string>();
+    const made = blend.members.map((v) => {
       const stray = strayOf(lead, v);
-      if (stray !== null)
+      if (stray !== null) {
         fail(v, 'role', `a blend plays its voices by one spec: its ${stray} is not ${lead.name}'s`);
+        return undefined;
+      }
+      if (names.has(v.name)) {
+        fail(v, 'name', `another voice is named "${v.name}"`);
+        return undefined;
+      }
+      names.add(v.name);
       // The blend's signal stands in for a member's weight, so a weight it throws away is not compiled.
-      const r = stray === null ? ready({ ...v, weight: 1 }) : undefined;
-      return r && 'patch' in r.spec ? [{ ...r, id: v.id, spec: r.spec }] : [];
+      const r = ready({ ...v, weight: 1 });
+      return r && 'patch' in r.spec ? { ...r, id: v.id, spec: r.spec } : undefined;
     });
+    const members = made.filter((r) => r !== undefined);
+    // Members sit at stops spread over them all, so the rest are never re-spaced without one.
+    if (members.length < made.length) {
+      for (const r of members) fail(r.x, 'role', 'its blend has errors');
+      return;
+    }
     const first = members[0];
     if (!first) return;
     const by = compileExpr<Signal<Subject>>(blend.by, cx.scope, 0);

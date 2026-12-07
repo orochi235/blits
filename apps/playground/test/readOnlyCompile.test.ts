@@ -35,7 +35,11 @@ it('compiles unlisted for courses, the outline and the flow', () => {
     ),
   );
   coursesOf(c, subjects);
-  expect(calls.splice(0)).toEqual([{ solos: true, listed: false }]);
+  // One pass weighs the full mix, the other plays the solos.
+  expect(calls.splice(0)).toEqual([
+    expect.objectContaining({ listed: false }),
+    expect.objectContaining({ solos: true, listed: false }),
+  ]);
   outlineOf(c);
   expect(calls.splice(0)).toEqual([{ listed: false }]);
   flowOf(c);

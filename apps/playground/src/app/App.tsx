@@ -1,7 +1,6 @@
 import { syncBlend, withVoice } from '@pg/blits/blend';
 import { compile } from '@pg/blits/compile';
 import { type Composition, type Group, MAX_VOICES, type Voice } from '@pg/blits/composition';
-import { coursesOf } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { addGroup, deleteGroup, setGroup } from '@pg/blits/groupEdits';
 import { Player, type SeekBy } from '@pg/blits/player';
@@ -25,6 +24,7 @@ import { type PanelTab, PanelTabs } from './PanelTabs';
 import { ReadBack } from './ReadBack';
 import { Transport } from './Transport';
 import { useComposition } from './useComposition';
+import { useCourses } from './useCourses';
 import { usePlayback } from './usePlayback';
 import { useScore } from './useScore';
 import { useTracksOpen } from './useTracksOpen';
@@ -98,8 +98,8 @@ export function App() {
   }, [comp, player, tick]);
 
   const { clips, links, headers, marks, built, fold } = useScore(comp, subjects);
-  const tracks = useMemo(() => coursesOf(comp, subjects, shown ?? 0), [comp, subjects, shown]);
   const [tracksOpen, toggleTracks] = useTracksOpen();
+  const tracks = useCourses(comp, subjects, shown ?? 0, tracksOpen);
   const scrub = (t: number) => {
     player.seek(Math.min(Math.max(t, 0), comp.length));
     tick();

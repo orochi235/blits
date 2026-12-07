@@ -36,6 +36,7 @@ export function cueBlend(
   const n = members.length;
   return members.map((r, i) => {
     const weight = r.id === only ? share(by, i, n) : 0;
-    return m.cue({ ...shared, ...own(r), weight, role: `blend ${role}` });
+    // Every voice of role `role` is a member, so no other voice shares it.
+    return m.cue({ ...shared, ...own(r), weight, role });
   });
 }
