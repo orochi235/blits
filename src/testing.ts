@@ -121,11 +121,10 @@ export function checkPatch<I, O, S = void, H = unknown>(
     const state = attempt('state()', fresh);
     if (state === failed) return failed;
     const base = setting<S, H>({ state, host, dt: tick });
-    const step = patch.step;
-    if (step) {
+    if (patch.step) {
       const done = attempt('step()', () => {
         for (let n = 1; n <= steps; n++)
-          step(state, tick, subject, { ...base, timestamp: n * tick, elapsed: n * tick });
+          patch.step?.(state, tick, subject, { ...base, timestamp: n * tick, elapsed: n * tick });
       });
       if (done === failed) return failed;
     }

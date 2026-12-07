@@ -39,6 +39,21 @@ describe('checkPatch on the subject', () => {
 });
 
 describe('checkPatch on state', () => {
+  it('calls step on its patch, as a mix does', () => {
+    const base = patch<Part, Pose, { n: number }>(100, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+    });
+    const custom = {
+      ...base,
+      gain: 2,
+      step(s: { n: number }) {
+        s.n += this.gain;
+      },
+    };
+    expect(checkPatch(custom, { subject: { id: 'a' } })).toEqual([]);
+  });
+
   it('sees a nested object every fresh state shares', () => {
     const point = { x: 0 };
     const p = patch<Part, Pose, { point: { x: number } }>(100, () => ({ x: 1 }), {
