@@ -20,90 +20,183 @@ const NUMBERS: readonly [string, (p: Mixed) => number][] = [
 /** An unwritten color, spelled as `css` spells any color that shows nothing, so the two match. */
 const CLEAR = css([0, 0, 0, 0]);
 
+/** Samples a track takes over a composition's length, by default. */
+export const SAMPLES = 241;
+
+/** Each voice's and group's weight at each sample, the most any subject takes of it. */
+export interface Weighed {
+  comp: Composition;
+  /** Where each sample was taken, ms. */
+  at: number[];
+  weights: Map<string, number[]>;
+}
+
+/** Each voice's own channels at each sample, on one subject, played alone. */
+export interface Traced {
+  comp: Composition;
+  subject: number;
+  values: Map<string, number[][]>;
+  colors: Map<string, string[]>;
+}
+
 /**
- * Each voice's and group's track over `c`'s whole length, `n` samples spread across it, each on the
- * frame nearest its share of the length, or the length's end, and placed where that is: its
- * weight, the most any subject takes of it, and for a voice, the channel of its own that moves most
- * on `subject` played alone. A voice that moves only its color gets that color instead.
+ * Plays `c` from 0 to its end a frame at a time, yielding after each, and calls `sample` on each
+ * frame nearest a sample's share of the length, or the length's end, with where that is.
  */
-export function coursesOf(
+function* frames(
+  c: Composition,
+  n: number,
+  play: (host: number) => void,
+  sample: (host: number) => void,
+): Generator<void, void> {
+  // A length that ends partway through a frame is sampled at its end, too.
+  const last = Math.max(0, Math.ceil(c.length / FRAME - 1e-9));
+  const frameOf = (k: number) => Math.round((k / Math.max(1, n - 1)) * last);
+  let k = 0;
+  for (let f = 0; f <= last && k < n; f++) {
+    const host = Math.min(f * FRAME, c.length);
+    play(host);
+    for (; k < n && frameOf(k) === f; k++) sample(host);
+    yield;
+  }
+}
+
+/**
+ * Each voice's and group's weight over `c`'s whole length, `n` samples spread across it. Every frame
+ * is played and pulled as the Player plays it, since a handle's weight reads the last pull.
+ */
+export function* weighing(
   c: Composition,
   subjects: readonly Subject[],
-  subject = 0,
-  n = 241,
-): Map<string, Track> {
-  const built = compile(c, subjects, { solos: true, listed: false, name: 'score tracks' });
+  n = SAMPLES,
+): Generator<void, Weighed> {
+  const built = compile(c, subjects, { listed: false, name: 'score weights' });
   try {
-    const { transport, mix, solos, handles, groupHandles } = built;
+    const { transport, mix, handles, groupHandles } = built;
     const weighed = [...handles, ...groupHandles];
-    const weights = new Map(weighed.map(([id]) => [id, [] as number[]]));
-    const values = new Map([...solos.keys()].map((id) => [id, NUMBERS.map(() => [] as number[])]));
-    const colors = new Map([...solos.keys()].map((id) => [id, [] as string[]]));
-    const at: number[] = [];
-    const one = subjects[subject] ?? subjects[0];
-    // A length that ends partway through a frame is sampled at its end, too.
-    const last = Math.max(0, Math.ceil(c.length / FRAME - 1e-9));
-    const frameOf = (k: number) => Math.round((k / Math.max(1, n - 1)) * last);
+    const out: Weighed = { comp: c, at: [], weights: new Map(weighed.map(([id]) => [id, []])) };
     const columns = Player.columnsFor(subjects.length);
-    let k = 0;
-    // Every frame is played and pulled as the Player plays it: a handle's weight reads the last pull.
-    for (let f = 0; f <= last && k < n; f++) {
-      const host = Math.min(f * FRAME, c.length);
-      transport.sync(host);
-      for (const m of [mix, ...solos.values()]) tryPull(m, subjects, columns);
-      for (; k < n && frameOf(k) === f; k++) {
-        at.push(host);
+    yield* frames(
+      c,
+      n,
+      (host) => {
+        mix.drain();
+        transport.sync(host);
+        tryPull(mix, subjects, columns);
+      },
+      (host) => {
+        out.at.push(host);
         for (const [id, h] of weighed) {
           let w = 0;
           // An owner's weight reads its envelope even before it starts, when it shows nothing.
           if (h.state !== 'pending') for (const s of subjects) w = Math.max(w, h.weightOf(s));
-          weights.get(id)?.push(w);
+          out.weights.get(id)?.push(w);
         }
-        if (one === undefined) continue;
+      },
+    );
+    return out;
+  } finally {
+    close(built);
+  }
+}
+
+/** Each voice's channels over `c`'s whole length on subject `subject`, the voice played alone. */
+export function* tracing(
+  c: Composition,
+  subjects: readonly Subject[],
+  subject = 0,
+  n = SAMPLES,
+): Generator<void, Traced> {
+  const built = compile(c, subjects, { solos: true, listed: false, name: 'score tracks' });
+  try {
+    const { transport, solos } = built;
+    const out: Traced = {
+      comp: c,
+      subject,
+      values: new Map([...solos.keys()].map((id) => [id, NUMBERS.map(() => [])])),
+      colors: new Map([...solos.keys()].map((id) => [id, []])),
+    };
+    const one = subjects[subject] ?? subjects[0];
+    if (one === undefined) return out;
+    yield* frames(
+      c,
+      n,
+      (host) => {
+        for (const m of solos.values()) m.drain();
+        transport.sync(host);
+      },
+      () => {
         for (const [id, m] of solos) {
-          // A solo whose pull failed this frame can throw again here; its sample is left blank.
+          // A solo can throw on its probe; its sample is left blank.
           let pose: Mixed | undefined;
           try {
             pose = m.probe(one);
           } catch {
             pose = undefined;
           }
-          const rows = values.get(id);
+          const rows = out.values.get(id);
           NUMBERS.forEach(([, read], j) => {
             // A `last` channel nothing writes yet reads undefined: a gap, as a blank sample is.
             const v = pose === undefined ? Number.NaN : read(pose);
             rows?.[j]?.push(Number.isFinite(v) ? v : Number.NaN);
           });
-          colors.get(id)?.push(pose?.color ? css(pose.color) : CLEAR);
+          out.colors.get(id)?.push(pose?.color ? css(pose.color) : CLEAR);
         }
-      }
-      mix.drain();
-      for (const m of solos.values()) m.drain();
-    }
-    const out = new Map<string, Track>();
-    for (const [id, w] of weights) {
-      const track: Track = { at, length: c.length, weights: w };
-      let range = 1e-9;
-      const rows = values.get(id);
-      NUMBERS.forEach(([name], j) => {
-        const row = rows?.[j];
-        if (!row || row.length === 0) return;
-        const known = row.filter(Number.isFinite);
-        const r = known.length === 0 ? 0 : Math.max(...known) - Math.min(...known);
-        if (!(r > range)) return;
-        range = r;
-        track.channel = name;
-        track.values = row;
-      });
-      const tint = colors.get(id);
-      if (track.channel === undefined && tint && new Set(tint).size > 1) {
-        track.channel = 'color';
-        track.colors = tint;
-      }
-      out.set(id, track);
-    }
+      },
+    );
     return out;
   } finally {
     close(built);
   }
 }
+
+/**
+ * Each voice's and group's track: its weight, and for a voice, the channel of its own that moves
+ * most, or its color where it moves only that.
+ */
+export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
+  const out = new Map<string, Track>();
+  for (const [id, weights] of w.weights) {
+    const track: Track = { at: w.at, length: w.comp.length, weights };
+    let range = 1e-9;
+    const rows = t?.values.get(id);
+    NUMBERS.forEach(([name], j) => {
+      const row = rows?.[j];
+      if (!row || row.length === 0) return;
+      const known = row.filter(Number.isFinite);
+      const r = known.length === 0 ? 0 : Math.max(...known) - Math.min(...known);
+      if (!(r > range)) return;
+      range = r;
+      track.channel = name;
+      track.values = row;
+    });
+    const tint = t?.colors.get(id);
+    if (track.channel === undefined && tint && new Set(tint).size > 1) {
+      track.channel = 'color';
+      track.colors = tint;
+    }
+    out.set(id, track);
+  }
+  return out;
+}
+
+/** Runs `g` to its end at once. */
+export function finish<T>(g: Generator<void, T>): T {
+  for (;;) {
+    const r = g.next();
+    if (r.done) return r.value;
+  }
+}
+
+/**
+ * Each voice's and group's track over `c`'s whole length, `n` samples spread across it, at once:
+ * its weight, the most any subject takes of it, and for a voice, the channel of its own that moves
+ * most on `subject` played alone. A voice that moves only its color gets that color instead.
+ */
+export const coursesOf = (
+  c: Composition,
+  subjects: readonly Subject[],
+  subject = 0,
+  n = SAMPLES,
+): Map<string, Track> =>
+  tracksOf(finish(weighing(c, subjects, n)), finish(tracing(c, subjects, subject, n)));

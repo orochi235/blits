@@ -1,6 +1,6 @@
 import { mix, watched } from '@msb235/blits';
 import type { Voice } from '@pg/blits/composition';
-import { coursesOf } from '@pg/blits/course';
+import { coursesOf, tracing, weighing } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { KIT } from '@pg/blits/kit';
 import { area, curve, spread, stops } from '@pg/widgets/ScoreLanes/track';
@@ -202,5 +202,18 @@ describe('coursesOf, with gaps', () => {
   it('breaks a curve at a gap and spreads around it', () => {
     expect(spread([0, Number.NaN, 2])).toEqual([0, Number.NaN, 1]);
     expect(curve([0, Number.NaN, 1], [0, 50, 100], 100, 0)).toBe('M0.00000,1.000 M1.00000,0.000');
+  });
+});
+
+describe('the track passes', () => {
+  it('yield frame by frame, and close their mixes when canceled', () => {
+    const open = watched().entries().length;
+    const c = comp([bob], [group({ id: 'g' })]);
+    for (const g of [weighing(c, subjects), tracing(c, subjects)]) {
+      expect(g.next().done).toBe(false);
+      expect(g.next().done).toBe(false);
+      g.return(undefined as never);
+    }
+    expect(watched().entries().length).toBe(open);
   });
 });
