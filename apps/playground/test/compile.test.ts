@@ -657,6 +657,10 @@ it('names every mix of a compile given no name, solos too', () => {
       solos: true,
     },
   );
-  expect(b.mix.name).toBe('t');
-  expect(b.solos.get('a')?.name).toBe('t · solo a');
+  const nameOf = (m: unknown) =>
+    watched()
+      .entries()
+      .find((e) => e.mix === m)?.name;
+  expect(nameOf(b.mix)).toBe('t');
+  expect(nameOf(b.solos.get('a'))).toBe('t · solo a');
 });

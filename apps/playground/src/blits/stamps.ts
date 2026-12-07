@@ -71,7 +71,11 @@ const ms = (n: number) => `${Math.round(n)} ms`;
 
 /** `flow` with each voice's stagger step drawn as its stage, every subject shaded by its delay,
  *  and the delays' spread as a parameter beside it. */
-export function stampDelays(flow: Flow, comp: Composition, scope = scopeOf(comp.levels)): Flow {
+export function stampDelays(
+  flow: Flow,
+  comp: Composition,
+  scope: Scope = scopeOf(comp.levels),
+): Flow {
   const voices = new Map(comp.voices.map((v) => [`step:voice:${v.id}:stagger`, v]));
   let moved = false;
   const nodes = flow.nodes.map((n): FlowNode => {
