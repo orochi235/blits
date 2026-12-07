@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import { patch } from '../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+}
+interface Row {
+  id: string;
+}
+const K = kit<Pose>({ x: sum() });
+const hold = (ms: number) => patch<Row, Pose>(ms, () => ({ x: 1 }), { writes: ['x'] });
+type M = ReturnType<typeof mix<Row, Pose>>;
+const startOf = (m: M, id: number) =>
+  (m as unknown as { cued: { id: number; start: number }[] }).cued.find((v) => v.id === id)?.start;
+
+// docs/schema.html, Placement: "A voice whose anchor has no answer yet waits pending."
+describe('an anchored voice whose target has no time now', () => {
+  it('waits again where its query now picks a voice still unplaced', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: hold(100), name: 'beat', start: 500, loop: false });
+    const f = m.cue({ patch: hold(100), loop: false, anchor: { start: { with: 'beat' } } });
+    m.sync(100);
+    m.cue({ patch: hold(100), name: 'beat', loop: false, anchor: { start: { with: 'reply' } } });
+    m.sync(200);
+    m.sync(600);
+    expect(f.state).toBe('pending');
+  });
+
+  it('holds off its fade where its target pauses before reaching the mark', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const one = m.cue({ patch: hold(100), name: 'one', loop: false, start: 0 });
+    const bed = m.cue({ patch: hold(100), loop: true, anchor: { out: { after: 'one' } } });
+    m.sync(50);
+    one.rate = 0;
+    m.sync(60);
+    m.sync(150);
+    expect(bed.state).toBe('live');
+  });
+
+  it('waits again where its host-time start is one a ramp to rest never reaches', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const v = m.cue({ patch: hold(100), loop: false, anchor: { start: 150 } });
+    m.sync(25);
+    m.ramp(0, 100);
+    m.sync(30);
+    expect(startOf(m, v.id)).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('keeps an all join waiting on a member whose target is still there but unknown', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const a = m.cue({ patch: hold(100), name: 'A', loop: false, start: 0 });
+    const b = m.cue({
+      patch: hold(100),
+      loop: false,
+      anchor: { start: { all: [{ after: 'A' }, { with: 'go' }] } },
+    });
+    m.sync(50);
+    a.rate = 0;
+    m.announce('go', { at: 80 });
+    m.sync(90);
+    m.sync(120);
+    expect(b.state).toBe('pending');
+  });
+});

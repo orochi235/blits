@@ -43,8 +43,9 @@ export function startAt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: numbe
 
 /**
  * Fixes every anchored voice's start and out from what its anchors answer now. A start is fixed
- * while the voice waits and an out until its fade begins; a target that has left keeps the time it
- * last gave. Repeated so a chain of anchors settles in one sync.
+ * while the voice waits and an out until its fade begins; one whose target has no time now waits
+ * again, and a target that has left keeps the time it last gave. Repeated so a chain of anchors
+ * settles in one sync.
  */
 export function place<I, O>(mix: Mixer<I, O>): void {
   for (let round = 0; round <= mix.cued.length; round++) {
@@ -54,8 +55,10 @@ export function place<I, O>(mix: Mixer<I, O>): void {
       if (anchor === undefined || voice.state === 'done') continue;
       if (voice.placing && voice.state === 'pending') {
         const by = anchor.start ?? anchor.in;
-        const t = by === undefined ? undefined : resolve(mix, by, voice);
-        if (t !== undefined) {
+        const t = by === undefined ? null : resolve(mix, by, voice);
+        if (t === undefined) {
+          if (startAt(mix, voice, Number.POSITIVE_INFINITY)) moved = true;
+        } else if (t !== null) {
           const o = voice.owner;
           const fadeIn = fadeMsFor(mix, voice.fade.in ?? 0);
           const start =
@@ -64,13 +67,25 @@ export function place<I, O>(mix: Mixer<I, O>): void {
               : o === null
                 ? t - fadeIn
                 : ownerReading(o, mixTime(o, t) - fadeIn);
-          if (Number.isFinite(start) && startAt(mix, voice, start)) moved = true;
+          // Infinity is a host time the mix may never reach: the voice waits for it again.
+          if (
+            (Number.isFinite(start) || start === Number.POSITIVE_INFINITY) &&
+            startAt(mix, voice, start)
+          )
+            moved = true;
         }
       }
       if (voice.state !== 'fading' && !voice.outSet) {
         const by = anchor.out ?? anchor.end;
-        const t = by === undefined ? undefined : resolve(mix, by, voice);
-        if (t !== undefined) {
+        const t = by === undefined ? null : resolve(mix, by, voice);
+        if (t === undefined) {
+          if (voice.outAt !== Number.POSITIVE_INFINITY || !Number.isNaN(voice.outOver)) {
+            voice.outAt = Number.POSITIVE_INFINITY;
+            voice.outOver = Number.NaN;
+            noted(mix, voice);
+            moved = true;
+          }
+        } else if (t !== null) {
           const m = voice.owner === null ? t : mixTime(voice.owner, t);
           const start = startOf(voice);
           let at = anchor.out !== undefined ? m : m - fadeMsFor(mix, voice.fade.out ?? 0);

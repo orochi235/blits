@@ -369,13 +369,13 @@ function lineUp<I, O>(
     const e = c.spec.earliest;
     const t = e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY);
     c.floorSeen = t ?? Number.NaN;
-    if ((e !== undefined && t === undefined) || (chained && waiting.length > 0)) {
+    if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
       waiting.push(c);
       continue;
     }
     kids.push(c);
     // An anchor that answered before the span began has no time on its clock: no bound.
-    const floor = t === undefined || t === Number.NEGATIVE_INFINITY ? undefined : t - local;
+    const floor = t == null || t === Number.NEGATIVE_INFINITY ? undefined : t - local;
     // A past floor places a child only as it is cued: one waiting since waits on those before it.
     floors.push(
       floor === undefined || c.cuedSeq === mix.transport.seq ? floor : Math.max(0, floor),

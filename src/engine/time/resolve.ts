@@ -20,28 +20,31 @@ export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
 }
 
 /**
- * The time an anchor answers on its voice's owner's clock, or undefined while its target has none.
- * A time before the owner starts answers `before`: undefined, so a start waits, or -Infinity for a
- * floor, which is no bound at all.
+ * The time an anchor answers on its voice's owner's clock: undefined while its target has none, so
+ * its voice waits, and null where nothing it could follow is left, so its voice keeps where its
+ * target last put it. A time before the owner starts answers `before`: undefined, so a start
+ * waits, or -Infinity for a floor, which is no bound at all.
  */
 export function resolve<I, O>(
   mix: Mixer<I, O>,
   a: number | NonNullable<Placement['start']>,
   self: Voice<I, O>,
   before?: number,
-): number | undefined {
+): number | undefined | null {
   const o = self.owner;
   if (typeof a === 'number') return o === null ? mixAt(mix, a - self.offset) : a;
   if ('all' in a) {
     // Every member is asked, so each one known keeps its answer for once its target has left.
     let latest = Number.NEGATIVE_INFINITY;
     let unknown = false;
+    let gone = false;
     for (const m of a.all) {
       const t = member(mix, m, self, before);
       if (t === undefined) unknown = true;
+      else if (t === null) gone = true;
       else latest = Math.max(latest, t);
     }
-    return a.all.length === 0 || unknown ? undefined : latest;
+    return a.all.length === 0 || unknown ? undefined : gone ? null : latest;
   }
   if ('any' in a) {
     // A member still unknown answers no earlier than now plus its lead, so the earliest known one
@@ -51,8 +54,10 @@ export function resolve<I, O>(
     let lead = Number.POSITIVE_INFINITY;
     for (const m of a.any) {
       const t = member(mix, m, self, before);
-      // Infinity is a host time the mix may never reach, so it may yet come earlier.
-      if (t === undefined || t === Number.POSITIVE_INFINITY) lead = Math.min(lead, leadOf(m));
+      // Infinity is a host time the mix may never reach, and a member that meets nothing may yet
+      // meet a voice cued later: either may still come earlier.
+      if (t === undefined || t === null || t === Number.POSITIVE_INFINITY)
+        lead = Math.min(lead, leadOf(m));
       else earliest = Math.min(earliest, t);
     }
     if (earliest === Number.POSITIVE_INFINITY) return undefined;
@@ -76,7 +81,7 @@ export function resolve<I, O>(
     by = -by;
   }
   const t = timeOf(mix, query, mark, self);
-  if (t === undefined) return undefined;
+  if (t === undefined || t === null) return t;
   if (o === null) return t + by;
   const local = ownerReading(o, t);
   if (local === Number.NEGATIVE_INFINITY) return before;
@@ -103,17 +108,18 @@ function leadOf(a: Anchor): number {
 }
 
 /**
- * What one member of a join answers, or the time it last gave once its target has left, as a lone
- * anchor keeps its voice where its target last put it.
+ * What one member of a join answers, or the time it last gave once nothing it could follow is left,
+ * as a lone anchor keeps its voice where its target last put it.
  */
 function member<I, O>(
   mix: Mixer<I, O>,
   a: Anchor,
   self: Voice<I, O>,
   before?: number,
-): number | undefined {
+): number | undefined | null {
   const t = resolve(mix, a, self, before);
-  if (t === undefined) return self.answers?.get(a);
+  if (t === undefined) return t;
+  if (t === null) return self.answers?.get(a) ?? null;
   if (!mix.projecting) {
     self.answers ??= new Map();
     self.answers.set(a, t);
@@ -121,29 +127,39 @@ function member<I, O>(
   return t;
 }
 
-/** Picks among the times a query meets, as its resolver says, in the order they are met. */
+/**
+ * Picks among the times a query meets, as its resolver says, in the order they are met. A time not
+ * yet known from a voice that has left will never be: `left` tells it apart from one still to come.
+ */
 class Pick {
   any = false;
   firstOrder = Number.POSITIVE_INFINITY;
   lastOrder = Number.NEGATIVE_INFINITY;
   first: number | undefined;
   last: number | undefined;
+  firstLeft = false;
+  lastLeft = false;
+  /** Whether a time it met is still to be known. */
+  open = false;
   pick: number | undefined;
   constructor(
     readonly resolver: NonNullable<Query['resolver']>,
     readonly now: number,
   ) {}
-  take(order: number, t: number | undefined): void {
+  take(order: number, t: number | undefined, left = false): void {
     this.any = true;
     if (order < this.firstOrder) {
       this.firstOrder = order;
       this.first = t;
+      this.firstLeft = left;
     }
     if (order > this.lastOrder) {
       this.lastOrder = order;
       this.last = t;
+      this.lastLeft = left;
     }
     if (t !== undefined) this.consider(t);
+    else if (!left) this.open = true;
   }
   /** Takes what `o` picked as though its times had been met here. */
   merge(o: Pick): void {
@@ -152,11 +168,14 @@ class Pick {
     if (o.firstOrder < this.firstOrder) {
       this.firstOrder = o.firstOrder;
       this.first = o.first;
+      this.firstLeft = o.firstLeft;
     }
     if (o.lastOrder > this.lastOrder) {
       this.lastOrder = o.lastOrder;
       this.last = o.last;
+      this.lastLeft = o.lastLeft;
     }
+    if (o.open) this.open = true;
     if (o.pick !== undefined) this.consider(o.pick);
   }
   private consider(t: number): void {
@@ -170,11 +189,12 @@ class Pick {
     )
       this.pick = t;
   }
-  answer(): number | undefined {
-    if (!this.any) return undefined;
-    if (this.resolver === 'first') return this.first;
-    if (this.resolver === 'last') return this.last;
-    return this.pick;
+  /** Undefined while what it picks has no time yet, null where it met nothing that will. */
+  answer(): number | undefined | null {
+    if (!this.any) return null;
+    if (this.resolver === 'first') return this.first ?? (this.firstLeft ? null : undefined);
+    if (this.resolver === 'last') return this.last ?? (this.lastLeft ? null : undefined);
+    return this.pick ?? (this.open ? undefined : null);
   }
 }
 
@@ -204,7 +224,8 @@ interface Fold<I, O> {
 /**
  * The mix time a query answers: `mark` of the voice it picks, among those cued and those that have
  * left, never the asker; or a mark the host announced on the score, which is the same time for
- * any mark. Undefined while what it picks has no such time. A query naming no score looks
+ * any mark. Undefined while what it picks has no such time, null where it meets nothing that will
+ * have one. A query naming no score looks
  * among the asker's siblings, the voices its owner holds.
  */
 function timeOf<I, O>(
@@ -212,7 +233,7 @@ function timeOf<I, O>(
   key: string | Query,
   mark: MarkName,
   self: Voice<I, O>,
-): number | undefined {
+): number | undefined | null {
   const q = typeof key === 'string' ? { name: key } : key;
   const score = q.score ?? self.spec.score;
   const anywhere = q.score !== undefined;
@@ -242,11 +263,12 @@ function timeOf<I, O>(
     let departed = false;
     for (const d of m.departed.all)
       if (departedMatches(d, q, score, anywhere, owner)) {
-        forgotten.take(d.id, d.marks[mark]);
+        forgotten.take(d.id, d.marks[mark], true);
         departed = true;
       }
     if (score === undefined || m.projecting || mix.projecting) {
-      for (const v of [...m.gone, ...m.cued]) if (matches(v)) picked.take(v.id, markOf(m, v, mark));
+      for (const v of [...m.gone, ...m.cued])
+        if (matches(v)) picked.take(v.id, markOf(m, v, mark), v.state === 'done');
       continue;
     }
     const cued = scored(m, score);
@@ -261,7 +283,7 @@ function timeOf<I, O>(
     // `next` asks what is still ahead of now, which a running pick cannot keep.
     if (resolver === 'next') {
       for (const v of cued) if (matches(v)) picked.take(v.id, markOf(m, v, mark));
-      for (const v of list) if (matches(v)) picked.take(v.id, markOf(m, v, mark));
+      for (const v of list) if (matches(v)) picked.take(v.id, markOf(m, v, mark), true);
       continue;
     }
     const fold = foldOf(m, list, key, mark, self, resolver);
@@ -289,11 +311,11 @@ function timeOf<I, O>(
     for (; fold.seen < list.length; fold.seen++) {
       const v = list[fold.seen] as Voice<I, O>;
       if (!matches(v)) continue;
-      if (v.owner === null) fold.pick.take(v.id, markOf(m, v, mark));
+      if (v.owner === null) fold.pick.take(v.id, markOf(m, v, mark), true);
       else fold.owned.push(v);
     }
     picked.merge(fold.pick);
-    for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark));
+    for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark), true);
   }
   for (const a of mix.announced)
     if (hears(a, q, score, anywhere, self.owner === null, mix.slot))

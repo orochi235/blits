@@ -8,6 +8,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An anchored voice whose target is still in the mix but has no time for the mark now waits again,
+  rather than keeping where the target last put it: a pending voice whose query now picks a voice
+  not yet placed, a fade out anchored to a voice that paused before its end, and a member of an
+  `all` join whose target paused. A start given in host time that a ramp to rest never reaches
+  waits too. Only a target that has left keeps the time it last gave.
 - An `all` join keeps each member's answer even while an earlier member is unknown, so it no longer
   waits for good once an announced member has passed. An `any` join waits while a member is a host
   time a paused mix may yet reach earlier, and bounds a nested `all` that is still unknown by its
