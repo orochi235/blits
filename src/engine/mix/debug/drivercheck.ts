@@ -50,7 +50,7 @@ export interface DriverScene {
    * follows the mix's state, false for one whose output, once sent, is not taken back.
    */
   restores: boolean;
-  /** Frames each check plays, 16 ms apart so every time is exact. Default 240. */
+  /** Frames each check plays, 16 ms apart so every time is exact: a whole number above 0. Default 240. */
   frames?: number;
 }
 
@@ -144,6 +144,10 @@ const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function checkDriver(scene: DriverScene): string[] {
   const problems: string[] = [];
   const frames = scene.frames ?? 240;
+  if (!(Number.isInteger(frames) && frames > 0))
+    throw new RangeError(
+      `blits: checkDriver plays a whole number of frames above 0, not ${frames}`,
+    );
   const half = Math.floor(frames / 2);
 
   let want: unknown[];

@@ -26,6 +26,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   used to pass where the call changed nothing it compared.
 - `checkDriver` shows a `bigint` or cyclic output in the problem it reports, where it used to report
   that the check itself threw.
+- `checkDriver` throws a `RangeError` for a `frames` that is not a whole number above 0, where an
+  infinite one played forever.
 - A hold whose waking the host answers by closing the mix is freed, where it used to throw later
   and leave the transport held.
 - A held mix's `sync` refuses a host time that is not a finite number with the `RangeError` an
