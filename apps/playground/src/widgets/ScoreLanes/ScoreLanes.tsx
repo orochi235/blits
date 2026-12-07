@@ -1,7 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type KeyboardEvent, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
-import { dragEdit, type Handle } from './drag';
+import { dragEdit, type Handle, stepEnd } from './drag';
 import { blockEnd, groupBrackets, laneCount, RULER, scaleOf, shownEnd, WIDTH } from './geometry';
 import { useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
@@ -56,8 +56,10 @@ function Lanes(props: ScoreLanesProps) {
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
     const dt = nudge(e);
     if (dt === null) return;
-    const step = handle === 'end' ? Math.sign(dt) * clip.pass : handle === 'fadeOut' ? -dt : dt;
-    const edit = dragEdit(clip, handle, step);
+    const edit =
+      handle === 'end'
+        ? stepEnd(clip, dt > 0 ? 1 : -1)
+        : dragEdit(clip, handle, handle === 'fadeOut' ? -dt : dt);
     if (edit) onEdit(edit);
   };
   const keyBody = (e: KeyboardEvent, clip: Clip) => {

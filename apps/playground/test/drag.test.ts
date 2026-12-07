@@ -1,5 +1,5 @@
 import type { Clip } from '@pg/widgets/ScoreLanes';
-import { dragEdit, groupDrop, hatchOf } from '@pg/widgets/ScoreLanes/drag';
+import { dragEdit, groupDrop, hatchOf, stepEnd } from '@pg/widgets/ScoreLanes/drag';
 import { MAX_PASSES } from '@pg/widgets/ScoreLanes/geometry';
 import { describe, expect, it } from 'vitest';
 
@@ -135,5 +135,19 @@ describe('the end of a clip its group cuts', () => {
   it('stops a shorter clip at the fewest passes that reach the cut', () => {
     expect(dragEdit(clip({ cut }), 'end', 300)).toEqual({ clip: 'a', kind: 'passes', passes: 3 });
     expect(dragEdit(clip({ cut }), 'end', 5000)).toEqual({ clip: 'a', kind: 'passes', passes: 4 });
+  });
+});
+
+describe('stepEnd', () => {
+  const to = (passes: number) => ({ clip: 'a', kind: 'passes', passes });
+  it('steps to the next stop either way, missing none', () => {
+    const c = clip({ passes: 1, stops: [1, 1.25, 1.5] });
+    expect(stepEnd(c, 1)).toEqual(to(1.25));
+    expect(stepEnd({ ...c, passes: 1.5 }, -1)).toEqual(to(1.25));
+    expect(stepEnd(c, -1)).toBeNull();
+  });
+  it('steps whole passes, to the next whole from partway', () => {
+    expect(stepEnd(clip({ passes: 2 }), 1)).toEqual(to(3));
+    expect(stepEnd(clip({ passes: 2.25 }), -1)).toEqual(to(2));
   });
 });

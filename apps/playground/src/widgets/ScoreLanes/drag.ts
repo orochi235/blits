@@ -50,6 +50,23 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   return passes(up);
 }
 
+/** The end stepped by key to the next of its stops, or whole passes, in direction `dir`. */
+export function stepEnd(c: Clip, dir: 1 | -1): ClipEdit | null {
+  if (c.pass <= 0) return null;
+  const room = c.cut ? (c.cut.at - c.start) / c.pass : Number.POSITIVE_INFINITY;
+  const from = Math.min(c.passes, room);
+  if (!Number.isFinite(from)) return null;
+  const eps = 1e-9;
+  const next = c.stops
+    ? dir > 0
+      ? c.stops.find((s) => s > from + eps)
+      : [...c.stops].reverse().find((s) => s < from - eps)
+    : dir > 0
+      ? Math.floor(from + eps) + 1
+      : Math.ceil(from - eps) - 1;
+  return next === undefined ? null : endEdit(c, (next - from) * c.pass, Number.POSITIVE_INFINITY);
+}
+
 /** The longest a fade can be: the clip's length less the other fade. */
 export function fadeRoom(c: Clip, handle: 'fadeIn' | 'fadeOut'): number {
   const end = clipEnd(c);
