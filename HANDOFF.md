@@ -55,10 +55,28 @@ Mike, 2026-12-06 evening: "we need to make this project's skulkr areas much smal
 - skulkr: `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`, `chunkBy: 'imports'` (parts named for
   their hub file), `areaId` drops `engine/`/`values/`, `areasPerRound: 16`. skulkr's README
   "Cutting the areas" is the process for any repo, at Mike's ask.
-- Scour rulings (`docs/audits/scour/rulings.jsonl`): every design-sized finding on devtools,
-  fireworks and the playground is ruled but fireworks D14 and D17, which wait on Mike's call on
-  cut handles (`docs/TODO.md`, Companions). The `fix` rulings are queued for a fix run, not run.
-- Nothing here is pushed, in blits or skulkr: `git log --oneline @{u}..HEAD` in each.
+
+## Scour fix runs and rulings (2026-12-06, night)
+
+Mike's asks, in order: "yes, push. fix the whistle and do the fix run"; "hand-rebase the devtools batch
+and then manually update the skulkr entries"; "let's also ingest all of the open skulkr questions and
+answer whichever ones we can".
+
+- Done: fix runs on devtools and fireworks landed (devtools batch 1 by hand, rebased and fleet-verified,
+  its defects ruled `fixed` at their `main` commits, since the fixer's SHAs lived only in its clone).
+  Every design-sized defect open then is ruled (`docs/audits/scour/rulings.jsonl`), mostly `fix`, which
+  queues them for a fix run that has not run. The questions only Mike can answer are in `docs/TODO.md`,
+  Playground ("Scour questions") and Companions (fireworks D14, D17).
+- My calls over the ruling agents' proposals: the playground counts as a site demo (it mounts in the
+  docs site), so App D21 is `fix` with `settle: false`; the ScoreLanes stories D9 is dismissed rather
+  than copying the engine's anchoring into a story.
+- Next: the Codex delve kept filing while this ran. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists
+  what is still open beyond the TODO's questions (stress timeline, `core`, `core.fold.*` when written):
+  rule those the same way, reading the ledger at `~/.local/state/skulkr/blits/scour/<area>/ledger.json`
+  and the code at HEAD. Engine defects that change public behavior go to Mike as questions.
+- Fix runs here ran their fixers on this Mac ("on local" in the log), not the fleet; check the config
+  before starting the queued ones. The Codex delve (`scripts/skulkr-delve.mjs`) ran ~300 `codex exec`
+  processes locally and pinned the machine.
 
 ## Traps
 

@@ -325,6 +325,25 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
+- **[maintainer] Scour questions on the playground and the engine, waiting on rulings** (raised
+  2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
+  - `apps.playground.blits.compile` D18: a read-only score build lists itself in the debug panel. Should
+    `MixOptions` gain a public option to stay off it (the playground calls it `listed`), and named what?
+  - `apps.playground.blits.player` D21: blits can't loop a whole score (an owner throws on `loop`; a
+    transport has no loop). Should a transport get a loop, retiring `Player.lap`, or is a host seek plus a
+    rate write the accepted way, which dismisses this?
+  - `apps.playground.blits.presets.index` D5 and D8: the logo preset's rainbow switches on at any hover
+    weight under the default replace color rule, as the site's logo does, and its halo lacks the site's
+    60° hue turn, which would need averaged colors to fall off with distance. Fade by averaging, or
+    switch at once like the site?
+  - `apps.playground.blits.score` D26: Score and Timing draw from the saved composition, so a live
+    "announce now" from the Events panel never wins a name there. Redraw from live announcements, or is
+    a picture of the saved composition intended?
+  - `core.color.color` D4: a plain color's coverage can go negative under an easing that overshoots,
+    and the renderer reads a negative value as the blend tag. Hold coverage at or above 0 (overshoot
+    stops subtracting from the voices it folds with), or move the tag where coverage can't reach (the
+    pose shape `toHex`, `css`, hosts, and the GPU path decode changes)?
+
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
 
