@@ -1,0 +1,316 @@
+{
+ "run": 42,
+ "area": "panel.agent",
+ "commit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 21,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T17:38:45.180Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts",
+      "src/types/watch.ts",
+      "src/engine/mix/debug/watch.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts",
+      "packages/panel/src/ids.ts",
+      "packages/panel/src/picking.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/circles.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/outline.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ids.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/picking.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/picking.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/picking.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed f9fe9eff72 (guided)",
+     "sha": "f9fe9eff72"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed eef19a5b2e (guided)",
+     "sha": "eef19a5b2e"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 8a1d11ae42 (guided)",
+     "sha": "8a1d11ae42"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 9470da85a3 (guided)",
+     "sha": "9470da85a3"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 8a1d11ae42 (guided)",
+     "sha": "8a1d11ae42"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 38fb5603aa (guided)",
+     "sha": "38fb5603aa"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c0b0d011d5 (guided)",
+     "sha": "c0b0d011d5"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed beb5cebfda (guided)",
+     "sha": "beb5cebfda"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 7d6f776625 (guided)",
+     "sha": "7d6f776625"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 9d3f3d7f84 (guided)",
+     "sha": "9d3f3d7f84"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 4987657083 (guided)",
+     "sha": "4987657083"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed beafcd3ceb (guided)",
+     "sha": "beafcd3ceb"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 6347922060 (guided)",
+     "sha": "6347922060"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed ae89f0044a (guided)",
+     "sha": "ae89f0044a"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 99f097e30d (guided)",
+     "sha": "99f097e30d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 7bea4d32fd (guided)",
+     "sha": "7bea4d32fd"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 434244ac87 (guided)",
+     "sha": "434244ac87"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 3c9ece993f (guided)",
+     "sha": "3c9ece993f"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 434a576574 (guided)",
+     "sha": "434a576574"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 8512ec58c8 (guided)",
+     "sha": "8512ec58c8"
+    }
+   ],
+   "commits": 24,
+   "branch": "scour42-panel.agent-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 320,
+     "total": 320
+    },
+    "tip": "00507983e4843cdb612021efb28d5329df651adb"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.635383333333333,
+   "guided": true
+  }
+ ]
+}

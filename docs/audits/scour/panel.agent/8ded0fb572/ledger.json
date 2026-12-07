@@ -1,0 +1,544 @@
+{
+ "area": "panel.agent",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "packages/panel/src/agent.ts",
+  "packages/panel/src/circles.ts",
+  "packages/panel/src/ids.ts",
+  "packages/panel/src/offer.ts",
+  "packages/panel/src/outline.ts",
+  "packages/panel/src/picking.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2203504,
+   "minutes": 1.6672666666666667,
+   "at": "2026-12-07T04:31:49.037Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1472316,
+   "minutes": 1.6828333333333334,
+   "at": "2026-12-07T04:33:30.785Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23361120000000002,
+   "minutes": 1.8069333333333333,
+   "at": "2026-12-07T04:35:20.168Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A throwing arming subscriber leaves the agent partially disposed",
+   "where": "packages/panel/src/agent.ts:346 (dispose)",
+   "severity": "medium",
+   "scenario": "Arm page picking and hold a clock, then dispose while a subscriber throws in response to arming becoming false. The page listeners are removed, but the clock stays held and the mix watcher, interval, registry subscription and circle overlay are left active. Disposal should release them even when the callback throws.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "a subscriber notification interrupts teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An initial subscription error leaves the callback subscribed",
+   "where": "packages/panel/src/agent.ts:367 (subscribe)",
+   "severity": "medium",
+   "scenario": "Subscribe while the selected mix's label callback throws for a newly added subject → subscribe throws before returning the unsubscribe function, yet future updates still call the registered callback. Failed initialization should leave no subscription behind.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "registration is not rolled back when snapshot delivery fails",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Circle overlays misrepresent bounds under unequal axis scaling",
+   "where": "packages/panel/src/circles.ts:49 (Circles.draw)",
+   "severity": "medium",
+   "scenario": "Supply screen coordinates using x * 2 and y * 3 for a bound of radius 10 → the overlay uses a radius of 20 in both directions, but the bound extends 30 pixels vertically.",
+   "fix": [
+    "packages/panel/src/circles.ts"
+   ],
+   "size": "function",
+   "cause": "horizontal radius is reused for every direction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Page picking can use an obsolete mix owner",
+   "where": "packages/panel/src/agent.ts:268 (page owner hook)",
+   "severity": "medium",
+   "scenario": "With B selected, arm picking while a voice in mix A is the only reason A lists an element. Dispose A before the next subject refresh while B remains live and knows that element only through an earlier pull. Clicking the element in that interval uses the removed mix's cached id and clears the mix and subject selection. Picking should resolve to B.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "cached owners bypass live registry and subject checks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An around voice can stay unbounded in the panel after the first plot",
+   "where": "packages/panel/src/agent.ts:100 (voices)",
+   "severity": "medium",
+   "scenario": "Cue a voice with an around weight, let the panel list it and enable circles, then call mix.plot for the first time. The mix creates the voice's bound, but periodic voice updates still say it is unbounded and never draw its ring until circles are re-enabled or the mix is picked again.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "the voice cache treats the initial absence of a bound as permanent",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The agent cannot select an undefined subject from its own list",
+   "where": "packages/panel/src/agent.ts:254 (pickSubject)",
+   "severity": "medium",
+   "scenario": "Use undefined as a subject in a mix, for example by pulling [undefined]. When a watched frame lists it, click its subject row. The agent translates the assigned id back to undefined, reports a null selection, and sends no samples. A listed subject should be selectable by its id.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "packages/panel/src/ids.ts",
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "design",
+   "cause": "undefined represents both a valid subject and no selection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Pull-only samples are reported as panel reads",
+   "where": "packages/panel/src/agent.ts:185 (sampleOf)",
+   "severity": "medium",
+   "scenario": "Select a particle whose position the app reads every frame with mix.pull. Its recorded row is in frame.pulled, but the agent ignores it, projects another pose, and marks every point as a panel read. The sample should reflect the host's recorded output and identify it as a host read.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "frame sampling handles probe records only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Moving over the panel leaves the last page subject outlined",
+   "where": "packages/panel/src/picking.ts:55 (onMove)",
+   "severity": "low",
+   "scenario": "Arm the page picker, hover a tracked element, and move directly onto the floating panel. Picking ignores the panel as intended, but the previous subject's box stays visible even though the pointer is over no pickable subject. The page hover outline should clear on entering the ignored panel.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "line",
+   "cause": "the ignored-panel early return skips clearing the hover outline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Failed custom picking swallows the click and leaves picking armed",
+   "where": "packages/panel/src/picking.ts:60 (onClick)",
+   "severity": "medium",
+   "scenario": "An app-supplied pick callback throws while handling a click, for example when its scene reference was removed after arming. The listener has already canceled and stopped the click, and the throw bypasses disarming, leaving the listeners active for subsequent clicks. The one-shot picker should disarm even if the hit test fails.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "disarming is conditional on a successful hit test return",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Function subjects are held strongly and can change ids after a temporary disappearance",
+   "where": "packages/panel/src/ids.ts:9 (Ids.of)",
+   "severity": "low",
+   "scenario": "Use a function as a subject and keep a reference to it in the app. If it drops out of the lists long enough for pruning, then returns, it gets a different id even though the same live object would keep its id. While listed its identity record also holds it strongly. Callable objects should receive the same weak identity handling as other objects.",
+   "fix": [
+    "packages/panel/src/ids.ts"
+   ],
+   "size": "line",
+   "cause": "typeof check excludes callable objects",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An external hold still appears active after it is released",
+   "where": "packages/panel/src/agent.ts:90 (holdInfo)",
+   "severity": "medium",
+   "scenario": "Panel A tries to take the clock while panel B holds it and receives an elsewhere status. B releases it and the host resumes rendering. Every subsequent frame still reports elsewhere to A until A retries taking the clock or repicks the mix. The hold status should reflect that the clock is free.",
+   "fix": [
+    "packages/panel/src/agent.ts",
+    "src/types/watch.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "external ownership is latched from the previous failed attempt",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A stale subject command can select a subject from another mix",
+   "where": "packages/panel/src/agent.ts:254 (pickSubject)",
+   "severity": "medium",
+   "scenario": "With a live element selected from mix A's subject list, send a switch to mix B followed by a delayed subject command carrying A's element id. The agent accepts the id because the shared reverse lookup still holds the element, reports it selected in B, and tries to sample B for it even though B has never met it. The stale selection should be ignored or cleared.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "reverse lookup verifies identity without verifying selection scope",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A negative-size DOMRect produces an incorrect outline.",
+   "where": "packages/panel/src/outline.ts:25 (Outline.show)",
+   "severity": "low",
+   "scenario": "A custom outline returns new DOMRect(100, 100, -20, 30), for example after projecting a box through a flipped axis. The left edge is correctly placed at 80, but CSS rejects the negative width and the box keeps its old width or uses auto instead of spanning 80–100.",
+   "fix": [
+    "packages/panel/src/outline.ts"
+   ],
+   "size": "line",
+   "cause": "signed rectangle dimensions assigned to CSS sizes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Picking misses a registered element inside an open shadow root.",
+   "where": "packages/panel/src/picking.ts:40 (at)",
+   "severity": "medium",
+   "scenario": "A component animates a registered button inside its open shadow root. Clicking that button via the default picker hits the retargeted shadow host in document.elementsFromPoint, and the parentElement walk never reaches the registered button.",
+   "fix": [
+    "packages/panel/src/picking.ts"
+   ],
+   "size": "function",
+   "cause": "hit testing stops at the document tree",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Sampling ignores app probes for a NaN subject.",
+   "where": "packages/panel/src/agent.ts:185 (sampleOf)",
+   "severity": "low",
+   "scenario": "Use NaN as a numeric subject key for missing IDs. The mix's maps and the panel's ID map recognize the key and the user can select it, but NaN never equals itself with ===, so sampleOf ignores the app's probe and emits a fallback read instead.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "line",
+   "cause": "probe matching uses different equality from subject maps",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A failed automatic mix selection stays installed after startup.",
+   "where": "packages/panel/src/agent.ts:342 (registry change callback)",
+   "severity": "medium",
+   "scenario": "An agent already exists with two mixes and no selection. Dispose one mix, leaving a mix whose labelOf throws for a listed subject. Automatic selection sets curId and installs a watch before the throw, so disposal of the first mix surfaces the debugger's exception and the new mix is left partially selected. The constructor's cleanup only covers its own pickOnly call.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "automatic selection commits state before invoking app code",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Invalid rate commands propagate engine exceptions out of the agent.",
+   "where": "packages/panel/src/agent.ts:306 (send)",
+   "severity": "low",
+   "scenario": "A Source client acquires a hold then sends a rate command with -1. The hold setter throws a RangeError through send, so the command handler stops before sending the authoritative hold state, unlike rejected step and seek commands.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "line",
+   "cause": "rate is forwarded without the other clock commands' rejection handling",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Backfill can hang on a finite clock value.",
+   "where": "packages/panel/src/agent.ts:207 (backfill)",
+   "severity": "low",
+   "scenario": "Sync a mix with history across two advancing timestamps near 2 ** 60, then select a subject. When from is below now in that range, the distance between representable timestamps exceeds twice the 100 ms increment. Adding the step rounds back to the same t and selection never finishes.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "floating-point loop increment can stop advancing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A selected NaN subject loses its ID when its list entry expires.",
+   "where": "packages/panel/src/agent.ts:174 (sendSubjects)",
+   "severity": "low",
+   "scenario": "Pick a numeric NaN subject, then have the host stop listing or reading it. Once it leaves the subject list, the next prune drops its ID even though it remains selected. An outline command using that ID clears the outline, and a late subscriber receives a different ID for the same selection.",
+   "size": "line",
+   "cause": "strict equality used with SameValueZero subject keys",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Disposed agents retain subjects from their last owner scan.",
+   "where": "packages/panel/src/agent.ts:354 (dispose)",
+   "severity": "low",
+   "scenario": "Keep an agent reference after disposing it, then remove the mixes and their scene objects. The agent's last owners map still strongly references every subject it had listed, and stopping the polling interval means that map will never be replaced.",
+   "size": "function",
+   "cause": "teardown leaves strong subject references in selection caches",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Subscribers can mutate the tags reported by subsequent voice events.",
+   "where": "packages/panel/src/agent.ts:124 (voices)",
+   "severity": "low",
+   "scenario": "A subscriber sorts or splices the tags array in a voice event, whose protocol type exposes a mutable array. The mutation affects the cached tags, so a second subscriber or a later voice refresh receives altered cue metadata.",
+   "size": "line",
+   "cause": "event payload aliases the persistent metadata cache",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 637
+}
