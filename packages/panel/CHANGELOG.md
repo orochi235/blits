@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Clear stale voice weights and plan data as soon as a new subject or mix is selected.
+
 - Clear the old clock controls immediately when switching mixes.
 
 - Disable the frame-step button while the mix cannot advance.

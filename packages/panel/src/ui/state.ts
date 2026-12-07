@@ -44,12 +44,21 @@ export function reduce(s: State, a: Action): State {
       return { ...s, mixes: a.mixes };
     case 'picked':
       return a.mix === s.mix
-        ? { ...s, subject: a.subject }
+        ? {
+            ...s,
+            subject: a.subject,
+            voices:
+              a.subject === s.subject
+                ? s.voices
+                : s.voices.map((voice) => ({ ...voice, weight: Number.NaN })),
+          }
         : {
             ...s,
             mix: a.mix,
             subject: a.subject,
             subjects: [],
+            voices: [],
+            marks: [],
             hold: initial.hold,
             frontier: initial.frontier,
           };

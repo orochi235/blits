@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Event, Sample, Source } from '../src/protocol.js';
 import { Panel } from '../src/ui/Panel.js';
+import { initial, reduce } from '../src/ui/state.js';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -114,4 +115,24 @@ it('finds final sigma and canonically equivalent accents in subject labels', asy
   } finally {
     await act(async () => root.unmount());
   }
+});
+
+it('clears stale weights on subject switches and plans on mix switches', () => {
+  const voice = {
+    id: 1,
+    name: 'leading voice',
+    track: null,
+    tags: [],
+    state: 'running',
+    weight: 0.8,
+    bounded: false,
+  };
+  const mark = { at: 1000, mark: 'start', voice: 1, name: null, tags: [], track: null };
+  const state = { ...initial, mix: 1, subject: 1, voices: [voice], marks: [mark] };
+  const nextSubject = reduce(state, { kind: 'picked', mix: 1, subject: 2 });
+  expect(nextSubject.voices).toEqual([{ ...voice, weight: Number.NaN }]);
+  expect(nextSubject.marks).toEqual([mark]);
+  const nextMix = reduce(state, { kind: 'picked', mix: 2, subject: null });
+  expect(nextMix.voices).toEqual([]);
+  expect(nextMix.marks).toEqual([]);
 });
