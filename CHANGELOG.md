@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Angle channels preserve the remainder of large finite angles and angles using tiny turns.
 - Closing a GPU mix releases its registered subjects and per-frame host allocations.
 - GPU shader fallbacks account for their channel masks before binding the values buffer.
 - GPU admission counts staggered fade curves against the device’s values buffer limit.

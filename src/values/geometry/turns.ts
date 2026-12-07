@@ -4,7 +4,8 @@ import { blendRuleOf } from '../color/blend-modes.js';
 
 /** `d` less whole turns, so within half a turn of 0: the short way round a circle of `turn`. */
 export function shortWay(d: number, turn: number): number {
-  return d - turn * Math.round(d / turn);
+  const r = Math.abs(d) < turn ? d : d % turn;
+  return r - turn * Math.round(r / turn);
 }
 
 /**
