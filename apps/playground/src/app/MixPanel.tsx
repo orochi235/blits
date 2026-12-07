@@ -60,7 +60,7 @@ export function MixPanel({
   onChange(c: Composition): void;
 }) {
   const m = comp.mix ?? {};
-  const stepMs = useRef(FRAME_MS);
+  const stepMs = useRef<number | undefined>(undefined);
   const maxDt = useRef(MAX_DT);
   useEffect(() => {
     if (typeof m.stepMs === 'number' && m.stepMs > 0) stepMs.current = m.stepMs;
@@ -73,7 +73,7 @@ export function MixPanel({
   const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0;
   const config = {
     step: m.stepMs !== 'off',
-    stepMs: typeof m.stepMs === 'number' ? m.stepMs : stepMs.current,
+    stepMs: typeof m.stepMs === 'number' ? m.stepMs : (stepMs.current ?? FRAME_MS),
     capped: m.maxDt !== undefined,
     maxDt: m.maxDt ?? maxDt.current,
     reduce: m.reduce === true,
