@@ -40,6 +40,9 @@ describe('a placement typed as JSON', () => {
       parsePlacement('{"in": {"of": {"tag": "x", "resolver": "next"}, "mark": "coast"}}'),
     ).toEqual({ placement: { in: { of: { tag: 'x', resolver: 'next' }, mark: 'coast' } } });
     expect(placementFault({ start: { of: 'a', mark: 'drop' } })).toBeNull();
+    let nested: unknown = { after: 'a' };
+    for (let i = 0; i < 5; i++) nested = { [i % 2 ? 'any' : 'all']: [nested, { with: 'b' }] };
+    expect(placementFault({ start: nested })).toBeNull();
   });
 
   it.each([

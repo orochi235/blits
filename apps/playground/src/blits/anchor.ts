@@ -98,7 +98,8 @@ export const MARKS: readonly string[] = ['start', 'in', 'coast', 'out', 'end'] s
 const RESOLVERS = ['last', 'first', 'next', 'earliest', 'latest'];
 const QUERY = ['score', 'name', 'tag', 'writes', 'resolver'];
 const SUGAR = ['after', 'with', 'before'];
-const MAX_DEPTH = 4;
+// blits nests joins without limit; this only bounds the recursion a pasted or loaded anchor drives.
+const MAX_DEPTH = 32;
 
 const extra = (v: Rec, known: readonly string[]) => Object.keys(v).find((k) => !known.includes(k));
 
