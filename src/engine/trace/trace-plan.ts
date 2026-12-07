@@ -198,6 +198,8 @@ function shapeOf<I, O>(
     if ((last - first + 1) * (4 * Math.abs(cycles) + 3) > MOST) return false;
     const lo = Math.min(start, start + cycles);
     const hi = Math.max(start, start + cycles);
+    const quarter = Math.ceil(4 * lo);
+    if (!Number.isSafeInteger(quarter) || !Number.isSafeInteger(Math.floor(4 * hi))) return false;
     for (let pass = first; pass <= last; pass++) {
       const base = pass * duration;
       at(time(base));
@@ -209,7 +211,7 @@ function shapeOf<I, O>(
       }
       // The other shapes run straight between quarters of a cycle, turning or jumping at them.
       if (cycles === 0) continue;
-      for (let k = Math.ceil(4 * lo); k <= 4 * hi; k++)
+      for (let k = quarter; k <= 4 * hi; k++)
         at(time(base + (duration * (k / 4 - start)) / cycles));
     }
   }
