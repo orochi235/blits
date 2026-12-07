@@ -74,7 +74,8 @@ export function App() {
   }, [player, seekBy]);
   const [selected, setSelected] = useState<string | null>(null);
   const [tab, setTab] = useState<PanelTab>('plots');
-  const faulted = new Set(player.built.errors.flatMap((e) => (e.voice ? [e.voice] : [])));
+  const faultKey = JSON.stringify(player.built.errors.flatMap((e) => (e.voice ? [e.voice] : [])));
+  const faulted = useMemo(() => new Set<string>(JSON.parse(faultKey)), [faultKey]);
   const pickVoice = (id: string | null) => {
     setSelected(id);
     if (id !== null) setTab('voice');
