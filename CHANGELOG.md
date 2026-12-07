@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- While a GPU shader compiles, its JavaScript fallback samples only reached, audible subjects and receives their effective weight.
 - GPU motion patches initialize only the subjects their voices reach.
 - GPU motion patches release their mirrors when the mix stops folding on the GPU.
 - GPU shader subject fields that are omitted upload as zero, including names inherited from Object.prototype.

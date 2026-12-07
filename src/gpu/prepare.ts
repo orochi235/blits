@@ -106,7 +106,16 @@ export function prepare<I>(
   const from = all.length + timings.length + reads.length;
   const host = p.hosted.place(
     mix,
-    voices.map((v) => (hosting.has(v) ? v : undefined)),
+    voices.map((voice, k) =>
+      hosting.has(voice)
+        ? {
+            voice,
+            reach: varies(voice as Voice<unknown, unknown>) ? answers.of(voice).reach : null,
+            weigh: weighs[k] as Weighs,
+            reads: reads.of(voice),
+          }
+        : undefined,
+    ),
     list,
     codes,
     from,
