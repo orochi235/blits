@@ -93,8 +93,8 @@ export default function Channel() {
         ctx.save();
         ctx.translate(0, stageH);
         numberLine(ctx, { w: size.w, h: size.h - stageH }, ink, {
-          from: -1,
-          to: 3,
+          from: -2,
+          to: 4,
           rest: channel.rest,
           rows: [
             { label: 'A', color: ink.voice('v1'), value: alone[0] },
