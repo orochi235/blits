@@ -487,7 +487,10 @@ it('fits only the remaining duration of a child with an initial seek', () => {
   const m = mix<Part, Pose>(K);
   m.sync(0);
   const span = m.span({ duration: 800 });
-  const child = m.cue({ patch: clock, owner: span, seek: 250 });
+  const timed = patch<Part, Pose>(1000, (_p, _s, setting) => ({ x: setting.elapsed }), {
+    writes: ['x'],
+  });
+  const child = m.cue({ patch: timed, owner: span, seek: 250 });
   expect(child.elapsed).toBe(250);
   expect(x(m, 0)).toBe(250);
   expect(x(m, 100)).toBe(350);

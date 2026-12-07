@@ -13,6 +13,7 @@ import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type {
   Described,
   Handle,
+  HistoryOptions,
   Mix,
   MixOptions,
   Paged,
@@ -309,4 +310,20 @@ describe('Outs', () => {
       unregister.mockRestore();
     }
   });
+});
+
+it('accepts a history reviver whose voice uses a typed host', () => {
+  type Subject = { id: string };
+  type Pose = { x: number };
+  type Host = { pressure: number };
+  const spec: VoiceSpec<Subject, Pose, Host> = {
+    patch: patch<Subject, Pose, void, Host>(100, () => ({ x: 10 }), { writes: ['x'] }),
+    weight: (_subject, setting) => setting.host.pressure,
+  };
+  const history: HistoryOptions = { ms: 50, revive: () => spec };
+  const m = mix<Subject, Pose, Host>(kit({ x: sum() }), { history, host: { pressure: 0.5 } });
+  m.cue(spec);
+  m.sync(0);
+  expect(m.probe({ id: 'a' }).x).toBe(5);
+  expect(history.revive?.({ kind: 'host', data: null })).toBe(spec);
 });

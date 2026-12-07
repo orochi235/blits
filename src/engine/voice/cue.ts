@@ -383,7 +383,7 @@ export function checkPlaced<I, O>(
 }
 
 /** The owner a handle names, refused where it is not one of this mix's or has left. */
-export function ownerOf<I, O>(mix: Mixer<I, O>, handle: Handle<I>): Voice<I, O> {
+export function ownerOf<I, O>(mix: Mixer<I, O>, handle: OwnerHandle<I>): Voice<I, O> {
   const found = mix.owners?.find((v) => v.handle === handle);
   if (found === undefined)
     throw new Error('blits: owner is not a handle mix.owns returned on this mix');
