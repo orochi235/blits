@@ -25,7 +25,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   motion as it is now, so a follower anchored before the setting changed lands where a fresh one
   does.
 - A voice faded before the first sync, while its anchor has no answer yet, leaves at once rather
-  than staying in the mix, fading, for good.
+  than staying in the mix, fading, for good. A subject faded out of such a voice leaves it at once
+  too, rather than showing for good.
 - A child that a paused clock never reaches, under an owner running back, has no marks rather than
   one at the outer owner's anchor.
 - An anchored voice whose target is still in the mix but has no time for the mark now waits again,
