@@ -38,7 +38,10 @@ export function withBoxPortLabels(specs: readonly DiagramSpec[], label: Labels):
       while (used.has(id)) id += ':';
       used.add(id);
       const normal = { x: 2 * at.u - 1, y: 2 * at.v - 1 };
-      const layout = portLabelBox({ point: { x: 0, y: 0 }, normal }, rendererMeasure(text, FACE));
+      const layout = portLabelBox(
+        { point: { x: 0, y: 0 }, normal },
+        measure?.(text, FACE) ?? { width: [...text].length * 8, height: 17 },
+      );
       const offset = { x: layout.x, y: layout.y };
       return [
         {
