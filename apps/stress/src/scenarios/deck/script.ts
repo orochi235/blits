@@ -3,6 +3,7 @@ import type { Build, Deck } from './build';
 import { FRAME_MS } from './build';
 
 const RECENT = 5;
+const MAX_ERRORS = 40;
 const MIN_GAP = 60;
 const GAP_SPREAD = 60;
 /** A second press while the first build is still playing, in frames after the first. */
@@ -26,7 +27,7 @@ export function presenter(seed: number, d: Deck) {
   const last = d.builds.length - 1;
   const slides = (d.builds[last] as Build).slide + 1;
   const recent: string[] = [];
-  const errors: string[] = [];
+  const errors = new Map<string, string>();
   let at = 0;
   let next = 20 + r.int(MIN_GAP);
   let second = -1;
@@ -52,9 +53,13 @@ export function presenter(seed: number, d: Deck) {
     try {
       d.m.seek(b.start);
     } catch (e) {
-      errors.push(
-        `${what} to slide ${b.slide} build ${b.build} threw ${String(e)}; recent: ${recent.join('; ')}`,
-      );
+      const key = `${to}: ${String(e)}`;
+      if (errors.size < MAX_ERRORS && !errors.has(key)) {
+        errors.set(
+          key,
+          `${what} to slide ${b.slide} build ${b.build} threw ${String(e)}; recent: ${recent.join('; ')}`,
+        );
+      }
       return;
     }
     seeks++;
@@ -114,7 +119,7 @@ export function presenter(seed: number, d: Deck) {
     /** The last press that went through, and the frame it was made at, settled or not. */
     latest: () => latest,
     recent: () => recent.slice(),
-    errors: () => errors,
+    errors: () => [...errors.values()],
     stats: () => ({ seeks, backs, jumps, mids, superseded, slide: (d.builds[at] as Build).slide }),
   };
 }
