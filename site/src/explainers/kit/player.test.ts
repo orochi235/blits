@@ -726,13 +726,17 @@ it('applies a zero-time fade on the marker and retains it on replay', () => {
         {
           name: 'constant',
           color: 'v1',
-          spec: { patch: patch(500, () => ({ x: 1 }), { writes: ['x'] }), loop: true },
+          spec: {
+            patch: patch<string, Pose>(500, () => ({ x: 1 }), { writes: ['x'] }),
+            loop: true,
+          },
         },
       ],
       events: () => [
         {
           at: 100,
           afterSync: true,
+          replays: true,
           run: (m, handles) => handles[0]?.fade({ at: m.now, over: 0 }),
         },
       ],
@@ -743,7 +747,7 @@ it('applies a zero-time fade on the marker and retains it on replay', () => {
   try {
     for (let pass = 0; pass < 2; pass++) {
       expect(p.at(100 - FRAME).poses[0]?.x).toBe(1);
-      expect(p.at(100).poses[0]?.x).toBe(0);
+      expect(p.at(100).poses[0]?.x, `pass ${pass + 1}`).toBe(0);
     }
   } finally {
     p.close();

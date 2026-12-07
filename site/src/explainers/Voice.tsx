@@ -76,7 +76,14 @@ function scene(c: Config): Scene<Dot, Pose, Config> {
     ],
     events: () =>
       fades(c)
-        ? [{ at: c.fadeAt, afterSync: true, run: (m, handles) => handles[0]?.fade({ at: m.now }) }]
+        ? [
+            {
+              at: c.fadeAt,
+              afterSync: true,
+              replays: true,
+              run: (m, handles) => handles[0]?.fade({ at: m.now }),
+            },
+          ]
         : [],
     record: ({ poses }) => poses.map((p) => p.envelope ?? 0),
     ledger: { subject: (s) => s[0] as Dot, channels: ['lift', 'envelope'] },
