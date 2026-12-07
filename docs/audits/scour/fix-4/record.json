@@ -1,0 +1,471 @@
+{
+ "run": 4,
+ "area": "site.src.snippets.guides",
+ "commit": "55f36620200949d1a31633353e9564434ee51daf",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 31,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T05:52:17.348Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "55f36620200949d1a31633353e9564434ee51daf",
+   "defects": [
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts",
+      "site/src/snippets/guides/frame-loop/by-hand.ts",
+      "site/src/snippets/guides/frame-loop/ticker.ts",
+      "site/src/snippets/guides/in-order/sequence.ts",
+      "site/src/snippets/guides/three/instanced.ts",
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/frame-loop/by-hand.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/frame-loop/by-hand.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/frame-loop/by-hand.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/frame-loop/by-hand.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts",
+      "site/src/snippets/guides/frame-loop/by-hand.ts",
+      "site/src/snippets/guides/frame-loop/ticker.ts",
+      "site/src/snippets/guides/in-order/sequence.ts",
+      "site/src/snippets/guides/three/instanced.ts",
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/frame-loop/ticker.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/frame-loop/ticker.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts",
+      "site/src/snippets/guides/frame-loop/by-hand.ts",
+      "site/src/snippets/guides/frame-loop/ticker.ts",
+      "site/src/snippets/guides/in-order/sequence.ts",
+      "site/src/snippets/guides/three/instanced.ts",
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/in-order/sequence.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/in-order/sequence.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/in-order/sequence.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/in-order/sequence.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts",
+      "site/src/snippets/guides/frame-loop/by-hand.ts",
+      "site/src/snippets/guides/frame-loop/ticker.ts",
+      "site/src/snippets/guides/in-order/sequence.ts",
+      "site/src/snippets/guides/three/instanced.ts",
+      "site/src/snippets/guides/three/meshes.ts",
+      "site/src/snippets/guides/react/stage.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/react/stage.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/instanced.ts",
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/react/stage.tsx"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/instanced.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts",
+      "site/src/snippets/guides/frame-loop/by-hand.ts",
+      "site/src/snippets/guides/frame-loop/ticker.ts",
+      "site/src/snippets/guides/in-order/sequence.ts",
+      "site/src/snippets/guides/three/instanced.ts",
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/instanced.ts",
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/instanced.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/meshes.ts",
+      "site/src/snippets/guides/three/instanced.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/debugging/inspect.ts",
+      "site/src/snippets/guides/frame-loop/by-hand.ts",
+      "site/src/snippets/guides/frame-loop/ticker.ts",
+      "site/src/snippets/guides/in-order/sequence.ts",
+      "site/src/snippets/guides/three/instanced.ts",
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "site/src/snippets/guides/three/meshes.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed a438d4cc53 (guided)",
+     "sha": "a438d4cc53"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 720f310fab (guided)",
+     "sha": "720f310fab"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed b8425fc00d (guided)",
+     "sha": "b8425fc00d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a438d4cc53 (guided)",
+     "sha": "a438d4cc53"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 720f310fab (guided)",
+     "sha": "720f310fab"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed affa5829ae (guided)",
+     "sha": "affa5829ae"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed affa5829ae (guided)",
+     "sha": "affa5829ae"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 06fb529273 (guided)",
+     "sha": "06fb529273"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed a438d4cc53 (guided)",
+     "sha": "a438d4cc53"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 720f310fab (guided)",
+     "sha": "720f310fab"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed c2dbfb0d53 (guided)",
+     "sha": "c2dbfb0d53"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed a438d4cc53 (guided)",
+     "sha": "a438d4cc53"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 720f310fab (guided)",
+     "sha": "720f310fab"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 10b197b202 (guided)",
+     "sha": "10b197b202"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 8cdbfb6edd (guided)",
+     "sha": "8cdbfb6edd"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 1708335dcd (guided)",
+     "sha": "1708335dcd"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed a438d4cc53 (guided)",
+     "sha": "a438d4cc53"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed abfe5a9755 (guided)",
+     "sha": "abfe5a9755"
+    },
+    {
+     "id": "D29",
+     "verdict": "not fixed",
+     "line": "[D29] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 0cd14937d6 (guided)",
+     "sha": "0cd14937d6"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 720f310fab (guided)",
+     "sha": "720f310fab"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 2f58b1dcae (guided)",
+     "sha": "2f58b1dcae"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 0e4a66b4a9 (guided)",
+     "sha": "0e4a66b4a9"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 0e4a66b4a9 (guided)",
+     "sha": "0e4a66b4a9"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 2f506f70dd (guided)",
+     "sha": "2f506f70dd"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed de5ff21cd4 (guided)",
+     "sha": "de5ff21cd4"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed fa145a1216 (guided)",
+     "sha": "fa145a1216"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 0e4a66b4a9 (guided)",
+     "sha": "0e4a66b4a9"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed f78fd2ed17 (guided)",
+     "sha": "f78fd2ed17"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed bddf38e750 (guided)",
+     "sha": "bddf38e750"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed fa145a1216 (guided)",
+     "sha": "fa145a1216"
+    }
+   ],
+   "commits": 21,
+   "branch": "scour4-site.src.snippets.guides-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "tip": "bddf38e750d4714ebb2545bdcf4cd8c8719ccd6a"
+   },
+   "repairs": 0,
+   "costUsd": 3.3798437999999993,
+   "minutes": 9.1408,
+   "guided": true
+  }
+ ]
+}

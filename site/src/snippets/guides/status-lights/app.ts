@@ -1,12 +1,15 @@
-import { css, mix, ticker } from '@msb235/blits';
-import { hashKey, type QueryClient } from '@tanstack/react-query';
-import { LIGHT, type Light, type LightPose, statusLights } from './lights';
-import { watchQueries } from './queries';
+import type { QueryClient } from '@tanstack/react-query';
 
 declare const jobs: HTMLElement;
 declare const inbox: HTMLElement;
 declare const queryClient: QueryClient;
+
 // ---
+import { css, mix, ticker } from '@msb235/blits';
+import { hashKey } from '@tanstack/react-query';
+import { LIGHT, type Light, type LightPose, statusLights } from './lights';
+import { watchQueries } from './queries';
+
 const m = mix<Light, LightPose>(LIGHT, { name: 'status lights' });
 const loop = ticker({ now: () => performance.now() });
 loop.add(m);

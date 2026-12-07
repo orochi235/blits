@@ -1,4 +1,4 @@
-import { kit, mix, type Patch, sum } from '@msb235/blits';
+import type { Patch } from '@msb235/blits';
 
 interface Pose {
   reveal: number;
@@ -10,10 +10,25 @@ declare const shine: Patch<HTMLElement, Pose>;
 declare const heading: HTMLElement;
 declare const lines: HTMLElement[];
 declare const badge: HTMLElement;
+declare function draw(): void;
+
+// ---
+import { kit, mix, sum, ticker } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
+
 const m = mix<HTMLElement, Pose>(kit<Pose>({ reveal: sum(), glow: sum() }), {
   name: 'heading',
+  history: { ms: 10_000, tape: createHistory },
 });
-// ---
+
+// A ticker syncs the mix every frame, then draws.
+const loop = ticker();
+loop.add(m);
+loop.after(draw);
+
+// Synced before the first cue, so the title types in from now and not from when the page loaded.
+m.sync(performance.now());
+
 // At a time: now, unless the spec gives a `start` on the host's clock. `freeze` holds the typed
 // text once it ends.
 const title = m.cue({ patch: typeIn, name: 'title', subjects: [heading], freeze: 'after' });
@@ -24,16 +39,31 @@ m.cue({
   patch: underline,
   subjects: [heading],
   anchor: { start: { of: 'title', mark: 'coast', by: 200 } },
+  freeze: 'after',
 });
 
-// A span fits what it holds into a budget, one after another by default.
-const intro = m.span({ name: 'intro', duration: 2000, anchor: { start: { with: 'title' } } });
-for (const line of lines) m.cue({ patch: typeIn, owner: intro, subjects: [line], faster: 3 });
+// A span fits what it holds into a budget, one after another by default. Its `freeze` is the one
+// each line takes, so a typed line stays typed.
+const intro = m.span({
+  name: 'intro',
+  duration: 2000,
+  anchor: { start: { with: 'title' } },
+  freeze: 'after',
+});
+const typed = lines.map(
+  (line) => m.cue({ patch: typeIn, owner: intro, subjects: [line], faster: 3 }).played,
+);
 
 // Against a moment only the host knows.
 m.cue({ patch: shine, subjects: [badge], anchor: { start: { with: 'loaded' } } });
-fetch('/data.json').then(() => m.announce('loaded'));
+fetch('/data.json').then(
+  (res) => {
+    if (res.ok) m.announce('loaded');
+  },
+  // Offline: the data never loaded, so the badge never shines.
+  () => {},
+);
 
-// When it has finished.
+// When it has finished: each last pass played, since a frozen voice stays on.
 if (await title.played) heading.dataset.shown = '';
-await intro.done;
+await Promise.all(typed);

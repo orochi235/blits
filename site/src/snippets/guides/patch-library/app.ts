@@ -1,8 +1,11 @@
-import { kit, mix, sum } from '@msb235/blits';
-import { type GlowHost, type GlowPose, glowChannels, type Lamp, near, pulse } from './glow';
+import type { Lamp } from './glow';
 
 declare const lamps: Lamp[];
+
 // ---
+import { kit, mix, sum } from '@msb235/blits';
+import { type GlowHost, type GlowPose, glowChannels, near, pulse } from './glow';
+
 interface Pose extends GlowPose {
   x: number;
 }

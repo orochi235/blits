@@ -1,0 +1,827 @@
+{
+ "area": "site.src.snippets.guides",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "site/src/snippets/guides/debugging/inspect.ts",
+  "site/src/snippets/guides/frame-loop/by-hand.ts",
+  "site/src/snippets/guides/frame-loop/ticker.ts",
+  "site/src/snippets/guides/in-order/sequence.ts",
+  "site/src/snippets/guides/react/card.tsx",
+  "site/src/snippets/guides/react/stage.tsx",
+  "site/src/snippets/guides/three/instanced.ts",
+  "site/src/snippets/guides/three/meshes.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.21358960000000002,
+   "minutes": 2.0751333333333335,
+   "at": "2026-12-07T04:59:24.042Z",
+   "findings": 20
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.230288,
+   "minutes": 2.3613166666666667,
+   "at": "2026-12-07T05:01:46.246Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 22
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2040248,
+   "minutes": 2.061,
+   "at": "2026-12-07T05:03:50.629Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 22
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The registry example passes a single mix's subject to every mix's labeler",
+   "where": "site/src/snippets/guides/debugging/inspect.ts:23 (registry loop)",
+   "severity": "medium",
+   "scenario": "A page also has a mix whose labelOf reads a field such as subject.mesh.name. The loop passes the letter Part to that mix and throws instead of listing the remaining mixes.",
+   "size": "line",
+   "cause": "foreign subject passed to a per-mix callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/debugging/inspect.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "The hand-written frame loop omits the history required for panel scrubbing",
+   "where": "site/src/snippets/guides/frame-loop/by-hand.ts:9 (mix setup)",
+   "severity": "medium",
+   "scenario": "A reader runs the example with a card voice and attaches the panel after the mix is made. The mix syncs and draws, but the panel cannot seek backward because the mix did not request history.",
+   "size": "line",
+   "cause": "missing mix history option",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/debugging/inspect.ts",
+    "site/src/snippets/guides/frame-loop/by-hand.ts",
+    "site/src/snippets/guides/frame-loop/ticker.ts",
+    "site/src/snippets/guides/in-order/sequence.ts",
+    "site/src/snippets/guides/three/instanced.ts",
+    "site/src/snippets/guides/three/meshes.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "The ticker example omits the history required for panel scrubbing",
+   "where": "site/src/snippets/guides/frame-loop/ticker.ts:13 (mix setup)",
+   "severity": "medium",
+   "scenario": "A reader runs the example with a card voice and attaches the panel after the mix is made. The card animates, but the panel cannot seek backward because the mix did not request history.",
+   "size": "line",
+   "cause": "missing mix history option",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/debugging/inspect.ts",
+    "site/src/snippets/guides/frame-loop/by-hand.ts",
+    "site/src/snippets/guides/frame-loop/ticker.ts",
+    "site/src/snippets/guides/in-order/sequence.ts",
+    "site/src/snippets/guides/three/instanced.ts",
+    "site/src/snippets/guides/three/meshes.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "The ticker example leaves its visibility listener and mix alive after teardown",
+   "where": "site/src/snippets/guides/frame-loop/ticker.ts:26 (visibilitychange registration)",
+   "severity": "medium",
+   "scenario": "A host mounts the example on a route and mounts it again after navigation. The old anonymous document listener still retains the old mix and rebases it whenever the tab becomes visible. A still-active or looping voice also keeps the old ticker drawing the previous cards.",
+   "size": "function",
+   "cause": "no teardown for document listener and ticker registrations",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/frame-loop/ticker.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "An HTTP error still starts the data-loaded shine",
+   "where": "site/src/snippets/guides/in-order/sequence.ts:35 (data fetch continuation)",
+   "severity": "medium",
+   "scenario": "A request for /data.json returns 404 or 500. Fetch fulfills with the error response and the example announces loaded, so the badge shines even though the data did not load. A network rejection is also left unhandled.",
+   "size": "function",
+   "cause": "unvalidated and unhandled fetch result",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/in-order/sequence.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The hand-written loop has no way to stop drawing when its host unmounts",
+   "where": "site/src/snippets/guides/frame-loop/by-hand.ts:20 (wake registration)",
+   "severity": "medium",
+   "scenario": "A component starts this loop for a looping card voice and unmounts. The pending callback keeps scheduling frames against the old cards. Even if the mix is already asleep, the example discards the wake unsubscribe, so a later cue can restart the old loop.",
+   "size": "function",
+   "cause": "discarded frame and wake teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The sequence awaits completion without driving its mix",
+   "where": "site/src/snippets/guides/in-order/sequence.ts:38 (completion awaits)",
+   "severity": "medium",
+   "scenario": "A reader installs the patches and elements and runs the sequence. The new mix is never synced, so the title does not play and the first await never resolves. The displayed listing also strips its mix construction at the cut marker, leaving no visible setup for the clock.",
+   "size": "function",
+   "cause": "missing mix driver and hidden mix setup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/in-order/sequence.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Completed lines and underline disappear as their voices finish",
+   "where": "site/src/snippets/guides/in-order/sequence.ts:31 (line cues)",
+   "severity": "medium",
+   "scenario": "With a frame loop driving the sequence, the first line reaches the end of its typing pass. Its finite voice then stops contributing reveal, so a renderer using the reveal channel hides the completed line as the next one starts. The underline likewise drops out after its pass. Both should retain their completed poses as the title does.",
+   "size": "function",
+   "cause": "line and underline cues have no after-freeze",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/in-order/sequence.ts"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "The ordered-effects mix cannot be scrubbed as shown",
+   "where": "site/src/snippets/guides/in-order/sequence.ts:13 (mix setup)",
+   "severity": "medium",
+   "scenario": "A reader drives this mix and adds the guide's scrubber or attaches the panel after construction. Seeking backward through the typing sequence requires a history tape, which this mix does not configure.",
+   "size": "line",
+   "cause": "missing mix history option",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/debugging/inspect.ts",
+    "site/src/snippets/guides/frame-loop/by-hand.ts",
+    "site/src/snippets/guides/frame-loop/ticker.ts",
+    "site/src/snippets/guides/in-order/sequence.ts",
+    "site/src/snippets/guides/three/instanced.ts",
+    "site/src/snippets/guides/three/meshes.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "The React stage omits the history required for panel scrubbing",
+   "where": "site/src/snippets/guides/react/stage.tsx:40 (StageProvider)",
+   "severity": "medium",
+   "scenario": "A reader clicks a card, then attaches the panel to inspect the finished lift. The provider's mix has no tape, so the panel cannot seek back into the lift.",
+   "size": "line",
+   "cause": "missing mix history option",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/debugging/inspect.ts",
+    "site/src/snippets/guides/frame-loop/by-hand.ts",
+    "site/src/snippets/guides/frame-loop/ticker.ts",
+    "site/src/snippets/guides/in-order/sequence.ts",
+    "site/src/snippets/guides/three/instanced.ts",
+    "site/src/snippets/guides/three/meshes.ts",
+    "site/src/snippets/guides/react/stage.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "Untracking a React element leaves its last animated transform applied",
+   "where": "site/src/snippets/guides/react/stage.tsx:66 (track cleanup)",
+   "severity": "medium",
+   "scenario": "A consumer conditionally removes the tracking ref from a still-mounted button midway through a lift. Cleanup stops probing the element and drops its state, but the button keeps its translated and scaled inline transform indefinitely.",
+   "size": "function",
+   "cause": "ref cleanup drops state without restoring the DOM write",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/react/stage.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "The instancing example stops animating newly enabled instances",
+   "where": "site/src/snippets/guides/three/instanced.ts:25 (instance index setup)",
+   "severity": "medium",
+   "scenario": "A field allocated with spare capacity starts with count 20 and later raises it to 30. The new ten slots are rendered by three.js, but the fixed subject and output arrays never write their grid positions or wave offsets.",
+   "size": "function",
+   "cause": "active instance count captured once",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/three/instanced.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Animated instance matrices can leave three.js culling bounds stale",
+   "where": "site/src/snippets/guides/three/instanced.ts:50 (frame)",
+   "severity": "medium",
+   "scenario": "Three.js caches the field's bounding sphere, then the wave lifts edge instances beyond that sphere. Near the top of the view, those instances can still be visible when the cached sphere is outside the frustum. Updating the GPU matrix attribute does not invalidate the cached sphere, so the field can disappear early.",
+   "size": "function",
+   "cause": "instance transforms updated without updating or padding bounds",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/three/instanced.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Hover tint writes fight when meshes share a material",
+   "where": "site/src/snippets/guides/three/meshes.ts:67 (frame)",
+   "severity": "medium",
+   "scenario": "Two meshes share a material, and the pointer hovers over the first. Its warm tint is written, then the second mesh writes the base color to the same material before rendering. Hovering the second instead tints both meshes. The effect is meant to reach only the hovered part.",
+   "size": "function",
+   "cause": "per-subject color written into a shared material",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/three/meshes.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "The mesh example keeps its render loop after scene teardown",
+   "where": "site/src/snippets/guides/three/meshes.ts:70 (frame)",
+   "severity": "medium",
+   "scenario": "A host unmounts the scene and disposes its renderer. The example retains the scene and renderer through an uncancellable animation callback and continues to probe and render every frame.",
+   "size": "function",
+   "cause": "frame requests have no teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/three/meshes.ts"
+   ]
+  },
+  {
+   "id": "D16",
+   "claim": "The instancing example keeps writing the field after scene teardown",
+   "where": "site/src/snippets/guides/three/instanced.ts:51 (frame)",
+   "severity": "medium",
+   "scenario": "A host removes the field and disposes its scene. The example continues syncing and updating the removed field every frame and retains its instance buffers.",
+   "size": "function",
+   "cause": "frame requests have no teardown",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/three/meshes.ts",
+    "site/src/snippets/guides/three/instanced.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "The mesh example omits the history required for panel scrubbing",
+   "where": "site/src/snippets/guides/three/meshes.ts:51 (mix setup)",
+   "severity": "medium",
+   "scenario": "A reader starts the mesh scene, then attaches the panel and tries to seek back through a spin or hover. The mix has no tape so playback cannot move back.",
+   "size": "line",
+   "cause": "missing mix history option",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/debugging/inspect.ts",
+    "site/src/snippets/guides/frame-loop/by-hand.ts",
+    "site/src/snippets/guides/frame-loop/ticker.ts",
+    "site/src/snippets/guides/in-order/sequence.ts",
+    "site/src/snippets/guides/three/instanced.ts",
+    "site/src/snippets/guides/three/meshes.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "The instancing example omits the history required for panel scrubbing",
+   "where": "site/src/snippets/guides/three/instanced.ts:27 (mix setup)",
+   "severity": "medium",
+   "scenario": "A reader starts the wave, then attaches the panel and tries to seek backward. The field mix has no tape so playback cannot move back.",
+   "size": "line",
+   "cause": "missing mix history option",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/debugging/inspect.ts",
+    "site/src/snippets/guides/frame-loop/by-hand.ts",
+    "site/src/snippets/guides/frame-loop/ticker.ts",
+    "site/src/snippets/guides/in-order/sequence.ts",
+    "site/src/snippets/guides/three/instanced.ts",
+    "site/src/snippets/guides/three/meshes.ts"
+   ]
+  },
+  {
+   "id": "D19",
+   "claim": "The displayed hand-written loop uses a mix it never defines",
+   "where": "site/src/snippets/guides/frame-loop/by-hand.ts:11 (listing cut marker)",
+   "severity": "medium",
+   "scenario": "A reader copies the hand-written alternative and supplies draw. The listing starts at the frame variable and immediately calls m.onWake, while the mix declaration sits above the cut and is omitted. The example throws unless the reader supplies the missing mix too.",
+   "size": "function",
+   "cause": "mix construction placed in the listing's hidden preamble",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/frame-loop/by-hand.ts"
+   ]
+  },
+  {
+   "id": "D20",
+   "claim": "The mesh listing calls the three.js renderer without its scene and camera",
+   "where": "site/src/snippets/guides/three/meshes.ts:69 (frame)",
+   "severity": "medium",
+   "scenario": "A reader uses their WebGLRenderer as the renderer shown in the listing. Its render method needs the scene and camera, while the snippet's mock declaration accepts zero arguments. The real renderer cannot be substituted as shown and will not draw the scene from that call.",
+   "size": "line",
+   "cause": "placeholder renderer signature hides required arguments",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/three/meshes.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "The debugging listing omits the import needed to enumerate watched mixes.",
+   "where": "site/src/snippets/guides/debugging/inspect.ts:22 (watched entries loop)",
+   "severity": "low",
+   "scenario": "Copy the displayed example into a module with the indicated application subjects. The listing strips everything before the separator, including the only import of watched, so the registry call fails with an undefined binding unless readers infer the missing import.",
+   "size": "line",
+   "cause": "required import hidden above the listing separator",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A draw exception permanently stops the hand-written frame loop.",
+   "where": "site/src/snippets/guides/frame-loop/by-hand.ts:16 (tick)",
+   "severity": "medium",
+   "scenario": "A draw throws once while updating a card. The callback exits before replacing the consumed frame ID. Later cues call onWake, which sees that stale ID and never requests another frame. The loop should recover after the failed frame.",
+   "size": "function",
+   "cause": "consumed request ID survives failed frame",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The hand-written loop uses a valid animation frame ID as its sleep sentinel.",
+   "where": "site/src/snippets/guides/frame-loop/by-hand.ts:12 (tick and onWake)",
+   "severity": "low",
+   "scenario": "On a long-running page where animation request IDs wrap to 0, a pending frame can have ID 0. A cue before it fires queues a second callback, so an active mix can start two self-rescheduling frame chains. A pending request should be recognized even when its ID is 0.",
+   "size": "line",
+   "cause": "numeric sentinel overlaps the request ID domain",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The ticker listing omits the imports and kit setup needed by the displayed code.",
+   "where": "site/src/snippets/guides/frame-loop/ticker.ts:13 (ticker setup)",
+   "severity": "low",
+   "scenario": "Copy the displayed listing into a module with a cards array. The listing strips the imports and the CARD kit, leaving mix, CARD, and ticker unresolved. Readers should get the library setup needed to run the shown loop.",
+   "size": "line",
+   "cause": "executable setup hidden in the declaration preamble",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The sequence listing uses a mix without showing its setup.",
+   "where": "site/src/snippets/guides/in-order/sequence.ts:19 (title cue)",
+   "severity": "medium",
+   "scenario": "Copy the displayed sequence with the three patches and DOM elements supplied. The separator hides the actual heading mix and its channel kit, so the first cue fails on the unresolved m binding.",
+   "size": "function",
+   "cause": "executable setup hidden in the declaration preamble",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/snippets/guides/in-order/sequence.ts"
+   ]
+  },
+  {
+   "id": "D26",
+   "claim": "The React provider publishes its mix before initializing its clock.",
+   "where": "site/src/snippets/guides/react/stage.tsx:41 (StageProvider effect)",
+   "severity": "medium",
+   "scenario": "A descendant cues a 400 ms entrance from an effect when the context mix becomes available, before the first RAF on a page open for several seconds. The cue defaults to start 0, so the first sync advances it past its end and the entrance is never drawn. The provider should establish the frame clock before making the mix available to consumers.",
+   "size": "line",
+   "cause": "mix exposed before its first sync",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The Three.js listings omit the Blits imports their displayed frames depend on.",
+   "where": "site/src/snippets/guides/three/instanced.ts:19 (DOT construction)",
+   "severity": "low",
+   "scenario": "Copy either displayed Three.js listing into a module and supply its scene objects. Both listings strip their first line, so the kit construction and patch factories fail on undefined Blits bindings.",
+   "fix": [
+    "site/src/snippets/guides/three/meshes.ts"
+   ],
+   "size": "line",
+   "cause": "required imports hidden above the listing separator",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Three.js loop cues can skip their initial stagger on first display.",
+   "where": "site/src/snippets/guides/three/instanced.ts:28 (wave cue)",
+   "severity": "low",
+   "scenario": "Mount the field on a page already open for several seconds. The wave starts at 0 because no sync has taken place. The first sync lands at the page's existing animation-frame time, so instances whose delays are shorter than that time are already moving on the first draw. The meshes' bob cue has the same issue. Initial stagger should unfold relative to mounting.",
+   "fix": [
+    "site/src/snippets/guides/three/meshes.ts"
+   ],
+   "size": "function",
+   "cause": "staggered loops cued before their clock is initialized",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The React and Three.js examples bypass focus settling.",
+   "where": "site/src/snippets/guides/react/stage.tsx:43 (StageProvider frame scheduling)",
+   "severity": "low",
+   "scenario": "Start a lift in the React stage or leave a Three.js loop running, then move focus to another window while the document stays visible. The examples continue syncing and drawing without the repository's required 400 ms fade to rest on blur or rise on return. The React visibility handler does not handle visible-window blur, and the two Three.js loops have no focus handling.",
+   "fix": [
+    "site/src/snippets/guides/three/instanced.ts",
+    "site/src/snippets/guides/three/meshes.ts"
+   ],
+   "size": "function",
+   "cause": "direct RAF scheduling bypasses the site loop's focus behavior",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The debugger's example mix omits the seek history required for scrubbing.",
+   "where": "site/src/snippets/guides/debugging/inspect.ts:14 (top-level mix construction)",
+   "severity": "low",
+   "scenario": "Create the example mix before attaching the panel. Without a registry history default at construction, the panel can list the mix by name but cannot scrub it back, although site examples are required to give their mixes history.",
+   "fix": [
+    "site/src/snippets/guides/debugging/inspect.ts"
+   ],
+   "size": "line",
+   "cause": "missing mix history",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The Three.js mesh row and instanced field run on separate clocks.",
+   "where": "site/src/snippets/guides/three/instanced.ts:27 (top-level field mix construction)",
+   "severity": "medium",
+   "scenario": "Combine both listings in the one scene shown in the guide. Each has a private transport and its own frame callback. Holding or seeking the mesh row in the debugger leaves the field playing, although the repository requires a shared transport for several mixes in one demo.",
+   "fix": [
+    "site/src/snippets/guides/three/instanced.ts",
+    "site/src/snippets/guides/three/meshes.ts"
+   ],
+   "size": "design",
+   "cause": "independent transports and frame loops in a shared scene",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 344
+}
