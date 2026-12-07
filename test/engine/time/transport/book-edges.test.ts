@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
@@ -114,5 +115,48 @@ describe('a booker whose cancel throws', () => {
     });
     expect(messages(errors)).toEqual(['cancel start']);
     expect(took.filter((t) => t.name === 'a')).toHaveLength(1);
+  });
+});
+
+describe('a take that ends its batch', () => {
+  it('cancels what it booked ahead when it cancels its booker', () => {
+    const m = mix<Part, Pose>(K);
+    const canceled: string[] = [];
+    const booker = m.book({
+      clock: () => 0,
+      ahead: 100,
+      late: 40,
+      take(item) {
+        booker.cancel();
+        return { cancel: () => canceled.push(nameOf(item)) };
+      },
+    });
+    m.cue({ patch: still, loop: false, hits: [{ at: 50, event: 'whoosh' }] });
+    m.sync(0);
+    expect(canceled).toEqual(['whoosh#0']);
+  });
+
+  it('cancels what it booked ahead and takes no more of the batch when it seeks the mix', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+    const taken: string[] = [];
+    const canceled: string[] = [];
+    let seeks = 1;
+    m.book({
+      clock: () => 0,
+      ahead: 100,
+      late: 40,
+      take(item) {
+        const name = nameOf(item);
+        taken.push(name);
+        if (seeks-- > 0) m.seek(50);
+        return { cancel: () => canceled.push(name) };
+      },
+    });
+    for (const t of [0, 50]) m.sync(t);
+    m.announce('a', { at: 150 });
+    m.announce('b', { at: 160 });
+    m.sync(100);
+    expect(taken).toEqual(['a']);
+    expect(canceled).toEqual(['a']);
   });
 });

@@ -8,6 +8,13 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `take` that cancels its own booker or seeks the mix has the booking it returns canceled where
+  that booking lies ahead, and the sync takes no more of the batch it was handing out, where the
+  returned booking used to play after teardown and a seek went on taking items from the timeline it
+  left.
+- - A `slew`, `lag` or `gate` weighting voices in two mixes on their own clocks keeps what it
+  notes for `inert` per mix: one mix waking no longer stalls the follower in the other, and one
+  mix's read no longer lets the other sleep while its follower is still moving.
 - A booker whose `take` returned a cancel that throws goes on: `cancel()` still retracts every other
   booking and lets go of the mix, and a sync whose retraction threw finishes, where it used to leave
   items queued that the next sync took twice.

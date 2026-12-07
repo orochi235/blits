@@ -85,6 +85,8 @@ export class Book<I, O> implements Booker {
   private prev = Number.NaN;
   private round = 0;
   private canceled = false;
+  /** Counts cancels and seeks, so a batch of takes knows one of its takes made one. */
+  private epoch = 0;
   /** The host time the mix last sought at: a mark at or before it was taken before the seek. */
   private floor = Number.NEGATIVE_INFINITY;
   /** Bookings of marks, by `keyOf`, kept while listed so one already taken is not taken late. */
@@ -121,9 +123,8 @@ export class Book<I, O> implements Booker {
     const due = this.due;
     due.sort((a, b) => a.time - b.time);
     const late = this.opts.late;
+    const epoch = this.epoch;
     for (const d of due) {
-      // A take may cancel the booker, which clears the maps a booking would go into.
-      if (this.canceled) break;
       const lateBy = d.time < now ? now - d.time : 0;
       if (lateBy > late) continue;
       const at = this.est + (d.time - now);
@@ -134,6 +135,12 @@ export class Book<I, O> implements Booker {
       } catch (err) {
         throwLater(err);
       }
+      // A take that canceled the booker or sought the mix ended this batch, and what it booked ahead
+      // goes with the rest.
+      if (this.epoch !== epoch) {
+        if (d.time > now) retract(booking);
+        break;
+      }
     }
     due.length = 0;
     for (const t of this.tracks.values())
@@ -143,6 +150,7 @@ export class Book<I, O> implements Booker {
   cancel(): void {
     if (this.canceled) return;
     this.canceled = true;
+    this.epoch++;
     for (const b of this.marked.values()) if (b.time > this.last) retract(b);
     for (const t of this.tracks.values())
       for (const b of t.booked.values()) if (b.time > this.last) retract(b);
@@ -157,6 +165,7 @@ export class Book<I, O> implements Booker {
    */
   sought(): void {
     if (this.canceled) return;
+    this.epoch++;
     const last = this.last;
     for (const b of this.marked.values()) if (b.time > last) retract(b);
     for (const t of this.tracks.values())
