@@ -91,4 +91,10 @@ describe('compileExpr', () => {
     expect((marked.fn as { input?: boolean }).input).toBe(true);
     expect((plain.fn as { input?: boolean }).input).toBeUndefined();
   });
+
+  it('marks an expression that reads a level inline as an input', () => {
+    const inline = compileExpr({ code: '(s) => level("amount")(s)' }, scope, 0);
+    if ('error' in inline) throw new Error(inline.error);
+    expect((inline.fn as { input?: boolean }).input).toBe(true);
+  });
 });

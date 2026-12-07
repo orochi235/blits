@@ -25,6 +25,8 @@ export interface Scope {
   level(name: string): Signal<Subject>;
   /** The mix's `around` over a circle `r` dots wide that follows the stage's pointer; see `pointer.ts`. */
   around?(r: number, opts?: { ease?: Easing }): Signal<Subject>;
+  /** Every level `level` reads, so code calling it is an input a read back replays. */
+  levels?: ReadonlyMap<string, Signal<Subject>>;
 }
 
 /** Functions compiled code may return as they are, so the mix still knows them: `around`'s signals. */
@@ -76,6 +78,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
   code: string,
   scope: Record<string, unknown>,
   fallback: (...args: Parameters<F>) => ReturnType<F>,
+  reads: readonly object[] = [],
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
@@ -109,7 +112,10 @@ function compileIn<F extends (...args: never[]) => unknown>(
   }) as unknown as F;
   // The wrapper has to stay an input where `inner` is one, or a read back trusts it.
   return {
-    fn: input(fn as unknown as Signal<unknown>, [inner as Signal<unknown>]) as unknown as F,
+    fn: input(
+      fn as unknown as Signal<unknown>,
+      [inner, ...reads] as Signal<unknown>[],
+    ) as unknown as F,
     faults,
   };
 }
@@ -136,7 +142,21 @@ export const compileExpr = <F extends (...args: never[]) => unknown>(
   expr: Expr,
   scope: Scope,
   fallback: ReturnType<F>,
-): Compiled<F> => compileIn<F>(expr.code, namesOf(scope), () => fallback);
+): Compiled<F> =>
+  compileIn<F>(expr.code, namesOf(scope), () => fallback, levelsReadBy(expr.code, scope));
+
+/** A stand-in for the levels code reads when its scope does not list them. */
+const SOME_LEVEL = level<Subject>(0);
+
+/**
+ * The levels `code` may read: it can call `level` when it runs, as `s => level("a")(s)` does, which
+ * its function's own input mark never shows.
+ */
+function levelsReadBy(code: string, scope: Scope): readonly object[] {
+  if (!/\blevel\s*\(/.test(code)) return [];
+  const levels = [...(scope.levels?.values() ?? [])];
+  return levels.length > 0 ? levels : [SOME_LEVEL];
+}
 
 /** A plan with the fields blits reads off what a fit returns. */
 const isPlan = (x: unknown): x is ReturnType<Fit> => {
