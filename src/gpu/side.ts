@@ -250,7 +250,10 @@ export class GpuSide<I> {
       this.stale = true;
       throw error;
     }
-    if (this.outputs.size === 0) this.readback.forget();
+    if (this.outputs.size === 0) {
+      this.readback.forget();
+      this.mirrors.clear();
+    }
     this.rested = this.mix.restful();
   }
 
