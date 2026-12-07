@@ -11,14 +11,17 @@ import {
   numericOf,
   scalarOp,
   vouch,
+  widen,
 } from '../channels.js';
-import { boundsOf, remember } from './members.js';
+import { memberValue } from './member-value.js';
+import { arrayMember, boundsOf, remember } from './members.js';
 
 /** A member's part of a value: read past its end as the member's rest. */
 interface Part {
   of: Channel<unknown>;
   at: number;
   axes: number;
+  array: boolean;
   /** For one number, its rest or 0; else the rest the member's numbers are read past the end as. */
   fill: number;
   fills: readonly number[];
@@ -30,12 +33,6 @@ interface Part {
   /** How `foldAt` folds a one-axis member: by `foldNumber`'s op, the short way round, or neither. */
   op: 'sum' | 'mul' | 'max' | undefined;
   turn: number;
-}
-
-/** `part`'s axes of `v` from `p.at`, copied into `into`: what a wide member's arithmetic reads. */
-function cut(p: Part, v: ArrayLike<number>, into: number[]): number[] {
-  for (let i = 0; i < p.axes; i++) into[i] = v[p.at + i] ?? (p.fills[i] as number);
-  return into;
 }
 
 /** Writes a wide member's result into `out` at its axes. */
@@ -57,24 +54,21 @@ export function vecWide(
   for (const of of list) {
     const axes = axesOf(of);
     const r = of.rest;
-    const fills =
-      axes === 1
-        ? []
-        : Array.isArray(r)
-          ? (r as number[]).slice()
-          : new Array<number>(axes).fill(0);
+    const array = arrayMember(of, axes);
+    const fills = Array.isArray(r) ? r.slice() : new Array<number>(axes).fill(0);
     parts.push({
       of,
       at: n,
       axes,
+      array,
       fill: typeof r === 'number' ? r : 0,
       fills,
       a: doubles(axes, 0),
       b: doubles(axes, 0),
       out: doubles(axes, 0),
-      into: axes === 1 ? undefined : lerpInto(of),
-      op: axes === 1 ? scalarOp(of) : undefined,
-      turn: axes === 1 ? (numericOf(of)?.turn ?? 0) : 0,
+      into: array ? lerpInto(of) : undefined,
+      op: array ? undefined : scalarOp(of),
+      turn: array ? 0 : (numericOf(of)?.turn ?? 0),
     });
     n += axes;
   }
@@ -83,24 +77,38 @@ export function vecWide(
   if (!restless) {
     rest = doubles(n, 0);
     for (const p of parts)
-      if (p.axes === 1) rest[p.at] = p.fill;
+      if (!p.array) rest[p.at] = p.fill;
       else paste(p, p.fills, rest);
   }
   const scaled = list.every((of) => of.scale !== undefined);
-  type Num = Channel<number>;
-  type Arr = Channel<number[]>;
+  type Num = Required<Channel<number>>;
+  type Arr = Required<Channel<number[]>>;
+  let depth = 0;
+  const scratch = (buffer: number[], axes: number) =>
+    depth === 1 ? buffer : new Array<number>(axes);
   const lerpTo = (out: number[] | undefined, x: number[], y: number[], u: number): number[] => {
-    const o = out?.length === n ? out : new Array<number>(n);
-    for (const p of parts) {
-      if (p.axes === 1) {
-        o[p.at] = (p.of as Num).lerp(x[p.at] ?? p.fill, y[p.at] ?? p.fill, u);
-        continue;
+    depth++;
+    try {
+      const o = out?.length === n ? out : new Array<number>(n);
+      for (const p of parts) {
+        if (!p.array) {
+          o[p.at] = (p.of as Num).lerp(x[p.at] ?? p.fill, y[p.at] ?? p.fill, u);
+          continue;
+        }
+        const pa = memberValue(p, x, scratch(p.a, p.axes));
+        const pb = memberValue(p, y, scratch(p.b, p.axes));
+        paste(
+          p,
+          p.into
+            ? (p.into(scratch(p.out, p.axes), pa, pb, u) as number[])
+            : (p.of as Arr).lerp(pa, pb, u),
+          o,
+        );
       }
-      const pa = cut(p, x, p.a);
-      const pb = cut(p, y, p.b);
-      paste(p, p.into ? (p.into(p.out, pa, pb, u) as number[]) : (p.of as Arr).lerp(pa, pb, u), o);
+      return o;
+    } finally {
+      depth--;
     }
-    return o;
   };
   const kinds = list.map((of) => of.kind);
   const channel: Channel<number[]> = {
@@ -108,87 +116,96 @@ export function vecWide(
     bounds: b,
     rest,
     merge: (x, y) => {
-      const out = new Array<number>(n);
-      for (const p of parts) {
-        if (p.axes === 1) out[p.at] = (p.of as Num).merge(x[p.at] ?? p.fill, y[p.at] ?? p.fill);
-        else paste(p, (p.of as Arr).merge(cut(p, x, p.a), cut(p, y, p.b)), out);
+      depth++;
+      try {
+        const out = new Array<number>(n);
+        for (const p of parts) {
+          if (!p.array) out[p.at] = (p.of as Num).merge(x[p.at] ?? p.fill, y[p.at] ?? p.fill);
+          else
+            paste(
+              p,
+              (p.of as Arr).merge(
+                memberValue(p, x, scratch(p.a, p.axes)),
+                memberValue(p, y, scratch(p.b, p.axes)),
+              ),
+              out,
+            );
+        }
+        return out;
+      } finally {
+        depth--;
       }
-      return out;
     },
     scale: !scaled
       ? undefined
       : (v, w) => {
-          const out = new Array<number>(n);
-          for (const p of parts) {
-            if (p.axes === 1)
-              out[p.at] = ((p.of as Num).scale as (v: number, w: number) => number)(
-                v[p.at] ?? p.fill,
-                w,
-              );
-            else
-              paste(
-                p,
-                ((p.of as Arr).scale as (v: number[], w: number) => number[])(cut(p, v, p.a), w),
-                out,
-              );
+          depth++;
+          try {
+            const out = new Array<number>(n);
+            for (const p of parts) {
+              if (!p.array) out[p.at] = (p.of as Num).scale(v[p.at] ?? p.fill, w);
+              else paste(p, (p.of as Arr).scale(memberValue(p, v, scratch(p.a, p.axes)), w), out);
+            }
+            return out;
+          } finally {
+            depth--;
           }
-          return out;
         },
     fold: !scaled
       ? undefined
       : (into, v, w) => {
-          for (const p of parts) {
-            if (p.axes === 1) {
-              const of = p.of as Num;
-              const s = (of.scale as (v: number, w: number) => number)(v[p.at] ?? p.fill, w);
-              into[p.at] = of.merge(into[p.at] ?? p.fill, s);
-              continue;
+          depth++;
+          try {
+            for (const p of parts) {
+              if (!p.array) {
+                const of = p.of as Num;
+                const s = of.scale(v[p.at] ?? p.fill, w);
+                into[p.at] = of.merge(into[p.at] ?? p.fill, s);
+                continue;
+              }
+              const of = p.of as Arr;
+              const held = memberValue(p, into, scratch(p.a, p.axes));
+              const part = memberValue(p, v, scratch(p.b, p.axes));
+              paste(p, of.fold ? of.fold(held, part, w) : of.merge(held, of.scale(part, w)), into);
             }
-            const of = p.of as Arr;
-            const held = cut(p, into, p.a);
-            const part = cut(p, v, p.b);
-            paste(
-              p,
-              of.fold
-                ? of.fold(held, part, w)
-                : of.merge(held, (of.scale as (v: number[], w: number) => number[])(part, w)),
-              into,
-            );
+            return into;
+          } finally {
+            depth--;
           }
-          return into;
         },
     lerp: (x, y, u) => lerpTo(undefined, x, y, u),
   };
   lerpsInPlace(channel as Channel<unknown>, lerpTo as LerpInto);
+  widen(channel as Channel<unknown>, n);
   remember(channel as Channel<unknown>, list);
   // Folded on a lane through its own fold and lerp, as a `quat` is.
   if (rest !== undefined && scaled) {
     vouch(channel as Channel<unknown>, { op: 'own', axes: n });
     foldsAt(channel as Channel<unknown>, (values, base, value, w) => {
-      const v = value as ArrayLike<number>;
-      for (const p of parts) {
-        const at = base + p.at;
-        if (p.axes === 1) {
-          const x = v[p.at] ?? p.fill;
-          if (p.op !== undefined) values[at] = foldNumber(p.op, values[at] as number, x, w);
-          else if (p.turn > 0) values[at] = (values[at] as number) + shortWay(x, p.turn) * w;
-          else {
-            const of = p.of as Num;
-            values[at] = of.merge(
-              values[at] as number,
-              (of.scale as (v: number, w: number) => number)(x, w),
-            );
+      depth++;
+      try {
+        const v = value as ArrayLike<number>;
+        for (const p of parts) {
+          const at = base + p.at;
+          if (!p.array) {
+            const x = v[p.at] ?? p.fill;
+            if (p.op !== undefined) values[at] = foldNumber(p.op, values[at] as number, x, w);
+            else if (p.turn > 0) values[at] = (values[at] as number) + shortWay(x, p.turn) * w;
+            else {
+              const of = p.of as Num;
+              values[at] = of.merge(values[at] as number, of.scale(x, w));
+            }
+            continue;
           }
-          continue;
+          const of = p.of as Arr;
+          const held = scratch(p.a, p.axes);
+          for (let i = 0; i < p.axes; i++) held[i] = values[at + i] as number;
+          const part = memberValue(p, v, scratch(p.b, p.axes));
+          const r = of.fold ? of.fold(held, part, w) : of.merge(held, of.scale(part, w));
+          for (let i = 0; i < p.axes; i++) values[at + i] = r[i] as number;
         }
-        const of = p.of as Arr;
-        const held = p.a;
-        for (let i = 0; i < p.axes; i++) held[i] = values[at + i] as number;
-        const part = cut(p, v, p.b);
-        const r = of.fold
-          ? of.fold(held, part, w)
-          : of.merge(held, (of.scale as (v: number[], w: number) => number[])(part, w));
-        for (let i = 0; i < p.axes; i++) values[at + i] = r[i] as number;
+      } finally {
+        depth--;
       }
     });
   }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   foldAtOf,
   kit,
+  last,
   lerpInto,
   mul,
   numericOf,
@@ -10,9 +11,10 @@ import {
 } from '../../../src/engine/fold/channels.js';
 import { restsAt } from '../../../src/engine/fold/fold.js';
 import { role } from '../../../src/engine/fold/roles/rolefold.js';
+import { rotationsOf } from '../../../src/engine/fold/vec/members.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Handle } from '../../../src/types.js';
-import { ink } from '../../../src/values/color/color.js';
+import { ink, oklab } from '../../../src/values/color/color.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
 import { shortWay } from '../../../src/values/geometry/turns.js';
 import { spaceOf } from '../../../src/values/motion/laws/spaces.js';
@@ -462,3 +464,147 @@ describe('replaces on a vec with a quat member', () => {
     close(omegaOf(start, got.velocity), sumW);
   });
 });
+
+it('composes a one-axis array and a rest-less array as members', () => {
+  const one = vec([vec(1, sum()), sum()]);
+  expect(one.rest).toEqual([0, 0]);
+  expect(one.merge([2, 3], [4, 5])).toEqual([6, 8]);
+  const withLast = vec([vec(2, last<number>()), sum()]);
+  expect(withLast.merge([1, 2, 3], [4, 5, 6])).toEqual([4, 5, 9]);
+  const out = new Float64Array(2);
+  role(one)([2, 4, 6, 8], [0.5, 0.5, 0.5, 0.5], 2, out, 0);
+  expect(Array.from(out)).toEqual([3, 7]);
+});
+
+it('uses member shapes for axis weighting even when zero-width members balance wide ones', () => {
+  const channel = vec([vec(0, sum()), vec(2, sum())]);
+  const m = mix<Part, { v: [number, number] }>(kit({ v: channel }));
+  m.cue({
+    patch: patch(100, () => ({ v: [4, 6] }), { writes: ['v'] }),
+    axes: { v: [0.5, 0.5] },
+  });
+  m.sync(0);
+  expect(m.probe({ id: 0 }).v).toEqual([2, 3]);
+});
+
+it('uses the channel as the receiver of custom scale methods', () => {
+  const ch: Channel<number> = {
+    ...sum(),
+    rest: 1,
+    scale(value, w) {
+      return (this.rest as number) + (value - (this.rest as number)) * w;
+    },
+  };
+  expect(vec(2, ch).scale?.([3, 5], 0.5)).toEqual([2, 3]);
+  expect(vec([ch, ch]).scale?.([3, 5], 0.5)).toEqual([2, 3]);
+  const m = mix<Part, { v: [number, number] }>(kit({ v: vec([ch, ch]) }));
+  m.cue({
+    patch: patch(100, () => ({ v: [3, 5] }), { writes: ['v'] }),
+    axes: { v: [0.5, 0.5] },
+  });
+  m.sync(0);
+  expect(m.probe({ id: 0 }).v).toEqual([3, 4]);
+});
+
+it('preserves the angular and quaternion arithmetic of nested members', () => {
+  const channel = vec([sum(), vec([angle({ turn: 360 }), quat()])]) as unknown as Channel<number[]>;
+  expect(restsAt(channel as Channel<unknown>, [0, 360, 0, 0, 0, -1])).toBe(true);
+  expect(rotationsOf(channel as Channel<unknown>)).toEqual([2]);
+  const linear = vec([sum(), vec([angle({ turn: 360 }), sum()])]) as unknown as Channel<number[]>;
+  const m = mix<Part, Wide>(kit({ v: linear }));
+  const t = tween<Part, Wide, number[]>('v', {
+    from: [0, 350, 0],
+    to: [0, 10, 0],
+    ms: 100,
+    ease: 'linear',
+  });
+  const p = { id: 0 };
+  m.cue({ patch: t, subjects: [p] });
+  m.sync(0);
+  m.probe(p);
+  expect(t.read(p, 50)?.value[1]).toBeCloseTo(360);
+});
+
+it.each([true, false])('averages mixed and wide role headings circularly (lanes=%s)', (lanes) => {
+  for (const wide of [false, true]) {
+    const heading = angle({ turn: 360 });
+    const channel = (wide ? vec([heading, quat()]) : vec([heading, mul()])) as unknown as Channel<
+      number[]
+    >;
+    const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
+    for (const h of [120, 240, 0])
+      m.cue({
+        patch: keys<Part, Wide>(100, [{ at: 0, delta: { v: wide ? [h, 0, 0, 0, 1] : [h, 1] } }]),
+        role: 'headings',
+        axes: wide ? { v: [1, 1, 1, 1, 1] } : undefined,
+      });
+    m.sync(0);
+    expect(m.probe({ id: 0 }).v[0]).toBeCloseTo(0);
+    const axes = channel.rest?.length ?? 0;
+    const values = [120, 240, 0];
+    for (let a = 1; a < axes; a++) values.push(...new Array(3).fill(channel.rest?.[a]));
+    const out = new Float64Array(axes);
+    role(channel)(values, new Array<number>(values.length).fill(1), 3, out, 0);
+    expect(out[0]).toBeCloseTo(0);
+  }
+});
+
+it.each([true, false])(
+  'preserves compact ink through vector folding and roles (lanes=%s)',
+  (lanes) => {
+    const paint = ink();
+    const channel = vec([sum(), paint]) as unknown as Channel<number[]>;
+    const red = oklab(0xff0000);
+    const contribution = [2, ...red];
+    const expected = [2, ...(paint.fold?.(paint.rest?.slice() ?? [], red, 1) ?? [])];
+    expect(channel.fold?.(channel.rest?.slice() ?? [], contribution, 1)).toEqual(expected);
+    const flat = new Float64Array(6);
+    role(channel)(contribution, new Array<number>(6).fill(1), 1, flat, 0);
+    expect(Array.from(flat)).toEqual(expected);
+    for (const axial of [false, true]) {
+      const m = mix<Part, Wide>(kit({ v: channel }), { lanes });
+      m.cue({
+        patch: patch(100, () => ({ v: contribution }), { writes: ['v'] }),
+        role: 'paint',
+        axes: axial ? { v: new Array<number>(6).fill(1) } : undefined,
+      });
+      m.sync(0);
+      expect(m.probe({ id: 0 }).v).toEqual(expected);
+    }
+  },
+);
+
+it('keeps the operands of a wide vector callback intact across reentry', () => {
+  let outer: Channel<[number, number, number]>;
+  const channel: Channel<[number, number]> = {
+    ...vec(2, sum()),
+    lerp(a, b, u) {
+      outer.merge([20, 40, 0], [30, 50, 0]);
+      return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+    },
+  };
+  outer = vec([channel, sum()]);
+  expect(outer.lerp([2, 6, 0], [4, 8, 0], 0.5)).toEqual([3, 7, 0]);
+});
+
+it.each([false, true])(
+  'uses the combined straight distance for length settling (nested=%s)',
+  (nested) => {
+    const channel = (nested
+      ? vec([sum(), vec([quat(), sum()])])
+      : vec([sum(), quat(), sum()])) as unknown as Channel<number[]>;
+    const m = mix<Part, Wide>(kit({ v: channel }));
+    const s = spring<Part, Wide, number[]>('v', {
+      from: [0.08, 0, 0, 0, 1, 0.08],
+      to: [0, 0, 0, 0, 1, 0],
+      settle: 0.1,
+      settleBy: 'length',
+    });
+    const p = { id: 0 };
+    m.cue({ patch: s, subjects: [p] });
+    m.sync(0);
+    m.probe(p);
+    expect(s.read(p, 0)?.value).toEqual([0.08, 0, 0, 0, 1, 0.08]);
+    expect(s.read(p, 2000)?.value).toEqual([0, 0, 0, 0, 1, 0]);
+  },
+);

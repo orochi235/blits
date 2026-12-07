@@ -2,6 +2,7 @@ import type { Channel } from '../../../types.js';
 import { meanTurn } from '../../../values/geometry/turns.js';
 import { axisAt, isVec, numericOf } from '../channels.js';
 import type { RoleScratch } from '../roles/role.js';
+import { memberValue } from './member-value.js';
 import { isWide, type Member, membersOf, memberTurns } from './members.js';
 
 /** By kit slot, the weight a voice gives each axis of a `vec` channel; undefined at full weight. */
@@ -53,9 +54,7 @@ export function axisWeights(
  * A role's members meet all at once on a channel where it is above 0; `turnsOf` says which axes.
  */
 export function turnOf(channel: Channel<unknown>): number {
-  const n = numericOf(channel);
-  if (n?.turn !== undefined) return n.turn;
-  for (const t of n?.turns ?? []) if (t > 0) return t;
+  for (const turn of turnsOf(channel) ?? []) if (turn > 0) return turn;
   return 0;
 }
 
@@ -66,7 +65,7 @@ export function turnOf(channel: Channel<unknown>): number {
 export function turnsOf(channel: Channel<unknown>): readonly number[] | null {
   const n = numericOf(channel);
   if (n?.turn !== undefined) return [n.turn];
-  if (n?.turns !== undefined) return n.turns.some((t) => t > 0) ? n.turns : null;
+  if (n?.turns?.some((t) => t > 0)) return n.turns;
   return memberTurns(channel) ?? null;
 }
 
@@ -87,7 +86,7 @@ export function foldAxesApart(
     if (!(wa > 0)) continue;
     const of = axisAt(channel, a) as Channel<number>;
     const scale = of.scale as (v: number, w: number) => number;
-    into[a] = of.merge(into[a] as number, scale(v[a] ?? (of.rest as number), wa));
+    into[a] = of.merge(into[a] as number, scale.call(of, v[a] ?? (of.rest as number), wa));
   }
   return into;
 }
@@ -109,23 +108,18 @@ function foldMembersApart(
 
 /** Folds member `m`'s part of `v` into its part of `into` at weight `w`, by its own arithmetic. */
 function foldMember(m: Member, into: number[], v: ArrayLike<number>, w: number): void {
-  if (m.axes === 1) {
+  if (!m.array) {
     const of = m.of as Channel<number>;
     const scale = of.scale as (v: number, w: number) => number;
-    into[m.at] = of.merge(into[m.at] as number, scale(v[m.at] ?? (of.rest as number), w));
+    into[m.at] = of.merge(into[m.at] as number, scale.call(of, v[m.at] ?? (of.rest as number), w));
     return;
   }
   const of = m.of as Channel<number[]>;
-  const rest = of.rest as number[];
-  const held = new Array<number>(m.axes);
-  const part = new Array<number>(m.axes);
-  for (let i = 0; i < m.axes; i++) {
-    held[i] = into[m.at + i] as number;
-    part[i] = v[m.at + i] ?? (rest[i] as number);
-  }
+  const held = memberValue(m, into);
+  const part = memberValue(m, v);
   const r = of.fold
     ? of.fold(held, part, w)
-    : of.merge(held, (of.scale as (v: number[], w: number) => number[])(part, w));
+    : of.merge(held, (of.scale as (v: number[], w: number) => number[]).call(of, part, w));
   for (let i = 0; i < m.axes; i++) into[m.at + i] = r[i] as number;
 }
 
@@ -254,21 +248,25 @@ function resolveMembers<I, O>(
       const p = picks[j] as number;
       const f = k.mVoices[p]?.axes?.[slot]?.[m.at];
       const w = (k.mWeights[p] as number) * (f ?? 1);
-      if (!(w > 0)) continue;
       const v = (k.mDeltas[p] as Record<string, unknown>)[name] as ArrayLike<number>;
-      const part =
-        m.axes === 1
-          ? (v[m.at] ?? rest[m.at])
-          : Array.from({ length: m.axes }, (_, i) => v[m.at + i] ?? rest[m.at + i]);
+      if (m.turn > 0) {
+        k.turnVs[j] = v[m.at] ?? (rest[m.at] as number);
+        k.turnWs[j] = w;
+        if (w > 0) sum += w;
+        continue;
+      }
+      if (!(w > 0)) continue;
+      const part = m.array ? memberValue(m, v) : (v[m.at] ?? rest[m.at]);
       const total = sum + w;
       acc = sum === 0 ? part : m.of.lerp(acc, part, w / total);
       sum = total;
     }
+    if (m.turn > 0 && sum > 0) acc = meanTurn(k.turnVs, k.turnWs, 0, picks.length, m.turn);
     for (let i = 0; i < m.axes; i++) {
       out[m.at + i] =
         sum === 0
           ? (rest[m.at + i] as number)
-          : m.axes === 1
+          : !m.array
             ? (acc as number)
             : ((acc as number[])[i] as number);
       taken[m.at + i] = sum;
@@ -296,7 +294,7 @@ export function foldTaken(
     if (!(t > 0)) continue;
     const of = axisAt(channel, a) as Channel<number>;
     const scale = of.scale as (v: number, w: number) => number;
-    into[a] = of.merge(into[a] as number, scale(value[a] as number, t > 1 ? 1 : t));
+    into[a] = of.merge(into[a] as number, scale.call(of, value[a] as number, t > 1 ? 1 : t));
   }
   return into;
 }

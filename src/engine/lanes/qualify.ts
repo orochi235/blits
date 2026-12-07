@@ -1,5 +1,6 @@
 import type { Channel, OffLane } from '../../types.js';
 import { foldAtOf, type Numeric, numericOf } from '../fold/channels.js';
+import { turnOf } from '../fold/vec/axes.js';
 import { byId } from '../history/sorted.js';
 import { crowdable } from '../mix/hosts.js';
 import { eachBall } from '../mix/signals/around.js';
@@ -230,7 +231,14 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
 /** Why a voice cannot run on a lane, its channels aside; undefined where it can. */
 function whyOff<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): OffLane | undefined {
   // A voice writing nothing has no lane to fill, so it stays where its calls are made.
-  return v.slots.length > 0 ? lanes.host.unfit(v) : 'none';
+  if (v.slots.length === 0) return 'none';
+  if (v.spec.role !== undefined)
+    for (const slot of v.slots) {
+      const channel = lanes.host.channels[slot] as Channel<unknown>;
+      // A composite's role needs circular means and its own arithmetic on the remaining axes.
+      if (numericOf(channel)?.op === 'own' && turnOf(channel) > 0) return 'role';
+    }
+  return lanes.host.unfit(v);
 }
 
 /** Whether `keepCallsOff` applies; settable for bench/frame.mjs. */

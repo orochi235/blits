@@ -23,6 +23,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Replacements with a future start are refused before the first sync. Projected replacements keep borrowed velocities in the projection.
 
 - Projected subject drops preserve the earlier stages' poses.
+- A composite spring with a length threshold settles its straight axes together across rotation members.
+
+- Vectors preserve nested member widths, angles, rotations, and compact ink values through folding and motion. Mixed roles average headings circularly, custom scaling keeps its channel, and invalid vector widths are refused before allocation.
+
 - Preserve a pending stagger until its first probe, ask again after a drop or tape fork, and release expired answers and retired shared motions. A shared motion keeps its clock when another voice still plays it.
 - The scheduler releases retired batches and old fades after replacements, and stops revisiting frozen voices once their rate ramps have finished.
 

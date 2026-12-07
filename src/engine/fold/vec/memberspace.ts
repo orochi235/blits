@@ -1,5 +1,5 @@
 import type { Curve } from '../../../values/motion/easing/easing.js';
-import { closed, landsAfter } from '../../../values/motion/laws/closed.js';
+import { closed, landsAfter, lengthOf } from '../../../values/motion/laws/closed.js';
 import type { ClosedIn, LandsAfterIn, Space } from '../../../values/motion/laws/spaces.js';
 import type { Member } from './members.js';
 
@@ -9,6 +9,8 @@ interface Stretch {
   axes: number;
   space: Space | null;
 }
+
+const stretches = new WeakMap<Space, readonly Stretch[]>();
 
 /**
  * The space a motion on a `vec` moves in where some member has one of its own: each such member
@@ -22,17 +24,26 @@ export function spaceOfMembers(
   const parts: Stretch[] = [];
   let widest = 0;
   let any = false;
-  for (const m of members) {
-    // A member stored on more numbers than its space solves, as `ink` is, moves straight.
-    const own = spaceOf(m) ?? null;
-    const space = own !== null && own.axes === m.axes ? own : null;
+  const append = (at: number, axes: number, space: Space | null) => {
     any ||= space !== null;
     const last = parts[parts.length - 1];
-    if (space === null && last !== undefined && last.space === null) last.axes += m.axes;
-    else parts.push({ at: m.at, axes: m.axes, space });
+    if (space === null && last !== undefined && last.space === null) last.axes += axes;
+    else parts.push({ at, axes, space });
     widest = Math.max(widest, (parts[parts.length - 1] as Stretch).axes);
+  };
+  for (const m of members) {
+    const own = spaceOf(m);
+    // A member stored on more numbers than its space solves, as `ink` is, moves straight.
+    const space = own?.axes === m.axes ? own : null;
+    const nested = space === null ? undefined : stretches.get(space);
+    if (nested === undefined) append(m.at, m.axes, space);
+    else for (const part of nested) append(m.at + part.at, part.axes, part.space);
   }
   if (!any) return undefined;
+  const straight = parts.filter((p) => p.space === null);
+  const width = straight.reduce((n, p) => n + p.axes, 0);
+  const distances = new Float64Array(width);
+  const speeds = new Float64Array(width);
   const xs = new Float64Array(widest);
   const vs = new Float64Array(widest);
   const last = members[members.length - 1] as Member;
@@ -52,24 +63,58 @@ export function spaceOfMembers(
     xo: Float64Array,
     vo: Float64Array,
   ): boolean => {
+    const settle = -(law[1] as number);
+    const joint = settle > 0 && width > 0;
     let still = true;
+    let axis = 0;
     for (const p of parts) {
       const o = p.at;
       const landed =
         p.space === null
-          ? closed(law, ease, p.axes, at, ms, x0, x + o, v0, v + o, to, g + o, t, xs, vs)
+          ? closed(
+              law,
+              ease,
+              p.axes,
+              at,
+              ms,
+              x0,
+              x + o,
+              v0,
+              v + o,
+              to,
+              g + o,
+              t,
+              xs,
+              vs,
+              undefined,
+              0,
+              !joint,
+            )
           : p.space.closed(law, ease, at, ms, x0, x + o, v0, v + o, to, g + o, t, xs, vs);
-      still &&= landed;
+      if (!joint || p.space !== null) still &&= landed;
       for (let i = 0; i < p.axes; i++) {
         xo[o + i] = xs[i] as number;
         vo[o + i] = vs[i] as number;
+        if (joint && p.space === null) {
+          distances[axis] = (xs[i] as number) - (to[g + o + i] as number);
+          speeds[axis++] = vs[i] as number;
+        }
       }
     }
-    return still;
+    if (!joint || !still) return still;
+    if (lengthOf(distances, 0, width) > settle || lengthOf(speeds, 0, width) > settle) return false;
+    for (const p of straight)
+      for (let i = p.at; i < p.at + p.axes; i++) {
+        xo[i] = to[g + i] as number;
+        vo[i] = 0;
+      }
+    return true;
   };
   // A stretch lands once every part has, so it can land no sooner than its slowest part.
   const lands: LandsAfterIn = (law, x, xi, v, vi, to, ti) => {
+    const joint = (law[1] as number) < 0 && width > 0;
     let most = 0;
+    let axis = 0;
     for (const p of parts) {
       const o = p.at;
       if (p.space !== null) {
@@ -80,14 +125,21 @@ export function spaceOfMembers(
         continue;
       }
       for (let i = 0; i < p.axes; i++) {
-        xs[i] = (x[xi + o + i] as number) - (to[ti + o + i] as number);
-        vs[i] = v[vi + o + i] as number;
+        const distance = (x[xi + o + i] as number) - (to[ti + o + i] as number);
+        const speed = v[vi + o + i] as number;
+        if (joint) {
+          distances[axis] = distance;
+          speeds[axis++] = speed;
+        } else {
+          xs[i] = distance;
+          vs[i] = speed;
+        }
       }
-      most = Math.max(most, landsAfter(law, p.axes, xs, vs));
+      if (!joint) most = Math.max(most, landsAfter(law, p.axes, xs, vs));
     }
-    return most;
+    return joint ? Math.max(most, landsAfter(law, width, distances, speeds)) : most;
   };
-  return {
+  const space: Space = {
     is: `holds a member that ${inner.join(' and a member that ')}`,
     values: `${last.at + last.axes} numbers, each member's in its own space`,
     axes: last.at + last.axes,
@@ -96,4 +148,6 @@ export function spaceOfMembers(
       ? { landsAfter: lands }
       : {}),
   };
+  stretches.set(space, parts);
+  return space;
 }

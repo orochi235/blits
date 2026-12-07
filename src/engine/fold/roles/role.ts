@@ -4,6 +4,8 @@ import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
 import { markAxial, resolve, together } from '../vec/axes.js';
+import { memberValue } from '../vec/member-value.js';
+import { isWide } from '../vec/members.js';
 
 /**
  * What a fold with a role in play gathers, kept from one fold to the next: the contributions in
@@ -81,13 +83,16 @@ export function own<I, O>(
   k: RoleScratch<I, O>,
   slot: number,
   value: number[],
-  rest: number[],
+  channel: Channel<unknown>,
 ): number[] {
+  const rest = channel.rest as number[];
   let out = k.owned[slot];
   if (out === undefined) {
     out = rest.slice();
     k.owned[slot] = out;
   }
+  if (value.length < rest.length && isWide(channel))
+    return memberValue({ of: channel, at: 0, axes: rest.length }, value, out);
   for (let i = 0; i < out.length; i++)
     out[i] = i < value.length ? (value[i] as number) : (rest[i] as number);
   return out;
@@ -138,7 +143,7 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
         k.heaviest[slot] = weight;
         k.values[slot] =
           this.lerpsInto[slot] !== undefined && channel.scale && Array.isArray(value)
-            ? own(k, slot, value, channel.rest as number[])
+            ? own(k, slot, value, channel)
             : first(value);
         continue;
       }
