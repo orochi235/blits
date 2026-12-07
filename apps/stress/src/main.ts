@@ -1,5 +1,5 @@
 import './app.css';
-import { grid } from '@stress/grid';
+import { createRange, drawGrid } from '@stress/grid';
 import { scenarios } from '@stress/registry';
 import type { Entry, Scenario } from '@stress/scenario';
 
@@ -18,6 +18,7 @@ let entry: Entry;
 let frame = 0;
 let ms = 0;
 let buffer = new Float64Array(0);
+let range = createRange();
 
 for (const name of Object.keys(scenarios)) pick.add(new Option(name, name));
 pick.value = new URLSearchParams(location.search).get('s') ?? 'heatmap';
@@ -30,6 +31,7 @@ function start(resetSize: boolean): void {
   blurb.textContent = entry.blurb;
   live = entry.make({ seed: Number(seedIn.value) || 0, size: Number(sizeIn.value) || entry.size });
   buffer = new Float64Array(live.width);
+  range = createRange();
   frame = 0;
   ms = 0;
 }
@@ -62,7 +64,7 @@ function tick(): void {
   if (s.draw) s.draw(ctx, w, h);
   else {
     s.read(buffer);
-    grid(ctx, buffer, w, h);
+    drawGrid(ctx, buffer, w, h, range);
   }
   if (frame % SHOW_EVERY === 0) show();
   frame++;

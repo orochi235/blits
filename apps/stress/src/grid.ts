@@ -1,26 +1,48 @@
-/** Fallback view: every number `read` wrote as a gray square, scaled to the range seen so far. */
-export function grid(
-  ctx: CanvasRenderingContext2D,
+import { tiling } from '@stress/paint';
+
+/** The lowest and highest reading the fallback view has seen. */
+export interface Range {
+  lo: number;
+  hi: number;
+}
+
+/** A range that has seen nothing yet, for the start of a run. */
+export const createRange = (): Range => ({
+  lo: Number.POSITIVE_INFINITY,
+  hi: Number.NEGATIVE_INFINITY,
+});
+
+/** Draws a reading that isn't a number, which no gray can stand for. */
+const INVALID = '#c33';
+
+/**
+ * Fallback view: draws every number `read` wrote as a gray square, scaled to the range seen so
+ * far. Widens `range` to take in `values`.
+ */
+export function drawGrid(
+  ctx: Pick<CanvasRenderingContext2D, 'fillStyle' | 'fillRect'>,
   values: Float64Array,
   w: number,
   h: number,
+  range: Range,
 ): void {
   const n = values.length;
-  let lo = Number.POSITIVE_INFINITY;
-  let hi = Number.NEGATIVE_INFINITY;
   for (const v of values) {
     if (!Number.isFinite(v)) continue;
-    if (v < lo) lo = v;
-    if (v > hi) hi = v;
+    if (v < range.lo) range.lo = v;
+    if (v > range.hi) range.hi = v;
   }
+  const { lo, hi } = range;
   const span = hi > lo ? hi - lo : 1;
-  const cols = Math.max(1, Math.ceil(Math.sqrt((n * w) / h)));
-  const rows = Math.ceil(n / cols);
+  const { cols, rows } = tiling(n, w, h);
   const cw = w / cols;
   const ch = h / rows;
   for (let i = 0; i < n; i++) {
-    const g = Math.round(255 * (((values[i] as number) - lo) / span));
-    ctx.fillStyle = `rgb(${g} ${g} ${g})`;
+    const v = values[i] as number;
+    if (Number.isFinite(v)) {
+      const g = Math.round(255 * ((v - lo) / span));
+      ctx.fillStyle = `rgb(${g} ${g} ${g})`;
+    } else ctx.fillStyle = INVALID;
     ctx.fillRect((i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
   }
 }
