@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- History restores preserve packed values across repeated loads and pass an explicitly packed
+  `undefined` back to the patch's unpack hook.
+
 - Host history records changes to structured values such as dates and maps, signed zero, and
   prototype-named fields.
 
