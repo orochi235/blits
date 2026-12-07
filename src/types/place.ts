@@ -18,15 +18,17 @@ export type Mark = 'start' | 'in' | 'coast' | 'out' | 'end';
 export type MarkName = Mark | (string & {});
 
 /**
- * Selects voices by what the plan knows of them, never by a channel's value. It looks within the
- * asking voice's own score unless it names another. Where several match, the resolver picks one:
+ * Selects voices by what the plan knows of them, never by a channel's value. Without `score`,
+ * it looks on the asker's score among siblings in the same mix and with the same owner, if any.
+ * Naming a score looks across owners and mixes on the transport, even when the named score is
+ * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
  * `earliest` or `latest` by the mark's time.
  *
  * @category score
  */
 export interface Query {
-  /** The score to look in. Default: the asking voice's own. */
+  /** The score to search across owners and mixes. Unset searches only the asker's siblings. */
   score?: string;
   name?: string;
   tag?: string;
