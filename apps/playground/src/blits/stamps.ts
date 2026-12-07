@@ -3,6 +3,7 @@ import type { Composition } from './composition';
 import { compileExpr, scopeOf } from './expr';
 import { itemOf } from './flow';
 import { type Subject, subjectsOf } from './stage';
+import { drawnWeight } from './weight';
 
 /** How finely a stamp follows its weight: a stamp is redrawn only when this much has changed. */
 const STAMP_STEP = 0.1;
@@ -15,7 +16,7 @@ export function stampWeights(flow: Flow, weights: ReadonlyMap<string, number>): 
     if (!e.to.startsWith('ch:')) continue;
     const item = itemOf(flow, e.from);
     if (!item.startsWith('voice:')) continue;
-    const w = weights.get(item.slice('voice:'.length)) ?? 0;
+    const w = drawnWeight(weights.get(item.slice('voice:'.length)) ?? 0);
     strongest.set(e.to, Math.max(strongest.get(e.to) ?? 0, w));
   }
   let moved = false;

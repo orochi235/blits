@@ -6,6 +6,7 @@ import { FRAME } from './frame';
 import type { Mixed } from './kit';
 import { Player, tryPull } from './player';
 import type { Subject } from './stage';
+import { drawnWeight } from './weight';
 
 /** The channels a track can draw as a line, each read as one number off a pose. */
 const NUMBERS: readonly [string, (p: Mixed) => number][] = [
@@ -89,7 +90,8 @@ export function* weighing(
         for (const [id, h] of weighed) {
           let w = 0;
           // An owner's weight reads its envelope even before it starts, when it shows nothing.
-          if (h.state !== 'pending') for (const s of subjects) w = Math.max(w, h.weightOf(s));
+          if (h.state !== 'pending')
+            for (const s of subjects) w = Math.max(w, drawnWeight(h.weightOf(s)));
           out.weights.get(id)?.push(w);
         }
       },

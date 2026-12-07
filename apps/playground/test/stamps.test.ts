@@ -1,6 +1,7 @@
 import { flowOf } from '@pg/blits/flow';
+import crossfade from '@pg/blits/presets/crossfade';
 import staggerWave from '@pg/blits/presets/stagger-wave';
-import { delaysOf, stampDelays } from '@pg/blits/stamps';
+import { delaysOf, stampDelays, stampWeights } from '@pg/blits/stamps';
 import { describe, expect, it } from 'vitest';
 
 describe('delaysOf', () => {
@@ -17,6 +18,17 @@ describe('delaysOf', () => {
     const c = { ...staggerWave, stage: { kind: 'letters' as const, text: 'ab' } };
     expect(delaysOf(c, '(s) => { if (s.index) throw 1; return 5; }')?.values).toEqual([5, 0]);
     expect(delaysOf(c, '(s) => s.col *')).toBeNull();
+  });
+});
+
+describe('stampWeights', () => {
+  it('stamps a channel at its strongest valid weight when another voice on it reads NaN', () => {
+    const weights = new Map([
+      ['warm', Number.NaN],
+      ['cool', 1],
+    ]);
+    const scale = stampWeights(flowOf(crossfade), weights).nodes.find((n) => n.id === 'ch:scale');
+    expect(scale?.stampWeight).toBe(1);
   });
 });
 
