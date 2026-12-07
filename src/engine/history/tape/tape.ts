@@ -17,38 +17,24 @@ export interface Stage {
   mix<I, O>(of: Mixer<I, O>): Mixer<I, O> | undefined;
 }
 
+type Member = Mixer<unknown, unknown>;
+
+/** The read phase of the calls in one projected advance. */
+export interface ReplayReads {
+  frame: Set<Member>;
+  late: Map<Member, number>;
+}
+
 const live: Stage = { transport: (of) => of, mix: (of) => of };
 
-/** The stage the tape is playing calls on; the live one outside a read ahead's replay. */
-let stage = live;
-/** What a call threw on a read ahead's stage, for `replay` to throw once the tape has the entry back. */
-let failed: { error: unknown } | undefined;
-/** The mixes whose frame read after a call a read ahead's stage has made again, since `takeFramed`. */
-let shown = new Set<Mixer<unknown, unknown>>();
-/**
- * The mixes a call a read ahead's stage has made again came after their frame's read, since
- * `takeLate`, each with the mix time of the last such call.
- */
-let late = new Map<Mixer<unknown, unknown>, number>();
-/** The mix time of the call the tape is making again. */
-let playing = Number.NaN;
-
-/**
- * The mixes whose frame at the time of the calls a read ahead's stage made since the last ask read
- * after one of them, so that time was a frame there; and forgets them.
- */
-export function takeFramed(): ReadonlySet<Mixer<unknown, unknown>> {
-  const out = shown;
-  if (out.size > 0) shown = new Set();
-  return out;
+interface ReplayCall {
+  stage: Stage;
+  at: number;
+  reads?: ReplayReads;
+  failure?: { error: unknown };
 }
 
-/** As `takeFramed`, the mixes a call came after their frame's read, and forgets them. */
-export function takeLate(): ReadonlyMap<Mixer<unknown, unknown>, number> {
-  const out = late;
-  if (out.size > 0) late = new Map();
-  return out;
-}
+let playing: ReplayCall | undefined;
 
 /** Refuses a recorded call a read ahead's copies cannot take. */
 export function unplayable(what: string): never {
@@ -124,7 +110,7 @@ export function record(
   if (muteHeldTape.get(t)?.()) return;
   forkStaggers(on);
   const mixes =
-    sleeping === undefined ? (on.members ?? [on as unknown as Mixer<unknown, unknown>]) : t.members;
+    sleeping === undefined ? [...(on.members ?? [on as unknown as Member])] : [...t.members];
   const slept = sleeping ?? (on.members === undefined ? mixes.filter(dozing) : []);
   for (const m of slept) {
     m.woke ??= { at: Number.NaN };
@@ -136,12 +122,13 @@ export function record(
   const op: TapeOp = {
     label,
     apply() {
-      if (stage === live) {
+      const call = playing;
+      if (call === undefined || call.stage === live) {
         const prior = mixes.map((m) => [m, replayedBeforeRead.get(m)] as const);
         for (const m of before) replayedBeforeRead.set(m, true);
         for (const m of after) replayedBeforeRead.set(m, false);
         try {
-          again(stage);
+          again(live);
         } finally {
           for (const [m, phase] of prior) {
             if (phase === undefined) replayedBeforeRead.delete(m);
@@ -150,13 +137,15 @@ export function record(
         }
         return;
       }
-      for (const m of before) shown.add(m);
-      for (const m of after) late.set(m, playing);
+      if (call.reads !== undefined) {
+        for (const m of before) call.reads.frame.add(m);
+        for (const m of after) call.reads.late.set(m, call.at);
+      }
       // Thrown inside the tape's `redo`, it would leave the tape without the entry.
       try {
-        again(stage);
+        again(call.stage);
       } catch (e) {
-        failed ??= { error: e };
+        call.failure ??= { error: e };
       }
     },
     invert: () => undone,
@@ -257,6 +246,7 @@ export function replay(
   on: Stage = live,
   lands = false,
   pausedStop?: () => boolean,
+  reads?: ReplayReads,
 ): number {
   const tape = transport.tape;
   // A sync or read a replayed call makes would replay that call again, which the tape still holds.
@@ -321,22 +311,16 @@ export function replay(
         begin(onto, at, now, lands && at === u);
       }
       const beforeReplay = transport.replaying;
-      const beforeStage = stage;
       const beforePlaying = playing;
-      const beforeFailed = failed;
-      failed = undefined;
+      const call: ReplayCall = { stage: on, at: s.at, reads };
       transport.replaying = true;
-      stage = on;
-      playing = s.at;
+      playing = call;
       try {
         tape.redo();
-        const failure = failed as { error: unknown } | undefined;
-        if (failure !== undefined) throw failure.error;
+        if (call.failure !== undefined) throw call.failure.error;
       } finally {
         transport.replaying = beforeReplay;
-        stage = beforeStage;
         playing = beforePlaying;
-        failed = beforeFailed;
       }
     }
   } finally {

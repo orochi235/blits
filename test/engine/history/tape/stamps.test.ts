@@ -2,12 +2,15 @@ import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { nextStamp, record, replay } from '../../../../src/engine/history/tape/tape.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { Transport } from '../../../../src/engine/time/transport/transport.js';
 
 it('retains the phase of each same-frame call and resumes that frame after its read', () => {
   const source = new Transport({ ms: 10_000, tape }, true);
-  const m = mix<object, { x: number }>(kit({ x: sum() }), { transport: source });
+  const m = mix<object, { x: number }>(kit({ x: sum() }), { transport: source }) as Mixer<
+    object,
+    { x: number }
+  >;
   const subject = {};
   const at: number[] = [];
   const copy = new Transport(undefined, true);
