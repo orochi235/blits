@@ -77,9 +77,14 @@ export function taping(on: Recorder): boolean {
 
 /**
  * Records a host call, which `again` makes once more when the mix plays past it after a seek, or
- * when a read ahead does, on the stage it is given.
+ * when a read ahead does, on the stage it is given. `jump` marks a seek's jump, which replays as one.
  */
-export function record(on: Recorder, label: string, again: (stage: Stage) => void): void {
+export function record(
+  on: Recorder,
+  label: string,
+  again: (stage: Stage) => void,
+  jump = false,
+): void {
   const tape = on.tape;
   if (tape === undefined || !taping(on)) return;
   const slept = on.members === undefined ? (on as unknown as Mixer<unknown, unknown>) : null;
@@ -109,7 +114,7 @@ export function record(on: Recorder, label: string, again: (stage: Stage) => voi
     invert: () => undone,
   };
   const t = (on as { transport?: Transport }).transport ?? (on as unknown as Transport);
-  t.stamps.mint(madeTo(tape), { at: t.now, u: t.u, seq: t.seq, jump: label === 'jump' });
+  t.stamps.mint(madeTo(tape), { at: t.now, u: t.u, seq: t.seq, jump });
   tape.recordEntry([op], label);
 }
 

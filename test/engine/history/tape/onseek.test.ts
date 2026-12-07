@@ -139,6 +139,22 @@ describe('call', () => {
     ]);
   });
 
+  it('replays a call labeled jump at its own time, as any other', () => {
+    const d = driven();
+    for (let t = 100; t <= 500; t += 100) {
+      d.m.sync(t);
+      if (t === 300) d.m.call('jump', () => d.log.push({ at: d.m.now, seq: d.m.seq, v: 1 }));
+    }
+    d.m.seek(200);
+    const seen: number[] = [];
+    for (let t = 550; t <= 800; t += 50) {
+      d.m.sync(t);
+      seen.push(d.m.now);
+    }
+    expect(seen).toEqual([250, 300, 350, 400, 450, 500]);
+    expect(d.ats()).toEqual([[300, 1]]);
+  });
+
   it('makes it again on a seek forward, and only once though it cues inside', () => {
     const d = driven();
     const other = {};
