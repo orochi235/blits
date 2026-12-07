@@ -6,6 +6,14 @@ This package follows [semver](https://semver.org) and shares the engine's versio
 everything else the patch. The release workflow refuses a `panel-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- A docked panel no longer keeps the floating window's 200 px minimum height, so in a pane shorter
+  than that (a DevTools pane docked at the bottom, say) it fits the pane instead of clipping its lists
+  and plots.
+
 ## 1.8.2
 
 ### Changed
