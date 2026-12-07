@@ -150,6 +150,7 @@ export default demo((d) => {
   const at = new Vector2();
   const under = (x: number, y: number) => {
     const box = canvas.getBoundingClientRect();
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) return undefined;
     at.set(((x - box.left) / box.width) * 2 - 1, -((y - box.top) / box.height) * 2 + 1);
     ray.setFromCamera(at, camera);
     return ray.intersectObjects([...parts.map((p) => p.mesh), field], false)[0];
