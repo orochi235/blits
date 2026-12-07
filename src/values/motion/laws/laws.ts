@@ -37,7 +37,9 @@ export function springLaw(
   const by = settleLaw(settle, settleBy);
   const slow = slowing(settleOn, k === 0, 'a spring with stiffness pulls toward its target');
   const w0 = Math.sqrt(k / m);
-  const zeta = c / (2 * Math.sqrt(k * m));
+  // k·m can overflow or underflow where k/m does not, so its root is taken factor by factor then.
+  const km = k * m;
+  const zeta = c / (2 * (km > 0 && km < Infinity ? Math.sqrt(km) : Math.sqrt(k) * Math.sqrt(m)));
   let law: number[];
   if (k === 0) law = c === 0 ? [DRIFT, by, 0, 0, 0] : [COAST, by, m / c, slow ? SPEED : 0, 0];
   else if (zeta < 1) law = [UNDER, by, zeta, w0, w0 * Math.sqrt(1 - zeta * zeta)];
