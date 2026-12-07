@@ -116,3 +116,13 @@ describe("a shared transport's inert", () => {
     expect(a.probe(part).x).toBeCloseTo(0.32, 6);
   });
 });
+
+describe('a sync repeating the host time after a cue in a sleep', () => {
+  it('starts the cue there', () => {
+    const m = asleep();
+    m.cue({ patch: climb(1000), subjects: [part], loop: false });
+    m.sync(100);
+    m.sync(116);
+    expect(m.probe(part).x).toBeCloseTo(0.16, 6);
+  });
+});

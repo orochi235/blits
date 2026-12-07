@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A sync repeating the last host time starts a cue made since, where one in a sleep used to wait
+  for the next sync that moved the clock.
 - A shared transport's `inert` that answers false no longer leaves the mixes it read before the
   first busy one asleep, so a cue on one of them starts at the next sync rather than the one
   after.
