@@ -61,7 +61,7 @@ const GLOBALS = new Set([
   'parseInt',
   'undefined',
 ]);
-const OPS = new Set(['gate', 'lag', 'around', 'peak', 'share', 'slew']);
+const OPS = new Set(['input', 'gate', 'lag', 'around', 'peak', 'share', 'slew']);
 /** A voice's fields that act on what it plays, in the order they act: when, then who, then how much. */
 export const STEPS = ['stagger', 'target', 'weight'] as const;
 
@@ -87,13 +87,20 @@ function levelNameOf(n: AstNode): string | null {
   const [first] = n.arguments as AstNode[];
   if (first === undefined) return null;
   const arg = unwrapped(first);
-  return arg.type === 'Literal' && typeof arg.value === 'string' ? arg.value : null;
+  if (arg.type === 'Literal' && typeof arg.value === 'string') return arg.value;
+  if (arg.type === 'TemplateLiteral') {
+    const [text, ...rest] = arg.quasis as (AstNode & { value: { cooked: string | null } })[];
+    if (rest.length === 0) return text?.value.cooked ?? null;
+  }
+  return null;
 }
 
 function argText(n: AstNode, code: string): string {
   if (n.type !== 'ObjectExpression') return code.slice(n.start, n.end);
   return (n.properties as AstNode[])
     .map((p) => {
+      if (p.type === 'SpreadElement') return code.slice(p.start, p.end);
+
       const key = isAst(p.key) ? code.slice(p.key.start, p.key.end) : '';
       const value = isAst(p.value) ? code.slice(p.value.start, p.value.end) : '';
       return `${key} ${value}`;
@@ -106,6 +113,9 @@ function argText(n: AstNode, code: string): string {
 export interface SignalFlow extends Flow {
   code: ReadonlyMap<string, string>;
 }
+
+export const edgeId = (from: string, to: string, label?: string, port?: string): string =>
+  JSON.stringify([from, to, label, port]);
 
 export class Builder {
   readonly nodes = new Map<string, FlowNode>();
@@ -120,7 +130,7 @@ export class Builder {
 
   /** An edge; one with a `port` carries a parameter into that named input of `to`. */
   edge(from: string, to: string, label?: string, port?: string) {
-    const id = `${from}->${to}${label ? `:${label}` : ''}`;
+    const id = edgeId(from, to, label, port);
     if (!this.edges.has(id))
       this.edges.set(id, {
         id,
@@ -171,7 +181,10 @@ export class Builder {
     // A copied call can read the same compiler bindings and globals, but no enclosing locals.
     if (
       [...freeReferences(n)].every(
-        (x) => free.has(x) && (EXPR_NAMES.has(x.name as string) || GLOBALS.has(x.name as string)),
+        (x) =>
+          x.type === 'Identifier' &&
+          free.has(x) &&
+          (EXPR_NAMES.has(x.name as string) || GLOBALS.has(x.name as string)),
       )
     )
       this.code.set(id, code.slice(n.start, n.end));
@@ -194,6 +207,15 @@ export class Builder {
     };
     walk(root);
     return found;
+  }
+
+  /** Signal dependencies of a callback that runs in its owner rather than as a separate step. */
+  feed(owner: string, field: string, code: string): void {
+    const parsed = parseExpression(code);
+    if (parsed === null) return;
+    const { root, source } = parsed;
+    for (const input of this.inputs(root, source, `${owner}:patch:${field}`, freeReferences(root)))
+      this.edge(input, owner);
   }
 
   /** The node of `expr`, which `field` of `owner` is: a voice's, a group's or a blend's node id. */

@@ -44,21 +44,23 @@ export function* childrenOf(node: AstNode): Iterable<AstNode> {
   }
 }
 
-type Scope = { parent: Scope | null; names: Set<string>; variable: boolean };
+const RECEIVER = Symbol();
+type Binding = string | typeof RECEIVER;
+type Scope = { parent: Scope | null; names: Set<Binding>; variable: boolean };
 const scopeOf = (parent: Scope | null, variable = false): Scope => ({
   parent,
   names: new Set(),
   variable,
 });
 
-function hasBinding(scope: Scope | null, name: string): boolean {
+function hasBinding(scope: Scope | null, name: Binding): boolean {
   for (let s = scope; s !== null; s = s.parent) if (s.names.has(name)) return true;
   return false;
 }
 
-/** Identifier reads whose bindings are outside this tree, retaining each read's location. */
+/** References whose bindings are outside this tree, retaining each read's location. */
 export function freeReferences(root: AstNode): Set<AstNode> {
-  const reads: { node: AstNode; scope: Scope }[] = [];
+  const reads: { node: AstNode; scope: Scope; binding: Binding }[] = [];
   const bind = (p: unknown, binding: Scope, read: Scope): void => {
     if (!isAst(p)) return;
     if (p.type === 'Identifier') binding.names.add(p.name as string);
@@ -81,7 +83,9 @@ export function freeReferences(root: AstNode): Set<AstNode> {
   const visit = (node: unknown, scope: Scope): void => {
     if (!isAst(node)) return;
     const n = node;
-    if (n.type === 'Identifier') reads.push({ node: n, scope });
+    if (n.type === 'Identifier') reads.push({ node: n, scope, binding: n.name as string });
+    else if (n.type === 'ThisExpression' || n.type === 'Super' || n.type === 'MetaProperty')
+      reads.push({ node: n, scope, binding: RECEIVER });
     else if (n.type === 'MemberExpression') {
       visit(n.object, scope);
       if (n.computed) visit(n.property, scope);
@@ -92,7 +96,10 @@ export function freeReferences(root: AstNode): Set<AstNode> {
       const params = scopeOf(scope);
       if (n.type === 'FunctionDeclaration') bind(n.id, scope, scope);
       else bind(n.id, params, params);
-      if (n.type !== 'ArrowFunctionExpression') params.names.add('arguments');
+      if (n.type !== 'ArrowFunctionExpression') {
+        params.names.add('arguments');
+        params.names.add(RECEIVER);
+      }
       for (const p of n.params as unknown[]) bind(p, params, params);
       visit(n.body, scopeOf(params, true));
     } else if (n.type === 'VariableDeclaration') {
@@ -118,7 +125,7 @@ export function freeReferences(root: AstNode): Set<AstNode> {
       visit(n.discriminant, scope);
       const cases = scopeOf(scope);
       for (const branch of n.cases as AstNode[]) visit(branch, cases);
-    } else if (!['BreakStatement', 'ContinueStatement', 'MetaProperty'].includes(n.type)) {
+    } else if (!['BreakStatement', 'ContinueStatement'].includes(n.type)) {
       const inner =
         BLOCKS.has(n.type) || n.type === 'StaticBlock'
           ? scopeOf(scope, n.type === 'StaticBlock')
@@ -128,12 +135,14 @@ export function freeReferences(root: AstNode): Set<AstNode> {
   };
   visit(root, scopeOf(null, true));
   return new Set(
-    reads
-      .filter(({ node, scope }) => !hasBinding(scope, node.name as string))
-      .map(({ node }) => node),
+    reads.filter(({ binding, scope }) => !hasBinding(scope, binding)).map(({ node }) => node),
   );
 }
 
 /** The names `root` reads that nothing inside it binds. */
 export const freeOf = (root: AstNode): Set<string> =>
-  new Set([...freeReferences(root)].map((node) => node.name as string));
+  new Set(
+    [...freeReferences(root)]
+      .filter((node) => node.type === 'Identifier')
+      .map((node) => node.name as string),
+  );

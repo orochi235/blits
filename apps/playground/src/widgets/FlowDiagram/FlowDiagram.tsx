@@ -97,7 +97,12 @@ export function FlowDiagram({
     const released =
       last?.pins !== undefined && [...last.pins.keys()].some((id) => !positions?.has(id));
     const previous = last?.direction === direction && !released ? last.at : undefined;
-    const edges = edgesOf(flow.edges, direction, [...byId.keys(), ...boxes.keys()]);
+    const edges = edgesOf(
+      flow.edges,
+      direction,
+      [...byId.keys(), ...boxes.keys()],
+      new Set(boxes.keys()),
+    );
     const built = diagramScene(
       {
         nodes: flow.nodes.map((n) => {

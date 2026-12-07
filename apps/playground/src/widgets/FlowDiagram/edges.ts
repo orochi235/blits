@@ -29,6 +29,7 @@ export function edgesOf(
   edges: readonly FlowEdge[],
   direction: LayoutDirection,
   participantIds: readonly string[] = [],
+  boxes: ReadonlySet<string> = new Set(),
 ) {
   const prefix = edgePrefix(participantIds);
   const idOf = (edge: FlowEdge) => prefix + edge.id.replaceAll('%', '%25').replaceAll('/', '%2F');
@@ -43,7 +44,7 @@ export function edgesOf(
           ? e.port === undefined
             ? {}
             : { toPort: inputPortId(e.port) }
-          : portsOf(direction, e)),
+          : { ...portsOf(direction, e), ...(e.param && boxes.has(e.to) ? { toPort: 'n' } : {}) }),
         ...(e.label ? { label: e.label } : {}),
       }),
     ),

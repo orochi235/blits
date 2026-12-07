@@ -24,7 +24,7 @@ it('keeps the owner fade preset’s group and ownership links in the crowded flo
   }
 });
 
-it('keeps the blend preset’s weight wiring in the crowded flow', () => {
+it('keeps the blend preset’s selector wiring in the crowded flow', () => {
   const comp = crowdedComposition();
   expect(comp.blends).toHaveProperty('blend/tone');
   const flow = flowOf(comp);
@@ -33,7 +33,7 @@ it('keeps the blend preset’s weight wiring in the crowded flow', () => {
       expect.objectContaining({
         from: 'expr:blend:blend/tone:weight',
         to: `step:voice:blend/${id}:blend`,
-        port: 'amount',
+        port: 'selector',
       }),
     );
   }

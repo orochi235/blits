@@ -1,6 +1,6 @@
 import type { Kit } from '@msb235/blits';
 import type { Flow } from '@pg/widgets/FlowDiagram/types';
-import { blendBy } from './blend';
+import { blendOf, stopOf } from './blend';
 import { type Composition, isExpr } from './composition';
 import { Builder, type SignalFlow, STEPS } from './flowSignals';
 import { CHANNELS, type ChannelName, DEFAULT_RULES, KIT, type Mixed } from './kit';
@@ -12,8 +12,8 @@ import { writesOf } from './writes';
 export type { SignalFlow };
 
 /** The input a step's parameter plugs into, by the step it sets. */
-const INPUT = { stagger: 'delay', target: 'match', weight: 'amount', blend: 'amount' } as const;
-type Step = keyof typeof INPUT;
+const INPUT = { stagger: 'delay', target: 'match', weight: 'amount', blend: 'selector' } as const;
+type Step = [kind: keyof typeof INPUT, input: string, stop?: number];
 
 /** The signal flow of a composition: what feeds each group and voice, what each voice
  *  writes, and how each channel folds into the pose. Who holds what, what is written and how a
@@ -30,15 +30,16 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
   for (const l of comp.levels) b.level(l.name);
   // A field a voice or group sets as an expression acts on what it plays on the way out: a step
   // in its chain, with the expression feeding in. Returns the end of the chain.
-  const chain = (from: string, hue: number | undefined, steps: [Step, string][]) => {
+  const chain = (from: string, hue: number | undefined, steps: Step[]) => {
     let at = from;
-    for (const [label, input] of steps) {
+    for (const [label, input, stop] of steps) {
       const port = INPUT[label];
       const id = b.node({
         id: `step:${from}:${label}`,
         kind: 'step',
         label,
         inputs: [port],
+        ...(stop === undefined ? {} : { params: [['stop', String(stop)]] }),
         ...(hue !== undefined ? { hue } : {}),
       });
       b.edge(at, id);
@@ -59,9 +60,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       hue: g.hue,
       ...(faulted.has(g.id) ? { faulted: true } : {}),
     });
-    const steps: [Step, string][] = isExpr(g.weight)
-      ? [['weight', b.field(id, 'weight', g.weight)]]
-      : [];
+    const steps: Step[] = isExpr(g.weight) ? [['weight', b.field(id, 'weight', g.weight)]] : [];
     out.set(g.id, chain(id, g.hue, steps));
   }
   // After every chain, since a group can be listed before the group that owns it.
@@ -72,21 +71,33 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
   const written = new Set<ChannelName>();
   const writes: [string, ChannelName][] = [];
   for (const v of comp.voices) {
-    const by = blendBy(comp, v.role);
+    const blend = blendOf(comp, v);
     const id = b.node({
       id: `voice:${v.id}`,
       kind: 'voice',
       label: v.name,
       aside: v.patch.kind,
-      params: voiceParams(v, by !== undefined),
+      params: voiceParams(v, blend !== undefined),
       hue: v.hue,
       ...(faulted.has(v.id) ? { faulted: true } : {}),
     });
-    const steps: [Step, string][] = [];
+    if (v.patch.kind === 'fn') {
+      for (const field of ['at', 'state', 'step'] as const) {
+        const code = v.patch[field];
+        if (code !== undefined) b.feed(id, field, code);
+      }
+    }
+    const steps: Step[] = [];
     for (const field of STEPS) {
       const e = v[field];
-      if (field === 'weight' && by) steps.push(['blend', b.field(`blend:${v.role}`, 'weight', by)]);
-      else if (isExpr(e)) steps.push([field, b.field(id, field, e)]);
+      if (field === 'weight' && blend) {
+        const { role, by, members } = blend;
+        steps.push([
+          'blend',
+          b.field(`blend:${role}`, 'weight', by),
+          stopOf(members.indexOf(v), members.length),
+        ]);
+      } else if (isExpr(e)) steps.push([field, b.field(id, field, e)]);
     }
     const end = chain(id, v.hue, steps);
     const owner = ownerOf(v);

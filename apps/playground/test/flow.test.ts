@@ -366,3 +366,82 @@ it('copies signals using standard globals but not a callback-local replacement',
   const flow = flowOf(comp([voice({ weight: { code: local } })]));
   expect([...flow.code.keys()].some((id) => id.startsWith('sig:'))).toBe(false);
 });
+
+it('keeps both weight edges when imported endpoints contain delimiters', () => {
+  const c = comp([
+    voice({ id: 'c', weight: { code: 'level("a->step:voice:b")' } }),
+    voice({ id: 'b->step:voice:c', weight: { code: 'level("a")' } }),
+  ]);
+  expect(edges(c)).toContainEqual(['level:a->step:voice:b', 'step:voice:c:weight', '']);
+  expect(edges(c)).toContainEqual(['level:a', 'step:voice:b->step:voice:c:weight', '']);
+});
+
+it('feeds the sampler, state, and step dependencies of a function patch into its fold', () => {
+  const c = comp([
+    voice({
+      patch: {
+        kind: 'fn',
+        period: 1000,
+        writes: ['glow'],
+        at: '(phase, s, set) => ({ glow: level("amount")(s, set) })',
+        state: '(s) => level("initial")(s)',
+        step: '(state, dt, s) => state + level("speed")(s) * dt',
+      },
+    }),
+  ]);
+  const diagram = flowOf(c);
+  const ancestors = foldOf(diagram, 'glow').nodes.map((n) => n.id);
+  expect(ancestors).toEqual(
+    expect.arrayContaining(['level:amount', 'level:initial', 'level:speed']),
+  );
+  for (const name of ['amount', 'initial', 'speed']) {
+    expect(diagram.edges).toContainEqual(
+      expect.objectContaining({ from: `level:${name}`, to: 'voice:v' }),
+    );
+  }
+});
+
+it('makes an input signal from a stagger available for reuse', () => {
+  const code = 'input(s => s.index * 30)';
+  const diagram = flowOf(comp([voice({ stagger: { code } })]));
+  expect(diagram.code.get('sig:voice:v:stagger:0')).toBe(code);
+});
+
+it('includes a statically named template literal level in its channel fold', () => {
+  const c = comp([voice({ weight: { code: 'level(`amount`)' } })]);
+  expect(foldOf(flowOf(c), 'glow').nodes.map((n) => n.id)).toContain('level:amount');
+});
+
+it('shows a spread options expression in a signal label', () => {
+  const c = comp([voice({ weight: { code: 'gate(level("amount"), {...{on: 0.8, off: 0.2}})' } })]);
+  expect(node(c, 'sig:voice:v:weight:0')?.label).toContain('...{on: 0.8');
+});
+
+it('labels each blend step with its selector input and the stop for that member', () => {
+  const c = {
+    ...comp([voice({ id: 'a', role: 'cross' }), voice({ id: 'b', role: 'cross' })]),
+    blends: { cross: { code: 'level("mix")' } },
+  };
+  const diagram = flowOf(c);
+  for (const [id, stop] of [
+    ['a', '0'],
+    ['b', '1'],
+  ]) {
+    const to = `step:voice:${id}:blend`;
+    expect(diagram.nodes.find((n) => n.id === to)).toMatchObject({
+      inputs: ['selector'],
+      params: [['stop', stop]],
+    });
+    expect(diagram.edges).toContainEqual(
+      expect.objectContaining({ from: 'level:mix', to, port: 'selector' }),
+    );
+  }
+});
+
+it('withholds a signal fragment that captures its enclosing method receiver', () => {
+  const code = '({ gain: 0.8, make() { return gate(() => this.gain, 0.5); } }).make()';
+  const diagram = flowOf(comp([voice({ weight: { code } })]));
+  expect(diagram.nodes.some((n) => n.kind === 'signal')).toBe(true);
+  expect([...diagram.code.keys()].some((id) => id.startsWith('sig:'))).toBe(false);
+  expect(diagram.code.get('expr:voice:v:weight')).toBe(code);
+});

@@ -1,4 +1,4 @@
-import type { FitStep, Voice } from '@pg/blits/composition';
+import type { FitStep, PatchSource, Voice } from '@pg/blits/composition';
 import { groupParams, levelParams, paramLine, voiceParams } from '@pg/blits/params';
 import { describe, expect, it } from 'vitest';
 import { group } from './helpers';
@@ -132,4 +132,48 @@ describe('levelParams and paramLine', () => {
     ]);
     expect(paramLine(params)).toBe('value 0.5 · range 0–1');
   });
+});
+
+it('previews the sampler of a function patch', () => {
+  const patch = {
+    kind: 'fn' as const,
+    at: '() => ({ glow: 0.8 })',
+    period: 10,
+    writes: ['glow' as const],
+  };
+  expect(voiceParams(voice({ patch }), false)).toContainEqual(['at', patch.at]);
+});
+
+it('preserves vector boundaries in motion options', () => {
+  const patch: PatchSource = {
+    kind: 'glide',
+    channel: 'offset',
+    opts: {
+      bounds: [
+        [-100, -50],
+        [100, 50],
+      ],
+    },
+  };
+  expect(voiceParams(voice({ patch }), false)).toContainEqual(['bounds', '[[-100,-50],[100,50]]']);
+});
+
+it('displays an explicitly immediate fade in', () => {
+  expect(voiceParams(voice({ fade: { in: 0, out: 400 } }), false)).toContainEqual([
+    'fade in',
+    '0 ms',
+  ]);
+});
+
+it('shows different bodies of custom fits with identical parameters', () => {
+  const fit = (body: string) =>
+    groupParams(
+      group({
+        id: 's',
+        kind: 'span',
+        span: { fit: [{ kind: 'code', code: `(span, kids, plan) => ${body}` }] },
+      }),
+    );
+  expect(fit('plan')).toContainEqual(['fit', 'plan']);
+  expect(fit('({ ...plan, share: 0.75 })')).toContainEqual(['fit', '({ ...plan, share: 0.75…']);
 });

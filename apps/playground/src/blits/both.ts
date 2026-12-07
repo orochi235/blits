@@ -1,5 +1,6 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { itemOf } from './flow';
+import { edgeId } from './flowSignals';
 
 const isItem = (id: string) => id.startsWith('voice:') || id.startsWith('group:');
 
@@ -21,14 +22,26 @@ function merged(f: FlowNode, t: FlowNode): FlowNode {
  */
 export function bothOf(flow: Flow, timing: Flow): Flow {
   const byId = new Map(flow.nodes.map((n) => [n.id, n]));
+  const steps = new Map<string, string[]>();
+  for (const n of flow.nodes) {
+    if (n.kind !== 'step') continue;
+    const item = itemOf(flow, n.id);
+    const chain = steps.get(item);
+    if (chain === undefined) steps.set(item, [n.id]);
+    else chain.push(n.id);
+  }
   // A boxed group's node is dropped, so its box carries what the node drew.
   const boxes = (timing.boxes ?? []).map((b) => {
     const n = byId.get(b.id);
     const detail = [n?.detail, b.detail].filter(Boolean).join('\n');
     return {
       ...b,
+      members: b.members.flatMap((id) =>
+        id.startsWith('voice:') ? [id, ...(steps.get(id) ?? [])] : [id],
+      ),
       ...(n?.params?.length ? { params: n.params } : {}),
       ...(detail ? { detail } : {}),
+      ...(n?.faulted ? { faulted: true } : {}),
     };
   });
   const boxed = new Set(boxes.map((b) => b.id));
@@ -51,7 +64,11 @@ export function bothOf(flow: Flow, timing: Flow): Flow {
   for (const e of flow.edges) {
     if (into.has(e.from) && (isItem(e.to) || into.has(e.to))) continue;
     const to = into.get(e.to);
-    edges.push(to === undefined ? e : { ...e, id: `${e.from}->${to}`, to });
+    if (to === undefined) edges.push(e);
+    else {
+      const { port: _, ...edge } = e;
+      edges.push({ ...edge, id: edgeId(e.from, to, e.label), to });
+    }
   }
   return {
     nodes,

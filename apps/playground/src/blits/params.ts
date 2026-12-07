@@ -1,5 +1,6 @@
 import type { Hit, Placement } from '@msb235/blits';
 import { placesStart } from './anchor';
+import { isAst, parseExpression } from './ast';
 import type {
   Expr,
   FitStep,
@@ -40,6 +41,7 @@ function patchParams(p: PatchSource): Param[] {
       if (d !== undefined) out.push([`delay · ${ch}`, ms(d)]);
   } else if (p.kind === 'fn') {
     out.push(['period', ms(p.period)], ['writes', p.writes.join(', ') || 'nothing']);
+    out.push(['at', code({ code: p.at })]);
     if (p.state !== undefined) out.push(['state', clip(p.state)]);
     if (p.step !== undefined) out.push(['state step', clip(p.step)]);
   } else if (p.kind === 'wave') {
@@ -51,7 +53,10 @@ function patchParams(p: PatchSource): Param[] {
   } else {
     out.push(['channel', p.channel]);
     for (const [k, v] of Object.entries(p.opts))
-      out.push([k, typeof v === 'object' && !Array.isArray(v) ? code(v) : String(v)]);
+      out.push([
+        k,
+        Array.isArray(v) ? JSON.stringify(v) : typeof v === 'object' ? code(v) : String(v),
+      ]);
     if (p.ease !== undefined) out.push(['ease', easeName(p.ease)]);
   }
   return out;
@@ -74,8 +79,8 @@ function clockParams(x: Voice | Group, blended = false): Param[] {
   if (x.seek !== undefined) out.push(['seek', ms(x.seek)]);
   if (!blended && typeof x.weight === 'number' && x.weight !== 1)
     out.push(['weight', String(x.weight)]);
-  if (x.fade.in) out.push(['fade in', ms(x.fade.in)]);
-  if (x.fade.out) out.push(['fade out', ms(x.fade.out)]);
+  if (x.fade.in !== undefined) out.push(['fade in', ms(x.fade.in)]);
+  if (x.fade.out !== undefined) out.push(['fade out', ms(x.fade.out)]);
   if (x.fade.ease !== undefined) out.push(['fade ease', easeName(x.fade.ease)]);
   if (x.freeze !== undefined) out.push(['freeze', x.freeze]);
   return out;
@@ -103,8 +108,17 @@ function scoreParams(x: { tags?: string[]; score?: string; hits?: Hit<string>[] 
   return out;
 }
 
-const fitText = (f: FitStep) =>
-  f.kind === 'overrun' && f.cap !== undefined ? `overrun cap ${f.cap}` : f.kind;
+function fitText(f: FitStep): string {
+  if (f.kind === 'code') {
+    const parsed = parseExpression(f.code);
+    const body = parsed?.root.body;
+    return code({
+      code: parsed && isAst(body) ? parsed.source.slice(body.start, body.end) : f.code,
+    });
+  }
+  if (f.kind === 'overrun' && f.cap !== undefined) return `overrun cap ${f.cap}`;
+  return f.kind;
+}
 
 function spanParams(s: SpanSettings | undefined): Param[] {
   if (s === undefined) return [];
