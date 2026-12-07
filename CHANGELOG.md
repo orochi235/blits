@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A watched mix dropped from a shared transport and collected without its watch stopped lets go of
+  the transport, which used to keep running the debugger's sync wrapper every frame.
 - Probing a watched mix into an object with a property that throws when read no longer throws: the
   watcher's copy leaves that property out.
 - A read a watcher makes while handed a frame lands in the next frame it hands over, where the read

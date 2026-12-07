@@ -87,6 +87,12 @@ interface Tap {
 
 export const taps = new WeakMap<object, Tap>();
 
+/** A tapped mix collected unstopped lets go of its transport's sync, as `untap` would. */
+const collected = new FinalizationRegistry<Transport>((transport) => {
+  ctlOf(transport).tapped--;
+  fit(transport);
+});
+
 export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => void): () => void {
   let t = taps.get(mix);
   if (t === undefined) {
@@ -141,6 +147,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
       },
     };
     taps.set(mix, t);
+    collected.register(mix, mix.transport, t);
     ctlOf(mix.transport).tapped++;
     fit(mix.transport);
   }
@@ -197,6 +204,7 @@ export function untap(mix: Any): void {
   if (own === undefined) return;
   own.untap();
   taps.delete(mix);
+  collected.unregister(own);
   ctlOf(mix.transport).tapped--;
   fit(mix.transport);
 }

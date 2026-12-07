@@ -1,8 +1,11 @@
+import { runInNewContext } from 'node:vm';
+import { setFlagsFromString } from 'node:v8';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
+import { transport } from '../../../../src/engine/time/transport/transport.js';
 import type { Mix, Watched, WatchedFrame } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
@@ -89,5 +92,28 @@ describe('watching', () => {
     h.free();
     off();
     m.close();
+  });
+
+  it('takes the sync off a transport once a watched mix dropped from it is collected', async () => {
+    setFlagsFromString('--expose_gc');
+    const gc = runInNewContext('gc') as () => void;
+    const t = transport();
+    const ref = (() => {
+      const m = mix<Part, Pose>(K, { transport: t });
+      m.cue({ patch: clock, start: 0 });
+      entryOf(m).watch(() => {});
+      t.sync(0);
+      t.drop(m);
+      return new WeakRef(m);
+    })();
+    const own = Object.getPrototypeOf(t).sync;
+    expect(t.sync).not.toBe(own);
+    for (let i = 0; i < 20 && t.sync !== own; i++) {
+      await new Promise((r) => setTimeout(r, 0));
+      t.sync(16 * (i + 1));
+      gc();
+    }
+    expect(ref.deref()).toBeUndefined();
+    expect(t.sync).toBe(own);
   });
 });
