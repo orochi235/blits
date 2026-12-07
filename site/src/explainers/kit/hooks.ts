@@ -27,18 +27,18 @@ export const useDark = (): boolean => useMedia('(prefers-color-scheme: dark)');
 /** A stage, its controls, and its caption fit a window about 800 px tall together. */
 const MAX_STAGE_H = 400;
 
-export function useWidth(ref: RefObject<HTMLElement | null>, aspect: number): Size {
+export function useWidth(ref: RefObject<HTMLElement | null>, aspect: number, minHeight = 0): Size {
   const [size, setSize] = useState<Size>({ w: 0, h: 0 });
   useEffect(() => {
     const el = ref.current?.parentElement;
     if (!el) return;
     const ro = new ResizeObserver(([entry]) => {
       const w = Math.floor(entry?.contentRect.width ?? 0);
-      setSize({ w, h: Math.min(MAX_STAGE_H, Math.round(w * aspect)) });
+      setSize({ w, h: Math.min(MAX_STAGE_H, Math.max(minHeight, Math.round(w * aspect))) });
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref, aspect]);
+  }, [ref, aspect, minHeight]);
   return size;
 }
 

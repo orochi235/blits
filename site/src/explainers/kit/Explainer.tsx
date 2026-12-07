@@ -26,6 +26,8 @@ export interface ExplainerProps<I, O, C> {
   duration: number | ((config: C) => number);
   /** Stage height as a fraction of its width, up to `MAX_STAGE_H`. */
   aspect?: number;
+  /** Minimum height in pixels for a stage with fixed-height rows. */
+  minHeight?: number;
   draw(
     ctx: CanvasRenderingContext2D,
     frame: Frame<I, O>,
@@ -103,6 +105,7 @@ function ExplainerBody<I, O, C>({
   normalize,
   duration: length,
   aspect = 0.4,
+  minHeight,
   draw,
   format,
   caption,
@@ -153,7 +156,7 @@ function ExplainerBody<I, O, C>({
   // The frame shown, with the players that made it, so it is drawn with their scene and config.
   const [frame, setFrame] = useState<Shown<I, O, C> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const size = useWidth(canvas, aspect);
+  const size = useWidth(canvas, aspect, minHeight);
   const visible = useVisible(canvas);
   const focused = useFocused();
   // Leaving the window, it settles to rest over the frame it stopped on, and rises from it.
