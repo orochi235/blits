@@ -104,12 +104,14 @@ export default demo((d) => {
           ctx.scale(devicePixelRatio, devicePixelRatio);
           ctx.fillStyle = getComputedStyle(root).color;
           ctx.fillRect(0, HEIGHT - 2, canvas.clientWidth, 2);
+          // The world keeps the width it started at, scaled to fit the canvas as it is now.
+          const px = width > 0 ? canvas.clientWidth / width : SCALE;
           for (const box of boxes) {
             sim.mix.probe(box, pose);
             ctx.save();
-            ctx.translate(pose.position[0] * SCALE, HEIGHT - pose.position[1] * SCALE);
+            ctx.translate(pose.position[0] * px, HEIGHT - pose.position[1] * px);
             ctx.rotate(-pose.rotation);
-            ctx.fillRect(-SIZE * SCALE, -SIZE * SCALE, 2 * SIZE * SCALE, 2 * SIZE * SCALE);
+            ctx.fillRect(-SIZE * px, -SIZE * px, 2 * SIZE * px, 2 * SIZE * px);
             ctx.restore();
           }
         },
