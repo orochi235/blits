@@ -9,8 +9,8 @@ import { leave as leaveClock, startedAt } from '../time/origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from '../time/owner.js';
 import { place, repin, startAt, startOf } from '../time/place.js';
 import { type Fitting, lapse, lapses, unfit } from '../time/spans.js';
+import { landAnnounced } from '../time/transport/announce.js';
 import { wakeMotions, wakeVoice } from '../time/transport/doze.js';
-import { markAt } from '../time/transport/pace.js';
 import { popDue, schedule } from '../voice/due.js';
 import { beginFade, part, release, retire, rouse, stay } from '../voice/fade.js';
 import { expireGone } from '../voice/gone/gone.js';
@@ -55,16 +55,15 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
   }
   mix.frame = nextFrame();
   mix.reducedNow = mix.reduced;
-  for (const a of mix.announced) if (Number.isNaN(a.at)) a.at = mix.u;
   if (mix.waking) wake(mix, now);
   if (mix.pins !== null && mix.pins.size > 0) repin(mix);
   if (mix.anchored > 0) place(mix);
-  if (mix.announced.length > 0 && placesLast(mix)) {
-    // Kept while still ahead, or while history reaches it; anchors waiting on one were placed above,
-    // in every mix on the transport.
-    const reach = mix.opts.history === undefined ? now : mix.transport.keepsFrom();
-    mix.announced = mix.announced.filter((a) => markAt(mix.pace, a, mix.u) >= reach);
-  }
+  // Kept while still ahead, or while history reaches it; anchors waiting on one were placed above,
+  // in every mix on the transport.
+  landAnnounced(
+    mix.transport,
+    !placesLast(mix) ? null : mix.opts.history === undefined ? now : mix.transport.keepsFrom(),
+  );
   // A live mix visits only the voices due by now; a projection, which copies few, visits all.
   const visit = mix.projecting || mix.walkAll ? mix.cued : popDue(mix, now);
   let held: Voice<I, O>[] | null = null;

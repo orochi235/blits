@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A transport with no mix on it lands a mark announced before its first sync at that sync, where
+  it never used to show in `marks`, and lets go of announced marks once history no longer reaches
+  them.
 - A transport's `marks` no longer lists a mark announced by a mix since dropped from it; a seek
   back to before the drop lists it again.
 - Dropping a mix from its transport cancels what its bookers booked ahead, and an input signal it

@@ -21,7 +21,7 @@ import {
   retime,
 } from '../clock.js';
 import { pin } from '../place.js';
-import { type Announced, announce } from './announce.js';
+import { type Announced, announce, landAnnounced } from './announce.js';
 import { dozing } from './doze.js';
 import { type Drive, driveFloor, driven, drivenWhen, steer, steerable } from './drive.js';
 import { Pace } from './pace.js';
@@ -406,6 +406,8 @@ export class Transport implements TransportApi {
     const history = this.history;
     this.kept();
     const reach = this.keepsFrom();
+    // With no mix to move, the transport lands and lets go of its marks itself.
+    if (this.members.length === 0) landAnnounced(this, history === undefined ? this.now : reach);
     // In steps: the tape shifts every entry it keeps to let go of the oldest, and one a second
     // behind reach is never played again: those made before the frame a seek to reach lands in.
     // A store's reach has no end, and it keeps the tape whole.

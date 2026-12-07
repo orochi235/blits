@@ -1,4 +1,5 @@
 import { record } from '../../history/tape/tape.js';
+import { markAt } from './pace.js';
 import type { Transport } from './transport.js';
 
 /**
@@ -49,4 +50,16 @@ export function announce(
     const to = stage.transport(transport);
     to.announced.push({ ...mark, seq: to.seq });
   });
+}
+
+/**
+ * At a move: lands the marks announced as now before any sync at host time now and, given the
+ * mix time `reach` once nothing is left to place anchors on them, lets go of those behind it.
+ */
+export function landAnnounced(transport: Transport, reach: number | null): void {
+  for (const a of transport.announced) if (Number.isNaN(a.at)) a.at = transport.u;
+  if (reach === null || transport.announced.length === 0) return;
+  transport.announced = transport.announced.filter(
+    (a) => markAt(transport.pace, a, transport.u) >= reach,
+  );
 }
