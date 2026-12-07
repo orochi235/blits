@@ -82,9 +82,11 @@ export function syncBlend(c: Composition, from: string): Composition {
 
 /** Role `role` blended by `by`, its voices taking the first one's shared fields; undefined unblends it. */
 export function setBlend(c: Composition, role: string, by: Expr | undefined): Composition {
-  const blends = { ...c.blends };
-  if (by === undefined) delete blends[role];
-  else blends[role] = by;
+  // Built from entries, so a role such as `__proto__` is a key of its own, not the prototype.
+  const blends = Object.fromEntries([
+    ...Object.entries(c.blends ?? {}).filter(([r]) => r !== role),
+    ...(by === undefined ? [] : [[role, by] as const]),
+  ]);
   const lead = c.voices.find((v) => v.role === role);
   return syncBlend({ ...c, blends }, lead?.id ?? '');
 }

@@ -169,6 +169,12 @@ describe('editing a blend', () => {
     expect(on.voices.map((v) => v.rate)).toEqual([2, 2]);
     expect(setBlend(on, 'tone', undefined).blends).toBeUndefined();
   });
+
+  it('blends the role __proto__ like any other', () => {
+    const plain = comp([member(0, { role: '__proto__' }), member(1, { role: '__proto__' })]);
+    const on = setBlend(plain, '__proto__', { code: BY });
+    expect(Object.hasOwn(on.blends ?? {}, '__proto__')).toBe(true);
+  });
 });
 
 describe('a blend elsewhere', () => {
