@@ -50,11 +50,12 @@ export function createEdits<T>(start: T, emit: (x: T) => void, depth = DEPTH) {
     draft,
     /** Runs `edit` with every `set` it makes taken as a `draft`. */
     drafting(edit: () => void) {
+      const outer = routed;
       routed = true;
       try {
         edit();
       } finally {
-        routed = false;
+        routed = outer;
       }
     },
     /** Records the drafts on screen as one step, as a `set` of the value they reached would. */
