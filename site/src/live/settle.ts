@@ -7,6 +7,8 @@ export interface Settles {
   readonly now: number;
   /** How fast its clock runs against frame time. Default 1. */
   readonly rate?: number;
+  readonly reduced?: boolean;
+  time?(timestamp: number): number;
 }
 
 export const settles = (m: object): m is Settles => typeof (m as Settles).voices === 'function';
@@ -34,46 +36,53 @@ export interface Settling {
  * `over` says stop: a voice whose fade ends is done, and cannot rise.
  */
 export function fadeToRest(mixes: () => readonly Settles[], from: number): Settling {
-  const list = mixes();
-  let faded: Handle<never>[] = list.flatMap((x) =>
-    x.voices().filter((h) => h.owner === undefined && (h.state === 'live' || h.state === 'frozen')),
-  );
-  for (const h of faded) h.fade({ over: SETTLE });
-  const clock = list[0];
-  // The mix time it stops at, and the frame time it stops by whatever that clock does.
-  const until = (clock?.now ?? 0) + SETTLE;
+  const faded = new Set<Handle<never>>();
+  const clocks = new Map<Settles, { until: number; synced: number; last: number }>();
   const latest = performance.now() + 2 * SETTLE;
-  let last = Number.NaN;
-  // The frame time the clock last moved at.
-  let synced = from;
+  const add = (now: number, synced = now): void => {
+    for (const mix of mixes()) {
+      if (mix.reduced || !Number.isFinite(mix.now)) continue;
+      let clock = clocks.get(mix);
+      if (clock === undefined) {
+        clock = { until: mix.now + SETTLE, synced, last: mix.now };
+        clocks.set(mix, clock);
+      }
+      const over = clock.until - mix.now;
+      if (!(over > 0)) continue;
+      for (const h of mix.voices()) {
+        if (h.owner !== undefined || (h.state !== 'live' && h.state !== 'frozen') || faded.has(h))
+          continue;
+        h.fade({ over });
+        faded.add(h);
+      }
+    }
+  };
+
+  add(from);
   return {
     ends(now) {
-      if (clock === undefined) return true;
-      const ahead = Math.max(0, now - synced) * Math.max(0, clock.rate ?? 1);
-      return clock.now + ahead >= until || now >= latest;
+      if (now >= latest) return true;
+      if (clocks.size === 0 && mixes().every((mix) => mix.reduced)) return true;
+      for (const [mix, clock] of clocks) {
+        const then =
+          mix.time?.(now) ?? mix.now + Math.max(0, now - clock.synced) * Math.max(0, mix.rate ?? 1);
+        if (then >= clock.until) return true;
+      }
+      return false;
     },
     over(now) {
-      const at = clock?.now ?? Number.NaN;
-      // One that comes up while settling, as a voice anchored to start then does, settles with the rest.
-      for (const x of mixes())
-        for (const h of x.voices())
-          if (
-            h.owner === undefined &&
-            (h.state === 'live' || h.state === 'frozen') &&
-            !faded.includes(h)
-          ) {
-            // At least 1 ms: a fade over none retires the voice at once, and it could not rise.
-            h.fade({ over: Math.max(1, until - at) });
-            faded.push(h);
-          }
-      const step = Number.isNaN(last) ? 0 : at - last;
-      if (at !== last) synced = now;
-      last = at;
-      return at + 1.5 * step >= until || now >= latest;
+      add(now);
+      for (const [mix, clock] of clocks) {
+        const step = mix.now - clock.last;
+        if (step !== 0) clock.synced = now;
+        clock.last = mix.now;
+        if (mix.now + 1.5 * step >= clock.until) return true;
+      }
+      return now >= latest;
     },
     rise() {
       for (const h of faded) h.rise({ over: SETTLE });
-      faded = [];
+      faded.clear();
     },
   };
 }
