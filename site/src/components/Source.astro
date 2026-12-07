@@ -1,5 +1,6 @@
 ---
 import { Code } from 'astro:components';
+import { sourceFiles } from './sourceFiles';
 
 /** An explainer's full source: its own file open, and every file it reaches by a relative import. */
 interface Props {
@@ -14,29 +15,8 @@ const files = import.meta.glob<string>('../explainers/**/*.{ts,tsx}', {
 });
 const text = (path: string) => files[`../explainers/${path}`];
 
-function resolve(from: string, spec: string): string {
-  const parts = [...from.split('/').slice(0, -1), ...spec.split('/')];
-  const out: string[] = [];
-  for (const p of parts) {
-    if (p === '..') out.pop();
-    else if (p !== '.') out.push(p);
-  }
-  const bare = out.join('/');
-  const hit = [bare, `${bare}.ts`, `${bare}.tsx`, `${bare}/index.ts`].find((p) => text(p) !== undefined);
-  if (!hit) throw new Error(`Source: ${from} imports ${spec}, which is not under src/explainers`);
-  return hit;
-}
-
 const { of } = Astro.props;
-if (text(of) === undefined) throw new Error(`Source: no explainer at src/explainers/${of}`);
-const seen = [of];
-for (let i = 0; i < seen.length; i++) {
-  for (const m of text(seen[i]).matchAll(/(?:from|import)\s+'(\.{1,2}\/[^']+)'/g)) {
-    const dep = resolve(seen[i], m[1]);
-    if (!seen.includes(dep)) seen.push(dep);
-  }
-}
-const [own, ...rest] = seen;
+const [own, ...rest] = sourceFiles(of, text);
 const kitFirst = (p: string) => (p.startsWith('kit/') ? 1 : 0);
 const deps = rest.sort((a, b) => kitFirst(a) - kitFirst(b));
 const repo = 'https://github.com/orochi235/blits/blob/main/site/src/explainers';
