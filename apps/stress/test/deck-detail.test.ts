@@ -75,10 +75,10 @@ test('a press settles once after the mix reaches the build end', () => {
   }
 });
 
-test('large decks can seek to the start after reaching a late slide', () => {
+test('large decks can seek to the start after the last slide has ended', () => {
   const d = build(0, 5, undefined);
   try {
-    d.m.seek(175 * SLIDE_MS);
+    d.m.seek(200 * SLIDE_MS + 1000);
     d.m.sync(FRAME_MS);
     expect(() => d.m.seek(0)).not.toThrow();
     expect(d.m.now).toBe(0);

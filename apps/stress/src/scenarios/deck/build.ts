@@ -69,7 +69,8 @@ export function build(seed: number, size: number, lanes: boolean | undefined): D
   const m = mix<Elem, Pose>(BUILD, {
     name: 'deck',
     lanes,
-    history: { ms: Math.max(HISTORY_MS, slides * SLIDE_MS), tape },
+    // The order to wrap can come after the last slide has already ended.
+    history: { ms: Math.max(HISTORY_MS, (slides + 1) * SLIDE_MS), tape },
   });
   const builds: Build[] = [];
   const elems: Elem[] = [];
