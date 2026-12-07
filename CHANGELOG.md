@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A paused debugger hold no longer grows history on idle syncs at the same clock reading.
+
 - The debugger can hold a mix whose tape adapter is frozen.
 
 - A mix that resumes forward playback while held carries its new rate into the live clock.

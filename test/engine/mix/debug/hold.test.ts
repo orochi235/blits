@@ -88,6 +88,20 @@ describe('holding', () => {
     m.close();
   });
 
+  it('keeps one history frame across idle syncs while the debugger is paused', () => {
+    const { m, e } = setup();
+    const h = e.hold();
+    m.sync(110);
+    const seq = m.seq;
+    for (let t = 120; t < 1000; t += 10) m.sync(t);
+    expect(m.seq).toBe(seq);
+    m.cue({ patch: clock, start: m.now });
+    m.sync(1000);
+    expect(m.seq).toBeGreaterThan(seq);
+    h.free();
+    m.close();
+  });
+
   it("wakes the mix's own listeners when taken", () => {
     const { m, e } = setup();
     let woke = 0;

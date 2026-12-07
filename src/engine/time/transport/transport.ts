@@ -403,7 +403,7 @@ export class Transport implements TransportApi {
       now = pace === null ? u : pace.reading(u);
     }
     if (!begun) {
-      this.tick(now);
+      if (!this.idleHeldFrame(now)) this.tick(now);
       const moved = now !== this.now;
       // A sync at the host time it stood at lands what was asked for since, as the next would.
       moveEach(this.members, now, (m) => moved || ((lands || !later) && waits(m)));
@@ -443,6 +443,19 @@ export class Transport implements TransportApi {
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
     if (still) for (const m of this.members) standStill(m);
+  }
+
+  /** A stopped debugger hold has no new history frame until there is something to land. */
+  private idleHeldFrame(now: number): boolean {
+    if (!this.heldStill || this.history === undefined) return false;
+    const frame = this.frames.numbered(this.seq);
+    return (
+      frame !== undefined &&
+      frame.at === now &&
+      frame.u === this.u &&
+      Object.is(frame.k, madeTo(this.tape)) &&
+      !this.members.some((m) => waits(m) || m.bookers !== null)
+    );
   }
 
   /**
