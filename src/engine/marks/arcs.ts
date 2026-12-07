@@ -34,6 +34,14 @@ function segments(arc: Arc, hold: number): ([number, number] | null)[] {
   return out;
 }
 
+/** The enter can hold its last pose through a fade begun before the active part. */
+function playingSegments<I, O>(voice: Voice<I, O>, hold: number): ([number, number] | null)[] {
+  const arc = voice.arc as Arc;
+  return arc.has[0] && voice.out !== null && fadePart(voice, voice.out.at) === 0
+    ? [[0, Number.POSITIVE_INFINITY], null, null]
+    : segments(arc, hold);
+}
+
 /** Where an arc ends on its own clock: Infinity while its hold is open. */
 export function arcEnd<I, O>(voice: Voice<I, O>): number {
   const arc = voice.arc as Arc;
@@ -41,8 +49,14 @@ export function arcEnd<I, O>(voice: Voice<I, O>): number {
 }
 
 /** Whether a fade begun at mix time `cut` takes an arc out before its hold ends, with no exit. */
-function cutsHold<I, O>(voice: Voice<I, O>, cut: number): boolean {
-  return !(cut >= voice.timeAt((voice.arc as Arc).enter + voice.hold));
+export function arcFadePart<I, O>(voice: Voice<I, O>, at: number): 0 | 1 | 2 {
+  const arc = voice.arc as Arc;
+  const local = voice.elapsedAt(at);
+  return local < arc.enter ? 0 : local < arc.enter + voice.hold ? 1 : 2;
+}
+
+function fadePart<I, O>(voice: Voice<I, O>, cut: number): 0 | 1 | 2 {
+  return voice.out?.arcPart ?? arcFadePart(voice, cut);
 }
 
 /**
@@ -51,7 +65,7 @@ function cutsHold<I, O>(voice: Voice<I, O>, cut: number): boolean {
  */
 function heldOf<I, O>(voice: Voice<I, O>): number {
   const out = voice.out;
-  return out !== null && cutsHold(voice, out.at) ? Number.POSITIVE_INFINITY : voice.hold;
+  return out !== null && fadePart(voice, out.at) < 2 ? Number.POSITIVE_INFINITY : voice.hold;
 }
 
 /**
@@ -86,7 +100,7 @@ export function arcShare<I, O>(
   // Its parts freeze on their first frames, so an arc yet to start has to silence them itself.
   if (!(t >= 0)) return 0;
   const hold = heldOf(arcVoice);
-  const segs = segments(arc, hold);
+  const segs = playingSegments(arcVoice, hold);
   const end = arc.enter + hold + arc.exit;
   const blend = reduced ? 0 : arc.blend;
   const mine = segs[child.part];
@@ -141,7 +155,7 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     }
     // Under history a part stays with its arc, quiet, so a seek of the arc back can bring it in.
     if (mix.opts.history !== undefined) continue;
-    const segs = segments(arc, hold);
+    const segs = playingSegments(voice, hold);
     const half = mix.reduced ? 0 : arc.blend / 2;
     for (const child of [...(voice.holding?.children ?? [])]) {
       const s = segs[child.part];
@@ -200,7 +214,7 @@ export function arcMark<I, O>(
   // Faded, or set to fade, before its hold ended: it left with no exit.
   const out = voice.out;
   const cut = out !== null ? out.at : Number.isFinite(voice.outAt) ? voice.outAt : undefined;
-  const cutShort = cut !== undefined && cutsHold(voice, cut);
+  const cutShort = cut !== undefined && fadePart(voice, cut) < 2;
   if (mark === 'coast') return cutShort ? undefined : coast;
   if (mark === 'out') {
     if (cutShort) return cut;

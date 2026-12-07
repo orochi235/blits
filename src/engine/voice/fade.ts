@@ -2,6 +2,7 @@ import type { FadeOptions } from '../../types/voice.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { leave, noted, releasing } from '../history/history.js';
 import { beforeRead, noteDone } from '../history/seek/cut.js';
+import { arcFadePart } from '../marks/arcs.js';
 import { markOf } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -241,9 +242,11 @@ export function beginFade<I, O>(
     voice.seeks++;
   }
   voice.state = 'fading';
+  const from = at ?? nowFor(mix, voice);
   voice.out = {
     from: 1,
-    at: at ?? nowFor(mix, voice),
+    at: from,
+    ...(voice.arc === null ? {} : { arcPart: arcFadePart(voice, from) }),
     over,
     rest: opts.at === 'rest',
     deadline: opts.deadline,
