@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import type { Projection } from '../types.js';
 import { errorOnce, production, warnOnce } from '../warn.js';
 import type { Kernel } from './kernel.js';
 import { mapCopy, staging } from './readback.js';
@@ -18,14 +19,16 @@ export interface Sample {
   readonly fresh: readonly Runner[];
 }
 
-function sample<I>(mix: Mixer<I, unknown>, list: readonly I[], fresh: readonly Runner[]): Sample {
+function sample<I>(
+  frame: Projection<I, unknown>,
+  list: readonly I[],
+  fresh: readonly Runner[],
+): Sample {
   const n = list.length;
   const count = Math.min(SAMPLES, n);
   const picks = Array.from({ length: count }, (_, j) =>
     Math.floor((j * (n - 1)) / Math.max(1, count - 1)),
   );
-  // Read the current pose on copies, without stepping the live CPU voices.
-  const frame = mix.project(mix.now);
   const cpu = picks.map((i) => ({ ...(frame.probe(list[i] as I) as Record<string, unknown>) }));
   return { picks, cpu, fresh };
 }
@@ -97,13 +100,18 @@ export class Twins {
   private readonly checked = new Set<string>();
   private readonly pending = new Set<string>();
 
-  /** The CPU's sample at the frame just folded by `runners`. */
-  sample<I>(mix: Mixer<I, unknown>, list: readonly I[], runners: readonly Runner[]): Sample | null {
+  /** The CPU's sample just before this frame folds. */
+  before<I>(
+    mix: Mixer<I, unknown>,
+    list: readonly I[],
+    runners: readonly Runner[],
+    project: () => Projection<I, unknown>,
+  ): Sample | null {
     if (production() || !Number.isFinite(mix.now)) return null;
     const fresh = runners.filter((r) => !this.checked.has(r.key) && !this.pending.has(r.key));
     if (fresh.length === 0) return null;
     try {
-      return sample(mix, list, fresh);
+      return sample(project(), list, fresh);
     } catch (error) {
       report(fresh, error);
       return null;

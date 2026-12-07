@@ -3,8 +3,8 @@ import type { Mixer } from '../engine/mix/mixer.js';
 import type { Named } from '../engine/subject/named.js';
 import { headOf } from '../engine/voice/records/chain.js';
 import { unreached } from '../engine/voice/records/unreached.js';
-import type { Asked } from '../engine/voice/stagger/asked.js';
-import { staggerMet } from '../engine/voice/stagger/delay.js';
+import { type Asked, withPreviewAnswers } from '../engine/voice/stagger/asked.js';
+import { delayAhead, staggerMet } from '../engine/voice/stagger/delay.js';
 import type { Voice } from '../engine/voice/voice.js';
 
 /** A voice's `stagger` and `target` answers for the registered subjects, in registration order. */
@@ -100,6 +100,16 @@ export class Answers<I> {
     return answer;
   }
 
+  /** Gives a diagnostic projection the same answers without making a live meeting. */
+  preview<T>(voices: readonly Voice<I, unknown>[], read: () => T): T {
+    const by = new Map<object, Asked<unknown>>();
+    for (const v of voices) {
+      if (v.named !== null || !varies(v as Voice<unknown, unknown>)) continue;
+      by.set(v, askedOf(this.at, this.of(v)) as Asked<unknown>);
+    }
+    return withPreviewAnswers(by, read);
+  }
+
   /** Saves the answers and installs the CPU hook only once the GPU has actually folded. */
   install(voice: Voice<I, unknown>): void {
     if (this.made.has(voice)) return;
@@ -192,7 +202,7 @@ export class Answers<I> {
     if (!parted && unreached(voice, headOf(this.mix, s)?.slot ?? -1)) return null;
     if (had === null || (had === undefined && voice.spec.target?.(s) === false)) return null;
     if (voice.spec.stagger === undefined) return 0;
-    return voice.staggers?.next(s) ?? had ?? staggerOf(voice, s);
+    return voice.staggers?.next(s) ?? had ?? delayAhead(this.mix, voice, s, false);
   }
 }
 

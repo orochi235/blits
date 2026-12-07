@@ -9,7 +9,7 @@ import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
 import { originate } from '../../voice/records/held.js';
 import { unreached } from '../../voice/records/unreached.js';
-import type { Asked } from '../../voice/stagger/asked.js';
+import { type Asked, previewAnswers } from '../../voice/stagger/asked.js';
 import type { Voice } from '../../voice/voice.js';
 import { copyHeld, unread } from '../history.js';
 import { Along, type Stand, Store } from '../seek/store.js';
@@ -134,6 +134,7 @@ class Link implements Asked<unknown> {
   readonly up: Link | undefined;
   /** The voice in the live mix the copies descend from. */
   readonly live: Voice<unknown, unknown>;
+  private readonly preview: Asked<unknown> | undefined;
   /** The copy's `made` and `sharing` as it was made. */
   made = 0;
   shared = false;
@@ -149,6 +150,7 @@ class Link implements Asked<unknown> {
   ) {
     this.up = links.get(voice);
     this.live = this.up?.live ?? voice;
+    this.preview = this.up?.preview ?? previewAnswers(this.live);
     this.line = this.up?.line ?? new Store();
     this.at = this.up === undefined ? 0 : this.up.at + 1;
   }
@@ -160,11 +162,11 @@ class Link implements Asked<unknown> {
     const next = live.staggers?.next(subject, h?.reaches === true);
     if (next !== undefined) return next;
     if (h?.reaches) return h.delay;
-    return live.asked?.delay(subject);
+    return this.preview?.delay(subject) ?? live.asked?.delay(subject);
   }
 
   reaches(subject: unknown): boolean | undefined {
-    return this.live.asked?.reaches(subject);
+    return this.preview?.reaches(subject) ?? this.live.asked?.reaches(subject);
   }
 }
 
