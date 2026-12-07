@@ -5,7 +5,14 @@ import type { Channel, Kit } from '../../types.js';
 export const STOCK_BAND = { on: Number.MIN_VALUE, off: 0 } as const;
 
 /** The stock numeric channels' `lerp`, which `vec` applies per axis and lanes call directly. */
-export const lerpNumber = (a: number, b: number, u: number) => a + (b - a) * u;
+export function lerpNumber(a: number, b: number, u: number): number {
+  if (u === 0) return a;
+  if (u === 1) return b;
+  const delta = b - a;
+  return !Number.isFinite(delta) && Number.isFinite(a) && Number.isFinite(b)
+    ? a * (1 - u) + b * u
+    : a + delta * u;
+}
 
 /**
  * Writes `lerp(a, b, u)` into `out` and returns it, or returns a new array where `out` is absent or
