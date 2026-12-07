@@ -201,3 +201,9 @@ describe('a probe into a held pose', () => {
     expect(out.tint).not.toBe(channel.rest);
   });
 });
+
+it('encodes a commuting blend’s partial coverage in an opaque CSS color', () => {
+  const tint = pose(color(multiply()), [[0xff0000, 0.5]]);
+  expect(css(tint)).toMatch(/^oklab\([^/]+\)$/);
+  expect(blendMode(tint)).toBe('multiply');
+});

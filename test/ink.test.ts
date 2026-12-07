@@ -119,6 +119,14 @@ describe('ink()', () => {
     expect(css(pose)).toBe(css([0.6, 0, 0, 1]));
   });
 
+  it('does not let white assign a hue to two opposing colors', () => {
+    const tint = ink();
+    const white = oklab(0xffffff);
+    const gray = tint.merge(tint.merge([0.5, 0.15, 0, 1], [0.5, -0.15, 0, 1]), white);
+    expect(gray[3]).toBeCloseTo(0.3, 12);
+    expect(css(gray)).toBe(css([(1 + (white[0] as number)) / 3, 0, 0, 1]));
+  });
+
   it('rests at no coverage, which toHex reads as what is under it', () => {
     const m = mix<Part, Pose>(kit<Pose>({ tint: ink() }));
     m.sync(0);
