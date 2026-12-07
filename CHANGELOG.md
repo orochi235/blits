@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read ahead across a taped rate change stops at a start pinned to host time where the new rate
+  puts it, so a signal weight that keeps state meets the subject there, where it met it only at the
+  time read.
 - A read ahead past a paused mix clock leaves a voice cued for a later host time waiting, as a seek
   there does, where it started the voice at once.
 - A read ahead that ends on a taped call no longer keeps the mixes that call was made on from being

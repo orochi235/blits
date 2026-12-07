@@ -640,3 +640,24 @@ describe('a read ahead past a paused clock', () => {
     expect(m.project(150).probe(a).x).toBe(m.probe(a).x);
   });
 });
+
+describe('a read ahead across a taped rate change', () => {
+  it('stops at a start pinned to host time where the new rate puts it', () => {
+    const a = { id: 'a' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 10_000, tape } });
+    m.sync(0);
+    m.rate = 2;
+    // A weight that rises from where it first meets the subject, so a later first read shows less.
+    m.cue({ patch: still, start: 100, weight: slew(level<Part>(1), { riseMs: 100, from: 0 }) });
+    const seen = new Map<number, number>();
+    for (let u = 10; u <= 200; u += 10) {
+      m.sync(u);
+      if (u === 20) m.rate = 1;
+      seen.set(m.now, m.probe(a).x);
+    }
+    expect(seen.get(150)).toBeGreaterThan(0);
+    m.seek(20);
+    expect(m.project(150).probe(a).x).toBeCloseTo(seen.get(150) as number, 9);
+  });
+});

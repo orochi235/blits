@@ -5,7 +5,7 @@ import { Mixer } from '../../mix/mixer.js';
 import { ownBlends } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
-import { pin, place } from '../../time/place.js';
+import { pin, place, repin } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
 import { held, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
@@ -165,6 +165,8 @@ function playTo(
       mix: (of) => copies.get(of as unknown as Mixer<unknown, unknown>) as typeof of | undefined,
     });
     c.lag = 0;
+    // A rate the calls set moves a start pinned to host time now, so the next stop is found there.
+    for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
     const after = hostAhead(c, to);
     c.u = Math.max(last, Number.isFinite(after) ? after : c.u);
   }
