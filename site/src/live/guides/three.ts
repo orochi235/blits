@@ -115,7 +115,15 @@ export default demo((d) => {
   const at = new Vector2();
   const under = (x: number, y: number) => {
     const box = canvas.getBoundingClientRect();
-    if (x < box.left || x > box.right || y < box.top || y > box.bottom) return undefined;
+    if (
+      box.width <= 0 ||
+      box.height <= 0 ||
+      x < box.left ||
+      x > box.right ||
+      y < box.top ||
+      y > box.bottom
+    )
+      return undefined;
     at.set(((x - box.left) / box.width) * 2 - 1, -((y - box.top) / box.height) * 2 + 1);
     ray.setFromCamera(at, camera);
     return ray.intersectObjects([...parts.map((p) => p.mesh), field], false)[0];
@@ -127,10 +135,12 @@ export default demo((d) => {
   // Where the pointer rests, so a part moving under it can light.
   let pointer: { x: number; y: number } | undefined;
   let stale = false;
-  d.stops(m.onSeek(() => {
-    stale = true;
-    canvas.classList.remove('three-over');
-  }));
+  d.stops(
+    m.onSeek(() => {
+      stale = true;
+      canvas.classList.remove('three-over');
+    }),
+  );
   const hover = () => {
     if (stale) return;
     const part = pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
