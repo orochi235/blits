@@ -69,7 +69,8 @@ describe('arc parts', () => {
 
   it('leaves at its own end under a fade begun in its exit, whichever frame notices', () => {
     for (const t of [210, 260]) {
-      const m = make();
+      // History keeps its marks once it has left.
+      const m = make({ history: { ms: 10_000, tape } });
       const h = m.arc({
         name: 'w',
         active: { patch: part('b', 1000) },

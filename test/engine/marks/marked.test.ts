@@ -118,7 +118,8 @@ describe('marks from the index', () => {
     expect(dueOf(m, h)).toBe(180);
     m.rate = 0;
     expect(dueOf(m, h)).toBeUndefined();
-    expect(m.marks(0, Number.POSITIVE_INFINITY).filter((k) => k.voice === h.id)).toEqual([]);
+    const ahead = m.marks(0, Number.POSITIVE_INFINITY).filter((k) => k.voice === h.id);
+    expect(ahead.some((k) => k.mark === 'due')).toBe(false);
   });
 
   it('drops a voice’s marks once it leaves, and keeps them under history', () => {
