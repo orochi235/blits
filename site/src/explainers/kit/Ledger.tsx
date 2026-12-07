@@ -15,7 +15,7 @@ export function Ledger<I, O>({
   toggles?: readonly Switch[];
 }) {
   const show = (key: string, v: unknown): ReactNode => {
-    const f = format?.[key];
+    const f = format && Object.hasOwn(format, key) ? format[key] : undefined;
     if (f) return f(v);
     return fmt(v);
   };
