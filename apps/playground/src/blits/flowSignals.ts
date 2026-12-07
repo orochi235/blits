@@ -1,5 +1,5 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { type AstNode, freeOf, isAst, parseExpression } from './ast';
+import { type AstNode, freeReferences, isAst, parseExpression } from './ast';
 import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
 import { levelParams } from './params';
@@ -16,9 +16,9 @@ const clip = (s: string) => {
 };
 const bodyOf = (code: string) => code.replace(/^\s*(\([^)]*\)|\w+)\s*=>\s*/, '');
 
-const calleeOf = (n: AstNode): string | null =>
+const calleeOf = (n: AstNode): AstNode | null =>
   n.type === 'CallExpression' && isAst(n.callee) && n.callee.type === 'Identifier'
-    ? (n.callee.name as string)
+    ? n.callee
     : null;
 
 /** `n` without the parentheses around it. */
@@ -26,7 +26,6 @@ const unwrapped = (n: AstNode): AstNode =>
   n.type === 'ParenthesizedExpression' && isAst(n.expression) ? unwrapped(n.expression) : n;
 
 function levelNameOf(n: AstNode): string | null {
-  if (calleeOf(n) !== 'level') return null;
   const [arg] = n.arguments as AstNode[];
   return arg?.type === 'Literal' && typeof arg.value === 'string' ? arg.value : null;
 }
@@ -84,20 +83,24 @@ export class Builder {
   }
 
   /** The node a signal call stands for, or null when `n` is not one. */
-  signal(at: AstNode, code: string, path: string): string | null {
+  signal(at: AstNode, code: string, path: string, free: ReadonlySet<AstNode>): string | null {
     const n = unwrapped(at);
-    const name = levelNameOf(n);
-    if (name !== null) return this.level(name);
-    const op = calleeOf(n);
-    if (op === null || !OPS.has(op)) return null;
+    const callee = calleeOf(n);
+    if (callee === null || !free.has(callee)) return null;
+    const op = callee.name as string;
+    if (op === 'level') {
+      const name = levelNameOf(n);
+      if (name !== null) return this.level(name);
+    }
+    if (!OPS.has(op)) return null;
     const parts: string[] = [];
     const inputs: string[] = [];
     for (const [i, arg] of (n.arguments as AstNode[]).entries()) {
-      const input = this.signal(arg, code, `${path}.${i}`);
+      const input = this.signal(arg, code, `${path}.${i}`, free);
       if (input !== null) inputs.push(input);
       else {
         parts.push(argText(arg, code));
-        inputs.push(...this.inputs(arg, code, `${path}.${i}`));
+        inputs.push(...this.inputs(arg, code, `${path}.${i}`, free));
       }
     }
     const id = this.node({
@@ -106,18 +109,18 @@ export class Builder {
       label: clip(`${op}(${parts.join(', ')})`),
     });
     // Only a call that reads nothing but compileExpr's names still compiles copied elsewhere.
-    if ([...freeOf(n)].every((x) => EXPR_NAMES.has(x)))
+    if ([...freeReferences(n)].every((x) => free.has(x) && EXPR_NAMES.has(x.name as string)))
       this.code.set(id, code.slice(n.start, n.end));
     for (const input of inputs) this.edge(input, id);
     return id;
   }
 
   /** Every outermost signal call under `root`. */
-  inputs(root: AstNode, code: string, path: string): string[] {
+  inputs(root: AstNode, code: string, path: string, free: ReadonlySet<AstNode>): string[] {
     const found: string[] = [];
     let k = 0;
     const walk = (n: AstNode) => {
-      const id = this.signal(n, code, `${path}.${k}`);
+      const id = this.signal(n, code, `${path}.${k}`, free);
       if (id !== null) {
         k++;
         if (!found.includes(id)) found.push(id);
@@ -136,7 +139,8 @@ export class Builder {
   field(owner: string, field: (typeof STEPS)[number], expr: Expr): string {
     const path = `${owner}:${field}`;
     const parsed = parseExpression(expr.code);
-    const whole = parsed && this.signal(parsed.root, parsed.source, `${path}:0`);
+    const free = parsed ? freeReferences(parsed.root) : new Set<AstNode>();
+    const whole = parsed && this.signal(parsed.root, parsed.source, `${path}:0`, free);
     if (whole) return whole;
     const id = this.node({
       id: `expr:${path}`,
@@ -146,7 +150,7 @@ export class Builder {
     });
     if (parsed && field === 'weight') this.code.set(id, expr.code);
     if (parsed)
-      for (const input of this.inputs(parsed.root, parsed.source, `${path}:e`))
+      for (const input of this.inputs(parsed.root, parsed.source, `${path}:e`, free))
         this.edge(input, id);
     return id;
   }

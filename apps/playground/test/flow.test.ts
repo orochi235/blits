@@ -330,3 +330,17 @@ it('rejects weight source that only parses in sloppy mode', () => {
   expect(flow.nodes.find((n) => n.id === 'expr:voice:v:weight')?.faulted).toBe(true);
   expect(flow.code.has('expr:voice:v:weight')).toBe(false);
 });
+
+it('does not offer a signal fragment whose outer binding shares an inner name', () => {
+  const code =
+    '(() => { const x = 0.5; return lag(() => x + (() => { const x = 0; return x; })()); })()';
+  const flow = flowOf(comp([voice({ weight: { code } })]));
+  expect(flow.nodes.some((n) => n.kind === 'signal')).toBe(true);
+  expect([...flow.code.keys()].some((id) => id.startsWith('sig:'))).toBe(false);
+});
+
+it('does not treat a callback-local helper as a composition signal', () => {
+  const code = 'gate(() => { const level = () => 0.4; return level("gain"); }, 0.2)';
+  const flow = flowOf(comp([voice({ weight: { code } })]));
+  expect(flow.nodes.some((n) => n.id === 'level:gain')).toBe(false);
+});
