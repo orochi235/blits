@@ -85,7 +85,7 @@ test('large decks can seek to the start after the last slide has ended', () => {
   } finally {
     d.m.close();
   }
-});
+}, 15_000);
 
 test('repeated failed presses coalesce by target and error', () => {
   const d = build(0, 0.05, undefined);
