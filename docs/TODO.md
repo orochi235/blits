@@ -36,10 +36,6 @@ Owner tags:
   exists, so a frame's first `atRest` can't answer for a probe made before it. Stamping always costs a
   store write and a rest check on every probe, even for mixes that never call `atRest`; the other
   option narrows the documented promise.
-- **[maintainer] Is a hit behind a voice's or owner's `seek` taken late?** (2026-12-07,
-  `core.time.transport.book` D13, guided fix 19): the reviewer says it should be skipped;
-  `apps/playground/test/groups-compile.test.ts` pins "Behind its seek, 'up' is taken late, as a
-  voice's is". The fix was reverted pending the call.
 - **[maintainer] Should `book` refuse an `ahead` that isn't finite?** (2026-12-07,
   `core.time.transport.book` D17, guided fix 19): with `ahead: Infinity` and a voice that loops
   forever, the booking scan never ends. Refusing a non-finite `ahead` throws for today's working case
