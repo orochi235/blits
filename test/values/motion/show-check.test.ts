@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { type Kind, play, type Show } from '../../../src/show.js';
+import type { ArcSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -28,6 +29,13 @@ const counting = () => {
   };
   return { made, kind };
 };
+
+it('accepts a remapped arc part and rejects a remap on the arc itself', () => {
+  const active = { patch: patch<Row, Pose>(100, () => ({ a: 1 }), { writes: ['a'] }) };
+  const remap = { curve: 'linear' } as const;
+  expectTypeOf({ active: { ...active, remap } }).toMatchTypeOf<ArcSpec<Row, Pose>>();
+  expectTypeOf({ active, remap }).not.toMatchTypeOf<ArcSpec<Row, Pose>>();
+});
 
 describe('play checks a show before cueing any of it', () => {
   it('refuses a bad length before calling any kind', () => {

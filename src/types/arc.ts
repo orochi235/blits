@@ -44,7 +44,9 @@ export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | readonly ArcVoice<I
  *
  * @category score
  */
-export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze'> {
+export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze' | 'remap'> {
+  /** Remap individual parts rather than the arc's own clock. */
+  remap?: never;
   /** What plays as it arrives. The arc's `in` mark is at the later of this part's end and the
    * arc's own fade-in completing, if the arc makes it fully in. */
   enter?: ArcPart<I, O, H>;

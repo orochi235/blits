@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reject an owner remap on ArcSpec at typecheck time. Arc parts still accept remaps.
+
 - Document the finite-number requirement for serialized show parameters.
 
 - Clarify that a kind cue’s requested end limits playback and a finite patch can finish sooner.
