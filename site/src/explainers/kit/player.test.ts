@@ -657,3 +657,63 @@ describe('the explainer player', () => {
     p.close();
   });
 });
+
+it('starts an after-sync event at its displayed frame on the main and solo mixes', () => {
+  const at: number[] = [];
+  const p = new Player(
+    {
+      ...scene,
+      ledger: { subject: () => 's', channels: ['x'] },
+      events: () => [{ at: 100, afterSync: true, run: (m) => at.push(m.now) }],
+    },
+    {},
+    { name: 'player-post-sync-event', duration: 500 },
+  );
+  try {
+    const start = p.at(0).now;
+    const shown = p.at(100);
+    expect(shown.now - start).toBeCloseTo(100);
+    expect(at).toEqual([shown.now, shown.now]);
+    p.at(50);
+    p.at(100);
+    expect(at).toEqual([shown.now, shown.now]);
+  } finally {
+    p.close();
+  }
+});
+
+it('switches a live voice and its ledger mix without replacing the other handles', () => {
+  const p = new Player(
+    {
+      ...scene,
+      ledger: { subject: () => 's', channels: ['x'] },
+      voices: () => [
+        ...scene.voices({}),
+        {
+          name: 'constant',
+          color: 'v2',
+          spec: { patch: patch(500, () => ({ x: 2 }), { writes: ['x'] }), loop: true },
+        },
+      ],
+    },
+    {},
+    { name: 'player-live-toggle', duration: 1000 },
+  );
+  try {
+    const initial = p.at(200);
+    const other = initial.handles[0];
+    if (!other) throw new Error('missing second voice');
+    other.rate = 0.5;
+    const muted = p.setVoiceEnabled('constant', false);
+    expect(muted.handles).toEqual(initial.handles);
+    expect(muted.handles[0]?.rate).toBe(0.5);
+    expect(muted.alone[1]?.x).toBe(0);
+    expect(muted.now).toBe(initial.now);
+    expect(p.at(100).alone[1]?.x).toBe(0);
+    const unmuted = p.setVoiceEnabled('constant', true);
+    expect(unmuted.handles[1]).toBe(initial.handles[1]);
+    expect(unmuted.alone[1]?.x).toBe(2);
+  } finally {
+    p.close();
+  }
+});
