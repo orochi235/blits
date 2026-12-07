@@ -61,6 +61,18 @@ describe('voiceParams', () => {
     ]);
   });
 
+  it("shows a fn patch's step beside its state", () => {
+    const patch = {
+      kind: 'fn' as const,
+      period: 500,
+      writes: ['glow' as const],
+      at: '(p, s, st) => ({ glow: st })',
+      state: '() => 0',
+      step: '(st) => st + 1',
+    };
+    expect(voiceParams(voice({ patch }), false)).toContainEqual(['state step', '(st) => st + 1']);
+  });
+
   it('shows an anchored start as anchored, not as its unused number', () => {
     const v = voice({ start: 500, anchor: { start: { after: 'x' } as never } });
     expect(voiceParams(v, false)).toContainEqual(['start', 'anchored']);

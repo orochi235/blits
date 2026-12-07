@@ -32,6 +32,7 @@ function patchParams(p: PatchSource): Param[] {
   } else if (p.kind === 'fn') {
     out.push(['period', ms(p.period)], ['writes', p.writes.join(', ') || 'nothing']);
     if (p.state !== undefined) out.push(['state', clip(p.state)]);
+    if (p.step !== undefined) out.push(['state step', clip(p.step)]);
   } else if (p.kind === 'wave') {
     out.push(['period', ms(p.period)], ['shape', p.shape]);
     if (p.cycles !== 1) out.push(['cycles', String(p.cycles)]);
