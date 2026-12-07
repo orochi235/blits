@@ -35,11 +35,12 @@ export interface PlanProps {
  */
 export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps) {
   const [xMin, xMax] = range;
-  const { lanes: all, announced: said } = lanesOf(marks, voices);
+  const { lanes: all, announced: told } = lanesOf(marks, voices);
   const lanes = lanesIn(all, range);
-  const announced = said.filter((m) => m.at >= xMin && m.at <= xMax);
+  const announced = told.filter((m) => m.at >= xMin && m.at <= xMax);
   const shown = lanes.slice(0, MAX_LANES);
   const x = (t: number) => ((Math.min(xMax, Math.max(xMin, t)) - xMin) / (xMax - xMin)) * width;
+  const said = ticksFor(announced, x);
   const rows = shown.length + (announced.length > 0 ? 1 : 0);
   const height = Math.max(1, rows) * LANE;
   const head = Number.isFinite(playhead) ? x(playhead) : null;
@@ -63,16 +64,9 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
         {shown.map((l, i) => (
           <LaneRow key={l.key} lane={l} y={i * LANE} x={x} xMin={xMin} xMax={xMax} />
         ))}
-        {announced.map((m) => (
-          <line
-            key={`said-${m.name}-${m.at}`}
-            className="bp-plan-said"
-            x1={x(m.at)}
-            x2={x(m.at)}
-            y1={0}
-            y2={height}
-          >
-            <title>{markTitle(m)}</title>
+        {said.map((g) => (
+          <line key={g.at} className="bp-plan-said" x1={g.at} x2={g.at} y1={0} y2={height}>
+            <title>{g.title}</title>
           </line>
         ))}
         {announced.length > 0 && (
@@ -80,18 +74,14 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
             <text className="bp-plan-name" x={2} y={10}>
               announced
             </text>
-            {labels(announced, x).map(({ m, show }) => (
-              <g key={`a-${m.name}-${m.at}`}>
-                <path
-                  d={`M${x(m.at)} 12l4 4l-4 4l-4 -4z`}
-                  fill="var(--wzl-fg)"
-                  aria-label={markTitle(m)}
-                >
-                  <title>{markTitle(m)}</title>
+            {said.map((g) => (
+              <g key={g.at}>
+                <path d={`M${g.at} 12l4 4l-4 4l-4 -4z`} fill="var(--wzl-fg)" aria-label={g.title}>
+                  <title>{g.title}</title>
                 </path>
-                {show && (
-                  <text className="bp-plan-text" x={x(m.at) + 6} y={LANE - 2}>
-                    {m.name ?? ''}
+                {g.show && (
+                  <text className="bp-plan-text" x={g.at + 6} y={LANE - 2}>
+                    {g.text}
                   </text>
                 )}
               </g>
@@ -166,17 +156,17 @@ function SpanBar({
           <title>{ends}</title>
         </path>
       )}
-      {labels(
+      {ticksFor(
         span.marks.filter((m) => m.at >= xMin && m.at <= xMax),
         x,
-      ).map(({ m, show }) => (
-        <g key={`${m.mark}-${m.at}`}>
-          <line className="bp-plan-tick" x1={x(m.at)} x2={x(m.at)} y1={10} y2={21} stroke={color}>
-            <title>{markTitle(m)}</title>
+      ).map((g) => (
+        <g key={g.at}>
+          <line className="bp-plan-tick" x1={g.at} x2={g.at} y1={10} y2={21} stroke={color}>
+            <title>{g.title}</title>
           </line>
-          {show && (
-            <text className="bp-plan-text" x={x(m.at) + 2} y={LANE - 2}>
-              {m.mark ?? ''}
+          {g.show && (
+            <text className="bp-plan-text" x={g.at + 2} y={LANE - 2}>
+              {g.text}
             </text>
           )}
         </g>
@@ -185,15 +175,32 @@ function SpanBar({
   );
 }
 
-/** Which marks have room for their label beside them, left to right. */
-function labels(marks: readonly MarkInfo[], x: (t: number) => number) {
-  let free = Number.NEGATIVE_INFINITY;
-  return marks.map((m) => {
-    const at = x(m.at);
+/**
+ * The marks as ticks, left to right: marks that land on one pixel share a tick, its label and
+ * title naming them all, and a tick shows its label where there is room beside it.
+ */
+export function ticksFor(
+  marks: readonly MarkInfo[],
+  x: (t: number) => number,
+): { at: number; text: string; title: string; show: boolean }[] {
+  const ticks: { at: number; texts: string[]; titles: string[] }[] = [];
+  for (const m of [...marks].sort((a, b) => a.at - b.at)) {
+    const at = Math.round(x(m.at));
     const text = (m.voice === null ? m.name : m.mark) ?? '';
+    let tick = ticks.at(-1);
+    if (tick?.at !== at) {
+      tick = { at, texts: [], titles: [] };
+      ticks.push(tick);
+    }
+    if (!tick.texts.includes(text)) tick.texts.push(text);
+    tick.titles.push(markTitle(m));
+  }
+  let free = Number.NEGATIVE_INFINITY;
+  return ticks.map(({ at, texts, titles }) => {
+    const text = texts.join('/');
     const show = at >= free;
     if (show) free = at + 4 + text.length * CHAR_PX;
-    return { m, show };
+    return { at, text, title: titles.join('\n'), show };
   });
 }
 
