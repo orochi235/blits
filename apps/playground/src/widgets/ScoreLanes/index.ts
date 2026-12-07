@@ -12,6 +12,9 @@ export interface Clip {
   spreadAt?: number; // ms after start where the first subject starts; default 0
   freezeBefore: boolean;
   freezeAfter: boolean;
+  hatch?: Hatch;
+  inheritedHatch?: boolean;
+  pending?: boolean;
   group?: string;
   locked?: boolean; // start is set elsewhere (anchored): body drag disabled
   depth?: number; // headers above it; the label indents per step
@@ -20,6 +23,7 @@ export interface Clip {
   cut?: { at: number; fade: number }; // ms where a group above ends it, and that group's fade out
   into?: number; // ms of its first pass already behind its start; default 0
   lead?: number; // ms after its start before its first pass, while blits hides it; default 0
+  tickStart?: number; // ms before its cue where hits begin
   ticks?: readonly number[]; // ms into each pass where a notch sits
   stops?: readonly number[]; // the passes its end snaps to, ascending; default every whole number
   inner?: readonly ScoreMark[]; // named times inside it, ms on the score
@@ -27,7 +31,7 @@ export interface Clip {
 }
 
 /** A voice's or group's own marks between its start and end, ms on the score; unfixed is absent. */
-export type BuiltIn = Partial<Record<'in' | 'coast' | 'out', number>>;
+export type BuiltIn = Partial<Record<'start' | 'in' | 'coast' | 'out' | 'end', number>>;
 
 /** A lane heading the clips and headers below it that sit deeper, up to the next that does not. */
 export interface Header {
@@ -37,6 +41,7 @@ export interface Header {
   label: string;
   hue: number;
   start: number; // ms
+  entry?: number; // earliest time its clock can reach
   end: number; // ms; Infinity = open-ended
   fadeIn?: number;
   fadeOut?: number;
@@ -55,7 +60,7 @@ export interface ScoreMark {
 }
 export type Edge = 'start' | 'end';
 export interface Link {
-  from: { clip: string; edge: Edge };
+  from: { clip: string; edge: Edge; mark?: string };
   /**
    * `mark` names one of the clip's `inner` marks, or its in, coast or out, which the link meets in
    * place of the edge where the clip knows its time.

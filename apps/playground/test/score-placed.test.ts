@@ -160,7 +160,7 @@ it('draws reverse freeze edges in chronological order', () => {
 
 it('places a staggered reverse-owned clip where its earliest subject plays', () => {
   const c = comp(
-    [once('a', { owner: 'o', start: 100, stagger: 'index * 100' })],
+    [once('a', { owner: 'o', start: 100, stagger: { code: '(s) => (s.col ? 100 : 0)' } })],
     [group({ id: 'o', rate: -1, seek: 550 })],
   );
   expect(drawn(c).clip('a')?.start).toBe(0);
@@ -229,9 +229,9 @@ it('keeps its own earlier fade when ending with its owner', () => {
   expect(drawn(c).clip('a')?.cut).toEqual({ at: 300, fade: 200 });
 });
 
-it('links the anchor’s in mark to the last successfully compiled name match', () => {
+it('links the anchor’s in mark to the successfully compiled name match', () => {
   const c = comp([
-    once('a', { name: 'intro', start: 100 }),
+    once('a', { name: 'intro', start: 100, target: { code: '(s) =>' } }),
     once('b', { name: 'intro', start: 500 }),
     once('c', { fade: { in: 100 }, anchor: { in: { with: 'intro' } } }),
   ]);

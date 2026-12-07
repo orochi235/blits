@@ -35,7 +35,8 @@ function menuItems(c: Clip, clips: readonly Clip[]): MenuButtonItem[] {
   const now = hatchOf(c);
   const items: MenuButtonItem[] = HATCHES.map(([h, text]) => ({
     value: `hatch:${h ?? 'none'}`,
-    label: h === now ? `✓ ${text}` : text,
+    label: h === now ? `✓ ${text}${c.inheritedHatch ? ' (inherited from group)' : ''}` : text,
+    disabled: h === null && c.inheritedHatch,
   }));
   for (const o of clips) {
     if (o.id === c.id || o.lane === c.lane || (c.group !== undefined && o.group === c.group))
@@ -89,6 +90,12 @@ export function ClipLane(p: ClipLaneProps) {
   const { raw, clip: c, scale, duration, labelW, hatchMask } = p;
   const top = p.laneTop + 4;
   const h = p.laneH - 12;
+  if (c.pending)
+    return (
+      <text className={s.label} x={6 + INDENT * (c.depth ?? 0)} y={top + h / 2 + 4}>
+        {c.label} · waiting for placement
+      </text>
+    );
   const cut = cutOf(c);
   const open = !Number.isFinite(shownEnd(c));
   const end = Math.min(shownEnd(c), duration);
