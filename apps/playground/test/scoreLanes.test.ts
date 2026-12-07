@@ -142,6 +142,20 @@ describe('ScoreLanes', () => {
     expect(onScrub).toHaveBeenCalledTimes(2);
   });
 
+  it('scrubs to where the pointer is let go', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onScrub = vi.fn();
+    const svg = mount({ onScrub, labelWidth: 0 });
+    pointer(svg.querySelector('[aria-label="playhead"]') as Element, 'pointerdown', 100);
+    pointer(svg, 'pointerup', 500);
+    expect(onScrub).toHaveBeenLastCalledWith(2000);
+    act(() => root?.unmount());
+    const strips = mount({ onScrub, open: false, labelWidth: 0 });
+    pointer(strips, 'pointerdown', 100);
+    pointer(strips, 'pointerup', 750);
+    expect(onScrub).toHaveBeenLastCalledWith(3000);
+  });
+
   it('draws a track whose samples share a time with no duplicate keys', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mount({

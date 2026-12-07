@@ -48,7 +48,10 @@ export function Strips(props: ScoreLanesProps) {
         scrub(e);
       }}
       onPointerMove={(e) => held.current === e.pointerId && scrub(e)}
-      onPointerUp={release}
+      onPointerUp={(e) => {
+        if (held.current === e.pointerId) scrub(e);
+        release(e);
+      }}
       onPointerCancel={release}
       onLostPointerCapture={release}
     >

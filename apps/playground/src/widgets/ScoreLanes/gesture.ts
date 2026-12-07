@@ -88,7 +88,8 @@ export function useGesture(o: GestureOptions) {
   };
   const onUp = (e: PointerEvent) => {
     if (stray(e)) return;
-    if (drag && 'link' in drag) {
+    if (drag && 'scrub' in drag) scrubTo(local(e).x);
+    else if (drag && 'link' in drag) {
       const p = local(e);
       const lane = laneAt(p.y);
       const t = scale.t(p.x);
