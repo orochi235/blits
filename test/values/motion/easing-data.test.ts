@@ -119,3 +119,10 @@ it('solves a Bézier near its vertical endpoint rather than accepting small inpu
   const t = Math.cbrt(u);
   expect(curve({ bezier: [0, 1, 0, 1] })(u)).toBeCloseTo(1 - (1 - t) ** 3, 7);
 });
+
+it('keeps the first output until a doubled first stop jumps', () => {
+  const ease = curve({ linear: [[0, 0.25], [0.5, 0.25], 1] });
+  expect(ease(0.1)).toBe(0);
+  expect(ease(0.25)).toBe(0.5);
+  expect(ease(0.625)).toBe(0.75);
+});

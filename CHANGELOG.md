@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A CSS linear easing holds the first output before a doubled first stop, in both the CPU and GPU implementations.
+
 - Bézier easings near a vertical tangent reach the requested progress on CPU and GPU.
 
 - Retargeting distinguishes steep linear easings from small jumps at their start.

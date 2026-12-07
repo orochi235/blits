@@ -57,7 +57,7 @@ fn blits_ease_points(at: u32, u: f32) -> f32 {
   let ay = values[p + 2u * a + 1u];
   let bx = values[p + 2u * a + 2u];
   let by = values[p + 2u * a + 3u];
-  if (ax == bx) { return by; }
+  if (ax == bx) { return select(by, ay, u < ax); }
   return ay + (by - ay) * ((u - ax) / (bx - ax));
 }
 

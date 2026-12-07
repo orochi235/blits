@@ -208,8 +208,8 @@ function linearCurve(list: readonly LinearPoint[]): Curve {
     const a = Math.min(Math.max(below, 0), n - 2);
     const ax = xs[a] as number;
     const bx = xs[a + 1] as number;
-    if (ax === bx) return ys[a + 1] as number;
     const ay = ys[a] as number;
+    if (ax === bx) return u < ax ? ay : (ys[a + 1] as number);
     return ay + ((ys[a + 1] as number) - ay) * ((u - ax) / (bx - ax));
   };
   const points: number[] = [];
