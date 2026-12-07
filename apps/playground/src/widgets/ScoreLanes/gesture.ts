@@ -1,5 +1,5 @@
 import { type PointerEvent, type RefObject, useState } from 'react';
-import { dragEdit, groupDrop, type Handle } from './drag';
+import { dragEdit, endLoop, groupDrop, type Handle } from './drag';
 import { RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
 import type { Clip, ClipEdit, Edge } from './index';
 
@@ -119,7 +119,10 @@ export function useGesture(o: GestureOptions) {
       if (edit) o.onEdit(edit);
     } else if (drag) {
       const x = local(e).x;
-      const edit = preview || x !== drag.x0 ? editAt(drag, x) : null;
+      const moved = preview !== null || x !== drag.x0;
+      // An open loop's end is a button: pressed without a drag, it ends the loop as Enter does.
+      const loop = drag.handle === 'end' && !Number.isFinite(shownEnd(drag.clip));
+      const edit = moved ? editAt(drag, x) : loop ? endLoop(drag.clip) : null;
       if (edit) o.onEdit(edit);
     }
     reset();

@@ -186,6 +186,15 @@ describe('ScoreLanes', () => {
     expect(onEdit).toHaveBeenCalledTimes(2);
   });
 
+  it('ends an open loop when its arrow is clicked, as Enter does', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({ clips: [clip({ passes: Number.POSITIVE_INFINITY })], onEdit });
+    pointer(svg.querySelector('[aria-label="end a\'s loop"]') as Element, 'pointerdown', 990);
+    pointer(svg, 'pointerup', 990);
+    expect(onEdit).toHaveBeenCalledWith({ clip: 'a', kind: 'passes', passes: 1 });
+  });
+
   it('draws a track whose samples share a time with no duplicate keys', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mount({

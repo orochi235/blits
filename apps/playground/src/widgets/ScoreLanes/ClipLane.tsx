@@ -2,7 +2,7 @@ import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import { MenuButton, type MenuButtonItem } from '@weasel-js/ui';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { dragEdit, fadeRoom, type Handle, hatchOf } from './drag';
+import { endLoop, fadeRoom, type Handle, hatchOf } from './drag';
 import {
   clipPolygon,
   cutOf,
@@ -265,7 +265,7 @@ export function ClipLane(p: ClipLaneProps) {
           onKeyDown={(e) => {
             if (!activates(e)) return;
             e.preventDefault();
-            const edit = dragEdit(raw, 'end', 0);
+            const edit = endLoop(raw);
             if (edit) p.onEdit(edit);
           }}
         >

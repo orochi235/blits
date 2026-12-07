@@ -12,6 +12,9 @@ export function dragEdit(c: Clip, handle: Handle, dt: number): ClipEdit | null {
   return { clip: c.id, kind: handle, ms };
 }
 
+/** An open loop made finite: its first stop, or one pass. */
+export const endLoop = (c: Clip): ClipEdit | null => dragEdit(c, 'end', 0);
+
 /** The stop nearest `x`: of `c.stops`, or the whole number from 1 to `MAX_PASSES`. */
 function nearest(c: Clip, x: number): number {
   if (!c.stops) return Math.min(MAX_PASSES, Math.max(1, Math.round(x)));
