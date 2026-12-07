@@ -55,7 +55,7 @@ export function submit<I>(s: Submission<I>, outputs: Map<string, GpuChannel>): G
   } else writeRanges(dev, v, 0, data, s.placed.changed);
   const enc = dev.createCommandEncoder();
   s.mirrors.upload(dev, persub, persub !== hadSub);
-  s.timings.upload(dev, enc, persub, persub !== hadSub);
+  s.timings.upload(dev, enc, persub, s.stale || persub !== hadSub);
   s.reads.upload(dev, persub);
   s.hosted.upload(dev, persub);
   dev.queue.writeBuffer(f, 0, new Uint32Array([table.count, n, 0, 0]));

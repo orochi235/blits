@@ -527,6 +527,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A GPU channel that temporarily stops folding gets a fresh read when it returns. Reads of
   unavailable channels no longer build up a queue of names.
 - A shared GPU device no longer keeps closed mixes alive while it waits to report device loss.
+- A GPU fold that fails can be retried in the same frame. Its voices count as seen after a
+  successful submission.
 
 ## 1.8.2
 

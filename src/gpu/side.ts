@@ -242,9 +242,15 @@ export class GpuSide<I> {
     this.stirs = this.mix.stirs;
     this.inputs = reading.inputs;
     this.outputs = new Map();
-    this.readback.turn(this.mix.frame, this.mix.seq);
-    this.waiting = false;
-    this.dispatch();
+    try {
+      this.readback.turn(this.mix.frame, this.mix.seq);
+      this.waiting = false;
+      this.dispatch();
+    } catch (error) {
+      this.frame = Number.NaN;
+      this.stale = true;
+      throw error;
+    }
     if (this.outputs.size === 0) this.readback.forget();
     this.rested = this.mix.restful();
   }
@@ -320,7 +326,6 @@ export class GpuSide<I> {
       this.why.all([...channels.keys()], refused);
       return;
     }
-    this.met.mark(voices);
     const k = c.kernel;
     const out = submit(
       {
@@ -341,6 +346,7 @@ export class GpuSide<I> {
       },
       this.outputs,
     );
+    this.met.mark(voices);
     if (gives !== null)
       for (const name of [...this.outputs.keys()]) if (!gives.has(name)) this.outputs.delete(name);
     const { frame, seq, now, timestamp } = mix;

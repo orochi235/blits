@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { MAX_ROLES } from '../src/gpu/kernel.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
@@ -295,6 +296,25 @@ describe('gpu read', () => {
     fake.lose();
     await fake.device.lost;
     expect(side.ready).toBe(ready);
+  });
+
+  it('retries a failed fold on the same frame without marking its voices as seen', async () => {
+    const { m, side, cells } = await folding();
+    let fails = true;
+    side.subjects(cells, () => {
+      if (fails) throw new Error('fields unavailable');
+      return {};
+    });
+    const mixer = m as Mixer<C, P>;
+    const voice = mixer.cued[0];
+    const cell = cells[0];
+    if (voice === undefined || cell === undefined) throw new Error('no voice or cell');
+    expect(() => side.channel('y')).toThrow('fields unavailable');
+    expect(mixer.unheld?.(voice, cell)).toBeUndefined();
+    fails = false;
+    expect(side.channel('y')).not.toBeNull();
+    expect(mixer.unheld?.(voice, cell)).toBe(0);
+    m.close();
   });
 
   it('close() destroys the staging buffers; device loss destroys nothing', async () => {
