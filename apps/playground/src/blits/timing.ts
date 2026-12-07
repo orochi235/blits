@@ -183,11 +183,12 @@ class Builder {
   }
 }
 
-function groupText(g: Group): string {
-  const parts = [g.name, g.kind];
+/** A group's kind, and a span's budget and order. */
+function groupParts(g: Group): string[] {
+  const parts: string[] = [g.kind];
   if (g.span?.duration !== undefined) parts.push(ms(g.span.duration));
   if (g.kind === 'span') parts.push(g.span?.order ?? 'queue');
-  return parts.join(' · ');
+  return parts;
 }
 
 /**
@@ -233,10 +234,10 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     const mark = faulted.has(g.id) ? { faulted: true } : {};
     const fixed = fixedOf(g);
     if (members) {
-      const label = [groupText(g), ...fixed].join(' · ');
+      const label = [g.name, ...groupParts(g), ...fixed].join(' · ');
       boxes.push({ id: nodeOf(g), label, members, hue: g.hue, ...mark });
     } else {
-      const detail = [g.kind, ...fixed].join(' · ');
+      const detail = [...groupParts(g), ...fixed].join(' · ');
       b.node({ id: nodeOf(g), kind: 'group', label: g.name, detail, hue: g.hue, ...mark });
     }
   }
