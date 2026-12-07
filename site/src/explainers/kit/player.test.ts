@@ -406,6 +406,43 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('redraws a debugger seek between frames with the same mix time', () => {
+    const p = new Player(scene, {}, { name: 'player-same-time-seek', duration: 1000 });
+    const m = mixOf(p);
+    const first = p.at(100);
+    const beforePause = m.seq;
+    m.rate = 0;
+    p.at(100 + FRAME);
+    first.handles[0]!.weight = 0;
+    p.at(100 + FRAME);
+    m.seek({ frame: beforePause });
+    expect(p.moved()?.poses[0]).toEqual(first.poses[0]);
+    p.close();
+  });
+
+  it('reissues events and the end mark after a debugger branches before them', () => {
+    let runs = 0;
+    const p = new Player(
+      { ...scene, events: () => [{ at: 300, run: () => runs++ }] },
+      {},
+      { name: 'player-event-branch', duration: 1000 },
+    );
+    p.at(100);
+    const m = mixOf(p);
+    const before = m.seq;
+    p.at(500);
+    expect(runs).toBe(1);
+    expect(ends(p)).toHaveLength(1);
+    m.seek({ frame: before });
+    p.moved();
+    p.at(100).handles[0]!.weight = 0.5;
+    expect(ends(p)).toHaveLength(0);
+    p.at(500);
+    expect(runs).toBe(2);
+    expect(ends(p)).toHaveLength(1);
+    p.close();
+  });
+
   it('shows the tab visible where a debugger moves the mix out of a hidden stretch', () => {
     const hiding: Scene<string, Pose, object> = {
       ...scene,

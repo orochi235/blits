@@ -143,6 +143,10 @@ export class Player<I, O, C> {
             if (!s.back) return;
             const i = p.seqs.findIndex((seq) => seq > s.frame);
             if (i >= 0) p.seqs.length = i;
+            if (p === this.main && !this.own) {
+              this.reached = Math.min(this.reached, this.lastNow(this.k, true)?.k ?? -1);
+              this.unmarked = this.end !== null;
+            }
           }),
         );
       this.cleanup.push(
@@ -235,7 +239,8 @@ export class Player<I, O, C> {
     // A hidden frame keeps no clock of its own: the mix stands where the last synced frame left it.
     const kept = this.lastNow(this.k);
     const now = this.main.mix.now;
-    if (kept === undefined || Number.isNaN(now) || Math.abs(now - kept.now) <= 0.5) return null;
+    if (Number.isNaN(now)) return null;
+    if (!this.sought && (kept === undefined || Math.abs(now - kept.now) <= 0.5)) return null;
     this.attached?.moving?.(false);
     this.follow(now);
     return this.frame();
