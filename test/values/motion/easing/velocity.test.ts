@@ -263,3 +263,16 @@ it('stops reporting velocity exactly where a function patch freezes after its pa
   expect(h.read(a)).toEqual({ value: 100, velocity: 0 });
   expect(h.read(a, 999)).toEqual({ value: 99.9, velocity: 100 });
 });
+
+it('reports velocity where remap source time advances beyond the patch duration', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'past-source-phase' };
+  const moving = patch<Part, Pose>(100, (_u, _s, setting) => ({ x: setting.elapsed }), {
+    writes: ['x'],
+    velocity: () => ({ x: 1000 }),
+  });
+  const h = m.cue({ patch: moving, subjects: [a], remap: { window: [50, 150] } });
+  frame(m, 0, a);
+  frame(m, 75, a);
+  expect(h.read(a)).toEqual({ value: 125, velocity: 1000 });
+});

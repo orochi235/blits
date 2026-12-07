@@ -89,8 +89,7 @@ function fnRead<I, O>(
   const frozenEnd = voice.freezesAfter && raw >= voice.span;
   let speed = !frozenEnd && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
-    const pinned = patch.duration > 0 && (source < 0 || source > patch.duration);
-    speed = pinned || !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
+    speed = !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
   }
   const held = voice.subjects.get(subject);
   const setting: Setting<unknown, unknown> = {
