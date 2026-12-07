@@ -70,3 +70,13 @@ describe('the frame-loop guide', () => {
     expect(frames()).toBe(after);
   });
 });
+
+it('starts its first trip on Play after an initially paused mount', () => {
+  setHeld(root, true);
+  stop = run(root);
+  vi.advanceTimersByTime(2000);
+  setHeld(root, false);
+  vi.advanceTimersByTime(1000);
+  expect(x()).toBeGreaterThan(0.5);
+  expect(x()).toBeLessThan(0.9);
+});

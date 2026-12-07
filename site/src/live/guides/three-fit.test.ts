@@ -36,3 +36,15 @@ describe("the Three guide's canvas fit", () => {
     ]);
   });
 });
+
+it('waits for a positive width without disturbing the last projection', () => {
+  const { calls, renderer, camera } = fake();
+  const fit = createFit(renderer, camera, 360);
+  fit(0, 1);
+  expect(calls).toEqual([]);
+  fit(300, 1);
+  fit(0, 1);
+  expect(calls).toEqual(['ratio 1', 'size 300x360', 'projection']);
+  expect(Number.isFinite(camera.aspect)).toBe(true);
+  expect(camera.aspect).toBeGreaterThan(0);
+});
