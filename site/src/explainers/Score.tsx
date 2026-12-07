@@ -51,7 +51,7 @@ function scene(c: Config): Scene<Syllable, Pose, Config> {
     events: () => {
       if (!Number.isFinite(c.cut)) return [];
       const i = voices(c).findIndex((v) => v.name === CUT);
-      return [{ at: c.cut, run: (_m, handles) => handles[i]?.fade() }];
+      return [{ at: c.cut, afterSync: true, run: (_m, handles) => handles[i]?.fade() }];
     },
   };
 }
