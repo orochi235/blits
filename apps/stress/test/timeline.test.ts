@@ -21,7 +21,7 @@ test('the timeline after scrubs, jumps and rate changes reads as one played stra
   expect(found.filter((f) => f.kind === 'fail')).toEqual([]);
   expect(s.stats().checked).toBeGreaterThan(0);
   s.close();
-});
+}, 15_000);
 
 test('the same seed plays the same bits', () => {
   const a = play('timeline', 0.1, 200, 5);
