@@ -171,17 +171,33 @@ function levelsReadBy(code: string, scope: Scope): readonly object[] {
 }
 
 /** Snapshot the fields so fit consumers never need to read a user-defined getter again. */
-function fitPlanOf(x: unknown): ReturnType<Fit> | null {
+function fitPlanOf(x: unknown, count: number): ReturnType<Fit> | null {
   if (typeof x !== 'object' || x === null) return null;
   const { rate, skip, share, allow } = x as Partial<ReturnType<Fit>>;
   if (
     !Array.isArray(rate) ||
     !Array.isArray(skip) ||
+    rate.length !== count ||
+    skip.length !== count ||
     typeof share !== 'number' ||
     typeof allow !== 'number'
   )
     return null;
-  return { rate: Array.from(rate), skip: Array.from(skip), share, allow };
+  const rates = Array.from(rate);
+  const skips = Array.from(skip);
+  if (
+    rates.length !== count ||
+    skips.length !== count ||
+    !rates.every((r) => Number.isFinite(r) && r > 0) ||
+    !skips.every((s) => typeof s === 'boolean') ||
+    !Number.isFinite(share) ||
+    share < 0 ||
+    share > 1 ||
+    !Number.isFinite(allow) ||
+    allow < 0
+  )
+    return null;
+  return { rate: rates, skip: skips, share, allow };
 }
 
 /**
@@ -195,7 +211,7 @@ export function compileFit(code: string): Compiled<Fit> {
     try {
       const out: unknown = r.fn(span, kids, plan);
       if (out === plan) return plan;
-      const valid = fitPlanOf(out);
+      const valid = fitPlanOf(out, kids.length);
       if (valid !== null) return valid;
       throw new TypeError('a fit returns a plan');
     } catch (err) {

@@ -124,3 +124,13 @@ it('falls back when a custom fit returns a throwing plan getter', () => {
   expect(c.fn(SPAN, [KID], PLAN)).toBe(PLAN);
   expect(c.faults).toEqual({ count: 1, first: 'bad rate' });
 });
+
+it.each(['rate: []', 'rate: [0]', 'rate: [,]', 'skip: [0]', 'skip: []', 'share: NaN'])(
+  'falls back for an invalid fit plan field (%s)',
+  (fields) => {
+    const c = compileFit(`(_s, _k, plan) => ({ ...plan, ${fields} })`);
+    if ('error' in c) throw new Error(c.error);
+    expect(c.fn(SPAN, [KID], PLAN)).toBe(PLAN);
+    expect(c.faults).toEqual({ count: 1, first: 'a fit returns a plan' });
+  },
+);
