@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Frames } from '../../../src/engine/history/frames.js';
 import { copyHeld, copyHeldInto, recordInput } from '../../../src/engine/history/history.js';
+import { packHeld, unpackHeld } from '../../../src/engine/history/pack.js';
 import type { Subject } from '../../../src/engine/subject/subject.js';
 import { wholeRecord } from '../../../src/engine/voice/records/record.js';
 
@@ -75,4 +76,25 @@ describe('recordInput', () => {
       { at: 500, seq: 11, value: 0.8 },
     ]);
   });
+});
+
+it('unpacks explicit undefined and restores independent kept values on repeated loads', () => {
+  const h = wholeRecord(null, true, { value: 1 });
+  h.kept = new Map([[{}, { value: 5 }]]);
+  const voice = {
+    patch: {
+      pack: () => undefined,
+      unpack: (value: unknown) => ({ value: value === undefined ? 1 : 0 }),
+    },
+  } as never;
+  const packed = packHeld(voice, h);
+  expect(Object.hasOwn(packed, 'state')).toBe(true);
+  const first = unpackHeld(voice, packed);
+  expect(first.state).toEqual({ value: 1 });
+  const kept = first.unkept?.shift() as { value: number };
+  kept.value = 7;
+  expect(unpackHeld(voice, packed).unkept).toEqual([{ value: 5 }]);
+  const absent = packHeld(voice, wholeRecord(null, true, undefined));
+  expect(Object.hasOwn(absent, 'state')).toBe(false);
+  expect(unpackHeld(voice, absent).state).toBeUndefined();
 });

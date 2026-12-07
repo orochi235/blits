@@ -782,3 +782,55 @@ describe('a read ahead through a frame read between its calls', () => {
     expect(m.project(300).probe(a).x).toBeCloseTo(seen.get(300) as number, 9);
   });
 });
+
+it('reads each numbered input at a paused mix time', () => {
+  const subject = { id: 'paused' };
+  const input = level<Part>(0.2);
+  const m = mix<Part, Pose>(K, { history: { ms: 500, inputs: true } });
+  m.cue({ patch: patch(1000, () => ({ x: 10 }), { writes: ['x'] }), weight: input });
+  m.sync(0);
+  m.rate = 0;
+  m.sync(10);
+  const first = m.seq;
+  expect(m.probe(subject).x).toBe(2);
+  input.set(0.8);
+  m.sync(20);
+  expect(m.probe(subject).x).toBe(8);
+  expect(m.project({ frame: first }).probe(subject).x).toBe(2);
+});
+
+it('records changed dates, maps, signed zero, and prototype-named host fields', () => {
+  const host = { date: new Date(1), map: new Map([['x', 2]]), zero: -0, constructor: 3 };
+  const m = mix<Part, Pose, typeof host>(K, { host, history: { ms: 500, inputs: true } });
+  m.cue({
+    patch: patch<Part, Pose, unknown, typeof host>(
+      1000,
+      (_phase, _subject, { host }) => ({
+        x:
+          host.date.getTime() * 1000 +
+          (host.map.get('x') ?? 0) * 100 +
+          (Object.is(host.zero, -0) ? 10 : 0) +
+          host.constructor,
+      }),
+      { writes: ['x'], reads: ['date', 'map', 'zero', 'constructor'] },
+    ),
+  });
+  const subject = { id: 'host' };
+  const record = (at: number): number => {
+    m.sync(at);
+    return m.probe(subject).x;
+  };
+  expect(record(0)).toBe(1213);
+  host.date = new Date(4);
+  expect(record(10)).toBe(4213);
+  host.map.set('x', 5);
+  expect(record(20)).toBe(4513);
+  host.zero = 0;
+  expect(record(30)).toBe(4503);
+  host.constructor = 6;
+  expect(record(40)).toBe(4506);
+  record(50);
+  expect([0, 10, 20, 30, 40].map((at) => m.project(at).probe(subject).x)).toEqual([
+    1213, 4213, 4513, 4503, 4506,
+  ]);
+});
