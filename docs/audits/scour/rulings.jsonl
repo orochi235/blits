@@ -549,3 +549,4 @@
 {"area":"core.history.tape","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D3","ruling":"dismiss","why":"already fixed by 4272f34c: a read ahead copies the shared fade map before waking a fade","date":"2026-12-07T16:15:16.124Z"}
 {"area":"core.history.tape","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D5","ruling":"dismiss","why":"already fixed by 940202d1: begin moves a transport's clock even with no mixes","date":"2026-12-07T16:15:16.781Z"}
 {"area":"core.history.tape","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D6","ruling":"dismiss","why":"already fixed by 01eb5b7e: Stamps.mint keeps two frames at one host time apart","date":"2026-12-07T16:15:17.501Z"}
+{"area":"core.history.tape","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D35","ruling":"dismiss","why":"duplicate of D3","date":"2026-12-07T16:15:18.165Z"}
