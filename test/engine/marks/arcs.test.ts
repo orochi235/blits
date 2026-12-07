@@ -82,4 +82,13 @@ describe('arc parts', () => {
       expect(marksOf(m, 'w').end).toBe(200);
     }
   });
+
+  it('settles played false when faded in its hold after its parts ran out', async () => {
+    const m = make();
+    const h = m.arc({ active: { patch: part('b', 100), loop: false }, hold: 1000 });
+    at(m, 150);
+    h.fade({ over: 0 });
+    at(m, 250);
+    await expect(h.played).resolves.toBe(false);
+  });
 });

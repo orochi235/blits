@@ -153,6 +153,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - An arc faded during its exit gives its `end` mark as the earlier of the exit's end and the fade's,
   and leaves then whatever the frame rate, where the mark used to ignore a fade set for later in the
   exit and a frame past both ends used to retire it at the fade's end.
+- An arc's `played` settles at the arc's own end, not when its parts have run their passes, so an
+  arc faded during its hold after its active ran out settles `false`, where it used to settle `true`
+  on the active's last pass.
 
 ## 1.8.2
 
