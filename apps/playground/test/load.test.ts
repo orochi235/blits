@@ -176,6 +176,8 @@ describe('load', () => {
       { ...copy(), voices: [voice(), voice()] },
       withVoice({ hue: '210' }),
       withVoice({ loop: 'yes' }),
+      withVoice({ loop: 1.5 }),
+      withVoice({ loop: 0 }),
       withVoice({ weight: 'level("lift")' }),
       withVoice({ weight: {} }),
       withVoice({ stagger: '(s) => 1' }),
