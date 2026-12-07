@@ -61,3 +61,40 @@ describe('stagger edges', () => {
     expect(label(span())).toBe('50% in');
   });
 });
+
+it('shows potential overlap from a custom fit with no duration budget', () => {
+  const pass = { kind: 'keys' as const, period: 500, stops: [{ at: 0, delta: { glow: 1 } }] };
+  const c = comp(
+    [
+      voice({ id: 'a', patch: pass, loop: false, owner: 's' }),
+      voice({ id: 'b', patch: pass, loop: false, owner: 's', hints: { overlap: true } }),
+    ],
+    [
+      group({
+        id: 's',
+        kind: 'span',
+        span: { fit: [{ kind: 'code', code: '(_span, _kids, plan) => ({ ...plan, share: 0 })' }] },
+      }),
+    ],
+  );
+  expect(timingOf(c).edges[0]).toMatchObject({ mark: 'start', label: 'then · may overlap' });
+});
+
+it('points the queue turn to the pass boundary when the predecessor fades early', () => {
+  const pass = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
+  const c = comp(
+    [
+      voice({
+        id: 'a',
+        patch: pass,
+        loop: false,
+        owner: 's',
+        anchor: { out: 300 },
+        fade: { out: 200 },
+      }),
+      voice({ id: 'b', patch: pass, loop: false, owner: 's' }),
+    ],
+    [group({ id: 's', kind: 'span' })],
+  );
+  expect(timingOf(c).edges[0]).toMatchObject({ mark: 'coast', sets: 'turn' });
+});
