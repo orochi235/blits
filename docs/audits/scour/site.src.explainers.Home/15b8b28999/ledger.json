@@ -1,0 +1,493 @@
+{
+ "area": "site.src.explainers.Home",
+ "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+ "files": [
+  "site/src/explainers/Home.tsx",
+  "site/src/explainers/Mix.tsx",
+  "site/src/explainers/Role.tsx",
+  "site/src/explainers/Signal.tsx",
+  "site/src/explainers/Voice.tsx",
+  "site/src/explainers/hues.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.18973320000000002,
+   "minutes": 1.8080666666666667,
+   "at": "2026-12-07T05:35:31.137Z",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.24064239999999998,
+   "minutes": 2.3047000000000004,
+   "at": "2026-12-07T05:37:50.209Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2514448,
+   "minutes": 2.1277666666666666,
+   "at": "2026-12-07T05:39:58.803Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Toggling Pulse or Wave disconnects the logo from Tint",
+   "where": "site/src/explainers/Home.tsx:76 (scene.attach)",
+   "severity": "medium",
+   "scenario": "With Tint on, turn Pulse off. The replacement player installs its steering callback during render. The old player's effect cleanup then clears the callback, so scrubbing Tint no longer steers the logo.",
+   "fix": [
+    "site/src/explainers/hues.ts",
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "teardown clears a shared callback without checking ownership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Toggling Pulse or Wave jumps the Tint phase",
+   "where": "site/src/explainers/Home.tsx:66 (scene)",
+   "severity": "medium",
+   "scenario": "Pause two seconds into the run with Tint on and toggle Wave. The replacement voice starts with seek set to the logo's current phase and the explainer replays the two seconds to restore its position. Tint advances two extra seconds even though its checkbox and the playhead stayed put.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "resampling Tint's phase origin on every scene rebuild",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Adjacent lamps' voice pips overlap at mobile widths",
+   "where": "site/src/explainers/Mix.tsx:239 (Mix draw)",
+   "severity": "medium",
+   "scenario": "At a 320 px stage width the columns are 24 px apart, but pips are spaced 7 px around each center. Lamp 2's Flicker pip at center +14 and lamp 3's Wave pip at the next center -14 cross order and can overlap, obscuring which lamp each voice reaches.",
+   "size": "function",
+   "cause": "fixed pip spacing in fluid columns",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Mix.tsx"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Late mute settings reverse the run before the voices finish leaving",
+   "where": "site/src/explainers/Mix.tsx:176 (scene.events)",
+   "severity": "low",
+   "scenario": "Set Mute at to 7.5 s and let the default Boomerang mode run. The 1.5 s fade needs until 9 s, but the explainer turns back at 8 s. The caption promises every voice leaves together, yet the looping voices remain visible at the turn and rise again.",
+   "size": "function",
+   "cause": "mute control permits fade tails beyond the playback window",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Mix.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "The handover chart creates unnamed mixes",
+   "where": "site/src/explainers/Role.tsx:46 (curve)",
+   "severity": "low",
+   "scenario": "Open the Role explainer with the debug panel, or switch its Channel control. The chart samples 102 temporary mixes without names, contrary to CLAUDE.md's requirement that every demo mix be named.",
+   "size": "function",
+   "cause": "curve sampler omits the mix name",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Role.tsx"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The Role plot labels unequal channel results as the same",
+   "where": "site/src/explainers/Role.tsx:200 (Role draw)",
+   "severity": "medium",
+   "scenario": "Choose Mul and gain 0.80. Halfway through, the role reads 0.800 and the pile reads 0.810. Their screen positions differ by fewer than 14 px, so the explainer explicitly calls them “the same either way” despite showing different values.",
+   "size": "function",
+   "cause": "pixel distance is used as a test for numeric equality",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Role.tsx"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "The comparison lamp disagrees with the live mix at the same weight",
+   "where": "site/src/explainers/Role.tsx:106 (Role draw)",
+   "severity": "low",
+   "scenario": "Choose Max and gain 1, then pause when B's weight is 0.4875. The sampled comparison reads 0.520 without the role, from the sample at 0.48. Switch off Same role at that playhead and the live lamp reads about 0.513. The hollow marker can also sit off the displayed sloping curve at that weight.",
+   "size": "function",
+   "cause": "nearest-sample lookup for a continuously varying weight",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Role.tsx"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The gate controls allow overlap instead of a hysteresis band",
+   "where": "site/src/explainers/Signal.tsx:18 (config)",
+   "severity": "medium",
+   "scenario": "With Steps selected, set Gate on at to 0.4 and Gate off at to 0.6. At the 0.5 step both conditions are met, and gate's on-first evaluation leaves the lamp lit even after it falls below the displayed off threshold.",
+   "size": "function",
+   "cause": "independently bounded thresholds allow an inverted band",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Gate guides use a different vertical scale from the signal trace",
+   "where": "site/src/explainers/Signal.tsx:76 (Signal draw)",
+   "severity": "medium",
+   "scenario": "Select Sine and set Gate on at to 0.90. The raw signal is plotted on -0.05 to 1.05, while the threshold line uses 0 to 1. The gate can visibly turn on while the gray line is still below the guide it should be crossing.",
+   "size": "line",
+   "cause": "inconsistent value-to-pixel mapping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Signal.tsx"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Signal lamps show stale samples after debug-panel seeks",
+   "where": "site/src/explainers/Signal.tsx:107 (Signal draw)",
+   "severity": "medium",
+   "scenario": "Pause the explainer on a Steps plateau and use the debug panel to advance to a later frame where the folded poses change. Player.follow probes the new poses without appending a trace sample. The lamps still show values from the frame where the explainer paused.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/Signal.tsx"
+   ],
+   "size": "function",
+   "cause": "live display reads trace history instead of the current frame",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Signal lamp labels are clipped on narrow stages",
+   "where": "site/src/explainers/Signal.tsx:119 (Signal draw)",
+   "severity": "medium",
+   "scenario": "At a 280 px canvas width the lamp text starts around x=255, leaving about 25 px. “Slewed,” “Gated,” and the five-character numeric readouts are clipped against the canvas edge.",
+   "size": "function",
+   "cause": "side column width does not reserve room for labels",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Signal.tsx"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "The fade marker is later than the actual fade",
+   "where": "site/src/explainers/Voice.tsx:77 (scene.events)",
+   "severity": "low",
+   "scenario": "With the looping voice fully up, choose Fade out 0 ms and Fade out at 4.5 s. The event runs before the 4.5 s sync and fade() uses the latest synced time, about 4.483 s. The dashed guide marks 4.5 s even though the fade is anchored to the previous frame.",
+   "size": "function",
+   "cause": "immediate fade uses previous sync as its anchor",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Mix.tsx",
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "Role weight readouts overlap on narrow stages",
+   "where": "site/src/explainers/Role.tsx:124 (Role draw)",
+   "severity": "medium",
+   "scenario": "At a 280 px canvas width the two readouts are centered only 42 px apart. Each “weight 0.50” readout spans about 79 px in the 12 px monospace font, so the labels overlap while the first also extends off the left edge.",
+   "size": "function",
+   "cause": "fixed-width labels centered in narrow lamp columns",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/Role.tsx"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Inverting the gate thresholds silently removes the off threshold.",
+   "where": "site/src/explainers/Signal.tsx:49 (scene)",
+   "severity": "medium",
+   "scenario": "Set Gate on at to 0.40 and Gate off at to 0.60 with Steps selected. A descending input of 0.50 stays on even though it has crossed the displayed off threshold. The controls accept an inverted band, and gate checks the on comparison first throughout the overlap.",
+   "fix": [
+    "site/src/explainers/Signal.tsx"
+   ],
+   "size": "function",
+   "cause": "independently editable thresholds permit an inverted band",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Home clips its Subject label in narrow viewports.",
+   "where": "site/src/explainers/Home.tsx:124 (Home draw)",
+   "severity": "low",
+   "scenario": "At a roughly 288 px stage width on a 320 px phone, the 104 px canvas draws the label baseline at about y=101. At 260 px of stage width, the baseline is about y=93 on a 94 px canvas, clipping the descender. Narrower stages push the baseline outside the canvas. The label needs room below the baseline.",
+   "fix": [
+    "site/src/explainers/Home.tsx"
+   ],
+   "size": "line",
+   "cause": "fixed label offset below a proportional baseline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Turning Pulse or Wave off restarts the remaining voices from a new cue.",
+   "where": "site/src/explainers/Home.tsx:51 (scene)",
+   "severity": "medium",
+   "scenario": "Let Pulse and Wave run, then turn Pulse off in the ledger. The config change constructs a new Player, cues Wave again, and replays from zero to the displayed time. The old Wave handle, including a rate or seek applied to it in the debug panel, is lost despite the caption saying the other voices carry on.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "toggles rebuild all voices instead of controlling individual handles",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Home seeks the logo every frame, driving it on a separate clock.",
+   "where": "site/src/explainers/Home.tsx:76 (scene.attach)",
+   "severity": "medium",
+   "scenario": "Start Home with Tint enabled. The swatch mix supplies a position to the separately clocked logo mix, whose frame callback seeks its hue voice before drawing. CLAUDE.md requires several mixes in one demo to share a transport and limits the frame loop to sync, probe and draw.",
+   "fix": [
+    "site/src/explainers/hues.ts",
+    "site/src/explainers/kit/player.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "design",
+   "cause": "cross-mix frame-by-frame seeking instead of shared transport",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Mix starts timed fades before the displayed event time.",
+   "where": "site/src/explainers/Voice.tsx:77 (scene)",
+   "severity": "low",
+   "scenario": "Set Voice's Fade out at to 1000ms with a nonzero Fade out. The player dispatches the event before syncing the 1000ms frame, so fade() timestamps the ramp on the previous frame. At the dashed marker the envelope has already fallen. Mix likewise calls mute() before syncing the frame for Mute at.",
+   "fix": [
+    "site/src/explainers/Mix.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "immediate fade calls dispatched against the previous clock sample",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 931
+}

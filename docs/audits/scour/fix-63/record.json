@@ -1,0 +1,267 @@
+{
+ "run": 63,
+ "area": "site.src.explainers.Home",
+ "commit": "8e75646f63949026b5324768a063e587f9527681",
+ "on": "main",
+ "ledgerCommit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:26:35.329Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8e75646f63949026b5324768a063e587f9527681",
+   "defects": [
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Explainer.tsx",
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Explainer.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/hues.ts",
+      "site/src/explainers/kit/scene.ts",
+      "site/src/explainers/kit/player.ts",
+      "site/src/explainers/kit/Explainer.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Mix.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Mix.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Signal.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Signal.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Signal.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts",
+      "site/src/explainers/Signal.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Signal.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Mix.tsx",
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Mix.tsx",
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Role.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Role.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Role.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Role.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Home.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed cb67e2a22a (guided)",
+     "sha": "cb67e2a22a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed cb67e2a22a (guided)",
+     "sha": "cb67e2a22a"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 85a6f7b176 (guided)",
+     "sha": "85a6f7b176"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 742ba04938 (guided)",
+     "sha": "742ba04938"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 6f67c015c1 (guided)",
+     "sha": "6f67c015c1"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed f8e35accbb (guided)",
+     "sha": "f8e35accbb"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed f8e35accbb (guided)",
+     "sha": "f8e35accbb"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 948cb15587 (guided)",
+     "sha": "948cb15587"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 06f7fa1da4 (guided)",
+     "sha": "06f7fa1da4"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed b7f9a5242f (guided)",
+     "sha": "b7f9a5242f"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 77f19aa587 (guided)",
+     "sha": "77f19aa587"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 77f19aa587 (guided)",
+     "sha": "77f19aa587"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1803238454 (guided)",
+     "sha": "1803238454"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed bfa6c3e5fa (guided)",
+     "sha": "bfa6c3e5fa"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed fbd3619116 (guided)",
+     "sha": "fbd3619116"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed c9d5fe6d0d (guided)",
+     "sha": "c9d5fe6d0d"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 61f2517c54 (guided)",
+     "sha": "61f2517c54"
+    }
+   ],
+   "commits": 19,
+   "branch": "scour63-site.src.explainers.Home-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 8,
+     "total": 8
+    },
+    "tip": "7320178cc0a135482b26e7c7d5fc34c20b4ad562"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.434516666666667,
+   "guided": true
+  }
+ ]
+}
