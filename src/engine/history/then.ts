@@ -1,5 +1,5 @@
 import { type Due, land, playingIn } from '../../values/motion/laws/chain.js';
-import type { Change } from '../../values/motion/laws/stretch.js';
+import type { Change, Segment } from '../../values/motion/laws/stretch.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { type Cut, within } from './seek/cut.js';
 
@@ -14,17 +14,17 @@ const madeBy = (c: Change, cut: Cut): boolean =>
 export function sampleThen<I>(motions: Motions<I>, subject: I, t: number, cut: Cut): number {
   const run = motions.runThen(subject, cut) ?? motions.freshRun(subject, false);
   const kept = run.stretches.filter((seg) => seg.change === undefined || madeBy(seg.change, cut));
-  const pending = (run.pending ?? []).filter((c) => madeBy(c, cut));
+  const due: Due[] = [];
   let chain = kept;
   if (kept.length !== run.stretches.length) {
     const base = kept[0] ?? motions.freshRun(subject, false).stretches[0];
-    chain = [base as (typeof kept)[number]];
-    for (const seg of kept.slice(1)) if (seg.change !== undefined) pending.push(seg.change);
+    chain = [base as Segment];
+    for (const seg of kept.slice(1))
+      if (seg.change !== undefined && seg.at <= t) due.push({ a: seg.at, change: seg.change });
   }
-  const due: Due[] = [];
-  for (const change of pending) {
+  for (const change of run.pending ?? []) {
     const a = change.at ?? t;
-    if (a <= t && change.dozing !== true) due.push({ a, change });
+    if (a <= t && change.dozing !== true && madeBy(change, cut)) due.push({ a, change });
   }
   const seg =
     due.length === 0
