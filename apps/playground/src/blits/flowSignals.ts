@@ -107,6 +107,9 @@ export interface SignalFlow extends Flow {
   code: ReadonlyMap<string, string>;
 }
 
+export const edgeId = (from: string, to: string, label?: string, port?: string): string =>
+  JSON.stringify([from, to, label, port]);
+
 export class Builder {
   readonly nodes = new Map<string, FlowNode>();
   readonly edges = new Map<string, FlowEdge>();
@@ -120,7 +123,7 @@ export class Builder {
 
   /** An edge; one with a `port` carries a parameter into that named input of `to`. */
   edge(from: string, to: string, label?: string, port?: string) {
-    const id = `${from}->${to}${label ? `:${label}` : ''}`;
+    const id = edgeId(from, to, label, port);
     if (!this.edges.has(id))
       this.edges.set(id, {
         id,

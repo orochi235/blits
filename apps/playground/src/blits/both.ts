@@ -1,5 +1,6 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { itemOf } from './flow';
+import { edgeId } from './flowSignals';
 
 const isItem = (id: string) => id.startsWith('voice:') || id.startsWith('group:');
 
@@ -66,7 +67,7 @@ export function bothOf(flow: Flow, timing: Flow): Flow {
     if (to === undefined) edges.push(e);
     else {
       const { port: _, ...edge } = e;
-      edges.push({ ...edge, id: `${e.from}->${to}`, to });
+      edges.push({ ...edge, id: edgeId(e.from, to, e.label), to });
     }
   }
   return {
