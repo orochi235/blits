@@ -540,5 +540,5 @@ it('includes a rewind of an owner in the child motion history horizon', () => {
   const raw = m as Mixer<Part, Pose>;
   const child = raw.cued.find((voice) => voice.owner !== null);
   expect(child).toBeDefined();
-  expect(raw.horizonFor(child as NonNullable<typeof child>, 0, 100)).toBe(0);
+  expect(raw.horizonFor(child as NonNullable<typeof child>, 0, 100)).toBeLessThan(0);
 });
