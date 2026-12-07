@@ -101,7 +101,8 @@ export function fadeNodes({ whole, picked, one, onFade, onRise }: FadeNodesProps
             .describe(docOf('Handle.fade') ?? ''),
           rise: f
             .action(onRise)
-            .label('rise')
+            .label('rise voice')
+            .enableIf(() => !one)
             .describe(docOf('Handle.rise') ?? ''),
         })
         .as('bar'),
