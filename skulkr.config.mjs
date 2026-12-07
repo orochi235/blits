@@ -10,12 +10,12 @@ export default {
     exclude: [/\.test\.[^/]+$/, /\.d\.ts$/, /(^|\/)fixtures\//],
     // Small areas, cut by lines too: `src/` is flat with long files, so a file count alone left 10k-line areas.
     maxFiles: 10,
-    minFiles: 4,
+    minFiles: 3,
     maxLines: 1000,
     // `packages/tone/src` → `tone`; `apps/stress/src/x` → `apps.stress.x`; `src/engine/lanes` → `core.lanes`.
     areaId: (dir) =>
       dir
-        .replace(/^src\/(engine|values)(\/|$)/, 'src$2')
+        .replace(/^src\/(engine|values)\//, 'src/')
         .replace(/^src(\/|$)/, 'core$1')
         .replace(/^packages\/([^/]+)\/src/, '$1')
         .replace(/^apps\/([^/]+)\/src/, 'apps.$1')
