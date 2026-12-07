@@ -198,7 +198,7 @@ export default function Role() {
 
         const midF = folded[25]?.[1] ?? 0;
         const midP = piled[25]?.[1] ?? 0;
-        if (Math.abs(py(midF) - py(midP)) < 14) {
+        if (Math.abs(midF - midP) < 1e-9) {
           label(ctx, 'the same either way', px(0.5), py(midF) - 10, ink.soft, 'center');
         } else {
           const up = midP > midF;
