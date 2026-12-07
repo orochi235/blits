@@ -136,11 +136,18 @@ function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
   } else p[2] = g + as;
 }
 
-const P0 = new Float64Array(6);
-const D0 = new Float64Array(6);
-const GOAL = new Float64Array(6);
-const PS = new Float64Array(6);
-const DS = new Float64Array(6);
+const scratch = [arrays()];
+let depth = 0;
+
+function arrays() {
+  return {
+    start: new Float64Array(6),
+    velocity: new Float64Array(6),
+    goal: new Float64Array(6),
+    pose: new Float64Array(6),
+    rate: new Float64Array(6),
+  };
+}
 
 /**
  * `closed` for a stretch of a 2D transform, solved on its parts as `affine`'s `lerp` goes between
@@ -163,29 +170,35 @@ export function closedParts(
   xo: Float64Array,
   vo: Float64Array,
 ): boolean {
-  const da = v0[v] as number;
-  const db = v0[v + 1] as number;
-  const flatAngle = da === 0 && db === 0 ? undefined : Math.atan2(db, da);
-  parts(P0, x0, x, flatAngle);
-  partsRate(D0, x0, x, v0, v, P0);
-  const form = law[0];
-  if (form === COAST) {
-    const tau = law[2] as number;
-    for (let i = 0; i < 6; i++) GOAL[i] = (P0[i] as number) + (D0[i] as number) * tau;
-  } else if (form === DRIFT) GOAL.set(P0);
-  else {
-    parts(GOAL, to, g);
-    nearer(P0, D0, GOAL);
-  }
-  const still = closed(law, ease, 6, at, ms, P0, 0, D0, 0, GOAL, 0, t, PS, DS);
-  if (still && form !== COAST && form !== DRIFT) {
-    for (let i = 0; i < 6; i++) {
-      xo[i] = to[g + i] as number;
-      vo[i] = 0;
+  const slot = depth++;
+  const { start, velocity, goal, pose, rate } = (scratch[slot] ??= arrays());
+  try {
+    const da = v0[v] as number;
+    const db = v0[v + 1] as number;
+    const flatAngle = da === 0 && db === 0 ? undefined : Math.atan2(db, da);
+    parts(start, x0, x, flatAngle);
+    partsRate(velocity, x0, x, v0, v, start);
+    const form = law[0];
+    if (form === COAST) {
+      const tau = law[2] as number;
+      for (let i = 0; i < 6; i++) goal[i] = (start[i] as number) + (velocity[i] as number) * tau;
+    } else if (form === DRIFT) goal.set(start);
+    else {
+      parts(goal, to, g);
+      nearer(start, velocity, goal);
     }
-    return true;
+    const still = closed(law, ease, 6, at, ms, start, 0, velocity, 0, goal, 0, t, pose, rate);
+    if (still && form !== COAST && form !== DRIFT) {
+      for (let i = 0; i < 6; i++) {
+        xo[i] = to[g + i] as number;
+        vo[i] = 0;
+      }
+      return true;
+    }
+    compose(xo, pose);
+    composeRate(vo, pose, rate);
+    return still;
+  } finally {
+    depth--;
   }
-  compose(xo, PS);
-  composeRate(vo, PS, DS);
-  return still;
 }
