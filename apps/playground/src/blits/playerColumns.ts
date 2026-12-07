@@ -1,4 +1,5 @@
 import type { Mix } from '@msb235/blits';
+import type { Built } from './compile';
 import { COLOR_AXES, type Mixed } from './kit';
 import { messageOf } from './spec';
 import type { Subject } from './stage';
@@ -49,4 +50,44 @@ export function tryPull(
   } catch (err) {
     return messageOf(err);
   }
+}
+
+export interface FrameSample {
+  full: Mixed;
+  solos: ReadonlyMap<string, Mixed>;
+  weights: ReadonlyMap<string, number>;
+}
+
+/** Reads the picked subject independently of the bulk pull, keeping faults local to that read. */
+export function sampleOf(
+  built: Built,
+  subject: Subject,
+  report: (id: string | null, error: string) => void,
+): FrameSample | undefined {
+  const { mix, solos, handles, groupHandles } = built;
+  const soloPoses = new Map<string, Mixed>();
+  const weights = new Map<string, number>();
+  const blamed = new Set<string>();
+  const sample = <T>(id: string | null, read: () => T): T | undefined => {
+    try {
+      return read();
+    } catch (err) {
+      const error = messageOf(err);
+      if (id !== null || !blamed.has(error)) report(id, error);
+      blamed.add(error);
+      return undefined;
+    }
+  };
+  for (const [id, solo] of solos) {
+    const pose = sample(id, () => copied(solo.probe(subject)));
+    if (pose !== undefined) soloPoses.set(id, pose);
+  }
+  for (const group of [handles, groupHandles])
+    for (const [id, handle] of group) {
+      const weight = sample(id, () => handle.weightOf(subject));
+      if (weight !== undefined) weights.set(id, weight);
+    }
+  const full = sample(null, () => copied(mix.probe(subject)));
+  if (full === undefined) return;
+  return { full, solos: soloPoses, weights };
 }
