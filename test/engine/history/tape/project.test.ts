@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { kit, last, mul, sum } from '../../../../src/engine/fold/channels.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
 import type { Mix, MixOptions } from '../../../../src/types.js';
@@ -833,4 +833,34 @@ it('records changed dates, maps, signed zero, and prototype-named host fields', 
   expect([0, 10, 20, 30, 40].map((at) => m.project(at).probe(subject).x)).toEqual([
     1213, 4213, 4513, 4503, 4506,
   ]);
+});
+
+it('lets go of paused host, band, and control records with their frames', () => {
+  type Discrete = { key: string };
+  const host = { key: 'start' };
+  const m = mix<Part, Discrete, typeof host>(kit({ key: last() }), {
+    host,
+    history: { ms: 40, inputs: true },
+  });
+  const voice = m.cue({
+    patch: patch<Part, Discrete, unknown, typeof host>(
+      1000,
+      (_phase, _subject, setting) => ({ key: setting.host.key }),
+      { writes: ['key'], reads: ['key'] },
+    ),
+  });
+  m.sync(0);
+  m.rate = 0;
+  const subject = { id: 'paused' };
+  for (let frame = 1; frame <= 500; frame++) {
+    host.key = String(frame);
+    m.sync(frame);
+    voice.weight = frame % 2;
+    m.probe(subject);
+  }
+  const raw = m as Mixer<Part, Discrete>;
+  const live = raw.cued[0];
+  expect(raw.hostLog.length).toBeLessThan(100);
+  expect(live?.log?.length).toBeLessThan(100);
+  expect(live?.subjects.get(subject)?.bandLog?.length).toBeLessThan(100);
 });

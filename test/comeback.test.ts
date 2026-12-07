@@ -207,3 +207,32 @@ describe('a change set before a motion starts', () => {
     expect(pending).not.toBe(0);
   });
 });
+
+it('projects the earlier motion run when later changes land on both sides of its start', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 400, ease: 'linear' });
+  m.cue({ patch: p });
+  m.sync(0);
+  m.sync(10);
+  const earlier = m.seq;
+  expect(m.probe(a).x).toBe(0);
+  m.sync(20);
+  p.set(a, 10, -10);
+  p.set(a, 20, 20);
+  m.sync(30);
+  expect(m.probe(a).x).toBe(20);
+  expect(m.project({ frame: earlier }).probe(a).x).toBe(0);
+});
+
+it('applies a waiting motion change in an earlier frame without committing it', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 5000, tape } });
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 400, ease: 'linear' });
+  m.cue({ patch: p });
+  m.sync(0);
+  p.set(a, 10);
+  m.sync(10);
+  const frame = m.seq;
+  m.sync(20);
+  expect(m.project({ frame }).probe(a).x).toBe(10);
+  expect(m.probe(a).x).toBe(10);
+});
