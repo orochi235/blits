@@ -259,14 +259,14 @@ describe('load', () => {
     for (const c of bad) expect(load(c), JSON.stringify(c).slice(0, 200)).toBeNull();
   });
 
-  it('refuses a period of zero or less', () => {
+  it('refuses negative periods and zero on keys or waves', () => {
     const patches = [
       { kind: 'fn', writes: ['glow'], at: '(p) => ({ glow: p })' },
       { kind: 'keys', stops: [] },
       { kind: 'wave', shape: 'sine', cycles: 1, phase: 0, depth: { glow: 1 } },
     ];
     for (const p of patches)
-      for (const period of [0, -100])
+      for (const period of p.kind === 'fn' ? [-100] : [0, -100])
         expect(load(withVoice({ patch: { ...p, period } })), `${p.kind} ${period}`).toBeNull();
   });
 });

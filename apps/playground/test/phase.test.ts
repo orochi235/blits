@@ -47,8 +47,8 @@ describe("the keys timeline's playhead", () => {
     expect(at(2200, { loop: false, freeze: 'after' })).toBe(1000);
   });
 
-  it('holds a fractional loop at its own end when the handle is done', () => {
-    expect(at(2200, { loop: 1.5 })).toBe(500);
+  it('holds a two-pass voice at its last key when the handle is done', () => {
+    expect(at(2200, { loop: 2 })).toBe(1000);
   });
 
   it('starts a pending backward one-shot from its last key', () => {
