@@ -46,6 +46,9 @@ function StageProvider({
   const frames = useRef(new Set<() => void>()).current;
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
   useRendered();
+  // The latest callback, read each frame, so a new one does not make a new mix under the cards.
+  const frameFn = useRef(onFrame);
+  frameFn.current = onFrame;
 
   useEffect(() => {
     const m = mix<HTMLElement, CardPose>(CARD, {
@@ -61,13 +64,13 @@ function StageProvider({
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       }
       for (const fn of frames) fn();
-      onFrame();
+      frameFn.current();
     });
     return () => {
       stop();
       m.close();
     };
-  }, [elements, frames, onFrame, root]);
+  }, [elements, frames, root]);
 
   const stage = useMemo<Stage>(
     () => ({
