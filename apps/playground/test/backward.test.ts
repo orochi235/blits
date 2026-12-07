@@ -55,8 +55,11 @@ describe('a voice cued partway or backward', () => {
     expect(playOf(400, 1, 2, 300)).toEqual({ pass: 400, passes: 1.25, into: 300 });
     expect(playOf(400, -1, 2)).toEqual({ pass: 400, passes: 2 });
     expect(playOf(400, -2, 2, 500)).toEqual({ pass: 200, passes: 1.25, into: 150 });
-    expect(playOf(400, -1, Number.POSITIVE_INFINITY).passes).toBe(Number.POSITIVE_INFINITY);
+    expect(playOf(400, -1, Number.POSITIVE_INFINITY)).toEqual({ pass: 400, passes: Infinity });
     expect(playOf(400, 0, 2).pass).toBe(0);
+    // A seek before its passes forward, or past them backward, leads them by what blits hides.
+    expect(playOf(1000, 1, 1, -200)).toEqual({ pass: 1000, passes: 1, lead: 200 });
+    expect(playOf(500, -1, 1, 700)).toEqual({ pass: 500, passes: 1, lead: 200 });
     const c = comp([twice({ seek: 300, hits: [{ at: 50, event: 'x' }] })]);
     const [clip] = clipsOf(c, subjects).clips;
     if (!clip) throw new Error('no clip');

@@ -275,14 +275,13 @@ describe('a clip’s rate', () => {
       300,
     );
   });
-  it('at 0, or backward with no end to start from, never ends and has no passes', () => {
-    for (const over of [{ rate: 0 }, { rate: -1, loop: true }]) {
-      const d = { ...c, voices: [v({ id: 'x', ...over })] };
-      expect(clipsOf(d, subjects).clips[0]).toMatchObject({
-        pass: 0,
-        passes: Number.POSITIVE_INFINITY,
-      });
-    }
+  it('at 0 never ends and has no passes; backward for ever it keeps its passes', () => {
+    const still = { ...c, voices: [v({ id: 'x', rate: 0 })] };
+    expect(clipsOf(still, subjects).clips[0]).toMatchObject({ pass: 0, passes: Infinity });
+    const back = { ...c, voices: [v({ id: 'x', rate: -1, loop: true })] };
+    const clip = clipsOf(back, subjects).clips[0];
+    expect(clip).toMatchObject({ pass: 400, passes: Infinity });
+    expect(clip?.stops?.slice(0, 2)).toEqual([1, 2]);
   });
 });
 

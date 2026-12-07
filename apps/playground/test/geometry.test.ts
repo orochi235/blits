@@ -75,6 +75,13 @@ describe('geometry', () => {
     expect(passLines(clip({ passes: 3 }), 5000)).toEqual([500, 1000]);
     expect(passLines(clip({ pass: 0, passes: 1 }), 5000)).toEqual([]);
   });
+  it('draws a clip with a lead from where its first pass begins', () => {
+    const led = clip({ start: 100, lead: 200, passes: 2 });
+    expect(clipEnd(led)).toBe(1300);
+    expect(passLines(led, 5000)).toEqual([800]);
+    const s = scaleOf(2000, 2000, 0);
+    expect(clipPolygon(led, s, 0, 10, 2000)).toBe('300,10 300,0 1300,0 1300,10');
+  });
   it('brackets groups of two or more, hued by their first clip', () => {
     const clips = [
       clip({ id: 'a', lane: 0, group: 'g', hue: 10 }),

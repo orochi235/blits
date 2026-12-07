@@ -59,30 +59,45 @@ export const startsPartway = (v: Voice) => v.seek !== undefined || v.rate < 0;
 
 /**
  * What a voice of `period` plays on the score at `clock` voice ms per score ms: how long a pass
- * lasts, how many are left from where it starts, and how far into a pass that is. Forward it
- * starts at `seek` or 0 and ends with its last pass; backward it starts at `seek` or its end and
- * ends at 0. At rate 0, and backward with no end to start from, it never ends.
+ * lasts, how many are left from where it starts, how far into a pass that is, and how long blits
+ * hides it first. Forward it starts at `seek` or 0 and ends with its last pass; backward it starts
+ * at `seek` or its end and ends at 0. A seek outside its passes is a lead: before 0 forward, or
+ * past its end backward, it shows once its clock comes back to them. At rate 0 it never ends, and
+ * backward with no end to start from it runs back for ever.
  */
 export function playOf(
   period: number,
   clock: number,
   passes: number,
   seek?: number,
-): Pick<Clip, 'pass' | 'passes' | 'into'> {
-  const open = { pass: 0, passes: Number.POSITIVE_INFINITY };
-  if (clock === 0 || period <= 0) return open;
+): Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'> {
+  if (clock === 0 || period <= 0) return { pass: 0, passes: Number.POSITIVE_INFINITY };
   const pass = period / Math.abs(clock);
   const total = period * passes;
+  const speed = Math.abs(clock);
   if (clock < 0) {
-    if (!Number.isFinite(total)) return open;
-    const from = Math.min(Math.max(seek ?? total, 0), total);
-    const behind = from % period;
-    return { pass, passes: from / period, ...(behind > 0 ? { into: pass - behind / -clock } : {}) };
+    const from = Math.max(seek ?? total, 0);
+    if (!Number.isFinite(from)) return { pass, passes: Number.POSITIVE_INFINITY };
+    const ahead = Math.max(from - total, 0);
+    const at = from - ahead;
+    const behind = at % period;
+    return {
+      pass,
+      passes: Number.isFinite(total) ? at / period : Number.POSITIVE_INFINITY,
+      ...(behind > 0 ? { into: pass - behind / speed } : {}),
+      ...(ahead > 0 ? { lead: ahead / speed } : {}),
+    };
   }
-  const from = Math.max(seek ?? 0, 0);
-  const into = (from % period) / clock;
-  const left = Number.isFinite(total) ? Math.max(total - from, 0) / period : passes;
-  return { pass, passes: left, ...(into > 0 ? { into } : {}) };
+  const from = seek ?? 0;
+  const at = Math.max(from, 0);
+  const into = (at % period) / clock;
+  const left = Number.isFinite(total) ? Math.max(total - at, 0) / period : passes;
+  return {
+    pass,
+    passes: left,
+    ...(into > 0 ? { into } : {}),
+    ...(from < 0 ? { lead: -from / clock } : {}),
+  };
 }
 
 /**

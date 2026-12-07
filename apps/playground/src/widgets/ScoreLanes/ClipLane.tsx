@@ -4,6 +4,7 @@ import { MenuButton, type MenuButtonItem } from '@weasel-js/ui';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { endLoop, fadeRoom, type Handle, hatchOf } from './drag';
 import {
+  bodyStart,
   clipPolygon,
   cutOf,
   factorText,
@@ -91,7 +92,7 @@ export function ClipLane(p: ClipLaneProps) {
   const cut = cutOf(c);
   const open = !Number.isFinite(shownEnd(c));
   const end = Math.min(shownEnd(c), duration);
-  const length = open ? duration : end - c.start;
+  const length = open ? duration : end - bodyStart(c);
   const fill = hueColor(c.hue);
   const factor = factorText(c.factor);
   const points = clipPolygon(c, scale, top, h, duration);
@@ -123,12 +124,12 @@ export function ClipLane(p: ClipLaneProps) {
         fallback={c.skipped ? undefined : points}
         played={p.played}
       />
-      {c.freezeBefore && c.start > 0 && (
+      {c.freezeBefore && bodyStart(c) > 0 && (
         <rect
           className={s.hatch}
           x={labelW}
           y={top}
-          width={scale.x(c.start) - labelW}
+          width={scale.x(bodyStart(c)) - labelW}
           height={h}
           fill={fill}
           mask={hatchMask}
@@ -201,7 +202,7 @@ export function ClipLane(p: ClipLaneProps) {
       )}
       <circle
         className={s.handle}
-        cx={scale.x(c.start + c.fadeIn)}
+        cx={scale.x(bodyStart(c) + c.fadeIn)}
         cy={top}
         r={4}
         role="slider"

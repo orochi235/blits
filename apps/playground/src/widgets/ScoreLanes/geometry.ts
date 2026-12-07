@@ -76,9 +76,12 @@ export function clearTicks(
 /** A ruler tick's label. */
 export const tickText = (t: number): string => `${t / 1000}s`;
 
+/** Where the clip's first pass begins: its start, after any lead. */
+export const bodyStart = (c: Clip): number => c.start + (c.lead ?? 0);
+
 export function clipEnd(c: Clip): number {
   if (!Number.isFinite(c.passes)) return Number.POSITIVE_INFINITY;
-  return c.start + (c.pass > 0 ? c.pass * c.passes : 0);
+  return bodyStart(c) + (c.pass > 0 ? c.pass * c.passes : 0);
 }
 
 /** Where the clip's group cuts it, when that comes before its own end. */
@@ -126,9 +129,11 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
 export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: number): string {
   const cut = cutOf(c);
   const own = clipEnd(c) - c.fadeOut;
-  const fadeOut = cut ? cut.at - Math.max(c.start, Math.min(own, cut.at - cut.fade)) : c.fadeOut;
+  const fadeOut = cut
+    ? cut.at - Math.max(bodyStart(c), Math.min(own, cut.at - cut.fade))
+    : c.fadeOut;
   return slopePolygon(
-    { start: c.start, end: shownEnd(c), fadeIn: c.fadeIn, fadeOut },
+    { start: bodyStart(c), end: shownEnd(c), fadeIn: c.fadeIn, fadeOut },
     s,
     top,
     h,
@@ -141,7 +146,7 @@ export function passLines(c: Clip, viewEnd: number): number[] {
   const end = Math.min(shownEnd(c), viewEnd);
   const out: number[] = [];
   for (
-    let t = c.start + c.pass - (c.into ?? 0);
+    let t = bodyStart(c) + c.pass - (c.into ?? 0);
     t < end - 1e-9 && out.length < MAX_PASSES;
     t += c.pass
   )
