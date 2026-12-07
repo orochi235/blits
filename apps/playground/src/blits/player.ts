@@ -44,7 +44,7 @@ type Act =
   | { kind: 'rate'; rate: number; over: number }
   | { kind: 'rebase' }
   | { kind: 'seek'; to: number; at?: number };
-type Op = Act & { now: number };
+type Op = Act & { now: number; held?: true };
 
 /** A gap between two syncs longer than this, ms, is a stall (a hidden tab), which `rebase` takes out. */
 const STALL_MS = 250;
@@ -364,6 +364,7 @@ export class Player {
   private apply(op: Act, replaying = false): boolean {
     const { transport } = this.built;
     let beforeRate: number | undefined;
+    let held = false;
     if (op.kind === 'sync') {
       const before = transport.now;
       // A sync after a rebase carries the clock over the gap rather than moving it.
@@ -375,15 +376,15 @@ export class Player {
       transport.sync(op.at);
       const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
       this.follows = moved || (this.follows && transport.now === before);
+      held = this.lastNow === transport.now && before === transport.now;
       this.lastNow = transport.now;
-      this.popHeld();
       if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
       this.anchorHost(op.at);
       if (transport.now !== op.to) transport.seek(op.to);
       this.follows = true;
+      held = this.lastNow === transport.now;
       this.lastNow = transport.now;
-      this.popHeld();
     } else if (op.kind === 'rate') transport.ramp(op.rate, op.over);
     else if (op.kind === 'rebase') {
       transport.rebase();
@@ -402,7 +403,8 @@ export class Player {
       if (op.to !== before && transport.now === before) return true;
       this.lastNow = transport.now;
     }
-    this.ops.push({ ...op, now: transport.now });
+    if (held) this.popHeld();
+    this.ops.push({ ...op, now: transport.now, held: held ? true : undefined });
     if (!replaying && beforeRate !== undefined) this.rememberSeekRate(beforeRate);
     this.shown();
     return true;
@@ -423,11 +425,15 @@ export class Player {
     if (rate !== before) this.ops.push({ kind: 'rate', rate, over: 0, now });
   }
 
-  /** A frame held at the last one's time replaces it, so a long hold keeps one op. */
+  /** Coalesces stationary frames while retaining the sync that first reached their mix time. */
   private popHeld(): void {
-    const last = this.ops.at(-1);
-    if ((last?.kind === 'sync' || last?.kind === 'land') && last.now === this.built.transport.now)
-      this.ops.pop();
+    const rebased = this.ops.at(-1)?.kind === 'rebase';
+    const i = this.ops.length - (rebased ? 2 : 1);
+    const last = this.ops[i];
+    if (last?.held && last.now === this.built.transport.now) {
+      const start = rebased && this.ops[i - 1]?.kind === 'rebase' ? i - 1 : i;
+      this.ops.splice(start, i - start + 1);
+    }
   }
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
@@ -503,7 +509,7 @@ export class Player {
     const kept = ops.slice(0, ops.findLastIndex((o) => o.now <= t) + 1);
     const cut = kept.length < ops.length;
     this.built = this.fresh();
-    for (const { now: _, ...op } of kept) this.apply(op, true);
+    for (const { now: _, held: __, ...op } of kept) this.apply(op, true);
     if (this.ops.length === 0) this.apply({ kind: 'sync', at: 0 });
     if (this.built.transport.now < t) this.apply({ kind: 'seek', to: t });
     // The cut ops left the clock at the host time it first passed `t`; play on from now instead.
