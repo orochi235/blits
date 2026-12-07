@@ -836,3 +836,4 @@
 {"area":"site.src.explainers.kit.Ledger","commit":"dca8ce79bfdaa46b8c57e3ba0e0f906325819b42","id":"D5","ruling":"fixed","why":"The explainer's switch rows already have stable keys.","in":"cb67e2a2","date":"2026-12-07T20:32:44.808Z"}
 {"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D20","ruling":"fixed","why":"Reading a frame excludes voices cued after it was read.","in":"af118d7e","date":"2026-12-07T20:54:12.490Z"}
 {"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D24","ruling":"fixed","why":"A historical frame retains a voice that left after its read.","in":"8b445e29","date":"2026-12-07T20:54:13.783Z"}
+{"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D13","ruling":"fixed","why":"Readback excludes subject fades requested after the chosen cut.","in":"f4aeaeba","date":"2026-12-07T20:54:14.689Z"}
