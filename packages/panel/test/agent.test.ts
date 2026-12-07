@@ -404,3 +404,15 @@ it('keeps a picked NaN subject’s ID and recognizes its host probes', () => {
     vi.useRealTimers();
   }
 });
+
+it('finishes backfilling when consecutive desired sample times round to the same number', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-wide-time', history: { ms: 1000, tape } });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: ['s'], loop: true });
+  m.sync(0);
+  m.sync(2 ** 60);
+  const { a, last } = setup();
+  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  a.send({ kind: 'subject', id: last('subjects')?.subjects[0]?.id as number });
+  expect(last('samples')?.samples.map((s) => s.now)).toContain(2 ** 60 - 1024);
+});

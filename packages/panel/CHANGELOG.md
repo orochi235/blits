@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Selecting a subject at a very large mix timestamp no longer stalls the panel’s history backfill.
+
 - The panel recognizes host probes for NaN subjects and keeps their selection IDs after the list expires.
 
 - A mix can list, select, sample, and outline an undefined subject.

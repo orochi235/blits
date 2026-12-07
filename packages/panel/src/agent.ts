@@ -227,10 +227,16 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (h === undefined || !Number.isFinite(now)) return [];
     const out: Sample[] = [];
     const from = Math.max(e.reach, now - Math.min(BACKFILL_MS, h.ms));
-    for (let t = from; t < now; t += BACKFILL_STEP_MS)
+    let prev = Number.NEGATIVE_INFINITY;
+    for (let i = 0; i <= BACKFILL_MS / BACKFILL_STEP_MS; i++) {
+      const t = from + i * BACKFILL_STEP_MS;
+      if (!(t < now)) break;
+      if (t === prev) continue;
+      prev = t;
       try {
         out.push({ now: t, ...readPose(e.read(subject, t), e), weights: {}, read: true });
       } catch {}
+    }
     return out;
   };
 
