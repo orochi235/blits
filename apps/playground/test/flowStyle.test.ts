@@ -16,7 +16,7 @@ describe('FlowDiagram styling', () => {
     expect(head).toMatchObject({ kind: 'header', text: 'A', aside: 'KEYS' });
   });
 
-  it('follows a box's name with its parameters and detail', () => {
+  it('follows the name of a box with its parameters and detail', () => {
     const box = { id: 'g', label: 'g · owner', members: [], params: [['rate', '2×']] as const };
     expect(boxLabelOf({ ...box, detail: 'x' })).toBe('g · owner · rate 2× · x');
   });
