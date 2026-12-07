@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A watcher that stops watching when a host read hands it the last frame, as one after a seek
+  does, no longer makes that `probe` or `pull` throw.
 - A watcher that drops its own mix from a shared transport no longer keeps the next mix's watcher
   from getting its frame at that sync.
 - A `watched()` entry kept after its mix closes throws from `watch` and `hold`, which used to

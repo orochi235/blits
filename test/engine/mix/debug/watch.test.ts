@@ -218,6 +218,23 @@ describe('watching', () => {
     for (const off of offs) off();
   });
 
+  it('reads on where a watcher handed the last frame by a read stops watching', () => {
+    const m = mix<Part, Pose>(K, taped);
+    m.cue({ patch: clock, start: 0 });
+    m.sync(0);
+    m.sync(100);
+    const off = entryOf(m).watch(() => off());
+    m.probe(a);
+    m.seek(0);
+    expect(m.probe(a).x).toBe(0);
+    m.sync(200);
+    m.pull([a], { x: new Float64Array(1) });
+    const off2 = entryOf(m).watch(() => off2());
+    m.probe(a);
+    m.seek(100);
+    expect(() => m.pull([a], { x: new Float64Array(1) })).not.toThrow();
+  });
+
   it('puts the methods back once the last watcher stops', () => {
     const m = mix<Part, Pose>(K);
     const e = entryOf(m);

@@ -5,6 +5,7 @@ import type { Mixer } from '../mixer.js';
 import { clone } from './clone.js';
 
 type Any = Mixer<unknown, unknown>;
+type Frame = WatchedFrame<unknown, unknown>;
 
 export interface Held {
   sync(ts: number): void;
@@ -88,9 +89,10 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
     const puts = [
       swap(mix, 'probe', (subject: unknown, out?: unknown) => {
         const pose = probe.call(mix, subject, out);
-        const f = frameOf(mix);
-        f.probed.push({ subject, pose: copy(pose) });
-        (taps.get(mix) as Tap).seen.add(subject);
+        const t = readyFrame(mix);
+        if (t === undefined) return pose;
+        (t.frame as Frame).probed.push({ subject, pose: copy(pose) });
+        t.seen.add(subject);
         return pose;
       }),
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
@@ -98,13 +100,15 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         pull.call(mix, list, into);
         const columns: Record<string, Float64Array> = {};
         for (const [k, v] of Object.entries(into)) if (v !== undefined) columns[k] = v.slice();
-        frameOf(mix).pulled.push({ subjects: [...list], columns });
-        const seen = (taps.get(mix) as Tap).seen;
-        for (const s of list) seen.add(s);
+        const t = readyFrame(mix);
+        if (t === undefined) return;
+        (t.frame as Frame).pulled.push({ subjects: [...list], columns });
+        for (const s of list) t.seen.add(s);
       }),
       swap(mix, 'drain', (tag?: string) => {
         const out = drain.call(mix, tag);
-        if (out.length > 0) frameOf(mix).sent.push(...(out as Sent<unknown, unknown>[]));
+        const t = out.length > 0 ? readyFrame(mix) : undefined;
+        if (t !== undefined) (t.frame as Frame).sent.push(...(out as Sent<unknown, unknown>[]));
         return out;
       }),
     ];
@@ -151,11 +155,17 @@ export function untap(mix: Any): void {
   fit(mix.transport);
 }
 
-/** The frame a read lands in, handing the last one over where the mix has moved on since. */
-function frameOf(mix: Any): WatchedFrame<unknown, unknown> {
-  const t = taps.get(mix) as Tap;
-  if (t.frame !== null && t.frame.seq === mix.transport.seq) return t.frame;
+/**
+ * The tap whose frame a read lands in, handing the last one over where the mix has moved on since;
+ * none where a watcher it was handed to stopped the last watch.
+ */
+function readyFrame(mix: Any): Tap | undefined {
+  let t = taps.get(mix);
+  if (t === undefined) return undefined;
+  if (t.frame !== null && t.frame.seq === mix.transport.seq) return t;
   flush(mix);
+  t = taps.get(mix);
+  if (t === undefined) return undefined;
   t.was = t.seen;
   t.seen = new Set();
   t.frame = {
@@ -167,7 +177,7 @@ function frameOf(mix: Any): WatchedFrame<unknown, unknown> {
     sent: [],
     voices: mix.voices() as Handle<unknown>[],
   };
-  return t.frame;
+  return t;
 }
 
 function flush(mix: Any): void {
