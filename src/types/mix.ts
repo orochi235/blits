@@ -165,7 +165,10 @@ export interface Mix<I, O, H = unknown> {
     // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
     members: readonly (Patch<I, O, any, H> | BlendMember<I, O, H>)[],
     by: Signal<I, H>,
-    spec?: Omit<VoiceSpec<I, O, H>, 'patch' | 'weight' | 'role' | 'locus' | 'within'>,
+    spec?: Omit<
+      VoiceSpec<I, O, H>,
+      'patch' | 'weight' | 'role' | 'locus' | 'within' | 'replaces'
+    > & { replaces?: never },
   ): Handle<I>[];
 
   /**
