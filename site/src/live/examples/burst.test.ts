@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { fakeClock } from '../test-clock';
 import burst from './burst';
 
 it('bounds retained bursts when many clicks arrive without a frame', () => {
   const undo = fakeClock();
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as never);
   const root = document.body.appendChild(document.createElement('div'));
   const stop = burst(root);
   try {
