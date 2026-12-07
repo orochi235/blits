@@ -579,5 +579,35 @@
    }
   }
  ],
- "lines": 380
+ "lines": 380,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "15dd256157aef8b9beeb69329093834aad8ea441",
+   "to": "6540fe57c6f0ef55fb13e1e5196598be865649c2",
+   "changed": true
+  },
+  {
+   "id": "D4",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "6540fe57c6f0ef55fb13e1e5196598be865649c2",
+   "to": "6540fe57c6f0ef55fb13e1e5196598be865649c2",
+   "changed": false
+  },
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "6540fe57c6f0ef55fb13e1e5196598be865649c2",
+   "to": "5105baac331ec4ad912ac30597ae680d166f809d",
+   "changed": false
+  }
+ ],
+ "reviewAt": "5105baac331ec4ad912ac30597ae680d166f809d"
 }
