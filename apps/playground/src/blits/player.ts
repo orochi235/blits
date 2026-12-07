@@ -44,10 +44,18 @@ type Act =
   | { kind: 'rate'; rate: number; over: number }
   | { kind: 'rebase' }
   | { kind: 'seek'; to: number; at?: number };
-type Op = Act & { now: number; held?: true };
+type Op = Act & {
+  now: number;
+  host: number;
+  rateAfter: number;
+  rampAfter: Built['transport']['ramping'];
+  held?: true;
+};
 
 /** A gap between two syncs longer than this, ms, is a stall (a hidden tab), which `rebase` takes out. */
 const STALL_MS = 250;
+/** Amortizes cutting the prefix over many animation frames. */
+const FOLD_AFTER = 120;
 
 export class Player {
   built: Built;
@@ -404,7 +412,7 @@ export class Player {
       this.lastNow = transport.now;
     }
     if (held) this.popHeld();
-    this.ops.push({ ...op, now: transport.now, held: held ? true : undefined });
+    this.remember(op, held);
     if (!replaying && beforeRate !== undefined) this.rememberSeekRate(beforeRate);
     this.shown();
     return true;
@@ -421,8 +429,44 @@ export class Player {
 
   /** A native seek can restore a taped rate that the player did not explicitly set there. */
   private rememberSeekRate(before: number): void {
-    const { rate, now } = this.built.transport;
-    if (rate !== before) this.ops.push({ kind: 'rate', rate, over: 0, now });
+    const { rate } = this.built.transport;
+    if (rate !== before) this.remember({ kind: 'rate', rate, over: 0 });
+  }
+
+  private remember(op: Act, held = false): void {
+    const { now, rate, ramping, history } = this.built.transport;
+    this.ops.push({
+      ...op,
+      now,
+      host: this.lastHost,
+      rateAfter: rate,
+      rampAfter: ramping,
+      held: held ? true : undefined,
+    });
+    const cutoff = now - Math.max(WINDOW, history?.ms ?? 0);
+    const older = this.ops[FOLD_AFTER];
+    if (older !== undefined && older.now < cutoff) this.foldHistory(cutoff);
+  }
+
+  /**
+   * The history and plots can no longer read this prefix. Play up to its final mix time in one
+   * seek, then take its host anchor and rate so the retained frames still advance as before.
+   */
+  private foldHistory(cutoff: number): void {
+    const end = this.ops.findIndex((op) => op.now >= cutoff);
+    const last = this.ops[end - 1];
+    if (end <= FOLD_AFTER || last === undefined) return;
+    const { now, host, rateAfter, rampAfter } = last;
+    const state = { now, host, rateAfter, rampAfter };
+    const compact: Op[] = [
+      { kind: 'sync', at: 0, now: 0, host: 0, rateAfter: 1, rampAfter: null },
+      { kind: 'seek', to: now, at: host, ...state },
+      { kind: 'rate', rate: rateAfter, over: 0, ...state },
+    ];
+    if (rampAfter !== null)
+      compact.push({ kind: 'rate', rate: rampAfter.to, over: rampAfter.left, ...state });
+    if (last.kind === 'rebase') compact.push({ kind: 'rebase', ...state });
+    this.ops.splice(0, end, ...compact);
   }
 
   /** Coalesces stationary frames while retaining the sync that first reached their mix time. */
@@ -488,7 +532,7 @@ export class Player {
     }
     if (t !== before && transport.now === before) return true;
     this.cutOps(t);
-    this.ops.push({ kind: 'seek', to: t, at: this.lastHost, now: transport.now });
+    this.remember({ kind: 'seek', to: t, at: this.lastHost });
     this.rememberSeekRate(rate);
     this.lastNow = transport.now;
     this.shown();
@@ -509,7 +553,8 @@ export class Player {
     const kept = ops.slice(0, ops.findLastIndex((o) => o.now <= t) + 1);
     const cut = kept.length < ops.length;
     this.built = this.fresh();
-    for (const { now: _, held: __, ...op } of kept) this.apply(op, true);
+    for (const { now: _, host: __, rateAfter: ___, rampAfter: ____, held: _____, ...op } of kept)
+      this.apply(op, true);
     if (this.ops.length === 0) this.apply({ kind: 'sync', at: 0 });
     if (this.built.transport.now < t) this.apply({ kind: 'seek', to: t });
     // The cut ops left the clock at the host time it first passed `t`; play on from now instead.
