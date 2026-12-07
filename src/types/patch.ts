@@ -197,7 +197,10 @@ export interface Patch<I, O, S = void, H = unknown> {
    * `spring`, `glide` or `tween`. An engine declares which forms it runs.
    */
   readonly form: 'fn' | 'keys' | 'motion';
-  /** Milliseconds one pass lasts, whether or not the voice loops. 0 has no passes: phase and pass stay 0. */
+  /**
+   * Milliseconds one pass lasts, whether or not the voice loops. A duration of 0 keeps the
+   * patch phase at 0. The pass is also 0 unless the voice uses a remap with its own pass length.
+   */
   readonly duration: number;
   /**
    * The channels this patch contributes to. Every key `at` sets, and no others: a mix drops any
