@@ -615,3 +615,17 @@ describe('a projection read inside another', () => {
     for (const e of after) expect(e).toEqual([false, { seq: expect.any(Number), strict: true }]);
   });
 });
+
+describe('a read ahead past a paused clock', () => {
+  it('leaves a voice cued for a later host time waiting, as a seek there does', () => {
+    const a = { id: 'a' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm' });
+    m.sync(0);
+    m.sync(100);
+    m.rate = 0;
+    m.sync(200);
+    m.cue({ patch: still, start: 1000 });
+    expect(m.project(150).probe(a).x).toBe(m.probe(a).x);
+  });
+});

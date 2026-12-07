@@ -151,7 +151,8 @@ function playTo(
 ): void {
   const due = (s: Stamp) => s.at <= to;
   const next = nextStamp(transport);
-  c.u = hostAhead(c, to);
+  const u = hostAhead(c, to);
+  if (Number.isFinite(u)) c.u = u;
   if (next !== undefined && due(next)) {
     // A call may write what a copy shares with the voice it was copied from.
     for (const copy of c.members)
@@ -164,7 +165,14 @@ function playTo(
       mix: (of) => copies.get(of as unknown as Mixer<unknown, unknown>) as typeof of | undefined,
     });
     c.lag = 0;
-    c.u = Math.max(last, hostAhead(c, to));
+    const after = hostAhead(c, to);
+    c.u = Math.max(last, Number.isFinite(after) ? after : c.u);
+  }
+  if (!Number.isFinite(hostAhead(c, to))) {
+    // A clock that never reaches `to` jumps there a held step on, as a seek there does.
+    const at = c.u + held(c.u);
+    c.pace?.hold(c.u, at, c.seq + 1, to);
+    c.u = at;
   }
   // A call played at `to` itself moved the copies there before it, as a sync does.
   if (!(c.now >= to)) moveEach(c.members, to);
