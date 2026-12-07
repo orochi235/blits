@@ -355,6 +355,19 @@ describe('applyEdit', () => {
     const [d, kept] = link({ start: { with: 'intro' } });
     expect(kept).toBe(d);
   });
+  it('refuses a link between members of one blend', () => {
+    const d = {
+      ...c,
+      voices: [v({ id: 'p', role: 'r' }), v({ id: 'q', role: 'r' })],
+      blends: { r: { code: '0.5' } },
+    };
+    const edit: ClipEdit = {
+      clip: 'p',
+      kind: 'link',
+      link: { from: { clip: 'p', edge: 'start' }, to: { clip: 'q', edge: 'start' } },
+    };
+    expect(applyEdit(d, edit)).toBe(d);
+  });
   it('writes a hatch as freeze, and none removes it', () => {
     expect(at(applyEdit(c, { clip: 'b', kind: 'hatch', hatch: 'both' }), 'b')?.freeze).toBe('both');
     expect(at(applyEdit(c, { clip: 'a', kind: 'hatch', hatch: null }), 'a')).not.toHaveProperty(

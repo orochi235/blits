@@ -215,6 +215,8 @@ function edited(
       // blits looks for a name only among the asker's siblings on its score.
       if (!to || !answers(v, to)) return v;
       if (edit.link.from.edge === 'start' && underSpan(c, v.id)) return v;
+      // A blend's members share one anchor, so one naming a member would wait on itself.
+      if (to.role === v.role && blendOf(c, v)) return v;
       const [mark, other]: [Mark, Mark] =
         edit.link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
       const anchor = waitOn(v.anchor, edit.link.from.edge, to.name, edit.link.to.edge);
