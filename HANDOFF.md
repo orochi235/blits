@@ -96,6 +96,13 @@ Runs 3–31 have all landed on `main` (rounds t-1031 and t-1035 settled). Questi
 is in flight. To pick a next round's areas: `node ~/src/skulkr/bin/skulkr.mjs scour ls --json`, summing
 `fix.batches[].defects` per ledger and skipping a ledger with `running` set.
 
+**Ruling design-sized defects (Mike's ask 2026-12-07: "rule on all of the new open skulkr questions").** Delves
+running alongside keep adding them, so `node $S scour rule` is never empty for long; 22 waited at handoff. Method:
+a background general-purpose agent per one to three areas gets "Read `scripts/scour-guided/ruling-brief.md` and
+follow it exactly. Your area: <area>", returns a table; record each line with `scour rule <area> <ids> <ruling>
+--why "<direction>"`. Bring `question` lines to Mike with AskUserQuestion (recommended option first), then record his
+call as `fix` with "maintainer ruled (date): …". A `fix` ruling queues the area for a fix run by itself.
+
 Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
 `HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.
 
