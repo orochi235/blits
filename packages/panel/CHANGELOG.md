@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Function subjects keep their IDs while they live, including when they temporarily leave a mix’s subject list.
+
 - Editing tags in one panel subscriber’s event no longer changes another subscriber’s voice metadata.
 
 - The panel shows when another debugger frees a mix’s clock.

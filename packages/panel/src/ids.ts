@@ -6,7 +6,8 @@ export class Ids {
   private next = 1;
 
   of(subject: unknown): number {
-    const object = typeof subject === 'object' && subject !== null;
+    const object =
+      (typeof subject === 'object' && subject !== null) || typeof subject === 'function';
     let id = object ? this.weak.get(subject) : this.strong.get(subject);
     if (id !== undefined) return id;
     id = this.next++;

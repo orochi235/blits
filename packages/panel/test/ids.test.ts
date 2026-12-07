@@ -21,3 +21,12 @@ describe('subject ids', () => {
     expect(ids.get(id)).toBe(o);
   });
 });
+
+it('keeps a callable subject’s id while the function lives', () => {
+  const ids = new Ids();
+  const subject = () => {};
+  const id = ids.of(subject);
+  ids.prune(() => false);
+  expect(ids.get(id)).toBe(subject);
+  expect(ids.of(subject)).toBe(id);
+});
