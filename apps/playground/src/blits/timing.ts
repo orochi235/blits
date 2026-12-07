@@ -85,7 +85,7 @@ class Builder {
     });
   }
 
-  /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over voices. */
+  /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over them. */
   source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
     const query: Query = typeof q === 'string' ? { name: q } : q;
     const score = query.score;
@@ -99,12 +99,13 @@ class Builder {
       if (x) return nodeOf(x);
       if (hears) return this.mark(score ?? asker.score, name);
     }
-    const found = this.c.voices.filter(
-      (v) =>
-        answers(asker, v, score) &&
-        (query.name === undefined || v.name === query.name) &&
-        (query.tag === undefined || (v.tags ?? []).includes(query.tag)) &&
-        (query.writes === undefined || (writesOf(v.patch) as string[]).includes(query.writes)),
+    const found = this.items.filter(
+      (x) =>
+        answers(asker, x, score) &&
+        (query.name === undefined || x.name === query.name) &&
+        (query.tag === undefined || (x.tags ?? []).includes(query.tag)) &&
+        (query.writes === undefined ||
+          (isVoice(x) && (writesOf(x.patch) as string[]).includes(query.writes))),
     );
     const id = this.node({
       id: `query:${path}`,
@@ -112,7 +113,7 @@ class Builder {
       label: queryText(query),
       ...(found.length === 0 ? { detail: 'no voice yet' } : {}),
     });
-    for (const v of found) this.edge({ from: nodeOf(v), to: id, mark, dashed: true });
+    for (const x of found) this.edge({ from: nodeOf(x), to: id, mark, dashed: true });
     return id;
   }
 

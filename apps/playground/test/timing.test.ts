@@ -99,6 +99,14 @@ describe('timingOf', () => {
     );
   });
 
+  it('feeds a query from a group it could pick, as blits can', () => {
+    const c = comp(
+      [voice({ id: 'x', patch: keys, anchor: { start: { after: { tag: 'lead' } } } })],
+      [group({ id: 'g', tags: ['lead'] })],
+    );
+    expect(edges(c)).toContainEqual(['group:g', 'query:x:start', '']);
+  });
+
   it('draws a join as a node its anchors feed', () => {
     expect(edges(anchors)).toEqual(
       expect.arrayContaining([
