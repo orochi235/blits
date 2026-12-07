@@ -1,5 +1,6 @@
 import { type Handle, kit, mix, mul, patch, sum } from '@msb235/blits';
 import { demo, KEPT } from '../demo';
+import { frameTime } from '../loop';
 
 interface Spark {
   /** Where its burst went off, as a share of the canvas's width. */
@@ -68,6 +69,7 @@ export default demo((d) => {
 
   const m = mix<Spark, SparkPose>(SPARK, d.options('burst'));
   d.closes(m);
+  m.sync(frameTime());
   const bursts = new Set<{ sparks: Spark[]; handle: Handle<Spark>; at: number }>();
 
   // Auto is one voice looping for good over a few bursts' sparks, each round a burst later.
