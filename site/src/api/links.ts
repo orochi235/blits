@@ -85,11 +85,16 @@ function href(hit: { entry: Entry; anchor: string }, here: string, base: string)
 }
 
 /** Where a `{@link}` in a doc comment links, by its target's reflection id; a URL target is its own. */
-export function hrefForLink(to: number | string, here: string, base: string): string {
-  if (typeof to === 'string') return to;
+export function hrefForLink(
+  to: number | string,
+  here: string,
+  base: string,
+  self?: string,
+): string | undefined {
+  if (typeof to === 'string') return self !== undefined && to === `#${self}` ? undefined : to;
   const hit = byId.get(to);
   if (!hit) throw new Error(`a {@link} targets reflection ${to}, which has no entry to link to`);
-  return href(hit, here, base);
+  return hit.anchor === self ? undefined : href(hit, here, base);
 }
 
 /**

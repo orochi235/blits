@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { fencedCode, listItems } from './blocks';
 import { entries, paragraphs, type Row } from './entries';
+import { hrefForLink } from './links';
 import type { Tok } from './print';
 
 const fixture = vi.hoisted(() => {
@@ -105,6 +107,18 @@ const fixture = vi.hoisted(() => {
                       comment: { summary: [{ kind: 'text', text: 'Its length.' }] },
                     },
                   ],
+                },
+              },
+            },
+            {
+              name: 'other',
+              type: {
+                type: 'reflection',
+                declaration: {
+                  id: 11,
+                  name: '__type',
+                  kind: 65536,
+                  children: [{ id: 12, name: 'span', kind: 1024, type: num }],
                 },
               },
             },
@@ -224,7 +238,40 @@ describe('deprecations', () => {
 describe('parameter tables', () => {
   it("keeps an inline object parameter's own doc above its fields", () => {
     const rows = named('tween')?.params ?? [];
-    expect(rows.map((r) => r.name)).toEqual(['opts', 'opts.span']);
+    expect(rows.map((r) => r.name)).toEqual(['opts', 'opts.span', 'other.span']);
+    expect(rows.map((r) => r.key)).toEqual([undefined, 'opts.span', 'other.span']);
     expect(rows[0]?.doc).toEqual([[{ kind: 'text', text: 'How the tween runs.' }]]);
+  });
+});
+
+describe('documentation blocks and links', () => {
+  it.each(['c++', 'shell-session', 'ts title="foo"'])(
+    'strips the full fence info string %s',
+    (language) => {
+      expect(fencedCode([{ kind: 'code', text: '```' + language + '\n  body\n```' }])).toBe(
+        '  body',
+      );
+    },
+  );
+
+  it('renders list items without losing wrapped prose or code spans', () => {
+    const code = { kind: 'code', text: '`v`' } as const;
+    expect(
+      listItems([
+        { kind: 'text', text: '- First ' },
+        code,
+        { kind: 'text', text: '\n  continuation\n- Second' },
+      ]),
+    ).toEqual([
+      [{ kind: 'text', text: 'First ' }, code, { kind: 'text', text: '\n  continuation' }],
+      [{ kind: 'text', text: 'Second' }],
+    ]);
+  });
+
+  it('omits explicit links to the anchor being described', () => {
+    const mixId = fixture.find((entry) => entry.name === 'Mix')?.id as number;
+    expect(hrefForLink(mixId, 'reference', '/', 'api-Mix')).toBeUndefined();
+    expect(hrefForLink(mixId, 'reference', '/', 'api-Other')).toBe('#api-Mix');
+    expect(hrefForLink('#api-Mix', 'reference', '/', 'api-Mix')).toBeUndefined();
   });
 });

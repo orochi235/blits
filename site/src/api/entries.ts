@@ -119,7 +119,12 @@ function paramsOf(sig: Signature): Row[] {
         ]
       : [];
     const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
-    return [...own, ...fields.flatMap(member).map((r) => ({ ...r, name: `${x.name}.${r.name}` }))];
+    return [
+      ...own,
+      ...fields
+        .flatMap(member)
+        .map((r) => ({ ...r, name: `${x.name}.${r.name}`, key: `${x.name}.${r.key}` })),
+    ];
   });
 }
 
