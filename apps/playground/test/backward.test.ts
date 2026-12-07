@@ -201,3 +201,14 @@ it('shows a paused voice indefinitely only while its seek is inside the passes',
   expect(playOf(400, 0, 1, 401)).toEqual({ pass: 0, passes: 0 });
   expect(playOf(400, 0, 1, 200)).toEqual({ pass: 0, passes: Infinity });
 });
+
+it('leaves a gap before the reverse owner reaches a child’s negative seek', () => {
+  const scene = comp(
+    [twice({ owner: 'g', loop: false, start: 100, seek: -200 })],
+    [group({ id: 'g', rate: -1, seek: 1000 })],
+  );
+  const built = compile(scene, subjects);
+  const [clip] = clipsOf(scene, subjects, { built }).clips;
+  expect(placedOf(built).get('a')?.start).toBe(900);
+  expect(clip).toMatchObject({ start: 300, pass: 400, passes: 1 });
+});

@@ -165,27 +165,29 @@ export function clipOf(
 }
 
 /**
- * Where voice `v` under a group running back is drawn from, score ms, and its own time there, its
- * `start` mark at `start`. Back from that mark, where the group's clock reaches its cue, its own
- * time runs from where it was cued toward 0 at a clock above 0, or toward its end below, until it
- * gets there or meets `from`, its group's start. Undefined when it is not drawn so.
+ * The interval a voice under a reverse owner spends inside its passes before its cue mark.
+ * Its local time at the mark can be outside that interval.
  */
 function entryOf(
   v: Voice,
   h: Handle<Subject>,
   start: number,
   from?: number,
-): { at: number; local: number } | undefined {
+): { at: number; end: number; local: number } | undefined {
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
   if (clockOf(h.owner) >= 0 || !(period > 0) || clock === 0) return undefined;
   const total = period * passesOf(v);
-  const cued = Math.min(Math.max(v.seek ?? (v.rate < 0 ? total : 0), 0), total);
+  const cued = v.seek ?? (v.rate < 0 ? total : 0);
   if (!Number.isFinite(cued)) return undefined;
-  const length = clock > 0 ? cued / clock : (total - cued) / -clock;
-  const at = Math.max(from ?? Number.NEGATIVE_INFINITY, start - length);
-  if (!Number.isFinite(at)) return undefined;
-  return { at, local: cued - clock * (start - at) };
+  const zero = start - cued / clock;
+  const last = start + (total - cued) / clock;
+  const first = Math.max(from ?? Number.NEGATIVE_INFINITY, Math.min(zero, last));
+  if (!Number.isFinite(first)) return undefined;
+  const end = Math.min(start, Math.max(zero, last));
+  const at = Math.min(first, end);
+  const local = Math.max(0, Math.min(total, cued + clock * (at - start)));
+  return { at, end, local };
 }
 
 /** Score ms voice `v` under a group running back is drawn from, as `entryOf` finds it. */
@@ -221,8 +223,7 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
     const entry = entryOf(v, h, p.start, from);
     if (entry === undefined) return;
     const play = playOf(period, clock, passesOf(v), entry.local);
-    // It leaves at its start mark, where its group's clock comes back to its cue.
-    replay(clip, { ...play, passes: (p.start - entry.at) / play.pass });
+    replay(clip, { ...play, passes: (entry.end - entry.at) / play.pass });
     clip.start = entry.at;
     return;
   }
