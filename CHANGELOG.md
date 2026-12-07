@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pull follows custom array iterators and reads the mix time after consuming an iterable.
 - Each pull keeps its own output buffers, including when a subject iterator makes a nested pull.
 - Motion history under an owner retains stretches reached by rewinds. Owner weight signals restore
   their historical state, and frozen children finish stepping at their clock crossings.

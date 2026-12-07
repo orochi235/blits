@@ -11,6 +11,7 @@ import { Probes, Trail } from './trail.js';
 
 /** What `pull` remembers at a position it has read no subject at. */
 const UNREAD: unknown = Symbol('unread');
+const arrayValues = Array.prototype.values;
 
 /** Writes a folded pose's value into subject `n`'s places in a column. */
 function writeValue(c: Column, v: unknown, n: number): void {
@@ -75,9 +76,6 @@ export function pull<I, O>(
   read?: PullRead<I>,
 ): void {
   const columns = columnsOf(mix, into);
-  const lanes = mix.lanes;
-  const now = mix.now;
-  if (mix.scratch === undefined) mix.scratch = mix.pose();
   let room = Number.POSITIVE_INFINITY;
   let tightest = '';
   for (const c of columns) {
@@ -87,18 +85,23 @@ export function pull<I, O>(
       tightest = c.key;
     }
   }
-  // Any other iterable is read into an array first, no further than one past the room there is.
+  // Read custom iterators no further than one past the room there is.
   let list: readonly I[];
-  if (Array.isArray(subjects)) list = subjects as readonly I[];
+  const iterate = subjects[Symbol.iterator];
+  if (Array.isArray(subjects) && iterate === arrayValues) list = subjects;
   else {
     const taken: I[] = [];
-    for (const subject of subjects) if (taken.push(subject) > room) break;
+    const iterable = { [Symbol.iterator]: () => iterate.call(subjects) };
+    for (const subject of iterable) if (taken.push(subject) > room) break;
     list = taken;
   }
   if (list.length > room)
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
+  const lanes = mix.lanes;
+  const now = mix.now;
+  if (mix.scratch === undefined) mix.scratch = mix.pose();
   const whole = lanes !== null && !mix.wantsPose;
   // An array read again in the same order reuses each position's chain head while it is current:
   // all of them at once while nothing has relinked since the last pull, else one by one.
