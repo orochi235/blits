@@ -914,3 +914,4 @@
 {"area":"core.voice.cue","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D17","ruling":"fixed","why":"The blend placement check already validates the shared placement.","in":"4260697f","date":"2026-12-07T22:30:06.648Z"}
 {"area":"core.voice.fade","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D6","ruling":"fixed","why":"An unresolved pre-sync subject fade removes the subject immediately.","in":"e2442597","date":"2026-12-07T22:40:33.099Z"}
 {"area":"core.voice.fade","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D7","ruling":"fixed","why":"Scheduled fades can begin before their pending voice starts.","in":"689d0769","date":"2026-12-07T22:40:33.989Z"}
+{"area":"core.voice.fade","commit":"e36e43f395218ca0f00569827bad4b1f823136f9","id":"D10","ruling":"fixed","why":"Motion release clears the subject's borrowed velocity.","in":"aba4f1b6","date":"2026-12-07T22:40:34.687Z"}
