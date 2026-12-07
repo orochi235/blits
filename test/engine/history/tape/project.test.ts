@@ -492,3 +492,13 @@ describe('a read of a numbered frame', () => {
     expect(read[1]).toBeLessThan(read[2] as number);
   });
 });
+
+describe('a read back with history', () => {
+  it('throws for a time before the first frame, inside the history window', () => {
+    const m = mix<Part, Pose>(K, { history: { ms: 5000 } });
+    m.cue({ patch: wave });
+    m.sync(0);
+    m.sync(20);
+    expect(() => m.project(-10)).toThrow(/older than this mix's history reaches/);
+  });
+});

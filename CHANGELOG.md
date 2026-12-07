@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read back with history to a time before the first frame throws, as one older than the history
+  reaches does, where it read the mix as it stands.
 - `project` throws a `RangeError` for a time that is not a finite number, as `sync` and `seek` do,
   where a projection to Infinity could hang a mix with `stepMs`.
 - A read or seek to a numbered frame whose mix time a later frame shares, with the mix clock held,

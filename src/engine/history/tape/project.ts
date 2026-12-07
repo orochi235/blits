@@ -32,7 +32,9 @@ export function projectAll(
   let numbered: Frame | undefined;
   if (typeof at === 'number') {
     if (!Number.isFinite(at))
-      throw new RangeError(`blits: project was given ${at}; it takes a mix time as a finite number`);
+      throw new RangeError(
+        `blits: project was given ${at}; it takes a mix time as a finite number`,
+      );
     t = at;
   } else {
     if (!kept) throw new Error('blits: reading a frame back needs a mix made with history');
@@ -51,10 +53,10 @@ export function projectAll(
   if (!ahead && kept) {
     if (numbered === undefined) cover(transport, t);
     const frame = numbered ?? transport.frames.at(t);
-    if (frame !== undefined) {
-      cut = { seq: frame.seq, strict: frame.at === t };
-      if (frame.at === t) u = frame.u;
-    }
+    if (frame === undefined)
+      throw new Error(`blits: ${t} is older than this mix's history reaches`);
+    cut = { seq: frame.seq, strict: frame.at === t };
+    if (frame.at === t) u = frame.u;
   } else if (!ahead) stands(transport, t);
   const c = new Transport(undefined, true);
   c.offset = transport.offset;
