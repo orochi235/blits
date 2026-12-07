@@ -234,3 +234,14 @@ describe('a seek before the host clock restarts', () => {
     expect(took.map((t) => t.name)).toContain('x');
   });
 });
+
+describe('a voice whose ramp turns it back', () => {
+  it('books a hit it crosses before it turns', () => {
+    const { m, hits, sync } = booked();
+    sync(0);
+    const h = m.cue({ patch: still, loop: false, hits: [{ at: 20, event: 'x' }] });
+    h.ramp(-1, 100);
+    for (let t = 16; t <= 112; t += 16) sync(t);
+    expect(hits().map((t) => t.name)).toEqual(['x#0']);
+  });
+});

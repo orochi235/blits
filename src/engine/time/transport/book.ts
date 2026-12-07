@@ -1,6 +1,7 @@
 import type { BookedHit, Booker, BookOptions, Hit, Marked, Taken } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
 import { elapsedWith } from '../clock.js';
+import { mixTime } from '../owner.js';
 import { throwLater } from './ticker.js';
 
 /** A clock read further than this from the offset's prediction is a jump, not jitter. */
@@ -282,7 +283,7 @@ export class Book<I, O> implements Booker {
       }
       // What moved is looked for again from the last sync on, so one now past is taken late.
       if (moved) t.seenTo = Math.min(t.seenTo, voice.elapsedAt(prev));
-      const hi = voice.elapsedAt(hiAt);
+      const hi = furthest(voice, host.now, hiAt);
       if (!(hi > t.seenTo)) continue;
       const lo = Math.max(t.seenTo, voice.elapsedAt(loAt));
       // Its clock runs back: hits come only as it runs forward.
@@ -338,6 +339,25 @@ export class Book<I, O> implements Booker {
     if (!Number.isFinite(t) || (end !== undefined && t >= end)) return undefined;
     return this.host.hostOf(t);
   }
+}
+
+/**
+ * The furthest a voice's clock reads between mix times `from` and `to`: at `to`, or where a ramp
+ * of its own or an owner's crosses rate 0 between them and turns it back.
+ */
+function furthest<I, O>(voice: Voice<I, O>, from: number, to: number): number {
+  let hi = voice.elapsedAt(to);
+  for (let c: Voice<I, O> | null = voice; c !== null; c = c.owner) {
+    const r = c.ramp;
+    if (r === null || !(r.from > 0 && r.to < 0)) continue;
+    const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
+    const at = c.owner === null ? turn : mixTime(c.owner, turn);
+    if (at > from && at < to) {
+      const e = voice.elapsedAt(at);
+      if (e > hi) hi = e;
+    }
+  }
+  return hi;
 }
 
 /** Voice ms pass `pass` of a patch `duration` long starts at; 0 for the first, even an endless one. */

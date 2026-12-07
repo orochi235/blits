@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker books a hit a voice crosses before a ramp through rate 0 turns its clock back, where it
+  judged how far the clock went by where it stood at the end of the window and missed the hit.
 - A booker books the marks that come after a seek once the host clock restarts from an earlier
   timestamp, where every mark before the old seek timestamp was ignored.
 - An unsubscribe returned by a ticker's `after` takes off only the registration it came from, so
