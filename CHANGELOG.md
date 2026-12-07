@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix running back at a rate below 0 that lands exactly on the earliest time history reaches
+  stops there with rate 0, as one that would cross it does, rather than still reporting its
+  negative rate.
 - `Mix.played` counts a sync that plays forward toward calls still ahead on the tape after a seek
   back, which it used to skip.
 - A transport with no mix on it lands a mark announced before its first sync at that sync, where

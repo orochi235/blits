@@ -33,7 +33,8 @@ export function driven(transport: Transport, timestamp: number): void {
   const clock = drive.clock;
   let t = clampTime(elapsedWith(clock, drive.wall));
   const floor = driveFloor(transport);
-  if (t < floor) {
+  // Run back onto it, the drive stops there, as one crossing it does.
+  if (t < floor || (t === floor && rateWith(clock, drive.wall) < 0)) {
     t = floor;
     drive.clock = { anchorNow: drive.wall, anchorElapsed: floor, rate: 0, ramp: null };
   }

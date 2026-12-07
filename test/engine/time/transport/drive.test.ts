@@ -31,3 +31,15 @@ describe('a sync under a drive', () => {
     expect(m.played - was).toBe(16);
   });
 });
+
+describe('a drive running back', () => {
+  it('stops at the earliest time history reaches when it lands exactly there', () => {
+    const m = taped();
+    m.sync(0);
+    m.sync(100);
+    m.rate = -1;
+    m.sync(200);
+    expect(m.now).toBe(0);
+    expect(m.rate).toBe(0);
+  });
+});
