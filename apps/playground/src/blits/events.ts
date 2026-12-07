@@ -40,7 +40,7 @@ export class EventLog {
       clock,
       ahead: built.ahead,
       late: Number.POSITIVE_INFINITY,
-      ...(this.tag ? { tag: this.tag } : {}),
+      ...(this.tag !== undefined ? { tag: this.tag } : {}),
       take: (item, when, lateBy) => {
         const entry: Booked = { item, when, lateBy, canceled: false };
         push(this.booked, entry);
@@ -62,7 +62,7 @@ export class EventLog {
   /** Takes what was sent since the last frame; call after probing. */
   drain(built: Built): void {
     for (const e of built.mix.drain(this.tag)) push(this.sent, e);
-    if (this.tag) built.mix.drain();
+    if (this.tag !== undefined) built.mix.drain();
     for (const solo of built.solos.values()) solo.drain();
   }
 
