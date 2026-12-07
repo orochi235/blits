@@ -1,7 +1,7 @@
 import type { Hold } from '../../../types.js';
 import { seekUntold } from '../../history/seek/entry.js';
 import { checkSeek } from '../../history/seek/seek.js';
-import { calling, hostAhead, muteHeldTape } from '../../history/tape/tape.js';
+import { deferHeldCall, hostAhead, muteHeldTape } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
@@ -53,9 +53,13 @@ export function hold(t: Transport): Hold {
     });
     tell();
   };
+  const defer = (fn: () => void) => {
+    if (t.replaying || quiet || freed) return false;
+    queue.push(fn);
+    return true;
+  };
   const later = (fn: () => void) => {
-    if (t.replaying || calling.has(t) || quiet) fn();
-    else queue.push(fn);
+    if (!defer(fn)) fn();
   };
   /** Syncs at `line`, where a rebase the host asked for before the hold takes out no time of it. */
   const at = () => {
@@ -95,7 +99,8 @@ export function hold(t: Transport): Hold {
     return () => (t.frames.numbered(f.seq) === f ? frame : timeKept(f.at));
   };
 
-  const puts: (() => void)[] = [];
+  deferHeldCall.set(t, defer);
+  const puts: (() => void)[] = [() => deferHeldCall.delete(t)];
   const tape = t.tape;
   if (tape !== undefined) {
     // Behind its last call, leave the tape's future alone.

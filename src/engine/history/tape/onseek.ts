@@ -2,7 +2,7 @@ import type { Sought } from '../../../types/mix.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
-import { calling, record } from './tape.js';
+import { calling, deferHeldCall, record } from './tape.js';
 
 /** Adds `fn` to `fns`, answering the function that takes it off again. */
 export function listen<F>(fns: F[], fn: F): () => void {
@@ -55,6 +55,7 @@ function tell(fns: ((s: Sought) => void)[], s: Sought, transport: Transport, n: 
 export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): void {
   this.attached();
   const transport = this.transport;
+  if (deferHeldCall.get(transport)?.(() => call.call(this, label, fn))) return;
   // What `fn` calls on the mix is the call's own, made again with it, so it is not recorded apart.
   const was = calling.has(transport);
   const from = transport.nextId;

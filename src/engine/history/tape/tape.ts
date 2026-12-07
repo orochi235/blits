@@ -87,6 +87,9 @@ const walking = new Set<Tape>();
 /** Transports running a `Mix.call` callback, whose calls are the call's own, not taped apart. */
 export const calling = new Set<Transport>();
 
+/** Queues a live driver call until the debugger releases the transport. */
+export const deferHeldCall = new WeakMap<Transport, (run: () => void) => boolean>();
+
 /** When a debugger is holding the clock, its seeks and calls made behind the tape are not taped. */
 export const muteHeldTape = new WeakMap<Transport, () => boolean>();
 

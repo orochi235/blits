@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A debugger hold defers each live driver call, including the voices it cues and the clock changes it makes, until release.
 - Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
 - Spatial queries exclude nonfinite positions on every axis, even after a move or in an unbounded ball.
 - Grid queries and rings include points accepted at rounded distance boundaries.
