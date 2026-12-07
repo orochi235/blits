@@ -190,4 +190,15 @@ describe('pairing a panel with its tab', () => {
     });
     expect(f.pages[0]?.closed).toBe(false);
   });
+
+  it('reads a stored mark that is not a positive finite duration as no history', async () => {
+    for (const mark of ['-5', 'Infinity']) {
+      const f = fake();
+      f.storage.set(MARK, mark);
+      const panel = new FakePort();
+      pair(f.chrome, panel, 9);
+      await settle();
+      expect(decode(panel.sent[0] as string)).toEqual({ ctl: 'attached', history: null });
+    }
+  });
 });

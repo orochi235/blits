@@ -1,5 +1,5 @@
 import { decode, encode } from '@msb235/blits-panel';
-import { type Control, HISTORY_MS, MARK, PAGE_KEY, TAB_PORT } from './names.js';
+import { type Control, HISTORY_MS, historyOf, MARK, PAGE_KEY, TAB_PORT } from './names.js';
 
 /** What pairing needs from Chrome, so a test can stand in for it. */
 export interface Chrome {
@@ -55,16 +55,18 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
       await chrome.inject(tab, 'relay.js', false);
       await chrome.inject(tab, 'page.js', true);
       injected = true;
-      history = await chrome.run(
-        tab,
-        (mark: string) => {
-          try {
-            return Number(sessionStorage.getItem(mark)) || null;
-          } catch {
-            return null;
-          }
-        },
-        MARK,
+      history = historyOf(
+        await chrome.run(
+          tab,
+          (mark: string) => {
+            try {
+              return sessionStorage.getItem(mark);
+            } catch {
+              return null;
+            }
+          },
+          MARK,
+        ),
       );
     } catch (e) {
       // A later attach's agent has replaced this one's, or will, unless the panel closed.

@@ -1,5 +1,10 @@
 /** Where a tab keeps that its mixes should get history, in the page's `sessionStorage`. */
 export const MARK = 'blits-devtools:history';
+/** The history a tab's stored mark asks for, ms: a positive finite number, or null for none. */
+export function historyOf(mark: string | null): number | null {
+  const ms = Number(mark);
+  return mark !== null && Number.isFinite(ms) && ms > 0 ? ms : null;
+}
 /** How much history "Reload with history" asks for, ms. */
 export const HISTORY_MS = 10_000;
 /** Tags the page's and the relay's `window` messages, so others' messages pass by. */

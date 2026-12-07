@@ -23,4 +23,13 @@ describe('start', () => {
     await import('../src/start.js');
     expect(watched().history).toBeUndefined();
   });
+
+  it('leaves history off for a mark that is not a positive finite duration', async () => {
+    for (const mark of ['-5', 'Infinity', 'soon']) {
+      stub(mark);
+      await import('../src/start.js');
+      expect(watched().history).toBeUndefined();
+      vi.resetModules();
+    }
+  });
 });

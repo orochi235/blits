@@ -2,9 +2,9 @@
 // the tab asked for history, and then gives every mix made after it that history.
 import { watched } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
-import { MARK } from './names.js';
+import { historyOf, MARK } from './names.js';
 
 try {
-  const ms = Number(sessionStorage.getItem(MARK));
-  if (ms > 0 && watched().history === undefined) watched().history = { ms, tape: createHistory };
+  const ms = historyOf(sessionStorage.getItem(MARK));
+  if (ms !== null && watched().history === undefined) watched().history = { ms, tape: createHistory };
 } catch {}
