@@ -840,3 +840,4 @@
 {"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D9","ruling":"fixed","why":"Read-ahead stops between calls made before and after the frame read.","in":"563539e8","date":"2026-12-07T20:54:15.723Z"}
 {"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D26","ruling":"fixed","why":"The projection docs specify that readback applies the current reduced-motion setting.","in":"5481b9ec","date":"2026-12-07T20:54:16.825Z"}
 {"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D21","ruling":"fixed","why":"Recorded input retains its sequence across paused frames.","in":"0a28a626","date":"2026-12-07T20:54:18.000Z"}
+{"area":"core.history.tape.project","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D19","ruling":"dismiss","why":"Duplicate of D11, which covers host-field reads in exactness checks.","date":"2026-12-07T20:54:19.095Z"}
