@@ -1,0 +1,510 @@
+{
+ "area": "core.voice.records",
+ "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+ "files": [
+  "src/engine/voice/records/chain.ts",
+  "src/engine/voice/records/everyone.ts",
+  "src/engine/voice/records/held.ts",
+  "src/engine/voice/records/record.ts",
+  "src/engine/voice/records/relink.ts",
+  "src/engine/voice/records/unreached.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.303852,
+   "minutes": 2.4020833333333336,
+   "at": "2026-12-07T17:15:30.445Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4951984,
+   "minutes": 2.4032,
+   "at": "2026-12-07T17:17:55.190Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.30532519999999996,
+   "minutes": 2.4612666666666665,
+   "at": "2026-12-07T17:20:23.579Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A same-timestamp touch gives a sharing patch the time since cue instead of the frame gap",
+   "where": "src/engine/voice/records/everyone.ts:144 (open)",
+   "severity": "medium",
+   "scenario": "Cue a stateless patch whose output uses setting.dt at time 0, read two subjects at 100 and 120, then touch the first subject and probe it again at 120. Reopening resets stepped to 0. Since the restored probe timestamp equals now, prime and primeLaned leave stepped there and pass dt=120. A subject with its own record keeps stepped=100 and gets dt=20.",
+   "size": "design",
+   "cause": "per-subject cache omits stepped",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/voice/records/everyone.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Dropping a subject before its stagger starts leaves its patch state retained",
+   "where": "src/engine/voice/records/held.ts:287 (waits)",
+   "severity": "medium",
+   "scenario": "At a fixed mix time, repeatedly probe and drop transient subjects under one looping stateful voice with a positive stagger. Each probe allocates patch state and appends a record to early. Drop deletes the subject's store entry but does not remove that record from early. Its origin is still ahead, so even the periodic pruning retains every dropped subject's state and the list grows without bound.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/voice/drop.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "function",
+   "cause": "record teardown leaves the early list entry",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Reach checks can reverse a cached target decision and call the predicate again",
+   "where": "src/engine/voice/records/chain.ts:158 (aimsAt)",
+   "severity": "medium",
+   "scenario": "Cue a voice with target reading a subject's enabled property, probe an enabled subject, then clear its flag and call trace for it. The fold still uses the original positive record, but trace planning calls the predicate again and omits the voice's planned breakpoints. An initially rejected subject can also be treated as a writer after its flag changes. The documented first-sight target answer should govern both.",
+   "size": "function",
+   "cause": "reach checks bypass live record and bit caches",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A forward projection loses the per-subject clock of a sharing patch",
+   "where": "src/engine/voice/records/chain.ts:127 (linkable)",
+   "severity": "medium",
+   "scenario": "Cue a stateless patch that outputs setting.dt at 0. Probe subject A at 100 and 120, then project to 150 and compare A with a never-probed subject. The projection keeps the voice sharing, skips its per-subject record lookup, and opens the shared record at slot -1. Both subjects get 150 from the cue origin. A copy using per-subject records retains A's advanced clock and gives it a smaller gap.",
+   "fix": [
+    "src/engine/voice/records/everyone.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "design",
+   "cause": "projection takes the shared scratch record without subject timing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D4",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Dropped shared subjects keep a fade-at-rest voice from retiring",
+   "where": "src/engine/voice/records/everyone.ts:218 (unsight)",
+   "severity": "medium",
+   "scenario": "While a function voice shares its record, probe A and B, then drop A before the voice unshares. Releasing A clears its sight bit but leaves `seen` at 2. Start a fade at rest without a deadline and let B return the channel rest. Only B can increment `restedCount`, so the voice never reaches the retirement threshold. The same stale count occurs if a subject is faded out before its saved shared record is materialized.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/voice/fade.ts",
+    "src/engine/voice/records/everyone.ts"
+   ],
+   "size": "function",
+   "cause": "clearing sight on removal leaves the live subject count unchanged",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D5",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D6",
+   "claim": "Rebuilding a still-waiting record adds duplicate early entries",
+   "where": "src/engine/voice/records/held.ts:292 (waits)",
+   "severity": "medium",
+   "scenario": "Keep a stateful voice paused before a subject's stagger. Repeatedly seek the handle to local time 0 with the default state rebuild and probe the same subject. Each rebuild calls `waits` with the same record, and every pruning pass retains all copies because its origin is still ahead. Memory and the cost of reorigining grow with the number of seeks. The voice needs one waiting entry per record.",
+   "fix": [
+    "src/engine/voice/voice.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "early list has no membership check",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D6",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D7",
+   "claim": "A failed first link strands the subject's lane number",
+   "where": "src/engine/voice/records/chain.ts:32 (relink)",
+   "severity": "medium",
+   "scenario": "With lanes on, probe a new subject whose target or state factory throws. The probe allocates the lane number before calling it, but the chain that lets subsequent probes and `drop` find that number is only installed after the call. Retrying allocates another slot for the same subject, so repeated failures grow the number tables even for a single string subject. The provisional number should be reused or released when linking fails.",
+   "size": "function",
+   "cause": "lane number allocated before fallible link and published only on success",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Projecting the current time loses a sharing function patch's read for the subject",
+   "where": "src/engine/voice/records/everyone.ts:138 (open)",
+   "severity": "medium",
+   "scenario": "While a stateless function patch returning `setting.dt` shares one record, probe A at 10 and 20 after a start at 0. The live pose at 20 returns 10. `project(20).probe(A)` folds the projected shared record at slot -1 with no per-subject stamps. It reruns the patch with a gap of 20 from the origin, violating the documented current-time projection behavior.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "function",
+   "cause": "projected shared record has no access to the subject's saved probe",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A seek can change a target rejection already made by the sought frame",
+   "where": "src/engine/voice/records/held.ts:103 (held)",
+   "severity": "medium",
+   "scenario": "In a mix with tape history, probe A while a voice's target rejects it, then advance, change the target's captured input, and seek to a frame after the rejection. With lanes on, the rejection lived only in the bitset, which seek clears even though it carries subject numbers over. With lanes off, `heldAt` rechecks the predicate on the saved rejection and discards it if the predicate now accepts A. Both paths can include A when replay should keep the first-sight rejection.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/records/chain.ts",
+    "src/engine/voice/records/held.ts"
+   ],
+   "size": "design",
+   "cause": "restore loses lane rejection bits and conflates saved target rejections with faded subjects",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D10",
+   "claim": "A subject touch can miss a cached delta during the switch away from sharing",
+   "where": "src/engine/voice/records/everyone.ts:264 (inherit)",
+   "severity": "medium",
+   "scenario": "Probe A with a sharing function patch that reads a host field and therefore runs off lanes. Fade a different subject B out of the voice, which stops sharing. Change the host field and call `touch(A)` at the same mix time before probing A again. The voice is already out of `sharers` and still absent from A's old chain, so touch invalidates neither its saved stamp nor a record. The relink inherits the old same-time delta and reuses it instead of reading the new host value.",
+   "fix": [
+    "src/engine/mix/touch.ts"
+   ],
+   "size": "function",
+   "cause": "pending shared stamps have no subject-specific invalidation path",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A sharing lane can discard state saved on a subject's first call.",
+   "where": "src/engine/voice/records/everyone.ts:250 (unshare)",
+   "severity": "medium",
+   "scenario": "Number A and B by probing both in one frame. Cue a sharing function voice whose patch first calls `setting.keep` for B, then sync and probe A first. The new lane can place both existing numbers and call B in its fill before B's chain has sighted the voice. When B's call triggers unsharing, the keeper check rejects B because its sight bit is clear. The lane receives a blank record for B, losing the state its patch just initialized and updated.",
+   "fix": [
+    "src/engine/lanes/qualify.ts"
+   ],
+   "size": "function",
+   "cause": "keeper promotion requires chain sight even for a lane's first call",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.records.held",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D11",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D12",
+   "claim": "Removing a voice from a chain leaves its handle retaining later voices",
+   "where": "src/engine/voice/records/relink.ts:68 (Steps.patch)",
+   "severity": "medium",
+   "scenario": "In a mix with lanes and history disabled, keep the first voice's handle. Probe a subject while that voice and its successor overlap, then probe after the first retires. The patch removes the first record from the chain but leaves its next pointer to the successor. Repeat with each successor overlapping the next voice before it retires. The one retained handle still owns the first voice's subject record and now keeps every successor's record and voice alive through those stale next pointers, even after the steps log has rolled over. Unlinking a record should release that reference.",
+   "size": "function",
+   "cause": "removed record retains its successor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.relink",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D1",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A cue during relinking can be lost when the steps log rolls over",
+   "where": "src/engine/voice/records/relink.ts:54 (Steps.patch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a subject and then add a general voice whose first target call for that subject cues another immediate general voice. Arrange for the steps list to have 64 entries when the target runs, with the subject's recorded version still in the tracked window. The cue replaces the list in push, but patch keeps iterating the old array and never visits the new voice. relink stamps the resulting chain with the latest version, so subsequent probes omit the new voice until another invalidation forces a full relink. The chain should include the new voice or remain stale for the next probe.",
+   "size": "function",
+   "cause": "cached log array survives rollover during a callback",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/records/chain.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.relink",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Cueing a named voice during a target callback loses the subject invalidation",
+   "where": "src/engine/voice/records/relink.ts:77 (Steps.patch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe a subject, then cue a general voice whose first target call cues an immediate voice naming that subject. Probe again. The named cue marks the cached head stale without appending a version step. The patch returns a chain without the named voice, and relink overwrites the stale marker with the current version. Subsequent probes keep using that incomplete chain even though the named voice is live. A subject invalidated during patching needs a full relink or must stay stale.",
+   "fix": [
+    "src/engine/voice/records/chain.ts"
+   ],
+   "size": "function",
+   "cause": "subject invalidation during patching is discarded when publishing the head",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.voice.records.relink",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D15",
+   "claim": "The step log keeps retired voices and their subject state alive indefinitely.",
+   "where": "src/engine/voice/records/relink.ts:35 (Steps.push)",
+   "severity": "medium",
+   "scenario": "In a mix without history, play a short general voice with per-subject patch state on a large set of subjects. Let it retire, probe the subjects again to remove it from their chains, and drop the subjects. The retirement step still holds the entire voice, including its subject store. Dropping subjects no longer visits this retired voice, so its patch state stays reachable from the mix until enough unrelated voice changes trim the step log, even if the mix remains in use indefinitely.",
+   "fix": [
+    "src/engine/voice/records/chain.ts"
+   ],
+   "size": "design",
+   "cause": "removal steps retain full voice objects",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.records.relink",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D4",
+    "sightings": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.voice.records.held",
+  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.3856172,
+    "minutes": 2.520016666666667,
+    "at": "2026-12-07T04:24:20.518Z",
+    "findings": 4
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.45074440000000005,
+    "minutes": 3.19405,
+    "at": "2026-12-07T04:27:32.981Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4181224,
+    "minutes": 2.53905,
+    "at": "2026-12-07T04:30:05.890Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   }
+  ]
+ },
+ "lines": 1026
+}
