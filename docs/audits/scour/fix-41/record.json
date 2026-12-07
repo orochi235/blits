@@ -1,0 +1,318 @@
+{
+ "run": 41,
+ "area": "apps.playground.app.App",
+ "commit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+ "on": "main",
+ "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+ "size": 21,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T17:37:59.641Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/usePlayback.ts",
+      "apps/playground/src/blits/player.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/usePlayback.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/player.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+      "apps/playground/src/widgets/ScoreLanes/index.ts",
+      "apps/playground/src/app/usePlayback.ts",
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/player.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/app/App.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/App.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/App.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/App.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/AnnouncedFields.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/AnnouncedFields.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/useScore.ts",
+      "apps/playground/src/blits/course.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts",
+      "apps/playground/src/app/useScore.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/app/CompositionControls.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/CompositionControls.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoiceColumn.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/Inspector.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/Inspector.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/Header.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/Rows.module.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/app/undoKeys.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed dfdbc9c64b (guided)",
+     "sha": "dfdbc9c64b"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 9024b76f1c (guided)",
+     "sha": "9024b76f1c"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 8ef23b4b37 (guided)",
+     "sha": "8ef23b4b37"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e1ece3642f (guided)",
+     "sha": "e1ece3642f"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 59cfd9b8ed (guided)",
+     "sha": "59cfd9b8ed"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 26ceeb6c3a (guided)",
+     "sha": "26ceeb6c3a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 3cd210b4a5 (guided)",
+     "sha": "3cd210b4a5"
+    },
+    {
+     "id": "D22",
+     "verdict": "not fixed",
+     "line": "[D22] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed e595983cb8 (guided)",
+     "sha": "e595983cb8"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed db58849cd6 (guided)",
+     "sha": "db58849cd6"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed db58849cd6 (guided)",
+     "sha": "db58849cd6"
+    },
+    {
+     "id": "D16",
+     "verdict": "not fixed",
+     "line": "[D16] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 8444b3a9a8 (guided)",
+     "sha": "8444b3a9a8"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 8444b3a9a8 (guided)",
+     "sha": "8444b3a9a8"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 89106e2ec8 (guided)",
+     "sha": "89106e2ec8"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 2c4b9aa599 (guided)",
+     "sha": "2c4b9aa599"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 2c4b9aa599 (guided)",
+     "sha": "2c4b9aa599"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 5025f9713a (guided)",
+     "sha": "5025f9713a"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 06adad99e1 (guided)",
+     "sha": "06adad99e1"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 32f762d439 (guided)",
+     "sha": "32f762d439"
+    }
+   ],
+   "commits": 22,
+   "branch": "scour41-apps.playground.app.App-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 28,
+     "total": 28
+    },
+    "tip": "96b7bc43b69b03cd7e0f443c14382aeb734297d8"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.80525,
+   "guided": true
+  }
+ ]
+}
