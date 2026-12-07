@@ -4,6 +4,7 @@ import type { Transport } from '@msb235/blits';
 interface InstancedMesh {
   count: number;
   instanceMatrix: { array: Float32Array; needsUpdate: boolean };
+  computeBoundingSphere(): void;
 }
 declare const field: InstancedMesh;
 declare const grid: (i: number) => { x: number; z: number };
@@ -53,4 +54,6 @@ export function drawField() {
     out[o + 15] = 1;
   }
   field.instanceMatrix.needsUpdate = true;
+  // three culls by bounds it worked out once; the wave moves instances past them.
+  field.computeBoundingSphere();
 }
