@@ -14,17 +14,32 @@ type Message = { e: Event } | { c: Command } | { hello: true };
 
 /** JSON, keeping the numbers JSON has no word for: NaN and the infinities. */
 export function encode(value: unknown): string {
-  return JSON.stringify(value, (_k, v) =>
-    typeof v === 'number' && !Number.isFinite(v) ? { $n: String(v) } : v,
-  );
+  return JSON.stringify(value, (_k, v: unknown) => {
+    if (typeof v === 'number' && !Number.isFinite(v)) return { $n: String(v) };
+    if (!record(v)) return v;
+    const entries = Object.entries(v);
+    return entries.some(([k]) => k.startsWith('$'))
+      ? Object.fromEntries(entries.map(([k, item]) => [k.startsWith('$') ? '$' + k : k, item]))
+      : v;
+  });
 }
 
 export function decode<T>(text: string): T {
-  return JSON.parse(text, (_k, v) =>
-    v !== null && typeof v === 'object' && typeof v.$n === 'string' && Object.keys(v).length === 1
-      ? Number(v.$n)
-      : v,
-  ) as T;
+  return JSON.parse(text, (_k, v: unknown) => {
+    if (!record(v)) return v;
+    const entries = Object.entries(v);
+    if (entries.length === 1 && entries[0]?.[0] === '$n') {
+      const marked = v.$n;
+      if (marked === 'NaN' || marked === 'Infinity' || marked === '-Infinity') return Number(marked);
+    }
+    return entries.some(([k]) => k.startsWith('$$'))
+      ? Object.fromEntries(entries.map(([k, item]) => [k.startsWith('$$') ? k.slice(1) : k, item]))
+      : v;
+  }) as T;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**

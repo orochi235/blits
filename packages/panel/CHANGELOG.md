@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- The wire codec preserves records with dollar-prefixed keys, including literal number-marker records.
 - Keep a debug hold when the selected mix closes and another listed mix shares its transport.
 
 - Clear stale voice weights and plan data as soon as a new subject or mix is selected.
