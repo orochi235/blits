@@ -13,6 +13,15 @@ describe('FlowDiagram edges', () => {
     );
     expect(specs.map(styleOf)).toEqual([edgeStyleOf({}), edgeStyleOf({ timing: true })]);
   });
+  it('honors a named timing destination and leaves its source automatic', () => {
+    const { specs } = edgesOf(
+      [{ id: 'a', from: 'a', to: 'b', timing: true, port: 'limit' }],
+      'down',
+    );
+    expect(specs[0]).toHaveProperty('toPort', 'limit');
+    expect(specs[0]).not.toHaveProperty('fromPort');
+  });
+
   it('keeps edges and their labels out of participant and edge id namespaces', () => {
     const { specs } = edgesOf(
       [

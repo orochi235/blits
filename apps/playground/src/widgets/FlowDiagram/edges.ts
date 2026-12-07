@@ -36,7 +36,7 @@ export function edgesOf(
         id: idOf(e),
         from: e.from,
         to: e.to,
-        ...(e.timing ? {} : portsOf(direction, e)),
+        ...(e.timing ? (e.port === undefined ? {} : { toPort: e.port }) : portsOf(direction, e)),
         ...(e.label ? { label: e.label } : {}),
       }),
     ),
