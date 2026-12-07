@@ -1,3 +1,15 @@
+import type { CSSProperties } from 'react';
+
+/**
+ * A voice's color as CSS, `v1`..`v5` naming the voice slots and anything else used as given, set
+ * as custom property `prop` for a stylesheet to read; none for an empty color.
+ */
+export function tint(prop: `--${string}`, color: string): CSSProperties | undefined {
+  if (color === '') return undefined;
+  const slot = /^v([1-5])$/.exec(color);
+  return { [prop]: slot ? `var(--voice-${slot[1]})` : color } as CSSProperties;
+}
+
 /** The site's colors, read from its CSS tokens so a canvas follows light and dark with the page. */
 export interface Ink {
   paper: string;

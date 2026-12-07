@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { tint } from './ink';
 import type { Frame } from './scene';
 
 export function Ledger<I, O>({
@@ -51,12 +52,12 @@ export function Ledger<I, O>({
                       checked={toggle.on}
                       onChange={(e) => toggle.set(e.target.checked)}
                     />
-                    <span className="swatch" data-color={color} />
+                    <span className="swatch" style={tint('--swatch', color)} />
                     {name}
                   </label>
                 ) : (
                   <>
-                    <span className="swatch" data-color={color} />
+                    <span className="swatch" style={tint('--swatch', color)} />
                     {name}
                   </>
                 )}
