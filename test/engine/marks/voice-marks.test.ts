@@ -82,3 +82,40 @@ describe('marks an owner reads from its children', () => {
     expect(m.marks(-1, 1e9).find((k) => k.name === 'k' && k.mark === 'start')?.timestamp).toBe(50);
   });
 });
+
+it('omits full fade-in after a natural fade and shifts it when a fade reverses', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const short = m.cue({
+    patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }),
+    fade: { in: 200, out: 200 },
+  });
+  const long = m.cue({ patch: still, fade: { in: 100 } });
+  const inAt = (h: Handle<Part>) =>
+    m.marks(-1, 1000).find((k) => k.voice === h.id && k.mark === 'in')?.timestamp;
+  expect(inAt(short)).toBeUndefined();
+  m.sync(30);
+  long.fade({ over: 100 });
+  m.sync(50);
+  long.rise();
+  expect(inAt(long)).toBe(120);
+});
+
+it('keeps a reached inner mark on the clock segment that crossed it', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: still, marks: { early: 40, late: 60 } });
+  m.sync(100);
+  h.rate = 0.5;
+  const hits = m.marks(0, 400).filter((k) => k.voice === h.id);
+  expect(hits.find((k) => k.mark === 'early')?.timestamp).toBe(40);
+  expect(hits.find((k) => k.mark === 'late')?.timestamp).toBe(60);
+});
+
+it('finds an inner mark when both the voice and its owner run backward', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ rate: -1, seek: 200 });
+  const h = m.cue({ owner, patch: still, start: 200, rate: -1, seek: 100, marks: { hit: 150 } });
+  expect(m.marks(0, 400).find((k) => k.voice === h.id && k.mark === 'hit')?.timestamp).toBe(50);
+});
