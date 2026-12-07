@@ -347,10 +347,6 @@ built and what is deliberately not offered.
 
 ## Companions
 
-- **[agent] fireworks: check for a whistle stuck on while the tab is hidden.** Unverified: if the
-  tab hides mid-rise, frames stop, and the Tone driver's `cancelAndHoldAtTime` may hold that
-  whistle's gain until the tab returns (read from `apps/fireworks/src/sound.ts` and the tone
-  driver during the 2026-12-06 scour rulings, not run). Closes when reproduced and fixed, or ruled out.
 - **[maintainer] Should a pending handle whose cue a branch cut read `done`?** And go back to
   `pending` if `switchBranch` restores that branch. Scour defects fireworks D14 and D17 wait on it:
   with it, D17 needs no app change and D14 is one guard at `apps/fireworks/src/launch.ts:77`;

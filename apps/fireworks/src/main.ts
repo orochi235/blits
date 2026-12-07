@@ -47,6 +47,12 @@ start.addEventListener('click', async () => {
     start.disabled = false;
     throw error;
   }
+  // A hidden tab gets no frames, so the driver writes nothing past its last curve and a rising
+  // whistle holds its note; the audio clock stops with the show's and picks up where it left.
+  const audio = Tone.getContext().rawContext as AudioContext;
+  document.addEventListener('visibilitychange', () => {
+    void (document.hidden ? audio.suspend() : audio.resume());
+  });
   const sounds = createSounds();
   const sound = driveSound<Shell, Pose, Sound>(m, {
     take: (item, time) => {
