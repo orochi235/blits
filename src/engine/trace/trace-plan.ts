@@ -66,7 +66,7 @@ function shapeOf<I, O>(
   if (patch.step !== undefined) return false;
   if (typeof spec.weight === 'function' || voice.owner !== null || voice.holding !== null)
     return false;
-  if (voice.fitting !== null || voice.arc !== null || voice.blend !== null) return false;
+  if (voice.fitting !== null || voice.arc !== null || voice.blend !== null || voice.remap !== null) return false;
   if (spec.anchor !== undefined || spec.role !== undefined || spec.within !== undefined)
     return false;
   if (spec.stepMs !== undefined || spec.from !== undefined) return false;
