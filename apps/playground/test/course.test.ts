@@ -132,3 +132,12 @@ describe('coursesOf, at the edges of the run', () => {
     expect(t?.weights.at(-1)).toBeGreaterThan(0);
   });
 });
+
+describe('coursesOf, for a group yet to start', () => {
+  it('draws no weight before it starts', () => {
+    const c = comp([held('kid', { owner: 'g', start: 0 })], [group({ id: 'g', start: 500 })]);
+    const w = coursesOf(c, subjects, 0, 21).get('g')?.weights ?? [];
+    expect(w[0]).toBe(0);
+    expect(w.at(-1)).toBe(1);
+  });
+});

@@ -52,7 +52,8 @@ export function coursesOf(
         at.push(host);
         for (const [id, h] of weighed) {
           let w = 0;
-          for (const s of subjects) w = Math.max(w, h.weightOf(s));
+          // An owner's weight reads its envelope even before it starts, when it shows nothing.
+          if (h.state !== 'pending') for (const s of subjects) w = Math.max(w, h.weightOf(s));
           weights.get(id)?.push(w);
         }
         if (one === undefined) continue;
