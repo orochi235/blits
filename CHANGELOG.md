@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- What history keeps of a pose is copied as `structuredClone` copies it: a getter in it runs once,
+  even beside a `Date` or typed array, an array element hidden from enumeration is left out, and two
+  properties sharing an object still share it where a getter between them copies something itself.
 - An `any` anchor is known as soon as no member still unknown could answer earlier than the
   earliest known one, counting each member's `by`. A show cue with a `length` after an `any` start,
   whose end shifts every member by that length, used to wait for the last member and skip its fade

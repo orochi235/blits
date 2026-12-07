@@ -9,49 +9,86 @@ const slow: unique symbol = Symbol('slow');
  * anything it would refuse, goes to it. A read back copies a record per voice and subject.
  */
 export function clone<T>(v: T): T {
-  const quick = copied(v, 2);
-  for (let i = 0; i < metCount; i++) met[i] = undefined;
-  metCount = 0;
-  return quick === slow ? structuredClone(v) : (quick as T);
+  // A getter that clones while this one runs gets lists of its own.
+  const s = scratch.busy ? fresh() : scratch;
+  s.busy = true;
+  try {
+    const quick = copied(v, 2, s);
+    if (quick === slow) return structuredClone(v);
+    // Its leaves copied over what was read once, so a getter runs once, as under structuredClone.
+    return s.leaves ? structuredClone(quick as T) : (quick as T);
+  } finally {
+    for (let i = 0; i < s.count; i++) {
+      s.from[i] = undefined;
+      s.to[i] = undefined;
+    }
+    s.count = 0;
+    s.leaves = false;
+    s.busy = false;
+  }
 }
 
 /**
- * The objects one `clone` has met: one met twice is shared, which `structuredClone` keeps. Cleared
- * by hand, as `length = 0` frees the array's storage and the next push allocates it again.
+ * The objects one `clone` has met, each beside its copy: one met twice is shared, which
+ * `structuredClone` keeps. Cleared by hand, as `length = 0` frees the arrays' storage and the next
+ * push allocates it again.
  */
-const met: (object | undefined)[] = [];
-let metCount = 0;
-
-function hasMet(v: object): boolean {
-  for (let i = 0; i < metCount; i++) if (met[i] === v) return true;
-  return false;
+interface Scratch {
+  from: (object | undefined)[];
+  to: unknown[];
+  count: number;
+  /** Whether the copy holds a leaf `structuredClone` has still to copy. */
+  leaves: boolean;
+  busy: boolean;
 }
 
-function copied(v: unknown, depth: number): unknown {
+const fresh = (): Scratch => ({ from: [], to: [], count: 0, leaves: false, busy: false });
+const scratch = fresh();
+
+function meet(s: Scratch, from: object, to: unknown): void {
+  s.from[s.count] = from;
+  s.to[s.count++] = to;
+}
+
+/** A value holding no other object `copied` might meet elsewhere, kept as is for `structuredClone`. */
+function leaf(v: object): boolean {
+  return v instanceof Date || ArrayBuffer.isView(v) || v instanceof ArrayBuffer;
+}
+
+function copied(v: unknown, depth: number, s: Scratch): unknown {
   if (typeof v === 'symbol' || typeof v === 'function') return slow;
   if (typeof v !== 'object' || v === null) return v;
-  if (depth === 0 || hasMet(v)) return slow;
-  met[metCount++] = v;
+  for (let i = 0; i < s.count; i++) if (s.from[i] === v) return s.to[i];
+  if (leaf(v)) {
+    s.leaves = true;
+    meet(s, v, v);
+    return v;
+  }
+  if (depth === 0) return slow;
   if (Array.isArray(v)) {
     if (Object.getPrototypeOf(v) !== Array.prototype) return slow;
+    // Its own enumerable keys are its elements in order and nothing else, or `structuredClone`
+    // copies it: a hole, an element hidden from enumeration, or a property besides the elements.
+    const n = v.length;
+    let keys = 0;
+    for (const k in v) if (keys === n || Number(k) !== keys++) return slow;
+    if (keys !== n) return slow;
     const out: unknown[] = [];
-    for (let i = 0; i < v.length; i++) {
-      if (!(i in v)) return slow;
-      const x = copied(v[i], depth - 1);
+    meet(s, v, out);
+    for (let i = 0; i < n; i++) {
+      const x = copied(v[i], depth - 1, s);
       if (x === slow) return slow;
       out.push(x);
     }
-    // A property besides the elements, which `structuredClone` keeps.
-    let keys = 0;
-    for (const _ in v) if (++keys > v.length) return slow;
     return out;
   }
   const proto = Object.getPrototypeOf(v);
   if (proto !== Object.prototype && proto !== null) return slow;
   const out: Record<string, unknown> = {};
+  meet(s, v, out);
   for (const k in v) {
     if (k === '__proto__') return slow;
-    const x = copied((v as Record<string, unknown>)[k], depth - 1);
+    const x = copied((v as Record<string, unknown>)[k], depth - 1, s);
     if (x === slow) return slow;
     out[k] = x;
   }

@@ -55,6 +55,43 @@ describe('clone copies what structuredClone copies', () => {
     expect(1 in (clone(holey) as unknown[])).toBe(false);
   });
 
+  it('leaves out an element hidden from enumeration, as structuredClone does', () => {
+    const hidden = Object.assign([1, 2], { tag: 'x' });
+    Object.defineProperty(hidden, 0, { enumerable: false });
+    const c = clone(hidden);
+    expect(c).toStrictEqual(structuredClone(hidden));
+    expect(0 in c).toBe(false);
+    expect((c as unknown as { tag: string }).tag).toBe('x');
+  });
+
+  it('reads each getter once, as structuredClone does, beside a value it hands on', () => {
+    let reads = 0;
+    const o = {
+      get count() {
+        return ++reads;
+      },
+      at: new Date(0),
+    };
+    const c = clone(o);
+    expect(c.count).toBe(1);
+    expect(reads).toBe(1);
+    expect(c.at).toStrictEqual(new Date(0));
+    expect(c.at).not.toBe(o.at);
+  });
+
+  it('keeps an object met twice as one across a getter that clones', () => {
+    const child = { x: 1 };
+    const o = {
+      a: child,
+      get between() {
+        return clone(0);
+      },
+      b: child,
+    };
+    const c = clone(o);
+    expect(c.a).toBe(c.b);
+  });
+
   it('refuses what structuredClone refuses', () => {
     expect(() => clone({ f: () => 1 })).toThrow();
     expect(() => clone(Symbol('s'))).toThrow();
