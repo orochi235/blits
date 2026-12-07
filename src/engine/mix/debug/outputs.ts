@@ -115,3 +115,38 @@ function extends_(from: unknown[], to: unknown[]): boolean {
   }
   return true;
 }
+
+/** An array at any path grew while keeping the samples it had already emitted. */
+export function appended(
+  before: unknown,
+  after: unknown,
+  seen = new Map<object, Set<object>>(),
+): boolean {
+  if (
+    before === after ||
+    typeof before !== 'object' ||
+    before === null ||
+    typeof after !== 'object' ||
+    after === null
+  )
+    return false;
+  if (
+    Array.isArray(before) &&
+    Array.isArray(after) &&
+    after.length > before.length &&
+    extends_(before, after)
+  )
+    return true;
+  let rights = seen.get(before);
+  if (rights?.has(after)) return false;
+  if (rights === undefined) {
+    rights = new Set();
+    seen.set(before, rights);
+  }
+  rights.add(after);
+  const left = before as Record<string, unknown>;
+  const right = after as Record<string, unknown>;
+  return Object.keys(left).some(
+    (k) => Object.hasOwn(right, k) && appended(left[k], right[k], seen),
+  );
+}

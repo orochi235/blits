@@ -3,7 +3,7 @@ import type { Mix } from '../../../types/mix.js';
 import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
 import { transport as makeTransport } from '../../time/transport/transport.js';
-import { Baseline, describe, show, snapshot } from './outputs.js';
+import { appended, Baseline, describe, show, snapshot } from './outputs.js';
 
 /**
  * What a driver's scene is made on. Alone, `transport` is unset, and the scene's mix is made with
@@ -211,10 +211,13 @@ function checks(scene: DriverScene): string[] {
     paused.rate = 0;
     // A log of all put out so far holds still from the last frame played; what a frame puts out
     // holds still from the first frame paused.
-    const from = want.cumulative ? half + 1 : half + 2;
-    if (!want.cumulative) still = paused.frame(half + 1);
+    const from = half + 1;
     for (let f = from; f <= half + 30; f++) {
       const got = paused.frame(f);
+      if (f === from && !want.cumulative && !appended(still, got)) {
+        still = got;
+        continue;
+      }
       if (!same(got, still)) {
         problems.push(
           `at rate 0 it puts out ${show(got)}, ${f - from + 1} frames after ${show(still)}`,
