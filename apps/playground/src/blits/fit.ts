@@ -23,6 +23,19 @@ export function fitOf(
   return pipe(...fits);
 }
 
+/** Whether two step lists ask the fit compiler to run the same pipeline. */
+export function sameFit(a: readonly FitStep[], b: readonly FitStep[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((step, i) => {
+      const other = b[i];
+      if (step.kind !== other?.kind) return false;
+      if (step.kind === 'code' && other.kind === 'code') return step.code === other.code;
+      return step.kind !== 'overrun' || (other.kind === 'overrun' && step.cap === other.cap);
+    })
+  );
+}
+
 function stock(s: Exclude<FitStep, { kind: 'code' }>): Fit {
   switch (s.kind) {
     case 'condense':
