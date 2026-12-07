@@ -30,6 +30,9 @@ const light = mix<Lamp, LampPose>(kit<LampPose>({ level: sum() }), {
   transport: show,
 });
 
+// Synced before the first cue, so the drop plays from now and not from when the page loaded.
+show.sync(performance.now());
+
 // An anchor reaches into another mix through a score both voices name.
 motion.cue({ patch: drop, name: 'drop', score: 'scene' });
 light.cue({
