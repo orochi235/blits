@@ -76,6 +76,8 @@ answer whichever ones we can".
   turn direction, leaving expiry, the `Numbering` reach mask): a fix run should batch each set together.
 - A third ingest ruled 64 more (59 `fix`, 5 dismissed) across lanes, marks, signals, motion laws, the
   transport's booking and the public types, and filed five more questions in `docs/TODO.md`.
+- A fourth ingest ruled 83 more (75 `fix`, 8 dismissed) across the voice internals, the panel, quarks,
+  rapier, and the site's explainers and live examples, and filed three more questions.
 - Next: the delve is still filing. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists what arrived
   since; rule it the same way (ledger at `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, code at
   HEAD), and send engine defects that change public behavior to Mike as questions.

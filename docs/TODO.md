@@ -370,9 +370,17 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
   - `core.types.mix` D6: a probe's type promises a value on every channel, but a channel with no rest can
     be absent. Add `| undefined` to rest-less channels in the read types (correct code today becomes a type
     error), or document that hosts declare those fields optional in their pose type?
-  - `core.types.place` D10: `play` already refuses an arc cue with no parts, with a clear error. Requiring
-    a part in the type makes `ArcCue` a union, which breaks `extends ArcCue` and building a cue field by
-    field. Worth it?
+  - `core.types.place` D10, D14, and D20: should the cue types reject what `play` already refuses at
+    runtime, with a clear error? That is an arc cue with no parts (D10), and a kind cue with both `length`
+    and `end` (D14) or with `end` and `freeze: 'after'` (D20). Each needs `ArcCue`/`KindCue` to become a
+    union, which breaks `extends ArcCue`/`KindCue` and building a cue field by field.
+  - `rapier` D3: after a seek back, a replayed frame with no taped call reads the controls live and
+    overwrites the recording, so live input (a keyboard) steers the world off its recorded path. Keep
+    reading live input during replay (and say so in the README), or play the recorded samples until the
+    host makes a call? D13 and D18, branch-aware sample storage, lean on the answer.
+  - `site.src.live.examples.blend-modes` D7: the CPU white-balance path rounds to 8 bits before dividing,
+    so a channel can differ from WebGPU by one step. Add an engine API to lay a color over an unrounded
+    one, or accept one step as `toHex`'s precision?
 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.
