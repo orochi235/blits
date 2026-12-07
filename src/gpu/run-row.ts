@@ -8,6 +8,9 @@ import { BRANCH_SHIFT, Branch } from './wgsl/closed.js';
 /** The most axes a bounded glide's row carries branches for, all of them below `SECOND`. */
 export const BOUND_AXES = (Math.log2(SECOND) - BRANCH_SHIFT) / 2;
 
+/** The GPU row carries each axis's release, velocity, and target, with branches in the header. */
+export const runWidth = (axes: number): number => 3 + 3 * axes;
+
 /**
  * Writes `seg` as a subject's run at `o` in `rows`, its release time counted from `anchor`. A
  * bounded glide's branch on each axis is decided here in f64, as the CPU decides it, and carried
