@@ -1,0 +1,874 @@
+{
+ "area": "site.src.live.guides.three",
+ "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+ "files": [
+  "site/src/live/guides/frame-loop.ts",
+  "site/src/live/guides/in-order.ts",
+  "site/src/live/guides/react-stage.tsx",
+  "site/src/live/guides/react.ts",
+  "site/src/live/guides/three-fit.ts",
+  "site/src/live/guides/three.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.31183839999999996,
+   "minutes": 2.8721666666666668,
+   "at": "2026-12-07T17:26:52.797Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3200172,
+   "minutes": 2.7764333333333333,
+   "at": "2026-12-07T17:29:40.160Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3364728,
+   "minutes": 2.993116666666667,
+   "at": "2026-12-07T17:32:40.277Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Scrubbing before Data loaded leaves the action disabled on the earlier timeline",
+   "where": "site/src/live/guides/in-order.ts:132 (onLoad)",
+   "severity": "medium",
+   "scenario": "Click Data loaded, then scrub to before the announcement. The badge has no announcement at that point, but the button stays disabled, preventing the user from triggering the reveal on a new branch.",
+   "size": "function",
+   "cause": "button state lives outside the recorded timeline",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The in-order scrubber moves while paused but the report stays on the old frame",
+   "where": "site/src/live/guides/in-order.ts:138 (onInput)",
+   "severity": "medium",
+   "scenario": "Pause the stage after the report types in and drag its Time slider backward. The seek changes the mix, but the stage loop is stopped and the input handler never draws the sought pose. Text and badge stay at their previous state until Play.",
+   "size": "design",
+   "cause": "redraw is available only through the running frame callback",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D3",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "site/src/live/guides/in-order.ts",
+    "src/engine/mix/debug/hold.ts",
+    "site/src/live/guides/react-stage.tsx",
+    "site/src/live/guides/three.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "The in-order demo creates a separate frame-time origin",
+   "where": "site/src/live/guides/in-order.ts:157 (demo frame callback)",
+   "severity": "low",
+   "scenario": "Start the demo after the page has been open for several seconds. The demo captures the first RAF timestamp and sends elapsed time from that private origin to the mix after syncing at zero. CLAUDE.md requires the demo to pass frame time to the mix and let the mix own its clock.",
+   "size": "function",
+   "cause": "manual timestamp normalization",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The simulated hidden interval can end with the demo still reporting hidden",
+   "where": "site/src/live/guides/frame-loop.ts:109 (hide click handler)",
+   "severity": "low",
+   "scenario": "Click Hide, then pause the stage before the timeout expires. The timeout clears the hide timer but skips waking the ticker while paused. The status stays hidden and the Hide control becomes available again, even though the actual state is now paused.",
+   "size": "line",
+   "cause": "the timeout leaves status updates to a frame it may never request",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D5",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Window blur stops the frame-loop demo without settling its trip",
+   "where": "site/src/live/guides/frame-loop.ts:142 (blur)",
+   "severity": "medium",
+   "scenario": "Switch windows halfway through a trip. The ticker stops immediately and leaves the bar partway across the lane. CLAUDE.md requires the voices to fade to rest on blur and rise again on focus, with an exception for demos that seek backward.",
+   "size": "design",
+   "cause": "custom focus handling stops the ticker immediately",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D6",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A seek into an older React card lift reports resting",
+   "where": "site/src/live/guides/react-stage.tsx:118 (Card)",
+   "severity": "medium",
+   "scenario": "Click the same card twice, then seek to a frame where its first lift was live and the second click had yet to happen. The first lift moves the card again, but the label only checks the second handle, so it reports resting.",
+   "size": "function",
+   "cause": "only the most recent lift handle is retained",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An animated Three mesh can retain its hover glow after moving away from a stationary pointer",
+   "where": "site/src/live/guides/three.ts:161 (point)",
+   "severity": "medium",
+   "scenario": "Move the pointer just inside a rotating mesh's silhouette and hold it still while the silhouette moves clear of that point. The glow and pointer cursor remain until another pointer event because the hit test is never refreshed as the meshes move.",
+   "size": "function",
+   "cause": "hover hit testing runs only on pointer events",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Three resizes its drawing buffer every frame after the device pixel ratio changes",
+   "where": "site/src/live/guides/three.ts:258 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Start the demo at device pixel ratio 1, then move the window to a display at ratio 2 without remounting. The resize check expects the live ratio, but setSize still uses the renderer's original ratio. The buffer remains at the old resolution and the resize condition stays true on every frame. Fractional ratios can also leave the condition true because the check rounds while Three floors the size.",
+   "size": "function",
+   "cause": "the resize check uses a different pixel ratio and rounding rule from the renderer",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A failed WebGL initialization leaves the Three guide without a working demo or cleanup",
+   "where": "site/src/live/guides/three.ts:99 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the guide in a browser where WebGL context creation fails. The renderer constructor throws after the canvas is appended and before setup registers cleanup or returns a stop function.",
+   "size": "function",
+   "cause": "renderer construction runs unguarded after DOM insertion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D11",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The frame ticker can start while the demo is already paused.",
+   "where": "site/src/live/guides/frame-loop.ts:68 (run)",
+   "severity": "medium",
+   "scenario": "Start or restart the demo while the Live figure is paused or the window is unfocused → adding the mix queues a frame before either condition is checked, and the frame synchronizes the paused mix. A demo initialized in that state should wait without advancing the clock.",
+   "size": "function",
+   "cause": "unconditional ticker registration schedules an initial frame",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D11",
+   "claim": "The initial breathing fade can be skipped on a page that has been open.",
+   "where": "site/src/live/guides/react-stage.tsx:163 (Breathe)",
+   "severity": "medium",
+   "scenario": "Scroll the React demo into view more than 400 ms after page startup and let the breathing effect cue before the first RAF sync → the cue starts at zero, then the first timestamp advances it beyond the entire fade-in. It should fade in when this demo starts.",
+   "size": "line",
+   "cause": "the provider exposes its mix before synchronizing it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A new onFrame callback can leave a card stuck with its old lift label.",
+   "where": "site/src/live/guides/react-stage.tsx:70 (StageProvider)",
+   "severity": "low",
+   "scenario": "A caller re-renders the exported Demo with a new onFrame callback during a lift → the provider closes the old mix and creates a new one, but the Card still polls its old handle. Its label can remain lifted as the old clock no longer advances, while the new mix draws the card without the lift.",
+   "size": "function",
+   "cause": "callback identity recreates the clock while child refs survive",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D15",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The resize check can skip initial Three.js sizing.",
+   "where": "site/src/live/guides/three.ts:258 (demo frame callback)",
+   "severity": "medium",
+   "scenario": "Open a 300 CSS pixel wide scene at DPR 1 → the canvas already has the default width of 300, so the resize never sets the intended height or camera projection. At a 301 CSS pixel width and DPR 1.5, the renderer floors the buffer width to 451 but the guard compares it with 452, causing a drawing-buffer reset each frame.",
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ],
+   "size": "function",
+   "cause": "a width-only check against a rounded dimension the renderer floors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Catch up advances the trip by hidden time even while the demo is paused.",
+   "where": "site/src/live/guides/frame-loop.ts:112 (Hide timeout)",
+   "severity": "medium",
+   "scenario": "Select Catch up, hide during a trip and press the live demo's Pause before the timeout → the timeout explicitly syncs the mix while held and counts the hidden interval even after Pause was pressed. On Play the bar jumps from its displayed pose. Paused time should be excluded from catch-up.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "a direct timeout sync advances the mix without accounting for hold transitions during Hide",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Re-entering a card during its hover fade makes it overshoot the hovered pose.",
+   "where": "site/src/live/guides/react-stage.tsx:128 (Card)",
+   "severity": "low",
+   "scenario": "Hover until the raised pose settles, leave, then immediately re-enter → the old raised voice still contributes during its 300 ms fade while a second raised voice comes in over 150 ms. Their sum and product temporarily lift and enlarge the card beyond its steady hover pose even with breathing stopped.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "function",
+   "cause": "re-entry cues an additive copy instead of reversing the existing hover fade",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The panel can raycast through pointer positions outside the canvas.",
+   "where": "site/src/live/guides/three.ts:150 (under)",
+   "severity": "low",
+   "scenario": "Arm panel picking and move or click just outside the canvas edge where the animated field extends beyond the camera viewport → the document-level picker still calls under, which extrapolates a ray outside the rendered viewport and can select a clipped instance before the panel tries the actual DOM hit.",
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ],
+   "size": "line",
+   "cause": "canvas coordinates are projected without checking canvas bounds",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Seeking across Stop breathing leaves the toggle out of sync with the effect.",
+   "where": "site/src/live/guides/react-stage.tsx:170 (BreatheSwitch)",
+   "severity": "medium",
+   "scenario": "Stop breathing, wait for the fade to finish, then seek in the debug panel to before the stop → the tape restores the earlier looping voice, but React still says Breathe. Clicking it cues a second loop instead of stopping the one currently playing.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "design",
+   "cause": "component mount state and the tape independently own the same on/off decision",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D22",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D18",
+   "claim": "Animated instances can move outside the bounds Three.js uses for picking.",
+   "where": "site/src/live/guides/three.ts:255 (demo frame callback)",
+   "severity": "low",
+   "scenario": "Let the field render and then pick near the top edge of an outer instance while the wave lifts it → the instance matrix has moved but Three.js can reject the ray against the field's cached bounding sphere from an earlier pose before checking the individual boxes.",
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ],
+   "size": "function",
+   "cause": "matrix buffer updates never invalidate or conservatively expand the instanced mesh bounds",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live.guides.react-stage",
+    "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+    "id": "D23",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Starting playback on a stage that opened paused skips the opening trip.",
+   "where": "site/src/live/guides/frame-loop.ts:194 (run)",
+   "severity": "medium",
+   "scenario": "Pause the stage and press Run again, then press Play. The replacement mix never gets the opening trip: the paused setup skips the only initial cue, and resume just wakes an empty mix. The opening trip should start when the restarted stage is first allowed to play.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "initial cue tied to setup focus and pause state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The scrubber offers times outside the history the mix still retains.",
+   "where": "site/src/live/guides/in-order.ts:180 (demo frame)",
+   "severity": "medium",
+   "scenario": "With Data loaded still pending, run past 60 seconds and pause the stage. Hold the mix in the debug panel and click Step. The mix advances its history floor by a frame, but the paused stage never refreshes its slider range. Dragging the guide slider to its old minimum now throws from seek instead of selecting a retained time.",
+   "fix": [
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "scrubber bounds maintained only during advancing stage frames",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Restarting breathing before its fade ends leaves two breathing voices active.",
+   "where": "site/src/live/guides/react-stage.tsx:184 (Breathe)",
+   "severity": "low",
+   "scenario": "Click Stop breathing and then Breathe within the 400 ms fade. The old voice is still contributing, but breathingIn excludes it and the effect cues a second loop beginning at phase zero. The cards combine two differently phased breaths instead of resuming the existing one.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "function",
+   "cause": "restart ignores the fading voice",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Tracking cleanup leaves the card's transform applied to the element.",
+   "where": "site/src/live/guides/react-stage.tsx:83 (StageProvider)",
+   "severity": "low",
+   "scenario": "If the provider's tracked ref moves off a raised or lifted element that stays mounted, cleanup removes it from the set and drops mix state but leaves its inline translate and scale. The React guide says releasing the ref also clears the transform.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx"
+   ],
+   "size": "line",
+   "cause": "ref cleanup omits style reset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A Three panel seek can leave glows from the previous state lit.",
+   "where": "site/src/live/guides/three.ts:164 (hover)",
+   "severity": "medium",
+   "scenario": "Light a part, leave the canvas, then hold the transport in the panel and seek back to before the glow's fade. Free the hold and point at a different part before playback reaches the recorded fade. The new cue branches the tape, dropping that fade. The old part stays glowing after the pointer leaves because release now only knows about the new part.",
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ],
+   "size": "function",
+   "cause": "hover bookkeeping lives outside seekable mix state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A glow can return after the pointer leaves during blur settling.",
+   "where": "site/src/live/guides/three.ts:167 (hover)",
+   "severity": "medium",
+   "scenario": "Leave the pointer near the edge of a glowing part and switch windows with the keyboard. During the blur fade, the moving mesh can leave the pointer. Hover calls fade on a handle already fading and drops it. On focus, the settle helper raises that originally live glow even though the pointer is no longer over the part and the demo has lost its release handle.",
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ],
+   "size": "function",
+   "cause": "focus rise restores a glow discarded during settling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Resizing the page while the stage is paused stretches the Three canvas.",
+   "where": "site/src/live/guides/three.ts:265 (demo frame)",
+   "severity": "low",
+   "scenario": "Press Pause and rotate a phone or resize a browser window. CSS changes the displayed canvas width while the drawing buffer and camera keep their old aspect until Play. The paused pose is stretched or squeezed instead of being redrawn at the new size.",
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ],
+   "size": "function",
+   "cause": "canvas sizing only runs during playback frames",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Seeking through the panel while paused leaves the previous pose on screen.",
+   "where": "site/src/live/guides/react-stage.tsx:62 (StageProvider)",
+   "severity": "medium",
+   "scenario": "Click the guide's Pause button, then hold its mix in the debug panel and scrub back from a card lift. The mix seeks, but the provider only draws in the stopped host loop. The card and its lift label stay at the previous frame until Play. The Three and in-order guides also only reflect a panel seek in their stopped frame callbacks.",
+   "fix": [
+    "site/src/live/guides/react-stage.tsx",
+    "site/src/live/guides/three.ts",
+    "site/src/live/guides/in-order.ts"
+   ],
+   "size": "function",
+   "cause": "panel seek does not trigger a draw independently of playback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The scrubber cannot seek exactly to the latest displayed time",
+   "where": "site/src/live/guides/in-order.ts:94 (demo setup)",
+   "severity": "low",
+   "scenario": "With a fractional frame timestamp, the slider's default one-millisecond step is measured from its fractional minimum. When the latest time is off that grid, the browser rounds the value and the right endpoint seeks to an earlier time than the advertised maximum.",
+   "size": "line",
+   "cause": "implicit integer slider step",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A zero-width canvas installs a degenerate camera projection",
+   "where": "site/src/live/guides/three-fit.ts:19 (createFit)",
+   "severity": "low",
+   "scenario": "Collapse the stage to zero width during a layout change before its next frame. Fit sets the camera aspect to zero and the field of view to 180 degrees, then updates the projection. The resulting projection has a division by zero and can produce non-finite coordinates for drawing or picking. Fit should wait for a positive width.",
+   "size": "function",
+   "cause": "fitting accepts a zero layout width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/live/guides/three.ts"
+   ]
+  },
+  {
+   "id": "D29",
+   "claim": "Moving meshes can fork the recorded run immediately after a seek",
+   "where": "site/src/live/guides/three.ts:268 (draw frame)",
+   "severity": "medium",
+   "scenario": "Hover the mesh row, then seek backward with the debug panel while the last canvas pointer position is still stored, such as when initiating the seek with the keyboard. If a different mesh occupies that position in the restored pose, the frame calls hover, which fades or cues a glow and records a new host call. That discards the tape ahead of the seek, so later seeks no longer restore the original hover sequence. The draw loop should respect playback without authoring new motion.",
+   "size": "design",
+   "cause": "the frame loop records hover transitions against historical poses",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "The first Three frame starts at an arbitrary point in the motion",
+   "where": "site/src/live/guides/three.ts:137 (demo setup)",
+   "severity": "medium",
+   "scenario": "Open the guide several seconds into the document lifetime, or press Run again. Bob, spin, and wave are cued on an unsynced transport, so they start at time zero. The first frame advances to the document timestamp and skips the opening, including the staggered entries for any first frame later than their delays. A restart should start the loops and their delays from the new run.",
+   "size": "line",
+   "cause": "cues precede the transport's initial sync",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Stopping one Three scene clears another scene's picking hooks",
+   "where": "site/src/live/guides/three.ts:229 (demo teardown)",
+   "severity": "low",
+   "scenario": "Mount two instances of the guide, then stop the first while the second is still live. The second instance replaced the first instance's page-global offer, but the first instance's cleanup unconditionally replaces it with an empty offer. The panel can no longer pick or outline the remaining scene.",
+   "fix": [
+    "packages/panel/src/offer.ts"
+   ],
+   "size": "design",
+   "cause": "global picking registration has no ownership-aware cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An interrupted slider gesture can leave the sequence permanently held.",
+   "where": "site/src/live/guides/in-order.ts:170 (onRelease registration)",
+   "severity": "medium",
+   "scenario": "Start dragging the time slider, then interrupt the gesture after it emits an input but before it commits, for example when a touch drag is canceled by the browser. Input sets held, and only a change event clears it. If the gesture is canceled without change, the stage still appears to be playing but stops syncing until another slider change. Cancellation should release the hold and rebase just as committing the gesture does.",
+   "size": "function",
+   "cause": "scrub lifetime has no cancellation path",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Restarting the Three demo leaves old WebGL contexts alive until browser collection.",
+   "where": "site/src/live/guides/three.ts:128 (renderer cleanup)",
+   "severity": "low",
+   "scenario": "Press Run again repeatedly or scroll the scene out and back into view. Each mount creates an independent WebGL context. Cleanup disposes renderer objects and removes its canvas, but does not release the context explicitly. Before collection, repeated restarts can hit the browser's active context limit and evict a context belonging to a still-active view. Cleanup should release the context owned by the discarded renderer.",
+   "size": "line",
+   "cause": "renderer disposal leaves the owned context to garbage collection",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live.guides.react-stage",
+  "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.1793332,
+    "minutes": 1.2651333333333334,
+    "at": "2026-12-07T04:49:07.594Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2650296,
+    "minutes": 2.4274833333333334,
+    "at": "2026-12-07T04:51:34.000Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.317168,
+    "minutes": 2.5377666666666667,
+    "at": "2026-12-07T04:54:07.119Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   }
+  ],
+  "after": 3
+ },
+ "lines": 984
+}
