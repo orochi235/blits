@@ -1,4 +1,4 @@
-import { kit, type Mix, mix } from '@msb235/blits';
+import { kit, type Mix, mix, transport } from '@msb235/blits';
 import { MeshBasicMaterial } from 'three';
 import {
   ConstantColor,
@@ -8,7 +8,7 @@ import {
   RenderMode,
   Vector4,
 } from 'three.quarks';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { channels, drive, type Emission } from '../src/index.js';
 import { born, hold, system } from './fixtures.js';
 
@@ -164,4 +164,18 @@ describe('burst and a throwing write', () => {
     q.write();
     expect(src.system.particleNum).toBe(3);
   });
+});
+
+it('detaches all emitters when a source is dropped after its mix', () => {
+  const t = transport();
+  const m = mix<unknown, Emission>(K, { transport: t, name: 'quarks' });
+  const q = drive(m, { kit: K });
+  const source = q.wire(system());
+  const a = source.at([0, 0, 0]);
+  const b = source.at([1, 0, 0]);
+  const detach = vi.spyOn(q, 'detach');
+  t.drop(m);
+  expect(() => source.drop()).toThrow();
+  expect(detach.mock.calls).toEqual([[a], [b]]);
+  expect(() => source.drop()).not.toThrow();
 });

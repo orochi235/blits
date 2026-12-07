@@ -1,4 +1,4 @@
-import { kit, type Mix, mix } from '@msb235/blits';
+import { kit, type Mix, mix, sum } from '@msb235/blits';
 import { ConeEmitter, type ConstantValue, IntervalValue } from 'three.quarks';
 import { describe, expect, it } from 'vitest';
 import { channels, drive, type Emission } from '../src/index.js';
@@ -35,7 +35,7 @@ describe('what write reports', () => {
     expect([...q.write()]).toEqual([]);
   });
 
-  it('keeps the counts of a write that throws in `emitted`, leaving out the subject that threw', () => {
+  it('counts all particles born before a write throws', () => {
     const m = mix<Spot, Emission>(K);
     const s = system();
     const fail = { on: false };
@@ -50,7 +50,11 @@ describe('what write reports', () => {
     fail.on = true;
     m.sync(100);
     expect(() => q.write()).toThrow('behavior failed');
-    expect([...q.emitted]).toEqual([[b, 1]]);
+    expect(t.particleNum).toBeGreaterThan(0);
+    expect([...q.emitted]).toEqual([
+      [a, t.particleNum],
+      [b, 1],
+    ]);
   });
 });
 
@@ -179,4 +183,25 @@ describe('frame', () => {
     expect(p?.velocity.toArray()).toEqual([0, 0, 5]);
     expect(r?.velocity.y).toBeCloseTo(5);
   });
+});
+
+it('emits with a custom-only kit from a host rate and a burst', () => {
+  const K = kit({ heat: sum() });
+  const m = mix<Spot, { heat: number }>(K);
+  const q = drive(m, { kit: K });
+  const s = system();
+  m.sync(0);
+  q.attach(a, s, { at: [0, 0, 0], rate: 10 });
+  m.sync(100);
+  q.burst(a, 2);
+  expect(q.write().get(a)).toBe(3);
+});
+
+it('validates world-space mode at each live capture', () => {
+  const m = mix<Spot, Emission>(K);
+  const q = drive(m, { kit: K, capture: 'write' });
+  const s = system();
+  q.attach(a, s, { at: [0, 0, 0] });
+  s.worldSpace = false;
+  expect(() => q.write()).toThrow(/worldSpace/);
 });

@@ -1,7 +1,8 @@
-import { kit, type Mix, mix } from '@msb235/blits';
+import { kit, type Mix, mix, patch } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { ConeEmitter, ConstantValue } from 'three.quarks';
 import { describe, expect, it } from 'vitest';
+import { drainers } from '../src/bursts.js';
 import { channels, drive, type Emission } from '../src/index.js';
 import { born, failing, hold, type Spot, system } from './fixtures.js';
 
@@ -221,4 +222,53 @@ describe('drive', () => {
     q.attach(a, system(), { at: [0, 0, 0] });
     expect(() => q.attach(a, system(), { at: [0, 0, 0] })).toThrow(/attached/);
   });
+});
+
+it('restores shared authored generators before the next position callback and birth', () => {
+  const K = kit({ speed: channels.speed });
+  const m = mix<Spot, { speed: number }>(K);
+  const q = drive(m, { kit: K });
+  const shared = new ConstantValue(5);
+  const left = system({ startSpeed: shared });
+  const right = system({ startSize: shared });
+  m.cue({
+    patch: patch(0, () => ({ speed: 3 }), { writes: ['speed'] }),
+    subjects: [a],
+  });
+  q.attach(a, left, { at: [0, 0, 0] });
+  q.attach(b, right, { at: () => [shared.value, 0, 0] });
+  q.burst(a, 1);
+  q.burst(b, 1);
+  m.sync(0);
+  q.write();
+  expect(born(left)[0]?.startSpeed).toBe(15);
+  expect(born(right)[0]?.position.x).toBe(5);
+  expect(born(right)[0]?.startSize.x).toBe(5);
+});
+
+it('does not emit when the position callback drops the emitter', () => {
+  const m = mix<unknown, Emission>(K);
+  const q = drive(m, { kit: K });
+  const s = system();
+  const src = q.wire(s);
+  const emitter = src.at(() => {
+    emitter.drop();
+    return [0, 0, 0];
+  });
+  m.cue({ patch: patch(0, () => ({ speed: 3 }), { writes: ['speed'] }), subjects: [emitter] });
+  m.sync(0);
+  emitter.burst(1);
+  expect(q.write().size).toBe(0);
+  expect(s.particleNum).toBe(0);
+  expect((s.startSpeed as ConstantValue).value).toBe(5);
+});
+
+it('registers tags only while the driver has attachments', () => {
+  const m = mix<Spot, Emission>(K);
+  const q = drive(m, { kit: K, bursts: 'sparks' });
+  expect(drainers(m, 'sparks')).toBeUndefined();
+  q.attach(a, system(), { at: [0, 0, 0] });
+  expect(drainers(m, 'sparks')?.size).toBe(1);
+  q.detach(a);
+  expect(drainers(m, 'sparks')).toBeUndefined();
 });

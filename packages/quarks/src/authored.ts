@@ -24,16 +24,16 @@ export class Authored {
     readonly system: ParticleSystem,
     private readonly applies: Applies,
   ) {
-    if (!system.worldSpace)
-      throw new Error(
-        'blits-quarks: a system needs worldSpace: true, since the driver places particles in world coordinates',
-      );
     this.capture();
   }
 
   /** Reads the system's start values as they stand, refusing any the driver cannot scale. */
   capture(): void {
     const { system, applies } = this;
+    if (!system.worldSpace)
+      throw new Error(
+        'blits-quarks: a system needs worldSpace: true, since the driver places particles in world coordinates',
+      );
     const ranges: Partial<Record<Scalar, Range>> = {};
     for (const [i, name] of SCALARS.entries()) {
       if (!applies[name]) continue;
@@ -43,6 +43,12 @@ export class Authored {
             `blits-quarks: ${FIELD[i < j ? name : other]} and ${FIELD[i < j ? other : name]} share one generator, so scaling one would scale both; give each its own`,
           );
       const gen = system[FIELD[name]];
+      for (const other of ['startRotation', 'startTileIndex'] as const) {
+        if (system[other] === gen)
+          throw new Error(
+            `blits-quarks: ${FIELD[name]} and ${other} share one generator, so scaling one would scale both; give each its own`,
+          );
+      }
       if (gen instanceof ConstantValue) ranges[name] = { gen, value: gen.value };
       else if (gen instanceof IntervalValue) ranges[name] = { gen, a: gen.a, b: gen.b };
       else

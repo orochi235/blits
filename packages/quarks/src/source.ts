@@ -73,7 +73,17 @@ export function wire<I, O>(host: Host<I, O>, system: ParticleSystem): Source<I, 
     },
     copy: () => wire(host, system.clone()),
     drop() {
-      for (const e of [...live]) e.drop();
+      let failed = false;
+      let first: unknown;
+      for (const e of [...live]) {
+        try {
+          e.drop();
+        } catch (error) {
+          if (!failed) first = error;
+          failed = true;
+        }
+      }
+      if (failed) throw first;
     },
   };
   return source;

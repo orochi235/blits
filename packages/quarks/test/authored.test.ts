@@ -69,3 +69,9 @@ describe('Authored', () => {
     expect(() => new Authored(system({ worldSpace: false }), all)).toThrow(/worldSpace/);
   });
 });
+
+it('rejects a speed generator shared with start rotation', () => {
+  const shared = new ConstantValue(1);
+  const s = system({ startSpeed: shared, startRotation: shared });
+  expect(() => new Authored(s, all)).toThrow(/startSpeed and startRotation share/);
+});

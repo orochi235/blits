@@ -60,6 +60,17 @@ section here.
 
 ### Fixed
 
+- Shared burst tags deliver each event to every attached driver, and malformed events are ignored.
+- Bursts queued during emission wait for the next write. A failed probe drops the subject's frame
+  and a failed emission still reports particles already born.
+- Authored generators are restored before the next subject emits, and a subject detached in its
+  position callback emits nothing. Kits with only custom channels support host rates and bursts.
+
+- Live capture validates world-space placement and rejects shared rotation or tile generators.
+- Dropping a source detaches all its emitters even if one binding fails to tear down.
+
+- Rates above the safe particle-count range throw without corrupting the next frame's carry.
+
 - A subject whose probe or `rate` throws in a `write` loses only its own particles that frame. The
   subjects before it lost theirs too, those after it lost the frame's time, and the authored values
   were not put back.

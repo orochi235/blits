@@ -1,5 +1,6 @@
 import { kit, mix } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
+import { Carry } from '../src/carry.js';
 import { channels, drive, type Emission } from '../src/index.js';
 import { hold, type Spot, system } from './fixtures.js';
 
@@ -76,4 +77,26 @@ describe('the carry', () => {
     q.write();
     expect(s.particleNum).toBe(1);
   });
+});
+
+it.each([1e305, 2 ** 53])('recovers after an unsafe finite rate of %s', (unsafe) => {
+  const m = mix<Spot, Emission>(K);
+  const q = drive(m, { kit: K });
+  const s = system();
+  let rate = unsafe;
+  q.attach(a, s, { at: [0, 0, 0], rate: () => rate });
+  m.sync(0);
+  m.sync(1000);
+  expect(() => q.write()).toThrow(/safe integer/);
+  rate = 1000;
+  m.sync(1001);
+  expect(q.write().get(a)).toBe(1);
+});
+
+it('can add a representable product even when splitting an operand would overflow', () => {
+  const carry = new Carry();
+  carry.add(2 ** 1000, 2 ** -1000);
+  expect(carry.take()).toBe(0);
+  carry.add(999, 1);
+  expect(carry.take()).toBe(1);
 });
