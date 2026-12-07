@@ -3,6 +3,7 @@ import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
+import { moveEach } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { move, nextFrame } from '../../mix/move.js';
@@ -379,7 +380,7 @@ function seekTo(transport: Transport, to: number | { readonly frame: number }): 
     // A call played at `t` itself moved the mixes there before it, as a sync does. The move begins
     // a frame first, as a sync's does, so a voice that ends on the way is done in that frame.
     transport.tick(t);
-    if (Number.isNaN(last) || transport.now !== t) for (const m of transport.members) move(m, t);
+    if (Number.isNaN(last) || transport.now !== t) moveEach(transport.members, t);
     // With no mix on it, its clock still moves, as a sync's does.
     transport.now = t;
   } else {

@@ -45,6 +45,17 @@ export class Holding<V> {
     } else if (coast > this.coast) this.coasts.push(seq, coast);
   }
 
+  /**
+   * Lets go of the pairs before the newest one from frame `floor` or earlier: no seek or read back
+   * goes behind `floor`, so none of them can be the latest again.
+   */
+  trim(floor: number): void {
+    const c = this.coasts;
+    let i = c.length - 2;
+    while (i >= 0 && (c[i] as number) > floor) i -= 2;
+    if (i > 0) c.splice(0, i);
+  }
+
   /** Forgets the children that left after frame `seq`, for a seek or read back to it. */
   back(seq: number): void {
     const c = this.coasts;
@@ -61,6 +72,8 @@ export function ownedElapsed<I, O>(voice: Voice<I, O>, owner: Voice<I, O>, now: 
 
 /** The mix time an owner's clock reads `t`, by its controls now; Infinity where it never will. */
 export function mixTime<I, O>(owner: Voice<I, O>, t: number): number {
+  // A time a clock below never reaches stays out of reach, however this clock runs.
+  if (t === Number.POSITIVE_INFINITY) return t;
   const own = ownTimeFor(owner, t);
   const up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
   return owner.owner === null ? up : mixTime(owner.owner, up);

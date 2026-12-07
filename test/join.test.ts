@@ -118,6 +118,54 @@ describe('joins', () => {
     expect(starts(m, 'c')).toEqual([400]);
   });
 
+  it('keeps what an all member answered while an earlier member was still unknown', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const c = m.cue({
+      patch: hold(1000),
+      name: 'c',
+      loop: false,
+      anchor: { start: { all: [{ with: 'later' }, { with: 'beat' }] } },
+    });
+    m.announce('beat', { at: 100 });
+    for (const t of [50, 150, 200, 250]) m.sync(t);
+    m.announce('later', { at: 300 });
+    m.sync(310);
+    expect([c.state, starts(m, 'c')]).toEqual(['live', [300]]);
+  });
+
+  it('holds any open while a member is a host time a paused mix may yet reach earlier', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.rate = 0;
+    m.announce('ready');
+    m.announce('beat', { at: 500 });
+    const c = m.cue({
+      patch: hold(100),
+      name: 'c',
+      loop: false,
+      anchor: { start: { any: [{ with: 'ready' }, { before: 'beat', by: 100 }] } },
+    });
+    m.sync(10);
+    expect(c.state).toBe('pending');
+  });
+
+  it('bounds an unknown all inside any by its latest member, not its earliest', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.announce('a', { at: 100 });
+    m.cue({
+      patch: hold(100),
+      name: 'c',
+      loop: false,
+      anchor: {
+        start: { any: [{ with: 'a' }, { all: [{ with: 'x' }, { with: 'y', by: 500 }] }] },
+      },
+    });
+    m.sync(1);
+    expect(starts(m, 'c')).toEqual([100]);
+  });
+
   it('refuses a join that waits on the voice itself', () => {
     const m = mix<Row, Pose>(K);
     expect(() =>

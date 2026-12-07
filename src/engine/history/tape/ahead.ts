@@ -1,7 +1,7 @@
 import { recount } from '../../fold/roles/roster.js';
 import { markOf, voiceMarks } from '../../marks/marks.js';
+import { moveEach } from '../../mix/each.js';
 import { Mixer } from '../../mix/mixer.js';
-import { move } from '../../mix/move.js';
 import { ownBlends } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
@@ -163,7 +163,7 @@ function playTo(
     c.u = Math.max(last, hostAhead(c, to));
   }
   // A call played at `to` itself moved the copies there before it, as a sync does.
-  if (!(c.now >= to)) for (const copy of c.members) move(copy, to);
+  if (!(c.now >= to)) moveEach(c.members, to);
 }
 
 /** A transport for a read ahead's copies to go on from where those on `c` stand. */

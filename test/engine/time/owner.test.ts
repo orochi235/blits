@@ -392,3 +392,41 @@ describe('mix.owns', () => {
     expect(scene({})).toEqual(scene({ lanes: false }));
   });
 });
+
+// docs/schema.html, Score: a child's marks are on the mix clock, where its owner's clock puts them.
+describe("an owned voice's start mark", () => {
+  const hold = (ms: number) => patch<Part, Pose>(ms, () => ({ y: 1 }), { writes: ['y'] });
+  const startMark = (m: ReturnType<typeof mix<Part, Pose>>, id: number) =>
+    m.marks(-10_000, 10_000).find((k) => k.voice === id && k.mark === 'start')?.timestamp;
+
+  it('has none where a paused clock below a clock running back never reaches it', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const outer = m.owns({ rate: 0 });
+    const mid = m.owns({ owner: outer, rate: -1 });
+    const inner = m.owns({ owner: mid, rate: 0 });
+    const child = m.cue({ owner: inner, patch: hold(100), loop: false, start: 100 });
+    m.sync(10);
+    expect(startMark(m, child.id)).toBeUndefined();
+  });
+});
+
+// docs/schema.html, MixOptions.history: without history nothing seeks back, so nothing behind now is kept.
+describe('a long-lived owner', () => {
+  const hold = (ms: number) => patch<Part, Pose>(ms, () => ({ y: 1 }), { writes: ['y'] });
+
+  it('keeps no more than the latest coast of its finished children, without history', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({});
+    m.cue({ owner, patch: hold(100), loop: true });
+    for (let t = 20; t <= 400; t += 20) {
+      m.cue({ owner, patch: hold(10), loop: false });
+      m.sync(t);
+    }
+    const voice = (
+      m as unknown as { cued: { id: number; holding: { coasts: number[] } | null }[] }
+    ).cued.find((v) => v.id === owner.id);
+    expect(voice?.holding?.coasts.length).toBe(2);
+  });
+});

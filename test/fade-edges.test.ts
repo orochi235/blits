@@ -149,3 +149,28 @@ for (const lanes of [true, false])
       };
       expect(run(true)).toEqual(run(false));
     });
+
+// docs/schema.html, Placement: "A voice whose anchor has no answer yet waits pending." Faded before
+// the first sync, before its anchor answers, it has shown nothing, so it leaves.
+test('a voice faded before the first sync, its anchor still unanswered, leaves', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({ patch: ten, subjects: [a], anchor: { start: { with: 'reply' } } });
+  h.fade({ over: 100 });
+  m.sync(0);
+  m.announce('reply');
+  m.sync(50);
+  expect([h.state, m.probe(a).x]).toEqual(['done', 0]);
+});
+
+// The same for one subject: faded out before its voice's anchor answers, it never shows.
+test('a subject faded before the first sync, its voice’s anchor still unanswered, never shows', () => {
+  const b = { id: 'b' };
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({ patch: ten, subjects: [a, b], anchor: { start: { with: 'reply' } } });
+  h.fade({ subject: a, over: 100 });
+  m.sync(0);
+  m.announce('reply');
+  m.sync(50);
+  m.sync(300);
+  expect([m.probe(a).x, m.probe(b).x]).toEqual([0, 10]);
+});

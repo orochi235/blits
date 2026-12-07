@@ -1,5 +1,6 @@
 import { seek } from '../../history/seek/seek.js';
-import { move, nextFrame, waits } from '../../mix/move.js';
+import { moveEach } from '../../mix/each.js';
+import { nextFrame, waits } from '../../mix/move.js';
 import {
   type Clock,
   clampTime,
@@ -51,7 +52,7 @@ export function driven(transport: Transport, timestamp: number): void {
     // frame records without end while it stays held.
     if (transport.members.some((m) => m.stirred)) {
       transport.tick(t);
-      for (const m of transport.members) if (waits(m)) move(m, t);
+      moveEach(transport.members, t, waits);
     }
     for (const m of transport.members) {
       m.frame = nextFrame();

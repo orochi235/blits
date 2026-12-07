@@ -35,6 +35,42 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   leave an open arc that never played.
 - `play` tells a mix's `onWake` listeners of a show once every cue of it is in place, where a
   listener on a quiet mix heard of the show's owner alone.
+- On a transport whose rate changes, a voice anchored to a pinned voice in a mix joined after its
+  own is placed against that voice's start as the new rate puts it, rather than starting at its old
+  start.
+- A voice anchored to a span child is placed in the same sync as the child's `earliest` floor
+  places it, rather than one sync later.
+- A long-lived owner no longer keeps a record of every finished child's coast: without history it
+  keeps the latest, and with it only those a seek back can still reach.
+- A voice anchored to a `next` mark starts from that mark, partway in, when a frame passes it,
+  rather than moving on to the mark after.
+- A voice waiting on an anchor that names a score no longer keeps every mix it read on that score
+  after the mix is dropped from its transport.
+- A query naming a score no longer hides a mix's forgotten voices on that score from later queries
+  after it found none of its own name there.
+- An anchor on a voice that has left, under history, reads its `in` and `end` marks under reduced
+  motion as it is now, so a follower anchored before the setting changed lands where a fresh one
+  does.
+- A voice faded before the first sync, while its anchor has no answer yet, leaves at once rather
+  than staying in the mix, fading, for good. A subject faded out of such a voice leaves it at once
+  too, rather than showing for good.
+- A child that a paused clock never reaches, under an owner running back, has no marks rather than
+  one at the outer owner's anchor.
+- An anchored voice whose target is still in the mix but has no time for the mark now waits again,
+  rather than keeping where the target last put it: a pending voice whose query now picks a voice
+  not yet placed, a fade out anchored to a voice that paused before its end, and a member of an
+  `all` join whose target paused. A start given in host time that a ramp to rest never reaches
+  waits too. Only a target that has left keeps the time it last gave.
+- An `all` join keeps each member's answer even while an earlier member is unknown, so it no longer
+  waits for good once an announced member has passed. An `any` join waits while a member is a host
+  time a paused mix may yet reach earlier, and bounds a nested `all` that is still unknown by its
+  latest member rather than its earliest.
+- A cue's check for a placement that waits on itself refuses only what can never be placed. It
+  takes a voice whose own name an announced mark answers, a query whose tag or channel the voice
+  lacks, a loop through a voice whose start or out is already fixed, and a `next`, `earliest` or
+  `latest` query, or an `any` join, that has a way out of the loop. It now refuses a child that
+  waits on its plain owner's end, and no longer lets another mix's forgotten voice answer a query
+  that names no score.
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
 - `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate

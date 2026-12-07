@@ -1,0 +1,115 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
+import { patch } from '../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+}
+interface Row {
+  id: string;
+}
+const K = kit<Pose>({ x: sum() });
+const hold = (ms: number) => patch<Row, Pose>(ms, () => ({ x: 1 }), { writes: ['x'] });
+type M = ReturnType<typeof mix<Row, Pose>>;
+const startOf = (m: M, name: string) =>
+  m.marks(0, 10_000).find((e) => e.name === name && e.mark === 'start')?.timestamp;
+
+// docs/schema.html, Score: "A placement that waits on itself is refused at cue."
+describe('a placement that waits on itself', () => {
+  it('is taken where an announced mark of its own name answers it', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.announce('beat', { at: 500 });
+    const v = m.cue({ patch: hold(100), name: 'beat', anchor: { start: { with: 'beat' } } });
+    m.sync(550);
+    expect([v.state, startOf(m, 'beat')]).toEqual(['live', 500]);
+  });
+
+  it('is taken where its query names a tag the voice lacks', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const v = m.cue({
+      patch: hold(100),
+      name: 'beat',
+      tags: ['follow'],
+      anchor: { start: { with: { name: 'beat', tag: 'lead' } } },
+    });
+    m.cue({ patch: hold(100), name: 'beat', tags: ['lead'], start: 200 });
+    m.sync(250);
+    expect([v.state, startOf(m, 'beat')]).toEqual(['live', 200]);
+  });
+
+  it('is refused where only another mix on the transport forgot a voice of its name', () => {
+    const t = transport();
+    const a = mix<Row, Pose>(K, { transport: t, name: 'a' });
+    const b = mix<Row, Pose>(K, { transport: t, name: 'b' });
+    t.sync(0);
+    a.cue({ patch: hold(100), name: 'A', start: 0, loop: false });
+    t.sync(150);
+    t.sync(160);
+    expect(() => b.cue({ patch: hold(100), name: 'A', anchor: { start: { with: 'A' } } })).toThrow(
+      /itself/,
+    );
+  });
+
+  it('is taken where the loop runs through a gone voice, whose marks are fixed', () => {
+    const m = mix<Row, Pose>(K, { history: { ms: 10_000, tape } });
+    m.sync(0);
+    const a = m.cue({ patch: hold(100), name: 'A', anchor: { out: { with: 'B' } } });
+    m.sync(10);
+    a.fade({ over: 50 });
+    m.sync(100);
+    expect(a.state).toBe('done');
+    const b = m.cue({ patch: hold(100), name: 'B', anchor: { start: { after: 'A' } } });
+    m.sync(110);
+    expect([b.state, startOf(m, 'B')]).toEqual(['live', 60]);
+  });
+
+  it('is taken where the loop runs through a voice already started', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.announce('a', { at: 50 });
+    const b = m.cue({ patch: hold(1000), name: 'b', anchor: { start: { with: 'a' } } });
+    m.sync(100);
+    expect(b.state).toBe('live');
+    const v = m.cue({ patch: hold(100), name: 'a', anchor: { start: { with: 'b' } } });
+    m.sync(110);
+    expect(v.state).toBe('live');
+  });
+
+  it('is taken where a resolver picking by time can pick a voice the cue does not hold up', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    m.cue({ patch: hold(100), name: 'seed', tags: ['beat'], start: 100 });
+    m.cue({
+      patch: hold(100),
+      name: 'b',
+      anchor: { start: { with: { tag: 'beat', resolver: 'earliest' } } },
+    });
+    const a = m.cue({
+      patch: hold(100),
+      name: 'a',
+      tags: ['beat'],
+      anchor: { start: { with: 'b' } },
+    });
+    m.sync(150);
+    expect([a.state, startOf(m, 'b'), startOf(m, 'a')]).toEqual(['live', 100, 100]);
+  });
+
+  it("is refused for a child waiting on its plain owner's end, which waits on the child's", () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const group = m.owns({ name: 'group', score: 's' });
+    expect(() =>
+      m.cue({
+        owner: group,
+        patch: hold(100),
+        loop: false,
+        anchor: { start: { after: { score: 's', name: 'group' } } },
+      }),
+    ).toThrow(/itself/);
+  });
+});

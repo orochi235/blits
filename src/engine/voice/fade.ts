@@ -45,6 +45,12 @@ export function fadeSubject<I, O>(
   mix.stir();
   const ms = fadeMsFor(mix, over ?? voice.fade.out ?? 0);
   const at = nowFor(mix, voice);
+  // Before the first sync, a voice no anchor has placed yet has shown nothing: the subject goes at
+  // once, since a ramp stamped at its unknown start would never begin.
+  if (!Number.isFinite(at)) {
+    part(mix, voice, subject, nowSoFar(mix));
+    return;
+  }
   if (ms === 0) {
     part(mix, voice, subject, at);
     return;
@@ -217,6 +223,12 @@ export function beginFade<I, O>(
   // One an owner keeps quiet past its passes under history is done as far as a fade goes: without
   // history it would have left, and fading it would bring back its last frame.
   if (voice.quietAt(nowFor(mix, voice))) return;
+  // Before the first sync, a voice no anchor has placed yet has shown nothing: it leaves at once,
+  // since a fade stamped at its unknown start would never end.
+  if (at === undefined && !Number.isFinite(nowFor(mix, voice))) {
+    retire(mix, voice);
+    return;
+  }
   const over = fadeMsFor(mix, opts.over ?? voice.fade.out ?? 0);
   // A voice is linked into its subjects' chains once it plays, and a fading one plays.
   const waiting = voice.state === 'pending';
@@ -404,6 +416,13 @@ function asks<I, O>(mix: Mixer<I, O>, motion: Motions<I>, voice: Voice<I, O>): b
 function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const h = (child.owner as Voice<I, O>).holding as Holding<Voice<I, O>>;
   h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq);
+  // Without history nothing seeks back; with it, nothing seeks behind the oldest frame it keeps.
+  const t = mix.transport;
+  h.trim(
+    t.history === undefined
+      ? Number.POSITIVE_INFINITY
+      : (t.frames.at(t.keepsFrom())?.seq ?? Number.NEGATIVE_INFINITY),
+  );
 }
 
 /** Removes a voice, recording that it left at `at`, default now. */

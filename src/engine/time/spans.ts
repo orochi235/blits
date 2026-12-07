@@ -369,13 +369,13 @@ function lineUp<I, O>(
     const e = c.spec.earliest;
     const t = e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY);
     c.floorSeen = t ?? Number.NaN;
-    if ((e !== undefined && t === undefined) || (chained && waiting.length > 0)) {
+    if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
       waiting.push(c);
       continue;
     }
     kids.push(c);
     // An anchor that answered before the span began has no time on its clock: no bound.
-    const floor = t === undefined || t === Number.NEGATIVE_INFINITY ? undefined : t - local;
+    const floor = t == null || t === Number.NEGATIVE_INFINITY ? undefined : t - local;
     // A past floor places a child only as it is cued: one waiting since waits on those before it.
     floors.push(
       floor === undefined || c.cuedSeq === mix.transport.seq ? floor : Math.max(0, floor),
@@ -386,10 +386,11 @@ function lineUp<I, O>(
 
 /**
  * Fits again each span with a child still to start whose anchored `earliest` answers differently
- * than at its last fit: an anchor that has come to have an answer, or moved.
+ * than at its last fit: an anchor that has come to have an answer, or moved. Whether it fit any.
  */
-export function refloor<I, O>(mix: Mixer<I, O>): void {
-  if (mix.projecting) return;
+export function refloor<I, O>(mix: Mixer<I, O>): boolean {
+  if (mix.projecting) return false;
+  let any = false;
   for (const span of mix.owners ?? []) {
     if (span.fitting === null || span.state === 'done') continue;
     const moved = (span.holding?.children ?? []).some((c) => {
@@ -398,8 +399,12 @@ export function refloor<I, O>(mix: Mixer<I, O>): void {
       const t = resolve(mix, e, c, Number.NEGATIVE_INFINITY) ?? Number.NaN;
       return !Object.is(t, c.floorSeen);
     });
-    if (moved) refit(mix, span);
+    if (moved) {
+      refit(mix, span);
+      any = true;
+    }
   }
+  return any;
 }
 
 /** Whether a span whose last child just left at mix time `at` stays, its budget not yet out. */
