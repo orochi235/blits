@@ -348,3 +348,16 @@ it('keeps voice tags independent between subscribers and refreshes', () => {
     ['first', 'second'],
   ]);
 });
+
+it('reports the held rate after rejecting a negative rate command', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-rate-rejection' });
+  disposers.push(() => m.close());
+  m.sync(0);
+  const { a, events, last } = setup();
+  const id = last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number;
+  a.send({ kind: 'mix', id });
+  a.send({ kind: 'hold', on: true });
+  events.length = 0;
+  expect(() => a.send({ kind: 'rate', rate: -1 })).not.toThrow();
+  expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0 });
+});

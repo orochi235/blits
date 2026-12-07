@@ -316,7 +316,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         sendHold();
         return;
       case 'rate':
-        if (hold !== null) hold.rate = c.rate;
+        try {
+          if (hold !== null) hold.rate = c.rate;
+        } catch {}
         sendHold();
         return;
       case 'step':
