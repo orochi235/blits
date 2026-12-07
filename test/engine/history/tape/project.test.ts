@@ -986,3 +986,23 @@ it('reads ahead inside the callback for a taped frame', () => {
   expect(m.project(200).probe(a).x).toBe(1);
   expect(nested).toBe(0);
 });
+
+it('carries a role switched on at a mark into the next read-ahead stage', () => {
+  const a = { id: 'role' };
+  const m = mix<Part, { key: string }>(kit({ key: last() }), {
+    band: { on: 0.6, off: 0.4 },
+  });
+  m.sync(0);
+  m.cue({
+    patch: patch(1000, () => ({ key: 'on' }), { writes: ['key'] }),
+    weight: (_subject, setting) => (setting.timestamp === 100 ? 0.8 : 0.5),
+    role: 'selected',
+  });
+  m.announce('on', { at: 100 });
+  expect(m.probe(a).key).toBeUndefined();
+  expect(m.project(200).probe(a).key).toBe('on');
+  m.sync(100);
+  expect(m.probe(a).key).toBe('on');
+  m.sync(200);
+  expect(m.probe(a).key).toBe('on');
+});
