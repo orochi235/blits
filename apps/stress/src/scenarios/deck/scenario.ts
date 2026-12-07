@@ -89,7 +89,9 @@ export const deck: Make = ({ seed, size, lanes }) => {
       });
     }
     let framed: Finding | undefined;
-    for (const cp of [...kept, ...anytime].sort((a, b) => a.frame - b.frame)) {
+    const sampled = new Map(kept.map((cp) => [cp.frame, cp]));
+    for (const cp of anytime) sampled.set(cp.frame, cp);
+    for (const cp of [...sampled.values()].sort((a, b) => a.frame - b.frame)) {
       const runs = STEPS.map((ms) => {
         const fresh = build(seed, size, lanes);
         const got = new Float64Array(width);
