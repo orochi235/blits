@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Traces preserve short changes in piecewise-linear easing and fall back to the grid when an opaque easing cannot be fitted.
+
 - A trace and subsequent play use the same stagger answer for a subject they have yet to meet.
 
 - Large constant channel offsets no longer hide smaller fitted bends or erase jumps beside them.

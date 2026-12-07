@@ -1,4 +1,4 @@
-import { type Curve, stepsOf, straight } from '../../values/motion/easing/easing.js';
+import { type Curve, curveData, pointsOf, stepsOf, straight } from '../../values/motion/easing/easing.js';
 import { waveAt, wavePlanOf } from '../../values/motion/easing/wave.js';
 import type { Mixer } from '../mix/mixer.js';
 import { clampWeight, elapsedWith, envelope, fadeMsFor } from '../time/clock.js';
@@ -104,6 +104,7 @@ function shapeOf<I, O>(
     time(r0),
     time(r1),
     (t) => ease(clampWeight((own(t) - r0) / (r1 - r0))),
+    curveData(ease) === undefined,
   ];
 
   if (ramp !== null) {
@@ -132,14 +133,28 @@ function shapeOf<I, O>(
   if (!voice.freezesAfter && Number.isFinite(ends) && spec.stagger !== undefined)
     bent.push([time(span), Number.POSITIVE_INFINITY]);
 
+  const easeKnots = (before: number, raw: number, ease: Curve): boolean => {
+    const count = stepsOf(ease);
+    if (count !== undefined) {
+      for (let j = 1; j < count; j++) at(time(before + ((raw - before) * j) / count));
+      return true;
+    }
+    const points = pointsOf(ease);
+    if (points === undefined) return false;
+    for (const u of points) if (u > 0 && u < 1) at(time(before + (raw - before) * u));
+    return true;
+  };
+
   if (tweened) {
     // A tween eases from where its stretch was released to its goal, and holds there.
     const seg = motion.ahead(subject, e0);
     if (seg === undefined || seg.x0.length !== 1) return false;
-    const stretch = easeOver(seg.at, seg.at + seg.ms, motion.ease as Curve);
+    const ease = motion.ease as Curve;
+    if ((stepsOf(ease) ?? pointsOf(ease)?.length ?? 0) > MOST) return false;
+    const stretch = easeOver(seg.at, seg.at + seg.ms, ease);
     at(stretch[0]);
     at(stretch[1]);
-    if (stretch[1] > from) bent.push(stretch);
+    if (stretch[1] > from && !easeKnots(seg.at, seg.at + seg.ms, ease)) bent.push(stretch);
   }
 
   if (duration > 0 && built !== null) {
@@ -150,7 +165,8 @@ function shapeOf<I, O>(
     for (const track of built.tracks) {
       stops += track.all.length + 1;
       for (const point of track.all)
-        if (point.ease !== undefined) stops += (stepsOf(point.ease) ?? 1) - 1;
+        if (point.ease !== undefined)
+          stops += pointsOf(point.ease)?.length ?? (stepsOf(point.ease) ?? 1) - 1;
     }
     if ((last - first + 1) * stops > MOST) return false;
     for (let pass = first; pass <= last; pass++) {
@@ -168,11 +184,7 @@ function shapeOf<I, O>(
           const raw = base + wait + clampWeight(pt.at) * (duration - wait);
           at(time(raw));
           const ease = pt.ease;
-          const steps = ease === undefined ? undefined : stepsOf(ease);
-          // Steps hold still between their jumps, so each jump is a breakpoint like any other.
-          if (!Number.isNaN(before) && steps !== undefined)
-            for (let j = 1; j < steps; j++) at(time(before + ((raw - before) * j) / steps));
-          else if (!Number.isNaN(before) && !straight(ease) && raw > before) {
+          if (ease !== undefined && raw > before && !easeKnots(before, raw, ease) && !straight(ease)) {
             const list = bentBy.get(slot);
             const span = easeOver(before, raw, ease as Curve);
             if (list === undefined) bentBy.set(slot, [span]);
@@ -315,7 +327,7 @@ function faded(own: Bent[], env: Moving | null): Bent[] {
       const a = Math.max(b[0], lo);
       const z = Math.min(b[1], hi);
       if (!(z > a)) continue;
-      out.push(g === undefined ? [a, z] : [a, z, (t) => f(t) * g(t)]);
+      out.push(g === undefined ? [a, z] : [a, z, (t) => f(t) * g(t), b[3]]);
     }
   }
   return out;

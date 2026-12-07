@@ -4,7 +4,7 @@
  */
 export type Bent =
   | readonly [lo: number, hi: number]
-  | readonly [lo: number, hi: number, g: (t: number) => number];
+  | readonly [lo: number, hi: number, g: (t: number) => number, opaque?: boolean];
 
 /**
  * Where the reads that fit a bent stretch fall, as fractions of it: inside, and spread unevenly so
@@ -41,7 +41,10 @@ export function bowsOver(
       u <= 0 || u >= 1 ? 0 : g(a + u * span) - ga - ((u - EDGE) / (1 - 2 * EDGE)) * (gb - ga);
     const seen = PROBES.map(raw);
     const scale = Math.max(...seen.map(Math.abs));
-    if (!(scale > 1e-12 * Math.max(1, Math.abs(ga), Math.abs(gb)))) continue;
+    if (!(scale > 1e-12 * Math.max(1, Math.abs(ga), Math.abs(gb)))) {
+      if (c[3]) return null;
+      continue;
+    }
     // What is left of it once the bends kept already are taken out, by Gram-Schmidt.
     const left = seen.map((v) => v / scale);
     for (const q of basis) {
