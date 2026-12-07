@@ -144,17 +144,21 @@ export default demo((d) => {
     });
     onMap();
   };
-  const pickMode = (next: Mode) => {
+  const pressMode = (next: Mode) => {
     mode = next;
     modes.buttons.forEach((b) => {
       b.ariaPressed = String(b.textContent === mode);
     });
+  };
+  const pickMode = (next: Mode) => {
+    if (mode === next) return;
+    pressMode(next);
     onMode();
   };
   for (const b of maps.buttons) d.on(b, 'click', () => paintMap(b.textContent ?? ''));
   for (const b of modes.buttons) d.on(b, 'click', () => pickMode(b.textContent as Mode));
   paintMap('iris');
-  pickMode(mode);
+  pressMode(mode);
 
   let gone = false;
   d.stops(() => {
@@ -199,26 +203,49 @@ export default demo((d) => {
     show.sync(frameTime());
     let m: Mix<Cell, Wipe> | undefined;
     let sweep: Handle | undefined;
+    type Pick = { at: number; seq: number; mode: Mode; mix: Mix<Cell, Wipe>; sweep: Handle };
+    const picks: Pick[] = [];
+    let current: Pick | undefined;
+    const restore = (pick: Pick) => {
+      if (pick === current) return;
+      current = pick;
+      pressMode(pick.mode);
+      m = pick.mix;
+      sweep = pick.mix.voices().find((h) => h.id === pick.sweep.id) ?? pick.sweep;
+      regrid();
+      drawn = -1;
+    };
+    const pickAt = (at: number, seq: number) => {
+      for (let i = picks.length - 1; i >= 0; i--) {
+        const pick = picks[i];
+        if (pick && (pick.at < at || (pick.at === at && pick.seq <= seq))) return pick;
+      }
+      return picks[0];
+    };
     const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep]);
     play.disabled = false;
     scrub.disabled = false;
     const choose = () => {
       const at = place();
       const previous = m;
-      m = mix<Cell, Wipe>(
+      const next = mix<Cell, Wipe>(
         kit<Wipe>({ w: color(MODES[mode]()) }),
         d.options('threshold-wipe', {
           transport: show,
           ...(device === null ? {} : { engine: gpu({ device }) }),
         }),
       );
-      sweep = m.cue({ patch: level, subjects: cells, loop: true, seek: at });
+      const voice = next.cue({ patch: level, subjects: cells, loop: true, seek: at });
+      const then = current;
+      // A pick made after seeking back replaces the future picks the tape cuts.
+      if (then !== undefined) picks.length = picks.indexOf(then) + 1;
       if (previous !== undefined) {
         show.drop(previous);
         previous.close();
       }
-      regrid();
-      drawn = -1;
+      const pick = { at: show.now, seq: show.seq, mode, mix: next, sweep: voice };
+      picks.push(pick);
+      restore(pick);
     };
     onMode = choose;
     onMap = () => {
@@ -228,6 +255,10 @@ export default demo((d) => {
 
     let drawn = -1;
     choose();
+    const unseek = show.onSeek(({ at, frame }) => {
+      const pick = pickAt(at, frame);
+      if (pick !== undefined) restore(pick);
+    });
     let draw: () => void;
     if (ctx === null) draw = () => grid?.draw();
     else {
@@ -245,6 +276,7 @@ export default demo((d) => {
     d.stops(() => {
       onMap = () => {};
       onMode = () => {};
+      unseek();
       grid?.destroy();
       if (m !== undefined) {
         show.drop(m);
@@ -255,6 +287,10 @@ export default demo((d) => {
       show,
       (t) => {
         show.sync(t);
+        const pick = pickAt(show.now, show.seq);
+        if (pick !== undefined) restore(pick);
+        const earliest = pickAt(show.horizon, Number.POSITIVE_INFINITY);
+        if (earliest !== undefined) picks.splice(0, picks.indexOf(earliest));
         scrub.value = String(place());
         if (show.seq === drawn) return;
         drawn = show.seq;
