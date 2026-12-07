@@ -256,15 +256,24 @@ export function scale<I, H = unknown>(
 ): Signal<I, H> {
   if (!Number.isFinite(from) || !Number.isFinite(to))
     throw new Error(`blits: scale wants a finite range, not ${from} to ${to}`);
+  // Halved where the span overflows, as -1e308..1e308 would.
+  const half = !Number.isFinite(to - from);
+  const span = half ? to / 2 - from / 2 : to - from;
   const unit =
     from === to
       ? (v: number) => (Number.isNaN(v) ? v : v >= to ? 1 : 0)
-      : (v: number) => clampWeight((v - from) / (to - from));
+      : half
+        ? (v: number) => clampWeight((v / 2 - from / 2) / span)
+        : (v: number) => clampWeight((v - from) / span);
   const bend = curve === undefined || curve === 'linear' ? undefined : curveOf(curve);
+  // The ends and NaN pass the curve untouched: a stepped curve would move an end, and any NaN.
   const read = marked<I, H>(
     bend === undefined
       ? (subject, setting) => unit(of(subject, setting))
-      : (subject, setting) => clampWeight(bend(unit(of(subject, setting)))),
+      : (subject, setting) => {
+          const u = unit(of(subject, setting));
+          return u > 0 && u < 1 ? clampWeight(bend(u)) : u;
+        },
     [of],
   );
   if (alike.has(of)) alike.add(read);

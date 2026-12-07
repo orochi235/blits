@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `scale` with a `curve` holds 0 at and below `from` and 1 at and above `to`, and keeps NaN, where
+  a stepped or custom curve used to move an end or answer for NaN. A range wider than the largest
+  number, such as -1e308 to 1e308, no longer reads NaN at its top half.
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
 - `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an
