@@ -110,18 +110,18 @@ const raised = patch<HTMLElement, CardPose>(0, () => ({ y: -6, scale: 1.03 }), {
 function Card({ title }: { title: string }) {
   const stage = useStage();
   const hover = useRef<Handle | undefined>(undefined);
-  const latest = useRef<Handle | undefined>(undefined);
+  const lifts = `lift ${title}`;
   const [lifted, setLifted] = useState(false);
   useRendered();
-  // Read from the voice each frame, so a seek that takes the lift back or plays it again shows;
-  // React renders only when the answer changes.
+  // Read from every lift on this card in the mix each frame, so a seek into any of them, or one
+  // that takes a lift back, shows; React renders only when the answer changes.
   useEffect(
     () =>
       stage.everyFrame(() => {
-        const state = latest.current?.state;
-        setLifted(state === 'live' || state === 'fading');
+        const on = stage.mix?.voices(lifts).some((v) => v.state === 'live' || v.state === 'fading');
+        setLifted(on ?? false);
       }),
-    [stage],
+    [stage, lifts],
   );
   return (
     <div className="react-card">
@@ -138,9 +138,7 @@ function Card({ title }: { title: string }) {
         }}
         onPointerLeave={() => hover.current?.fade()}
         onClick={(e) => {
-          const h = stage.mix?.cue({ patch: lift, subjects: [e.currentTarget] });
-          if (h === undefined) return;
-          latest.current = h;
+          stage.mix?.cue({ patch: lift, subjects: [e.currentTarget], tags: [lifts] });
         }}
       >
         {title}
