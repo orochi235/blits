@@ -1,6 +1,7 @@
 import { same } from '../../../engine/time/clock.js';
 import type { Curve } from '../easing/easing.js';
 import { eased, progress } from '../easing/tweened.js';
+import { coastCutoff, coastDistance, coastShare, peakOf, scaledLength } from './coast.js';
 
 /** The closed forms a motion patch's law picks between, by its first number. */
 export const UNDER = 0;
@@ -28,12 +29,8 @@ export const SPEED = 1;
  * overflows or underflows where the length itself does not.
  */
 export function lengthOf(a: ArrayLike<number>, at: number, n: number): number {
-  let top = 0;
-  for (let i = 0; i < n; i++) top = Math.max(top, Math.abs(a[at + i] as number));
-  if (!(top > 0 && top < Number.POSITIVE_INFINITY)) return top;
-  let sum = 0;
-  for (let i = 0; i < n; i++) sum += ((a[at + i] as number) / top) ** 2;
-  return top * Math.sqrt(sum);
+  const peak = peakOf(a, at, n);
+  return peak > 0 && Number.isFinite(peak) ? peak * scaledLength(a, at, n, peak) : peak;
 }
 
 /**
@@ -49,11 +46,10 @@ export function coastRest(
   if (law[3] !== SPEED) return x.map((xi, i) => xi + (v[i] as number) * tau);
   const by = law[1] as number;
   const settle = by < 0 ? -by : by;
-  const speed = by < 0 ? lengthOf(v, 0, v.length) : 0;
+  const shared = by < 0 ? Math.max(0, 1 - coastCutoff(settle, v, 0, v.length)) : null;
   return x.map((xi, i) => {
     const vi = v[i] as number;
-    const s = by < 0 ? speed : Math.abs(vi);
-    return s <= settle ? xi : xi + vi * tau * (1 - settle / s);
+    return xi + coastDistance(tau, vi, shared ?? coastShare(Math.abs(vi), settle));
   });
 }
 
@@ -196,7 +192,7 @@ function solveGlide(y0: number, v0: number): void {
  * stretch was released (`Motions.moving`), so it never creeps and then snaps.
  */
 function solveDrift(y0: number, v0: number, t: number): void {
-  solved.y = y0 + v0 * t;
+  solved.y = v0 === 0 ? y0 : y0 + v0 * t;
   solved.dy = v0;
 }
 
@@ -408,19 +404,20 @@ function coastSlowing(
   vo: Float64Array,
   dt: number,
 ): boolean {
-  const e = Math.exp(-dt / tau);
-  const speed = length ? lengthOf(v0, v, n) : 0;
+  const e = dt === 0 ? 1 : Math.exp(-dt / tau);
+  const shared = length ? coastCutoff(settle, v0, v, n) : null;
   let still = true;
   for (let i = 0; i < n; i++) {
     const vi = v0[v + i] as number;
-    const s = length ? speed : Math.abs(vi);
     const goal = to[g + i] as number;
-    if (s * e <= settle) {
+    const speed = Math.abs(vi);
+    const cutoff = shared ?? (speed === 0 ? 1 : settle / speed);
+    const stopped = settle === 0 ? vi === 0 : shared === null ? speed * e <= settle : e <= cutoff;
+    if (stopped) {
       xo[i] = goal;
       vo[i] = 0;
     } else {
-      // From where it stops, back along the speed it still has above settle.
-      xo[i] = goal - vi * tau * (e - settle / s);
+      xo[i] = goal - coastDistance(tau, vi, Math.max(0, e - cutoff));
       vo[i] = vi * e;
       still = false;
     }

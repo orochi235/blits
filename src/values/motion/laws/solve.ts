@@ -1,5 +1,6 @@
 import type { SpringOptions } from '../../../types/motion.js';
 import { COAST, closed, coastRest, DRIFT, landsAfter, SPEED, velocityFor } from './closed.js';
+import { coastCutoff, coastDistance, coastShare } from './coast.js';
 import { springLaw } from './laws.js';
 
 /**
@@ -67,10 +68,17 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
         ? x0.slice()
         : opts.to.slice();
   const y0 = off !== null ? off.map((o) => -o) : x0.map((xi, i) => xi - (to[i] as number));
+  const coast = law[0] === COAST;
+  const speedOnly = coast && law[3] === SPEED;
+  const by = law[1] as number;
+  const speedShare = speedOnly
+    ? by < 0
+      ? v0.map(() => Math.max(0, 1 - coastCutoff(-by, v0, 0, n)))
+      : v0.map((vi) => coastShare(Math.abs(vi), by))
+    : null;
   const solved = Float64Array.from(law);
-  // Before it lands it follows the exact curve; a coast on speed stops each axis by its settle.
   const free = Float64Array.from(law);
-  if (!(law[0] === COAST && law[3] === SPEED)) free[1] = 0;
+  free[1] = 0;
   const y = new Float64Array(n);
   const v = new Float64Array(n);
   const still = (t: number): boolean =>
@@ -83,19 +91,38 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
   return {
     axes: n,
     at(t, xo, vo) {
-      if (t >= landsAt()) {
+      const landedAt = landsAt();
+      if (Number.isFinite(landedAt) && t >= landedAt) {
         for (let i = 0; i < n; i++) {
           xo[i] = to[i] as number;
           vo[i] = 0;
         }
         return true;
       }
-      closed(free, undefined, n, 0, 0, y0, 0, v0, 0, home, 0, t, xo, vo);
-      for (let i = 0; i < n; i++) xo[i] = (to[i] as number) + (xo[i] as number);
+      if (coast) {
+        const tau = law[2] as number;
+        const dt = Math.max(0, t) / 1000;
+        const exponent = dt === 0 ? 0 : -dt / tau;
+        const fraction = -Math.expm1(exponent);
+        const decay = Math.exp(exponent);
+        for (let i = 0; i < n; i++) {
+          const vi = v0[i] as number;
+          const share = speedShare?.[i];
+          const stopped = share !== undefined && by !== 0 && fraction >= share;
+          xo[i] = stopped
+            ? (to[i] as number)
+            : (x0[i] as number) + coastDistance(tau, vi, fraction);
+          vo[i] = stopped ? 0 : vi * decay;
+        }
+      } else {
+        closed(free, undefined, n, 0, 0, y0, 0, v0, 0, home, 0, t, xo, vo);
+        for (let i = 0; i < n; i++) xo[i] = (to[i] as number) + (xo[i] as number);
+      }
       return false;
     },
     landsIn(t) {
-      return Math.max(0, landsAt() - t);
+      const at = landsAt();
+      return Number.isFinite(at) ? Math.max(0, at - t) : at;
     },
   };
 }

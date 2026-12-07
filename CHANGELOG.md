@@ -14,6 +14,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Speed-settled coasts preserve finite displacement and use the combined speed even when its
+  initial length overflows. A zero speed threshold keeps moving runs exact.
+- Solved coasts preserve the release position, and trajectories with no finite landing keep
+  reporting that at Infinity.
+
 - Spring sampling preserves the release velocity at extreme damping and handles finite frequencies
   and roots without overflowing intermediate ratios. Zero-stiffness springs with an unrepresentably
   long time constant drift.
