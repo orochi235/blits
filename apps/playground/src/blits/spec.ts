@@ -165,6 +165,10 @@ function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number 
   return key === 'velocity' ? zero : 0;
 }
 
+/** False for a number that is no 0xrrggbb color; anything else is left to the channel's check. */
+const fitsRgb = (c: unknown) =>
+  typeof c !== 'number' || (Number.isInteger(c) && c >= 0 && c <= 0xffffff);
+
 /** An authored delta as the mix folds it: its 0xrrggbb color in OKLab. */
 const mixedDelta = (d: Partial<Pose>): Partial<Mixed> =>
   typeof d.color === 'number' ? { ...d, color: oklab(d.color) } : (d as Partial<Mixed>);
@@ -220,6 +224,8 @@ function patchOf(
           return {};
         }
         let d = mixedDelta(out as Partial<Pose>) as Record<string, unknown>;
+        // `oklab` coerces bitwise, so a color that is no 0xrrggbb is refused before it reads as black.
+        if (!fitsRgb((out as { color?: unknown }).color)) d = { ...d, color: null };
         for (const [ch, refusal] of checks) {
           if (d[ch] === undefined) continue;
           const wrong = refusal(d[ch]);
