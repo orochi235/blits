@@ -63,7 +63,7 @@ export default function Channel() {
       schema={config}
       duration={4000}
       aspect={0.56}
-      caption="Voice A holds still and voice B breathes. Each lamp is lit to its value, 1 full and past 1 glowing. The channel decides what the two make together, and its rest is where a voice at weight 0 leaves the value."
+      caption="Voice A holds still and voice B breathes. Each lamp is lit to its value, 1 full and past 1 glowing. The channel decides what the two make together. A voice at weight 0 contributes nothing. Last has no rest, so it shows no value until a voice passes the weight cutoff."
       draw={(ctx, frame, size, ink, c) => {
         const channel = (channels[c.channel] ?? sum)();
         const alone = frame.alone.map((p) => p.value);
