@@ -2,8 +2,9 @@ import { LINEAR_WGSL } from './channels.js';
 
 /**
  * WGSL a host's shader includes to lay a color pose over a base as `toHex` does, in linear sRGB:
- * decode the base with `blits_decode`, lay the pose over it, and encode the result for an sRGB
- * target with `blits_encode`.
+ * Decode an sRGB-encoded base with `blits_decode`, then lay the pose over it. Return linear RGB
+ * to an `*-srgb` render target, which encodes it. Use `blits_encode` when storing sRGB values in
+ * a target that does not encode them, such as `rgba8unorm`.
  *
  * - `blits_over_color(pose: vec4f, under: vec3f) -> vec3f` for `color()`, the pose `[Σw·L, Σw·a, Σw·b, Σw]`.
  * - `blits_over_free(pose: vec4f, under: vec3f) -> vec3f` for `multiply`, `screen`, `add`,
