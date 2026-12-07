@@ -54,7 +54,7 @@ export class Buffers {
     list.forEach((s, i) => {
       const f = fieldsOf(s);
       fields.forEach((name, j) => {
-        data[i * width + j] = f[name] ?? 0;
+        data[i * width + j] = Object.hasOwn(f, name) ? (f[name] ?? 0) : 0;
       });
     });
     const b = this.sized('subjects', data.byteLength, Usage.STORAGE | Usage.COPY_DST);
