@@ -173,7 +173,7 @@ export default demo((d) => {
   };
   d.on(canvas, 'pointermove', point);
   d.on(canvas, 'pointerleave', leave);
-  // Clear the pointer before the loop chooses the voices it will raise again on focus.
+  // Focus settles the scene, while the pointer alone controls hover glows.
   d.on(window, 'blur', () => {
     focused = false;
     pointer = undefined;
@@ -249,6 +249,18 @@ export default demo((d) => {
   const resize = new ResizeObserver(redraw.request);
   resize.observe(canvas);
   d.stops(() => resize.disconnect());
+  const meshesAtRest = {
+    get now() {
+      return m.now;
+    },
+    get rate() {
+      return m.rate;
+    },
+    voices() {
+      const hovered = new Set(m.voices(glows));
+      return m.voices().filter((h) => !hovered.has(h));
+    },
+  };
   d.frame(
     show,
     (now) => {
@@ -257,6 +269,6 @@ export default demo((d) => {
       // After the render, which moves each mesh's world matrix to the pose just drawn.
       hover();
     },
-    { settle: [m, f] },
+    { settle: [meshesAtRest, f] },
   );
 });
