@@ -138,3 +138,13 @@ describe('a link to a voice’s in, coast, or out', () => {
     expect(a && markAt(a, 'in')).toBe(100);
   });
 });
+
+it('draws a span child from the fitted start rather than the saved seek', () => {
+  const c = comp(
+    [once('a', { owner: 's', seek: 200, hits: [{ at: 100, event: 'beat' }] })],
+    [group({ id: 's', kind: 'span', span: {} })],
+  );
+  const { clip } = drawn(c);
+  expect(clip('a')).toMatchObject({ pass: 400, passes: 1, ticks: [100], fadeOut: 0 });
+  expect(clip('a')?.into).toBeUndefined();
+});

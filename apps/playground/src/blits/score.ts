@@ -112,12 +112,14 @@ export function clipsOf(
     } else if (v) {
       const h = o.built?.handles.get(v.id);
       const p = o.placed?.get(v.id);
-      const clip = clipOf(v, lane, subjects, scope, h ? clockOf(h) : v.rate, heldIn(c, v));
+      const fitted = underSpan(c, v.id);
+      const playing = h && p && fitted ? without(v, 'seek') : v;
+      const clip = clipOf(playing, lane, subjects, scope, h ? clockOf(h) : v.rate, heldIn(c, v));
       if (row.depth > 0) clip.depth = row.depth;
-      if (underSpan(c, v.id)) clip.locked = true;
+      if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
       if (o.reduce) [clip.fadeIn, clip.fadeOut] = [0, 0];
-      if (h && p) placeFrom(clip, v, h, p, above.at(-1)?.start);
+      if (h && p) placeFrom(clip, playing, h, p, above.at(-1)?.start);
       const cut = cutUnder(above);
       if (cut && !(clip.cut && clip.cut.at < cut.at)) clip.cut = cut;
       clips.push(clip);
@@ -226,7 +228,7 @@ function edited(
         const stop = stops.find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
         return stop ? { ...v, loop: stop.loop } : v;
       }
-      if (!startsPartway(v)) {
+      if (!startsPartway(v) || (built && underSpan(c, v.id))) {
         if (edit.passes === passesOf(v)) return v;
         return { ...v, loop: Number.isFinite(edit.passes) ? edit.passes : true };
       }
