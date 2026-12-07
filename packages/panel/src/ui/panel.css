@@ -29,6 +29,7 @@
   flex-wrap: wrap;
   border-radius: 999px;
   cursor: grab;
+  touch-action: none;
 }
 
 .bp-window {
@@ -54,6 +55,7 @@
   border-bottom: 1px solid var(--wzl-border);
   background: var(--wzl-surface-sunken);
   cursor: grab;
+  touch-action: none;
   flex-wrap: wrap;
 }
 
@@ -214,4 +216,8 @@
   border-radius: 0;
   box-shadow: none;
   resize: none;
+}
+
+.bp-docked .bp-bar {
+  touch-action: auto;
 }

@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Dragging a floating panel by touch moves the panel instead of scrolling the page.
+
 - The collapsed panel shortens long mix names to keep its Open button on screen.
 
 - The floating panel can start a new drag after collapsing or docking during a previous drag.
