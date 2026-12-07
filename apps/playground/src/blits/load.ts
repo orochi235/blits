@@ -1,4 +1,4 @@
-import { placementFault } from './anchor';
+import { MARKS, placementFault } from './anchor';
 import {
   type Composition,
   type Level,
@@ -14,6 +14,8 @@ import {
   MAX_TAGS,
   MAX_TEXT,
   MAX_VOICES,
+  type PatchSource,
+  periodOf,
 } from './composition';
 import { isEase } from './easing';
 import { levelsOk } from './edit';
@@ -92,7 +94,10 @@ function patch(p: unknown): boolean {
 const fade = (v: unknown) => obj(v) && opt(v.in, num) && opt(v.out, num) && opt(v.ease, isEase);
 const placement = (v: unknown) => placementFault(v) === null;
 const texts = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every(str);
-const hit = (v: unknown) => obj(v) && num(v.at) && v.at >= 0 && str(v.event);
+/** Whether ms `at` falls in a pass `pass` long, as blits checks a hit or a mark; 0 or on without one. */
+const inPass = (at: unknown, pass: number | undefined) =>
+  num(at) && at >= 0 && (pass === undefined || at < pass);
+const hit = (pass?: number) => (v: unknown) => obj(v) && inPass(v.at, pass) && str(v.event);
 const announced = (v: unknown) =>
   obj(v) && str(v.name) && num(v.at) && opt(v.score, str) && opt(v.tags, texts(MAX_TAGS));
 
@@ -107,17 +112,20 @@ const hints = (v: unknown) =>
   opt(v.ballast, bool) &&
   opt(v.priority, strength);
 
-/** A voice's or group's `tags`, `score`, `hits`, and `marks`. */
-const marked = (v: Rec) =>
+/**
+ * A voice's or group's `tags`, `score`, `hits`, and `marks`, each hit and mark inside a pass `pass`
+ * long where it has one, and no mark under one of a voice's own five names.
+ */
+const marked = (v: Rec, pass?: number) =>
   opt(v.tags, texts(MAX_TAGS)) &&
   opt(v.score, str) &&
-  opt(v.hits, (x) => Array.isArray(x) && x.length <= MAX_HITS && x.every(hit)) &&
+  opt(v.hits, (x) => Array.isArray(x) && x.length <= MAX_HITS && x.every(hit(pass))) &&
   opt(
     v.marks,
     (x) =>
       obj(x) &&
       Object.keys(x).length <= MAX_MARKS &&
-      Object.values(x).every((at) => num(at) && at >= 0),
+      Object.entries(x).every(([name, at]) => !MARKS.includes(name) && inPass(at, pass)),
   );
 
 const voice = (v: unknown) =>
@@ -144,7 +152,7 @@ const voice = (v: unknown) =>
   opt(v.anchor, placement) &&
   opt(v.owner, str) &&
   opt(v.hints, hints) &&
-  marked(v);
+  marked(v, periodOf(v.patch as PatchSource));
 
 const fitStep = (v: unknown) =>
   obj(v) &&

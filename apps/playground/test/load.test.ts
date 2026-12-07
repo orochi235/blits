@@ -104,6 +104,16 @@ describe('load', () => {
     expect(fade.ease).toBeTypeOf('function');
   });
 
+  it('refuses a mark or hit blits would not cue: a reserved name, or past the pass', () => {
+    const keys = { kind: 'keys', period: 500, stops: [] };
+    const at = (over: Record<string, unknown>) => load(withVoice({ patch: keys, ...over }));
+    expect(at({ marks: { peak: 499 }, hits: [{ at: 499, event: 'x' }] })).not.toBeNull();
+    expect(at({ marks: { end: 200 } })).toBeNull();
+    expect(at({ marks: { peak: 600 } })).toBeNull();
+    expect(at({ marks: { peak: 500 } })).toBeNull();
+    expect(at({ hits: [{ at: 600, event: 'x' }] })).toBeNull();
+  });
+
   it('reads a color rule saved with a path or a lerp as its type', () => {
     for (const [old, type] of [
       [{ path: 'hue' }, 'ink'],
