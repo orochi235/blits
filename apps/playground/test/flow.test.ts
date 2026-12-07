@@ -358,3 +358,11 @@ it('keeps the flow of parenthesized helper names and level arguments', () => {
   expect(edges(flow)).toContainEqual(['level:speed', 'sig:voice:v:weight:0', '']);
   expect(flowOf(flow).code.get('sig:voice:v:weight:0')).toBe(code);
 });
+
+it('copies signals using standard globals but not a callback-local replacement', () => {
+  const code = 'gate(level("gain"), Math.max(0.2, 0.4))';
+  expect(flowOf(comp([voice({ weight: { code } })])).code.get('sig:voice:v:weight:0')).toBe(code);
+  const local = '((Math) => gate(level("gain"), Math.max(0.2, 0.4)))({ max: () => 0.1 })';
+  const flow = flowOf(comp([voice({ weight: { code: local } })]));
+  expect([...flow.code.keys()].some((id) => id.startsWith('sig:'))).toBe(false);
+});

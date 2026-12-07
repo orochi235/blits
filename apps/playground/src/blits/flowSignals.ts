@@ -4,6 +4,63 @@ import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
 import { levelParams } from './params';
 
+const GLOBALS = new Set([
+  'Array',
+  'ArrayBuffer',
+  'BigInt',
+  'BigInt64Array',
+  'BigUint64Array',
+  'Boolean',
+  'DataView',
+  'Date',
+  'Error',
+  'EvalError',
+  'Float16Array',
+  'Float32Array',
+  'Float64Array',
+  'Function',
+  'Infinity',
+  'Int8Array',
+  'Int16Array',
+  'Int32Array',
+  'Intl',
+  'JSON',
+  'Map',
+  'Math',
+  'NaN',
+  'Number',
+  'Object',
+  'Promise',
+  'Proxy',
+  'RangeError',
+  'ReferenceError',
+  'Reflect',
+  'RegExp',
+  'Set',
+  'SharedArrayBuffer',
+  'String',
+  'Symbol',
+  'SyntaxError',
+  'TypeError',
+  'URIError',
+  'Uint8Array',
+  'Uint8ClampedArray',
+  'Uint16Array',
+  'Uint32Array',
+  'WeakMap',
+  'WeakRef',
+  'WeakSet',
+  'decodeURI',
+  'decodeURIComponent',
+  'encodeURI',
+  'encodeURIComponent',
+  'globalThis',
+  'isFinite',
+  'isNaN',
+  'parseFloat',
+  'parseInt',
+  'undefined',
+]);
 const OPS = new Set(['gate', 'lag', 'around', 'peak', 'share', 'slew']);
 /** A voice's fields that act on what it plays, in the order they act: when, then who, then how much. */
 export const STEPS = ['stagger', 'target', 'weight'] as const;
@@ -111,8 +168,12 @@ export class Builder {
       kind: 'signal',
       label: clip(`${op}(${parts.join(', ')})`),
     });
-    // Only a call that reads nothing but compileExpr's names still compiles copied elsewhere.
-    if ([...freeReferences(n)].every((x) => free.has(x) && EXPR_NAMES.has(x.name as string)))
+    // A copied call can read the same compiler bindings and globals, but no enclosing locals.
+    if (
+      [...freeReferences(n)].every(
+        (x) => free.has(x) && (EXPR_NAMES.has(x.name as string) || GLOBALS.has(x.name as string)),
+      )
+    )
       this.code.set(id, code.slice(n.start, n.end));
     for (const input of inputs) this.edge(input, id);
     return id;
