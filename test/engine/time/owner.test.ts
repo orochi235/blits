@@ -482,3 +482,32 @@ describe('a long-lived owner', () => {
     expect(voice?.holding?.coasts.length).toBe(2);
   });
 });
+
+it('fits only the remaining duration of a child with an initial seek', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const span = m.span({ duration: 800 });
+  const child = m.cue({ patch: clock, owner: span, seek: 250 });
+  expect(child.elapsed).toBe(250);
+  expect(x(m, 0)).toBe(250);
+  expect(x(m, 100)).toBe(350);
+});
+
+it('owners reject subject-specific and at-rest fades', () => {
+  const m = mix<Part, Pose>(K);
+  const owner = m.owns({});
+  // @ts-expect-error owner fades apply to the whole owner
+  expect(() => owner.fade({ subject: a })).toThrow(/owner fades as a whole/);
+  // @ts-expect-error owners do not fade at rest
+  expect(() => owner.fade({ at: 'rest' })).toThrow(/owner fades as a whole/);
+});
+
+it('schedules a whole-voice fade with an explicitly undefined subject', () => {
+  const m = mix<Part, Pose>(K);
+  const h = m.cue({ patch: ten, loop: true });
+  m.sync(0);
+  expect(m.probe(a).y).toBe(10);
+  h.fade({ subject: undefined, at: 100, over: 100 });
+  m.sync(150);
+  expect(m.probe(a).y).toBe(5);
+});
