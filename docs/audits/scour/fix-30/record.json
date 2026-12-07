@@ -1,0 +1,327 @@
+{
+ "run": 30,
+ "area": "apps.playground.app.VoicePanel",
+ "commit": "e3429ab24db56d9a09b9b47c23fc86604f62477c",
+ "on": "main",
+ "ledgerCommit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+ "size": 22,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T16:24:47.824Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e3429ab24db56d9a09b9b47c23fc86604f62477c",
+   "defects": [
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/GroupPanel.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueGroups.ts",
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx",
+      "apps/playground/src/app/GroupPanel.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/GroupPanel.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/VoicePanel.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/groupEdits.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/groupEdits.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/AnchorRow.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/AnchorRow.tsx"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/MarksFields.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/MarksFields.tsx"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/useComposition.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/useComposition.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/app/edits.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/app/useScore.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/compile.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/blend.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed aeb260a0a7 (guided)",
+     "sha": "aeb260a0a7"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d9b43274a7 (guided)",
+     "sha": "d9b43274a7"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 95a338e9f0 (guided)",
+     "sha": "95a338e9f0"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed c16039e210 (guided)",
+     "sha": "c16039e210"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed b91cc3dfa7 (guided)",
+     "sha": "b91cc3dfa7"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 68822e30ca (guided)",
+     "sha": "68822e30ca"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 68822e30ca (guided)",
+     "sha": "68822e30ca"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 3b950b5c19 (guided)",
+     "sha": "3b950b5c19"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 68822e30ca (guided)",
+     "sha": "68822e30ca"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 0bc55f1a75 (guided)",
+     "sha": "0bc55f1a75"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 61daf37d81 (guided)",
+     "sha": "61daf37d81"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 63d2480f2d (guided)",
+     "sha": "63d2480f2d"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed bb3f8a8db4 (guided)",
+     "sha": "bb3f8a8db4"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 5e9468e9f2 (guided)",
+     "sha": "5e9468e9f2"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 693506a1f1 (guided)",
+     "sha": "693506a1f1"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 527778ae22 (guided)",
+     "sha": "527778ae22"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 54a2547405 (guided)",
+     "sha": "54a2547405"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed f30e75bbc0 (guided)",
+     "sha": "f30e75bbc0"
+    },
+    {
+     "id": "D13",
+     "verdict": "not fixed",
+     "line": "[D13] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D20",
+     "verdict": "not fixed",
+     "line": "[D20] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 16,
+   "branch": "scour30-apps.playground.app.VoicePanel-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 0,
+     "passed": 50,
+     "total": 50
+    },
+    "tip": "3b950b5c19fb462bf02f9d74c43e9e0cf457c81b"
+   },
+   "repairs": 0,
+   "costUsd": 4.533668400000001,
+   "minutes": 9.655633333333334,
+   "guided": true
+  }
+ ]
+}

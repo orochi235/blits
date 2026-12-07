@@ -1,0 +1,645 @@
+{
+ "area": "apps.playground.app.VoicePanel",
+ "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+ "files": [
+  "apps/playground/src/app/GroupPanel.tsx",
+  "apps/playground/src/app/HintsFields.tsx",
+  "apps/playground/src/app/MarksFields.tsx",
+  "apps/playground/src/app/OwnerField.tsx",
+  "apps/playground/src/app/VoicePanel.tsx",
+  "apps/playground/src/app/edits.ts",
+  "apps/playground/src/app/useComposition.ts",
+  "apps/playground/src/app/useScore.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2287752,
+   "minutes": 1.6717833333333334,
+   "at": "2026-12-07T01:37:53.875Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.25999000000000005,
+   "minutes": 2.0878,
+   "at": "2026-12-07T01:40:00.209Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2787464,
+   "minutes": 2.245283333333333,
+   "at": "2026-12-07T01:42:15.788Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2852416,
+   "minutes": 2.23635,
+   "at": "2026-12-07T01:44:30.718Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.22385039999999998,
+   "minutes": 1.9757833333333332,
+   "at": "2026-12-07T01:46:30.255Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Converting a backward owner to a span preserves an invalid negative cue rate",
+   "where": "apps/playground/src/app/GroupPanel.tsx:151 (written)",
+   "severity": "medium",
+   "scenario": "Set an owner's rate to -1, then switch its kind to span → the switch is offered and saves a span with rate -1. The mixer refuses to cue it and the group stops running until its rate is repaired.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "kind switch copies a rate allowed only for an owner at cue time",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D14",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Groups under spans cannot edit their valid end anchors",
+   "where": "apps/playground/src/app/GroupPanel.tsx:113 (schemaOf)",
+   "severity": "medium",
+   "scenario": "Set an end anchor on a span and move it under another span → the regrouping code preserves the end anchor, which the library allows, but the inspector hides the entire anchor row. The user cannot edit or clear the remaining end anchor without moving the group out again.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx"
+   ],
+   "size": "function",
+   "cause": "the inspector hides the whole placement when only start placement is restricted",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D15",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "The owner picker cannot select or detach a group with an empty ID",
+   "where": "apps/playground/src/app/OwnerField.tsx:7 (OwnerRow)",
+   "severity": "low",
+   "scenario": "Import a valid composition with an owner group whose id is the empty string. The group and the mix get identical option values. Selecting that group writes null through either panel, and an existing member with that owner appears to have the same selection as a top-level voice.",
+   "fix": [
+    "apps/playground/src/app/VoicePanel.tsx",
+    "apps/playground/src/app/GroupPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "mix sentinel collides with a valid group ID",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Reopening a finite loop after Repeat loses its pass count",
+   "where": "apps/playground/src/app/VoicePanel.tsx:181 (written)",
+   "severity": "medium",
+   "scenario": "Set passes to 4, turn Repeat on, then turn it off. The voice now plays once. The passes control also displays 1 while Repeat is on, so the previous finite setting is lost across the toggle.",
+   "size": "design",
+   "cause": "infinite loop overwrites the finite setting",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Nested drafting records edits before the outer draft ends",
+   "where": "apps/playground/src/app/edits.ts:49 (createEdits)",
+   "severity": "low",
+   "scenario": "Call drafting with a callback that calls drafting and then calls set again. After the inner callback returns, the second set records an undo entry even though the outer callback is still active and promises to route every set to draft.",
+   "size": "function",
+   "cause": "nested call resets routing flag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Fold state retains IDs from every composition opened",
+   "where": "apps/playground/src/app/useScore.ts:16 (useScore)",
+   "severity": "low",
+   "scenario": "Open a succession of compositions containing different groups and fold a group in each. Each old ID remains in the set, which grows for the life of the app. Loading another composition that reuses an old ID also gives its unrelated group the old fold state.",
+   "size": "function",
+   "cause": "folds are never reconciled with the current composition",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "From current can disable any voice that uses a non-keys patch",
+   "where": "apps/playground/src/app/VoicePanel.tsx:101 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Select a wave voice and turn on from current. The panel writes the flag, but the engine's cue check requires a keys patch and the voice disappears from playback. The control should prevent writing the flag for an incompatible patch.",
+   "size": "function",
+   "cause": "control ignores the patch form",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Repeat can make a working span member disappear",
+   "where": "apps/playground/src/app/VoicePanel.tsx:64 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Put a finite keys voice in a span and toggle Repeat. The panel writes an infinite loop and cueGroups.spanRefusals rejects the voice, even though joinGroup converts infinite loops to finite loops when joining that same span. The panel should prevent enabling an infinite loop for a span member.",
+   "size": "function",
+   "cause": "Repeat ignores span membership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Start controls accept edits that a start anchor overrides",
+   "where": "apps/playground/src/app/VoicePanel.tsx:58 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Give a top-level voice or group an anchor with start or in and change its numeric start. The control accepts the edit, but specOf or groupSpecOf deletes the numeric start before cueing, so playback timing does not move. The panel should indicate that the anchor controls start and disable the overridden control.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "start availability ignores placement anchors",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A hit or mark at the end of a pass prevents the voice from cueing",
+   "where": "apps/playground/src/app/MarksFields.tsx:65 (HitsDialog)",
+   "severity": "medium",
+   "scenario": "Edit a 400 ms keys voice, add a hit at 400 ms, and press Done. The dialog accepts it but checkHits rejects the entire voice at cue because the valid interval excludes 400. The marks dialog at line 132 makes the same mistake for mark times. These inputs should be caught in the editor before it replaces a playable spec.",
+   "size": "function",
+   "cause": "timing inputs validate only the lower bound",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts",
+    "apps/playground/src/app/VoicePanel.tsx"
+   ]
+  },
+  {
+   "id": "D11",
+   "claim": "The marks dialog misstates when a loop reaches a custom mark",
+   "where": "apps/playground/src/app/MarksFields.tsx:195 (marksNodes)",
+   "severity": "low",
+   "scenario": "In a two-pass 400 ms voice, put a mark at 100 ms and set seek to 250 ms. The engine reaches the mark on the next pass, at voice time 500 ms, but the dialog says marks are reached on the first pass. The note should describe the first reachable pass.",
+   "size": "line",
+   "cause": "note omits the starting seek",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Opening a link during a pending draft loses the visible edit from undo",
+   "where": "apps/playground/src/app/useComposition.ts:43 (useComposition)",
+   "severity": "low",
+   "scenario": "While a control draft is showing, navigate to a valid shared hash before the draft settles. The hash handler sends the replacement straight to edits.set, whose undo baseline is the state before the draft. Undoing the link therefore also undoes the draft that was visible when the link opened. Settle the draft first so undo restores the composition the link replaced.",
+   "size": "function",
+   "cause": "opening a link consumes the draft's undo baseline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The score preview creates an unnamed mix",
+   "where": "apps/playground/src/app/useScore.ts:17 (useScore)",
+   "severity": "low",
+   "scenario": "Open the playground and render the score. Its compile call omits name, so compile makes an unnamed mix and immediately removes it from the debug panel. CLAUDE.md requires every demo mix to be named so the panel can list it.",
+   "size": "function",
+   "cause": "unnamed unlisted preview compile",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Sharing from the debug view drops the flag that opens the debug panel.",
+   "where": "apps/playground/src/app/useComposition.ts:56 (useComposition)",
+   "severity": "low",
+   "scenario": "Copy a composition link while the page is open with ?panel and open that link in another tab → the composition opens but the debug panel is absent because the URL builder discards the query and main.tsx checks it to mount the panel. The shared URL should retain the page's debug flag.",
+   "size": "line",
+   "cause": "share URL omits the current query string",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Adding a mark can immediately create a duplicate that the dialog discards.",
+   "where": "apps/playground/src/app/MarksFields.tsx:100 (MarksDialog)",
+   "severity": "low",
+   "scenario": "Rename the only mark in the draft to ` mark2 ` and click Add mark → the proposed name is `mark2`, which the next row immediately flags as taken and drops on Done. Name generation should use the same trimmed comparison as validation.",
+   "size": "line",
+   "cause": "generated names use raw names while validation trims them",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The anchor menu offers start placements that disable a voice under a span.",
+   "where": "apps/playground/src/app/VoicePanel.tsx:128 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Select a finite voice under a span and use the anchor menu to choose “start with it” → the menu commits a start anchor and spanRefusals removes the voice. The menu should offer only applicable placements under a span, preserving valid end and out anchors.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx"
+   ],
+   "size": "function",
+   "cause": "anchor renderer offers the same placements for every owner",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The passes control rounds away supported partial passes.",
+   "where": "apps/playground/src/app/VoicePanel.tsx:182 (written)",
+   "severity": "medium",
+   "scenario": "Enter 1.5 passes for a 400 ms voice. The panel stores two passes, giving 800 ms instead of the supported 600 ms. Entering 0.5 likewise stores one full pass.",
+   "size": "line",
+   "cause": "integer rounding and minimum of one on a fractional loop count",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Editing passes silently turns off infinite repeat.",
+   "where": "apps/playground/src/app/VoicePanel.tsx:65 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Turn repeat on, then edit the still-enabled passes field from 1 to 2. The edit replaces the infinite loop with two passes and turns repeat off, although the repeat switch was left on. The finite-pass control should be unavailable while repeat is on or make its mode change explicit.",
+   "size": "line",
+   "cause": "two simultaneously editable controls write mutually exclusive loop modes",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A nested span offers a ballast setting its parent cannot apply.",
+   "where": "apps/playground/src/app/HintsFields.tsx:16 (hintsGroup)",
+   "severity": "low",
+   "scenario": "Nest one span inside another, enable ballast on the inner span, and use a fit that sheds ballast under pressure. The toggle saves true, but the engine explicitly excludes child spans from ballast, so the setting has no effect. The panel should make the option unavailable for nested spans.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "shared hint schema ignores the kind of span child",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A role named constructor can hide the weight control and prevent the voice from playing.",
+   "where": "apps/playground/src/app/VoicePanel.tsx:166 (configOf)",
+   "severity": "medium",
+   "scenario": "Leave one blend configured, then give an unrelated voice the plain role name constructor. The blend lookup reads the inherited Object constructor as the role's signal, the panel hides weight and shows blend editing, and compilation refuses the bogus signal. This role should stay ordinary until the composition explicitly defines its blend.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "line",
+   "cause": "role lookup includes inherited properties",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Converting an owner to a span can strand a motion child.",
+   "where": "apps/playground/src/app/GroupPanel.tsx:46 (KindRow)",
+   "severity": "medium",
+   "scenario": "Put a spring voice directly under an owner, then choose span. The kind selector checks for owner-group children only. The edit keeps the spring under the new span, and spanRefusals drops it because it has no finite pass to fit. The kind choice should account for children that cannot be converted into span members.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts"
+   ],
+   "size": "function",
+   "cause": "incomplete child compatibility check",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "The passes control displays an active finite count while the voice repeats indefinitely.",
+   "where": "apps/playground/src/app/VoicePanel.tsx:65 (SCHEMA)",
+   "severity": "medium",
+   "scenario": "Set a voice to three passes, then turn repeat on. The editable passes control displays 1 while playback is infinite. Turning repeat off also returns to one pass because the previous count was replaced by true. The panel should represent the active loop mode unambiguously and avoid presenting an arbitrary finite pass count as active.",
+   "size": "function",
+   "cause": "an unconditional finite-pass field for mutually exclusive loop modes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.app.part1",
+  "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.43262280000000003,
+    "minutes": 3.152083333333333,
+    "at": "2026-12-07T00:06:00.030Z",
+    "findings": 17
+   }
+  ]
+ },
+ "lines": 968,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "to": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "changed": false
+  }
+ ]
+}
