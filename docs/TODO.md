@@ -23,6 +23,11 @@ Owner tags:
   `hold()` calls `transport.woke()`, not `mix.wake()`, so a page learns it is held only when a sync
   leaves the clock unmoved, and an event due on the first held frame can run early. The explainer
   player's `onWoken` and play-on-wake describe a case that never fires.
+- **[maintainer] Should every probe stamp rest, so `atRest` can answer for earlier probes?**
+  (2026-12-07, `core.mix.signals.signals` D7, guided fix 18): probes stamp only once `restStamps`
+  exists, so a frame's first `atRest` can't answer for a probe made before it. Stamping always costs a
+  store write and a rest check on every probe, even for mixes that never call `atRest`; the other
+  option narrows the documented promise.
 - **[maintainer] Should `book` refuse an `ahead` that isn't finite?** (2026-12-07,
   `core.time.transport.book` D17, guided fix 19): with `ahead: Infinity` and a voice that loops
   forever, the booking scan never ends. Refusing a non-finite `ahead` throws for today's working case
