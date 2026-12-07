@@ -45,6 +45,8 @@ const BACKFILL_MS = 10_000;
 const BACKFILL_STEP_MS = 100;
 
 const sameSubject = (a: unknown, b: unknown): boolean => a === b || Object.is(a, b);
+const knows = (e: Watched, subject: unknown): boolean =>
+  e.knows?.(subject) ?? e.subjects().includes(subject);
 /** How often the subject list and the voices' weights are sent, ms. */
 const LIST_MS = 500;
 const VOICES_MS = 250;
@@ -280,8 +282,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
 
   const pickSubject = (id: number | null) => {
-    picked = id === null || !ids.has(id) ? null : { subject: ids.get(id) };
     const e = current();
+    const candidate = id === null || !ids.has(id) ? null : { subject: ids.get(id) };
+    picked = e !== null && candidate !== null && knows(e, candidate.subject) ? candidate : null;
     emit({ kind: 'picked', mix: e?.id ?? null, subject: picked === null ? null : id });
     emit({
       kind: 'samples',

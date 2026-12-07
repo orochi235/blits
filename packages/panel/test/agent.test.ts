@@ -434,3 +434,21 @@ it('uses recorded host pull rows from oversized and partial column buffers', () 
     values: { x: 0, 'at[0]': 1, 'at[1]': 2 },
   });
 });
+
+it('clears a delayed subject command from a mix that is no longer selected', () => {
+  const aMix = mix<unknown, Pose>(K, { name: 'agent-former-mix' });
+  const bMix = mix<unknown, Pose>(K, { name: 'agent-current-mix' });
+  disposers.push(
+    () => aMix.close(),
+    () => bMix.close(),
+  );
+  aMix.cue({ patch: clock, subjects: [{ name: 'former subject' }] });
+  const { a, last } = setup();
+  const mixId = (name: string | undefined) =>
+    last('mixes')?.mixes.find((x) => x.name === name)?.id as number;
+  a.send({ kind: 'mix', id: mixId(aMix.name) });
+  const old = last('subjects')?.subjects.find((s) => s.label === 'former subject')?.id as number;
+  a.send({ kind: 'mix', id: mixId(bMix.name) });
+  a.send({ kind: 'subject', id: old });
+  expect(last('picked')).toMatchObject({ mix: mixId(bMix.name), subject: null });
+});
