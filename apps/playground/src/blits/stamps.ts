@@ -92,7 +92,11 @@ export function stampDelays(flow: Flow, comp: Composition): Flow {
       ? [['spread', `${ms(Math.min(...known))}–${ms(Math.max(...known))}`]]
       : [];
     moved = true;
-    return { ...n, grid, params: [...(n.params ?? []), ...spread] };
+    return {
+      ...n,
+      grid,
+      params: [...(n.params ?? []).filter(([key]) => key !== 'spread'), ...spread],
+    };
   });
   return moved ? { ...flow, nodes } : flow;
 }

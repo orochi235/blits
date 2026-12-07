@@ -61,3 +61,15 @@ it('previews pointer-dependent staggers and targets on the actual plotted subjec
     NaN,
   ]);
 });
+
+it('replaces the old spread when stamping delays again', () => {
+  const flow = stampDelays(flowOf(staggerWave), staggerWave);
+  const next = {
+    ...staggerWave,
+    voices: staggerWave.voices.map((v) => ({ ...v, stagger: { code: 's => s.col * 10' } })),
+  };
+  const step = stampDelays(flow, next).nodes.find(
+    (n) => n.kind === 'step' && n.label === 'stagger',
+  );
+  expect(step?.params?.filter(([name]) => name === 'spread')).toEqual([['spread', '0 ms–110 ms']]);
+});
