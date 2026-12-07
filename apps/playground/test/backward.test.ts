@@ -195,3 +195,9 @@ it('draws staggered entry times for a reverse seek beyond the last pass', () => 
   ]);
   expect(clipsOf(scene, subjects).clips[0]).toMatchObject({ spreadAt: 25, spread: 25 });
 });
+
+it('shows a paused voice indefinitely only while its seek is inside the passes', () => {
+  expect(playOf(400, 0, 1, -200)).toEqual({ pass: 0, passes: 0 });
+  expect(playOf(400, 0, 1, 401)).toEqual({ pass: 0, passes: 0 });
+  expect(playOf(400, 0, 1, 200)).toEqual({ pass: 0, passes: Infinity });
+});

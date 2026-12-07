@@ -72,7 +72,7 @@ export const startsPartway = (v: Voice) => v.seek !== undefined || v.rate < 0;
  * lasts, how many are left from where it starts, how far into a pass that is, and how long blits
  * hides it first. Forward it starts at `seek` or 0 and ends with its last pass; backward it starts
  * at `seek` or its end and ends at 0. A seek outside its passes is a lead: before 0 forward, or
- * past its end backward, it shows once its clock comes back to them. At rate 0 it never ends, and
+ * past its end backward, it shows once its clock comes back to them. At rate 0 it holds in place if within a pass, and
  * backward with no end to start from it runs back for ever.
  */
 export function playOf(
@@ -81,9 +81,13 @@ export function playOf(
   passes: number,
   seek?: number,
 ): Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'> {
-  if (clock === 0 || period <= 0) return { pass: 0, passes: Number.POSITIVE_INFINITY };
-  const pass = period / Math.abs(clock);
+  if (period <= 0) return { pass: 0, passes: Number.POSITIVE_INFINITY };
   const total = period * passes;
+  if (clock === 0) {
+    const at = seek ?? 0;
+    return { pass: 0, passes: at >= 0 && at <= total ? Number.POSITIVE_INFINITY : 0 };
+  }
+  const pass = period / Math.abs(clock);
   const speed = Math.abs(clock);
   if (clock < 0) {
     const from = Math.max(seek ?? total, 0);
