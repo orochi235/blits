@@ -103,7 +103,8 @@ export function ClipLane(p: ClipLaneProps) {
   const points = clipPolygon(c, scale, top, h, duration);
   // Over its own track the body's outline only repeats the track's edges: it shows on hover,
   // focus or selection, and the passes shrink to ticks along the top.
-  const tracked = p.track !== undefined && !c.skipped;
+  const track = c.skipped ? undefined : p.track;
+  const tracked = track !== undefined;
   const classes = [s.clip, p.selected && s.selected, c.locked && s.locked, tracked && s.tracked];
   return (
     <g className={classes.filter(Boolean).join(' ')}>
@@ -117,10 +118,10 @@ export function ClipLane(p: ClipLaneProps) {
       >
         {c.label}
         {factor && <tspan className={s.factor}> {factor}</tspan>}
-        {p.track?.channel && <tspan className={s.channel}> {p.track.channel}</tspan>}
+        {track?.channel && <tspan className={s.channel}> {track.channel}</tspan>}
       </text>
       <TrackLayers
-        track={p.track}
+        track={track}
         color={fill}
         x={labelW}
         w={WIDTH - labelW}
@@ -144,7 +145,8 @@ export function ClipLane(p: ClipLaneProps) {
       <polygon
         className={c.skipped ? `${s.body} ${s.skipped}` : s.body}
         points={points}
-        fill={c.skipped ? undefined : fill}
+        fill={c.skipped ? 'none' : fill}
+        pointerEvents={c.skipped ? 'all' : undefined}
         stroke={fill}
         role="button"
         tabIndex={0}
