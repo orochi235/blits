@@ -100,6 +100,27 @@ describe('track paths', () => {
 });
 
 describe('coursesOf, when a mix throws', () => {
+  it('does not reuse a previous frame’s weights when its pull fails', () => {
+    const probe = mix(KIT);
+    const prototype = Object.getPrototypeOf(probe);
+    const original = prototype.pull;
+    let calls = 0;
+    const pull = vi.spyOn(prototype, 'pull').mockImplementation(function (
+      this: unknown,
+      ...args: unknown[]
+    ) {
+      if (++calls === 2) throw new Error('refused');
+      return original.apply(this, args);
+    });
+    probe.close();
+    try {
+      const c = { ...comp([held('a')]), length: FRAME };
+      expect(coursesOf(c, subjects, 0, 2).get('a')?.weights).toEqual([1, 0]);
+    } finally {
+      pull.mockRestore();
+    }
+  });
+
   it('still draws a track for every voice, and closes every mix it opened', () => {
     const probe = mix(KIT);
     const pull = vi.spyOn(Object.getPrototypeOf(probe), 'pull').mockImplementation(() => {

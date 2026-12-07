@@ -84,20 +84,21 @@ export function* weighing(
     const weighed = [...handles, ...groupHandles];
     const out: Weighed = { comp: c, at: [], weights: new Map(weighed.map(([id]) => [id, []])) };
     const columns = Player.columnsFor(subjects.length);
+    let pulled = false;
     yield* frames(
       c,
       n,
       (host) => {
         mix.drain();
         transport.sync(host);
-        tryPull(mix, subjects, columns);
+        pulled = tryPull(mix, subjects, columns) === null;
       },
       (host) => {
         out.at.push(host);
         for (const [id, h] of weighed) {
           let w = 0;
           // An owner's weight reads its envelope even before it starts, when it shows nothing.
-          if (h.state !== 'pending')
+          if (pulled && h.state !== 'pending')
             for (const s of subjects) w = Math.max(w, drawnWeight(h.weightOf(s)));
           out.weights.get(id)?.push(w);
         }
