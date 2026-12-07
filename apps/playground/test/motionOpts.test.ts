@@ -77,3 +77,18 @@ describe('a target expression', () => {
     expect(p.built.mix.probe(subjects[0] as (typeof subjects)[0]).glow).toBe(0);
   });
 });
+
+describe("a glide's bounds", () => {
+  const glider = (bounds: unknown) =>
+    playerOf(motion({ kind: 'glide', channel: 'scale', opts: { from: 1, velocity: 2, bounds } }));
+
+  it('takes a [min, max] pair', () => {
+    const p = glider([0, 2]);
+    expect(p.built.errors).toEqual([]);
+    expect(p.built.handles.has('a')).toBe(true);
+  });
+
+  it('refuses a single number', () => {
+    expect(glider(2).built.errors).toMatchObject([{ voice: 'a', field: 'opts.bounds' }]);
+  });
+});

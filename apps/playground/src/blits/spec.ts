@@ -155,6 +155,15 @@ export function refusalOf(
       : `takes ${n} numbers`;
 }
 
+/** Why blits would refuse `out` as a glide's `bounds`: a min and a max the channel takes. */
+function boundsRefusalOf(channel: ChannelName, kit: Kit<Mixed>): (out: unknown) => string | null {
+  const one = refusalOf(channel, 'to', kit);
+  return (out) =>
+    Array.isArray(out) && out.length === 2 && Array.from(out).every((x) => one(x) === null)
+      ? null
+      : 'takes a [min, max] pair of values the channel takes';
+}
+
 /** What a motion option gives a subject its expression throws on: a value the channel can take. */
 function fallbackOf(channel: ChannelName, key: string, kit: Kit<Mixed>): number | number[] {
   if (key === 'ms') return FRAME;
@@ -268,9 +277,11 @@ function patchOf(
       const wrong =
         PER_SUBJECT.has(k) || (p.kind === 'tween' && k === 'ms')
           ? refusalOf(p.channel, k, kit)(v)
-          : finite(v)
-            ? null
-            : 'takes a number';
+          : p.kind === 'glide' && k === 'bounds'
+            ? boundsRefusalOf(p.channel, kit)(v)
+            : finite(v)
+              ? null
+              : 'takes a number';
       if (wrong !== null) bad(`opts.${k}`, wrong);
       opts[k] = v;
     } else if (!PER_SUBJECT.has(k) && !(p.kind === 'tween' && k === 'ms')) {
