@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Picking another subject in the panel clears the last one's plots at once, rather than showing
+  them under the new pick until the next frame.
 - A `Panel` given another `source` forgets what the last one sent, so it no longer plots the old
   page's samples, or lists its subjects, under the new page's pick.
 - The outline the panel draws around a hovered subject on the page clears when its row goes away

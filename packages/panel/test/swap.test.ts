@@ -62,4 +62,22 @@ describe("the panel's samples", () => {
     expect(plotted(host)).not.toContain('x');
     await act(async () => root.unmount());
   });
+
+  it("are cleared as soon as another subject is picked, before the next frame's", async () => {
+    const a = source(picked(5));
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { docked: true, source: a.source })));
+    await act(async () => {
+      a.emit({ kind: 'samples', samples: [sample(0, 1), sample(100, 2)], reset: true });
+      await frame();
+    });
+    expect(plotted(host)).toContain('x');
+    await act(async () => {
+      a.emit({ kind: 'picked', mix: 1, subject: 6 });
+    });
+    expect(plotted(host)).not.toContain('x');
+    await act(async () => root.unmount());
+  });
 });

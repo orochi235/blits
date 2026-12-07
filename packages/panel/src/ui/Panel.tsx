@@ -41,8 +41,16 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     // A new source starts from nothing: what the last one sent, its samples above all, is not its.
     samples.current.reset();
     dispatch({ kind: 'forget' });
+    let picked: string | null = null;
     const off = source.subscribe((e) => {
-      if (e.kind === 'samples') {
+      if (e.kind === 'picked') {
+        // The samples of another pick are not this one's, whether or not a reset follows.
+        const now = `${e.mix}:${e.subject}`;
+        if (picked !== null && now !== picked) samples.current.reset();
+        picked = now;
+        dispatch(e);
+        dispatch({ kind: 'drawn' });
+      } else if (e.kind === 'samples') {
         if (e.reset) samples.current.reset();
         for (const x of e.samples) samples.current.push(x);
         later();
