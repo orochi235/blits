@@ -85,7 +85,7 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
     owner,
     mix.recent,
   );
-  if (voice.state === 'live' && !starts(voice, local, mix.now)) voice.state = 'pending';
+  if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = mix.offset;
   if (voice.named?.ordered != null) mix.delayed?.(voice);
   if (patch === ownerPatch && mix.fitting !== null) voice.fitting = mix.fitting;
@@ -284,13 +284,28 @@ function motionChannel<I, O>(mix: Mixer<I, O>, patch: Patch<I, O, unknown>, appl
   else motion.checkChannel(String(channel), scalar, ownSpace);
 }
 
+function startsAtCue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, local: number): boolean {
+  if (starts(voice, local, mix.now)) return true;
+  const owner = voice.owner;
+  // A backward owner just cued at zero carries its zero-start child out on the first pass.
+  return (
+    voice.start === 0 &&
+    local === 0 &&
+    owner !== null &&
+    owner.cuedSeq === mix.transport.seq &&
+    owner.spec.seek === undefined &&
+    (owner.spec.rate ?? 1) < 0 &&
+    owner.seeks === 0
+  );
+}
+
 /**
  * A voice parked by a seek, cued again as the mix plays past its cue, on the handle it had. A span's
  * child waits for the fit its cue makes again, as it did when first cued: its start is the last fit's.
  */
 function recue<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   const owner = voice.owner;
-  if (!owner?.fitting && starts(voice, localNow(mix, voice), mix.now)) voice.state = 'live';
+  if (!owner?.fitting && startsAtCue(mix, voice, localNow(mix, voice))) voice.state = 'live';
   enter(mix, voice);
 }
 
@@ -373,7 +388,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
     if (
       !Number.isNaN(mix.now) &&
       voice.state === 'pending' &&
-      starts(voice, localNow(mix, voice), mix.now)
+      startsAtCue(mix, voice, localNow(mix, voice))
     )
       begin(mix, voice, mix.now);
   }
