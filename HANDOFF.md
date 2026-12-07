@@ -91,23 +91,13 @@ answer whichever ones we can".
 
 ## Guided fix rounds (2026-12-07)
 
-Runs 3–17 and 20 have landed on `main`. Questions and leftovers are in `docs/TODO.md` (Engine, Playground, Site
-and diagrams); rulings are in `docs/audits/scour/rulings.jsonl`. A third ingest (2026-12-07) ruled every defect
-`scour rule` listed; nothing awaited a ruling after it.
-
-Runs 18, 19 and 21 are on `main` too (round t-1031 settled). **Second round of ten (t-1035), in order:**
-`core.mix.debug` (run 22), `core.history.tape` (23), `apps.playground.blits.stage` (24), `panel.ui` (25),
-`apps.playground.blits.score` (26), then `core.motion.laws`, `site.src.live`, `core.voice.gone`,
-`apps.playground.app.VoicePanel`, `apps.stress`. Briefs and landing logs: `/private/tmp/claude-501/s/039389051497/scratchpad/`
-(`brief-N.md`, `landN.log`); a failed landing prints `land: not started`, and `bash
-/private/tmp/claude-501/s/844296674161/scratchpad/fails.sh <run>` prints its failing tests.
+Runs 3–31 have all landed on `main` (rounds t-1031 and t-1035 settled). Questions and leftovers are in
+`docs/TODO.md` (Engine, Playground, Site and diagrams); rulings are in `docs/audits/scour/rulings.jsonl`. Nothing
+is in flight. To pick a next round's areas: `node ~/src/skulkr/bin/skulkr.mjs scour ls --json`, summing
+`fix.batches[].defects` per ledger and skipping a ledger with `running` set.
 
 Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
 `HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.
-
-**Mike's ask, word for word: "pass the baton and do another 10 guided fixes".** Pick the ten areas with the most
-open defects: `node ~/src/skulkr/bin/skulkr.mjs scour ls --json`, summing `fix.batches[].defects` per ledger; skip a
-ledger with `running` set. The ledger can be stale, so a run may open with fewer defects than it showed.
 
 How a round runs here: `scripts/scour-guided/open.sh <area> <scratch dir>` opens a run and writes `brief-N.md`; a
 background general-purpose agent gets only "Read your brief at <path> and do exactly what it says." Three at once.
@@ -116,8 +106,8 @@ entries in `docs/TODO.md` Engine (commit that file alone) and rule them `filed`;
 <area> --land > <scratch>/landN.log 2>&1 &` and open the next area. On a verify failure, SendMessage the fixer
 the failing tests (its worktree is usually gone: tell it to re-add it on the same branch and `npm ci`), then
 `scour guide <area>` and `--land` again. Some areas need the ledger id with its hash suffix
-(`ls ~/.local/state/skulkr/blits/scour/ | grep <area>`). After the last lands, one `onto test`, then update this
-section.
+(`ls ~/.local/state/skulkr/blits/scour/ | grep <area>`). Each landing's gate runs the full suite on the fleet, so a
+round needs no `onto test` of its own when `main` fast-forwards onto the last gated tip.
 
 ## Traps
 
