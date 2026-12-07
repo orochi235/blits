@@ -1,6 +1,7 @@
 import type { Mark, MarkName } from '../../types.js';
 import { defaults, type Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
+import { turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import { inPass, type Listed } from '../time/transport/book.js';
 import type { Transport } from '../time/transport/transport.js';
@@ -243,7 +244,9 @@ function insideOf<I, O>(
   name: string,
 ): number | undefined {
   const marks = voice.spec.marks;
-  if (marks === undefined || !Object.hasOwn(marks, name) || voice.backs) return undefined;
+  if (marks === undefined || !Object.hasOwn(marks, name)) return undefined;
+  // Its clock runs back by its own rate, or by an odd number of owners running back.
+  if (voice.backs !== (voice.owner !== null && turnedBack(voice))) return undefined;
   const at = marks[name] as number;
   const from = voice.elapsedAt(start);
   const d = voice.duration;

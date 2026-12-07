@@ -284,6 +284,17 @@ describe('marks a fade moves', () => {
 });
 
 describe('marks an owner reads from its children', () => {
+  it('lists no mark inside a child its owner runs back through', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const o = m.owns({});
+    const c = m.cue({ owner: o, patch: still, marks: { hit: 50 } });
+    expect(m.marks(-1, 1e9).some((k) => k.voice === c.id && k.mark === 'hit')).toBe(true);
+    m.sync(80);
+    o.rate = -1;
+    expect(m.marks(-1, 1e9).some((k) => k.voice === c.id && k.mark === 'hit')).toBe(false);
+  });
+
   it('moves an owner’s end when a child is cued under it', () => {
     const m = mix<Part, Pose>(K);
     m.sync(0);

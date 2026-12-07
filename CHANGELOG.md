@@ -185,6 +185,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   never begins.
 - A voice set to fade out before its fade in is over lists no `in` mark, where it used to list one
   at the end of the fade in, which it never reaches.
+- A child whose owner runs back lists no mark placed inside it, as a child running back by its own
+  rate does, where it used to list one at the time its owner brings it back to its start.
 
 ## 1.8.2
 
