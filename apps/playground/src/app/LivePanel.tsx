@@ -184,7 +184,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
           aim: () =>
             v && isMotion(v.patch) ? (
               <div className={m.wide}>
-                <AimField comp={comp} player={player} id={id} patch={v.patch} act={act} />
+                <AimField player={player} id={id} patch={v.patch} act={act} />
               </div>
             ) : null,
         }}

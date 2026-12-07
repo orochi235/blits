@@ -1,7 +1,10 @@
 import { aimOf } from '@pg/app/AimField';
+import { compile } from '@pg/blits/compile';
 import type { PatchSource } from '@pg/blits/composition';
+import { scopeOf } from '@pg/blits/expr';
+import { Player } from '@pg/blits/player';
 import { describe, expect, it } from 'vitest';
-import { subjects } from './helpers';
+import { comp, subjects } from './helpers';
 
 const TWEEN: PatchSource = {
   kind: 'tween',
@@ -11,13 +14,26 @@ const TWEEN: PatchSource = {
 
 describe('aiming a motion voice', () => {
   it('sends a value per subject, or the compile error', () => {
-    expect(aimOf(TWEEN, [], subjects, '(s) => [s.col, 0]').values).toHaveLength(subjects.length);
-    const bad = aimOf(TWEEN, [], subjects, '(s) => [');
+    expect(aimOf(TWEEN, scopeOf([]), subjects, '(s) => [s.col, 0]').values).toHaveLength(
+      subjects.length,
+    );
+    const bad = aimOf(TWEEN, scopeOf([]), subjects, '(s) => [');
     expect(bad.error).toBeTruthy();
     expect(bad.values).toBeUndefined();
   });
 
   it('clears the error and sends nothing for a blank expression', () => {
-    expect(aimOf(TWEEN, [], subjects, '  ')).toEqual({ error: null });
+    expect(aimOf(TWEEN, scopeOf([]), subjects, '  ')).toEqual({ error: null });
   });
+});
+
+it('aims with the current player level, after a live slider move', () => {
+  const c = { ...comp([]), levels: [{ name: 'target', value: 0, min: 0, max: 100 }] };
+  const p = new Player((listed) => compile(c, subjects, { listed }), subjects, {
+    levels: c.levels,
+    listed: false,
+  });
+  p.setLevel('target', 42);
+  const aim = aimOf(TWEEN, p.built.scope, p.subjects, 's => [level("target")(s), s.col]');
+  expect(aim.values?.[0]).toEqual([42, 0]);
 });
