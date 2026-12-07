@@ -353,13 +353,14 @@ export class Player {
   }
 
   private author(levels: readonly Level[]): void {
-    const next = new Map(levels.map((l) => [l.name, l.value]));
-    for (const name of this.slid.keys()) {
-      const was = this.authored?.get(name);
-      if (!next.has(name) || (this.authored !== null && was !== next.get(name)))
+    const next = new Map(levels.map((l) => [l.name, l]));
+    for (const [name, value] of this.slid) {
+      const level = next.get(name);
+      if (!level || (this.authored !== null && this.authored.get(name) !== level.value))
         this.slid.delete(name);
+      else this.slid.set(name, Math.min(level.max, Math.max(level.min, value)));
     }
-    this.authored = next;
+    this.authored = new Map(levels.map((l) => [l.name, l.value]));
   }
 
   /** The transport's clock and frame number, which a seek back by `transport.seek` restores. */

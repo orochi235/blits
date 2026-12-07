@@ -269,6 +269,15 @@ describe('Player', () => {
     expect(bits(p.columns)).toEqual(at(0.25));
   });
 
+  it('clamps a live level when the authored limits narrow', () => {
+    let comp = c;
+    const p = new Player(() => compile(comp, subjects), subjects, { levels: comp.levels });
+    p.setLevel('k', 0.5);
+    comp = { ...comp, levels: [{ name: 'k', value: 1, min: 0.75, max: 1 }] };
+    p.rebuild(comp.levels);
+    expect(p.moved.get('k')).toBe(0.75);
+  });
+
   it('a player taking over keeps the playhead and moves, unless the level was edited', () => {
     const old = new Player(() => compile(c, subjects), subjects, { levels: c.levels });
     old.setLevel('k', 0.5);
