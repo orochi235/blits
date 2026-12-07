@@ -579,9 +579,10 @@ export interface Handle<I = unknown> {
   seek(elapsed: number, opts?: SeekOptions): Doubt;
   /**
    * Fades the whole voice or one subject, as `FadeOptions` says. A whole-voice fade leaves an
-   * existing fade in place, and subject fades can still start during it. A ramp counts from the
-   * mix's latest frame, or from its next sync after the host read {@link Mix.inert | `inert`} as
-   * true. A zero-duration fade with no future start takes effect immediately.
+   * existing fade in place, and subject fades can still start during it. An untimed ramp counts
+   * from the mix's latest frame, or from its next sync after the host read
+   * {@link Mix.inert | `inert`} as true. A zero-duration fade with no future start takes effect
+   * immediately.
    */
   fade(opts?: FadeOptions<I>): void;
   /**
