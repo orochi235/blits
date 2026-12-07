@@ -337,12 +337,17 @@ export class Transport implements TransportApi {
    */
   private dozedRamp: { rate: number; over: number } | null = null;
 
+  /** Takes a pending host rate out of the mix clock. */
+  takeDozedRamp(): { rate: number; over: number } | null {
+    const ramp = this.dozedRamp;
+    this.dozedRamp = null;
+    return ramp;
+  }
+
   /** Makes a rate or ramp asked for in a sleep, now: at a sync, or before a seek. */
   unheld(): void {
-    const d = this.dozedRamp;
-    if (d === null) return;
-    this.dozedRamp = null;
-    this.ramp(d.rate, d.over);
+    const d = this.takeDozedRamp();
+    if (d !== null) this.ramp(d.rate, d.over);
   }
 
   private syncAt(timestamp: number): void {

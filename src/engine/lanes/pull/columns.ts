@@ -20,6 +20,7 @@ export function pullRun<I, O>(
   columns: readonly Column[],
   now: number,
   version: number,
+  readSubjects?: I[],
 ): number {
   const ready = lanes.filled(now, version) ? Begin.READY : lanes.begin(now, version);
   if (ready !== Begin.READY) return from;
@@ -79,6 +80,7 @@ export function pullRun<I, O>(
     per[o + Per.LANE_PROBE] = ++lanes.probes;
     per[o + Per.LANE_FILL] = fills;
     if (holds) subjects[slot] = subject;
+    readSubjects?.push(subject);
     if (slot !== first + (n - start)) {
       if (first >= 0) {
         const end = first + (n - start);

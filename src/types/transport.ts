@@ -79,7 +79,10 @@ export interface Transport {
    * -Infinity once synced.
    */
   readonly horizon: number;
-  /** Host time: the host's timestamp at the last sync; NaN before the first. */
+  /**
+   * The timestamp at the last sync, NaN before the first. Under a debugger hold this is the
+   * hold's host time, which stands still at rate 0. Releasing the hold rebases it to the host.
+   */
   readonly timestamp: number;
   /** As `Mix.seq`, the number of the frame being played. It is the same for every mix on it. */
   readonly seq: number;

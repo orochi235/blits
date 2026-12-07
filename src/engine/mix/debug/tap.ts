@@ -1,9 +1,9 @@
 import type { Handle, Sent, WatchedFrame } from '../../../types.js';
+import type { PullRead } from '../../lanes/pull/pull.js';
 import { checkHostTime } from '../../time/clock.js';
-import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
-import { copyFrame, copyPose } from './frame.js';
+import { copyPose, FrameDelivery } from './frame.js';
 
 type Any = Mixer<unknown, unknown>;
 type Frame = WatchedFrame<unknown, unknown>;
@@ -18,6 +18,7 @@ interface Ctl {
   tapped: number;
   pending: Set<WeakRef<Any>>;
   held: Held | null;
+  hostTimestamp?: number;
   /** Puts `sync` back; null while it is the prototype's. */
   unsync: (() => void) | null;
 }
@@ -43,6 +44,7 @@ export function fit(t: Transport): void {
       // Refused before the frame is handed over, which a sync that throws does not end.
       checkHostTime(ts);
       flushEach(t);
+      c.hostTimestamp = ts;
       const held = c.held;
       if (held === null) sync.call(t, ts);
       else held.sync(ts);
@@ -51,6 +53,7 @@ export function fit(t: Transport): void {
   } else if (!wants && c.unsync !== null) {
     c.unsync();
     c.unsync = null;
+    delete c.hostTimestamp;
   }
 }
 
@@ -92,6 +95,7 @@ interface Tap {
   /** Each subscription's watcher, so a stop removes its own though another shares the callback. */
   fns: Map<object, (frame: WatchedFrame<unknown, unknown>) => void>;
   frame: WatchedFrame<unknown, unknown> | null;
+  delivery: FrameDelivery;
   ref: WeakRef<Any>;
   /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
   seen: Set<unknown>;
@@ -124,49 +128,46 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
   if (t === undefined) {
     const p = proto(mix);
     const probe = p.probe as Any['probe'];
-    const pull = p.pull as Any['pull'];
+    const pull = p.pull as (
+      subjects: Iterable<unknown>,
+      into: Record<string, Float64Array>,
+      read: PullRead<unknown>,
+    ) => void;
     const drain = p.drain as Any['drain'];
     const puts = [
       swap(mix, 'probe', (subject: unknown, out?: unknown) => {
         const pose = probe.call(mix, subject, out);
-        const t = readyFrame(mix);
-        if (t === undefined) return pose;
-        (t.frame as Frame).probed.push({ subject, pose: copyPose(pose) });
-        t.seen.add(subject);
+        recordFrame(mix, (frame) => frame.probed.push({ subject, pose: copyPose(pose) }), [
+          subject,
+        ]);
         return pose;
       }),
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
-        // Read only as far as pull reads it, which stops one past the room there is.
-        const list: unknown[] = Array.isArray(subjects) ? subjects : [];
-        pull.call(mix, list === subjects ? list : recorded(subjects, list), into);
-        // Made by fromEntries, so a channel named `__proto__` is a column, not the prototype.
-        const columns: Record<string, Float64Array> = Object.fromEntries(
-          Object.entries(into).flatMap(([k, v]) => (v === undefined ? [] : [[k, v.slice()]])),
-        );
-        const t = readyFrame(mix);
-        if (t === undefined) return;
-        // By index, as pull reads an array, not through an iterator of its own.
-        const read: unknown[] = [];
-        for (let i = 0; i < list.length; i++) read.push(list[i]);
-        const axes: Record<string, number> = Object.fromEntries(
-          Object.keys(columns).map((key) => [key, mix.pullColumns?.get(key)?.axes ?? 1]),
-        );
-        (t.frame as Frame).pulled.push({ subjects: read, columns, axes });
-        for (const s of read) t.seen.add(s);
+        pull.call(mix, subjects, into, (read, resolved) => {
+          const columns = Object.fromEntries(
+            resolved.map(({ key, out }) => [key, new Float64Array(out)]),
+          );
+          const axes = Object.fromEntries(resolved.map(({ key, axes }) => [key, axes]));
+          recordFrame(
+            mix,
+            (frame) => frame.pulled.push({ subjects: [...read], columns, axes }),
+            read,
+          );
+        });
       }),
       swap(mix, 'drain', (tag?: string) => {
         const out = drain.call(mix, tag);
-        const t = out.length > 0 ? readyFrame(mix) : undefined;
-        // One at a time: spread, a batch past the argument limit would throw once drained. Each a
-        // copy, so what the host does to the record it was given leaves the watcher's as drained.
-        if (t !== undefined)
-          for (const e of out) (t.frame as Frame).sent.push({ ...(e as Sent<unknown, unknown>) });
+        if (out.length > 0)
+          recordFrame(mix, (frame) => {
+            for (const e of out) frame.sent.push({ ...(e as Sent<unknown, unknown>) });
+          });
         return out;
       }),
     ];
     t = {
       fns: new Map(),
       frame: null,
+      delivery: new FrameDelivery(),
       ref: new WeakRef(mix),
       seen: new Set(),
       was: new Set(),
@@ -184,13 +185,6 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
   const sub = {};
   t.fns.set(sub, fn);
   return stopper(new WeakRef(mix), sub);
-}
-
-function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
-  for (const v of from) {
-    into.push(v);
-    yield v;
-  }
 }
 
 /**
@@ -241,37 +235,39 @@ export function untap(mix: Any): void {
   fit(mix.transport);
 }
 
-/**
- * The tap whose frame a read lands in, handing the last one over where the mix has moved on since;
- * none where a watcher it was handed to stopped the last watch.
- */
-function readyFrame(mix: Any): Tap | undefined {
-  let t = taps.get(mix);
-  if (t === undefined) return undefined;
-  if (t.frame !== null && t.frame.seq === mix.transport.seq) return t;
-  flush(mix);
-  t = taps.get(mix);
-  if (t === undefined) return undefined;
-  // A read the watcher made while handed the last frame began this one already.
-  if (t.frame !== null && t.frame.seq === mix.transport.seq) return t;
-  // Moved on only where the frame number has: a sync may hand over a frame and keep its number.
-  if (t.seenAt !== mix.transport.seq) {
-    t.was = t.seen;
-    t.wasAt = t.seenAt;
-    t.seen = new Set();
-    t.seenAt = mix.transport.seq;
+/** Records the read before publishing an older frame that can reenter the mix. */
+function recordFrame(
+  mix: Any,
+  write: (frame: Frame) => void,
+  subjects: readonly unknown[] = [],
+): void {
+  const t = taps.get(mix);
+  if (t === undefined) return;
+  const seq = mix.transport.seq;
+  if (t.delivery.delivering(seq)) return;
+  const previous = t.frame;
+  if (previous === null || previous.seq !== seq) {
+    if (t.seenAt !== seq) {
+      t.was = t.seen;
+      t.wasAt = t.seenAt;
+      t.seen = new Set();
+      t.seenAt = seq;
+    }
+    const ctl = ctlOf(mix.transport);
+    t.frame = {
+      seq,
+      now: mix.now,
+      timestamp: mix.dropped ? mix.timestamp : (ctl.hostTimestamp ?? mix.timestamp),
+      probed: [],
+      pulled: [],
+      sent: [],
+      voices: mix.voices() as Handle<unknown>[],
+    };
+    ctl.pending.add(t.ref);
   }
-  t.frame = {
-    seq: mix.transport.seq,
-    now: mix.now,
-    timestamp: mix.timestamp,
-    probed: [],
-    pulled: [],
-    sent: [],
-    voices: mix.voices() as Handle<unknown>[],
-  };
-  ctlOf(mix.transport).pending.add(t.ref);
-  return t;
+  write(t.frame as Frame);
+  for (const subject of subjects) t.seen.add(subject);
+  if (previous !== null && previous !== t.frame) t.delivery.send(previous, t.fns.values());
 }
 
 function flush(mix: Any): void {
@@ -280,12 +276,5 @@ function flush(mix: Any): void {
   if (t === undefined || frame == null) return;
   t.frame = null;
   ctlOf(mix.transport).pending.delete(t.ref);
-  // A debugger's watcher that throws stops neither the host's call nor the other watchers.
-  const watchers = [...t.fns.values()];
-  for (const [i, fn] of watchers.entries())
-    try {
-      fn(i + 1 === watchers.length ? frame : copyFrame(frame));
-    } catch (err) {
-      throwLater(err);
-    }
+  t.delivery.send(frame, t.fns.values());
 }

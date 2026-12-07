@@ -54,6 +54,17 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Clarify that an arc’s coast marks the end of its hold, while its played promise follows the exit.
 
+- Watched frames keep each read at its original time and avoid duplicate deliveries from reentrant reads.
+- Watched pulls use the outputs and subjects the mix read and snapshot typed arrays without invoking their species.
+- Watched frames report the latest host sync timestamp during a hold.
+- A dropped mix without history reports its own final frame when watched.
+- Watch registry listeners receive nested changes in order across copies of Blits on the same page.
+- A debugger move stops if a frame watcher releases its hold before the step or seek begins.
+- Changing a shared debugger hold’s rate wakes every remaining mix even if a wake callback drops another mix.
+- Paused debugger holds keep their clock finite even across very large host timestamp gaps.
+- A debugger hold can step a taped mix forward even while its own rate is zero.
+- A rate requested while the mix sleeps survives debugger seeks and takes effect when the hold is released.
+- A debugger hold defers each live driver call, including the voices it cues and the clock changes it makes, until release.
 - Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
 - Spatial queries exclude nonfinite positions on every axis, even after a move or in an unbounded ball.
 - Grid queries and rings include points accepted at rounded distance boundaries.

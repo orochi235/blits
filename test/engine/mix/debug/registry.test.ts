@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
@@ -73,4 +73,50 @@ describe('the registry', () => {
     t.sync(200);
     m.close();
   });
+});
+
+it('reports a dropped mix’s own time as its reach when it has no history', () => {
+  const { m, t, e } = dropped();
+  t.sync(200);
+  expect(e.reach).toBe(100);
+  m.close();
+});
+
+it('keeps registry notifications ordered when another copy adds a mix in a callback', async () => {
+  vi.resetModules();
+  const { mix: other } = await import('../../../../src/engine/mix/mixer.js');
+  const heard: string[] = [];
+  let nested: Mix<object, Pose> | undefined;
+  const add = watched().on((change) => {
+    if (change.kind === 'add' && change.entry.name === 'outer')
+      nested = other<object, Pose>(K, { name: 'inner' });
+  });
+  const hear = watched().on((change) => {
+    if (change.kind === 'add') heard.push(change.entry.name ?? '');
+  });
+  const outer = mix<object, Pose>(K, { name: 'outer' });
+  try {
+    expect(heard).toEqual(['outer', 'inner']);
+  } finally {
+    hear();
+    add();
+    outer.close();
+    nested?.close();
+  }
+});
+
+it('wakes siblings when one of the held mixes drops itself in a wake callback', () => {
+  const t = transport();
+  const one = mix<object, Pose>(K, { transport: t });
+  const two = mix<object, Pose>(K, { transport: t });
+  t.sync(100);
+  const hold = entryOf(one).hold();
+  let woke = 0;
+  one.onWake(() => t.drop(one));
+  two.onWake(() => woke++);
+  hold.rate = 1;
+  expect(woke).toBe(1);
+  hold.free();
+  one.close();
+  two.close();
 });

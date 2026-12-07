@@ -179,6 +179,10 @@ export interface Pulled<I> {
  * @category mix
  */
 export interface Hold {
+  /**
+   * Mixes on the clock. Their timestamps and the host times of marks and bookings follow the
+   * hold's clock, which stands still at rate 0. Freeing it rebases to the host.
+   */
   readonly mixes: Mix<unknown, unknown>[];
   /** The mix clock. */
   readonly now: number;
@@ -192,8 +196,8 @@ export interface Hold {
    */
   seek(to: number | { readonly frame: number }): void;
   /**
-   * Plays the mixes `ms` of mix time further on, in one frame. Throws if the underlying clock
-   * cannot advance that far, as when its own rate is 0. The hold's `rate` can still be 0.
+   * Plays the mixes `ms` of mix time further on, in one frame. With a tape it can seek forward
+   * when the underlying clock cannot advance that far, as when its own rate is 0.
    */
   step(ms: number): void;
   /**

@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel can step a held mix with a tape when the host has paused its clock.
+
 - The panel sorts marks by their plotted time while playback runs backward.
 - The panel keeps marks reached by long, slow ramps within the plotted mix-time window.
 - Marks in retained history stay at their original mix times during reverse playback.

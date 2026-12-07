@@ -1,7 +1,7 @@
 import type { Hold } from '../../../types.js';
 import { seekUntold } from '../../history/seek/entry.js';
 import { checkSeek } from '../../history/seek/seek.js';
-import { calling, hostAhead, muteHeldTape } from '../../history/tape/tape.js';
+import { deferHeldCall, hostAhead, muteHeldTape } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
@@ -28,6 +28,8 @@ export function hold(t: Transport): Hold {
   const sync = p.sync as Transport['sync'];
   const seekT = p.seek as Transport['seek'];
   const queue: (() => void)[] = [];
+  const pending = t.takeDozedRamp();
+  if (pending !== null) queue.push(() => ramp.call(t, pending.rate, pending.over));
   let rate = 0;
   let quiet = false;
   let freed = false;
@@ -53,9 +55,13 @@ export function hold(t: Transport): Hold {
     });
     tell();
   };
+  const defer = (fn: () => void) => {
+    if (t.replaying || quiet || freed) return false;
+    queue.push(fn);
+    return true;
+  };
   const later = (fn: () => void) => {
-    if (t.replaying || calling.has(t) || quiet) fn();
-    else queue.push(fn);
+    if (!defer(fn)) fn();
   };
   /** Syncs at `line`, where a rebase the host asked for before the hold takes out no time of it. */
   const at = () => {
@@ -95,7 +101,8 @@ export function hold(t: Transport): Hold {
     return () => (t.frames.numbered(f.seq) === f ? frame : timeKept(f.at));
   };
 
-  const puts: (() => void)[] = [];
+  deferHeldCall.set(t, defer);
+  const puts: (() => void)[] = [() => deferHeldCall.delete(t)];
   const tape = t.tape;
   if (tape !== undefined) {
     // Behind its last call, leave the tape's future alone.
@@ -128,17 +135,16 @@ export function hold(t: Transport): Hold {
 
   /** Moves the held mixes `ms` of mix time on. */
   const stepBy = (ms: number) => {
-    // Running back, a later host time is an earlier mix time, so the step is a seek on.
-    if (t.drive !== null) {
-      seekHeld(t.now + ms);
-      for (const m of t.members) m.stir();
-      return;
-    }
-    const u = hostAhead(t, t.now + ms);
-    if (!Number.isFinite(u))
+    const target = t.now + ms;
+    const u = t.drive === null ? hostAhead(t, target) : Number.POSITIVE_INFINITY;
+    if (Number.isFinite(u)) {
+      line = Math.max(line, u + t.offset);
+      at();
+    } else if (t.tape !== undefined) {
+      seekHeld(target);
+    } else {
       throw new RangeError("blits: the mix's own rate is 0, so it never moves");
-    line = Math.max(line, u + t.offset);
-    at();
+    }
     for (const m of t.members) m.stir();
   };
 
@@ -147,7 +153,7 @@ export function hold(t: Transport): Hold {
       // Before the arithmetic, which a bad time would leave at NaN or skip.
       checkHostTime(ts);
       if (Number.isNaN(line)) line = ts;
-      else if (!Number.isNaN(host) && ts > host) line += (ts - host) * rate;
+      else if (rate !== 0 && !Number.isNaN(host) && ts > host) line += (ts - host) * rate;
       host = ts;
       at();
     },
@@ -178,13 +184,14 @@ export function hold(t: Transport): Hold {
       if (t.heldStill !== (r === 0)) {
         t.heldStill = r === 0;
         // Not a stir, which lasts until mix time moves, and under a hold at rate 0 it never does.
-        for (const m of t.members) m.wake();
+        for (const m of [...t.members]) if (!freed && !m.dropped) m.wake();
       }
     },
     seek(to) {
       live();
       checkSeek(t, to);
       flushEach(t);
+      if (freed) return;
       seekHeld(to);
       ageEach(t);
     },
@@ -196,6 +203,7 @@ export function hold(t: Transport): Hold {
       if (Number.isNaN(line))
         throw new Error('blits: a mix that has never synced has nothing to step');
       flushEach(t);
+      if (freed) return;
       try {
         stepBy(ms);
       } finally {
@@ -224,7 +232,7 @@ export function hold(t: Transport): Hold {
         t.heldStill = false;
         fit(t);
         t.woke();
-        if (still) for (const m of t.members) m.wake();
+        if (still) for (const m of [...t.members]) if (!m.dropped) m.wake();
       }
     },
   };

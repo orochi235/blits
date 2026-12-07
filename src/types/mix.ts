@@ -383,7 +383,10 @@ export interface Mix<I, O, H = unknown> {
    * the first sync. Host time at the mix's rate, less what `rebase` took out and `seek` moved.
    */
   readonly now: number;
-  /** Host time: the host's timestamp at the last sync; NaN before the first. */
+  /**
+   * The timestamp at the last sync, NaN before the first. Under a debugger hold this is the
+   * hold's host time, which stands still at rate 0. Releasing the hold rebases it to the host.
+   */
   readonly timestamp: number;
   /**
    * Mix time played by syncs since the mix began, each sync counting what it moved the clock on,
@@ -479,7 +482,8 @@ export interface Mix<I, O, H = unknown> {
    * what `fn` did, by {@link Mix.onSeek | `onSeek`}. A read ahead does not make it. Without a
    * `history.tape` it only calls `fn`. An `fn` that throws is kept all the same, with what it did
    * before it threw, and its error thrown to the host; made again, its error is thrown again on a
-   * microtask, and the seek or sync playing it goes on.
+   * microtask, and the seek or sync playing it goes on. A debugger holding the clock defers the
+   * entire call until it frees the hold.
    */
   call(label: string, fn: () => void): void;
   /**
