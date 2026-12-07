@@ -155,6 +155,26 @@ describe('call', () => {
     expect(d.ats()).toEqual([[300, 1]]);
   });
 
+  it('plays a call that syncs its own mix once, made again after a seek back', () => {
+    const d = driven();
+    let host = 0;
+    let made = 0;
+    for (host = 100; host <= 500; host += 100) {
+      d.m.sync(host);
+      if (host === 300)
+        d.m.call('drv', () => {
+          made++;
+          d.m.sync(host + 16);
+        });
+    }
+    d.m.seek(200);
+    const errors = thrownLater(() => {
+      for (host = 600; host <= 900; host += 100) d.m.sync(host);
+    });
+    expect(messages(errors)).toEqual([]);
+    expect(made).toBe(2);
+  });
+
   it('makes it again on a seek forward, and only once though it cues inside', () => {
     const d = driven();
     const other = {};

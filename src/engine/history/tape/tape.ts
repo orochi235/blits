@@ -66,6 +66,9 @@ interface Recorder {
   readonly projecting: boolean;
 }
 
+/** Tapes a replay is walking. */
+const walking = new Set<Tape>();
+
 /** Transports running a `Mix.call` callback, whose calls are the call's own, not taped apart. */
 export const calling = new Set<Transport>();
 
@@ -202,10 +205,12 @@ export function replay(
   lands = false,
 ): number {
   const tape = transport.tape;
-  if (tape === undefined) return Number.NaN;
+  // A sync or read a replayed call makes would replay that call again, which the tape still holds.
+  if (tape === undefined || walking.has(tape)) return Number.NaN;
   const u = onto.u;
   let last = Number.NaN;
   let seq = Number.NaN;
+  walking.add(tape);
   try {
     for (;;) {
       const k = tape.timestampAt(tape.undoDepth());
@@ -260,6 +265,7 @@ export function replay(
       }
     }
   } finally {
+    walking.delete(tape);
     onto.u = u;
   }
 }

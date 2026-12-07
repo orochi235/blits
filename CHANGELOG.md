@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `Mix.call` callback that syncs or seeks its own mix is made once when a seek back plays past it,
+  where the nested sync made it again, up to exhausting the stack.
 - A `Mix.call` labeled `jump` replays after a seek back at its own time, where it replayed as a
   seek's jump and moved the clock a held step on.
 - A read ahead across a taped rate change stops at a start pinned to host time where the new rate
