@@ -529,7 +529,8 @@ built and what is deliberately not offered.
 ## Companions
 
 - **[maintainer] Should a pending handle whose cue a branch cut read `done`?** And go back to
-  `pending` if `switchBranch` restores that branch. Scour defects fireworks D14 and D17 wait on it:
+  `pending` if `switchBranch` restores that branch. Scour defects fireworks D14 and D17 and rapier.frames D1 (`Authored.hold` drops a voice only once
+  it reads `done`, so a cut cue's voice stays tracked) wait on it:
   with it, D17 needs no app change and D14 is one guard at `apps/fireworks/src/launch.ts:77`;
   without it, the app routes every host call through one helper and still misses the panel's.
   It changes `Handle.state`'s public meaning. Closes when ruled (`skulkr scour rule apps.fireworks D14 D17 …`).
