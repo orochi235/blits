@@ -371,6 +371,8 @@ describe('checkDriver', () => {
 
   it('passes a driver putting its own calls on the tape, and catches one keeping them apart', () => {
     expect(checkDriver(kicked(true))).toEqual([]);
+    expect(checkDriver({ ...kicked(true), frames: 2 })).toEqual([]);
+    expect(checkDriver({ ...kicked(true), frames: 1 })).toEqual([]);
     const problems = checkDriver(kicked(false));
     expect(problems).toEqual([
       expect.stringMatching(/^after a seek back and a host call starting a new future/),

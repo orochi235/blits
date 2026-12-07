@@ -291,6 +291,8 @@ function seeksAgain(
   const quarter = Math.floor(frames / 4);
   const half = Math.floor(frames / 2);
   const on = half + quarter;
+  // Past the frame every seek back here goes to, however few frames the scene plays.
+  const callAt = Math.max(half, quarter + 1);
   try {
     const sought = run(scene, false, ms);
     for (let f = 0; f <= frames; f++) sought.frame(f);
@@ -318,7 +320,7 @@ function seeksAgain(
     // A replay makes the call in the sync of its frame, before the driver's frame work, so the
     // first run makes it there too.
     const play = (r: ReturnType<typeof run>, f: number) =>
-      r.frame(f, f === half ? () => r.r.call?.() : undefined);
+      r.frame(f, f === callAt ? () => r.r.call?.() : undefined);
     for (let f = 0; f <= frames; f++) wantCalled.push(play(called, f));
     const sought = run(scene, false, ms);
     for (let f = 0; f <= frames; f++) play(sought, f);
@@ -332,27 +334,27 @@ function seeksAgain(
     if (off !== undefined)
       return [
         ...problems,
-        `after a seek back to frame ${quarter}, playing on past its call at frame ${half} puts out ${off} played first`,
+        `after a seek back to frame ${quarter}, playing on past its call at frame ${callAt} puts out ${off} played first`,
       ];
     sought.seek(frames, quarter);
-    sought.frame(quarter + 1);
-    sought.r.mix.announce('checkDriver');
+    // A host call no driver sees, made at the frame sought so it stays clear of the driver's call.
+    sought.r.mix.call('checkDriver', () => {});
     off = first(
       (f) => sought.frame(f),
-      quarter + 2,
+      quarter + 1,
       (f) => want.at(f),
     );
     if (off !== undefined)
       return [
         ...problems,
-        `after a seek back and a host call starting a new future, it puts out ${off} with no call at frame ${half}`,
+        `after a seek back and a host call starting a new future, it puts out ${off} with no call at frame ${callAt}`,
       ];
     sought.seek(frames, quarter);
     const old = sought.tape.branches().find((b) => !b.current);
     if (old === undefined)
       return [
         ...problems,
-        `after a seek back and a host call starting a new future, its tape keeps no branch with the call at frame ${half} to switch back to`,
+        `after a seek back and a host call starting a new future, its tape keeps no branch with the call at frame ${callAt} to switch back to`,
       ];
     sought.tape.switchBranch(old.id);
     off = first(
@@ -362,7 +364,7 @@ function seeksAgain(
     );
     if (off !== undefined)
       problems.push(
-        `after switchBranch back to the future with its call at frame ${half}, it puts out ${off} played first`,
+        `after switchBranch back to the future with its call at frame ${callAt}, it puts out ${off} played first`,
       );
   } catch (e) {
     problems.push(`threw across a seek past its call: ${describe(e)}`);

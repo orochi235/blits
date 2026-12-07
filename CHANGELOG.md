@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` makes the call that starts a new future right at the frame it seeks back to, and
+  makes it a taped call that does nothing rather than a mark, so a short scene no longer plays the
+  driver's own call again before branching, and a driver that reads marks no longer sees one only in
+  the branch run.
 - `checkDriver` seeks back to a frame by its number, so a scene whose checked frames share one mix
   time, as a paused one's do, lands on the frame it compares against rather than the last at that
   time.
