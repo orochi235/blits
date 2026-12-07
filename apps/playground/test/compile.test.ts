@@ -3,6 +3,7 @@ import { compile, mixOptionsOf } from '@pg/blits/compile';
 import type { PatchSource, Voice } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, kitOf, type Mixed } from '@pg/blits/kit';
+import { placedOf } from '@pg/blits/placed';
 import { mixedStop } from '@pg/blits/spec';
 import { describe, expect, it } from 'vitest';
 import { comp, same, subjects, voice } from './helpers';
@@ -615,5 +616,35 @@ describe('compile, unlisted', () => {
 
   it('lists one by default', () => {
     expect(listed(compile(c, subjects).mix)).toBe(true);
+  });
+});
+
+describe('compile, solos on named scores', () => {
+  const keysOf = { kind: 'keys' as const, period: 1000, stops: [] };
+  const q = voice({
+    id: 'q',
+    patch: keysOf,
+    start: 100,
+    loop: false,
+    score: 's',
+    tags: ['x'],
+    anchor: { end: { with: { tag: 'x', score: 's', resolver: 'first' } } },
+  });
+  const b = voice({ id: 'b', patch: keysOf, start: 500, loop: false, score: 's', tags: ['x'] });
+  const c = { ...comp([q, b]), announced: [{ name: 'beat', at: 300, score: 's' }] };
+
+  it('places the full mix the same with solos as without', () => {
+    expect(placedOf(compile(c, subjects, { solos: true })).get('q')?.end).toBe(
+      placedOf(compile(c, subjects)).get('q')?.end,
+    );
+  });
+
+  it('hears a mark announced on a named score once in the full mix', () => {
+    const built = compile(c, subjects, { solos: true });
+    built.transport.sync(0);
+    const beats = built.mix
+      .marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)
+      .filter((m) => m.name === 'beat' && m.score === 's');
+    expect(beats).toHaveLength(1);
   });
 });

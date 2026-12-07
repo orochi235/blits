@@ -4,6 +4,7 @@ import {
   type MixOptions,
   mix,
   type Patch,
+  type Placement,
   type Transport,
   transport,
 } from '@msb235/blits';
@@ -84,9 +85,10 @@ export function compile(
       transport: clock,
     });
     if (xy !== null) m.plot(subjects, xy);
-    for (const { name, at, ...opts } of c.announced ?? []) m.announce(name, { at, ...opts });
+    const own = only === null ? c : soloScoresOf(c, only);
+    for (const { name, at, ...opts } of own.announced ?? []) m.announce(name, { at, ...opts });
     const mixScope = { ...scope, around: pointer.aroundIn(m) };
-    return { m, ...cueAll(c, m, { scope: mixScope, kit, only, errors, faults, cued }) };
+    return { m, ...cueAll(own, m, { scope: mixScope, kit, only, errors, faults, cued }) };
   };
   const full = make(null);
   const solos = new Map<string, Mix<Subject, Mixed>>();
@@ -115,6 +117,40 @@ export function compile(
   };
   if (opts.listed === false) close(built);
   return built;
+}
+
+/**
+ * `c` with every score it names made the solo `id`'s own. A transport shares a named score across
+ * its mixes, so a solo's copies would otherwise answer the full mix's queries, and its announced
+ * marks would be heard there too.
+ */
+export function soloScoresOf(c: Composition, id: string): Composition {
+  const own = (score: string) => `${score} · solo ${id}`;
+  const anchored = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(anchored);
+    if (typeof x !== 'object' || x === null) return x;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(x))
+      out[k] = k === 'score' && typeof v === 'string' ? own(v) : anchored(v);
+    return out;
+  };
+  const item = <T extends { score?: string; anchor?: Placement }>(x: T): T => ({
+    ...x,
+    ...(x.score !== undefined ? { score: own(x.score) } : {}),
+    ...(x.anchor !== undefined ? { anchor: anchored(x.anchor) as Placement } : {}),
+  });
+  return {
+    ...c,
+    voices: c.voices.map(item),
+    ...(c.groups ? { groups: c.groups.map(item) } : {}),
+    ...(c.announced
+      ? {
+          announced: c.announced.map((a) =>
+            a.score === undefined ? a : { ...a, score: own(a.score) },
+          ),
+        }
+      : {}),
+  };
 }
 
 /** Takes every mix of `b` off the debug panel's list, for a compile the app is done with. */
