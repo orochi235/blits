@@ -229,6 +229,7 @@ describe('editing a blend', () => {
     const lead = member(0, { loop: false, anchor: { start: { after: 'b' } } });
     const c = blended([lead, sibling]);
     expect(withVoice(c, { ...sibling, role: 'tone' })).toBe(c);
+    expect(applyEdit(c, { clip: 'b', kind: 'group', with: 'm0' })).toBe(c);
     const plain = comp([lead, { ...sibling, role: 'tone' }]);
     expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
   });
