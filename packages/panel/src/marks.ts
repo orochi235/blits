@@ -37,7 +37,7 @@ export function marksOf(e: Watched, backMs: number): MarkInfo[] {
         track: k.track ?? null,
       });
     }
-    return out;
+    return out.sort((a, b) => a.at - b.at);
   } catch {
     return [];
   }

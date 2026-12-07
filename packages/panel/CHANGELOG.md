@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- The panel sorts marks by their plotted time while playback runs backward.
 - The panel keeps marks reached by long, slow ramps within the plotted mix-time window.
 - Marks in retained history stay at their original mix times during reverse playback.
 - A failed panel mount removes its host and restores the prior history setting.
