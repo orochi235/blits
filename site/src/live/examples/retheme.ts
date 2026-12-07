@@ -12,8 +12,7 @@ interface Theme {
   mute?: number[];
 }
 
-// The brand takes every token's hue and leaves its lightness and chroma, so a gray stays gray and
-// contrast holds; the mute then takes the chroma away.
+// Brand shifts the hue, with gamut mapping when needed. Mute takes the chroma away.
 const THEME = kit<Theme>({ brand: color(hue()), mute: color(saturation()) });
 
 const full = (rgb: number) => oklab(rgb);
