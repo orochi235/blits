@@ -320,3 +320,14 @@ it('calls a function patch’s velocity method with the patch as receiver', () =
   frame(m, 0, a);
   expect(h.read(a)?.velocity).toBe(2);
 });
+
+it('reads the latest frame of a backward loop without a first pass', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'backward-loop' };
+  const h = m.cue({ patch: ramp(100), subjects: [a], loop: true, rate: -1 });
+  frame(m, 0, a);
+  frame(m, 25, a);
+  expect(h.elapsed).toBeLessThan(0);
+  expect(h.read(a)).toEqual(h.read(a, h.elapsed));
+  expect(h.read(a)?.value).toBeCloseTo(75);
+});

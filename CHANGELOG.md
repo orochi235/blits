@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Untimed velocity reads find the latest frame of function patches looping backward at negative voice times.
+
 - A function patch’s velocity method receives its patch as its receiver.
 
 - A function patch’s value and velocity callbacks share state initialized by keep during the same explicit read.

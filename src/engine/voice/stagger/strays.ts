@@ -239,7 +239,7 @@ export function frameOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I):
 function timeIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, delay: number): number {
   if (Number.isNaN(mix.now) || voice.state === 'pending') return Number.NaN;
   const t = voice.elapsedAt(mix.now) - delay;
-  return t < 0 ? Number.NaN : t;
+  return t < 0 && !voice.beginless ? Number.NaN : t;
 }
 
 /** Whether a seek back put a record back from after its subject was first met, with no read since. */
