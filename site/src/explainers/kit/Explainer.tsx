@@ -119,7 +119,7 @@ function ExplainerBody<I, O, C>({
   }, [page, names?.twin, twin, config, duration]);
   useEffect(() => () => second?.close(), [second]);
   const tracks = useMemo(() => {
-    const courses = coursesOver(built, config, duration);
+    const courses = coursesOver(built, config, duration, `${name}: tracks`);
     const voices = built.voices(config);
     // A scene that cues its voices from events still needs something to scrub along.
     if (voices.length === 0) return [{ name: '', color: '', at: [0, duration], weights: [1, 1] }];
@@ -142,7 +142,7 @@ function ExplainerBody<I, O, C>({
       });
     });
     return [...byTrack.values()];
-  }, [built, config, duration]);
+  }, [built, config, duration, name]);
 
   const [open, setOpen] = useState(() => {
     try {

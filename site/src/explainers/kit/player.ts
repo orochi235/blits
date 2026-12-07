@@ -26,8 +26,8 @@ interface Played<I, O> {
 type Nows = { now: number; lead: number }[];
 
 export interface PlayerOptions {
-  /** What a debugger lists the main mix as. */
-  name?: string;
+  /** What a debugger lists the main mix as; each voice's solo mix is listed after it. */
+  name: string;
   /** Explainer ms one run lasts: how far back history has to reach, and where `end` is announced. */
   duration: number;
   /**
@@ -109,14 +109,15 @@ export class Player<I, O, C> {
     };
     this.voices = scene.voices(config);
     this.subjects = scene.subjects(config);
-    const play = (voices: VoiceDef<I, O>[], name?: string): Played<I, O> => {
+    const play = (voices: VoiceDef<I, O>[], name: string): Played<I, O> => {
       const m = mix<I, O>(scene.kit, { ...options, name });
       return { mix: m, handles: voices.map((v) => m.cue({ name: v.name, ...v.spec })), seqs: [] };
     };
     this.main = play(this.voices, opts.name);
     this.attached = listed ? (scene.attach?.(this.main.mix, config) ?? null) : null;
-    this.solos = scene.ledger ? this.voices.map((v) => play([v])) : [];
-    for (const solo of this.solos) solo.mix.close();
+    this.solos = scene.ledger
+      ? this.voices.map((v) => play([v], `${opts.name}: ${v.name} alone`))
+      : [];
     for (const p of [this.main, ...this.solos])
       p.mix.onSeek((s) => {
         if (p === this.main && !this.own) {
@@ -131,7 +132,7 @@ export class Player<I, O, C> {
     this.main.mix.onWake(() => {
       if (!this.own) this.held = true;
     });
-    if (!listed) this.main.mix.close();
+    if (!listed) for (const p of [this.main, ...this.solos]) p.mix.close();
     this.events = [...(scene.events?.(config) ?? [])].sort((a, b) => a.at - b.at);
     this.poses = this.subjects.map(() => ({}) as O);
     this.alone = this.voices.map(() => ({}) as O);
@@ -142,7 +143,7 @@ export class Player<I, O, C> {
     if (this.closed) return;
     this.closed = true;
     this.attached?.close();
-    this.main.mix.close();
+    for (const p of [this.main, ...this.solos]) p.mix.close();
   }
 
   /**
@@ -460,12 +461,18 @@ export interface Course {
 
 /**
  * Each voice across a run, at every frame from 0 to `duration`. Its weight is the largest it has
- * for any subject, so a stagger or a voice reaching a few subjects still shows.
+ * for any subject, so a stagger or a voice reaching a few subjects still shows. `name` names the
+ * mixes it samples on, which no debugger lists.
  */
-export function coursesOver<I, O, C>(scene: Scene<I, O, C>, config: C, duration: number): Course[] {
+export function coursesOver<I, O, C>(
+  scene: Scene<I, O, C>,
+  config: C,
+  duration: number,
+  name: string,
+): Course[] {
   const n = Math.floor(duration / FRAME + 1e-6) + 1;
   const at = Array.from({ length: n }, (_, k) => k * FRAME);
-  const player = new Player(scene, config, { duration, listed: false });
+  const player = new Player(scene, config, { name, duration, listed: false });
   const voices = scene.voices(config);
   const weights = voices.map(() => [] as number[]);
   const channels = scene.ledger?.channels ?? [];

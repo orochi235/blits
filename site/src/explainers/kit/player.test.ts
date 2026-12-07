@@ -47,7 +47,7 @@ describe('the explainer player', () => {
   });
 
   it('announces nothing for a run nobody watches', () => {
-    const p = new Player(scene, {}, { duration: 1000, listed: false });
+    const p = new Player(scene, {}, { name: 'player-unlisted', duration: 1000, listed: false });
     p.at(1000);
     expect(ends(p)).toEqual([]);
   });
@@ -408,8 +408,23 @@ describe('the explainer player', () => {
       ],
       ledger: { subject: (s) => s[0] as string, channels: ['x'] },
     };
-    const [course] = coursesOver(late, {}, 1000);
+    const [course] = coursesOver(late, {}, 1000, 'player-late-course');
     expect(course?.channel).toBe('x');
     expect(course?.values).toHaveLength(course?.at.length ?? -1);
+  });
+
+  it("lists each voice's solo mix by name beside the main mix, and takes them off as it closes", () => {
+    const ledgered: Scene<string, Pose, object> = {
+      ...scene,
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    const names = () =>
+      watched()
+        .entries()
+        .map((e) => e.name);
+    const p = new Player(ledgered, {}, { name: 'player-solos', duration: 1000 });
+    expect(names()).toEqual(expect.arrayContaining(['player-solos', 'player-solos: rise alone']));
+    p.close();
+    expect(names()).not.toContain('player-solos: rise alone');
   });
 });
