@@ -27,6 +27,44 @@ const CSS = `
 .bp-strip-layer-label { font-family: var(--wzl-font-ui); font-size: 8px; fill: var(--wzl-fg-muted); }
 `;
 
+/** A run of whole pixels showing one sample's colors. */
+export interface Cell {
+  x0: number;
+  x1: number;
+  colors: readonly string[];
+}
+
+/**
+ * Which sample each pixel of a `width`-pixel strip shows: each from its own time to the next
+ * sample's, the last sample where several fall in one pixel, and no two overlapping, so a
+ * translucent color is never painted twice. The last sample gets a pixel even at the right edge.
+ */
+export function cellsOf(
+  times: readonly number[],
+  colors: readonly (readonly string[] | undefined)[],
+  x: (t: number) => number,
+  width: number,
+): Cell[] {
+  const cells: Cell[] = [];
+  times.forEach((t, i) => {
+    const c = colors[i];
+    const at = x(t);
+    const next = i + 1 < times.length ? x(times[i + 1] as number) : at + 1;
+    if (c === undefined || next <= 0 || at > width) return;
+    const x0 = Math.max(0, Math.min(width - 1, Math.floor(at)));
+    const x1 = Math.min(width, Math.max(x0 + 1, Math.floor(next)));
+    for (let last = cells.at(-1); last !== undefined && last.x1 > x0; last = cells.at(-1)) {
+      if (last.x0 < x0) {
+        last.x1 = x0;
+        break;
+      }
+      cells.pop();
+    }
+    cells.push({ x0, x1, colors: c });
+  });
+  return cells;
+}
+
 /**
  * A color channel over time: a band painted with the color it shows at each sample, over a
  * checkerboard so its opacity reads, and a thin band per layer of an ordered blend mode beneath.
@@ -53,18 +91,15 @@ export function ColorStrip({
     layer: j,
     ...row(j),
   }));
-  const cells: { key: string; x: number; w: number; y: number; h: number; fill: string }[] = [];
-  times.forEach((t, i) => {
-    const c = colors[i];
-    if (c === undefined) return;
-    const x0 = x(t);
-    const x1 = i + 1 < times.length ? x(times[i + 1] as number) : x0 + 1;
-    if (x1 <= 0 || x0 >= width) return;
-    c.forEach((fill, j) => {
-      const { y, h } = row(j);
-      cells.push({ key: `${i}:${j}`, x: x0, w: Math.max(1, x1 - x0 + 0.5), y, h, fill });
-    });
-  });
+  const cells = cellsOf(times, colors, x, width).flatMap((cell) =>
+    cell.colors.map((fill, j) => ({
+      key: `${cell.x0}:${j}`,
+      x: cell.x0,
+      w: cell.x1 - cell.x0,
+      ...row(j),
+      fill,
+    })),
+  );
   return (
     <figure className="bp-strip">
       <style>{CSS}</style>

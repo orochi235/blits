@@ -10,6 +10,9 @@ section here.
 
 ### Fixed
 
+- `ColorStrip` shows a sample at the right edge of its range, as the last sample is when no
+  `range` is given, and paints each pixel with one sample's color, so a translucent color sampled
+  more often than once a pixel no longer shows more opaque than it is.
 - `ChannelPlot` clips its lines to the plot, so samples outside a given `range` no longer draw
   over the page beside it.
 - `ChannelPlot` draws a value with no finite neighbor as a dot, so a channel with a single sample,
