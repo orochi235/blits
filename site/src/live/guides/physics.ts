@@ -85,17 +85,23 @@ export default demo((d) => {
 
       // Each box's tidy place plays in the simulation's role, so the two crossfade by weight.
       const spots = spotsFor(width, boxes.length, SIZE, FLOOR);
-      const places = boxes.map((box, i) =>
+      boxes.forEach((box, i) =>
         box.cue({
           patch: rest(spots[i] as [number, number]),
           role: sim.role,
           weight: share(toward, 1, 2),
         }),
       );
-      // Whether the boxes are tidied is read from the mix, so the button agrees with a seek.
-      const tidy = () => (places[0]?.weightOf(boxes[0] as object) ?? 0) > 0.5;
+      // Keep the command on the tape, even while the authored weight is still changing.
+      const target = patch<object, Pose2>(0, () => ({}), { writes: [] });
+      const tidy = () => sim.mix.voices('tidy-target').find((h) => h.state !== 'fading');
       button.disabled = false;
-      d.on(button, 'click', () => tidied.set(tidy() ? 0 : 1));
+      d.on(button, 'click', () => {
+        const on = tidy();
+        if (on) on.fade({ over: 0 });
+        else sim.mix.cue({ patch: target, subjects: [], tags: ['tidy-target'], name: 'tidy' });
+        tidied.set(on ? 0 : 1);
+      });
       d.on(canvas, 'click', () => {
         for (const box of boxes) box.drive({ patch: gust });
       });
