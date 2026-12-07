@@ -153,7 +153,7 @@ export function hold(t: Transport): Hold {
       // Before the arithmetic, which a bad time would leave at NaN or skip.
       checkHostTime(ts);
       if (Number.isNaN(line)) line = ts;
-      else if (!Number.isNaN(host) && ts > host) line += (ts - host) * rate;
+      else if (rate !== 0 && !Number.isNaN(host) && ts > host) line += (ts - host) * rate;
       host = ts;
       at();
     },
