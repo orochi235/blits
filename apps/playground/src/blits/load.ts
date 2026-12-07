@@ -15,7 +15,7 @@ import {
   MAX_TEXT,
   MAX_VOICES,
 } from './composition';
-import { CSS } from './easing';
+import { isEase } from './easing';
 import { levelsOk } from './edit';
 import { parentOf, treeFault } from './groups';
 import { CHANNELS, COLOR_RULES, rulesFor, SWINGS, UNBOUNDED } from './kit';
@@ -36,18 +36,12 @@ const oneOf =
   (v: unknown) =>
     xs.includes(v);
 
-const easing = (v: unknown) =>
-  v === 'linear' ||
-  (str(v) && Object.hasOwn(CSS, v)) ||
-  (obj(v) && Array.isArray(v.bezier) && v.bezier.length === 4 && v.bezier.every(num)) ||
-  (obj(v) && count(v.steps) && opt(v.jump, oneOf('start', 'end')));
-
 const byChannel = (ok: (v: unknown) => boolean) => (v: unknown) =>
   obj(v) && Object.entries(v).every(([k, x]) => channel(k) && ok(x));
 const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(num);
 const delta = (v: unknown) =>
   obj(v) && Object.entries(v).every(([k, x]) => channel(k) && (k === 'offset' ? pair(x) : num(x)));
-const stop = (v: unknown) => obj(v) && num(v.at) && delta(v.delta) && opt(v.ease, easing);
+const stop = (v: unknown) => obj(v) && num(v.at) && delta(v.delta) && opt(v.ease, isEase);
 const option = (v: unknown) => num(v) || (Array.isArray(v) && v.every(num)) || expr(v);
 
 function patch(p: unknown): boolean {
@@ -58,8 +52,8 @@ function patch(p: unknown): boolean {
         positive(p.period) &&
         Array.isArray(p.stops) &&
         p.stops.every(stop) &&
-        opt(p.ease, easing) &&
-        opt(p.easeBy, byChannel(easing)) &&
+        opt(p.ease, isEase) &&
+        opt(p.easeBy, byChannel(isEase)) &&
         opt(p.delayBy, byChannel(num))
       );
     case 'fn':
@@ -87,14 +81,14 @@ function patch(p: unknown): boolean {
         channel(p.channel) &&
         obj(p.opts) &&
         Object.values(p.opts).every(option) &&
-        opt(p.ease, easing)
+        opt(p.ease, isEase)
       );
     default:
       return false;
   }
 }
 
-const fade = (v: unknown) => obj(v) && opt(v.in, num) && opt(v.out, num) && opt(v.ease, easing);
+const fade = (v: unknown) => obj(v) && opt(v.in, num) && opt(v.out, num) && opt(v.ease, isEase);
 const placement = (v: unknown) => placementFault(v) === null;
 const texts = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every(str);
 const hit = (v: unknown) => obj(v) && num(v.at) && v.at >= 0 && str(v.event);

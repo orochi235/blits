@@ -73,6 +73,29 @@ describe('load', () => {
     expect(load({ ...copy(), rules: blend })?.rules).toEqual(blend);
   });
 
+  it('accepts every ease blits builds as data, and refuses one it would throw on', () => {
+    const fadeWith = (ease: unknown) => withVoice({ fade: { in: 100, ease } });
+    for (const ease of [
+      'easeInQuad',
+      'easeOutBounce',
+      { linear: [0, 0.2, 1] },
+      { linear: [0, [0.5, 0.2, 0.8]] },
+      { steps: 4, jump: 'both' },
+      { steps: 2, jump: 'none' },
+    ])
+      expect(load(fadeWith(ease)), JSON.stringify(ease)).not.toBeNull();
+    for (const ease of [
+      'easeInWobble',
+      'toString',
+      { linear: [0] },
+      { linear: [0, 'x'] },
+      { steps: 1, jump: 'none' },
+      { steps: 2, jump: 'sideways' },
+      { bezier: [1.5, 0, 1, 1] },
+    ])
+      expect(load(fadeWith(ease)), JSON.stringify(ease)).toBeNull();
+  });
+
   it('reads a color rule saved with a path or a lerp as its type', () => {
     for (const [old, type] of [
       [{ path: 'hue' }, 'ink'],
