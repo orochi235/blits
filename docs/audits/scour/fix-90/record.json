@@ -1,0 +1,235 @@
+{
+ "run": 90,
+ "area": "core.mix.signals.bound",
+ "commit": "f1fad59d9894cfdfea0eb79a62ab46d99e0f396f",
+ "on": "main",
+ "ledgerCommit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "size": 15,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T21:51:25.112Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "f1fad59d9894cfdfea0eb79a62ab46d99e0f396f",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/bound.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/around.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/around.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/around.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/signals/around.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/project.ts",
+      "src/engine/mix/signals/reading.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/drop.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/voice.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 38b1501bec (guided)",
+     "sha": "38b1501bec"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 38b1501bec (guided)",
+     "sha": "38b1501bec"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 38b1501bec (guided)",
+     "sha": "38b1501bec"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 38b1501bec (guided)",
+     "sha": "38b1501bec"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 38b1501bec (guided)",
+     "sha": "38b1501bec"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d223a8e653 (guided)",
+     "sha": "d223a8e653"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 1a7e7adaa6 (guided)",
+     "sha": "1a7e7adaa6"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour90-core.mix.signals.bound-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 353,
+     "total": 353
+    },
+    "tip": "38277cb3452ca17176856f0d0a8c84b409d951bb"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 16.525316666666665,
+   "guided": true
+  }
+ ]
+}

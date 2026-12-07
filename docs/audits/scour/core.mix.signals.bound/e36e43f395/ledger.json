@@ -1,0 +1,361 @@
+{
+ "area": "core.mix.signals.bound",
+ "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "files": [
+  "src/engine/mix/signals/around.ts",
+  "src/engine/mix/signals/bound.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.226474,
+   "minutes": 1.6457,
+   "at": "2026-12-07T03:40:47.084Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2460892,
+   "minutes": 2.2652166666666664,
+   "at": "2026-12-07T03:43:03.782Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2477284,
+   "minutes": 2.353083333333333,
+   "at": "2026-12-07T03:45:25.675Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A negative ball radius admits subjects on the general path but excludes them on lanes",
+   "where": "src/engine/mix/signals/bound.ts:286 (inBound)",
+   "severity": "low",
+   "scenario": "Resize a `within` ball from r=2 to r=-2 and advance a frame. With a weight of 1 at the center, the general path still reads and applies the signal because it squares the radius. The lane query rejects the negative radius and leaves the center at zero. A projected general read also squares the negative radius.",
+   "size": "function",
+   "cause": "membership testing loses the sign of the radius",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A finder is called again when the same frame refills its lanes",
+   "where": "src/engine/mix/signals/bound.ts:328 (runBounded)",
+   "severity": "medium",
+   "scenario": "Cue a laned finder-weighted voice and a laned voice driven by a `level`. Probe, change the level, and probe again without syncing. The level change forces a refill and the bounded fill calls the host finder again. The public finder contract calls for one answer per frame. A finder consuming a prepared list on its first call can return an empty list on the refill and incorrectly lose the first set of subjects. A role member reaches the same issue through `meetBound`.",
+   "size": "function",
+   "cause": "lane fills bypass the frame-stamped finder result",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A nested probe can overwrite the indices a bounded fill is still visiting",
+   "where": "src/engine/mix/signals/bound.ts:340 (runBounded)",
+   "severity": "medium",
+   "scenario": "An around-weighted lane finds two numbered subjects A and B. While filling A, its patch probes a separate subject. Probes during a fill use the general path, where a second voice with a finder can make its first finder call of the frame. If that finder writes two indices into the existing shared buffer, the outer fill resumes at the second index from the finder instead of visiting B. B can retain an old pose or be zeroed as if it left the ball.",
+   "size": "function",
+   "cause": "the fill holds a shared query buffer across user callbacks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The clipping check uses the previous sample's loop pass",
+   "where": "src/engine/mix/signals/bound.ts:208 (check)",
+   "severity": "low",
+   "scenario": "A looping bounded signal enables a wider region on pass 1 using `setting.pass`. When a scheduled check falls on the frame that enters pass 1, before the voice's regular sampling, the diagnostic supplies the pass left on the setting by the previous read. It can miss the clipping on that frame. A signal that narrows its region on pass 1 can instead trigger a false warning and permanently disable subsequent clipping checks.",
+   "size": "function",
+   "cause": "diagnostic settings reuse the last sampled pass",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Watching balls can take exponential time for shared signal dependencies",
+   "where": "src/engine/mix/signals/around.ts:16 (eachBall)",
+   "severity": "low",
+   "scenario": "Build a chain of `input(read, of)` signals where each signal can select either of the preceding two signals based on the subject, starting with two around signals. A single weight read takes one branch at each node. Qualifying the voice for lanes walks both dependency branches and revisits each shared node on every path, so a few dozen levels can stall the first probe despite only a few dozen distinct signals and two balls.",
+   "size": "function",
+   "cause": "the dependency walk does not track visited signals",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An around signal shared across mixes is clipped using the receiving mix's positions",
+   "where": "src/engine/mix/signals/bound.ts:99 (confine)",
+   "severity": "medium",
+   "scenario": "Plot the same subject at x=0 in mix A and x=10 in mix B. Use A's `around({ x: 0, r: 2 })` as a voice weight in B. The signal itself reads A's positions and returns 1, but B automatically bounds the voice over its own positions and suppresses the signal entirely. Wrapping the same signal in a plain forwarding function makes the voice contribute.",
+   "fix": [
+    "src/engine/mix/signals/around.ts"
+   ],
+   "size": "design",
+   "cause": "carried balls track geometry without tracking its source mix",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An overshooting around easing returns weights outside the signal range",
+   "where": "src/engine/mix/signals/around.ts:87 (around)",
+   "severity": "low",
+   "scenario": "Use a CSS linear easing with outputs [0, 1.2, 1]. At half the radius, calling the around signal produces 1.2 even though signals promise values from 0 to 1. Composing it with `share(near, 1, 2)` then gives the last member 0.8 instead of the full weight it gets at input 1.",
+   "size": "line",
+   "cause": "the easing output is returned unclamped",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Finder evaluation on a projection uses and mutates the live frame's cache",
+   "where": "src/engine/mix/signals/bound.ts:292 (inBound)",
+   "severity": "medium",
+   "scenario": "With lanes off and a finder voice active, probe a projection before the live frame's first probe. The copied voice shares its Bound and the lookup stamps the live frame. If the host changes its selection before the first live probe, that probe still uses the projection's selection.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "projected finder lookup uses live bound state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An always-general bounded voice retains dropped subject records",
+   "where": "src/engine/mix/signals/bound.ts:115 (confine)",
+   "severity": "medium",
+   "scenario": "Leave lanes enabled on a mix with no laned channels and keep an eligible all-subject bounded voice active. Repeatedly place, probe at positive weight, and drop subjects. The fold adds each numbered subject's record to reads, but drop does not delete it and the general-only path returns before the only pruning pass. The map grows for the life of the voice even when the host has only one subject at a time.",
+   "fix": [
+    "src/engine/voice/drop.ts"
+   ],
+   "size": "function",
+   "cause": "strong record cache pruned only by lane marking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A projected drop can leave a subject visible to an around signal",
+   "where": "src/engine/mix/signals/around.ts:71 (around)",
+   "severity": "medium",
+   "scenario": "With history, record a drop of a plotted subject, seek back before it, then project forward past it. Use peak(m.around(ball), level(0)) as an all-subject voice's weight. The projected drop masks the index in the copy, but the wrapped around signal reads the live mix's restored index and can give the dropped subject a positive spatial weight.",
+   "fix": [
+    "src/engine/history/tape/project.ts",
+    "src/engine/mix/signals/reading.ts"
+   ],
+   "size": "design",
+   "cause": "signal resolves live places during ahead reads",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A NaN ball coordinate invalidates every lane probe",
+   "where": "src/engine/mix/signals/around.ts:48 (ballsStand)",
+   "severity": "low",
+   "scenario": "Set a laned around ball's x to NaN while its center is unavailable. After a fill snapshots that value, each successive probe in the same frame triggers another fill even though the host has made no further changes.",
+   "size": "function",
+   "cause": "NaN snapshots never compare equal",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An invalid finder index suppresses a separate clipping warning",
+   "where": "src/engine/mix/signals/bound.ts:235 (check)",
+   "severity": "low",
+   "scenario": "In development a finder returns an out-of-range index and omits a live subject whose weight is positive. The index warning uses the voice's one warning slot. When the later clipping check picks the omitted subject, it emits nothing and disables future checking.",
+   "size": "function",
+   "cause": "independent diagnostics share a deduplication key",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Bound diagnostics call signals on subjects their target excludes",
+   "where": "src/engine/mix/signals/bound.ts:231 (check)",
+   "severity": "medium",
+   "scenario": "A mix plots sprites and labels. A bounded voice targets only sprites and its signal reads sprite-only data. If a label is sampled just outside the ball in a development build, check calls the signal with that label and can throw from the probe. Normal contribution reads skip excluded subjects, and the diagnostic already applies that rule for a subjects list.",
+   "size": "function",
+   "cause": "diagnostic applies named membership and omits target reach",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A finder can mark an index that has never been handed out",
+   "where": "src/engine/mix/signals/bound.ts:272 (mark)",
+   "severity": "low",
+   "scenario": "With lanes disabled, grow a finder's hitAt from 64 to 128 elements when the mix has 65 indices. If the finder returns index 65, the development warning says it is skipped but mark stamps it because it fits the backing array. Place another subject at index 65 before the frame changes and probe it. inBound uses the existing stamp and admits that subject using the invalid answer.",
+   "size": "line",
+   "cause": "membership validates against buffer capacity instead of index count",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Bound diagnostics reinitialize kept state on every access",
+   "where": "src/engine/mix/signals/bound.ts:222 (check)",
+   "severity": "low",
+   "scenario": "A signal uses two helpers with the same keep owner. One stores a value in the owner's state and the other reads it to compute the weight. A normal first read shares that state for both accesses. The diagnostic creates a fresh state for the second access, so it can warn about a positive weight that the signal would never return on a normal first read.",
+   "size": "function",
+   "cause": "diagnostic keep ignores owner identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 499
+}
