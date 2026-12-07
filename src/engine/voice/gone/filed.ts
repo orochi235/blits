@@ -243,7 +243,18 @@ export class Filed<I, V extends Filer<I>> {
       const subject = subjects[s] as I;
       const list = lists.get(subject);
       if (list === undefined || list === EMPTIED) lists.set(subject, [entry]);
-      else list.push(entry);
+      else if (entry instanceof Group) list.push(entry);
+      else {
+        // A gone voice is filed as it leaves, not in id order.
+        let k = list.length;
+        list.push(entry);
+        for (; k > 0; k--) {
+          const e = list[k - 1] as V | Group<V>;
+          if (e instanceof Group || e.id < entry.id) break;
+          list[k] = e;
+        }
+        list[k] = entry;
+      }
     }
   }
 
