@@ -209,8 +209,9 @@ export interface Patch<I, O, S = void, H = unknown> {
    */
   readonly writes: readonly (keyof O)[];
   /**
-   * The channels this patch was written against. `cue` refuses a mix whose channel of the same name
-   * is of another kind, so a patch published in one package cannot fold by another's arithmetic.
+   * The channels this patch was written against. `cue` requires the mix to have a channel of the
+   * same kind for each key the patch writes. When the patch's channel has no kind, the mix must
+   * use the same channel object.
    */
   readonly kit?: Partial<Kit<O>>;
   /** The fields of `setting.host` this patch reads. `cue` refuses a mix whose host lacks one. */
