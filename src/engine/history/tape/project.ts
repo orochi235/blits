@@ -30,8 +30,11 @@ export function projectAll(
   const kept = transport.history !== undefined;
   let t: number;
   let numbered: Frame | undefined;
-  if (typeof at === 'number') t = at;
-  else {
+  if (typeof at === 'number') {
+    if (!Number.isFinite(at))
+      throw new RangeError(`blits: project was given ${at}; it takes a mix time as a finite number`);
+    t = at;
+  } else {
     if (!kept) throw new Error('blits: reading a frame back needs a mix made with history');
     numbered = coverFrame(transport, at.frame);
     t = numbered.at;
