@@ -384,6 +384,7 @@ export class Player<I, O, C> {
     const last = this.lastNow(k, true) ?? this.firstHeld();
     const main = this.main.mix;
     if (last === undefined) {
+      this.wall = (k + 1) * FRAME;
       this.k = k;
       this.hidden = this.hiddenAt(k);
       this.fresh(k);

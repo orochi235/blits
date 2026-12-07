@@ -462,6 +462,19 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('counts hidden time once after rewinding before the first sync', () => {
+    const hiding: Scene<string, Pose, object> = { ...scene, syncing: (t) => t >= 600 };
+    const p = new Player(hiding, {}, { name: 'player-first-hidden-rewind', duration: 1000 });
+    const fresh = new Player(hiding, {}, { name: 'player-first-hidden-fresh', duration: 1000 });
+    p.at(400);
+    p.at(100);
+    p.at(600);
+    fresh.at(600);
+    expect(mixOf(p).timestamp).toBeCloseTo(mixOf(fresh).timestamp);
+    p.close();
+    fresh.close();
+  });
+
   it('scrubs back into hidden first frames and plays out of them as it first did', () => {
     const hiding: Scene<string, Pose, object> = { ...scene, syncing: (t) => t >= 100 };
     const p = new Player(hiding, {}, { name: 'player-hidden-start', duration: 1000 });
