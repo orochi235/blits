@@ -270,3 +270,28 @@ test('a held folded color is reusable as a GPU layer', (d) =>
     [0, 400],
     4,
   ));
+
+for (const [name, channel] of [
+  ['color', () => color(add())],
+  ['ink', () => ink(add())],
+] as const)
+  test(`${name}: interpolate between a folded pose and an OKLab value`, (d) =>
+    agreeArrays(
+      d,
+      channel,
+      (m, k) => {
+        m.cue({
+          patch: keys(
+            1000,
+            [
+              { at: 0, delta: { c: [0.2, 0.4, 0.1, -3] } },
+              { at: 1, delta: { c: [0.6, 0.1, 0.1, 1] } },
+            ],
+            { kit: k },
+          ),
+          subjects: cells,
+        });
+      },
+      [500],
+      4,
+    ));

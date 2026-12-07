@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Interpolate reusable folded free-blend colors on WebGPU without mixing their tags into coverage.
+
 - Reuse folded free-blend color poses as weighted layers on WebGPU.
 
 - Prevent a rounded staggered phase from advancing the GPU pass one sample early.

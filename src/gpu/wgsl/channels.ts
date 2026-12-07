@@ -2,6 +2,7 @@ import { numericOf } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { blendRuleOf } from '../../values/color/blend-modes.js';
 import { extremeOf } from '../../values/color/extremes.js';
+import { LAB_WGSL } from './lab.js';
 import { LERP_LCH_WGSL } from './lch.js';
 import { literal } from './literal.js';
 
@@ -215,6 +216,19 @@ const FREE_TAG_WGSL = `fn blits_free_tag(tag: f32) -> bool {
   return tag <= -1.0 && tag >= -5.0 && floor(tag) == tag;
 }`;
 
+const FREE_LERP_WGSL = `fn blits_free_as_color(v: array<f32, 4>) -> array<f32, 4> {
+  let tag = v[3];
+  if (!blits_free_tag(tag)) { return v; }
+  let p = vec3f(v[0], v[1], v[2]);
+  let c = blits_lab(select(p, vec3f(1.0) - p, tag == -1.0 || tag == -5.0));
+  return array<f32, 4>(c.x, c.y, c.z, 1.0);
+}
+fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> {
+  let a = blits_free_as_color(x);
+  let b = blits_free_as_color(y);
+  return array<f32, 4>(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u), mix(a[3], b[3], u));
+}`;
+
 /** A voice's OKLab contribution `v` as the clipped linear sRGB its layer shows. */
 const LAYER =
   'let c = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));';
@@ -227,6 +241,19 @@ function travel(
   rule: NonNullable<ReturnType<typeof blendRuleOf>>,
 ): Pick<ChannelCode, 'lerp' | 'lerpAll' | 'helpers'> {
   const held = rule.kind === 'stack';
+  if (!held && rule.round !== undefined)
+    return {
+      helpers: [
+        LINEAR_WGSL,
+        LAB_WGSL,
+        FREE_TAG_WGSL,
+        FREE_LERP_WGSL,
+        ...(rule.round ? [LERP_LCH_WGSL] : []),
+      ],
+      lerpAll: rule.round
+        ? 'blits_lerp_lch(blits_free_as_color(x), blits_free_as_color(y), u)'
+        : 'blits_lerp_free(x, y, u)',
+    };
   if (rule.round === false)
     return {
       helpers: LINEAR_WGSL,
