@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A ticker given a `raf` but no `caf` runs no frame it asked for before `stop`, where that frame
+  still synced its mixes, and a `wake` before it came started a second frame loop.
 - A ticker on a timer with its own `now` reads that clock once a frame, where it read it twice and
   synced to the second reading.
 - A ticker given `grain: 'timer'` runs on a timer even when its options also carry a `raf`, where

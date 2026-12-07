@@ -128,8 +128,16 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     ? (opts.caf ?? ((id: number) => g.cancelAnimationFrame?.(id)))
     : (id: unknown) => g.clearTimeout(id);
 
+  // Counts requests, so a frame `stop` could not cancel, with no `caf` to do it, runs nothing.
+  let asked = 0;
+  const ask = () => {
+    const id = ++asked;
+    pending = request((stamp) => {
+      if (id === asked) frame(stamp);
+    });
+  };
   const schedule = () => {
-    if (pending === null) pending = request(frame);
+    if (pending === null) ask();
   };
   // Set by `stop`, so a stop made inside a frame keeps that frame from asking for the next.
   let stopped = false;
@@ -147,7 +155,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     if (interval > 0 && !Number.isNaN(last)) {
       const gap = t - last;
       if (gap < interval - SLACK) {
-        pending = request(frame);
+        ask();
         return;
       }
       last = gap >= 2 * interval ? t : last + interval;
@@ -202,6 +210,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
     stop() {
       if (pending !== null) cancel(pending as number);
       pending = null;
+      asked++;
       stopped = true;
     },
     wake,

@@ -39,4 +39,18 @@ describe('ticker', () => {
     vi.advanceTimersByTime(0);
     expect(a.synced).toEqual([0]);
   });
+
+  it('runs no frame it asked for before a stop it had no cancel for', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({
+      raf: (cb) => queued.push(cb),
+    });
+    const a = busy();
+    t.add(a);
+    t.stop();
+    t.wake();
+    for (const cb of queued.splice(0)) cb(16);
+    expect(a.synced).toEqual([16]);
+    expect(queued).toHaveLength(1);
+  });
 });
