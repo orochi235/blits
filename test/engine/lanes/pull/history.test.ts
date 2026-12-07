@@ -74,29 +74,29 @@ it('leaves no completed caller buffers in its column cache or lane queue', () =>
 it.each([false, true])(
   'relinks a later row after an earlier patch cues its voice, lanes %s',
   (lanes) => {
-    const m = mix<Part, { x: number }>(scalar, { lanes });
+    const host = { armed: false };
+    const m = mix<Part, { x: number }, typeof host>(scalar, { lanes, host });
     const [a, b] = parts as [Part, Part, Part];
-    let cue = false;
     m.cue({
-      patch: patch<Part, { x: number }>(
+      patch: patch<Part, { x: number }, void, typeof host>(
         100,
-        (_phase, subject) => {
-          if (subject === a && cue) {
-            cue = false;
+        (_phase, subject, setting) => {
+          if (subject === a && setting.host.armed) {
+            setting.host.armed = false;
             m.cue({ patch: keys(100, [{ at: 0, delta: { x: 30 } }]), subjects: [b] });
           }
           return { x: 1 };
         },
-        { writes: ['x'], reads: ['x'] },
+        { writes: ['x'], reads: ['armed'] },
       ),
     });
     const x = new Float64Array(2);
     m.sync(0);
     m.pull([a, b], { x });
     m.sync(16);
-    cue = true;
+    host.armed = true;
     m.pull([a, b], { x });
-    expect(cue).toBe(false);
+    expect(host.armed).toBe(false);
     expect([...x]).toEqual([1, 31]);
   },
 );
