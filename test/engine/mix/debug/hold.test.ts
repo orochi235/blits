@@ -46,6 +46,19 @@ describe('holding', () => {
     m.close();
   });
 
+  it('rejects unsupported reverse playback when the host asks for it on a held mix', () => {
+    const m = mix<object, Pose>(K, { history: { ms: 1000 } });
+    m.sync(0);
+    const h = entryOf(m).hold();
+    expect(() => {
+      m.rate = -1;
+    }).toThrow(/only under history with a tape/);
+    m.rate = 2;
+    h.free();
+    expect(m.rate).toBe(2);
+    m.close();
+  });
+
   it("wakes the mix's own listeners when taken", () => {
     const { m, e } = setup();
     let woke = 0;

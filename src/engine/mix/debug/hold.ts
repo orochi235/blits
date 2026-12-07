@@ -3,7 +3,7 @@ import { seekUntold } from '../../history/seek/entry.js';
 import { checkSeek } from '../../history/seek/seek.js';
 import { calling, hostAhead } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
-import { checkHostTime, rampTime } from '../../time/clock.js';
+import { checkHostTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
@@ -97,9 +97,7 @@ export function hold(t: Transport): Hold {
   }
   puts.push(
     swap(t, 'ramp', (r: number, over: number) => {
-      if (!Number.isFinite(r))
-        throw new RangeError(`blits: a mix's rate is a finite number, not ${r}`);
-      rampTime(over);
+      t.checkRamp(r, over);
       later(() => ramp.call(t, r, over));
     }),
     swap(t, 'rebase', () => later(() => rebase.call(t))),

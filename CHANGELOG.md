@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A debugger hold reports an unsupported reverse rate when the host sets it.
+
 - Seeking to an unprepared paged frame throws immediately while a debugger holds the mix.
 
 - Debugger snapshots keep the bytes they first read when another property changes a shared buffer.

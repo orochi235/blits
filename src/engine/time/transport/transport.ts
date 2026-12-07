@@ -651,14 +651,18 @@ export class Transport implements TransportApi {
     this.ramp(r, 0);
   }
 
-  ramp(rate: number, over: number): void {
+  checkRamp(rate: number, over: number): void {
     if (!Number.isFinite(rate))
       throw new RangeError(`blits: a mix's rate is a finite number, not ${rate}`);
     rampTime(over);
+    if (!this.replaying && rate < 0 && !this.bare) steerable(this, rate);
+  }
+
+  ramp(rate: number, over: number): void {
+    this.checkRamp(rate, over);
     // Put off only while the whole transport sleeps: a member still playing is synced each frame.
     const members = this.members;
     if (!this.replaying && !this.projecting && members.length > 0 && members.every(dozing)) {
-      if (rate < 0 && !this.bare) steerable(this, rate);
       this.dozedRamp = { rate, over };
       for (const m of this.members) m.stir();
       return;
