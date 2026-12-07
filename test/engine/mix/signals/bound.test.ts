@@ -488,6 +488,7 @@ it('uses a finder’s reordered plot indices before the next sync', () => {
   let slot = 0;
   m.cue({
     patch: patch<Dot, Pose>(0, () => ({ gain: 2 }), { writes: ['gain'] }),
+    weight: (dot) => (dot === a ? 1 : 0),
     within: {
       find(out) {
         out[0] = slot;
