@@ -50,8 +50,8 @@ export async function run(o: RunOptions): Promise<string> {
   });
   const lanes = o.lanes ?? true;
   let s: Scenario | undefined;
-  let failed = true;
-  let findings: Finding[];
+  let failure: { error: unknown } | undefined;
+  let findings: Finding[] = [];
   try {
     records.write({
       header: {
@@ -73,22 +73,20 @@ export async function run(o: RunOptions): Promise<string> {
     s = entry.make({ seed: o.seed, size: o.size, lanes, frames: o.frames });
     await play(s, o, records, dir);
     findings = s.check();
-    failed = false;
-  } finally {
-    try {
-      s?.close();
-    } catch (error) {
-      if (!failed) {
-        failed = true;
-        throw error;
-      }
-    } finally {
-      // Preserve the failure that stopped the run before reporting a stream error.
-      await records.end().catch((e: unknown) => {
-        if (!failed) throw e;
-      });
-    }
+  } catch (error) {
+    failure = { error };
   }
+  try {
+    s?.close();
+  } catch (error) {
+    failure ??= { error };
+  }
+  try {
+    await records.end();
+  } catch (error) {
+    failure ??= { error };
+  }
+  if (failure) throw failure.error;
   writeFileSync(join(dir, 'findings.json'), `${JSON.stringify(findings, null, 2)}\n`);
   if (!o.quiet) {
     for (const x of findings) {
