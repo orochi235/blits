@@ -91,7 +91,7 @@ fn blits_axis(t: f32, b: f32, s: f32) -> f32 {
     case 16: { return select(blits_dodge(b, 2.0 * s - 1.0), blits_burn(b, 2.0 * s), s <= 0.5); }
     case 17: { return clamp(b + 2.0 * s - 1.0, 0.0, 1.0); }
     case 18: { return select(max(b, 2.0 * s - 1.0), min(b, 2.0 * s), s <= 0.5); }
-    case 19: { return select(0.0, 1.0, b + s >= 1.0); }
+    case 19: { return select(0.0, 1.0, min(b, s) >= 1.0 - max(b, s)); }
     default: { return s; }
   }
 }

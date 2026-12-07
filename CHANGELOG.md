@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Match the CPU hard-mix threshold for GPU inputs immediately below it.
+
 - Document how to avoid double-encoding sRGB in the WebGPU compositing helpers.
 
 - Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
