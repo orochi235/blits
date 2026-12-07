@@ -165,7 +165,9 @@ export interface Pulled<I> {
 /**
  * A mix's clock in a debugger's hands, and every mix's on the same transport. The host's {@link Mix.sync | `sync`}
  * still begins each frame, but the frame's gap counts at `rate`, so the mix moves at `rate` times
- * its own rate; the host's own clock calls ({@link Mix.seek | `seek`}, {@link Mix.rate | `rate`}, {@link Mix.ramp | `ramp`}, {@link Mix.rebase | `rebase`}) wait for `free`.
+ * its own rate. Host changes to that clock wait for `free`: {@link Mix.seek | `seek`},
+ * {@link Mix.rate | `rate`}, {@link Mix.ramp | `ramp`}, and {@link Mix.rebase | `rebase`}.
+ * For a shared transport, the host makes those calls on the transport itself.
  * Nothing done through a hold is recorded on the tape or in the mix's rate, and each change wakes
  * a host sleeping on {@link Mix.inert | `inert`}.
  *
