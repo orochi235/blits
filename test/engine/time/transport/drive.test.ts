@@ -43,3 +43,14 @@ describe('a drive running back', () => {
     expect(m.rate).toBe(0);
   });
 });
+
+describe('when, under a drive running back', () => {
+  it('answers Infinity for a time behind where history reaches', () => {
+    const m = taped();
+    m.sync(0);
+    m.sync(100);
+    m.rate = -1;
+    expect(m.when(-50)).toBe(Number.POSITIVE_INFINITY);
+    expect(m.when(50)).toBe(150);
+  });
+});

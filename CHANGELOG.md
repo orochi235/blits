@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `when` on a mix running back answers Infinity for a time behind the earliest one history
+  reaches, where the run back stops, rather than a timestamp it never reads that time at.
 - A mix running back at a rate below 0 that lands exactly on the earliest time history reaches
   stops there with rate 0, as one that would cross it does, rather than still reporting its
   negative rate.

@@ -109,6 +109,8 @@ export function driveFloor(transport: Transport): number {
 
 /** The host timestamp at which a drive's clock reads mix time `time`. */
 export function drivenWhen(transport: Transport, drive: Drive, time: number): number {
+  // The drive stops at its floor, so it never reads a time behind it.
+  if (time < driveFloor(transport)) return Number.POSITIVE_INFINITY;
   const c = { ...drive.clock };
   rebaseWith(c, drive.wall);
   // Behind, the clock is read as its mirror, which runs forward wherever it runs back.
