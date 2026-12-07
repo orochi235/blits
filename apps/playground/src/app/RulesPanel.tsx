@@ -70,6 +70,7 @@ export function RulesPanel({
   const rules = { ...DEFAULT_RULES, ...comp.rules };
   const kit = kitOf(comp.rules);
   const set = <K extends keyof Rules>(ch: K, spec: Rules[K]) => {
+    if (sameJson(spec, rules[ch])) return;
     const next = withKey(
       comp.rules ?? {},
       ch,
@@ -82,9 +83,9 @@ export function RulesPanel({
   const schema = useMemo(() => rulesSchema(reset), []);
   const config: Record<string, unknown> = { changed: comp.rules !== undefined };
   for (const ch of CHANNELS) {
+    if (ch === 'color') continue;
     const spec = rules[ch];
-    if (!('type' in spec))
-      config[bandOf(ch)] = !UNBOUNDED.includes(spec.rule) && spec.bounds !== undefined;
+    config[bandOf(ch)] = !UNBOUNDED.includes(spec.rule) && spec.bounds !== undefined;
   }
 
   const select = (
