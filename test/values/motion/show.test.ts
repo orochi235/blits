@@ -397,6 +397,30 @@ describe('a show', () => {
     expect(h.state).toBe('done');
   });
 
+  it('fades out a length after an any start while one of its members is still pending', () => {
+    const m = make();
+    play(
+      m,
+      {
+        cues: [
+          { name: 'x', kind: 'fb', start: 100, length: 50 },
+          {
+            kind: 'fa',
+            start: { any: [{ with: 'x' }, { with: 'never' }] },
+            length: 200,
+            fade: { out: 50 },
+          },
+        ],
+      },
+      KINDS,
+    );
+    expect(at(m, 200)[0]).toBe(1);
+    const fading = at(m, 275)[0] as number;
+    expect(fading).toBeGreaterThan(0);
+    expect(fading).toBeLessThan(1);
+    expect(at(m, 310)[0]).toBe(0);
+  });
+
   it('plays a numeric end before its start as an instant, as an anchored one', () => {
     const m = make();
     play(m, { cues: [{ name: 'back', kind: 'a', start: 100, end: 50 }] }, KINDS);

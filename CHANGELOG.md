@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An `any` anchor is known as soon as no member still unknown could answer earlier than the
+  earliest known one, counting each member's `by`. A show cue with a `length` after an `any` start,
+  whose end shifts every member by that length, used to wait for the last member and skip its fade
+  out.
 - `play` refuses a cue whose kind is only inherited, such as `"toString"`, before it cues anything.
   A kind cue with a numeric `end` before its `start` plays as an instant, as an anchored end
   already did, rather than throwing. An arc cue's empty part, such as `active: []`, counts as no
