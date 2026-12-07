@@ -69,7 +69,7 @@ export default function Signal() {
       aspect={0.42}
       caption="The gray line is the level the host writes. Each voice writes 1 and takes its weight from a signal: one slews toward the level, the other gates it."
       draw={(ctx, frame, size, ink, c) => {
-        const side = Math.min(230, size.w * 0.3);
+        const side = Math.max(100, Math.min(230, size.w * 0.3));
         const box = { x: 12, y: 12, w: size.w - side - 36, h: size.h - 40 };
         const points = (k: number) =>
           frame.history.map((h) => [h.t, h.values[k] ?? 0] as [number, number]);
@@ -114,14 +114,14 @@ export default function Signal() {
           { name: 'Slewed', value: pose?.glow ?? 0, color: ink.voice('v1') },
           { name: 'Gated', value: pose?.lit ?? 0, color: ink.voice('v2') },
         ];
-        const x = size.w - side + 24;
-        const r = Math.max(8, Math.min(22, (size.h - 40) / 8, side / 7));
+        const x = size.w - side + 10;
+        const r = Math.max(8, Math.min(22, (size.h - 40) / 8, side / 9));
         const step = (size.h - 8 - 4 * r) / 2;
         lamps.forEach((l, i) => {
           const cy = 4 + 2 * r + i * step;
           lamp(ctx, ink, x + r, cy, r, l.value, l.color);
-          label(ctx, l.name, x + 2 * r + 14, cy - 2, ink.ink);
-          label(ctx, l.value.toFixed(3), x + 2 * r + 14, cy + 14, ink.soft, 'left', true);
+          label(ctx, l.name, x + 2 * r + 10, cy - 2, ink.ink);
+          label(ctx, l.value.toFixed(3), x + 2 * r + 10, cy + 14, ink.soft, 'left', true);
         });
       }}
     />
