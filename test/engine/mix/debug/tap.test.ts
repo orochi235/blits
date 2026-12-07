@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { seekTo } from '../../../../src/engine/history/seek/seek.js';
 import { recentReads } from '../../../../src/engine/mix/debug/tap.js';
 
 import { watched } from '../../../../src/engine/mix/debug/watch.js';
@@ -42,7 +43,7 @@ describe('watching', () => {
     t.sync(32);
     expect(frames).toHaveLength(1);
     expect(frames[0]?.probed.map((p) => p.subject)).toEqual([a]);
-    expect(recentReads(m as Mixer<Part, Pose> as never)).toEqual([]);
+    expect(recentReads(m as never)).toEqual([]);
 
     stop();
     m.close();
@@ -142,7 +143,7 @@ describe('watching', () => {
       if (frames.length === 1) m.probe(b);
     });
     m.probe(a);
-    m.seek(50);
+    seekTo((m as Mixer<Part, Pose>).transport, 50);
     m.probe(a);
     m.sync(200);
     expect(frames[1]?.probed.map((p) => p.subject)).toEqual([a, b]);

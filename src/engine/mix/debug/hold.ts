@@ -1,5 +1,5 @@
 import type { Hold } from '../../../types.js';
-import { seekUntold } from '../../history/seek/entry.js';
+import { seekUntold, validateSeek } from '../../history/seek/entry.js';
 import { checkSeek } from '../../history/seek/seek.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
@@ -226,7 +226,7 @@ export function hold(t: Transport): Hold {
     },
     seek(to) {
       live();
-      checkSeek(t, to);
+      validateSeek(t, to);
       flushEach(t);
       if (freed) return;
       seekHeld(to);

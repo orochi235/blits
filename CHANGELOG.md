@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watchers receive the current frame at a valid seek boundary and let go of subjects from discarded frames or detached mixes.
 - Queued debugger seeks to paged frames keep their target time if another seek removes the frame number.
 - Paused debugger holds do not grow frame history while bookers or unresolved placements are waiting.
 - Debugger holds settle a pending rebase on entry, step through replayed clock changes, and protect their clocks and tapes during held syncs.
