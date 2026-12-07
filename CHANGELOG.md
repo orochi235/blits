@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `track` keeps one sample per time, the latest, so repeated samples at one timestamp no longer
+  grow it without bound. It throws a `RangeError` for a sample of another width than the ones it
+  holds, which used to read a `NaN` velocity, and for an infinite `ms`, which kept every sample.
 - `checkPatch` reads a patch as a mix plays it: one `setting.keep` store runs from `step` to `at`,
   `elapsed` counts through the steps, a channel written as a number in `writes` counts as declared,
   and `pack`/`unpack` round-trip through `structuredClone`, as a history store keeps them, rather

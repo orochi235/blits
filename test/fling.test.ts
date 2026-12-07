@@ -54,6 +54,24 @@ describe('track', () => {
     expect(t.velocity()).toEqual([0, 0]);
   });
 
+  it('keeps the latest of samples at one time, so a burst within a tick stays one sample', () => {
+    const t = track();
+    t.add(0, 0);
+    t.add(10, 5);
+    t.add(10, 10);
+    expect(t.velocity()).toBeCloseTo(1000, 9);
+  });
+
+  it('refuses a sample of another width until cleared', () => {
+    const t = track<number[]>();
+    t.add(0, [0]);
+    expect(() => t.add(10, [1, 2])).toThrow(RangeError);
+    t.clear();
+    t.add(20, [1, 2]);
+    t.add(30, [2, 4]);
+    expect(t.velocity()).toEqual([100, 200]);
+  });
+
   it('refuses a ms that is not positive', () => {
     expect(() => track({ ms: 0 })).toThrow(RangeError);
   });
