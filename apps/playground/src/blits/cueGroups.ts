@@ -1,4 +1,12 @@
-import type { Handle, Kit, Mix, Patch, Signal, SpanSpec } from '@msb235/blits';
+import {
+  type Handle,
+  input,
+  type Kit,
+  type Mix,
+  type Patch,
+  type Signal,
+  type SpanSpec,
+} from '@msb235/blits';
 import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
 import { type Blend, blendOf, strayOf } from './blend';
 import { type Composition, type Group, inPass, isExpr, isMotion, type Voice } from './composition';
