@@ -239,18 +239,22 @@ export function checkDriver(scene: DriverScene): string[] {
 
   try {
     // A second of history, so what is kept for history's reach stops growing within the run; the
-    // first count is taken past three of them, however few frames the scene asks for.
+    // first count is taken past three of them in mix time, however few frames the scene asks for
+    // and down to a rate of 0.1.
     const long = run(scene, false, 1000);
     if (long.r.size !== undefined) {
-      const warm = Math.max(frames, Math.ceil(3000 / FRAME));
-      for (let f = 0; f <= warm; f++) long.frame(f);
+      const least = Math.max(frames, Math.ceil(3000 / FRAME));
+      let warm = 0;
+      long.frame(0);
+      const played = () => (long.times[warm] as number) - (long.times[0] as number);
+      while (warm < least || (played() < 3000 && warm < least * 10)) long.frame(++warm);
       const before = long.r.size();
-      for (let f = warm + 1; f <= warm + 2 * frames; f++) long.frame(f);
+      // As many frames again at least, so one kept a frame grows past the margin allowed.
+      const more = Math.max(2 * frames, warm);
+      for (let f = warm + 1; f <= warm + more; f++) long.frame(f);
       const later = long.r.size();
       if (later > before * 1.5 + 8)
-        problems.push(
-          `what it keeps grew from ${before} to ${later} over ${2 * frames} more frames`,
-        );
+        problems.push(`what it keeps grew from ${before} to ${later} over ${more} more frames`);
     }
   } catch (e) {
     problems.push(`threw playing on: ${describe(e)}`);

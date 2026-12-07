@@ -221,6 +221,32 @@ describe('checkDriver', () => {
     ).toEqual([]);
   });
 
+  it('counts what a slow scene keeps once history has filled, and catches a short one keeping all', () => {
+    const keeping = (rate: number, frames: number, bounded: boolean) =>
+      checkDriver({
+        tape,
+        restores: false,
+        frames,
+        make(opts: DriverMixOptions) {
+          const m = mixFor(opts);
+          if (opts.transport) opts.transport.rate = rate;
+          else m.rate = rate;
+          const kept: number[] = [];
+          return {
+            mix: m,
+            frame() {
+              kept.push(m.now);
+              while (bounded && (kept[0] as number) < m.now - 1000) kept.shift();
+            },
+            output: () => 0,
+            size: () => kept.length,
+          };
+        },
+      });
+    expect(keeping(0.1, 240, true)).toEqual([]);
+    expect(keeping(1, 16, false)).toEqual([expect.stringMatching(/^what it keeps grew/)]);
+  });
+
   it('passes a driver whose frame work reads what its taped call set', () => {
     expect(
       checkDriver({

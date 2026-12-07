@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` counts what a driver keeps once three seconds of mix time have played, not three
+  seconds of frames, so a bounded driver at a slow rate is no longer reported as growing, and plays
+  at least as many frames again before counting a second time, so a short scene keeping an entry
+  every frame no longer passes.
 - `checkDriver`'s rebase check plays on to the last frame of the straight run and leaves out the
   sync that resumes, which moves the mix clock nothing, so it no longer skips the scene's last frame
   or rejects a driver putting out what that sync itself put out.
