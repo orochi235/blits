@@ -517,3 +517,18 @@ it('refreshes the columns and plots after an immediate live change while paused'
   expect(p.getSnapshot().samples.at(-1)?.full.glow).toBe(0);
   p.list(false);
 });
+
+it('keeps following an external seek at an endpoint while the clock stands still', () => {
+  const p = player();
+  p.setRate(0);
+  p.built.transport.seek(c.length);
+  step(p);
+  expect(p.following).toBe(true);
+  step(p, 3);
+  expect(p.following).toBe(true);
+  expect(p.t).toBe(c.length);
+  p.setRate(1);
+  step(p);
+  expect(p.following).toBe(false);
+  p.list(false);
+});

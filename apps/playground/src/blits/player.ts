@@ -231,9 +231,8 @@ export class Player {
   }
 
   /**
-   * Whether the last frame's clock was moved by something other than the player, such as blits'
-   * debug panel holding, stepping or seeking it. The score then shows where the mix is, and does
-   * not loop.
+   * Whether the player is following a clock moved outside its own sync. A clock held in place
+   * continues following until the player advances it itself.
    */
   get following(): boolean {
     return this.follows;
@@ -398,10 +397,11 @@ export class Player {
       // The booker reads the host's clock during the sync.
       this.lastHost = op.at;
       transport.sync(op.at);
-      this.follows = movedElsewhere(this.lastNow, before, expect, transport.now);
+      const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
+      this.follows = moved || (this.follows && transport.now === before);
       this.lastNow = transport.now;
       this.popHeld();
-      if (this.follows) op = { kind: 'land', at: op.at, to: transport.now };
+      if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
       transport.rebase();
       this.rebased = false;
