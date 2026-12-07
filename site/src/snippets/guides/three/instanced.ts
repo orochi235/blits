@@ -27,18 +27,23 @@ const wave = patch<number, Pose>(
   { writes: ['offset'] },
 );
 
-// The subjects are instance indices. Numbers are their own keys.
-const instances = Array.from({ length: field.count }, (_, i) => i);
-
 const f = mix<number, Pose>(DOT, { name: 'field', transport: show });
 f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60 });
 
+// The subjects are instance indices. Numbers are their own keys.
+let instances: number[] = [];
 // One column per channel: three numbers per instance for offset, one for size.
-const offset = new Float64Array(instances.length * 3);
-const size = new Float64Array(instances.length);
+let offset = new Float64Array(0);
+let size = new Float64Array(0);
 
 // Called from the meshes' frame once `show.sync` has run: one loop syncs and draws both.
 export function drawField() {
+  // Built again only when the field's count changes, as when it shows more of its capacity.
+  if (instances.length !== field.count) {
+    instances = Array.from({ length: field.count }, (_, i) => i);
+    offset = new Float64Array(field.count * 3);
+    size = new Float64Array(field.count);
+  }
   // The same array, in the same order, every frame: the mix skips looking subjects up again.
   f.pull(instances, { offset, size });
   const out = field.instanceMatrix.array;
