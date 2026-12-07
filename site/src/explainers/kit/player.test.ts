@@ -350,4 +350,13 @@ describe('the explainer player', () => {
     expect(f?.hidden).toBe(false);
     p.close();
   });
+
+  it('shows an empty pose for a subject scrubbed back to before it was first probed', () => {
+    const late: Scene<string, Pose, object> = { ...scene, probing: (t) => t >= 500 };
+    const p = new Player(late, {}, { name: 'player-probe-late', duration: 1000 });
+    for (let k = 0; k <= 36; k++) p.at(k * FRAME);
+    expect(p.at(600).poses[0]).toHaveProperty('x');
+    expect(p.at(100).poses[0]).toEqual({});
+    p.close();
+  });
 });

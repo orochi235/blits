@@ -381,6 +381,8 @@ export class Player<I, O, C> {
         this.poses[i] = this.main.mix.project({ frame: seq }).probe(s, {} as O);
         return;
       }
+      // Never asked about by then: the empty pose a fresh run shows.
+      this.poses[i] = {} as O;
     });
     if (scene.ledger) {
       const focus = scene.ledger.subject(this.subjects);
