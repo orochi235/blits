@@ -63,13 +63,13 @@ export interface Transport {
    */
   prepare(time: number): Promise<void>;
   /**
-   * As `Mix.time`: the mix time the clock will read at host `timestamp`, by the rate and any ramp
-   * in force at the last sync. Every mix on it reads the same.
+   * As `Mix.time`: the mix time at host `timestamp`, using retained pace for past timestamps.
+   * Every mix on it reads the same.
    */
   time(timestamp: number): number;
   /**
-   * As `Mix.when`: the host timestamp at which the clock reads mix time `time`, and Infinity where
-   * it stops short of it. Meant for times at or after `now`.
+   * As `Mix.when`: the host timestamp for a mix time, using retained pace for times before `now`
+   * and returning Infinity where the clock cannot reach the time.
    */
   when(time: number): number;
   /** The mix time at the last sync or seek; NaN before the first. */

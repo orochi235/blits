@@ -20,8 +20,14 @@ export function marksOf(e: Watched, backMs: number): MarkInfo[] {
     const out: MarkInfo[] = [];
     for (const k of mix.marks(from, to)) {
       const at = mix.time(k.timestamp);
-      if (at < lo || at > hi) continue;
-      if (k.timestamp > timestamp && k.timestamp - mix.when(at) > 1e-3) continue;
+      if (!(at >= lo && at <= hi)) continue;
+      if (k.timestamp > timestamp) {
+        const before = Math.max(
+          timestamp,
+          k.timestamp - Math.max(1e-3, Math.abs(k.timestamp) * Number.EPSILON),
+        );
+        if (mix.time(before) === at) continue;
+      }
       out.push({
         at,
         mark: k.mark ?? null,

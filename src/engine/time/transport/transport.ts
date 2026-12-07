@@ -632,6 +632,7 @@ export class Transport implements TransportApi {
   }
 
   time(timestamp: number): number {
+    if (timestamp < this.last) return readingAt(this, timestamp - this.offset);
     const drive = this.drive;
     if (drive === null) {
       const u = this.hostAt(timestamp);
@@ -657,6 +658,7 @@ export class Transport implements TransportApi {
   when(time: number): number {
     const drive = this.drive;
     if (drive === null) return hostOf(this, time);
+    if (time < this.now && time >= driveFloor(this)) return hostOf(this, time);
     return drivenWhen(this, drive, time);
   }
 
