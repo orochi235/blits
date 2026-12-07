@@ -14,6 +14,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Folded poses use only a delta’s own channel fields, including when a channel name matches an inherited property.
+
+- Typed-array channels clamp to representable values inside their bounds and reject ranges that the array cannot represent.
+
 - Standalone folds reject an in-place channel whose class-instance rest cannot be copied.
 
 - Rest checks compare copied plain objects and cyclic arrays without mistaking them for activity.

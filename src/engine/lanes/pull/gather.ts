@@ -290,7 +290,10 @@ export function gather<I, O>(
   delta: Record<string, unknown>,
 ): void {
   const chans = lane.chans;
-  for (let i = 0; i < chans.length; i++) lane.values[i] = delta[(chans[i] as Laned).name];
+  for (let i = 0; i < chans.length; i++) {
+    const name = (chans[i] as Laned).name;
+    lane.values[i] = Object.hasOwn(delta, name) ? delta[name] : undefined;
+  }
 }
 
 /** Folds what `gather` read into a subject's laned values, at `Arg.WEIGHT`. */
@@ -317,7 +320,7 @@ export function foldDelta<I, O>(
   // ran (bench/allocs.mjs, 2026-10-20).
   let ch = chans[0] as Laned;
   if (n > 0) {
-    const v = delta[ch.name];
+    const v = Object.hasOwn(delta, ch.name) ? delta[ch.name] : undefined;
     if (typeof v === 'number' && ch.scalar && ch.plain) {
       const into = this.into;
       if (into === null) {
@@ -331,7 +334,7 @@ export function foldDelta<I, O>(
   }
   ch = chans[1] as Laned;
   if (n > 1) {
-    const v = delta[ch.name];
+    const v = Object.hasOwn(delta, ch.name) ? delta[ch.name] : undefined;
     if (typeof v === 'number' && ch.scalar && ch.plain) {
       const into = this.into;
       if (into === null) {
@@ -345,7 +348,7 @@ export function foldDelta<I, O>(
   }
   ch = chans[2] as Laned;
   if (n > 2) {
-    const v = delta[ch.name];
+    const v = Object.hasOwn(delta, ch.name) ? delta[ch.name] : undefined;
     if (typeof v === 'number' && ch.scalar && ch.plain) {
       const into = this.into;
       if (into === null) {
@@ -359,7 +362,7 @@ export function foldDelta<I, O>(
   }
   for (let i = 3; i < n; i++) {
     ch = chans[i] as Laned;
-    const v = delta[ch.name];
+    const v = Object.hasOwn(delta, ch.name) ? delta[ch.name] : undefined;
     if (typeof v === 'number' && ch.scalar && ch.plain) {
       const into = this.into;
       if (into === null) {

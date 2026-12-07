@@ -33,7 +33,7 @@ export function fold<O>(
     if (!(w > 0)) continue;
     const delta = deltas[i] as Record<string, unknown>;
     for (const key of names) {
-      const value = delta[key];
+      const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
       if (value === undefined) continue;
       const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
       if (channel.rest !== undefined && channel.scale)

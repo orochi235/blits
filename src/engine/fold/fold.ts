@@ -11,6 +11,7 @@ import type { Voice } from '../voice/voice.js';
 import { ownProto } from './blank.js';
 import { foldNumber, isVec, numericOf } from './channels.js';
 import { indexed, near } from './rest-equality.js';
+import { clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
 import { restsIn } from './vec/members.js';
 
@@ -136,7 +137,7 @@ export function apply<I, O>(
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i] as number;
     const key = this.names[slot] as string;
-    const value = delta[key];
+    const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
     if (value === undefined) continue;
     const op = this.scalars[slot];
     if (op !== undefined && typeof value === 'number') {
@@ -186,10 +187,7 @@ export function bound(channel: Channel<unknown>, v: unknown): unknown {
   const [lo, hi] = channel.bounds as readonly [number, number];
   if (typeof v === 'number') return v < lo ? lo : v > hi ? hi : v;
   if (indexed(v) && !(v instanceof BigInt64Array || v instanceof BigUint64Array))
-    for (let i = 0; i < v.length; i++) {
-      const x = v[i] as number;
-      v[i] = x < lo ? lo : x > hi ? hi : x;
-    }
+    clampIndexed(v, lo, hi);
   return v;
 }
 
