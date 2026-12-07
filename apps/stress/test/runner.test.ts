@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { digest } from '@stress/digest';
 import { parse } from '@stress/flags';
+import { scenarios } from '@stress/registry';
 import { main, run } from '@stress/run';
 import { afterEach, expect, test, vi } from 'vitest';
 
@@ -128,6 +129,43 @@ test('finds no scenario named for an object property', async () => {
   await expect(
     run({ name: 'toString', size: 1, frames: 1, seed: 1, root: scratch(), quiet: true }),
   ).rejects.toThrow(/no scenario/);
+});
+
+test('closes the scenario and flushes its records when a step throws', async () => {
+  const root = scratch();
+  let closed = 0;
+  scenarios.throws = {
+    size: 1,
+    frames: 10,
+    blurb: '',
+    make: () => ({
+      name: 'throws',
+      frameMs: 16,
+      width: 0,
+      step(f) {
+        if (f === 3) throw new Error('step 3');
+      },
+      read() {},
+      stats: () => ({}),
+      check: () => [],
+      close() {
+        closed++;
+      },
+    }),
+  };
+  try {
+    await expect(
+      run({ name: 'throws', size: 1, frames: 10, seed: 1, root, quiet: true }),
+    ).rejects.toThrow('step 3');
+  } finally {
+    delete scenarios.throws;
+  }
+  expect(closed).toBe(1);
+  const [dir] = readdirSync(root);
+  const lines = readFileSync(join(root, dir as string, 'frames.jsonl'), 'utf8')
+    .trim()
+    .split('\n');
+  expect(lines).toHaveLength(4);
 });
 
 test('digests windows as the maxima and quantiles of window figures', async () => {
