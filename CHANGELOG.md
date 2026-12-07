@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU shader fields can have whitespace around their member access dots.
+
 - A seek back from a history store finds every motion stretch where changes made in two frames
   land in time order between each other, where the store could keep only the last of a frame's.
 - A read back to the earliest frame memory keeps shows a motion subject as that frame did, where a

@@ -36,6 +36,12 @@ const runnerOf = (patch: object): Runner => {
 const stub: Runner = { key: 'stub', helpers: '', wgsl: 'out.v = 1.0;', writes: ['v'], fields: [] };
 
 describe('kernel', () => {
+  it('prefixes fields even when a formatter separates the member tokens', () => {
+    expect(prefixed('out . y = subject. x + params .k;')).toBe(
+      'out.o_y = subject.s_x + params_k;',
+    );
+  });
+
   const k = kernel([runnerOf(a), runnerOf(b)], channels, 100);
   it('holds a function and a switch arm per runner', () => {
     expect(k.code).toContain('fn run_0(');

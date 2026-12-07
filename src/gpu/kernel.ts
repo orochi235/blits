@@ -49,9 +49,9 @@ export const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
  */
 export function prefixed(wgsl: string): string {
   return wgsl
-    .replace(/\bout\.([A-Za-z_][A-Za-z0-9_]*)/g, 'out.o_$1')
-    .replace(/\bsubject\.([A-Za-z_][A-Za-z0-9_]*)/g, 'subject.s_$1')
-    .replace(/\bparams\.([A-Za-z_][A-Za-z0-9_]*)/g, 'params_$1');
+    .replace(/\bout\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g, 'out.o_$1')
+    .replace(/\bsubject\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g, 'subject.s_$1')
+    .replace(/\bparams\s*\.\s*([A-Za-z_][A-Za-z0-9_]*)/g, 'params_$1');
 }
 
 const ty = (axes: number) => (axes === 1 ? 'f32' : `array<f32, ${axes}>`);
