@@ -1,6 +1,7 @@
 import { kit, mix, patch, sum, ticker } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { frameTime, isHeld, watchHeld } from '../loop';
+import { fadeToRest, type Settling } from '../settle';
 
 interface Bar {
   el: HTMLElement;
@@ -74,6 +75,9 @@ export default function run(root: HTMLElement): () => void {
   // The page's Pause button.
   let held = isHeld(root);
   let rebase = true;
+  // The settle that faded the trip as the window lost focus, and whether it is still under way.
+  let rest: Settling | undefined;
+  let resting = false;
 
   const show = () => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
@@ -84,12 +88,16 @@ export default function run(root: HTMLElement): () => void {
   };
 
   const pose = { x: 0 };
-  const unafter = frames.after(() => {
+  const unafter = frames.after((t) => {
     count++;
     m.probe(bar, pose);
     el.style.left = `calc(${pose.x} * (100% - 6rem))`;
     state = away || held ? 'paused' : m.inert ? 'asleep' : 'awake';
     show();
+    if (resting && rest?.over(t)) {
+      resting = false;
+      frames.stop();
+    }
   });
   const unwake = m.onWake(() => {
     state = 'awake';
@@ -130,25 +138,41 @@ export default function run(root: HTMLElement): () => void {
   };
   const going = () => {
     if (away || held) return;
+    rest?.rise();
+    rest = undefined;
     m.rebase();
     // While hidden, the timeout decides whether the time away comes off the clock.
     if (hiding !== 0) m.sync(performance.now());
     else frames.wake();
   };
+  // Losing focus while it plays, it first settles the trip to rest, as `loop` does.
   const blur = () => {
     if (away) return;
     away = true;
-    if (!held) stopped();
+    if (held) return;
+    if (hiding !== 0 || m.inert) stopped();
+    else {
+      rest = fadeToRest(() => [m]);
+      resting = true;
+    }
   };
   const focus = () => {
     if (!away) return;
     away = false;
-    going();
+    if (resting && !held) {
+      // Still settling, so frames still come: the trip rises from where the fade has it.
+      resting = false;
+      rest?.rise();
+      rest = undefined;
+    } else going();
   };
   const hold = (now: boolean) => {
     const was = held;
     held = now;
-    if (held && !was && !away) stopped();
+    if (held && resting) {
+      resting = false;
+      stopped();
+    } else if (held && !was && !away) stopped();
     else if (!held && was) going();
   };
   window.addEventListener('blur', blur);
