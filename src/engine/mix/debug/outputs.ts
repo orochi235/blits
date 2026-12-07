@@ -16,13 +16,7 @@ function plainCopy(v: unknown, met: Map<object, unknown>): unknown {
   if (typeof v !== 'object' || v === null) return v;
   const had = met.get(v);
   if (had !== undefined) return had;
-  if (Array.isArray(v)) {
-    const out: unknown[] = [];
-    met.set(v, out);
-    for (let i = 0; i < v.length; i++) out.push(plainCopy(v[i], met));
-    return out;
-  }
-  const out: Record<string, unknown> = {};
+  const out = Array.isArray(v) ? new Array(v.length) : {};
   met.set(v, out);
   for (const k of Object.keys(v))
     Object.defineProperty(out, k, {
