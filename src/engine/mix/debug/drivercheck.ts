@@ -123,6 +123,30 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
  * @category patch
  */
 export function checkDriver(scene: DriverScene): string[] {
+  const made: DriverRun[] = [];
+  const tracked: DriverScene = Object.create(scene, {
+    make: {
+      value(opts: DriverMixOptions) {
+        const r = scene.make(opts);
+        made.push(r);
+        return r;
+      },
+    },
+  });
+  try {
+    return checks(tracked);
+  } finally {
+    // Closed, so a debugger listing the registry is told each scene mix is gone.
+    for (const r of made)
+      try {
+        r.mix.close();
+      } catch {
+        // A mix the driver closed or broke itself.
+      }
+  }
+}
+
+function checks(scene: DriverScene): string[] {
   const problems: string[] = [];
   const frames = scene.frames ?? 240;
   if (!(Number.isInteger(frames) && frames > 0))

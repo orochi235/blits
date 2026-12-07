@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` closes every mix its scene made once it is done, so a debugger listing the registry
+  is told each is gone rather than holding them.
 - `checkDriver` makes the call that starts a new future right at the frame it seeks back to, and
   makes it a taped call that does nothing rather than a mark, so a short scene no longer plays the
   driver's own call again before branching, and a driver that reads marks no longer sees one only in

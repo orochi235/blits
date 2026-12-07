@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { kit, mix, patch, sum } from '../../../../src/index.js';
+import { kit, mix, patch, sum, watched } from '../../../../src/index.js';
 import { checkDriver, type DriverMixOptions } from '../../../../src/testing.js';
 import type { TapeMaker } from '../../../../src/types/history.js';
 
@@ -45,6 +45,20 @@ function scene(by: 'played' | 'host', keep: 'bounded' | 'all' = 'bounded') {
 }
 
 describe('checkDriver', () => {
+  it('closes every mix it made, so a debugger is told each is gone', () => {
+    const open = new Set<number>();
+    const stop = watched().on((c) => {
+      if (c.kind === 'add') open.add(c.entry.id);
+      else open.delete(c.id);
+    });
+    try {
+      checkDriver(kicked(true));
+    } finally {
+      stop();
+    }
+    expect(open.size).toBe(0);
+  });
+
   it('passes a driver that owes by mix.played and keeps a bounded log', () => {
     expect(checkDriver(scene('played'))).toEqual([]);
   });
