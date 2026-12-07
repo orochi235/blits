@@ -204,8 +204,6 @@ section here.
 
 ### Fixed
 
-- The panel can step a held mix with a tape when the host has paused its clock.
-
 - The scrub bar stays where it was put until the page reports the clock, where it snapped back to
   the time before the seek and could seek back there. In the DevTools extension, whose replies
   come late, a scrub mostly went nowhere.
@@ -230,8 +228,6 @@ section here.
 
 ### Fixed
 
-- The panel can step a held mix with a tape when the host has paused its clock.
-
 - Marks plot at their mix time by the mix's own clock, so one behind a rate change, a ramp, or a
   pause lands where it plays. Marks announced ahead of a paused mix are left out, where they all
   showed at one moment.
@@ -243,8 +239,6 @@ section here.
 ## 1.2.0
 
 ### Fixed
-
-- The panel can step a held mix with a tape when the host has paused its clock.
 
 - A plot holding one sample, before the first frame or on picking a subject while paused, labels
   its time axis across a second, not in ticks a nanosecond apart.
@@ -310,8 +304,6 @@ section here.
 
 ### Fixed
 
-- The panel can step a held mix with a tape when the host has paused its clock.
-
 - ◎ pick finds a subject that a mix other than the selected one reads only through `pull`, such
   as an instance index, and switches to that mix. It looked only in subject lists, which leave
   out what an unwatched mix reads.
@@ -335,8 +327,6 @@ section here.
 
 ### Fixed
 
-- The panel can step a held mix with a tape when the host has paused its clock.
-
 - A panel that subscribes late, such as one reloaded, gets the picked mix's subject list and
   voices at once. It used to wait for the list to change and for frames to run.
 
@@ -350,8 +340,6 @@ section here.
 ## 0.3.1
 
 ### Fixed
-
-- The panel can step a held mix with a tape when the host has paused its clock.
 
 - Built and tested against engine 0.15.1. The peer range, `^0.15.0`, is unchanged.
 
