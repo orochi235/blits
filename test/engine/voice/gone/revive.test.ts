@@ -1,5 +1,5 @@
 import { createHistory as tape } from '@weasel-js/history';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
 import { HistoryMiss } from '../../../../src/engine/history/paging.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
@@ -7,6 +7,7 @@ import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { peak } from '../../../../src/engine/mix/signals/signals.js';
 import { leftCount, MOST, type Past } from '../../../../src/engine/time/origin.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { Outs } from '../../../../src/engine/voice/gone/revive.js';
 import { VoiceHandle } from '../../../../src/engine/voice/handle.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
 import type {
@@ -272,5 +273,32 @@ describe('a voice whose leaving a later frame decided', () => {
     play(scene, frames, opts(store));
     const paged = [...store.held.values()].find((p) => p.stream === 'voice');
     expect((paged?.data as { doneAt: number; decidedAt: number }).decidedAt).toBe(150);
+  });
+});
+
+describe('Outs', () => {
+  it('registers a handle paged again and again once, and lets it go when taken back', () => {
+    const registry = FinalizationRegistry.prototype;
+    let held = 0;
+    const register = vi.spyOn(registry, 'register').mockImplementation(() => {
+      held++;
+    });
+    const unregister = vi.spyOn(registry, 'unregister').mockImplementation(() => {
+      held = Math.max(0, held - 1);
+      return true;
+    });
+    try {
+      const outs = new Outs();
+      const h = {};
+      for (let i = 0; i < 5; i++) {
+        outs.add(1, 100, h);
+        expect(outs.take(1)).toBe(h);
+      }
+      outs.add(1, 100, h);
+      expect(held).toBe(1);
+    } finally {
+      register.mockRestore();
+      unregister.mockRestore();
+    }
   });
 });

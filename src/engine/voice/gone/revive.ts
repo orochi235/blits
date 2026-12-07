@@ -82,14 +82,18 @@ export class Outs {
   /** Notes a paged voice's handle, and the latest mix time a seek finds that voice playing. */
   add(id: number, doneAt: number, h: object): void {
     this.out.set(id, { doneAt, handle: new WeakRef(h) });
-    this.gone.register(h, id);
+    // A handle paged again after a seek revived it is registered once, not once a paging.
+    this.gone.unregister(h);
+    this.gone.register(h, id, h);
   }
 
   /** Takes a revived voice's handle back, undefined where none is held. */
   take(id: number): object | undefined {
     const e = this.out.get(id);
     this.out.delete(id);
-    return e?.handle.deref();
+    const h = e?.handle.deref();
+    if (h !== undefined) this.gone.unregister(h);
+    return h;
   }
 
   /** The id of a voice that left after `t` and that `has` lacks; undefined for none. */
