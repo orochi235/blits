@@ -348,8 +348,12 @@ export class Player {
   }
 
   setLevel(name: string, value: number): void {
+    const level = this.built.levels.get(name);
+    if (!level) return;
     this.slid.set(name, value);
-    this.built.levels.get(name)?.set(value);
+    level.set(value);
+    this.shown();
+    this.emit();
   }
 
   private author(levels: readonly Level[]): void {

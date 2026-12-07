@@ -242,6 +242,22 @@ describe('Player', () => {
     expect(bits(still.columns)).not.toEqual(want);
   });
 
+  it('redraws the paused stage and plots when a live level changes', () => {
+    const comp: Composition = {
+      ...c,
+      voices: c.voices.map((v) => ({ ...v, weight: { code: 'level("k")' } })),
+    };
+    const p = new Player(() => compile(comp, subjects, { solos: true }), subjects);
+    p.pick(1);
+    p.seek(750);
+    const before = p.columns.offset[2] as number;
+    expect(before).toBeGreaterThan(0);
+    p.setLevel('k', 0);
+    expect(p.t).toBe(750);
+    expect(p.columns.offset[2]).toBe(0);
+    expect(p.getSnapshot().samples.at(-1)?.weights.get('sp')).toBe(0);
+  });
+
   it('an edit to a level drops its slider move; an unchanged level keeps it', () => {
     let comp = c;
     const p = new Player(() => compile(comp, subjects, { solos: true }), subjects);
