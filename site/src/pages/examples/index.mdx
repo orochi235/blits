@@ -12,7 +12,7 @@ import Listing from '../../components/Listing.astro';
 
 ## Staggered text reveal
 
-Each letter is a subject. One voice reaches all of them, and its [`stagger`](VoiceSpec.stagger) delays each letter by its place in the line. [`freeze`](VoiceSpec.freeze) holds a letter's first frame before its turn and its last frame after, until the voice fades out. See [Voice](../voice/).
+Each letter is a subject. One voice reaches all of them, and its [`stagger`](VoiceSpec.stagger) delays each letter by its place in the line. The voice loops a patch with a rise, a hold, a fade, and a gap before each letter rises again. See [Voice](../voice/).
 
 <Live client:only="react" of="examples/reveal.ts" />
 
