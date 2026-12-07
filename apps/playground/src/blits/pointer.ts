@@ -2,7 +2,7 @@ import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
 import type { Composition, StageSpec } from './composition';
 import { bare } from './expr';
 import type { Mixed } from './kit';
-import type { Subject } from './stage';
+import { lettersIn, type Subject } from './stage';
 
 /** Where the stage's pointer is, in dots: `x` by column, `y` by row. Every `around` circle follows it. */
 export class Pointer {
@@ -16,7 +16,7 @@ export class Pointer {
   static centerOf(stage: StageSpec): Pointer {
     return stage.kind === 'dots'
       ? new Pointer((stage.cols - 1) / 2, (stage.rows - 1) / 2)
-      : new Pointer(([...stage.text].length - 1) / 2, 0);
+      : new Pointer((lettersIn(stage.text).length - 1) / 2, 0);
   }
 
   move(x: number, y: number): void {

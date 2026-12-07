@@ -10,6 +10,7 @@ import {
   MAX_TEXT,
   type StageSpec,
 } from './composition';
+import { lettersIn } from './stage';
 
 export const DEFAULT_DOTS = { cols: 12, rows: 6 } as const;
 export const DEFAULT_TEXT = 'blits';
@@ -36,10 +37,10 @@ export function sizeDots(
   };
 }
 
-/** A letters stage of `text`, cut to `MAX_TEXT` code points as `load` counts them. */
+/** A letters stage of `text`, cut to `MAX_TEXT` letters as `load` counts them. */
 export const lettersOf = (text: string): StageSpec => ({
   kind: 'letters',
-  text: [...text].slice(0, MAX_TEXT).join(''),
+  text: lettersIn(text).slice(0, MAX_TEXT).join(''),
 });
 
 /** The composition with that length in whole ms, clamped to 1..MAX_LENGTH; a non-number changes nothing. */
