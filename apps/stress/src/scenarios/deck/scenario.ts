@@ -78,6 +78,9 @@ export const deck: Make = ({ seed, size, lanes }) => {
    * they are reported once and left out of the comparison with the live deck.
    */
   function check(): Finding[] {
+    checked = 0;
+    checkedMid = 0;
+    framedAt = 0;
     const found: Finding[] = [
       ...pres.errors().map((what) => ({ kind: 'fail' as const, what })),
       ...watch.findings(),
