@@ -16,67 +16,9 @@ Owner tags:
 
 ## Engine
 
-- **[maintainer] What should GPU readback return for an oversized destination?** (2026-12-07,
-  `core.gpu.side` D11, guided fix 35): `GpuSide.read` promises to return the supplied array if it
-  fits, while `GpuRead.values` promises the exact result length. The implementation and tests
-  return a truncated view. Confirm whether to document that view or return the supplied array.
-
-- **[maintainer] A mix can't start off the debug list** (2026-12-07, `site.src.explainers.kit.scene`
-  D24): `mix()` always registers it (`made` → `register` in `src/engine/mix/mixer.ts`), so a scratch
-  mix an explainer makes shows in the panel. Fixing it takes a new `MixOptions` field.
-- **[maintainer] A debugger hold never fires `Mix.onWake`** (2026-12-07, found by guided fix 5):
-  `hold()` calls `transport.woke()`, not `mix.wake()`, so a page learns it is held only when a sync
-  leaves the clock unmoved, and an event due on the first held frame can run early. The explainer
-  player's `onWoken` and play-on-wake describe a case that never fires.
-- **[maintainer] Is "drag, then snap back" a supported use of `fling` with a spring?** (2026-12-07,
-  `core.fling` D11): a press can't stop a spring, so a held spring drifts back toward its target
-  while the pointer sits still. Narrow `fling` to glides in its types and docs, retarget a spring to
-  where it's held on press (losing its old target), or document that it keeps pulling?
-- **[maintainer] Under a debugger hold, which time do host timestamps report?** (2026-12-07,
-  `core.mix.debug.tap` D7): `mix.timestamp`, the transport's `timestamp`, and marked or booked host
-  times could report the real last sync (as the docs say; the transport then keeps and translates two
-  clocks) or the frozen time the hold drives (keeps the hold out of history; a doc line on `Hold`).
-- **[maintainer] Should every probe stamp rest, so `atRest` can answer for earlier probes?**
-  (2026-12-07, `core.mix.signals.signals` D7, guided fix 18): probes stamp only once `restStamps`
-  exists, so a frame's first `atRest` can't answer for a probe made before it. Stamping always costs a
-  store write and a rest check on every probe, even for mixes that never call `atRest`; the other
-  option narrows the documented promise.
-- **[maintainer] Should `book` refuse an `ahead` that isn't finite?** (2026-12-07,
-  `core.time.transport.book` D17, guided fix 19): with `ahead: Infinity` and a voice that loops
-  forever, the booking scan never ends. Refusing a non-finite `ahead` throws for today's working case
-  (`ahead: Infinity` with finite voices); the alternative skips endless voices when the window has no end.
 - **[agent] A mix without history keeps every clock change back to its oldest live voice's start**
   (2026-12-07, `core.time.transport.book` D8, guided fix 19): a voice that loops forever while the
   rate changes every frame keeps that list growing, so D8's memory bound holds only for finite voices.
-- **[maintainer] Should blits refuse a blend under a span that plays its children in sequence?**
-  (2026-12-07, `apps.playground.blits.groupEdits` D12): `checkPatchChild` accepts blend members as a
-  span's children, and a `queue` span plays them one after another, so the blend never mixes. Options:
-  give a blend's members one shared slot in a span (changes span layout), refuse it in the engine, or
-  refuse it only in the playground.
-- **[maintainer] Should the `blend:` role prefix be reserved?** (2026-12-07,
-  `apps.playground.blits.groupEdits` D13): `mix.blend` names its members' role `blend:<n>` in the
-  namespace authors write roles in, so an authored role "blend:1" silently joins a blend. Reserve the
-  prefix and refuse it at cue (breaks such roles), or make generated roles uncollidable (a non-string
-  key, which changes what the panel and `describe` show)?
-- **[maintainer] Must a restoring driver's `output()` be right straight after a seek, before the next
-  `frame()`?** (2026-12-07, `core.mix.debug` D51, guided fix 22): nothing documents it; `frame()` is
-  described only as what the host calls after each sync. Checking for it in `checkDriver` tightens a
-  public contract and fails the passing driver in "passes a driver whose frame work reads what its
-  taped call set", whose output updates only in `frame()`.
-- **[maintainer] How does a step after a pending rebase settle that rebase?** (2026-12-07,
-  `core.mix.debug` D15, guided fix 22): under a tape, the rebase's sync moves the transport's host-time
-  cursor on by `held`, and `paced().hold` keeps the clock still for the next frame number. Settling it
-  without a frame changes `Transport.syncAt` (and `transport.ts`, at 699 lines, needs splitting
-  first); the lighter option settles it when the hold is taken, which starts one frame at hold time.
-- **[maintainer] Should a step that replays a recorded rate change land exactly?** (2026-12-07,
-  `core.mix.debug` D6, guided fix 22): the step computes its end at the old rate and overshoots.
-  Landing exactly means stopping at each recorded rate change on the tape (`replay`/`hostAhead`);
-  the alternative accepts the overshoot and documents it.
-- **[maintainer] In a strict read of the frame where a mix was dropped before the read, does
-  `of(dropped)` throw or read the mix?** (2026-12-07, `core.history.tape` D36, guided fix 23): the fix
-  (backed out in e4bcfe7b) fails "reads back a mix dropped after the time read, as a seek there puts it
-  back" in `test/engine/time/transport/transport.test.ts`, which reads `project(350).of(orbs)` for a mix
-  dropped in that frame before anything read it.
 - **[agent] An anchor after a departed owner's child lands later under history** (2026-12-07,
   found by guided fix 29): `{ after: { score: 'music', name: 'beat' }, by: 1000 }` to a child that
   ended at 50 after its owner left answers 1050 without history but 1200 with it. The departed
@@ -84,45 +26,16 @@ Owner tags:
 - **[agent] Two within-frame change ordinals** (2026-12-07, `core.voice.gone` D10, guided fix 29):
   `change()` now numbers each change in its frame, per patch, for `same` to compare, because
   `core.history.unpage` D14's ordinal wasn't on that branch. Fold them into one when both are on `main`.
-- **[maintainer] From when does an untimed change on an unstamped subject count?** (2026-12-07,
-  `core.motion.laws` D16, guided fix 27): the ruling said from the read's own time, but `mix.trace`
-  reads many times and needs one shared time; that fix broke "a tween > plays its stretches exactly"
-  in `packages/tone/test/curves.test.ts` and was backed out (17ffe1e9). Counting from the mix time
-  it was made, as now, breaks a staggered voice, whose voice time differs. Convert `made` into the
-  subject's voice time, or say how a trace stamps a change?
-- **[maintainer] Does `core.history.tape` D10 happen?** (2026-12-07, guided fix 23): the fixer
-  couldn't reproduce it. Rate 0, then a fade at rest, then a handle seek in a second paused frame
-  projected the same as live without the ruled stop-at-each-paused-frame change, so it wasn't made.
-  Ruling it needs a scenario where the second frame's call reaches the tape.
-- **[maintainer] May a blend's `by` read member state?** (2026-12-07, `apps.playground.blits.kit`
-  D5): the engine reads `by` with the setting of whichever member asks first, so even the full mix
-  depends on order, and a solo can't reproduce it. Document that `by` must not read member state, or
-  have the engine always read it as member 0 and say so?
-- **[maintainer] May an owned voice's start mark fall before its owner opens?** (2026-12-07,
-  `core.time.resolve` D23 and D32, guided fix 12): keeping it at or after the owner's opening breaks
-  `test/span-floors.test.ts` "starts before its span began where its floor says", which requires a
-  span child to start before its span. Relatedly, should a sibling of a child placed before its
-  owner's `seek` start when the owner opens, or keep waiting as `resolve`'s comment says?
-- **[maintainer] Should `mix.blend`'s refusal name the member it refused?** (2026-12-07,
-  `apps.playground.blits.cueGroups` D5, guided fix 14): the error doesn't say which, so the
-  playground can't mark it. Name it in the message, or attach its index to the error?
-- **[maintainer] May a show's kind give its voice a `score`?** (2026-12-07, `core.index` D23, guided
-  fix 13): a bare anchor matches only voices in the asker's own score, and no query form means "same
-  owner, any score", so rewriting it to `{ name, score }` would search the whole transport instead of
-  the show's own cues. Either `play` refuses a kind-supplied score, or a new query form is added.
-- **[maintainer] A paused transport's tape keeps the calls of held frames that expired**
-  (2026-12-07, `core.time.transport.transport` D26, guided fix 8): a seek back to the frame before
-  the pause replays every call made during it, so pruning them would replay a different state. The
-  only correct fix raises the history floor, and `horizon` with it, to the held mix time once held
-  frames expire, which moves what a seek can reach. Should it?
 - **[agent] A debug snapshot of an exotic pose still runs its getters twice** (2026-12-07,
   `core.mix.debug` D22, guided fix 7): the debug clone copies plain, `Date` and typed-array values
   itself, but a pose holding a `Map`, `Set`, class instance or nesting past two levels still goes to
   `structuredClone(v)`, which reads every getter again.
 
-- **[maintainer] A span with `freeze: 'after'` never resolves its `played`** (2026-12-07, found by
-  guided fix 4): each child's `played` resolves true, the span's stays pending. Bug, or does a frozen
-  span count as never finished? The in-order guide listing waits on each line's `played` meanwhile.
+- **[agent] A span with `freeze: 'after'` never resolves its `played`** (2026-12-07, found by
+  guided fix 4; ruled a bug 2026-12-07): the docs promise a span's `played` settles at its `coast`,
+  but it settles only in `closed()` (`src/engine/voice/fade.ts`), run from `release`, which a frozen
+  span never reaches. Run the `closed` check when a frame passes the span's coast mark too; then let
+  the in-order guide (`site/src/snippets/guides/in-order/sequence.ts`) await the span's `played`.
 
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
