@@ -42,6 +42,7 @@ describe('mount', () => {
       unmount();
     });
     expect(watched().history).toBeUndefined();
+    m.close();
   });
 
   it("leaves a history the app set, and a second panel's, standing", async () => {

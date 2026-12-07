@@ -19,7 +19,7 @@ export function encode(value: unknown): string {
     if (!record(v)) return v;
     const entries = Object.entries(v);
     return entries.some(([k]) => k.startsWith('$'))
-      ? Object.fromEntries(entries.map(([k, item]) => [k.startsWith('$') ? '$' + k : k, item]))
+      ? Object.fromEntries(entries.map(([k, item]) => [k.startsWith('$') ? `$${k}` : k, item]))
       : v;
   });
 }
