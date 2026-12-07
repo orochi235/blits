@@ -42,6 +42,7 @@ it('redraws the card and lift label on a panel seek while paused', async () => {
   await advance(1000);
   const time = entry().mix.now;
   const original = card().style.transform;
+  await advance(32);
   await act(async () => card().click());
   await advance(120);
   expect(card().style.transform).not.toBe(original);
