@@ -25,6 +25,27 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Spatial weights respect the positions of the mix that created them, clamp easing output to
   the signal range, and handle invalid ball coordinates and shared dependencies consistently.
 - A negative `within` radius excludes every subject on all fold paths.
+- A stepped tween lands when its final plateau begins and reports the time to that plateau.
+
+- A motion handle with a change waiting reports zero time to land even when another subject is drifting indefinitely.
+
+- Motion handles report landing from the stretch playing now, including after a rewind or reversal, and ignore subjects outside the voice.
+
+- Tween stretches created before the cue take the short route when later played on an angle channel.
+
+- A rejected cue leaves the running motion’s channel configuration intact.
+
+- Reintroduced subjects start with their own velocity, and a retained motion no longer holds released subjects through borrowed velocity.
+
+- A trace and its projection use the same initial tween stretch, even when its duration is supplied by a callback.
+
+- A failed first motion initialization allows a corrected retry with a different axis count.
+
+- A tween’s duration callback can initialize another subject without changing whether the first subject reads as a scalar or an array.
+
+- Reading another motion inside an easing cannot replace the outer motion’s position or velocity.
+
+- Motion reads inside a custom easing preserve the outer tween’s velocity calculation.
 
 - CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
 

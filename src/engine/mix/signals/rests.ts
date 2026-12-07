@@ -1,4 +1,5 @@
 import type { Channel } from '../../../types.js';
+import { motionLanded, motionLandsIn } from '../../../values/motion/landing.js';
 import { restsAt } from '../../fold/fold.js';
 import { Store } from '../../history/seek/store.js';
 import type { Lanes } from '../../lanes/lanes.js';
@@ -127,7 +128,7 @@ export function landed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number):
     if (met.size === 0) voice.met = null;
     if (waiting) return false;
   }
-  return motion.landed(voice.seeks);
+  return motionLanded(motion, (subject) => mix.aims(voice, subject));
 }
 
 /**
@@ -138,7 +139,7 @@ export function landsIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number)
   const motion = voice.motion;
   if (motion === undefined || voice.state === 'done') return Number.POSITIVE_INFINITY;
   if (!landed(mix, voice, now) && voice.state !== 'pending' && voice.met === null)
-    return motion.landsIn();
+    return motionLandsIn(motion, (subject) => mix.aims(voice, subject));
   return 0;
 }
 

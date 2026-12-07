@@ -33,18 +33,8 @@ import {
   retime,
   rewind,
 } from './laws/changes.js';
-import {
-  BOUND,
-  COAST,
-  closed,
-  DRIFT,
-  EASED,
-  landsAfter,
-  REFLECT,
-  SPEED,
-  velocityFor,
-} from './laws/closed.js';
-import type { LandsAfterIn, Space } from './laws/spaces.js';
+import { BOUND, COAST, closed, DRIFT, REFLECT, SPEED, velocityFor } from './laws/closed.js';
+import type { Space } from './laws/spaces.js';
 import {
   type Bounds,
   type Change,
@@ -69,8 +59,9 @@ export const enum Law {
 }
 const HEAD = Law.HEAD;
 
-/** Where `Motions.read` leaves a position and velocity, grown to the widest patch read. */
-export let readScratch = { x: new Float64Array(4), v: new Float64Array(4) };
+/** Each nested read keeps its own evaluation buffers until it returns. */
+const readScratch: { x: Float64Array; v: Float64Array }[] = [];
+let readDepth = 0;
 
 /**
  * Where each field of a subject's run sits from the run's start: its release time, its flags, a
@@ -101,6 +92,18 @@ const wrongKind = (channel: string, holdsNumber: boolean): Error =>
 
 const notIn = (channel: string, space: Space): Error =>
   new Error(`blits: channel ${channel} ${space.is}, and a motion on it moves ${space.values}`);
+
+function unwrapped(
+  x: readonly number[],
+  target: readonly number[],
+  turns: readonly number[],
+): number[] {
+  return target.map((to, i) => {
+    const from = x[i] as number;
+    const turn = turns[i] ?? 0;
+    return turn > 0 ? from - shortWay(from - to, turn) : to;
+  });
+}
 
 /**
  * A motion patch's subjects: the stretch each is playing, in one flat array by a number the patch
@@ -188,12 +191,7 @@ export class Motions<I> {
    * where every subject's value is one kind, else on the first sample of a subject whose value is not.
    * `space` for a channel whose values lie in one, `turns` for one holding angles.
    */
-  cuedOn(
-    channel: string,
-    holdsNumber: boolean,
-    space: Space | null = null,
-    turns: readonly number[] | null = null,
-  ): void {
+  checkChannel(channel: string, holdsNumber: boolean, space: Space | null = null): void {
     const form = this.shape.law[0];
     if (space !== null && (form === BOUND || form === REFLECT))
       throw new Error(
@@ -212,10 +210,29 @@ export class Motions<I> {
         (((this.runs[this.base(s) + RunField.FLAGS] as number) & SCALAR) !== 0) !== holdsNumber
       )
         throw wrongKind(channel, holdsNumber);
+  }
+
+  /** Applies the channel configuration once its cue has passed validation. */
+  cuedOn(
+    channel: string,
+    holdsNumber: boolean,
+    space: Space | null,
+    turns: readonly number[] | null,
+  ): void {
     this.holdsNumber = holdsNumber;
     this.channel = channel;
     this.space = space;
+    const previous = this.turns;
     this.turns = turns;
+    if (turns !== null && turns !== previous && this.shortenTargets()) {
+      for (let s = 0; s < this.numbers.size; s++) {
+        if (this.numbers.subject(s) === absent) continue;
+        const segment = this.latest(s);
+        this.reaim(segment, turns);
+        this.write(s, segment);
+        for (const earlier of this.older?.[s] ?? []) this.reaim(earlier, turns);
+      }
+    }
   }
 
   /**
@@ -231,6 +248,15 @@ export class Motions<I> {
     return velocityFor(this.shape.law, v);
   }
 
+  private shortenTargets(): boolean {
+    const form = this.shape.law[0];
+    return form !== COAST && form !== BOUND && form !== REFLECT && form !== DRIFT;
+  }
+
+  private reaim(segment: Segment, turns: readonly number[]): void {
+    segment.to = unwrapped(segment.x0, segment.to, turns);
+  }
+
   aim(
     x: number[],
     v: number[],
@@ -242,15 +268,7 @@ export class Motions<I> {
     const to = this.shape.aim(x, v, was, subject, put, box);
     const turns = this.turns;
     if (turns === null) return to;
-    const form = this.shape.law[0];
-    if (form === COAST || form === BOUND || form === REFLECT || form === DRIFT) return to;
-    const out = new Array<number>(to.length);
-    for (let i = 0; i < to.length; i++) {
-      const xi = x[i] as number;
-      const turn = turns[i] ?? 0;
-      out[i] = turn > 0 ? xi - shortWay(xi - (to[i] as number), turn) : (to[i] as number);
-    }
-    return out;
+    return this.shortenTargets() ? unwrapped(x, to, turns) : to;
   }
 
   frame(subject: I): number {
@@ -263,11 +281,10 @@ export class Motions<I> {
   slot(subject: I): number {
     const known = this.known(subject);
     if (known !== undefined) return known;
-    const first = this.firsts?.get(subject);
-    const seg = first?.stretches[0] ?? this.fresh(subject);
+    const made = this.firstRun(subject) ?? this.fresh(subject);
     const s = this.take(subject);
-    this.runs[this.base(s) + RunField.FLAGS] = first?.flags ?? this.freshFlags;
-    this.write(s, seg);
+    this.runs[this.base(s) + RunField.FLAGS] = made.flags;
+    this.write(s, made.stretches[0] as Segment);
     return s;
   }
 
@@ -276,37 +293,45 @@ export class Motions<I> {
    * kept until a release, so a `from` or `velocity` that is not deterministic is asked once.
    */
   firsts: Store<I, Run> | null = null;
+  private readonly firstTurns = new WeakMap<Run, readonly number[] | null>();
 
-  /** The flags of the run `fresh` last started. */
-  private freshFlags = 0;
+  /** The cached first stretch, with its angles aimed for the current channel. */
+  private firstRun(subject: I): Run | undefined {
+    const first = this.firsts?.get(subject);
+    const turns = this.turns;
+    if (first && turns !== null && this.firstTurns.get(first) !== turns && this.shortenTargets()) {
+      for (const segment of first.stretches) this.reaim(segment, turns);
+      this.firstTurns.set(first, turns);
+    }
+    return first;
+  }
 
   /** The stretch a subject met afresh starts with, its axes and the law set up for it, numbering no one. */
-  fresh(subject: I): Segment {
+  fresh(subject: I): Run {
     const x = this.shape.from(subject);
     const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x)));
     const box = this.shape.bounds?.(x, subject);
     const to = this.aim(x, v, null, subject, false, box);
+    const scalar = this.shape.scalar(subject);
+    const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
+    const edges = this.shape.edges?.(x, subject, false, box);
+    if (edges !== undefined) seg.edges = edges;
     const n = this.n < 0 ? x.length : this.n;
     this.check(x, n);
     this.check(v, n);
     this.check(to, n);
-    const scalar = this.shape.scalar(subject);
     if (this.holdsNumber !== undefined && scalar !== this.holdsNumber)
       throw wrongKind(this.channel, this.holdsNumber);
     if (this.n < 0) this.size(n);
     this.grow(1);
-    this.freshFlags = scalar ? SCALAR : 0;
-    const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
-    const edges = this.shape.edges?.(x, subject, false, box);
-    if (edges !== undefined) seg.edges = edges;
-    return seg;
+    return { flags: scalar ? SCALAR : 0, stretches: [seg], pending: undefined };
   }
 
   /**
    * Velocity added, per subject, to the one a stretch met afresh starts with: what the voices a
    * `replaces` cue took out were moving at. Null until a cue lends any.
    */
-  private lent: Map<I, number[]> | null = null;
+  private lent: Store<I, number[]> | null = null;
   /** Where `lent` holds a rotation's angular velocity `[ωx, ωy, ωz, 0]` rather than a rate. */
   private lentTurns: readonly number[] = [];
 
@@ -315,8 +340,14 @@ export class Motions<I> {
    * `rotations` it holds an angular velocity, turned into a quaternion's rate where the stretch starts.
    */
   lend(lent: Map<I, number[]>, rotations: readonly number[] = []): void {
-    this.lent = lent.size === 0 ? null : lent;
+    this.lent = lent.size === 0 ? null : new Store();
+    for (const [subject, velocity] of lent) this.lent?.set(subject, velocity);
     this.lentTurns = rotations;
+  }
+
+  /** A replacement's velocity belongs to the subject's first life. */
+  unlend(subject: I): void {
+    this.lent?.delete(subject);
   }
 
   /** `v` with what `lend` gave `subject` added, axis by axis, a rotation's at `x`'s rotation. */
@@ -338,13 +369,13 @@ export class Motions<I> {
 
   /** The run a subject the patch has not met starts with, as plain data, made once until a release. */
   freshRun(subject: I, cache = true): Run {
-    const had = this.firsts?.get(subject);
+    const had = this.firstRun(subject);
     if (had !== undefined) return had;
-    const seg = this.fresh(subject);
-    const run = { flags: this.freshFlags, stretches: [seg], pending: undefined };
+    const run = this.fresh(subject);
     if (cache) {
       this.firsts ??= new Store();
       this.firsts.set(subject, run);
+      this.firstTurns.set(run, this.turns);
     }
     return run;
   }
@@ -538,86 +569,6 @@ export class Motions<I> {
     return true;
   }
 
-  /** The voice's `seeks` when `landed` last flagged a run landed. */
-  private landedSeeks = 0;
-
-  /**
-   * Whether every subject has landed on its target at its voice time at the latest frame, as a
-   * sample there would find; one with a change waiting has not. Commits nothing. `seeks` is the
-   * voice's: a seek since the last ask may have taken a landed subject back into its stretch.
-   */
-  landed(seeks: number): boolean {
-    const runs = this.runs;
-    if (seeks !== this.landedSeeks) {
-      this.landedSeeks = seeks;
-      for (let s = 0; s < this.numbers.size; s++) {
-        const b = this.base(s);
-        runs[b + RunField.FLAGS] = (runs[b + RunField.FLAGS] as number) & ~LANDED;
-      }
-    }
-    for (let s = 0; s < this.numbers.size; s++) {
-      const b = this.base(s);
-      const flags = runs[b + RunField.FLAGS] as number;
-      if ((flags & (LANDED | PENDING)) === LANDED) continue;
-      const subject = this.numbers.subject(s);
-      if (subject === absent) continue;
-      if (flags & PENDING) return false;
-      const at = runs[b + RunField.AT] as number;
-      const t = this.frame(subject);
-      if (!(t >= at)) return false;
-      const x = b + RunField.X0;
-      const ms = runs[b + RunField.MS] as number;
-      if (!this.evaluateRun(at, ms, x, t, this.xs, this.vs)) return false;
-      runs[b + RunField.FLAGS] = flags | LANDED;
-    }
-    return true;
-  }
-
-  /**
-   * The fewest ms of voice time after the latest frame before `landed` can turn true: the most any
-   * subject not yet landed needs, 0 where one may land at the next frame or cannot be told (a change
-   * waiting, a glide with bounds, a channel in a space with no `landsAfter`). Reads each subject's stretch once, so a
-   * host asks it when it last found the voice moving, not every frame.
-   */
-  landsIn(): number {
-    const runs = this.runs;
-    const n = this.n;
-    const law = this.lawBuf;
-    let most = 0;
-    for (let s = 0; s < this.numbers.size; s++) {
-      const b = this.base(s);
-      const flags = runs[b + RunField.FLAGS] as number;
-      if ((flags & (LANDED | PENDING)) === LANDED) continue;
-      const subject = this.numbers.subject(s);
-      if (subject === absent) continue;
-      if (flags & PENDING) return 0;
-      const at = runs[b + RunField.AT] as number;
-      const t = this.frame(subject);
-      if (!(t >= at)) return 0;
-      const ms = runs[b + RunField.MS] as number;
-      if (law[0] === EASED) {
-        most = Math.max(most, at + ms - t);
-        continue;
-      }
-      const space = this.space;
-      if (space !== null && space.landsAfter === undefined) return 0;
-      const x = b + RunField.X0;
-      const xs = this.xs;
-      if (this.evaluateRun(at, ms, x, t, xs, this.vs)) continue;
-      if (space !== null) {
-        most = Math.max(
-          most,
-          (space.landsAfter as LandsAfterIn)(law, xs, 0, this.vs, 0, runs, x + 2 * n),
-        );
-      } else {
-        for (let i = 0; i < n; i++) xs[i] = (xs[i] as number) - (runs[x + 2 * n + i] as number);
-        most = Math.max(most, landsAfter(law, n, xs, this.vs));
-      }
-      if (most === Number.POSITIVE_INFINITY) return most;
-    }
-    return most;
-  }
-
   /**
    * Whether a live `sample` at `t` would leave the subject's state as it is: nothing to stamp or
    * commit by then, and nothing older than `reading.horizon` to let go of.
@@ -658,30 +609,41 @@ export class Motions<I> {
   }
 
   /**
-   * Position and velocity at `at`, default the latest frame, into `read`'s scratch, which the next
-   * read overwrites; the subject's number, or -1 until there is a frame. A subject playing its
-   * latest stretch with nothing waiting is read from its run, as a live sample reads it.
+   * Position and velocity at `at`, default the latest frame, or undefined until there is a frame.
+   * A subject playing its latest stretch with nothing waiting is read from its run.
    */
-  read(subject: I, at?: number): number {
+  read(
+    subject: I,
+    at?: number,
+  ): { value: number | number[]; velocity: number | number[] } | undefined {
     const s = this.known(subject);
-    if (s === undefined) return -1;
+    if (s === undefined) return undefined;
     const when = at ?? this.frame(subject);
-    if (Number.isNaN(when)) return -1;
-    if (readScratch.x.length < this.n)
-      readScratch = { x: new Float64Array(this.n), v: new Float64Array(this.n) };
-    const { x, v } = readScratch;
+    if (Number.isNaN(when)) return undefined;
+    const depth = readDepth;
+    let scratch = readScratch[depth];
+    if (scratch === undefined || scratch.x.length < this.n) {
+      scratch = {
+        x: new Float64Array(Math.max(4, this.n)),
+        v: new Float64Array(Math.max(4, this.n)),
+      };
+      readScratch[depth] = scratch;
+    }
+    const { x, v } = scratch;
     const b = this.base(s);
     const flags = this.runs[b + RunField.FLAGS] as number;
     const at0 = this.runs[b + RunField.AT] as number;
-    sloped(true);
+    const was = sloped(true);
+    readDepth++;
     try {
       if ((flags & PENDING) === 0 && this.dueTo(s) === undefined && !(flags & OLDER && when < at0))
         this.evaluateRun(at0, this.runs[b + RunField.MS] as number, b + RunField.X0, when, x, v);
       else this.peek(s, when, x, v);
+      return { value: this.value(s, x), velocity: this.value(s, v) };
     } finally {
-      sloped(false);
+      readDepth--;
+      sloped(was);
     }
-    return s;
   }
 
   check(a: readonly number[] | undefined, n: number): void {
@@ -821,7 +783,7 @@ export class Motions<I> {
    */
   ahead(subject: I, t: number): Segment | undefined {
     const s = this.known(subject);
-    if (s === undefined) return this.firsts?.get(subject)?.stretches[0] ?? this.fresh(subject);
+    if (s === undefined) return this.freshRun(subject).stretches[0];
     const b = this.base(s);
     if (
       ((this.runs[b + RunField.FLAGS] as number) & OLDER) !== 0 &&
@@ -849,15 +811,15 @@ export class Motions<I> {
     return list[lastIndex(list, t, true)] as Segment;
   }
 
-  evaluateSegment(seg: Segment, t: number, xo: Float64Array, vo: Float64Array): void {
-    this.evaluate(seg.at, seg.ms, seg.x0, 0, seg.v0, 0, seg.to, 0, t, xo, vo, seg.edges, 0);
+  evaluateSegment(seg: Segment, t: number, xo: Float64Array, vo: Float64Array): boolean {
+    return this.evaluate(seg.at, seg.ms, seg.x0, 0, seg.v0, 0, seg.to, 0, t, xo, vo, seg.edges, 0);
   }
 
   /** `evaluateSegment` of `latest(s)`, read from the run without building it. */
-  evaluateLatest(s: number, t: number, xo: Float64Array, vo: Float64Array): void {
+  evaluateLatest(s: number, t: number, xo: Float64Array, vo: Float64Array): boolean {
     const runs = this.runs;
     const b = this.base(s);
-    this.evaluateRun(
+    return this.evaluateRun(
       runs[b + RunField.AT] as number,
       runs[b + RunField.MS] as number,
       b + RunField.X0,

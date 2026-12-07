@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { glide, spring } from '../../../src/values/motion/motion.js';
+import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -171,5 +171,101 @@ describe("settleBy: 'length'", () => {
     expect(() =>
       spring<Part, Pose>('x', { to: 0, settleBy: 'norm' as unknown as 'length' }),
     ).toThrow(RangeError);
+  });
+});
+
+describe('landing queries through clock and subject changes', () => {
+  const a = { id: 'a' };
+  const b = { id: 'b' };
+
+  it('leaves a previously landed tween when the clock reverses into it', () => {
+    const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100, ease: 'linear' });
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects: [a] });
+    m.sync(150);
+    expect(m.probe(a).x).toBe(10);
+    expect(h.landed).toBe(true);
+    h.rate = -1;
+    m.sync(250);
+    expect(m.probe(a).x).toBeCloseTo(5);
+    expect(h.landed).toBe(false);
+  });
+
+  it('checks an earlier settled stretch when seeking with state kept', () => {
+    const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+    const m = mix<Part, Pose>(K, { history: { ms: 1000 } });
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects: [a] });
+    m.probe(a);
+    m.sync(500);
+    h.to(a, 20, 500);
+    m.probe(a);
+    m.sync(700);
+    expect(m.probe(a).x).toBe(20);
+    h.seek(300, { state: 'keep' });
+    expect(m.probe(a).x).toBe(10);
+    expect(h.landed).toBe(true);
+  });
+
+  it('rechecks a spring if it moves out of its settle tolerance', () => {
+    const m = mix<Part, Pose>(K);
+    const p = spring<Part, Pose>('x', { from: 0, to: 1, stiffness: 100, damping: 0.01, settle: 1 });
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects: [a] });
+    expect(m.probe(a).x).toBe(1);
+    expect(h.landed).toBe(true);
+    m.sync(50);
+    expect(m.probe(a).x).toBeLessThan(1);
+    expect(h.landed).toBe(false);
+  });
+
+  it('ignores changes to a subject outside the voice', () => {
+    const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: 100 });
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects: [a] });
+    m.sync(150);
+    m.probe(a);
+    p.to(b, 20);
+    expect(h.landed).toBe(true);
+    expect(h.landsIn).toBe(0);
+  });
+
+  it('gives a pending change priority over another subject’s infinite wait', () => {
+    const m = mix<Part, Pose>(K);
+    const p = spring<Part, Pose>('x', {
+      from: 0,
+      to: 0,
+      stiffness: 0,
+      damping: 0,
+      velocity: 1,
+    });
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects: [a, b] });
+    m.sync(100);
+    m.probe(a);
+    m.probe(b);
+    expect(h.landsIn).toBe(Infinity);
+    p.push(b, 0, 200);
+    expect(h.landsIn).toBe(0);
+  });
+
+  it('lands at the final plateau of steps with jump-start', () => {
+    const m = mix<Part, Pose>(K);
+    const p = tween<Part, Pose>('x', {
+      from: 0,
+      to: 10,
+      ms: 1000,
+      ease: { steps: 2, jump: 'start' },
+    });
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects: [a] });
+    m.sync(250);
+    expect(m.probe(a).x).toBe(5);
+    expect(h.landsIn).toBe(250);
+    m.sync(500);
+    expect(m.probe(a).x).toBe(10);
+    expect(h.landed).toBe(true);
   });
 });

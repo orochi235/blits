@@ -105,6 +105,7 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
     mix.waking = true;
   }
   confine(mix, voice);
+  motionChannel(mix, patch, true);
   const transport = mix.transport;
   transport.hushed++;
   try {
@@ -247,16 +248,7 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
     throw new RangeError(`blits: catchUp takes 'exact' or 'fresh', not ${String(spec.catchUp)}`);
   if (typeof spec.weight === 'number') plainWeight(spec.weight);
   fitsKit(patch, mix.kit);
-  const motion = motionOf<I>(patch);
-  if (motion !== undefined) {
-    const channel = patch.writes[0] as keyof O;
-    const ch = mix.kit[channel] as Channel<unknown>;
-    const rest = ch.rest;
-    const space = spaceOf(ch) ?? null;
-    if (typeof rest === 'number') motion.cuedOn(String(channel), true, null, turnsOf(ch));
-    else if (Array.isArray(rest) || ArrayBuffer.isView(rest) || space !== null)
-      motion.cuedOn(String(channel), false, space, turnsOf(ch));
-  }
+  motionChannel(mix, patch, false);
   if (patch.reads) {
     const host = mix.opts.host;
     for (const field of patch.reads)
@@ -273,6 +265,20 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
     );
   if (spec.as !== undefined && mix.transport.pager !== null && !mix.opts.history?.revive)
     throw new Error('blits: a voice cued with as needs history.revive to rebuild it from');
+}
+
+function motionChannel<I, O>(mix: Mixer<I, O>, patch: Patch<I, O, unknown>, apply: boolean): void {
+  const motion = motionOf<I>(patch);
+  if (motion === undefined) return;
+  const channel = patch.writes[0] as keyof O;
+  const ch = mix.kit[channel] as Channel<unknown>;
+  const rest = ch.rest;
+  const space = spaceOf(ch) ?? null;
+  const scalar = typeof rest === 'number';
+  if (!scalar && !Array.isArray(rest) && !ArrayBuffer.isView(rest) && space === null) return;
+  const ownSpace = scalar ? null : space;
+  if (apply) motion.cuedOn(String(channel), scalar, ownSpace, turnsOf(ch));
+  else motion.checkChannel(String(channel), scalar, ownSpace);
 }
 
 /**

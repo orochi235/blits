@@ -109,6 +109,14 @@ export function pointsOf(c: Curve): readonly number[] | undefined {
   return piecewise.get(c);
 }
 
+/** The first progress at which a stepped easing has reached its final plateau. */
+export function lastStepOf(c: Curve | undefined): number {
+  const data = c === undefined ? undefined : packed.get(c);
+  if (data?.[0] !== 2) return 1;
+  const n = data[1] as number;
+  return (n + (data[3] as number) - (data[2] as number)) / n;
+}
+
 /** Each built curve's slope at 0, where its definition gives one: an infinity for a jump. */
 const starts = new WeakMap<Curve, number>([[linear, 1]]);
 
