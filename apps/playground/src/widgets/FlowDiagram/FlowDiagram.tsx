@@ -11,6 +11,7 @@ import {
 } from '@weasel-js/diagram';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { edgesOf } from './edges';
+import { labelsOf, withBoxPortLabels } from './portLabels';
 import { boxLabelOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
 import type { Flow, FlowBox, FlowEnd, FlowNode, FlowPortTone } from './types';
 
@@ -24,17 +25,6 @@ const releases = [
 import.meta.hot?.dispose(() => {
   for (const release of releases) release();
 });
-
-const COMPASS = ['n', 'e', 's', 'w'] as const;
-
-function labelsOf(node: string, label: (node: string, port: string) => string | null) {
-  const out: Record<string, string> = {};
-  for (const port of COMPASS) {
-    const text = label(node, port);
-    if (text !== null) out[port] = text;
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
-}
 
 export interface FlowDiagramProps {
   flow: Flow;
@@ -142,7 +132,7 @@ export function FlowDiagram({
     const at = new Map(
       built.flatMap((x) => (x.id && byId.has(x.id) ? [[x.id, { x: x.pose.x, y: x.pose.y }]] : [])),
     );
-    return { specs: built, at };
+    return { specs: portLabel ? withBoxPortLabels(built, portLabel) : built, at };
   }, [flow, direction, positions, hold, portLabel, collapsed]);
   useLayoutEffect(() => {
     stood.current = { direction, pins: positions, at: layout.at };
