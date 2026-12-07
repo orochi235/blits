@@ -2,7 +2,7 @@
 
 import { kit, mix, patch, sum, transport, vec } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { agent } from '../src/agent.js';
 import { flatten } from '../src/pose.js';
 import type { Event } from '../src/protocol.js';
@@ -378,4 +378,29 @@ it('selects and samples an undefined subject from the mix list', () => {
   const seen: Event[] = [];
   a.subscribe((e) => seen.push(e))();
   expect(seen.find((e) => e.kind === 'picked')).toMatchObject({ subject: id });
+});
+
+it('keeps a picked NaN subject’s ID and recognizes its host probes', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-nan' });
+  disposers.push(() => m.close());
+  vi.useFakeTimers();
+  try {
+    const { a, last } = setup();
+    a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+    m.sync(0);
+    m.probe(NaN);
+    vi.advanceTimersByTime(500);
+    const id = last('subjects')?.subjects.find((x) => x.label === 'NaN')?.id as number;
+    a.send({ kind: 'subject', id });
+    m.sync(16);
+    expect(last('samples')?.samples[0]?.read).toBe(false);
+    for (const t of [32, 48, 64, 80]) m.sync(t);
+    vi.advanceTimersByTime(500);
+    const seen: Event[] = [];
+    a.subscribe((e) => seen.push(e))();
+    expect(seen.find((e) => e.kind === 'picked')).toMatchObject({ subject: id });
+    a.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
 });

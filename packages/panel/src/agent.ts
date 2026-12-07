@@ -43,6 +43,8 @@ function ringOf(
 /** How far back a newly picked subject's plot is filled from history, ms. */
 const BACKFILL_MS = 10_000;
 const BACKFILL_STEP_MS = 100;
+
+const sameSubject = (a: unknown, b: unknown): boolean => a === b || Object.is(a, b);
 /** How often the subject list and the voices' weights are sent, ms. */
 const LIST_MS = 500;
 const VOICES_MS = 250;
@@ -188,7 +190,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
     if (e !== null) for (const s of e.subjects()) next.set(s, e.id);
     owners = next;
-    ids.prune((s) => next.has(s) || (picked !== null && s === picked.subject));
+    ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
     if (e === null) return;
     const list = subjectList(e);
     const text = JSON.stringify(list);
@@ -203,7 +205,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     subject: unknown,
   ): Sample | null => {
     let pose: unknown;
-    for (const p of frame.probed) if (p.subject === subject) pose = p.pose;
+    for (const p of frame.probed) if (sameSubject(p.subject, subject)) pose = p.pose;
     const read = pose === undefined;
     if (read)
       try {

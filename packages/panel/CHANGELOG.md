@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel recognizes host probes for NaN subjects and keeps their selection IDs after the list expires.
+
 - A mix can list, select, sample, and outline an undefined subject.
 
 - The panel reports the current clock rate if a rate command is rejected.
