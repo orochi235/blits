@@ -558,3 +558,27 @@ describe('a read ahead that throws while warming a subject', () => {
     expect(run(true)).toBe(run(false));
   });
 });
+
+describe('a read back through recorded host fields', () => {
+  it('reads a field the host gives through a getter', () => {
+    const a = { id: 'a' };
+    let x = 1;
+    const host = {
+      get x() {
+        return x;
+      },
+    };
+    const follow = patch<Part, Pose>(0, (_p, _s, st) => ({ x: (st.host as typeof host).x }), {
+      writes: ['x'],
+      reads: ['x'],
+    });
+    const m = mix<Part, Pose>(K, { host, history: { ms: 5000, inputs: true } });
+    m.cue({ patch: follow });
+    m.sync(0);
+    expect(m.probe(a).x).toBe(1);
+    x = 2;
+    m.sync(100);
+    m.probe(a);
+    expect(m.project(0).probe(a).x).toBe(1);
+  });
+});

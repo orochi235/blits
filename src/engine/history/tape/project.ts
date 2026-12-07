@@ -179,7 +179,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
   const host = mix.opts.host;
   const then =
     was && typeof host === 'object' && host !== null
-      ? Object.assign(Object.create(host) as object, was.fields)
+      ? Object.create(host, ownFields(was.fields))
       : undefined;
   if (was) c.hostThen = was;
   const voices = byId(
@@ -215,6 +215,14 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
   );
   stateAt(c, t, cut);
   recount(c);
+}
+
+/** Recorded host fields as own properties, which a getter on the host they shadow cannot refuse. */
+function ownFields(fields: Record<string, unknown>): PropertyDescriptorMap {
+  const out: PropertyDescriptorMap = {};
+  for (const [k, value] of Object.entries(fields))
+    out[k] = { value, writable: true, enumerable: true, configurable: true };
+  return out;
 }
 
 /**
