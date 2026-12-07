@@ -16,7 +16,7 @@ const play = async (name: string, size: number, frames: number, seed = 1, lanes?
   return { s, trace };
 };
 
-test('every stop of the presenter, and frames mid-build, read as a fresh deck sought straight there', async () => {
+test('sampled stops of the presenter, and frames mid-build, read as a fresh deck sought straight there', async () => {
   const { s } = await play('deck', 0.25, 900);
   const found = s.check();
   expect(found.filter((f) => f.kind === 'fail')).toEqual([]);
