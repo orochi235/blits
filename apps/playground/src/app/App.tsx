@@ -254,7 +254,6 @@ export function App() {
               selected={selected}
               onVoice={pickVoice}
               onComp={set}
-              onOpen={open}
             />
           }
           score={

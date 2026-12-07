@@ -104,7 +104,7 @@ it('clears the draft’s undo baseline while retaining the displayed value', () 
   const { e } = track(1);
   e.set(2);
   e.draft(3);
-  e.source.clear();
+  e.source.clear?.();
   expect(e.canUndo()).toBe(false);
   e.undo();
   expect(e.now()).toBe(3);
@@ -115,10 +115,10 @@ it('clears the draft’s undo baseline while retaining the displayed value', () 
 
 it('notifies the history source when clearing a draft with no recorded edits', () => {
   const { e } = track(1);
-  const undo = [];
+  const undo: boolean[] = [];
   const off = e.source.subscribe(() => undo.push(e.canUndo()));
   e.draft(2);
-  e.source.clear();
+  e.source.clear?.();
   expect(undo).toEqual([true, false]);
   off();
 });
