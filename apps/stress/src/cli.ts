@@ -3,7 +3,10 @@ import { main } from '@stress/run';
 
 const argv = process.argv.slice(2);
 if (argv[0] === 'digest') {
-  console.log(digest(argv[1] ?? '.'));
+  if (argv.length > 2) {
+    console.error('usage: stress digest [run directory]');
+    process.exitCode = 2;
+  } else console.log(digest(argv[1] ?? '.'));
 } else {
   process.exitCode = await main(argv);
 }
