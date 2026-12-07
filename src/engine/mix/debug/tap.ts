@@ -99,8 +99,10 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         // Read only as far as pull reads it, which stops one past the room there is.
         const list: unknown[] = Array.isArray(subjects) ? subjects : [];
         pull.call(mix, list === subjects ? list : recorded(subjects, list), into);
-        const columns: Record<string, Float64Array> = {};
-        for (const [k, v] of Object.entries(into)) if (v !== undefined) columns[k] = v.slice();
+        // Made by fromEntries, so a channel named `__proto__` is a column, not the prototype.
+        const columns: Record<string, Float64Array> = Object.fromEntries(
+          Object.entries(into).flatMap(([k, v]) => (v === undefined ? [] : [[k, v.slice()]])),
+        );
         const t = readyFrame(mix);
         if (t === undefined) return;
         (t.frame as Frame).pulled.push({ subjects: [...list], columns });
