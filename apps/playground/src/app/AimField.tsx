@@ -38,7 +38,10 @@ export function aimOf(
     wrong ??= why;
     return why === null ? (out as Value | undefined) : undefined;
   });
-  return { error: wrong ? `${key} ${wrong}` : r.faults.first, values };
+  return {
+    error: wrong ? `${key} ${wrong}` : r.faults.first,
+    ...(values.some((value) => value !== undefined) ? { values } : {}),
+  };
 }
 
 /** A per-subject `to` for a motion voice as it runs, or a glide's `velocity` by `push`. */

@@ -37,3 +37,15 @@ it('aims with the current player level, after a live slider move', () => {
   const aim = aimOf(TWEEN, p.built.scope, p.subjects, 's => [level("target")(s), s.col]');
   expect(aim.values?.[0]).toEqual([42, 0]);
 });
+
+it('sends no batch when all the targets are invalid', () => {
+  expect(aimOf(TWEEN, scopeOf([]), subjects, 's => 5')).toEqual({ error: 'to takes 2 numbers' });
+  expect(aimOf(TWEEN, scopeOf([]), subjects, 's => [100, ,]')).toEqual({
+    error: 'to takes 2 numbers',
+  });
+});
+
+it('leaves rejected targets blank when another subject has a valid value', () => {
+  const aim = aimOf(TWEEN, scopeOf([]), subjects, 's => s.col === 0 ? [10, 20] : 5');
+  expect(aim.values?.slice(0, 2)).toEqual([[10, 20], undefined]);
+});
