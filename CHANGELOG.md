@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Preserve a pending stagger until its first probe, ask again after a drop or tape fork, and release expired answers and retired shared motions. A shared motion keeps its clock when another voice still plays it.
+
 - A `within` finder is read once per live frame and skips invalid indices. Nested probes and
   projections do not overwrite another read's finder result.
 - Bounded diagnostics use current pass and target information, share scratch state within one
