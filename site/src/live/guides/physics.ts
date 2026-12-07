@@ -2,10 +2,12 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { kit, lag, level, patch, share } from '@msb235/blits';
 import { channels2, type Pose2, physics } from '@msb235/blits-rapier';
 import { demo } from '../demo';
+import { spotsFor } from './physics-spots';
 
 const HEIGHT = 260;
 const SCALE = 40; // pixels per meter
 const SIZE = 0.3; // half a box's side, meters
+const FLOOR = 0.05; // half the floor's thickness, meters, which is where its top is
 
 // A push to the right that swells and dies away over a second.
 const gust = patch<object, Pose2>(
@@ -17,8 +19,8 @@ const gust = patch<object, Pose2>(
 );
 
 // A place in a tidy row, upright.
-const rest = (x: number) =>
-  patch<object, Pose2>(0, () => ({ position: [x, SIZE], rotation: 0 }), {
+const rest = (at: [number, number]) =>
+  patch<object, Pose2>(0, () => ({ position: at, rotation: 0 }), {
     writes: ['position', 'rotation'],
   });
 
@@ -52,7 +54,7 @@ export default demo((d) => {
       weight: share(toward, 0, 2),
     });
     d.closes(sim);
-    sim.body(RAPIER.RigidBodyDesc.fixed(), RAPIER.ColliderDesc.cuboid(width, 0.05));
+    sim.body(RAPIER.RigidBodyDesc.fixed(), RAPIER.ColliderDesc.cuboid(width, FLOOR));
     sim.body(
       RAPIER.RigidBodyDesc.fixed().setTranslation(-0.05, 3),
       RAPIER.ColliderDesc.cuboid(0.05, 3),
@@ -71,9 +73,10 @@ export default demo((d) => {
     );
 
     // Each box's tidy place plays in the simulation's role, so the two crossfade by weight.
+    const spots = spotsFor(width, boxes.length, SIZE, FLOOR);
     for (const [i, box] of boxes.entries())
       box.cue({
-        patch: rest(0.6 + (i * (width - 1.2)) / 11),
+        patch: rest(spots[i] as [number, number]),
         role: sim.role,
         weight: share(toward, 1, 2),
       });
