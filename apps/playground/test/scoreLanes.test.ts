@@ -49,7 +49,7 @@ function mount(props: Partial<ScoreLanesProps>) {
   svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 100 }) as DOMRect;
   return svg;
 }
-const pointer = (el: Element, type: string, clientX: number) =>
+const pointer = (el: Element, type: string, clientX: number, init: PointerEventInit = {}) =>
   act(() => {
     el.dispatchEvent(
       new PointerEvent(type, {
@@ -58,6 +58,7 @@ const pointer = (el: Element, type: string, clientX: number) =>
         pointerId: 1,
         clientX,
         clientY: 40,
+        ...init,
       }),
     );
   });
@@ -95,6 +96,128 @@ describe('ScoreLanes', () => {
     pointer(svg.querySelector('[aria-label="playhead"]') as Element, 'pointerdown', 500);
     pointer(svg, 'pointermove', 10);
     expect(onScrub).toHaveBeenLastCalledWith(0);
+  });
+
+  it('starts no edit or scrub from a secondary mouse button', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const onScrub = vi.fn();
+    const svg = mount({ clips: [clip({})], onEdit, onScrub });
+    pointer(svg.querySelector('[aria-label^="a,"]') as Element, 'pointerdown', 200, { button: 2 });
+    pointer(svg, 'pointermove', 400, { button: -1 });
+    pointer(svg, 'pointerup', 400, { button: 2 });
+    pointer(svg.querySelector('[aria-label="playhead"]') as Element, 'pointerdown', 500, {
+      button: 2,
+    });
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(onScrub).not.toHaveBeenCalled();
+    act(() => root?.unmount());
+    const strips = mount({ clips: [clip({})], onScrub, open: false });
+    pointer(strips, 'pointerdown', 500, { button: 2 });
+    expect(onScrub).not.toHaveBeenCalled();
+  });
+
+  it('keeps a gesture to the pointer that began it', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({ clips: [clip({})], onEdit });
+    const body = svg.querySelector('[aria-label^="a,"]') as Element;
+    pointer(body, 'pointerdown', 200);
+    pointer(body, 'pointerdown', 300, { pointerId: 2 });
+    pointer(svg, 'pointermove', 900, { pointerId: 2 });
+    pointer(svg, 'pointerup', 900, { pointerId: 2 });
+    expect(onEdit).not.toHaveBeenCalled();
+    pointer(svg, 'pointermove', 400);
+    pointer(svg, 'pointerup', 400);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onEdit.mock.calls[0]?.[0]).toMatchObject({ kind: 'move' });
+
+    act(() => root?.unmount());
+    const onScrub = vi.fn();
+    const strips = mount({ clips: [clip({})], onScrub, open: false });
+    pointer(strips, 'pointerdown', 500);
+    pointer(strips, 'pointerdown', 700, { pointerId: 2 });
+    pointer(strips, 'pointerup', 700, { pointerId: 2 });
+    pointer(strips, 'pointermove', 300);
+    expect(onScrub).toHaveBeenCalledTimes(2);
+  });
+
+  it('scrubs to where the pointer is let go', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onScrub = vi.fn();
+    const svg = mount({ onScrub, labelWidth: 0 });
+    pointer(svg.querySelector('[aria-label="playhead"]') as Element, 'pointerdown', 100);
+    pointer(svg, 'pointerup', 500);
+    expect(onScrub).toHaveBeenLastCalledWith(2000);
+    act(() => root?.unmount());
+    const strips = mount({ onScrub, open: false, labelWidth: 0 });
+    pointer(strips, 'pointerdown', 100);
+    pointer(strips, 'pointerup', 750);
+    expect(onScrub).toHaveBeenLastCalledWith(3000);
+  });
+
+  it('groups a dropped label only over the label column', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const clips = [clip({}), clip({ id: 'b', label: 'b', lane: 1 })];
+    const svg = mount({ clips, onEdit });
+    const label = () => [...svg.querySelectorAll('text')].find((t) => t.textContent === 'a');
+    // Two lanes: 96 units tall in a 100 px box, so lane 1 is y 60..96.
+    pointer(label() as Element, 'pointerdown', 20, { clientY: 40 });
+    pointer(svg, 'pointerup', -30, { clientY: 80 });
+    expect(onEdit).not.toHaveBeenCalled();
+    pointer(label() as Element, 'pointerdown', 20, { clientY: 40 });
+    pointer(svg, 'pointerup', 30, { clientY: 80 });
+    expect(onEdit).toHaveBeenCalledWith({ clip: 'a', kind: 'group', with: 'b' });
+  });
+
+  it('commits a clip drag where the pointer is let go', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({ clips: [clip({ pass: 1000, passes: 1 })], onEdit, labelWidth: 0 });
+    const body = () => svg.querySelector('[aria-label^="a,"]') as Element;
+    pointer(body(), 'pointerdown', 100);
+    pointer(svg, 'pointermove', 200);
+    pointer(svg, 'pointerup', 350);
+    expect(onEdit).toHaveBeenLastCalledWith({ clip: 'a', kind: 'move', start: 1000 });
+    pointer(body(), 'pointerdown', 100);
+    pointer(svg, 'pointerup', 150);
+    expect(onEdit).toHaveBeenLastCalledWith({ clip: 'a', kind: 'move', start: 200 });
+    expect(onEdit).toHaveBeenCalledTimes(2);
+  });
+
+  it('ends an open loop when its arrow is clicked, as Enter does', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const svg = mount({ clips: [clip({ passes: Number.POSITIVE_INFINITY })], onEdit });
+    pointer(svg.querySelector('[aria-label="end a\'s loop"]') as Element, 'pointerdown', 990);
+    pointer(svg, 'pointerup', 990);
+    expect(onEdit).toHaveBeenCalledWith({ clip: 'a', kind: 'passes', passes: 1 });
+  });
+
+  it('keeps a link on the clip it anchors to while that clip is dragged', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const clips = [clip({ pass: 1000, passes: 1 }), clip({ id: 'b', label: 'b', lane: 1 })];
+    const links = [
+      { from: { clip: 'b', edge: 'start' as const }, to: { clip: 'a', edge: 'end' as const } },
+    ];
+    const svg = mount({ clips, links, labelWidth: 0 });
+    const link = () => svg.querySelector('path[d^="M"]')?.getAttribute('d') ?? '';
+    expect(link().startsWith('M250 ')).toBe(true);
+    pointer(svg.querySelector('[aria-label^="a,"]') as Element, 'pointerdown', 100);
+    pointer(svg, 'pointermove', 200);
+    expect(link().startsWith('M350 ')).toBe(true);
+  });
+
+  it('draws no link to a named mark its clip no longer has', () => {
+    const clips = [clip({}), clip({ id: 'b', label: 'b', lane: 1 })];
+    const to = (mark: string) => ({ clip: 'a', edge: 'end' as const, mark });
+    const from = { clip: 'b', edge: 'start' as const };
+    const svg = mount({ clips, links: [{ from, to: to('peak') }] });
+    expect(svg.querySelector('path[d^="M"]')).toBeNull();
+    act(() => root?.unmount());
+    const unfixed = mount({ clips, links: [{ from, to: to('out') }] });
+    expect(unfixed.querySelector('path[d^="M"]')).not.toBeNull();
   });
 
   it('draws a track whose samples share a time with no duplicate keys', () => {

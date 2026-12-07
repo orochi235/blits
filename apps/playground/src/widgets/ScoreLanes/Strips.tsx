@@ -1,6 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type PointerEvent, useId, useMemo, useRef } from 'react';
-import { clipPolygon, laneCount, RULER, scaleOf, timeAt, WIDTH } from './geometry';
+import { clipPolygon, labelWidthOf, laneCount, RULER, scaleOf, timeAt, WIDTH } from './geometry';
+import { primary } from './gesture';
 import type { ScoreLanesProps } from './index';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
@@ -13,16 +14,20 @@ const PITCH = STRIP + 2;
 export function Strips(props: ScoreLanesProps) {
   const { clips, duration, playhead, onScrub } = props;
   const headers = props.headers ?? [];
-  const labelW = props.labelWidth ?? 140;
+  const labelW = labelWidthOf(props.labelWidth);
   const height = RULER + laneCount(clips, headers) * PITCH;
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
   const svg = useRef<SVGSVGElement>(null);
-  const held = useRef(false);
+  /** The pointer scrubbing, if one is. */
+  const held = useRef<number | null>(null);
   const played = `${useId().replace(/[^\w-]/g, '')}-played`;
   const scrub = (e: PointerEvent) => {
     const box = svg.current?.getBoundingClientRect();
     if (!box) return;
     onScrub(timeAt(scale, ((e.clientX - box.left) / box.width) * WIDTH, duration));
+  };
+  const release = (e: PointerEvent) => {
+    if (held.current === e.pointerId) held.current = null;
   };
   const rows = [
     ...clips.map((c) => ({ id: c.id, lane: c.lane, hue: c.hue, clip: c })),
@@ -37,20 +42,18 @@ export function Strips(props: ScoreLanesProps) {
       role="group"
       aria-label="score"
       onPointerDown={(e) => {
+        if (!primary(e) || held.current !== null) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = true;
+        held.current = e.pointerId;
         scrub(e);
       }}
-      onPointerMove={(e) => held.current && scrub(e)}
-      onPointerUp={() => {
-        held.current = false;
+      onPointerMove={(e) => held.current === e.pointerId && scrub(e)}
+      onPointerUp={(e) => {
+        if (held.current === e.pointerId) scrub(e);
+        release(e);
       }}
-      onPointerCancel={() => {
-        held.current = false;
-      }}
-      onLostPointerCapture={() => {
-        held.current = false;
-      }}
+      onPointerCancel={release}
+      onLostPointerCapture={release}
     >
       <defs>
         <clipPath id={played}>
@@ -63,6 +66,7 @@ export function Strips(props: ScoreLanesProps) {
         scale={scale}
         labelW={labelW}
         height={RULER}
+        marks={[]}
         onBeginScrub={() => {}}
         onScrub={onScrub}
       />

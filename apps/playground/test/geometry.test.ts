@@ -1,6 +1,7 @@
 import type { Clip, Header } from '@pg/widgets/ScoreLanes';
 import {
   blockEnd,
+  clearTicks,
   clipEnd,
   clipPolygon,
   factorText,
@@ -165,6 +166,61 @@ describe('slopePolygon', () => {
   it('cuts a fade-out that straddles the view end at the height it has reached', () => {
     const e = { start: 100, end: 1100, fadeIn: 0, fadeOut: 400 };
     expect(slopePolygon(e, s, 0, 8, 1000)).toBe('100,8 100,0 700,0 1000,6 1000,8');
+  });
+});
+
+describe('blockEnd', () => {
+  it('runs past a blank lane to the deeper rows below it', () => {
+    const top = header({ lane: 0 });
+    const clips = [clip({ id: 'm', lane: 2, depth: 1 }), clip({ id: 'n', lane: 3, depth: 0 })];
+    expect(blockEnd(top, clips, [top])).toBe(2);
+  });
+});
+
+describe('groupBrackets', () => {
+  it('shares a column between spans that do not overlap, whatever order they come in', () => {
+    const clips = [
+      clip({ id: 'a', lane: 4, group: 'g' }),
+      clip({ id: 'b', lane: 5, group: 'g' }),
+      clip({ id: 'c', lane: 0, group: 'h' }),
+      clip({ id: 'd', lane: 1, group: 'h' }),
+      clip({ id: 'e', lane: 1, group: 'k' }),
+      clip({ id: 'f', lane: 4, group: 'k' }),
+    ];
+    expect(groupBrackets(clips).map((b) => [b.group, b.depth])).toEqual([
+      ['g', 0],
+      ['h', 0],
+      ['k', 1],
+    ]);
+  });
+});
+
+describe('a bar the view cuts or its fades overlap', () => {
+  const s = scaleOf(1000, 1000, 0);
+  it('cuts a bar starting before 0 at 0, partway up its fade in', () => {
+    const e = { start: -200, end: 800, fadeIn: 400, fadeOut: 0 };
+    expect(slopePolygon(e, s, 0, 8, 1000)).toBe('0,8 0,4 200,0 800,0 800,8');
+  });
+  it('closes at the view end partway up a fade in', () => {
+    const e = { start: 900, end: 2000, fadeIn: 200, fadeOut: 0 };
+    expect(slopePolygon(e, s, 0, 8, 1000)).toBe('900,8 1000,4 1000,8');
+  });
+  it('peaks where overlapping fades meet', () => {
+    const e = { start: 0, end: 1000, fadeIn: 800, fadeOut: 800 };
+    expect(slopePolygon(e, s, 0, 8, 1000)).toBe('0,8 500,3 1000,8');
+  });
+  it('draws nothing for a clip its group cuts before it starts', () => {
+    expect(clipPolygon(clip({ start: 3000, cut: { at: 2000, fade: 0 } }), s, 0, 8, 5000)).toBe('');
+  });
+});
+
+describe('clearTicks', () => {
+  it("drops a second whose label would overprint a mark's", () => {
+    const s = scaleOf(6000, 1000, 140);
+    const ticks = rulerTicks(6000, 860);
+    const clear = clearTicks(ticks, [{ at: 1100, label: 'start' }], s);
+    expect(clear).not.toContain(1000);
+    expect(clear).toEqual(ticks.filter((t) => t !== 1000));
   });
 });
 

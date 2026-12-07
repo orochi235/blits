@@ -1,4 +1,4 @@
-import { MAX_PASSES, type Scale, shownEnd } from './geometry';
+import { MAX_PASSES, marksIn, type Scale, shownEnd } from './geometry';
 import type { Clip, ScoreMark } from './index';
 import s from './ScoreLanes.module.css';
 
@@ -11,16 +11,14 @@ export function MarkLines(p: {
 }) {
   return (
     <g className={s.mark} aria-hidden>
-      {p.marks
-        .filter((m) => m.at >= 0 && m.at <= p.duration)
-        .map((m) => (
-          <g key={`${m.label} ${m.at}`}>
-            <line x1={p.scale.x(m.at)} x2={p.scale.x(m.at)} y1={0} y2={p.height} />
-            <text x={p.scale.x(m.at) - 3} y={15}>
-              {m.label}
-            </text>
-          </g>
-        ))}
+      {marksIn(p.marks, p.duration).map((m) => (
+        <g key={`${m.label} ${m.at}`}>
+          <line x1={p.scale.x(m.at)} x2={p.scale.x(m.at)} y1={0} y2={p.height} />
+          <text x={p.scale.x(m.at) - 3} y={15}>
+            {m.label}
+          </text>
+        </g>
+      ))}
     </g>
   );
 }
@@ -73,19 +71,17 @@ export function InnerMarks(p: {
 }) {
   return (
     <g className={s.inner} aria-hidden>
-      {p.marks
-        .filter((m) => m.at >= 0 && m.at <= p.duration)
-        .map((m) => {
-          const x = p.scale.x(m.at);
-          return (
-            <g key={m.label}>
-              <line x1={x} x2={x} y1={p.top} y2={p.top + p.h} />
-              <text x={x + 2} y={p.top + p.h - 2}>
-                {m.label}
-              </text>
-            </g>
-          );
-        })}
+      {marksIn(p.marks, p.duration).map((m) => {
+        const x = p.scale.x(m.at);
+        return (
+          <g key={m.label}>
+            <line x1={x} x2={x} y1={p.top} y2={p.top + p.h} />
+            <text x={x + 2} y={p.top + p.h - 2}>
+              {m.label}
+            </text>
+          </g>
+        );
+      })}
     </g>
   );
 }

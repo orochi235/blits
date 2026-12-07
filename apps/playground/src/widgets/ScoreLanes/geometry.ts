@@ -1,4 +1,4 @@
-import type { Clip, Header } from './index';
+import type { Clip, Header, ScoreMark } from './index';
 
 /** The score's width in its own units; the svg scales to fit. */
 export const WIDTH = 1000;
@@ -9,6 +9,13 @@ export const INDENT = 12;
 
 /** Most passes a clip shows dividers for, and most its end handle snaps to. */
 export const MAX_PASSES = 200;
+
+/** Least room, in score units, the label column leaves the time axis. */
+const MIN_SPAN = 100;
+
+/** The label column's width: `labelWidth`, default 140, leaving the time axis at least `MIN_SPAN`. */
+export const labelWidthOf = (labelWidth: number | undefined): number =>
+  Math.min(WIDTH - MIN_SPAN, Math.max(0, labelWidth ?? 140));
 
 export interface Scale {
   x(t: number): number;
@@ -34,12 +41,40 @@ const TICK_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
 
 /** The ruler's labeled times, ms: whole seconds, as many as fit `span` units without overprinting. */
 export function rulerTicks(duration: number, span: number): number[] {
-  const perSecond = (span / Math.max(1, duration)) * 1000;
+  const perSecond = (Math.max(1, span) / Math.max(1, duration)) * 1000;
   const step =
     (TICK_STEPS.find((n) => n * perSecond >= TICK_ROOM) ??
       Math.ceil(TICK_ROOM / perSecond / 3600) * 3600) * 1000;
   return Array.from({ length: Math.floor(Math.max(0, duration) / step) + 1 }, (_, i) => i * step);
 }
+
+/** Score units a label's character takes, estimated, as the mixer desk estimates its own. */
+const CHAR_W = 6.2;
+
+/** The marks drawn on a score `duration` ms long: those inside it. */
+export const marksIn = (marks: readonly ScoreMark[], duration: number): ScoreMark[] =>
+  marks.filter((m) => m.at >= 0 && m.at <= duration);
+
+/** The ruler's `ticks` whose labels, running right from `x + 3`, clear every mark's label, which
+ *  ends at its `x - 3`: the seconds yield to the marks. */
+export function clearTicks(
+  ticks: readonly number[],
+  marks: readonly ScoreMark[],
+  s: Scale,
+): number[] {
+  const spans = marks.map((m) => {
+    const end = s.x(m.at) - 3;
+    return [end - m.label.length * CHAR_W, end] as const;
+  });
+  return ticks.filter((t) => {
+    const from = s.x(t) + 3;
+    const to = from + tickText(t).length * CHAR_W;
+    return spans.every(([a, b]) => to <= a || from >= b);
+  });
+}
+
+/** A ruler tick's label. */
+export const tickText = (t: number): string => `${t / 1000}s`;
 
 export function clipEnd(c: Clip): number {
   if (!Number.isFinite(c.passes)) return Number.POSITIVE_INFINITY;
@@ -59,19 +94,31 @@ export interface Extent {
   fadeOut: number;
 }
 
-/** A bar over `e` with its fades as slopes; an end past `viewEnd` is cut there at the height the
- *  bar has reached, so an open end runs flat to it. */
+/** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut
+ *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
+ *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view. */
 export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEnd: number): string {
-  const end = Math.min(e.end, viewEnd);
-  const outAt = Math.min(e.end - e.fadeOut, end);
-  const left = e.end > end ? Math.min(1, e.fadeOut > 0 ? (e.end - end) / e.fadeOut : 1) : 0;
-  const fmt = (x: number, y: number) => `${Math.round(x * 100) / 100},${y}`;
+  const lo = Math.max(0, e.start);
+  const hi = Math.min(e.end, viewEnd);
+  if (!(hi >= lo)) return '';
+  const fadeIn = Math.max(0, e.fadeIn);
+  const fadeOut = Math.max(0, e.fadeOut);
+  const level = (t: number) =>
+    Math.max(
+      0,
+      Math.min(1, fadeIn > 0 ? (t - e.start) / fadeIn : 1, fadeOut > 0 ? (e.end - t) / fadeOut : 1),
+    );
+  const overlap = e.start + fadeIn > e.end - fadeOut;
+  const meet = (e.start * fadeOut + e.end * fadeIn) / (fadeIn + fadeOut);
+  const times = (overlap ? [lo, meet, hi] : [lo, e.start + fadeIn, e.end - fadeOut, hi])
+    .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
+    .sort((a, b) => a - b);
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const fmt = (t: number, y: number) => `${round(s.x(t))},${round(y)}`;
   const points = [
-    fmt(s.x(e.start), top + h),
-    fmt(s.x(e.start + e.fadeIn), top),
-    fmt(s.x(outAt), top),
-    fmt(s.x(end), top + h * (1 - left)),
-    fmt(s.x(end), top + h),
+    fmt(lo, top + h),
+    ...times.map((t) => fmt(t, top + h * (1 - level(t)))),
+    fmt(hi, top + h),
   ];
   return points.filter((x, i) => x !== points[i - 1]).join(' ');
 }
@@ -123,13 +170,13 @@ export function groupBrackets(clips: readonly Clip[]): Bracket[] {
       b.count++;
     }
   }
-  const ends: number[] = []; // last lane taken in each column
+  const columns: [number, number][][] = []; // the lane spans taken in each column
   return [...out.values()]
     .filter((b) => b.count > 1)
     .map(({ group, hue, from, to }) => {
-      let depth = ends.findIndex((end) => end < from);
-      if (depth < 0) depth = ends.length;
-      ends[depth] = to;
+      let depth = columns.findIndex((spans) => spans.every(([a, b]) => b < from || a > to));
+      if (depth < 0) depth = columns.push([]) - 1;
+      columns[depth]?.push([from, to]);
       return { group, hue, from, to, depth };
     });
 }
@@ -137,14 +184,20 @@ export function groupBrackets(clips: readonly Clip[]): Bracket[] {
 export const laneCount = (clips: readonly Clip[], headers: readonly Header[]): number =>
   Math.max(1, ...clips.map((c) => c.lane + 1), ...headers.map((h) => h.lane + 1));
 
-/** The last lane of `h`'s block: every lane below it holding a row deeper than it. */
+/** The last lane of `h`'s block: its last row deeper than it before the next that is not; blank
+ *  lanes between end nothing. */
 export function blockEnd(h: Header, clips: readonly Clip[], headers: readonly Header[]): number {
   const depths = new Map<number, number>();
   for (const c of clips) depths.set(c.lane, c.depth ?? 0);
   for (const x of headers) depths.set(x.lane, x.depth);
+  const lanes = laneCount(clips, headers);
   let last = h.lane;
-  for (let d = depths.get(last + 1); d !== undefined && d > h.depth; d = depths.get(last + 1))
-    last++;
+  for (let lane = h.lane + 1; lane < lanes; lane++) {
+    const d = depths.get(lane);
+    if (d === undefined) continue;
+    if (d <= h.depth) break;
+    last = lane;
+  }
   return last;
 }
 
