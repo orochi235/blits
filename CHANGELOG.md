@@ -10,40 +10,20 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A ticker given `grain: 'timer'` runs on a timer even when its options also carry a `raf`, where
   the `raf` used to win.
-- - A mix closed while asleep on a signal weight stops waiting for its inputs, so a later change no
-  longer wakes it, and mixes dropped while asleep no longer pile up until some input changes.
-- - A mix with a fade booked for later (`fade({ at })`) on a frozen or held voice no longer goes
-  `inert` before the fade begins, where a sleeping frame loop never ran it.
 - A booker takes none of the hits a voice cued with `seek` started past, where it used to take one
   within `late` of the sync as though the voice had played it.
 - A booker books the hits of a patch whose duration is `Infinity`, where it used to skip them at
   every sync.
-- - A `gate` switches on an input changed while its mix's clock is paused, where it waited for mix
-  time to move.
-- - `lag` with `floor: 0` keeps the exact curve's tail across a long step, where it could land on
-  its input early.
-- A booker books the hits a fractional last pass of a loop reaches, such as the first hit of the
-  second pass of `loop: 1.5`, where it used to skip that pass.
-- - A `slew` or `lag` whose input reads NaN for a while takes its input again once it reads a
-  number, where it stayed NaN for good.
 - A booked hit or mark whose time came at a sync, but which a rate change since put after that sync,
   is canceled and booked again at its new time, where the stale booking used to stand and the item
   was never booked where it now falls.
-- - A `slew` or `lag` that follows at once, or reads an infinite `dt` as under reduced motion,
-  takes its input on a second read at the same mix time, as while the clock is paused, where it
-  kept the value it read first.
 - A booking handed to `take` at the outside clock's now, because the clock had already passed the
   time predicted for it, is treated as played, where a later shift in the smoothed prediction used
   to cancel it and take it a second time.
-- - A `slew` or `lag` with `from` keeps its mix from going `inert` on the frame it first meets   a
-  subject away from its input, where the mix could sleep with that subject stuck at `from`.
 - A `take` that cancels its own booker or seeks the mix has the booking it returns canceled where
   that booking lies ahead, and the sync takes no more of the batch it was handing out, where the
   returned booking used to play after teardown and a seek went on taking items from the timeline it
   left.
-- - A `slew`, `lag` or `gate` weighting voices in two mixes on their own clocks keeps what it
-  notes for `inert` per mix: one mix waking no longer stalls the follower in the other, and one
-  mix's read no longer lets the other sleep while its follower is still moving.
 - A booker whose `take` returned a cancel that throws goes on: `cancel()` still retracts every other
   booking and lets go of the mix, and a sync whose retraction threw finishes, where it used to leave
   items queued that the next sync took twice.
