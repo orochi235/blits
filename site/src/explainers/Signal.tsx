@@ -73,7 +73,9 @@ export default function Signal() {
         const box = { x: 12, y: 12, w: size.w - side - 36, h: size.h - 40 };
         const points = (k: number) =>
           frame.history.map((h) => [h.t, h.values[k] ?? 0] as [number, number]);
-        const py = (v: number) => box.y + box.h - v * box.h;
+        const min = -0.05;
+        const max = 1.05;
+        const py = (v: number) => box.y + box.h - ((v - min) / (max - min)) * box.h;
 
         ctx.strokeStyle = ink.soft;
         ctx.lineWidth = 1;
@@ -99,7 +101,7 @@ export default function Signal() {
             { color: ink.voice('v2'), points: points(2), width: 2, dash: [6, 3] },
             { color: ink.voice('v1'), points: points(1), width: 2.5 },
           ],
-          { t: frame.t, span: SPAN, min: -0.05, max: 1.05 },
+          { t: frame.t, span: SPAN, min, max },
         );
         label(ctx, `last ${SPAN / 1000} s`, box.x, size.h - 10, ink.soft);
         label(ctx, 'now', box.x + box.w, size.h - 10, ink.soft, 'right');
