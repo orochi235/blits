@@ -236,7 +236,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       // Its own, which a fade the copy plays out writes to, as they stood at the cut.
       if (v.parts !== null) copy.parts = new Map(v.parts);
       if (v.parted !== null) copy.parted = new Map(v.parted);
-      fadesThen(copy, v.left?.after(cut) ?? [], cut.seq);
+      fadesThen(copy, v.left?.after(cut) ?? [], cut);
       if (copy.parted !== null)
         for (const [subject, p] of copy.parted) {
           // A ramp that has ended since was still running at `t`.
@@ -296,7 +296,7 @@ export function recall<I, O>(
     snaps === undefined ? undefined : snaps[upTo(snaps, lastIndex(snaps, t, true), cut.seq)];
   if (snap) {
     const h = copyHeld(voice, snap.held);
-    restedBy(h, live.restedAt, t);
+    restedBy(h, live.restedAt, live.rests, t, cut);
     bandsAt(h, live.bandLog, cut.seq);
     // A start still ahead when the copy was kept may have moved before `t`, with no copy between.
     if (c !== undefined && copy !== undefined && !(h.since <= snap.at)) origin(c, copy, h);
@@ -308,7 +308,7 @@ export function recall<I, O>(
   // voice's since.
   const h = freshOf(voice, subject, live.reaches);
   h.delay = live.delay;
-  restedBy(h, live.restedAt, t);
+  restedBy(h, live.restedAt, live.rests, t, cut);
   bandsAt(h, live.bandLog, cut.seq);
   if (c === undefined || copy === undefined) {
     h.since = live.since;

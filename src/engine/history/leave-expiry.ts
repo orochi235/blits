@@ -29,7 +29,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
                 voice.id,
                 keys.key(e.subject),
                 [e],
-                (x) => [packHeld(voice, x.held), x.sync, x.ramp, x.parted],
+                (x) => [x.held === null ? null : packHeld(voice, x.held), x.sync, x.ramp, x.parted],
                 reach,
               ),
       );

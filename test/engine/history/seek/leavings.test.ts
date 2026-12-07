@@ -28,6 +28,13 @@ describe('the records subjects left a voice with', () => {
     expect(l.of(a)).toEqual([entries[0], entries[2]]);
   });
 
+  it('does not restore an unread subject’s negative record from a fade after the frame read', () => {
+    const record = wholeRecord(null, false, undefined);
+    const entry = { ...left(a, 10, 1), held: record, parted: { at: 10, seq: 1, ramp: undefined } };
+    const leaving = Leavings.from([entry]);
+    expect(leaving?.at(a, { seq: 1, strict: true })).toBeUndefined();
+  });
+
   it('lets go of what left before a reach, from the front, and hands each on', () => {
     const entries = Array.from({ length: 100 }, (_, i) => left(i % 2 === 0 ? a : b, i, i));
     const l = Leavings.from(entries) as Leavings<unknown>;

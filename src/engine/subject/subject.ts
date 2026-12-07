@@ -11,7 +11,7 @@ export interface Left<I> {
   at: number;
   seq: number;
   sync: boolean;
-  held: Subject<unknown>;
+  held: Subject<unknown> | null;
   /**
    * The voice's fade of the subject as it stood on leaving, which a seek or read back to before
    * puts back: its ramp out, while running, or its having faded out.
@@ -25,13 +25,18 @@ export interface Parting {
   at: number;
   over: number;
   seq: number;
+  early?: boolean;
   /** As `Ramp.waking`. */
   waking?: boolean;
 }
 
+/** A completed spell at rest and the frame that brought the subject back. */
+export type Rest = [restedAt: number, riseAt: number, seq: number, early: boolean];
+
 export interface Parted {
   at: number;
   seq: number;
+  early?: boolean;
   ramp: Parting | undefined;
 }
 
@@ -101,6 +106,7 @@ export interface Subject<S> {
    * reads to know whether it had by then; NaN while it has not (`isRested`).
    */
   restedAt: number;
+  rests?: Rest[];
   /**
    * Per written channel, whether a rest-less contribution is on: 0 unknown, 1 on, 2 off; null until
    * a rest-less channel asks.

@@ -14,6 +14,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reversing a fade preserves the current weight, clears completed rest handovers, and restores the voice's automatic exit schedule. A NaN fade time is rejected.
+
+- Subject fades respect a whole-voice fade, survive drops in history, and stay out of projected frames read before they began.
+
+- Cues dropped from a bound subject's stagger callback leave with the binding.
+
+- Replacements with a future start are refused before the first sync. Projected replacements keep borrowed velocities in the projection.
+
+- Projected subject drops preserve the earlier stages' poses.
 - Preserve a pending stagger until its first probe, ask again after a drop or tape fork, and release expired answers and retired shared motions. A shared motion keeps its clock when another voice still plays it.
 - The scheduler releases retired batches and old fades after replacements, and stops revisiting frozen voices once their rate ramps have finished.
 

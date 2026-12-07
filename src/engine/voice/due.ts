@@ -1,6 +1,6 @@
 import { byId } from '../history/sorted.js';
 import type { Mixer } from '../mix/mixer.js';
-import { ended } from '../time/clock.js';
+import { ended, riseEnd } from '../time/clock.js';
 import type { Voice } from './voice.js';
 
 /**
@@ -203,7 +203,7 @@ function dueOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): number {
   if (voice.parts !== null)
     for (const r of voice.parts.values()) due = Math.min(due, r.at + r.over);
   const back = voice.back;
-  if (back !== null) due = Math.min(due, back.at + (1 - back.from) * back.over);
+  if (back !== null) due = Math.min(due, riseEnd(back));
   if (voice.state === 'pending')
     return Math.min(due, voice.outAt, Number.isNaN(voice.start) ? due : voice.start);
   // A ramp through 0 turns the clock around, which is looked for each frame until it has.

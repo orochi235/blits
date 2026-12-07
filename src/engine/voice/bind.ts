@@ -29,6 +29,10 @@ export function bind<I, O, H = unknown>(mix: Mix<I, O, H>, subject: I): Binding<
         throw new Error('blits: a bound subject names its own subject; cue it without `subjects`');
       const h = mix.cue({ ...spec, subjects: [subject] } as VoiceSpec<I, O, H>);
       cued.add(h);
+      if (dropped) {
+        cut(h);
+        mix.drop(subject);
+      }
       return h;
     },
     drop() {
@@ -36,11 +40,15 @@ export function bind<I, O, H = unknown>(mix: Mix<I, O, H>, subject: I): Binding<
       dropped = true;
       for (const h of mix.voices())
         if (cued.has(h)) {
-          // A fade already under way, slow or waiting for rest, is not cut by another.
-          h.rise({ over: 0 });
-          h.fade({ over: 0 });
+          cut(h);
         }
       mix.drop(subject);
     },
   };
+}
+
+/** Also cuts a voice whose fade is already under way. */
+function cut<I>(h: Handle<I>): void {
+  h.rise({ over: 0 });
+  h.fade({ over: 0 });
 }

@@ -61,7 +61,12 @@ export class Leavings<I> {
     if (own === undefined) return undefined;
     for (const e of own)
       if (!within(cut, e.seq, e.sync))
-        return !e.held.reaches && e.parted !== null && e.parted.seq > cut.seq ? undefined : e.held;
+        return e.held === null ||
+          (!e.held.reaches &&
+            e.parted !== null &&
+            !within(cut, e.parted.seq, e.parted.early ?? e.sync))
+          ? undefined
+          : e.held;
     return undefined;
   }
 

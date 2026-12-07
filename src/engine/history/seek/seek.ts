@@ -62,7 +62,7 @@ function restore<I, O>(
     // stands for every subject a voice does not reach, so that one is copied.
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);
     if (h.stepped > t) h.stepped = h.since > t && !voice.freezesBefore ? h.since : t;
-    restedBy(h, live.restedAt, t);
+    restedBy(h, live.restedAt, live.rests, t, { seq: at.seq, strict: false });
     h.weight = 0;
     h.inputs = inputs;
     bandsAt(h, bandLog, at.seq);
@@ -85,7 +85,7 @@ function restore<I, O>(
   if (i < 0) return undefined;
   const snap = snaps[i] as NonNullable<typeof snaps>[number];
   // What the record replaced held, which a record put back over it would lose.
-  const { ticks, since, rebuilt, state, slot, restored, restedAt } = live;
+  const { ticks, since, rebuilt, state, slot, restored, restedAt, rests } = live;
   const leftSent = lastSent(mix.sends?.get(live));
   let h: Subject<unknown>;
   if (mine && live.reaches) {
@@ -95,7 +95,7 @@ function restore<I, O>(
     h.restored = restored;
   } else h = copyHeld(voice, snap.held, true);
   h.weight = 0;
-  restedBy(h, restedAt, t);
+  restedBy(h, restedAt, rests, t, { seq: at.seq, strict: false });
   if (snap.at < t) h.copied = true;
   const kept = i + 1;
   // The record replaced is let go, so its list is cut where it stands.
@@ -219,6 +219,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   voice.doneSeq = Number.POSITIVE_INFINITY;
   voice.seen = 0;
   voice.restedCount = 0;
+  voice.restedRecords = null;
   voice.early = null;
   if (voice.metRead !== null) {
     const unread = voice.metRead.filter((e) => e.seq > seq).map((e) => e.subject);
@@ -234,7 +235,7 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
   voice.seeks++;
   voice.spares = null;
   const left = voice.left?.all() ?? [];
-  fadesThen(voice, voice.left?.after(cut) ?? [], seq);
+  fadesThen(voice, voice.left?.after(cut) ?? [], cut);
   voice.left = Leavings.from(left.filter((e) => e.seq <= seq));
   const future = Leavings.from(left.filter((e) => e.seq > seq));
   // Those that left after it are back, under the keys a store pages them by.
@@ -254,7 +255,11 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
       const h = restore(mix, voice, live, at, every, mine);
       if (h === undefined) return h;
       if (h.reaches) voice.seen++;
-      if (isRested(h)) voice.restedCount++;
+      if (voice.out?.rest && isRested(h)) {
+        voice.restedCount++;
+        voice.restedRecords ??= new Set();
+        voice.restedRecords.add(h);
+      } else h.restedAt = Number.NaN;
       if (!(h.since <= restored.top)) {
         voice.early ??= new Set();
         voice.early.add(h);

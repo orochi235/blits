@@ -1,6 +1,6 @@
 import { type Due, land, playingIn } from '../../values/motion/laws/chain.js';
 import type { Change, Segment } from '../../values/motion/laws/stretch.js';
-import type { Motions } from '../../values/motion/motions.js';
+import type { Loan, Motions } from '../../values/motion/motions.js';
 import { type Cut, within } from './seek/cut.js';
 
 /** Whether `c` was made by frame `cut`; one made with no mix playing its patch was. */
@@ -11,8 +11,17 @@ const madeBy = (c: Change, cut: Cut): boolean =>
  * Reads the run with only the changes made by `cut`. An unstamped change takes the read's time,
  * as it would on the subject's next live probe. Nothing is committed to the live run.
  */
-export function sampleThen<I>(motions: Motions<I>, subject: I, t: number, cut: Cut): number {
-  const run = motions.runThen(subject, cut) ?? motions.freshRun(subject, false);
+export function sampleThen<I>(
+  motions: Motions<I>,
+  subject: I,
+  t: number,
+  cut: Cut,
+  loan?: Loan<I>,
+): number {
+  const run =
+    loan === undefined
+      ? (motions.runThen(subject, cut) ?? motions.freshRun(subject, false))
+      : motions.freshRun(subject, false, loan);
   const kept = run.stretches.filter((seg) => seg.change === undefined || madeBy(seg.change, cut));
   const due: Due[] = [];
   let chain = kept;

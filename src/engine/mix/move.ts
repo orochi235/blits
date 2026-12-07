@@ -6,7 +6,7 @@ import { byId } from '../history/sorted.js';
 import { retireArc, settleArcs } from '../marks/arcs.js';
 import { outrunsFade } from '../marks/marks.js';
 import { scoredLeft, scoredRemove } from '../marks/scored.js';
-import { elapsedWith } from '../time/clock.js';
+import { elapsedWith, riseEnd } from '../time/clock.js';
 import { leave as leaveClock, startedAt } from '../time/origin.js';
 import { descendants, type Holding, heading, ownerReading, plays, starts } from '../time/owner.js';
 import { place, repin, startAt, startOf } from '../time/place.js';
@@ -310,7 +310,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     for (const [subject, r] of voice.parts)
       if (now - r.at >= r.over) part(mix, voice, subject, r.at + r.over);
   const back = voice.back;
-  if (back !== null && now >= back.at + (1 - back.from) * back.over && !mix.projecting) {
+  if (back !== null && now >= riseEnd(back) && !mix.projecting) {
     voice.back = null;
     mix.lanes?.refill();
   }

@@ -123,6 +123,26 @@ export function stalled(
   return kept;
 }
 
+export function riseEnd(back: { from: number; at: number; over: number; gain?: number }): number {
+  return back.at + (back.from === 1 && back.gain !== undefined ? 1 : 1 - back.from) * back.over;
+}
+
+export function riseWeight(
+  back: { from: number; at: number; over: number; gain?: number } | null,
+  ease: Curve | undefined,
+  now: number,
+): number {
+  if (back === null) return 1;
+  const step = Math.max(0, (now - back.at) / back.over);
+  const u = clampWeight(back.from + step);
+  const eased = u < 1 && ease ? ease(u) : u;
+  const gain = back.gain ?? 1;
+  if (gain === 1) return eased;
+  const span = 1 - back.from;
+  const progress = clampWeight(span > 0 ? step / span : step);
+  return eased * (gain + (1 - gain) * progress);
+}
+
 /**
  * A voice's own fade this frame, 0..1: in from `since` over `fadeIn`, out along its ramp, and back
  * up the same curve where a fade out was turned around.
@@ -134,15 +154,12 @@ export function envelope(
   reduced: boolean,
   now: number,
   since: number,
-  back: { from: number; at: number; over: number } | null = null,
+  back: { from: number; at: number; over: number; gain?: number } | null = null,
   stalls: readonly number[] | null = null,
 ): number {
   let w = 1;
   if (fadeIn > 0 && !reduced) w *= fadeInAt(fadeIn, out, ease, now, since, stalls);
-  if (back && !reduced) {
-    const u = clampWeight(back.from + (now - back.at) / back.over);
-    if (u < 1) w *= ease ? ease(u) : u;
-  }
+  if (back && !reduced) w *= riseWeight(back, ease, now);
   if (out && !out.rest) {
     if (reduced || out.over === 0) return 0;
     const u = clampWeight(1 - (now - out.at) / out.over);

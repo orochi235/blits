@@ -7,8 +7,10 @@ import type { Voice } from '../../../engine/voice/voice.js';
 import type { Motion, Value } from '../../../types/motion.js';
 import type { Channel, Setting } from '../../../types.js';
 import { angularAt, rateAt } from '../../geometry/spin.js';
+import { RunFlag, type Segment } from '../laws/stretch.js';
 import { axes, motionOf } from '../motion.js';
 import { remapSlope, sourceOf, sourcePhase } from './remap.js';
+import { sloped } from './tweened.js';
 
 /**
  * Where `subject` is on `channel` and how fast it moves, as `voice`'s patch gives it at voice ms
@@ -29,8 +31,31 @@ export function readOf<I, O>(
     if (patch.writes[0] !== channel) return undefined;
     const off = voice.state === 'done' || voice.parked;
     let when = at ?? (off ? undefined : frameOf(mix, voice, subject));
+    if (mix.projecting && voice.motionLoan !== undefined) {
+      const run = motion.freshRun(subject, false, voice.motionLoan);
+      const first = run.stretches[0] as Segment;
+      const t = when ?? Number.NaN;
+      if (Number.isNaN(t) && (off || !unframed(mix, voice, subject))) return undefined;
+      const was = sloped(true);
+      try {
+        motion.evaluateSegment(first, Number.isNaN(t) ? 0 : t, motion.xs, motion.vs);
+        return {
+          value: motion.valueOf(run.flags, motion.xs),
+          velocity: motion.valueOf(run.flags, motion.vs),
+        };
+      } finally {
+        sloped(was);
+      }
+    }
     if (at === undefined && !off && Number.isNaN(when) && unframed(mix, voice, subject)) {
-      motion.slot(subject);
+      if (mix.projecting && motion.known(subject) === undefined) {
+        const run = motion.freshRun(subject, false);
+        const first = run.stretches[0] as Segment;
+        return run.flags & RunFlag.SCALAR
+          ? { value: first.x0[0] as number, velocity: first.v0[0] as number }
+          : { value: first.x0, velocity: first.v0 };
+      }
+      if (!mix.projecting) motion.slot(subject);
       when = 0;
     }
     return (patch as unknown as { read(s: I, at?: number): Motion<Value> | undefined }).read(
