@@ -24,6 +24,11 @@ describe('load', () => {
     expect(load(copy())).toEqual(DEFAULT);
   });
 
+  it('rejects an imported group with a voice patch discriminator', () => {
+    const row = { ...voice(), id: 'g', kind: 'owner' };
+    expect(load({ ...copy(), groups: [row] })).toBeNull();
+  });
+
   it('loads an aperiodic function patch', () => {
     const patch = { kind: 'fn', period: 0, writes: ['glow'], at: '() => ({ glow: 1 })' };
     expect(load(withVoice({ patch }))?.voices[0]?.patch).toEqual(patch);

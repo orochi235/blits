@@ -181,6 +181,7 @@ const spanSettings = (v: unknown) =>
 
 const group = (v: unknown) =>
   obj(v) &&
+  !('patch' in v) &&
   id(v.id) &&
   str(v.name) &&
   num(v.hue) &&
