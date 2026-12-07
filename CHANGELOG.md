@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keep near-critically damped GPU springs finite when their two roots round to the same f32.
+
 - Keep representable GPU norm results finite even when the unscaled powers overflow.
 
 - Preserve small full-weight values when a GPU minimum has a large rest value.

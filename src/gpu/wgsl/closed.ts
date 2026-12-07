@@ -41,6 +41,12 @@ const OVER_WGSL = /* wgsl */ `
 fn blits_closed_over(k: u32, y0: f32, v0: f32, t: f32) -> vec2f {
   let r1 = values[k + 2u];
   let r2 = values[k + 3u];
+  if (r1 == r2) {
+    let e = exp(r1 * t);
+    let b = v0 - r1 * y0;
+    let y = e * (y0 + b * t);
+    return vec2f(y, e * b + r1 * y);
+  }
   let a = (v0 - r2 * y0) / (r1 - r2);
   let b = y0 - a;
   let e1 = exp(r1 * t);
