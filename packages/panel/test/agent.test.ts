@@ -206,6 +206,9 @@ describe('the agent', () => {
     a.send({ kind: 'hold', on: true });
     expect(last('hold')?.hold.state).toBe('elsewhere');
     b.send({ kind: 'hold', on: false });
+    m.probe('s');
+    m.sync(16);
+    expect(last('hold')?.hold.state).toBe('free');
     a.send({ kind: 'hold', on: true });
     expect(last('hold')?.hold.state).toBe('held');
   });

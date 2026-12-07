@@ -59,7 +59,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let subject: unknown;
   let unwatch: (() => void) | null = null;
   let hold: Hold | null = null;
-  let elsewhere = false;
   /** The highest `seq` of the seeks handled. */
   let sought = 0;
   let lastList = '';
@@ -98,8 +97,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const holdInfo = (): HoldInfo => {
     if (hold !== null)
       return { state: 'held', rate: hold.rate, now: hold.now, reach: hold.reach, seek: sought };
-    const now = current()?.mix.now ?? Number.NaN;
-    return { state: elsewhere ? 'elsewhere' : 'free', rate: 1, now, reach: now, seek: sought };
+    const entry = current();
+    const now = entry?.mix.now ?? Number.NaN;
+    return { state: entry?.held ? 'elsewhere' : 'free', rate: 1, now, reach: now, seek: sought };
   };
   const sendHold = () => emit({ kind: 'hold', hold: holdInfo() });
 
@@ -251,7 +251,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     subject = undefined;
     lastList = '';
     lastMarks = '';
-    elsewhere = false;
     named.clear();
     if (e !== undefined) unwatch = e.watch(onFrame);
     emit({ kind: 'picked', mix: curId, subject: null });
@@ -305,13 +304,10 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         return;
       case 'hold':
         if (!c.on) freeHold();
-        else if (hold === null && current() !== null)
+        else if (hold === null)
           try {
-            hold = (current() as Watched).hold();
-            elsewhere = false;
-          } catch {
-            elsewhere = true;
-          }
+            hold = current()?.hold() ?? null;
+          } catch {}
         sendHold();
         return;
       case 'rate':

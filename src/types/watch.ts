@@ -89,6 +89,8 @@ export interface Watched<I = unknown, O = unknown> {
    * dropped from its transport, whose clock a hold there would not move.
    */
   hold(): Hold;
+  /** Whether a debugger holds this mix’s transport clock. Older copies of blits may omit this. */
+  readonly held: boolean;
 }
 
 /**

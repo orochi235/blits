@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel shows when another debugger frees a mix’s clock.
+
 - The panel's scrub bar stays where it was dragged until the page answers that seek: over a slow
   connection, such as the DevTools extension's, a clock reading sent before the seek arrived no
   longer snaps it back. The `seek` command takes an optional `seq`, which `agent()` echoes in

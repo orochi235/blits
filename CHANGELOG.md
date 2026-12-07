@@ -6,6 +6,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Added
+
+- Mix registry entries report whether a debugger holds their transport clock.
+
 ### Fixed
 
 - A GPU kernel can run shader patches whose private helpers use the same names.
