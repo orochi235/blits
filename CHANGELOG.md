@@ -520,6 +520,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   goes once the mix is found holding nothing on it.
 - A mix that a seek brings back from before its drop is found again by other mixes' score anchors
   for the voices it had let go of under `history`, where they used to skip it.
+- GPU readback uses the latest fold when a frame refolds, and keeps a channel's older copy when
+  its staging buffers are busy instead of allocating another buffer for each read.
 
 ## 1.8.2
 

@@ -132,8 +132,9 @@ export class Readback<I> {
   private readonly loose = new Set<GpuBuffer>();
   /** How to resolve each copy still mapping. */
   private readonly waiting = new Set<() => void>();
-  /** The frame whose turn found every slot busy. */
-  private skipped = Number.NaN;
+  /** The channels a turn could not copy, and the frame that turn opened. */
+  private readonly skipped = new Set<string>();
+  private skippedFrame = Number.NaN;
   private closed = false;
 
   constructor(private readonly device: GpuDevice) {}
@@ -169,13 +170,17 @@ export class Readback<I> {
     if (names.length === 0) return;
     const parts = layout(f, names);
     const slot = this.slot(size(parts));
-    if (slot === null) this.skipped = frame;
-    else this.copy(f, parts, slot);
+    if (slot === null) {
+      if (this.skippedFrame !== frame) this.skipped.clear();
+      this.skippedFrame = frame;
+      for (const name of names) this.skipped.add(name);
+    } else this.copy(f, parts, slot);
   }
 
   /**
    * The newest copy of `name` from a fold before `frame`, if that fold was made at most one `seq`
-   * before `seq` or this frame's turn was skipped; else the current fold, copied now. Resolves `null`
+   * before `seq` or this channel's copy was skipped. Otherwise copies the current fold, or gives
+   * an older copy of the channel if all staging slots are busy. Resolves `null`
    * when there is no fold holding `name`, and never rejects. On a real device loss, a map that
    * resolves with zeros before the loss is reported may still reach the host. Copies the values into
    * `into` where it holds them all.
@@ -183,15 +188,21 @@ export class Readback<I> {
   read(name: string, frame: number, seq: number, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.closed) return Promise.resolve(null);
     let h = this.held.get(name);
+    const skipped = this.skippedFrame === frame && this.skipped.has(name);
     if (
       h === undefined ||
-      !(h.frame === frame || (h.frame < frame && (h.seq >= seq - 1 || this.skipped === frame)))
+      !(h.frame === frame
+        ? this.copied.has(name)
+        : h.frame < frame && (h.seq >= seq - 1 || skipped))
     ) {
       const f = this.last;
       if (f === null || !f.outputs.has(name)) return Promise.resolve(null);
       const parts = layout(f, [name]);
-      this.copy(f, parts, this.slot(size(parts)));
-      h = this.held.get(name) as Held<I>;
+      const slot = this.slot(size(parts));
+      if (slot !== null || h === undefined) {
+        this.copy(f, parts, slot);
+        h = this.held.get(name) as Held<I>;
+      }
     }
     const shot = h.shot;
     shot.takers++;
@@ -254,7 +265,8 @@ export class Readback<I> {
     this.last = null;
     this.copied = new Set();
     for (const name of [...this.held.keys()]) this.unhold(name);
-    this.skipped = Number.NaN;
+    this.skipped.clear();
+    this.skippedFrame = Number.NaN;
   }
 
   /**

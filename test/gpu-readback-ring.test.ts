@@ -216,6 +216,58 @@ describe('gpu readback ring', () => {
     expect(d.destroyed).toEqual(['readback']);
   });
 
+  it('copies the latest fold when a frame refolds before a second read', async () => {
+    const { d, r, fold, fill, read } = ring();
+    fill(1);
+    r.fold(fold(1));
+    const first = read('s', 1);
+    fill(10);
+    r.fold(fold(1));
+    const second = read('s', 1);
+    await d.settle();
+    expect((await first)?.values[0]).toBe(1);
+    expect((await second)?.values[0]).toBe(10);
+  });
+
+  it("a skipped turn doesn't keep older copies of channels it would not have copied", async () => {
+    const { d, r, fold, fill, read } = ring();
+    r.fold(fold(1));
+    const old = read('s', 1);
+    await d.settle();
+    expect(await old).not.toBeNull();
+    const withoutS = (frame: number): Fold<string> => {
+      const f = fold(frame);
+      return { ...f, outputs: new Map([...f.outputs].filter(([n]) => n !== 's')) };
+    };
+    for (const frame of [4, 7, 10]) {
+      r.fold(withoutS(frame));
+      void read('p', frame);
+    }
+    r.want('s');
+    r.want('p');
+    r.fold(withoutS(13));
+    r.turn(14, 14);
+    expect(d.made('readback')).toBe(3);
+    fill(140);
+    r.fold(fold(14));
+    await d.settle();
+    const next = read('s', 14);
+    await d.settle();
+    expect((await next)?.values[0]).toBe(140);
+  });
+
+  it('reuses a held copy for late reads while every staging slot is busy', async () => {
+    const { d, r, fold, read } = ring();
+    const reads = [1, 3, 5, 7, 9, 11].map((frame) => {
+      r.fold(fold(frame));
+      return read('s', frame);
+    });
+    expect(d.made('readback')).toBe(3);
+    await d.settle();
+    const results = await Promise.all(reads);
+    expect(results.map((read) => read?.timestamp)).toEqual([1001, 1003, 1005, 1005, 1005, 1005]);
+  });
+
   it('reuses a free staging buffer, and remakes one only when it is too small', async () => {
     const { d, r, fold } = ring();
     r.want('s');
