@@ -1,5 +1,4 @@
-import type { Handle } from '@msb235/blits';
-import { SETTLE } from '../explainers/kit/settle-ms';
+import { fadeToRest, type Settles, type Settling, settles } from './settle';
 
 /** Sent to a live demo's root to pause it (`detail: true`) or resume it (`detail: false`). */
 const HOLD = 'blits:hold';
@@ -40,14 +39,6 @@ const sleeps = (m: object): m is Sleeps => typeof (m as Sleeps).onWake === 'func
 /** The events in a demo that may change what it draws without changing a mix. */
 const STIRS = ['pointermove', 'pointerdown', 'click', 'input', 'change', 'keydown'] as const;
 
-/** A mix the loop can settle: its voices, and its clock. */
-interface Settles {
-  voices(): Handle<never>[];
-  readonly now: number;
-}
-
-const settles = (m: object): m is Settles => typeof (m as Settles).voices === 'function';
-
 export interface LoopOptions {
   /** False keeps going out of focus, for something that should never stop. Default true. */
   focus?: boolean;
@@ -87,13 +78,9 @@ export function loop(
         : (settle ?? (settles(m) ? [m] : []));
   let away = focus && !document.hasFocus();
   let held = isHeld(root);
-  // The voices a settle faded, which rise again; while settling, the mix it reads, the mix time
-  // it stops at, and the frame time it stops by whatever that clock does.
-  let faded: Handle<never>[] = [];
-  let clock: Settles | undefined;
-  let until = Number.NaN;
-  let latest = Number.NaN;
-  let last = Number.NaN;
+  // The last settle, whose voices rise again, and whether it is still under way.
+  let rest: Settling | undefined;
+  let resting = false;
   const going = () => !away && !held;
   // What wakes it while it sleeps; empty while frames come.
   let wakers: (() => void)[] = [];
@@ -119,24 +106,8 @@ export function loop(
   const tick = (now: number) => {
     frame(now);
     if (stopped) return;
-    // It stops where one more frame like the last would end the fades on the mix's clock: a voice
-    // whose fade ends is done, and cannot rise.
-    const at = clock?.now ?? Number.NaN;
-    // One that comes up while settling, as a voice anchored to start then does, settles with the rest.
-    if (clock !== undefined)
-      for (const x of mixes())
-        for (const h of x.voices())
-          if (h.owner === undefined && h.state === 'live' && !faded.includes(h)) {
-            // At least 1 ms: a fade over none retires the voice at once, and it could not rise.
-            h.fade({ over: Math.max(1, until - at) });
-            faded.push(h);
-          }
-    const step = Number.isNaN(last) ? 0 : at - last;
-    last = at;
-    if (at + 1.5 * step >= until || now >= latest) {
-      until = Number.NaN;
-      latest = Number.NaN;
-      clock = undefined;
+    if (resting && rest?.over(now)) {
+      resting = false;
       return;
     }
     if (going() && doze()) return;
@@ -145,38 +116,28 @@ export function loop(
   // Stopped to begin with, it draws one frame and waits.
   let id = requestAnimationFrame(going() ? tick : frame);
   const rise = () => {
-    for (const h of faded) h.rise({ over: SETTLE });
-    faded = [];
+    rest?.rise();
+    rest = undefined;
   };
   const change = (fn: () => void) => {
     wake();
     const was = going();
-    const settling = !Number.isNaN(until);
+    const settling = resting;
     fn();
     if (was && !going()) {
-      const list = mixes();
-      if (away && !held && list.length > 0) {
-        faded = list.flatMap((x) =>
-          x.voices().filter((h) => h.owner === undefined && h.state === 'live'),
-        );
-        for (const h of faded) h.fade({ over: SETTLE });
-        clock = list[0];
-        until = (clock?.now ?? 0) + SETTLE;
-        last = Number.NaN;
-        latest = performance.now() + 2 * SETTLE;
+      if (away && !held && mixes().length > 0) {
+        rest = fadeToRest(mixes);
+        resting = true;
       } else cancelAnimationFrame(id);
     } else if (!was && going()) {
       rise();
-      if (settling) {
-        until = Number.NaN;
-        latest = Number.NaN;
-      } else {
+      if (settling) resting = false;
+      else {
         m.rebase();
         id = requestAnimationFrame(tick);
       }
     } else if (held && settling) {
-      until = Number.NaN;
-      latest = Number.NaN;
+      resting = false;
       cancelAnimationFrame(id);
     }
   };

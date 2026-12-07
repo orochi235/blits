@@ -2,10 +2,12 @@ import RAPIER from '@dimforge/rapier2d-compat';
 import { kit, lag, level, patch, share } from '@msb235/blits';
 import { channels2, type Pose2, physics } from '@msb235/blits-rapier';
 import { demo } from '../demo';
+import { spotsFor } from './physics-spots';
 
 const HEIGHT = 260;
 const SCALE = 40; // pixels per meter
 const SIZE = 0.3; // half a box's side, meters
+const FLOOR = 0.05; // half the floor's thickness, meters, which is where its top is
 
 // A push to the right that swells and dies away over a second.
 const gust = patch<object, Pose2>(
@@ -17,8 +19,8 @@ const gust = patch<object, Pose2>(
 );
 
 // A place in a tidy row, upright.
-const rest = (x: number) =>
-  patch<object, Pose2>(0, () => ({ position: [x, SIZE], rotation: 0 }), {
+const rest = (at: [number, number]) =>
+  patch<object, Pose2>(0, () => ({ position: at, rotation: 0 }), {
     writes: ['position', 'rotation'],
   });
 
@@ -29,6 +31,8 @@ export default demo((d) => {
   const button = document.createElement('button');
   button.className = 'physics-tidy';
   button.textContent = 'Tidy';
+  // Nothing to tidy until Rapier has loaded.
+  button.disabled = true;
   root.append(canvas, button);
   const ctx = canvas.getContext('2d');
   let gone = false;
@@ -38,75 +42,86 @@ export default demo((d) => {
     button.remove();
   });
 
-  void RAPIER.init().then(() => {
-    if (gone || ctx === null) return;
-    const width = canvas.clientWidth / SCALE;
-    // 0 leaves the boxes to physics, 1 puts them in their places; `lag` eases each box between.
-    const tidied = level<object>(0);
-    const toward = lag(tidied, { riseMs: 150, fallMs: 150 });
-    const sim = physics(kit<Pose2>(channels2), {
-      rapier: RAPIER,
-      name: 'physics',
-      // Kept so the debug panel can seek back through the last ten seconds.
-      history: { ...d.history(), every: 250 },
-      weight: share(toward, 0, 2),
-    });
-    d.closes(sim);
-    sim.body(RAPIER.RigidBodyDesc.fixed(), RAPIER.ColliderDesc.cuboid(width, 0.05));
-    sim.body(
-      RAPIER.RigidBodyDesc.fixed().setTranslation(-0.05, 3),
-      RAPIER.ColliderDesc.cuboid(0.05, 3),
-    );
-    sim.body(
-      RAPIER.RigidBodyDesc.fixed().setTranslation(width + 0.05, 3),
-      RAPIER.ColliderDesc.cuboid(0.05, 3),
-    );
-    const boxes = Array.from({ length: 12 }, (_, i) =>
-      sim.body(
-        RAPIER.RigidBodyDesc.dynamic()
-          .setTranslation(1 + ((i % 6) * (width - 2)) / 5, 3 + Math.floor(i / 6) * 1.2)
-          .setRotation(i * 0.4),
-        RAPIER.ColliderDesc.cuboid(SIZE, SIZE),
-      ),
-    );
-
-    // Each box's tidy place plays in the simulation's role, so the two crossfade by weight.
-    for (const [i, box] of boxes.entries())
-      box.cue({
-        patch: rest(0.6 + (i * (width - 1.2)) / 11),
-        role: sim.role,
-        weight: share(toward, 1, 2),
+  void RAPIER.init()
+    .then(() => {
+      if (gone || ctx === null) return;
+      const width = canvas.clientWidth / SCALE;
+      // 0 leaves the boxes to physics, 1 puts them in their places; `lag` eases each box between.
+      const tidied = level<object>(0);
+      const toward = lag(tidied, { riseMs: 150, fallMs: 150 });
+      const sim = physics(kit<Pose2>(channels2), {
+        rapier: RAPIER,
+        name: 'physics',
+        // Kept so the debug panel can seek back through the last ten seconds, with what the tidy
+        // level read, so a read back crossfades as it did then.
+        history: { ...d.history(), every: 250, inputs: true },
+        weight: share(toward, 0, 2),
       });
-    let tidy = false;
-    d.on(button, 'click', () => {
-      tidy = !tidy;
-      tidied.set(tidy ? 1 : 0);
-      button.textContent = tidy ? 'Let go' : 'Tidy';
-    });
-    d.on(canvas, 'click', () => {
-      for (const box of boxes) box.drive({ patch: gust });
-    });
+      d.closes(sim);
+      sim.body(RAPIER.RigidBodyDesc.fixed(), RAPIER.ColliderDesc.cuboid(width, FLOOR));
+      sim.body(
+        RAPIER.RigidBodyDesc.fixed().setTranslation(-0.05, 3),
+        RAPIER.ColliderDesc.cuboid(0.05, 3),
+      );
+      sim.body(
+        RAPIER.RigidBodyDesc.fixed().setTranslation(width + 0.05, 3),
+        RAPIER.ColliderDesc.cuboid(0.05, 3),
+      );
+      const boxes = Array.from({ length: 12 }, (_, i) =>
+        sim.body(
+          RAPIER.RigidBodyDesc.dynamic()
+            .setTranslation(1 + ((i % 6) * (width - 2)) / 5, 3 + Math.floor(i / 6) * 1.2)
+            .setRotation(i * 0.4),
+          RAPIER.ColliderDesc.cuboid(SIZE, SIZE),
+        ),
+      );
 
-    const pose = sim.mix.pose();
-    d.frame(
-      sim.mix,
-      (now) => {
-        sim.sync(now);
-        canvas.width = canvas.clientWidth * devicePixelRatio;
-        canvas.height = HEIGHT * devicePixelRatio;
-        ctx.scale(devicePixelRatio, devicePixelRatio);
-        ctx.fillStyle = getComputedStyle(root).color;
-        ctx.fillRect(0, HEIGHT - 2, canvas.clientWidth, 2);
-        for (const box of boxes) {
-          sim.mix.probe(box, pose);
-          ctx.save();
-          ctx.translate(pose.position[0] * SCALE, HEIGHT - pose.position[1] * SCALE);
-          ctx.rotate(-pose.rotation);
-          ctx.fillRect(-SIZE * SCALE, -SIZE * SCALE, 2 * SIZE * SCALE, 2 * SIZE * SCALE);
-          ctx.restore();
-        }
-      },
-      { sleep: false },
-    );
-  });
+      // Each box's tidy place plays in the simulation's role, so the two crossfade by weight.
+      const spots = spotsFor(width, boxes.length, SIZE, FLOOR);
+      const places = boxes.map((box, i) =>
+        box.cue({
+          patch: rest(spots[i] as [number, number]),
+          role: sim.role,
+          weight: share(toward, 1, 2),
+        }),
+      );
+      // Whether the boxes are tidied is read from the mix, so the button agrees with a seek.
+      const tidy = () => (places[0]?.weightOf(boxes[0] as object) ?? 0) > 0.5;
+      button.disabled = false;
+      d.on(button, 'click', () => tidied.set(tidy() ? 0 : 1));
+      d.on(canvas, 'click', () => {
+        for (const box of boxes) box.drive({ patch: gust });
+      });
+
+      const pose = sim.mix.pose();
+      d.frame(
+        sim.mix,
+        (now) => {
+          sim.sync(now);
+          canvas.width = canvas.clientWidth * devicePixelRatio;
+          canvas.height = HEIGHT * devicePixelRatio;
+          ctx.scale(devicePixelRatio, devicePixelRatio);
+          ctx.fillStyle = getComputedStyle(root).color;
+          ctx.fillRect(0, HEIGHT - 2, canvas.clientWidth, 2);
+          // The world keeps the width it started at, scaled to fit the canvas as it is now.
+          const px = width > 0 ? canvas.clientWidth / width : SCALE;
+          for (const box of boxes) {
+            sim.mix.probe(box, pose);
+            ctx.save();
+            ctx.translate(pose.position[0] * px, HEIGHT - pose.position[1] * px);
+            ctx.rotate(-pose.rotation);
+            ctx.fillRect(-SIZE * px, -SIZE * px, 2 * SIZE * px, 2 * SIZE * px);
+            ctx.restore();
+          }
+          const label = tidy() ? 'Let go' : 'Tidy';
+          if (button.textContent !== label) button.textContent = label;
+        },
+        { sleep: false },
+      );
+    })
+    .catch((err: unknown) => {
+      if (gone) return;
+      console.error(err);
+      button.textContent = 'Physics could not load';
+    });
 });

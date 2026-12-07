@@ -1,5 +1,6 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
+import { frameTime } from '../loop';
 
 interface Part {
   el: HTMLElement;
@@ -91,8 +92,6 @@ export default demo((d) => {
   load.textContent = 'Data loaded';
   const scrub = document.createElement('input');
   scrub.type = 'range';
-  scrub.min = '0';
-  scrub.max = '0';
   scrub.ariaLabel = 'Time';
   controls.append(load, scrub);
   const read = document.createElement('p');
@@ -102,7 +101,10 @@ export default demo((d) => {
 
   const m = mix<Part, Pose>(POSE, d.options('in-order', {}, KEPT));
   d.closes(m);
-  m.sync(0);
+  // Synced once first, or the title starts at 0 and the first frame finds it long over.
+  m.sync(frameTime());
+  const start = m.now;
+  scrub.min = scrub.max = scrub.value = String(start);
   m.cue({ patch: typeIn(HEADING), name: 'title', subjects: [heading], freeze: 'after' });
   // Frozen on its last frame, the title has no end until it fades, so the underline waits on its
   // coast, where its one pass ends.
@@ -120,7 +122,7 @@ export default demo((d) => {
   });
   for (const line of lines)
     m.cue({ patch: typeIn(line.text), owner: intro, subjects: [line.part], faster: 3 });
-  m.cue({
+  const shone = m.cue({
     patch: shine,
     subjects: [flagged],
     anchor: { start: { with: 'loaded' } },
@@ -129,15 +131,37 @@ export default demo((d) => {
 
   const onLoad = () => {
     m.announce('loaded');
+    // Its shine starts at the next sync; until then the button says it is done.
     load.disabled = true;
   };
   d.on(load, 'click', onLoad);
+
+  const pose: Pose = { reveal: 0, under: 0, glow: 0 };
+  const draw = () => {
+    m.probe(heading, pose);
+    drawHeading(pose.reveal);
+    m.probe(underlined, pose);
+    rule.style.setProperty('--under', String(pose.under));
+    for (const line of lines) {
+      m.probe(line.part, pose);
+      line.draw(pose.reveal);
+    }
+    m.probe(flagged, pose);
+    badge.style.setProperty('--show', String(pose.reveal));
+    badge.style.setProperty('--glow', String(pose.glow));
+    // Read from the mix, so a seek to before the announcement offers it again.
+    load.disabled = shone.state !== 'pending';
+    const r = intro.result;
+    read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
+  };
 
   // Scrubbing holds the mix by not syncing it, and seeks it; letting go rebases and plays on.
   let held = false;
   const onInput = () => {
     held = true;
     m.seek(Number(scrub.value));
+    // Drawn here too, since a paused stage draws no frames.
+    draw();
   };
   const onRelease = () => {
     held = false;
@@ -146,33 +170,18 @@ export default demo((d) => {
   d.on(scrub, 'input', onInput);
   d.on(scrub, 'change', onRelease);
 
-  const pose: Pose = { reveal: 0, under: 0, glow: 0 };
-  let first = Number.NaN;
-  let far = 0;
+  let far = start;
   d.frame(
     m,
     (now) => {
-      if (Number.isNaN(first)) first = now;
       if (!held) {
-        m.sync(now - first);
+        m.sync(now);
         far = Math.max(far, m.now);
-        scrub.min = String(Math.max(0, far - KEPT));
+        scrub.min = String(Math.max(start, far - KEPT));
         scrub.max = String(far);
         scrub.value = String(m.now);
       }
-      m.probe(heading, pose);
-      drawHeading(pose.reveal);
-      m.probe(underlined, pose);
-      rule.style.setProperty('--under', String(pose.under));
-      for (const line of lines) {
-        m.probe(line.part, pose);
-        line.draw(pose.reveal);
-      }
-      m.probe(flagged, pose);
-      badge.style.setProperty('--show', String(pose.reveal));
-      badge.style.setProperty('--glow', String(pose.glow));
-      const r = intro.result;
-      read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
+      draw();
     },
     { settle: false },
   );

@@ -40,6 +40,11 @@
   cursor: pointer;
 }
 
+.live-failed {
+  margin: 0;
+  padding: 1rem;
+}
+
 .live-stage:has(canvas) {
   color: var(--voice-1);
 }

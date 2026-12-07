@@ -1,4 +1,4 @@
-import { type Handle, keys, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
+import { keys, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import {
   createContext,
@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { loop } from '../loop';
+import { frameTime, loop } from '../loop';
 
 interface CardPose {
   y: number;
@@ -46,12 +46,17 @@ function StageProvider({
   const frames = useRef(new Set<() => void>()).current;
   const [m, setMix] = useState<Mix<HTMLElement, CardPose> | null>(null);
   useRendered();
+  // The latest callback, read each frame, so a new one does not make a new mix under the cards.
+  const frameFn = useRef(onFrame);
+  frameFn.current = onFrame;
 
   useEffect(() => {
     const m = mix<HTMLElement, CardPose>(CARD, {
       name: 'cards',
       history: { ms: 10_000, tape: createHistory },
     });
+    // Synced before anyone can cue on it, or a cue starts at 0 and the first frame finds its fade over.
+    m.sync(frameTime());
     setMix(m);
     const pose = { y: 0, scale: 1 };
     const stop = loop(m, root, (now) => {
@@ -61,13 +66,13 @@ function StageProvider({
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       }
       for (const fn of frames) fn();
-      onFrame();
+      frameFn.current();
     });
     return () => {
       stop();
       m.close();
     };
-  }, [elements, frames, onFrame, root]);
+  }, [elements, frames, root]);
 
   const stage = useMemo<Stage>(
     () => ({
@@ -106,19 +111,19 @@ const raised = patch<HTMLElement, CardPose>(0, () => ({ y: -6, scale: 1.03 }), {
 
 function Card({ title }: { title: string }) {
   const stage = useStage();
-  const hover = useRef<Handle | undefined>(undefined);
-  const latest = useRef<Handle | undefined>(undefined);
+  const lifts = `lift ${title}`;
+  const hovers = `hover ${title}`;
   const [lifted, setLifted] = useState(false);
   useRendered();
-  // Read from the voice each frame, so a seek that takes the lift back or plays it again shows;
-  // React renders only when the answer changes.
+  // Read from every lift on this card in the mix each frame, so a seek into any of them, or one
+  // that takes a lift back, shows; React renders only when the answer changes.
   useEffect(
     () =>
       stage.everyFrame(() => {
-        const state = latest.current?.state;
-        setLifted(state === 'live' || state === 'fading');
+        const on = stage.mix?.voices(lifts).some((v) => v.state === 'live' || v.state === 'fading');
+        setLifted(on ?? false);
       }),
-    [stage],
+    [stage, lifts],
   );
   return (
     <div className="react-card">
@@ -127,17 +132,25 @@ function Card({ title }: { title: string }) {
         className="card"
         ref={stage.track}
         onPointerEnter={(e) => {
-          hover.current = stage.mix?.cue({
-            patch: raised,
-            subjects: [e.currentTarget],
-            fade: { in: 150, out: 300 },
-          });
+          const m = stage.mix;
+          if (m === null) return;
+          const raises = m.voices(hovers);
+          // Back during the fade out, it turns that fade around rather than adding a second raise.
+          const fading = raises.find((v) => v.state === 'fading');
+          if (fading !== undefined) fading.rise({ over: 150 });
+          else if (raises.length === 0)
+            m.cue({
+              patch: raised,
+              subjects: [e.currentTarget],
+              fade: { in: 150, out: 300 },
+              tags: [hovers],
+            });
         }}
-        onPointerLeave={() => hover.current?.fade()}
+        onPointerLeave={() => {
+          for (const v of stage.mix?.voices(hovers) ?? []) if (v.state !== 'fading') v.fade();
+        }}
         onClick={(e) => {
-          const h = stage.mix?.cue({ patch: lift, subjects: [e.currentTarget] });
-          if (h === undefined) return;
-          latest.current = h;
+          stage.mix?.cue({ patch: lift, subjects: [e.currentTarget], tags: [lifts] });
         }}
       >
         {title}
@@ -156,19 +169,31 @@ const breathe = patch<HTMLElement, CardPose>(
   { writes: ['y', 'scale'] },
 );
 
+/** Whether the mix is breathing: a breathe voice in it that is not fading out. */
+const breathingIn = (m: Mix<HTMLElement, CardPose>) =>
+  m.voices('breathe').some((v) => v.state !== 'fading');
+
 function Breathe() {
   const { mix } = useStage();
   useRendered();
   useEffect(() => {
-    const h = mix?.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 } });
-    return () => h?.fade();
+    if (mix === null) return;
+    // A seek back may have put a breathe voice back already; that one plays on.
+    if (!breathingIn(mix))
+      mix.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
+    return () => {
+      for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
+    };
   }, [mix]);
   return null;
 }
 
 function BreatheSwitch() {
+  const { mix } = useStage();
   const [breathing, setBreathing] = useState(true);
   useRendered();
+  // The mix says whether it breathes, so a seek across Stop breathing sets the switch to match.
+  useEffect(() => mix?.onSeek(() => setBreathing(breathingIn(mix))), [mix]);
   return (
     <>
       {breathing && <Breathe />}

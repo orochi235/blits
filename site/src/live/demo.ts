@@ -56,9 +56,20 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
         undo.push(fn);
       },
     };
-    setup(d);
-    return () => {
-      for (const fn of undo.reverse()) fn();
+    const stop = () => {
+      for (const fn of undo.splice(0).reverse()) fn();
     };
+    try {
+      setup(d);
+    } catch (err) {
+      // A setup that fails partway, as WebGL refused does, undoes what it built and says so.
+      stop();
+      console.error(err);
+      const note = document.createElement('p');
+      note.className = 'live-failed';
+      note.textContent = `This demo could not start: ${err instanceof Error ? err.message : String(err)}`;
+      root.replaceChildren(note);
+    }
+    return stop;
   };
 }

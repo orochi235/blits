@@ -1,6 +1,7 @@
 import { kit, mix, patch, sum, ticker } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import { frameTime, isHeld, watchHeld } from '../loop';
+import { fadeToRest, type Settling } from '../settle';
 
 interface Bar {
   el: HTMLElement;
@@ -74,6 +75,9 @@ export default function run(root: HTMLElement): () => void {
   // The page's Pause button.
   let held = isHeld(root);
   let rebase = true;
+  // The settle that faded the trip as the window lost focus, and whether it is still under way.
+  let rest: Settling | undefined;
+  let resting = false;
 
   const show = () => {
     read.textContent = `${state.padEnd(6)}  frames ${String(count).padStart(6)}`;
@@ -84,12 +88,16 @@ export default function run(root: HTMLElement): () => void {
   };
 
   const pose = { x: 0 };
-  const unafter = frames.after(() => {
+  const unafter = frames.after((t) => {
     count++;
     m.probe(bar, pose);
     el.style.left = `calc(${pose.x} * (100% - 6rem))`;
     state = away || held ? 'paused' : m.inert ? 'asleep' : 'awake';
     show();
+    if (resting && rest?.over(t)) {
+      resting = false;
+      frames.stop();
+    }
   });
   const unwake = m.onWake(() => {
     state = 'awake';
@@ -100,18 +108,12 @@ export default function run(root: HTMLElement): () => void {
   // A hidden tab gets no frames, so stopping the ticker for a while stands in for one.
   hide.addEventListener('click', () => {
     frames.stop();
-    // Paused, the time already stood still comes off the clock, so a catch-up adds only the hiding.
-    if (away || held) {
-      m.rebase();
-      m.sync(performance.now());
-    }
     state = 'hidden';
     hiding = window.setTimeout(() => {
       hiding = 0;
       if (rebase) m.rebase();
-      // Still away, it catches up now: the rebase on return takes off only the time after.
-      else if (away || held) m.sync(performance.now());
       if (!away && !held) frames.wake();
+      else state = 'paused';
       show();
     }, AWAY);
     show();
@@ -126,39 +128,62 @@ export default function run(root: HTMLElement): () => void {
   });
 
   // Out of focus or paused it waits, and always takes the time away off the clock.
+  // A catch-up counts the hidden time only while the demo plays: pausing while hidden keeps what
+  // it has so far, and playing again while hidden counts from then.
   const stopped = () => {
     frames.stop();
     if (hiding === 0) state = 'paused';
+    else if (!rebase) m.sync(performance.now());
     show();
   };
   const going = () => {
     if (away || held) return;
-    // While hidden, the timeout decides whether the time away comes off the clock.
-    if (hiding !== 0) return;
+    rest?.rise();
+    rest = undefined;
     m.rebase();
-    frames.wake();
+    // While hidden, the timeout decides whether the time away comes off the clock.
+    if (hiding !== 0) m.sync(performance.now());
+    else frames.wake();
   };
+  // Losing focus while it plays, it first settles the trip to rest, as `loop` does.
   const blur = () => {
+    if (away) return;
     away = true;
-    stopped();
+    if (held) return;
+    if (hiding !== 0 || m.inert) stopped();
+    else {
+      rest = fadeToRest(() => [m]);
+      resting = true;
+    }
   };
   const focus = () => {
     if (!away) return;
     away = false;
-    going();
+    if (resting && !held) {
+      // Still settling, so frames still come: the trip rises from where the fade has it.
+      resting = false;
+      rest?.rise();
+      rest = undefined;
+    } else going();
   };
   const hold = (now: boolean) => {
     const was = held;
     held = now;
-    if (held && !was) stopped();
+    if (held && resting) {
+      resting = false;
+      stopped();
+    } else if (held && !was && !away) stopped();
     else if (!held && was) going();
   };
   window.addEventListener('blur', blur);
   window.addEventListener('focus', focus);
   const unwatch = watchHeld(root, hold);
 
-  if (away || held) state = 'paused';
-  else {
+  if (away || held) {
+    // Adding the mix asked for a frame; paused, it waits for none.
+    frames.stop();
+    state = 'paused';
+  } else {
     // Synced once first, or the trip starts at 0 and the ticker's first sync finds it long over.
     m.sync(frameTime());
     m.cue({ patch: trip, subjects: [bar], name: 'trip' });

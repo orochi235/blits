@@ -31,6 +31,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { demo } from '../demo';
+import { createFit } from './three-fit';
 
 const HEIGHT = 360;
 const BASE = 0x8899aa;
@@ -94,14 +95,14 @@ export default demo((d) => {
   const { root } = d;
   const canvas = document.createElement('canvas');
   canvas.className = 'three-scene';
-  root.append(canvas);
-
+  // Made before the canvas goes in, so a browser that refuses WebGL leaves nothing behind.
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(devicePixelRatio);
+  root.append(canvas);
   const scene = new Scene();
   const camera = new PerspectiveCamera(40, 2, 0.1, 50);
   camera.position.set(0, 2.8, 6.2);
   camera.lookAt(0, 0.2, 0);
+  const fit = createFit(renderer, camera, HEIGHT);
   const sun = new DirectionalLight(0xffffff, 2.4);
   sun.position.set(3, 6, 4);
   scene.add(new AmbientLight(0xffffff, 0.9), sun);
@@ -149,6 +150,7 @@ export default demo((d) => {
   const at = new Vector2();
   const under = (x: number, y: number) => {
     const box = canvas.getBoundingClientRect();
+    if (x < box.left || x > box.right || y < box.top || y > box.bottom) return undefined;
     at.set(((x - box.left) / box.width) * 2 - 1, -((y - box.top) / box.height) * 2 + 1);
     ray.setFromCamera(at, camera);
     return ray.intersectObjects([...parts.map((p) => p.mesh), field], false)[0];
@@ -157,8 +159,10 @@ export default demo((d) => {
 
   let hovered: Part | undefined;
   let release = () => {};
-  const point = (ev: PointerEvent) => {
-    const part = partOf(under(ev.clientX, ev.clientY));
+  // Where the pointer rests, so a part that moves under or away from it lights or dims each frame.
+  let pointer: { x: number; y: number } | undefined;
+  const hover = () => {
+    const part = pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
     if (part === hovered) return;
     release();
     hovered = part;
@@ -170,11 +174,13 @@ export default demo((d) => {
     const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 }, name: 'glow' });
     release = () => h.fade();
   };
+  const point = (ev: PointerEvent) => {
+    pointer = { x: ev.clientX, y: ev.clientY };
+    hover();
+  };
   const leave = () => {
-    release();
-    release = () => {};
-    hovered = undefined;
-    canvas.classList.remove('three-over');
+    pointer = undefined;
+    hover();
   };
   d.on(canvas, 'pointermove', point);
   d.on(canvas, 'pointerleave', leave);
@@ -253,17 +259,13 @@ export default demo((d) => {
         out[o + 15] = 1;
       }
       field.instanceMatrix.needsUpdate = true;
+      // The wave moves the instances, so the bounds a pick tests first move with them.
+      field.computeBoundingSphere();
 
-      const width = canvas.clientWidth;
-      if (canvas.width !== Math.round(width * devicePixelRatio)) {
-        renderer.setSize(width, HEIGHT, false);
-        camera.aspect = width / HEIGHT;
-        // Wide enough for the whole row however narrow the column.
-        const half = Math.atan(5 / 5.4 / camera.aspect);
-        camera.fov = Math.max(34, (2 * half * 180) / Math.PI);
-        camera.updateProjectionMatrix();
-      }
+      fit(canvas.clientWidth, devicePixelRatio);
       renderer.render(scene, camera);
+      // After the render, which moves each mesh's world matrix to the pose just drawn.
+      hover();
     },
     { settle: [m, f] },
   );
