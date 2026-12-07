@@ -246,8 +246,9 @@ describe('gpu readback ring', () => {
     r.want('s');
     r.want('p');
     r.fold(withoutS(13));
+    const copiesBeforeTurn = copies(d.log).length;
     r.turn(14, 14);
-    expect(d.made('readback')).toBe(3);
+    expect(copies(d.log)).toHaveLength(copiesBeforeTurn);
     fill(140);
     r.fold(fold(14));
     await d.settle();
@@ -323,20 +324,21 @@ describe('gpu readback ring', () => {
   it('resolves null when close lands between a map and result delivery', async () => {
     const { d, r, fold } = ring();
     const create = d.device.createBuffer.bind(d.device);
-    let mapping: Promise<void> | undefined;
+    const mapping: { pending?: Promise<void> } = {};
     d.device.createBuffer = (desc) => {
       const buffer = create(desc);
       const map = buffer.mapAsync.bind(buffer);
       buffer.mapAsync = (mode) => {
-        mapping = map(mode);
-        return mapping;
+        const pending = map(mode);
+        mapping.pending = pending;
+        return pending;
       };
       return buffer;
     };
     r.fold(fold(1));
     const into = new Float32Array(n).fill(-1);
     const pending = r.read('s', 1, 1, into);
-    void mapping?.then(() => r.close(true));
+    void mapping.pending?.then(() => r.close(true));
     await d.settle();
     expect(await pending).toBeNull();
     expect(Array.from(into)).toEqual([-1, -1, -1, -1]);
