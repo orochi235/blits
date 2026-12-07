@@ -85,6 +85,11 @@ export function lanesOf(
   return { lanes, announced };
 }
 
+/** The lanes with a voice in [lo, hi], so ones whose voices all ended before it take no row. */
+export function lanesIn(lanes: readonly Lane[], [lo, hi]: readonly [number, number]): Lane[] {
+  return lanes.filter((l) => l.spans.some((s) => s.from <= hi && s.to >= lo));
+}
+
 /**
  * The span the plan and plots share: back to the first sample, or the earliest mark within the
  * plots' window, and ahead `AHEAD_MS`, stretched to the furthest mark up to `AHEAD_CAP_MS`.

@@ -1,6 +1,6 @@
 import type { MarkInfo, VoiceInfo } from '../protocol.js';
 import { hueColor } from './hue.js';
-import { type Lane, lanesOf, type Span } from './lanes.js';
+import { type Lane, lanesIn, lanesOf, type Span } from './lanes.js';
 import { clockText } from './time.js';
 
 const LANE = 30;
@@ -35,8 +35,9 @@ export interface PlanProps {
  */
 export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps) {
   const [xMin, xMax] = range;
-  const { lanes, announced: all } = lanesOf(marks, voices);
-  const announced = all.filter((m) => m.at >= xMin && m.at <= xMax);
+  const { lanes: all, announced: said } = lanesOf(marks, voices);
+  const lanes = lanesIn(all, range);
+  const announced = said.filter((m) => m.at >= xMin && m.at <= xMax);
   const shown = lanes.slice(0, MAX_LANES);
   const x = (t: number) => ((Math.min(xMax, Math.max(xMin, t)) - xMin) / (xMax - xMin)) * width;
   const rows = shown.length + (announced.length > 0 ? 1 : 0);

@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel's plan gives its rows to voices on its time axis, so voices that ended before it no
+  longer fill every row and hide one still to come.
 - The panel's plan gives a voice with no track a lane of its own even when another voice plays on
   a track named like it, such as `#1`.
 - `ColorStrip` shows a sample at the right edge of its range, as the last sample is when no
