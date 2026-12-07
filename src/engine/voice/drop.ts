@@ -12,6 +12,8 @@ import { headOf, unlink } from './records/chain.js';
 import { unkey, unmeet } from './records/held.js';
 import type { Voice } from './voice.js';
 
+const maskedPoses = new WeakSet<object>();
+
 export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
   this.attached();
   this.frame = nextFrame();
@@ -24,8 +26,10 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
   const slot = this.chains.get(subject)?.slot ?? -1;
   if (slot >= 0 && this.lanes !== null) this.lanes.release(slot);
   // A read ahead's copy reads the live mix's poses, and so hides one where the mix deletes it.
-  if (this.projecting && !(this.lastPoses instanceof Masked))
+  if (this.projecting && !maskedPoses.has(this)) {
     this.lastPoses = new Masked(this.lastPoses);
+    maskedPoses.add(this);
+  }
   // A read's copy shares its indices, so it hides the subject from its own view instead.
   if (this.projecting && this.places !== null) this.places = this.places.without(subject);
   if (!this.projecting) {
@@ -95,6 +99,11 @@ export function dropIn<I, O>(
   unmeet(this, voice, subject);
   if (!this.projecting) this.forgot?.(voice, subject);
   if (voice.motion !== undefined) this.releaseIn(voice.motion, subject, kept);
+  if (voice.motionLoan?.velocities.has(subject)) {
+    const velocities = new Map(voice.motionLoan.velocities);
+    velocities.delete(subject);
+    voice.motionLoan = { velocities, rotations: voice.motionLoan.rotations };
+  }
   voice.parts?.delete(subject);
   voice.parted?.delete(subject);
   if (voice.blend !== null) unread(voice.blend.of, subject);

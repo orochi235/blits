@@ -14,6 +14,16 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reversing a fade preserves the current weight, clears completed rest handovers, and restores the voice's automatic exit schedule.
+
+- Subject fades respect a whole-voice fade, survive drops in history, and stay out of projected frames read before they began.
+
+- Cues dropped from a bound subject's stagger callback leave with the binding.
+
+- Replacements with a future start are refused before the first sync. Projected replacements keep borrowed velocities in the projection.
+
+- Projected subject drops preserve the earlier stages' poses.
+
 - A `within` finder is read once per live frame and skips invalid indices. Nested probes and
   projections do not overwrite another read's finder result.
 - Bounded diagnostics use current pass and target information, share scratch state within one

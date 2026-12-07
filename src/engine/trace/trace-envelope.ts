@@ -1,5 +1,5 @@
 import type { Mixer } from '../mix/mixer.js';
-import { envelope, fadeMsFor } from '../time/clock.js';
+import { envelope, fadeMsFor, riseEnd } from '../time/clock.js';
 import type { Voice } from '../voice/voice.js';
 import type { Bent } from './trace-fit.js';
 
@@ -67,7 +67,7 @@ export function envelopeOf<I, O>(
     moves(since, since + fadeIn + stood);
   }
   const back = voice.back;
-  if (back !== null && !reduced) moves(back.at, back.at + (1 - back.from) * back.over);
+  if (back !== null && !reduced) moves(back.at, riseEnd(back));
   if (out !== null) moves(out.at, out.at + out.over);
   if (spans.length === 0) return { knots, moving: null };
   // Weighed above 1, a fade would be held to 1 partway, at a time no voice names.

@@ -206,7 +206,14 @@ export function contribution<I, O>(
         : sourcePhase(source, voice.patch.duration);
     delta = this.keyed(voice, subject, held);
   } else if (voice.motion !== undefined) {
-    delta = moved(voice.motion, voice.patch.writes[0] as string, subject, setting, held);
+    delta = moved(
+      voice.motion,
+      voice.patch.writes[0] as string,
+      subject,
+      setting,
+      held,
+      voice.motionLoan,
+    );
   } else {
     const phase =
       remap === null
@@ -237,6 +244,8 @@ function settleAtRest<I, O>(voice: Voice<I, O>, held: Subject<unknown>, now: num
   held.weight = 0;
   held.restedAt = now;
   voice.restedCount++;
+  voice.restedRecords ??= new Set();
+  voice.restedRecords.add(held);
   return null;
 }
 

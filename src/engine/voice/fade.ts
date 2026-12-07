@@ -1,13 +1,21 @@
 import type { FadeOptions } from '../../types/voice.js';
 import type { Motions } from '../../values/motion/motions.js';
 import { leave, noted, releasing } from '../history/history.js';
-import { beforeRead, noteDone } from '../history/seek/cut.js';
+import { beforeRead, type Cut, noteDone, within } from '../history/seek/cut.js';
 import { arcFadePart, retireArc } from '../marks/arcs.js';
 import { markOf } from '../marks/marks.js';
 import { scoreTouched } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Left, Parted, Parting, Subject } from '../subject/subject.js';
-import { clampWeight, envelope, fadeInAt, fadeMsFor, rampTime, stalled } from '../time/clock.js';
+import {
+  clampWeight,
+  envelope,
+  fadeInAt,
+  fadeMsFor,
+  rampTime,
+  riseWeight,
+  stalled,
+} from '../time/clock.js';
 import { nowFor, nowSoFar } from '../time/now.js';
 import { startedAt } from '../time/origin.js';
 import { type Holding, mixTime, orphan, ownerReading, plays, turnedBack } from '../time/owner.js';
@@ -35,8 +43,9 @@ export function fadeVoice<I, O>(
   if (voice.holding !== null && (bySubject || at === 'rest'))
     throw new Error('blits: an owner fades as a whole, not by subject or at rest');
   if (opts?.over !== undefined) rampTime(opts.over);
-  if (bySubject) fadeSubject(mix, voice, opts.subject as I, opts.over);
-  else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
+  if (bySubject) {
+    if (voice.state !== 'fading') fadeSubject(mix, voice, opts.subject as I, opts.over);
+  } else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
   else beginFade(mix, voice, (opts ?? {}) as { over?: number; at?: 'rest'; deadline?: number });
 }
 
@@ -63,7 +72,13 @@ export function fadeSubject<I, O>(
     return;
   }
   voice.parts ??= new Map();
-  voice.parts.set(subject, { at, over: ms, seq: mix.transport.seq, waking: dozes(mix) });
+  voice.parts.set(subject, {
+    at,
+    over: ms,
+    seq: mix.transport.seq,
+    early: beforeRead(mix),
+    waking: dozes(mix),
+  });
   mix.parters.add(voice);
   schedule(mix, voice);
   mix.lanes?.refill();
@@ -103,7 +118,7 @@ export function part<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I, at:
   voice.parts?.delete(subject);
   if (voice.parts?.size === 0) voice.parts = null;
   voice.parted ??= new Map();
-  voice.parted.set(subject, { at, seq: mix.transport.seq, ramp });
+  voice.parted.set(subject, { at, seq: mix.transport.seq, early: beforeRead(mix), ramp });
   mix.parters.add(voice);
   letGo(mix, voice, subject);
   const motion = voice.motion;
@@ -145,17 +160,18 @@ export function leaveVoice<I, O>(
 export function fadesAt<I>(
   fades: { parts: Map<I, Parting> | null; parted: Map<I, Parted> | null },
   left: readonly Left<I>[],
-  seq: number,
+  cut: Cut,
 ): void {
   for (const e of left) {
     const parted = e.parted;
-    if (parted !== null && parted.seq <= seq) {
+    if (parted !== null && within(cut, parted.seq, parted.early ?? e.sync)) {
       fades.parted ??= new Map();
       fades.parted.set(e.subject, parted);
       continue;
     }
     const ramp = e.ramp ?? parted?.ramp;
-    if (ramp === undefined || ramp === null || ramp.seq > seq) continue;
+    if (ramp === undefined || ramp === null || !within(cut, ramp.seq, ramp.early !== false))
+      continue;
     fades.parts ??= new Map();
     fades.parts.set(e.subject, ramp);
   }
@@ -166,6 +182,7 @@ export function unrecord<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unk
   voice.subjects.delete(subject);
   if (held.reaches) voice.seen--;
   if (isRested(held)) voice.restedCount--;
+  voice.restedRecords?.delete(held);
   if (voice.holder === held) voice.holder = null;
 }
 
@@ -174,22 +191,23 @@ export function unrecord<I, O>(voice: Voice<I, O>, subject: I, held: Subject<unk
  * taken out, a ramp then still running is put back where its subject has left since, and so are
  * the fades of the subjects in `left`, as `fadesAt` puts them.
  */
-export function fadesThen<I, O>(voice: Voice<I, O>, left: readonly Left<I>[], seq: number): void {
+export function fadesThen<I, O>(voice: Voice<I, O>, left: readonly Left<I>[], cut: Cut): void {
   if (voice.parts !== null) {
-    for (const [subject, r] of voice.parts) if (r.seq > seq) voice.parts.delete(subject);
+    for (const [subject, r] of voice.parts)
+      if (!within(cut, r.seq, r.early !== false)) voice.parts.delete(subject);
     if (voice.parts.size === 0) voice.parts = null;
   }
   if (voice.parted !== null) {
     for (const [subject, p] of voice.parted) {
-      if (p.seq <= seq) continue;
+      if (within(cut, p.seq, p.early !== false)) continue;
       voice.parted.delete(subject);
-      if (p.ramp === undefined || p.ramp.seq > seq) continue;
+      if (p.ramp === undefined || !within(cut, p.ramp.seq, p.ramp.early !== false)) continue;
       voice.parts ??= new Map();
       voice.parts.set(subject, p.ramp);
     }
     if (voice.parted.size === 0) voice.parted = null;
   }
-  fadesAt(voice, left, seq);
+  fadesAt(voice, left, cut);
 }
 
 /** Drops a voice's record of a subject and relinks the subject's chain without it. */
@@ -347,9 +365,23 @@ export function beginRise<I, O>(
     (voice.owner === null ? at : ownerReading(voice.owner, at)) < voice.start;
   voice.out = null;
   voice.outAt = Number.POSITIVE_INFINITY;
+  voice.outOver = Number.NaN;
+  voice.outSet = false;
+  if (out.rest) {
+    if (voice.restedRecords !== null)
+      for (const record of voice.restedRecords) record.restedAt = Number.NaN;
+    voice.restedRecords = null;
+    voice.restedCount = 0;
+  }
   voice.state = waiting ? 'pending' : 'live';
   if (waiting) voice.begunSeq = Number.POSITIVE_INFINITY;
-  voice.back = over > 0 && from < 1 ? { from, at, over, waking: dozes(mix) } : null;
+  if (!out.rest) {
+    const gain = riseWeight(voice.back, voice.ease, at);
+    voice.back =
+      over > 0 && (from < 1 || gain < 1)
+        ? { from, at, over, waking: dozes(mix), ...(gain === 1 ? {} : { gain }) }
+        : null;
+  }
   // Its fade in stood still from where the fade out began, and climbs on from where it stood.
   const fadeIn = voice.fade.in ?? 0;
   if (fadeIn > 0 && !out.rest && out.at < at) {
@@ -377,6 +409,7 @@ export function fadeAt<I, O>(
   at: number,
   over: number | undefined,
 ): void {
+  if (Number.isNaN(at)) throw new RangeError('blits: fade time cannot be NaN');
   if (voice.state === 'done' || voice.state === 'fading') return;
   const now = nowFor(mix, voice);
   if (at <= now) {

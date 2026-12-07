@@ -1,5 +1,5 @@
 import { RunFlag } from '../../../values/motion/laws/stretch.js';
-import type { Motions } from '../../../values/motion/motions.js';
+import type { Loan, Motions } from '../../../values/motion/motions.js';
 import { doubles } from '../../fold/channels.js';
 import { sampleThen } from '../../history/then.js';
 import { reading } from '../../mix/signals/reading.js';
@@ -17,11 +17,15 @@ export function moved<I>(
   subject: I,
   setting: { readonly elapsed: number },
   rec: Subject<unknown>,
+  loan: Loan<I> | undefined,
 ): Record<string, unknown> {
   let scalar: boolean;
   const back = reading.back;
-  if (back !== null)
-    scalar = (sampleThen(run, subject, setting.elapsed, back) & RunFlag.SCALAR) !== 0;
+  if (back !== null || loan !== undefined)
+    scalar =
+      (sampleThen(run, subject, setting.elapsed, back ?? { seq: Infinity, strict: false }, loan) &
+        RunFlag.SCALAR) !==
+      0;
   else {
     let s = rec.run;
     if (rec.freed !== run.freed) {

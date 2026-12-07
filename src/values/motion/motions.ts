@@ -117,6 +117,11 @@ function unwrapped(
  * object of its own took a call from 130 ns to 490.
  */
 // biome-ignore lint/suspicious/noUnsafeDeclarationMerging: every member of `Methods` is installed below
+export interface Loan<I> {
+  velocities: ReadonlyMap<I, number[]>;
+  rotations: readonly number[];
+}
+
 export class Motions<I> {
   readonly numbers = new Numbers<I>(this);
   /** Numbers by subject once a second is numbered: till then the one subject is found by `numbers`. */
@@ -307,9 +312,9 @@ export class Motions<I> {
   }
 
   /** The stretch a subject met afresh starts with, its axes and the law set up for it, numbering no one. */
-  fresh(subject: I): Run {
+  fresh(subject: I, loan?: Loan<I>): Run {
     const x = this.shape.from(subject);
-    const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x)));
+    const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x), loan));
     const box = this.shape.bounds?.(x, subject);
     const to = this.aim(x, v, null, subject, false, box);
     const scalar = this.shape.scalar(subject);
@@ -351,13 +356,13 @@ export class Motions<I> {
   }
 
   /** `v` with what `lend` gave `subject` added, axis by axis, a rotation's at `x`'s rotation. */
-  private withLent(subject: I, x: number[], v: number[]): number[] {
-    const add = this.lent?.get(subject);
+  private withLent(subject: I, x: number[], v: number[], loan?: Loan<I>): number[] {
+    const add = loan === undefined ? this.lent?.get(subject) : loan.velocities.get(subject);
     if (add === undefined) return v;
     if (add.length !== v.length)
       throw new Error('blits: the voices a voice replaces move its subjects on as many axes');
     const out = v.map((vi, i) => vi + (add[i] as number));
-    for (const o of this.lentTurns) rateAt(x, o, add, v, out);
+    for (const o of loan?.rotations ?? this.lentTurns) rateAt(x, o, add, v, out);
     return out;
   }
 
@@ -368,7 +373,8 @@ export class Motions<I> {
   }
 
   /** The run a subject the patch has not met starts with, as plain data, made once until a release. */
-  freshRun(subject: I, cache = true): Run {
+  freshRun(subject: I, cache = true, loan?: Loan<I>): Run {
+    if (loan !== undefined) return this.fresh(subject, loan);
     const had = this.firstRun(subject);
     if (had !== undefined) return had;
     const run = this.fresh(subject);

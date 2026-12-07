@@ -67,10 +67,10 @@ interface PackedVoice {
   records: [Key, PackedRecord][];
   runs: [Key, Run][];
   /** The fades are absent from a store written before a leaving kept them. */
-  left: [Key, number, number, PackedRecord, boolean, (Parting | null)?, (Parted | null)?][];
-  parts: [Key, number, number, number][];
+  left: [Key, number, number, PackedRecord | null, boolean, (Parting | null)?, (Parted | null)?][];
+  parts: [Key, number, number, number, boolean?][];
   /** With the ramp that took the subject out; absent from a store written before a voice kept it. */
-  parted: [Key, number, number, Parting?][];
+  parted: [Key, number, number, (Parting | null)?, boolean?][];
   /** Subjects met inside their stagger and unread; absent from a store written before a voice kept them. */
   met?: Key[] | null;
   /** Those read since, with the frame; absent from a store written before a voice kept them. */
@@ -235,15 +235,19 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
       keys.key(e.subject),
       e.at,
       e.seq,
-      packHeld(voice, e.held),
+      e.held === null ? null : packHeld(voice, e.held),
       e.sync,
       e.ramp,
       e.parted,
     ]),
-    parts: [...(voice.parts ?? [])].map(([s, r]) => [keys.key(s), r.at, r.over, r.seq]),
-    parted: [...(voice.parted ?? [])].map(([s, p]) =>
-      p.ramp === undefined ? [keys.key(s), p.at, p.seq] : [keys.key(s), p.at, p.seq, p.ramp],
-    ),
+    parts: [...(voice.parts ?? [])].map(([s, r]) => [keys.key(s), r.at, r.over, r.seq, r.early]),
+    parted: [...(voice.parted ?? [])].map(([s, p]) => [
+      keys.key(s),
+      p.at,
+      p.seq,
+      p.ramp ?? null,
+      p.early,
+    ]),
     met: voice.met === null ? null : [...voice.met].map((s) => keys.key(s)),
     metRead: voice.metRead?.map((e) => [keys.key(e.subject), e.seq]) ?? null,
     staggers: voice.staggers?.pack((subject) => keys.key(subject)),
@@ -311,7 +315,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
       at,
       seq,
       sync,
-      held: unpackHeld(voice, p),
+      held: p === null ? null : unpackHeld(voice, p),
       ramp,
       parted,
     })),
@@ -319,13 +323,16 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   watchLeavings(mix, voice);
   if (d.parts.length > 0)
     voice.parts = new Map(
-      d.parts.map(([key, at, over, seq]) => [subjectOf(key), { at, over, seq }]),
+      d.parts.map(([key, at, over, seq, early]) => [
+        subjectOf(key),
+        { at, over, seq, early: early ?? undefined },
+      ]),
     );
   if (d.parted.length > 0)
     voice.parted = new Map(
-      d.parted.map(([key, at, seq, ramp]) => [
+      d.parted.map(([key, at, seq, ramp, early]) => [
         subjectOf(key),
-        { at, seq, ramp: ramp ?? undefined },
+        { at, seq, ramp: ramp ?? undefined, early: early ?? undefined },
       ]),
     );
   voice.met = d.met ? new Set(d.met.map(subjectOf)) : null;

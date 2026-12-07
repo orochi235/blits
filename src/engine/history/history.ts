@@ -467,7 +467,9 @@ export function leave<I, O>(
   const history = mix.opts.history;
   if (history === undefined) return;
   voice.staggers?.leave(subject, mix.now, mix.transport.seq, mix.transport.memoryFrom());
-  if (held === undefined) return;
+  const ramp = voice.parts?.get(subject) ?? null;
+  const parted = voice.parted?.get(subject) ?? null;
+  if (held === undefined && ramp === null && parted === null) return;
   const left = voice.left ?? new Leavings<I>();
   voice.left = left;
   watchLeavings(mix, voice);
@@ -476,9 +478,9 @@ export function leave<I, O>(
     at: nowSoFar(mix),
     seq: mix.transport.seq,
     sync: beforeRead(mix),
-    held,
-    ramp: voice.parts?.get(subject) ?? null,
-    parted: voice.parted?.get(subject) ?? null,
+    held: held ?? null,
+    ramp,
+    parted,
   });
 }
 

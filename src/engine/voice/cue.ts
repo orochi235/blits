@@ -68,7 +68,8 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
       spec,
       !anchored &&
         !owner?.fitting &&
-        !(start !== Number.POSITIVE_INFINITY && start > (owner === null ? mix.now : local)),
+        ((spec.start === undefined && start === Number.POSITIVE_INFINITY) ||
+          start <= (Number.isNaN(local) ? 0 : local)),
     );
   const voice = new Voice<I, O>(
     mix.transport.takeId(),

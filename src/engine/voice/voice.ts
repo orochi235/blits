@@ -11,7 +11,7 @@ import type {
 import { type Curve, curve } from '../../values/motion/easing/easing.js';
 import { type Remapped, remapFor } from '../../values/motion/easing/remap.js';
 import { motionOf } from '../../values/motion/motion.js';
-import type { Motions } from '../../values/motion/motions.js';
+import type { Loan, Motions } from '../../values/motion/motions.js';
 import { type Built, builtOf, intosOf, type Scratch } from '../../values/motion/patch.js';
 import { warnOnce } from '../../warn.js';
 import { type AxisWeights, axisWeights } from '../fold/vec/axes.js';
@@ -167,6 +167,8 @@ export interface Ramp {
  */
 export interface Rise {
   from: number;
+  /** Weight from a preceding rise, released over this rise. */
+  gain?: number;
   at: number;
   over: number;
   /** As `Ramp.waking`. */
@@ -270,6 +272,8 @@ export class Voice<I, O> {
   readonly span: number;
   /** The state behind a motion patch, undefined for any other. */
   readonly motion: Motions<I> | undefined;
+  /** The starting velocities lent by a replacement replayed only in this projection. */
+  motionLoan: Loan<I> | undefined;
   /**
    * Whether it has no first pass: cued backward with no end to start from, it plays from 0 into
    * the pass before, so no time on its clock is before its start. Never a motion, whose stretches
@@ -331,6 +335,7 @@ export class Voice<I, O> {
   /** The least stagger of any subject seen, 0 or below, which a voice running back ends at. */
   soonest = 0;
   restedCount = 0;
+  restedRecords: Set<Subject<unknown>> | null = null;
   /** Whether a seek back to before its cue has it out of the mix, until the mix plays the cue again. */
   parked = false;
   /** The mix time it was cued at; -Infinity before the first sync. */
@@ -582,6 +587,7 @@ export class Voice<I, O> {
     this.made = 0;
     // `latest` and `soonest` stay: the staggers it met live end it on replay, read or not.
     this.restedCount = 0;
+    this.restedRecords = null;
     this.cuedAt = Number.NEGATIVE_INFINITY;
     this.cuedSeq = Number.NEGATIVE_INFINITY;
     this.begunSeq = Number.POSITIVE_INFINITY;
@@ -881,6 +887,7 @@ export class Voice<I, O> {
     if (v.first !== null) v.first = { ...v.first };
     v.staggers = null;
     v.early = null;
+    v.restedRecords = null;
     v.met = null;
     v.metRead = null;
     v.leaps = null;

@@ -220,7 +220,7 @@ function unpageVoice(
       if (left.some((e) => e.seq === r.seq && Object.is(e.subject, subject))) continue;
       // A store written before a leaving kept its fades holds two.
       const [p, sync, ramp = null, parted = null] = r.data as [
-        PackedRecord,
+        PackedRecord | null,
         boolean,
         (Parting | null)?,
         (Parted | null)?,
@@ -230,7 +230,7 @@ function unpageVoice(
         at: r.at,
         seq: r.seq,
         sync,
-        held: unpackHeld(voice, p),
+        held: p === null ? null : unpackHeld(voice, p),
         ramp,
         parted,
       });
@@ -337,7 +337,7 @@ function lives(
   const out: [Subject<unknown>, Paged[]][] = [];
   let from = Number.NEGATIVE_INFINITY;
   for (const e of left) {
-    out.push([e.held, records.filter((r) => r.seq > from && r.seq <= e.seq)]);
+    if (e.held !== null) out.push([e.held, records.filter((r) => r.seq > from && r.seq <= e.seq)]);
     from = e.seq;
   }
   const live = voice.subjects.get(subject);

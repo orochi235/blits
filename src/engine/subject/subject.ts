@@ -11,7 +11,7 @@ export interface Left<I> {
   at: number;
   seq: number;
   sync: boolean;
-  held: Subject<unknown>;
+  held: Subject<unknown> | null;
   /**
    * The voice's fade of the subject as it stood on leaving, which a seek or read back to before
    * puts back: its ramp out, while running, or its having faded out.
@@ -25,6 +25,7 @@ export interface Parting {
   at: number;
   over: number;
   seq: number;
+  early?: boolean;
   /** As `Ramp.waking`. */
   waking?: boolean;
 }
@@ -32,6 +33,7 @@ export interface Parting {
 export interface Parted {
   at: number;
   seq: number;
+  early?: boolean;
   ramp: Parting | undefined;
 }
 

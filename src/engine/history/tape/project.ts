@@ -236,7 +236,7 @@ function copyBack<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, t: number, cut: Cut): 
       // Its own, which a fade the copy plays out writes to, as they stood at the cut.
       if (v.parts !== null) copy.parts = new Map(v.parts);
       if (v.parted !== null) copy.parted = new Map(v.parted);
-      fadesThen(copy, v.left?.after(cut) ?? [], cut.seq);
+      fadesThen(copy, v.left?.after(cut) ?? [], cut);
       if (copy.parted !== null)
         for (const [subject, p] of copy.parted) {
           // A ramp that has ended since was still running at `t`.
