@@ -2,6 +2,10 @@ import { bodyStart, MAX_PASSES, marksIn, passEnd, type Scale, shownEnd } from '.
 import type { Clip, ScoreMark } from './index';
 import s from './ScoreLanes.module.css';
 
+function visibleMarks(marks: readonly ScoreMark[], duration: number): Map<string, ScoreMark> {
+  return new Map(marksIn(marks, duration).map((m) => [JSON.stringify([m.label, m.at]), m]));
+}
+
 /** Named times down the whole score, each labeled on the ruler. */
 export function MarkLines(p: {
   marks: readonly ScoreMark[];
@@ -11,8 +15,8 @@ export function MarkLines(p: {
 }) {
   return (
     <g className={s.mark} aria-hidden>
-      {marksIn(p.marks, p.duration).map((m) => (
-        <g key={`${m.label} ${m.at}`}>
+      {[...visibleMarks(p.marks, p.duration)].map(([key, m]) => (
+        <g key={key}>
           <line x1={p.scale.x(m.at)} x2={p.scale.x(m.at)} y1={0} y2={p.height} />
           <text x={p.scale.x(m.at) - 3} y={15}>
             {m.label}
@@ -26,7 +30,7 @@ export function MarkLines(p: {
 /** When each of a clip's ticks falls, every pass, up to `viewEnd`. */
 export function tickTimes(c: Clip, viewEnd: number): number[] {
   const ticks = c.ticks ?? [];
-  const end = Math.min(shownEnd(c), passEnd(c), viewEnd);
+  const end = Math.min(shownEnd(c), passEnd(c));
   const out: number[] = [];
   const start = c.tickStart === undefined ? bodyStart(c) : c.start + c.tickStart;
   const first = c.tickStart === undefined ? start - (c.into ?? 0) : start;
@@ -38,10 +42,10 @@ export function tickTimes(c: Clip, viewEnd: number): number[] {
       : c.tickStart === undefined
         ? Math.min(c.passes + 1, MAX_PASSES)
         : firstPass + MAX_PASSES;
-  for (let i = firstPass; i < passes && first + i * c.pass <= end; i++)
+  for (let i = firstPass; i < passes && first + i * c.pass <= Math.min(end, viewEnd); i++)
     for (const at of ticks) {
       const t = first + i * c.pass + at;
-      if (t >= Math.max(0, start) - 1e-9 && t < end - 1e-9 && out.length < MAX_PASSES) out.push(t);
+      if (t >= Math.max(0, start) - 1e-9 && t < end - 1e-9 && t <= viewEnd) out.push(t);
     }
   return out;
 }
@@ -55,7 +59,7 @@ export function ClipTicks(p: { clip: Clip; scale: Scale; top: number; duration: 
 export function Notches(p: { times: readonly number[]; scale: Scale; top: number }) {
   return (
     <>
-      {p.times.map((t) => {
+      {[...new Set(p.times)].map((t) => {
         const x = p.scale.x(t);
         return (
           <path
@@ -79,10 +83,10 @@ export function InnerMarks(p: {
 }) {
   return (
     <g className={s.inner} aria-hidden>
-      {marksIn(p.marks, p.duration).map((m) => {
+      {[...visibleMarks(p.marks, p.duration)].map(([key, m]) => {
         const x = p.scale.x(m.at);
         return (
-          <g key={m.label}>
+          <g key={key}>
             <line x1={x} x2={x} y1={p.top} y2={p.top + p.h} />
             <text x={x + 2} y={p.top + p.h - 2}>
               {m.label}
