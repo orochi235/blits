@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A debugger's `hold` through the entry of a mix dropped from its transport throws, where it used to
+  pause the other mixes there and leave the dropped one out.
 - A debugger's `read` of a mix dropped from its transport reads it at the time it stopped, where it
   used to throw.
 - A registry change a listener raises while hearing another, such as closing a mix it was just told

@@ -66,4 +66,11 @@ describe('the registry', () => {
     expect(e.read(a).x).toBe(100);
     m.close();
   });
+
+  it('refuses a hold through the entry of a mix dropped from its transport', () => {
+    const { t, m, e } = dropped();
+    expect(() => e.hold()).toThrow(/dropped from its transport/);
+    t.sync(200);
+    m.close();
+  });
 });

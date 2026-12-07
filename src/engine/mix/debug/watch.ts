@@ -171,6 +171,9 @@ export function register(mix: Any): void {
         : mix.project(at).probe(subject),
     hold: () => {
       open();
+      // Its clock no longer moves with the transport's, so a hold there would not move it.
+      if (mix.dropped)
+        throw new Error('blits: that mix was dropped from its transport, so it cannot be held');
       return hold(transport);
     },
   };
