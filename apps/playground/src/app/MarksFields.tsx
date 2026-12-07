@@ -47,6 +47,12 @@ export function atIn(pass: number | undefined) {
 
 const usePass = () => atIn(passOf(useSpec().x));
 
+/** The first `mark<n>` no mark in `marks` is named, as `markFault` compares names: trimmed. */
+export function freeMarkName(marks: readonly Mark[]): string {
+  for (let n = marks.length + 1; ; n++)
+    if (!marks.some(([m]) => m.trim() === `mark${n}`)) return `mark${n}`;
+}
+
 function TagsDialog({ row }: { row: LeafContext }) {
   return (
     <ListEditor
@@ -125,10 +131,6 @@ function marksOf(draft: unknown): Record<string, number> | undefined {
 function MarksDialog({ row, note }: { row: LeafContext; note: string }) {
   const draft = marksIn(row.value);
   const pass = usePass();
-  const free = () => {
-    for (let n = draft.length + 1; ; n++)
-      if (!draft.some(([m]) => m === `mark${n}`)) return `mark${n}`;
-  };
   return (
     <div className={g.dialog}>
       <ListEditor<Mark>
@@ -138,7 +140,7 @@ function MarksDialog({ row, note }: { row: LeafContext; note: string }) {
         maxItems={MAX_MARKS}
         empty="no marks"
         addLabel="add mark"
-        newEntry={() => [free(), 0]}
+        newEntry={() => [freeMarkName(draft), 0]}
         renderEntry={([markName, at], set, name, i) => {
           const fault = markFault(draft, i, markName);
           const late = pass.fault(at);

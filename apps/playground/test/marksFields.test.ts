@@ -1,4 +1,4 @@
-import { atIn } from '@pg/app/MarksFields';
+import { atIn, freeMarkName } from '@pg/app/MarksFields';
 import { inPass } from '@pg/blits/composition';
 import { describe, expect, it } from 'vitest';
 
@@ -15,5 +15,10 @@ describe('the marks and hits dialogs', () => {
   it("leave a group's times unbounded, since its clock has no pass", () => {
     expect(atIn(undefined).clamp(90_000)).toBe(90_000);
     expect(atIn(undefined).fault(90_000)).toBeNull();
+  });
+
+  it('name an added mark after none already taken once names are trimmed', () => {
+    expect(freeMarkName([[' mark2 ', 0]])).toBe('mark3');
+    expect(freeMarkName([['peak', 0]])).toBe('mark2');
   });
 });
