@@ -1,4 +1,4 @@
-import { keys, kit, mix, patch, sum } from '@msb235/blits';
+import { keys, kit, last, mix, patch, sum } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it, vi } from 'vitest';
 import type { Target } from '../src/index.js';
@@ -259,4 +259,69 @@ describe('scrubbing', () => {
     // The cue was made at 100, which the second point reaches.
     expect(a.ramps.map((r) => r.value)).toEqual([0, 50, 50]);
   });
+});
+
+it('waits for a clock mapping and starts at the current audio time after a delayed write', () => {
+  const m = climbing();
+  m.sync(0);
+  let clock = 2;
+  const d = drive(m, { clock: () => clock, ahead: 80 });
+  const a = recorder();
+  d.attach('a', { x: a.target });
+  d.write();
+  expect(a.holds).toEqual([]);
+  m.sync(10);
+  clock = 2.03;
+  d.write();
+  expect(a.holds).toEqual([2.03]);
+  expect(a.ramps[0]?.time).toBe(2.03);
+  expect(a.ramps[0]?.value).toBeCloseTo(40);
+});
+
+it('preserves the forward part of a rate reversal', () => {
+  const m = mix<string, Level>(kit({ x: sum() }), { history: { ms: 2000, tape } });
+  m.cue({
+    patch: keys<string, Level>(1000, [
+      { at: 0, delta: { x: 0 } },
+      { at: 1, delta: { x: 1000 } },
+    ]),
+  });
+  const d = drive(m, { clock: () => 0, ahead: 150 });
+  const a = recorder();
+  d.attach('a', { x: a.target });
+  m.sync(0);
+  m.ramp(-1, 100);
+  d.write();
+  expect(a.ramps.at(-1)?.value).toBeCloseTo(25);
+  expect(a.ramps.at(-1)?.time).toBeCloseTo(0.05, 4);
+});
+
+it('holds missing numeric values and steps when a channel resumes', () => {
+  const m = mix<string, Level>(kit({ x: last<number>() }));
+  m.cue({ patch: patch(30, () => ({ x: 100 }), { writes: ['x'] }) });
+  m.cue({ patch: patch(30, () => ({ x: 200 }), { writes: ['x'] }), start: 70 });
+  const d = drive(m, { clock: () => 0, ahead: 90, grid: 5 });
+  const a = recorder();
+  d.attach('a', { x: a.target });
+  m.sync(0);
+  d.write();
+  expect(a.calls).toContain('set 200 @70');
+  expect(a.ramps.find((r) => r.value === 200)?.time).toBeGreaterThan(0.07);
+});
+
+it('ignores undefined optional targets and releases later subjects after a hold error', () => {
+  const m = mix<string, { x: number; y: number }>(kit({ x: sum(), y: sum() }));
+  const a = recorder();
+  const b = recorder();
+  const d = drive(m, { clock: () => 0 });
+  d.attach('a', { x: a.target, y: undefined });
+  m.sync(0);
+  expect(() => d.write()).not.toThrow();
+  a.target.cancelAndHoldAtTime = () => {
+    throw new Error('hold failed');
+  };
+  d.attach('b', { x: b.target });
+  expect(() => d.cancel()).toThrow('hold failed');
+  expect(b.holds).toEqual([0]);
+  expect(() => d.cancel()).not.toThrow();
 });

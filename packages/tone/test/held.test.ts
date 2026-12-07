@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { hold, ramp } from '../src/held.js';
+import { lines } from '../src/lines.js';
 import { Tone } from './audio.js';
 
 describe('a hold', () => {
@@ -25,4 +26,35 @@ describe('a hold', () => {
       expect(d[1200]).toBeCloseTo(25, 1);
     },
   );
+});
+
+it('prefers an exact scheduled time over a nearby preceding point', () => {
+  const target = {
+    cancelAndHoldAtTime: () => {},
+    setValueAtTime: () => {},
+    linearRampToValueAtTime: () => {},
+  };
+  hold(target, 0);
+  ramp(target, 10, 1);
+  ramp(target, 20, 1.000001);
+  expect(hold(target, 1.000001)).toBe(1.000001);
+});
+
+it('subdivides a short eased segment until its lines fit', () => {
+  const points: [number, number][] = [[0, 0]];
+  lines(
+    (t) => t * t,
+    0,
+    0,
+    1,
+    1,
+    1,
+    (value, at) => points.push([at, value]),
+  );
+  points.push([1, 1]);
+  for (let i = 1; i < points.length; i++) {
+    const [a, va] = points[i - 1] as [number, number];
+    const [b, vb] = points[i] as [number, number];
+    expect(Math.abs((va + vb) / 2 - ((a + b) / 2) ** 2)).toBeLessThan(1e-4);
+  }
 });
