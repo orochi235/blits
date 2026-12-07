@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A strongly overdamped `spring` keeps its slow decay, where its slower rate could round to 0 and
+  leave it standing short of its target for good.
 - A `spring` whose stiffness and mass multiply past the range of a double, or below it, keeps its
   damping ratio, where it could solve a critically damped spring as an undamped one.
 - A `slew`, `lag` or `gate` weighting voices in two mixes on their own clocks keeps what it

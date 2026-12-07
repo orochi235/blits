@@ -45,8 +45,9 @@ export function springLaw(
   else if (zeta < 1) law = [UNDER, by, zeta, w0, w0 * Math.sqrt(1 - zeta * zeta)];
   else if (zeta === 1) law = [CRITICAL, by, 0, w0, 0];
   else {
-    const s = Math.sqrt(zeta * zeta - 1);
-    law = [OVER, by, -w0 * (zeta - s), -w0 * (zeta + s), 0];
+    // The slow root as ω₀/(ζ+s), since ζ−s cancels to 0 once ζ is large.
+    const s = Math.sqrt(zeta - 1) * Math.sqrt(zeta + 1);
+    law = [OVER, by, -w0 / (zeta + s), -w0 * (zeta + s), 0];
   }
   return { law, slow };
 }
