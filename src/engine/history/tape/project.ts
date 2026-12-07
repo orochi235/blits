@@ -1,10 +1,8 @@
-import type { Doubt, Mix, Projection, TransportProjection } from '../../../types.js';
+import type { Mix, Projection, TransportProjection } from '../../../types.js';
 import { recount } from '../../fold/roles/roster.js';
 import { Mixer } from '../../mix/mixer.js';
 import { reading } from '../../mix/signals/reading.js';
 import type { Subject } from '../../subject/subject.js';
-import { stepOf } from '../../time/clock.js';
-import { heldByInput } from '../../time/owner.js';
 import { type Frame, Transport } from '../../time/transport/transport.js';
 import { fadesAt } from '../../voice/fade.js';
 import { heldAt } from '../../voice/records/chain.js';
@@ -13,9 +11,10 @@ import { cuedById } from '../../voice/stagger/strays.js';
 import type { Controls, Voice } from '../../voice/voice.js';
 import { bandsAt, controlsAt, copyHeld, lastWithin, restedBy } from '../history.js';
 import { type Cut, within } from '../seek/cut.js';
-import { byId, last, lastIndex, upTo } from '../sorted.js';
+import { byId, lastIndex, upTo } from '../sorted.js';
 import { cover, coverFrame } from '../unpage.js';
 import { copyAhead, copyVoices, playAhead, recordOf, type Stages, standIn } from './ahead.js';
+import { doubts } from './doubt.js';
 import { copyStanding, stands } from './standing.js';
 import { hostAhead, hostAt } from './tape.js';
 
@@ -263,62 +262,4 @@ export function recall<I, O>(
   h.unknown = voice.spec.from === 'current' || fresh;
   h.replay = live.inputs;
   return h;
-}
-
-/** Per channel, the least sure voice that fed it this frame. */
-function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: Doubt } {
-  const out = {} as Record<string, Doubt>;
-  for (const name of mix.names) out[name] = 'exact';
-  const rank = { exact: 0, stepped: 1, held: 2 } as const;
-  // A voice still waiting on an anchor nothing has answered may yet play, or stop, by now.
-  for (const voice of mix.cued) {
-    const anchor = voice.spec.anchor;
-    if (anchor === undefined || voice.state === 'done') continue;
-    const waiting =
-      (voice.state === 'pending' && !Number.isFinite(voice.start)) ||
-      (voice.state !== 'pending' &&
-        voice.state !== 'fading' &&
-        (anchor.out !== undefined || anchor.end !== undefined) &&
-        !Number.isFinite(voice.outAt));
-    if (!waiting || !mix.aims(voice, subject)) continue;
-    for (const slot of voice.slots) out[mix.names[slot] as string] = 'held';
-  }
-  const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
-    if (voice.state === 'done' || held.weight <= 0) return;
-    const d = doubtOf(mix, voice, held);
-    for (const slot of voice.slots) {
-      const name = mix.names[slot] as string;
-      if (rank[d] > rank[out[name] as Doubt]) out[name] = d;
-    }
-  };
-  for (let held: Subject<unknown> | null = mix.chain(subject); held !== null; held = held.next)
-    if (held.voice !== null) feed(held.voice as Voice<I, O>, held);
-  // A voice sharing one record is in no chain; its record holds the weight the fold just gave.
-  for (const voice of mix.sharers)
-    if (voice.everyone !== null && voice.state !== 'pending') feed(voice, voice.everyone);
-  return out as { [K in keyof O]-?: Doubt };
-}
-
-function doubtOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, held: Subject<unknown>): Doubt {
-  const weight = voice.spec.weight;
-  if (held.unknown) return 'held';
-  // A weight read back from a recording is what the mix used then, so its signal's state is moot.
-  const replayed = held.replay !== undefined && last(held.replay, mix.now, true) !== undefined;
-  if (typeof weight === 'function' && weight.input && !replayed) return 'held';
-  if (voice.owner !== null && heldByInput(voice)) return 'held';
-  const reads = voice.patch.reads;
-  if (reads !== undefined && reads.length > 0) {
-    const then = mix.hostThen?.fields;
-    if (then === undefined || !reads.every((f) => f in then)) return 'held';
-  }
-  if (mix.now > (held.from ?? mix.now)) {
-    const fixed = stepOf(mix, voice) !== undefined;
-    // A read ahead reads a signal's state at every known event, and one step across a stretch
-    // with none in it is as good as any number; a read back steps it from a copy in one go.
-    const kept = held.kept !== null && held.kept.size > 0 && !replayed && mix.backward;
-    if ((voice.patch.step && !fixed) || kept) return 'stepped';
-  }
-  // A seek stepped it from a copy, and what it keeps now goes on from there.
-  if (held.copied && held.kept !== null && held.kept.size > 0 && !replayed) return 'stepped';
-  return 'exact';
 }
