@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice waiting on an anchor that names a score no longer keeps every mix it read on that score
+  after the mix is dropped from its transport.
 - A query naming a score no longer hides a mix's forgotten voices on that score from later queries
   after it found none of its own name there.
 - An anchor on a voice that has left, under history, reads its `in` and `end` marks under reduced

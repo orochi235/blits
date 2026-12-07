@@ -358,10 +358,11 @@ function foldOf<I, O>(
   resolver: NonNullable<Query['resolver']>,
 ): Fold<I, O> {
   self.folds ??= new Map();
-  let byMix = self.folds.get(key) as Map<Mixer<I, O>, Fold<I, O>> | undefined;
+  // Weakly, so a mix dropped from the transport takes what was read of it with it.
+  let byMix = self.folds.get(key) as WeakMap<Mixer<I, O>, Fold<I, O>> | undefined;
   if (byMix === undefined) {
-    byMix = new Map();
-    self.folds.set(key, byMix as Map<unknown, unknown>);
+    byMix = new WeakMap();
+    self.folds.set(key, byMix as WeakMap<object, unknown>);
   }
   let fold = byMix.get(m);
   if (
