@@ -125,6 +125,25 @@ describe('put', () => {
     m.probe('b');
     expect([glow.weightOf('a'), glow.weightOf('b')]).toEqual([0, 0.5]);
   });
+  it('keeps positions empty beyond the plotted subjects until put', () => {
+    const m = plain<string, Pose>(K);
+    m.plot(['a'], Float64Array.of(100, 100, 0, 0), { cell: 1 });
+    const glow = m.cue({
+      patch: glowPatch() as never,
+      weight: m.around({ x: 0, y: 0, r: 2 }),
+      loop: true,
+    });
+    m.sync(0);
+    m.place('b');
+    m.probe('b');
+    expect(glow.weightOf('b')).toBe(0);
+    m.put('b', 0, 0);
+    m.sync(16);
+    m.probe('b');
+    expect(glow.weightOf('b')).toBe(1);
+    m.close();
+  });
+
   it('refuses a subject plot was not given, or one dropped since', () => {
     const m = plain<string, Pose>(K);
     expect(() => m.put('a', 0, 0)).toThrow(/plot it first/);

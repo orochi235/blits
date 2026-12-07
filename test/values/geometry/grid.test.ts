@@ -18,6 +18,18 @@ describe('Grid', () => {
     }
   });
 
+  it('finds a new index after rebuilding a shorter plot', () => {
+    const g = grid([0, 0, 0, 0, 2, 0]);
+    g.cell = 1;
+    expect(g.query(0, 0, 0, 1, 1)).toBe(2);
+    g.n = 1;
+    g.dirty = true;
+    expect(g.query(0, 0, 0, 1, 1)).toBe(1);
+    g.n = 2;
+    g.put(1, 0, 0, 0);
+    expect(g.query(0, 0, 0, 1, 1)).toBe(2);
+  });
+
   it('finds no one where a place is put at an infinity', () => {
     const g = grid([0, 0, 2, 2]);
     expect(g.query(0, 0, 0, 1, 1)).toBe(1);

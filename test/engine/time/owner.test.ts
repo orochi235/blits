@@ -83,6 +83,17 @@ describe('mix.owns', () => {
     expect(d.state).toBe('live');
   });
 
+  it('leaves a child pending when a backward owner seeks to its exact start', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({});
+    const child = m.cue({ owner, patch: clock, start: 500 });
+    owner.rate = -1;
+    owner.seek(500);
+    expect(child.state).toBe('pending');
+    m.close();
+  });
+
   it('rebuilds its children’s state with a seek', () => {
     const m = mix<Part, Pose>(K);
     m.sync(0);
