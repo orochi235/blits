@@ -9,5 +9,6 @@ test('reports a flag named for an object property as unknown', () => {
 
 test('takes a seed only within the generator’s 32 bits', () => {
   expect(parse(['--seed', '4294967295'])).toEqual({ seed: 4294967295 });
-  for (const bad of ['4294967296', '1e21']) expect(typeof parse(['--seed', bad])).toBe('string');
+  for (const bad of ['', '   ', '4294967296', '1e21'])
+    expect(typeof parse(['--seed', bad])).toBe('string');
 });
