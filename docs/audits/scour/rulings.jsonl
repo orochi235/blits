@@ -953,3 +953,4 @@
 {"area":"core.fold.fold","commit":"6eb0326413a2729e2441453cdba91c7d43835747","id":"D1","ruling":"fixed","why":"The earlier fold patch defines prototype-named channels as own properties.","in":"b62e2f4b","date":"2026-12-07T23:52:24.429Z"}
 {"area":"core.history.tape.tape","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D5","ruling":"fixed","why":"Rate writes in a recorded call follow the normal reverse playback path.","in":"c0c92d01","date":"2026-12-07T23:58:52.449Z"}
 {"area":"core.history.tape.tape","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D6","ruling":"fixed","why":"Replay restores a held clock step when seeking before its recorded rebase.","in":"7ccf44b4","date":"2026-12-07T23:58:54.949Z"}
+{"area":"core.history.tape.tape","commit":"7d0bd6f06e39e4f90a889da0bf95bae008220ff1","id":"D7","ruling":"fixed","why":"Sync during a replayed call no longer replays the tape recursively.","in":"7c3946ba","date":"2026-12-07T23:58:56.521Z"}
