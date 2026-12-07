@@ -54,7 +54,7 @@ export function AnnouncedFields({
   const tune = (i: number, change: Partial<Announced>) =>
     set(list.map((a, k) => (k === i ? { ...a, ...change } : a)));
   const add = useLatest(() =>
-    set([...list, { name: freshName(list), at: Math.min(1000, comp.length / 2) }]),
+    set([...list, { name: freshName(list), at: comp.length > 1000 ? 1000 : comp.length / 2 }]),
   );
   // biome-ignore lint/correctness/useExhaustiveDependencies: adding is read through its ref
   const schema = useMemo(() => marksSchema(list.length, add), [list.length]);
