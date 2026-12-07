@@ -721,3 +721,4 @@
 {"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D6","ruling":"fixed","why":"Packed key colors are checked against the RGB range.","in":"763f331f","date":"2026-12-07T19:18:08.947Z"}
 {"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D17","ruling":"dismiss","why":"Duplicate of D4, which addresses the same loading path.","date":"2026-12-07T19:18:10.118Z"}
 {"area":"apps.playground.blits.load","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D18","ruling":"dismiss","why":"Duplicate of D9, which addresses the same loading path.","date":"2026-12-07T19:18:11.557Z"}
+{"area":"apps.stress.scenarios.deck","commit":"d8b31a915a333e45b6325147cd78ab129f6784bb","id":"D2","ruling":"dismiss","why":"Duplicate of apps.stress.app D9. The stress browser now paces the deck's fixed steps using elapsed host time.","date":"2026-12-07T19:19:27.708Z"}
