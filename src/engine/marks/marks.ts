@@ -51,7 +51,7 @@ export function markOf<I, O>(
   if (!Number.isFinite(voice.start)) return undefined;
   // A mark is known only while every clock above it is fixed.
   const start = startOf(voice);
-  if (!Number.isFinite(start)) return undefined;
+  if (!Number.isFinite(start) || (voice.part >= 0 && start > partEnd(mix, voice))) return undefined;
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
@@ -80,7 +80,10 @@ export function markOf<I, O>(
     const t = voice.endsAt();
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
-  if (mark === 'out') return voice.state === 'done' && outAt === undefined ? voice.doneAt : outAt;
+  if (mark === 'out') {
+    if (outAt !== undefined && outAt <= partEnd(mix, voice)) return outAt;
+    return voice.state === 'done' ? voice.doneAt : undefined;
+  }
   if (voice.state === 'done') return voice.doneAt;
   const part = partEnd(mix, voice);
   const limit = (t = Infinity) => {
