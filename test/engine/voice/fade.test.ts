@@ -1,0 +1,151 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { VoiceHandle } from '../../../src/engine/voice/handle.js';
+import { patch } from '../../../src/values/motion/patch.js';
+
+interface Part {
+  value: number;
+}
+interface Pose {
+  x: number;
+}
+const K = kit<Pose>({ x: sum() });
+const one = () => patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] });
+const part = () => ({ value: 1 });
+
+describe('fades', () => {
+  it('ignores a subject fade while the whole voice is fading', () => {
+    const m = mix<Part, Pose>(K);
+    const a = part();
+    const h = m.cue({ patch: one(), loop: true });
+    m.sync(0);
+    h.fade({ over: 100 });
+    h.fade({ subject: a, over: 0 });
+    m.sync(50);
+    expect(m.probe(a).x).toBeCloseTo(0.5);
+  });
+
+  it('restores automatic scheduling after reversing a scheduled fade', () => {
+    const m = mix<Part, Pose>(K);
+    const a = part();
+    const h = m.cue({ patch: one(), loop: true, fade: { out: 100 }, anchor: { out: 400 } });
+    m.sync(0);
+    h.fade({ at: 50, over: 200 });
+    m.sync(100);
+    h.rise({ over: 0 });
+    m.sync(410);
+    expect(h.state).toBe('fading');
+    expect(m.probe(a).x).toBeCloseTo(0.9);
+  });
+
+  it('keeps the weight continuous when reversing a fade during a rise', () => {
+    const m = mix<Part, Pose>(K);
+    const a = part();
+    const h = m.cue({ patch: one(), loop: true });
+    m.sync(0);
+    h.fade({ over: 100 });
+    m.sync(50);
+    h.rise({ over: 100 });
+    m.sync(60);
+    h.fade({ over: 100 });
+    m.sync(70);
+    const at = m.probe(a).x;
+    expect(at).toBeCloseTo(0.63);
+    h.rise({ over: 100 });
+    expect(m.probe(a).x).toBeCloseTo(at);
+    m.sync(80);
+    expect(m.probe(a).x).toBeCloseTo(1);
+  });
+
+  it('makes each subject settle afresh after a fade at rest is reversed', () => {
+    const m = mix<Part, Pose>(K, { lanes: false });
+    const a = part();
+    const b = part();
+    const h = m.cue({
+      patch: patch<Part, Pose>(1000, (_p, s) => ({ x: s.value }), { writes: ['x'] }),
+      loop: true,
+    });
+    m.sync(0);
+    m.probe(a);
+    m.probe(b);
+    h.fade({ at: 'rest' });
+    a.value = 0;
+    m.sync(16);
+    m.probe(a);
+    m.probe(b);
+    const voice = VoiceHandle.voiceOf(h as VoiceHandle<Part, Pose>);
+    expect(voice?.restedCount).toBe(1);
+    h.rise({ over: 0 });
+    a.value = 1;
+    b.value = 0;
+    m.sync(32);
+    h.fade({ at: 'rest' });
+    expect(m.probe(a).x).toBe(1);
+    m.probe(b);
+    m.sync(48);
+    expect(h.state).toBe('fading');
+  });
+
+  it('restores a running fade after dropping a subject the patch has never met', () => {
+    const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 1000, tape } });
+    const a = part();
+    const h = m.cue({ patch: one(), loop: true });
+    m.sync(0);
+    h.fade({ subject: a, over: 100 });
+    m.sync(40);
+    m.sync(50);
+    m.drop(a);
+    m.sync(65);
+    m.seek(40);
+    expect(m.probe(a).x).toBeCloseTo(0.6);
+  });
+
+  it('projects a frame as it was first read before a subject was faded out', () => {
+    const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 1000, tape } });
+    const a = part();
+    const h = m.cue({ patch: one(), loop: true });
+    m.sync(0);
+    m.sync(20);
+    expect(m.probe(a).x).toBe(1);
+    h.fade({ subject: a, over: 0 });
+    m.sync(40);
+    expect(m.probe(a).x).toBe(0);
+    expect(m.project(20).probe(a).x).toBe(1);
+  });
+
+  it('starts a scheduled fade when due even before the pending voice starts', () => {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({ patch: one(), loop: true, subjects: [part()], start: 100 });
+    m.sync(0);
+    h.fade({ at: 50, over: 0 });
+    m.sync(50);
+    expect(h.state).toBe('done');
+  });
+
+  it('isolates projected drops from the earlier stage that carried its poses', () => {
+    const earlier = mix<Part, Pose>(K, { lanes: false }) as Mixer<Part, Pose>;
+    const later = mix<Part, Pose>(K, { lanes: false }) as Mixer<Part, Pose>;
+    const a = part();
+    const b = part();
+    earlier.lastPoses.set(b, { pose: { x: 1 }, at: 0, prev: undefined, prevAt: Number.NaN });
+    earlier.projecting = true;
+    earlier.drop(a);
+    later.projecting = true;
+    later.lastPoses = earlier.lastPoses;
+    later.drop(b);
+    expect(later.lastPoses.get(b)).toBeUndefined();
+    expect(earlier.lastPoses.get(b)?.pose.x).toBe(1);
+  });
+
+  it('rejects an undefined fade clock without replacing a scheduled fade', () => {
+    const m = mix<Part, Pose>(K);
+    const h = m.cue({ patch: one(), loop: true });
+    m.sync(0);
+    h.fade({ at: 50, over: 0 });
+    expect(() => h.fade({ at: Number.NaN })).toThrow(RangeError);
+    m.sync(50);
+    expect(h.state).toBe('done');
+  });
+});

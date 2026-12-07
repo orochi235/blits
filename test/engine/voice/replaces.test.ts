@@ -1,9 +1,9 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Handle } from '../../../src/types.js';
-import { glide, spring, tween } from '../../../src/values/motion/motion.js';
+import { glide, motionOf, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -47,6 +47,42 @@ describe('replaces', () => {
     expect(old.state).toBe('done');
     frame(m, 48, a);
     expect(speed(next, a, 0)).toBeCloseTo(had, 9);
+  });
+
+  it('rejects a replacement with a future start before the first sync', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    const old = m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    expect(() => m.cue({ patch: flung(0), subjects: [a], replaces: 'k', start: 500 })).toThrow(
+      /starts at its cue/,
+    );
+    expect(old.state).not.toBe('done');
+  });
+
+  it('forgets the lent velocity when a replacement drops its subject', () => {
+    const m = mix<Part, Pose>(K);
+    const a = { id: 'a' };
+    m.cue({ patch: flung(400), subjects: [a], tags: ['k'] });
+    frame(m, 0, a);
+    const next = m.cue({ patch: flung(0), subjects: [a], replaces: 'k' });
+    frame(m, 16, a);
+    expect(speed(next, a, 0)).toBeCloseTo(400);
+    m.drop(a);
+    frame(m, 32, a);
+    expect(speed(next, a, 0)).toBe(0);
+  });
+
+  it('does not seed live motion runs or lent velocities while replaying a replacement', () => {
+    const m = mix<Part, Pose>(K, { lanes: false }) as Mixer<Part, Pose>;
+    const a = { id: 'a' };
+    const old = flung(400);
+    const next = flung(0);
+    m.sync(0);
+    m.projecting = true;
+    m.cue({ patch: old, subjects: [a], tags: ['k'] });
+    m.cue({ patch: next, subjects: [a], replaces: 'k' });
+    expect(motionOf<Part>(old)?.known(a)).toBeUndefined();
+    expect(motionOf<Part>(next)?.freshRun(a, false).stretches[0]?.v0).toEqual([0]);
   });
 
   it('sums the velocities of every voice it replaces, added to its own', () => {

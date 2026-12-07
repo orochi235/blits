@@ -36,6 +36,24 @@ describe('bind', () => {
     expect(() => self.cue({ patch: push(1) })).toThrow(/dropped/);
   });
 
+  it('cuts an in-flight cue when its stagger callback drops the binding', () => {
+    const m = mix<object, Pose>(K);
+    const a = {};
+    const self = bind(m, a);
+    m.sync(0);
+    const h = self.cue({
+      patch: push(2),
+      loop: true,
+      stagger: () => {
+        self.drop();
+        return 0;
+      },
+    });
+    m.sync(16);
+    expect(h.state).toBe('done');
+    expect(m.probe(a).x).toBe(0);
+  });
+
   it('cuts what it cued on drop, and leaves voices cued otherwise', () => {
     const m = mix<object, Pose>(K);
     const a = {};
