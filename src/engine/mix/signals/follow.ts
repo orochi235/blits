@@ -37,7 +37,8 @@ const gapOf = (f: Followed | undefined, seen: number, setting: Setting<void, unk
 
 /**
  * Whether a follower takes its input at once, at any read, even a second one in a frame: where it
- * follows this way at once, or `dt` is infinite, as under reduced motion.
+ * follows this way at once, `dt` is infinite, as under reduced motion, or it holds a NaN its input
+ * read, which no step could leave.
  */
 const snaps = (
   held: Slewed,
@@ -45,7 +46,10 @@ const snaps = (
   riseMs: number,
   fallMs: number,
   setting: Setting<void, unknown>,
-): boolean => !((target > held.value ? riseMs : fallMs) > 0) || !Number.isFinite(setting.dt);
+): boolean =>
+  !((target > held.value ? riseMs : fallMs) > 0) ||
+  !Number.isFinite(setting.dt) ||
+  Number.isNaN(held.value);
 
 /**
  * What `slew` takes.

@@ -48,3 +48,17 @@ describe('a follower on a clock standing still', () => {
       expect(w(part, frame(50, Number.POSITIVE_INFINITY))).toBe(1);
     });
 });
+
+describe('a follower over an input that reads NaN a while', () => {
+  for (const make of [slew, lag])
+    it(`${make.name} takes its input again once it reads a number`, () => {
+      let v = 0;
+      const w = make<Part>((() => v) as never, { riseMs: 100, fallMs: 100 });
+      w(part, frame(0, 0));
+      v = Number.NaN;
+      expect(w(part, frame(16, 16))).toBeNaN();
+      v = 1;
+      expect(w(part, frame(32, 16))).toBe(1);
+      expect(w(part, frame(48, 16))).toBe(1);
+    });
+});
