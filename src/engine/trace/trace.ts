@@ -110,6 +110,7 @@ export function traceMix<I, O>(
         }
         priorError = error;
       };
+      add(from, value(from));
       const knots = [from, ...(plan.knots.get(slot) ?? []), to];
       for (let i = 0; i + 1 < knots.length; i++) {
         const a = knots[i] as number;

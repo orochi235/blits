@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Traces report the projected value at the start even when it differs from the first stretch’s interior.
+
 - A trace of one time reports its projected value as exact, regardless of channel interpolation.
 
 - Keeping a trace no longer keeps its object subjects alive.
