@@ -78,9 +78,10 @@ it('keeps the queue order when a custom fit has no duration budget', () => {
     ],
   );
   expect(timingOf(c).edges[0]).toMatchObject({ mark: 'out', label: 'then' });
-  const p = new Player(() => compile(c, subjects), subjects, { levels: c.levels });
-  p.seek(600);
-  expect(liveOf(p.built, p.built.transport.timestamp).at('b', 'start')).toBe(500);
+  const built = compile(c, subjects);
+  built.transport.sync(0);
+  built.transport.sync(600);
+  expect(liveOf(built, 600).at('b', 'start')).toBe(500);
 });
 
 it('points the queue turn to the pass boundary when the predecessor fades early', () => {
