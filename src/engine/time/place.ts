@@ -48,6 +48,7 @@ export function startAt<I, O>(
   // A clock moved outright, as a seek moves it: what a record computed at this mix time is stale.
   voice.seeks++;
   reorigin(mix, voice, now);
+  mix.markIx.clockMoved(mix, voice);
   noted(mix, voice);
   return true;
 }
@@ -79,12 +80,10 @@ function settle<I, O>(mix: Mixer<I, O>): void {
         } else if (t !== null) {
           const o = voice.owner;
           const fadeIn = fadeMsFor(mix, voice.fade.in ?? 0);
-          const start =
-            anchor.start !== undefined
-              ? t
-              : o === null
-                ? t - fadeIn
-                : ownerReading(o, mixTime(o, t) - fadeIn);
+          const fadeStart = o === null ? t - fadeIn : ownerReading(o, mixTime(o, t) - fadeIn);
+          const enter = voice.arc === null ? 0 : Math.max(0, voice.arc.enter - voice.anchorElapsed);
+          const arcStart = enter === 0 ? t : t - enter / voice.rate;
+          const start = anchor.start !== undefined ? t : Math.min(fadeStart, arcStart);
           // Infinity is a host time the mix may never reach: the voice waits for it again.
           if (
             (Number.isFinite(start) || start === Number.POSITIVE_INFINITY) &&

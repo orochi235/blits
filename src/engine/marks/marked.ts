@@ -1,5 +1,6 @@
 import type { MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
+import { descendants } from '../time/owner.js';
 import type { Listed } from '../time/transport/book-items.js';
 import { none, type Voice } from '../voice/voice.js';
 import { hostOf, markOf, voiceMarks } from './marks.js';
@@ -64,6 +65,18 @@ export class MarkIndex<I, O> {
         }
     // Unread touches pile up past the voices there are: start over at the next query.
     if (this.dirty.length > 64 + 2 * (mix.cued.length + mix.gone.length)) this.reset();
+  }
+
+  /** Descendants read the owner’s new clock, including gone voices it no longer lists. */
+  clockMoved(mix: Mixer<I, O>, owner: Voice<I, O>): void {
+    if (!this.on || this.all || owner.holding === null) return;
+    descendants(owner, (child) => this.touch(mix, child));
+    for (const gone of mix.gone)
+      for (let p = gone.owner; p !== null; p = p.owner)
+        if (p === owner) {
+          this.touch(mix, gone);
+          break;
+        }
   }
 
   /** A voice joined `cued` or `gone`. */

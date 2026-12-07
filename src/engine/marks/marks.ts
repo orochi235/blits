@@ -1,7 +1,8 @@
 import type { Mark, MarkName } from '../../types.js';
 import type { Mixer } from '../mix/mixer.js';
-import { fadeMsFor } from '../time/clock.js';
-import { turnedBack } from '../time/owner.js';
+import { elapsedWith, fadeMsFor } from '../time/clock.js';
+import { originOf } from '../time/origin.js';
+import { ownerReading, turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
 import { inPass } from '../time/transport/book-items.js';
 import type { Transport } from '../time/transport/transport.js';
@@ -50,7 +51,7 @@ export function markOf<I, O>(
   if (!Number.isFinite(voice.start)) return undefined;
   // A mark is known only while every clock above it is fixed.
   const start = startOf(voice);
-  if (!Number.isFinite(start)) return undefined;
+  if (!Number.isFinite(start) || (voice.part >= 0 && start > partEnd(mix, voice))) return undefined;
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
@@ -79,15 +80,21 @@ export function markOf<I, O>(
     const t = voice.endsAt();
     if (Number.isFinite(t)) outAt = Math.max(start, t);
   }
-  if (mark === 'out') return voice.state === 'done' && outAt === undefined ? voice.doneAt : outAt;
-  if (voice.state === 'done') return voice.doneAt;
-  if (out !== null) {
-    if (out.rest) return out.deadline === undefined ? undefined : out.at + out.deadline;
-    return out.at + out.over;
+  if (mark === 'out') {
+    if (outAt !== undefined && outAt <= partEnd(mix, voice)) return outAt;
+    return voice.state === 'done' ? voice.doneAt : undefined;
   }
-  if (leaves) return outAt;
+  if (voice.state === 'done') return voice.doneAt;
+  const part = partEnd(mix, voice);
+  const limit = (t = Infinity) => {
+    const end = Math.min(t, part);
+    return Number.isFinite(end) ? end : undefined;
+  };
+  if (out !== null)
+    return limit(out.rest ? out.at + (out.deadline ?? Infinity) : out.at + out.over);
+  if (leaves) return limit(outAt);
   const over = !set || Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
-  return outAt === undefined ? undefined : outAt + fadeMsFor(mix, over);
+  return limit(outAt === undefined ? undefined : outAt + fadeMsFor(mix, over));
 }
 
 /**
@@ -102,17 +109,27 @@ function freezesAtExit<I, O>(voice: Voice<I, O>): boolean {
   return voice.backs !== turnedBack(voice) ? voice.freezesBefore : voice.freezesAfter;
 }
 
+/** When the fade in finishes, counting the time its climb stood still. */
+export function fullIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number {
+  let t = start + fadeMsFor(mix, voice.fade.in ?? 0);
+  const stalls = voice.stalls;
+  if (t > start && stalls !== null)
+    for (let i = 0; i < stalls.length; i += 2) {
+      const a = Math.max(start, stalls[i] as number);
+      if (a >= t) break;
+      t += Math.max(0, (stalls[i + 1] as number) - a);
+    }
+  return t;
+}
+
 /** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */
 function inOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number | undefined {
-  const t = start + fadeMsFor(mix, voice.fade.in ?? 0);
-  const cut =
-    voice.out !== null
-      ? voice.out.at
-      : voice.state === 'done'
-        ? voice.doneAt
-        : Number.isFinite(voice.outAt) && !outrunsFade(voice)
-          ? voice.outAt
-          : Number.POSITIVE_INFINITY;
+  const t = fullIn(mix, voice, start);
+  const cut = Math.min(
+    voice.out?.at ?? markOf(mix, voice, 'out') ?? Infinity,
+    voice.state === 'done' ? voice.doneAt : Infinity,
+    partEnd(mix, voice),
+  );
   return cut < t ? undefined : t;
 }
 
@@ -135,7 +152,9 @@ function insideOf<I, O>(
   // Its clock runs back by its own rate, or by an odd number of owners running back.
   if (voice.backs !== (voice.owner !== null && turnedBack(voice))) return undefined;
   const at = marks[name] as number;
-  const from = voice.elapsedAt(start);
+  const local = voice.owner === null ? start : ownerReading(voice.owner, start);
+  const first = voice.clocks?.find((clock) => local <= clock.until) ?? voice;
+  const from = elapsedWith(first, local);
   const d = voice.duration;
   let pass = 0;
   // An endless pass has only the one, which a mark behind where the voice starts is already past.
@@ -143,7 +162,8 @@ function insideOf<I, O>(
     pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
   else if (at < from - REACHED) return undefined;
   if (pass >= voice.passes) return undefined;
-  const t = voice.timeAt(pass === 0 ? at : pass * d + at);
+  const elapsed = pass === 0 ? at : pass * d + at;
+  const t = voice.backs ? voice.reaches(elapsed) : originOf(voice, elapsed, true);
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
   if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;

@@ -1,7 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
+import { spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
-import { at, make, marksOf, type Pose, part, type Row } from '../../arc-fixtures.js';
+import { at, make, marksOf, type Pose, part, type Row, r } from '../../arc-fixtures.js';
 
 describe('arc parts', () => {
   it('treats an empty part list as a part the arc lacks', () => {
@@ -149,4 +150,104 @@ describe('arc parts', () => {
     expect(e.late).toBeUndefined();
     expect(e.coast).toBeUndefined();
   });
+});
+
+it('finishes fading the enter instead of switching to active', () => {
+  const m = make();
+  const h = m.arc({
+    enter: { patch: part('a', 100) },
+    active: { patch: part('b', 100) },
+    hold: 'open',
+  });
+  at(m, 50);
+  h.fade({ over: 200 });
+  expect(at(m, 150)).toEqual([0.5, 0, 0]);
+});
+
+it('leaves a fading exit in place when the arc clock pauses', () => {
+  const m = make({ history: { ms: 10_000, tape } });
+  const h = m.arc({
+    name: 'arc',
+    active: { patch: part('b', 100) },
+    exit: { patch: part('c', 100) },
+    hold: 100,
+  });
+  at(m, 120);
+  h.fade({ over: 100 });
+  at(m, 130);
+  h.rate = 0;
+  expect(at(m, 150)).toEqual([0, 0, 0.7]);
+  expect(marksOf(m, 'arc').coast).toBe(100);
+});
+
+it('restores a blended enter after reduced motion ends', () => {
+  let reduced = false;
+  const m = make({ reduce: () => reduced });
+  m.arc({ enter: { patch: part('a', 100) }, active: { patch: part('b', 300) }, blend: 100 });
+  reduced = true;
+  expect(at(m, 105)).toEqual([0, 1, 0]);
+  reduced = false;
+  expect(at(m, 110)).toEqual([0.4, 0.6, 0]);
+});
+
+it.each([
+  { at: 150, over: 50 },
+  { at: 300, over: 0 },
+])('settles played at the natural end before a later fade', async (fade) => {
+  const m = make({ history: { ms: 10_000, tape } });
+  const h = m.arc({
+    name: 'arc',
+    active: { patch: part('b', 100) },
+    exit: { patch: part('c', 100) },
+  });
+  h.fade(fade);
+  at(m, 350);
+  await expect(h.played).resolves.toBe(true);
+  expect(marksOf(m, 'arc').end).toBe(200);
+});
+
+it('omits an arc’s fade-in mark and pending transitions when it retires early', () => {
+  const m = make({ history: { ms: 10_000, tape } });
+  const owner = m.owns({});
+  m.arc({ owner, name: 'arc', active: { patch: part('b', 300) }, fade: { in: 200 } });
+  at(m, 100);
+  owner.fade({ over: 0 });
+  at(m, 110);
+  expect(marksOf(m, 'arc')).toEqual({ start: 0, end: 100 });
+});
+
+it('lists the scheduled part end and excludes marks that the arc cuts off', () => {
+  const m = make();
+  m.arc({
+    enter: { name: 'enter', patch: part('a', 100) },
+    active: { name: 'active', patch: part('b', 300), marks: { late: 200 }, loop: false },
+    hold: 100,
+  });
+  expect(marksOf(m, 'enter').end).toBe(100);
+  expect(marksOf(m, 'active')).toMatchObject({ start: 100, end: 200 });
+  expect(marksOf(m, 'active').late).toBeUndefined();
+  expect(marksOf(m, 'active').coast).toBeUndefined();
+});
+
+it('finishes the enter at an anchored in mark', () => {
+  const m = make();
+  m.arc({ name: 'arc', rate: 2, enter: { patch: part('a', 100) }, anchor: { in: 500 } });
+  expect(marksOf(m, 'arc')).toMatchObject({ start: 450, in: 500 });
+});
+
+it('leaves no owner when a replacement enter is refused on a future arc', () => {
+  const m = make();
+  expect(() =>
+    m.arc({
+      name: 'arc',
+      start: 300,
+      enter: {
+        patch: spring<Row, Pose>('a', { to: 1 }),
+        replaces: 'earlier',
+        subjects: [r],
+        duration: 100,
+      },
+    }),
+  ).toThrow(/starts at its cue/);
+  expect(marksOf(m, 'arc')).toEqual({});
 });

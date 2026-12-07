@@ -1,11 +1,13 @@
 import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
+import { originOf } from '../time/origin.js';
 import { ownerReading } from '../time/owner.js';
-import { startAt } from '../time/place.js';
+import { startAt, startOf } from '../time/place.js';
 import { refit } from '../time/spans.js';
 import { retire } from '../voice/fade.js';
 import type { Voice } from '../voice/voice.js';
+import { fullIn } from './marks.js';
 
 /** What an arc keeps beside its owner: how long its enter and exit last, which parts it has, its blend. */
 export class Arc {
@@ -34,6 +36,14 @@ function segments(arc: Arc, hold: number): ([number, number] | null)[] {
   return out;
 }
 
+/** The enter can hold its last pose through a fade begun before the active part. */
+function playingSegments<I, O>(voice: Voice<I, O>, hold: number): ([number, number] | null)[] {
+  const arc = voice.arc as Arc;
+  return arc.has[0] && voice.out !== null && fadePart(voice, voice.out.at) === 0
+    ? [[0, Number.POSITIVE_INFINITY], null, null]
+    : segments(arc, hold);
+}
+
 /** Where an arc ends on its own clock: Infinity while its hold is open. */
 export function arcEnd<I, O>(voice: Voice<I, O>): number {
   const arc = voice.arc as Arc;
@@ -41,8 +51,14 @@ export function arcEnd<I, O>(voice: Voice<I, O>): number {
 }
 
 /** Whether a fade begun at mix time `cut` takes an arc out before its hold ends, with no exit. */
-function cutsHold<I, O>(voice: Voice<I, O>, cut: number): boolean {
-  return !(cut >= voice.timeAt((voice.arc as Arc).enter + voice.hold));
+export function arcFadePart<I, O>(voice: Voice<I, O>, at: number): 0 | 1 | 2 {
+  const arc = voice.arc as Arc;
+  const local = voice.elapsedAt(at);
+  return local < arc.enter ? 0 : local < arc.enter + voice.hold ? 1 : 2;
+}
+
+function fadePart<I, O>(voice: Voice<I, O>, cut: number): 0 | 1 | 2 {
+  return voice.out?.arcPart ?? arcFadePart(voice, cut);
 }
 
 /**
@@ -51,7 +67,7 @@ function cutsHold<I, O>(voice: Voice<I, O>, cut: number): boolean {
  */
 function heldOf<I, O>(voice: Voice<I, O>): number {
   const out = voice.out;
-  return out !== null && cutsHold(voice, out.at) ? Number.POSITIVE_INFINITY : voice.hold;
+  return out !== null && fadePart(voice, out.at) < 2 ? Number.POSITIVE_INFINITY : voice.hold;
 }
 
 /**
@@ -86,7 +102,7 @@ export function arcShare<I, O>(
   // Its parts freeze on their first frames, so an arc yet to start has to silence them itself.
   if (!(t >= 0)) return 0;
   const hold = heldOf(arcVoice);
-  const segs = segments(arc, hold);
+  const segs = playingSegments(arcVoice, hold);
   const end = arc.enter + hold + arc.exit;
   const blend = reduced ? 0 : arc.blend;
   const mine = segs[child.part];
@@ -141,8 +157,8 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
     }
     // Under history a part stays with its arc, quiet, so a seek of the arc back can bring it in.
     if (mix.opts.history !== undefined) continue;
-    const segs = segments(arc, hold);
-    const half = mix.reduced ? 0 : arc.blend / 2;
+    const segs = playingSegments(voice, hold);
+    const half = arc.blend / 2;
     for (const child of [...(voice.holding?.children ?? [])]) {
       const s = segs[child.part];
       if (s == null || s[1] === end || child.state === 'done') continue;
@@ -151,18 +167,17 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
   }
 }
 
-/**
- * The mix time an arc's part leaves it, once the blend after it is over; Infinity for the arc's
- * last part, which leaves with the arc, and for a voice that is no part.
- */
+/** When a part leaves, at its own blend boundary or the arc's earlier end. */
 export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
   const owner = child.owner;
   const arc = owner?.arc;
   if (child.part < 0 || owner == null || arc == null) return Number.POSITIVE_INFINITY;
+  const end = arcMark(mix, owner, startOf(owner), 'end') ?? Number.POSITIVE_INFINITY;
   const hold = heldOf(owner);
-  const s = segments(arc, hold)[child.part];
-  if (s == null || s[1] === arc.enter + hold + arc.exit) return Number.POSITIVE_INFINITY;
-  return owner.timeAt(s[1] + (mix.reduced ? 0 : arc.blend / 2));
+  const s = playingSegments(owner, hold)[child.part];
+  if (s == null) return Math.min(owner.out?.at ?? Infinity, end);
+  if (s[1] === arc.enter + hold + arc.exit) return end;
+  return Math.min(end, owner.timeAt(s[1] + arc.blend / 2));
 }
 
 /**
@@ -172,7 +187,7 @@ export function partEnd<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): number {
 export function retireArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at: number): void {
   const arc = voice.arc as Arc;
   const end = voice.timeAt(arc.enter + heldOf(voice) + arc.exit);
-  if (!(end < at)) {
+  if (!Number.isFinite(end) || end > at) {
     retire(mix, voice, at);
     return;
   }
@@ -188,23 +203,27 @@ export function arcMark<I, O>(
   mark: 'in' | 'coast' | 'out' | 'end',
 ): number | undefined {
   const arc = voice.arc as Arc;
-  const at = (t: number) => {
-    const u = voice.timeAt(t);
+  const at = (t: number, reached = false) => {
+    const u = reached ? originOf(voice, t, true) : voice.timeAt(t);
     return Number.isFinite(u) ? Math.max(start, u) : undefined;
   };
-  if (mark === 'in') {
-    const t = at(arc.enter);
-    return t === undefined ? t : Math.max(t, start + fadeMsFor(mix, voice.fade.in ?? 0));
-  }
-  const coast = at(arc.enter + voice.hold);
-  // Faded, or set to fade, before its hold ended: it left with no exit.
+  const coast = at(arc.enter + voice.hold, voice.out?.arcPart === 2);
+  const done = voice.state === 'done' ? voice.doneAt : Number.POSITIVE_INFINITY;
   const out = voice.out;
   const cut = out !== null ? out.at : Number.isFinite(voice.outAt) ? voice.outAt : undefined;
-  const cutShort = cut !== undefined && cutsHold(voice, cut);
-  if (mark === 'coast') return cutShort ? undefined : coast;
+  const cutShort = cut !== undefined && fadePart(voice, cut) < 2;
+  if (mark === 'in') {
+    const entered = at(arc.enter);
+    if (entered === undefined) return undefined;
+    const t = Math.max(entered, fullIn(mix, voice, start));
+    const end = at(arcEnd(voice)) ?? Infinity;
+    return t <= Math.min(cut ?? Infinity, done, end) ? t : undefined;
+  }
+  const reachedCoast = coast !== undefined && coast <= done ? coast : undefined;
+  if (mark === 'coast') return cutShort ? undefined : reachedCoast;
   if (mark === 'out') {
-    if (cutShort) return cut;
-    return voice.state === 'done' && coast === undefined ? voice.doneAt : coast;
+    if (cutShort) return cut <= done ? cut : undefined;
+    return reachedCoast;
   }
   if (voice.state === 'done') return voice.doneAt;
   const natural = at(arcEnd(voice));

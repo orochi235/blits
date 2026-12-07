@@ -2,7 +2,9 @@ import type { ArcHandle, ArcSpec, ArcVoice, Handle, VoiceSpec } from '../../type
 import { remapLength } from '../../values/motion/easing/remap.js';
 import type { Mixer } from '../mix/mixer.js';
 import { spanOf } from '../time/clock.js';
-import { checkCue } from '../voice/cue.js';
+import { ownerReading } from '../time/owner.js';
+import { mixAt } from '../time/resolve.js';
+import { checkCue, ownerOf } from '../voice/cue.js';
 import { checkReplaces } from '../voice/replaces.js';
 import type { Voice } from '../voice/voice.js';
 import { Arc } from './arcs.js';
@@ -71,6 +73,24 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
     parts.map((p) => p !== undefined),
     held,
   );
+  const parent = own.owner === undefined ? null : ownerOf(mix, own.owner);
+  const now = parent === null ? mix.now : ownerReading(parent, mix.now);
+  const start =
+    own.start === undefined
+      ? parent === null
+        ? now
+        : Math.max(0, now)
+      : parent === null
+        ? mixAt(mix, own.start - mix.offset)
+        : own.start;
+  const elapsed = (own.seek ?? 0) + (now - start) * (own.rate ?? 1);
+  const immediate =
+    Number.isFinite(now) &&
+    now >= start &&
+    elapsed >= 0 &&
+    parent?.fitting == null &&
+    own.anchor?.start === undefined &&
+    own.anchor?.in === undefined;
   const starts = [0, arc.enter, arc.enter + held];
   const children: [VoiceSpec<I, O>, number][] = [];
   parts.forEach((part, p) => {
@@ -84,7 +104,7 @@ export function cueArc<I, O>(mix: Mixer<I, O>, spec: ArcSpec<I, O>): ArcHandle<I
       // The hold, not the patch, says how long the active plays, so it loops unless told otherwise.
       if (p === 1 && hold !== undefined && v.loop === undefined) child.loop = true;
       // Every part is checked before any voice is cued, so a refused one leaves no arc behind.
-      checkReplaces(checkCue(mix, child), p === 0);
+      checkReplaces(checkCue(mix, child), immediate && (starts[p] as number) <= elapsed);
       children.push([child, p]);
     }
   });

@@ -20,6 +20,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Driver size checks measure steady growth after the history window fills at slow rates,
   without reading driver output during the measurement.
 - Driver checks accept scene accessors and follow the actual frame or branch reached by a seek.
+- Arc fades keep the part they interrupted, including after pausing, and settle as played when
+  their natural end comes first or ties the fade.
+- Arc marks honor a fade or retirement, list each part’s scheduled end, and allow time for
+  the enter when placing an anchored in mark.
+- Retiming a voice preserves inner marks already reached. Retiming or placing an owner refreshes
+  indexed child marks, including those of children still in history.
+- Fade-in marks account for natural fade-out and time spent paused during a reversed fade.
+- Sibling mixes leave a dropped mix’s announcements out of their mark listings.
 
 - An anchor can still find a departed child after its owner seeks or pauses, and no longer finds a
   voice whose cue was erased by a history seek.
