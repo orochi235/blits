@@ -128,22 +128,25 @@ export function* tracing(
     };
     const one = subjects[subject] ?? subjects[0];
     if (one === undefined) return out;
+    const poses = new Map<string, Mixed>();
     yield* frames(
       c,
       n,
       (host) => {
         for (const m of solos.values()) m.drain();
         transport.sync(host);
+        poses.clear();
+        for (const [id, m] of solos) {
+          try {
+            poses.set(id, m.probe(one));
+          } catch {
+            // Leave this solo’s sample blank for the frame.
+          }
+        }
       },
       () => {
-        for (const [id, m] of solos) {
-          // A solo can throw on its probe; its sample is left blank.
-          let pose: Mixed | undefined;
-          try {
-            pose = m.probe(one);
-          } catch {
-            pose = undefined;
-          }
+        for (const id of solos.keys()) {
+          const pose = poses.get(id);
           const rows = out.values.get(id);
           NUMBERS.forEach(([, read], j) => {
             // A `last` channel nothing writes yet reads undefined: a gap, as a blank sample is.

@@ -232,6 +232,29 @@ describe('coursesOf, with gaps', () => {
 });
 
 describe('the track passes', () => {
+  it('advances state on the frames between plotted samples', () => {
+    const c = {
+      ...comp([
+        held('a', {
+          stepMs: 0,
+          patch: {
+            kind: 'fn',
+            period: 1000,
+            writes: ['glow'],
+            state: '() => ({ count: 0 })',
+            step: '(state) => { state.count++ }',
+            at: '(phase, subject, { state }) => ({ glow: state.count })',
+          },
+        }),
+      ]),
+      length: 100,
+    };
+    const dense = coursesOf(c, subjects, 0, 7).get('a')?.values;
+    const sparse = coursesOf(c, subjects, 0, 2).get('a')?.values;
+    expect(dense?.at(-1)).toBeGreaterThan(1);
+    expect(sparse).toEqual([dense?.[0], dense?.at(-1)]);
+  });
+
   it('yield frame by frame, and close their mixes when canceled', () => {
     const open = watched().entries().length;
     const c = comp([bob], [group({ id: 'g' })]);
