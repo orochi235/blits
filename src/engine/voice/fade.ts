@@ -26,12 +26,17 @@ export function fadeVoice<I, O>(
   voice: Voice<I, O>,
   opts: FadeOptions<I> | undefined,
 ): void {
-  if (voice.holding !== null && opts !== undefined && ('subject' in opts || opts.at === 'rest'))
+  const at = opts !== undefined && 'at' in opts ? opts.at : undefined;
+  const bySubject =
+    opts !== undefined &&
+    'subject' in opts &&
+    (opts.subject !== undefined ||
+      (voice.holding === null && at === undefined && !('deadline' in opts)));
+  if (voice.holding !== null && (bySubject || at === 'rest'))
     throw new Error('blits: an owner fades as a whole, not by subject or at rest');
   if (opts?.over !== undefined) rampTime(opts.over);
-  if (opts !== undefined && 'subject' in opts)
-    fadeSubject(mix, voice, opts.subject as I, opts.over);
-  else if (typeof opts?.at === 'number') fadeAt(mix, voice, opts.at, opts.over);
+  if (bySubject) fadeSubject(mix, voice, opts.subject as I, opts.over);
+  else if (typeof at === 'number') fadeAt(mix, voice, at, opts?.over);
   else beginFade(mix, voice, (opts ?? {}) as { over?: number; at?: 'rest'; deadline?: number });
 }
 

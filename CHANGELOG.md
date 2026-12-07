@@ -26,6 +26,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Motion velocity and trace comparisons distinguish a change to infinity from repeated identical values.
 - Reordering opposite angles within a role keeps the same blend direction.
 - Angle channels preserve the remainder of large finite angles and angles using tiny turns.
+- Span children keep their initial seek. Timed whole-voice fades work with an explicit undefined
+  subject, and function patch reads skip excluded or uninitialized subjects.
+
+- History revivers accept host-typed voice specs. Owner handles and span specs reject unsupported
+  fade and remap options at compile time.
+
 - Closing a GPU mix releases its registered subjects and per-frame host allocations.
 - GPU shader fallbacks account for their channel masks before binding the values buffer.
 - GPU admission counts staggered fade curves against the device’s values buffer limit.

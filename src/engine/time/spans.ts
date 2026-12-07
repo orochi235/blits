@@ -201,9 +201,14 @@ function unbegin<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   noted(mix, child);
 }
 
-/** What a child's own clock reads at its span's `local`, 0 while it waits. */
+/** Where a child starts, apart from the end a prior fit may have skipped it to. */
+function initialElapsed<I, O>(child: Voice<I, O>): number {
+  return child.skipped ? (child.spec.seek ?? 0) : child.anchorElapsed;
+}
+
+/** What a child's own clock reads at its span's `local`, or where it starts while waiting. */
 function elapsedIn<I, O>(child: Voice<I, O>, local: number, by: number): number {
-  return begun(child, by) ? Math.max(0, elapsedWith(child, local)) : 0;
+  return Math.max(0, begun(child, by) ? elapsedWith(child, local) : initialElapsed(child));
 }
 
 /** How much of a child is left, voice ms at its own clock: what its span still has to fit. */
@@ -259,11 +264,12 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number): void {
     const rate = (c.spec.rate ?? 1) * (plan.rate[i] as number);
     const skipped = (plan.skip[i] as boolean) && c.holding === null;
     const wasSkipped = c.skipped;
+    const initial = initialElapsed(c);
     c.skipped = skipped;
     let moved = false;
     if (!begun(c, by)) {
       const start = local + (at[i] as number);
-      const elapsed = skipped ? c.span : 0;
+      const elapsed = skipped ? c.span : initial;
       if (c.start !== start || c.rate !== rate || c.anchorElapsed !== elapsed || c.ramp !== null) {
         c.start = start;
         c.anchorNow = start;
@@ -307,7 +313,8 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number): void {
     if (c.start === Number.POSITIVE_INFINITY) continue;
     c.start = Number.POSITIVE_INFINITY;
     c.anchorNow = Number.POSITIVE_INFINITY;
-    c.anchorElapsed = 0;
+    c.anchorElapsed = initialElapsed(c);
+    c.skipped = false;
     c.clocks = null;
     c.earlier = null;
     c.later = null;

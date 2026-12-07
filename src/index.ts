@@ -83,6 +83,7 @@ export type {
   OutlineChannel,
   OutlineLane,
   OutlineVoice,
+  OwnerHandle,
   OwnerSpec,
   Paged,
   PagedStream,

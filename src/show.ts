@@ -10,6 +10,7 @@ import type {
   KindCue,
   KindVoice,
   Mix,
+  OwnerHandle,
   OwnerSpec,
   Patch,
   Piece,
@@ -152,7 +153,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
 
 function playKind<I, O, H>(
   mix: Mix<I, O, H>,
-  owner: Handle<I>,
+  owner: OwnerHandle<I>,
   cue: KindCue,
   show: Show,
   kinds: Kinds<I, O, H>,
@@ -182,7 +183,7 @@ function playKind<I, O, H>(
 
 function playArc<I, O, H>(
   mix: Mix<I, O, H>,
-  owner: Handle<I>,
+  owner: OwnerHandle<I>,
   cue: ArcCue,
   kinds: Kinds<I, O, H>,
   where: string,

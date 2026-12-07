@@ -129,7 +129,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   rate?: number;
   /**
    * Where in itself the voice starts, in voice ms, as `seek` on its handle sets. Default 0, or
-   * for a voice cued backward its end: {@link Patch.duration | `duration`} times its passes. A voice with no end cued
+   * for a voice cued backward its end: its pass length after any remap, times its number of passes.
+   * A voice with no end cued
    * backward (a loop for good, or a patch with no duration) starts at 0 and has no first pass
    * either: it plays into the pass before, `setting.pass` and `setting.elapsed` below 0, for
    * every subject from the voice's start whatever its stagger. A motion's stretches begin at 0,
@@ -143,8 +144,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
   stepMs?: number;
   /**
    * How a stateful subject first probed after its delay ran out starts stepping. `exact` steps it
-   * from that origin, in one step capped by {@link MixOptions.maxDt | `maxDt`} or every `stepMs` interval since, so its state
-   * is the same however late the host looked. `fresh` starts it from the probe that first meets it,
+   * from that origin, in one step or on the `stepMs` grid. {@link MixOptions.maxDt | `maxDt`} limits
+   * both kinds of catch-up, so a late first probe can skip earlier steps. `fresh` starts it from the probe that first meets it,
    * with fresh state and no catch-up, on the `stepMs` grid counted from the origin: cheaper for a
    * subject met long after its voice started, and probe-dependent by design. A subject met on time,
    * and a handle `seek`'s rebuild, step the same either way. Default: `exact`.
@@ -195,7 +196,8 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * `weight` axis by axis: `{ pos: [0, 1, 0] }` moves only a position's y. An axis at 0 takes
    * nothing from this voice, and in a role it is left to the members that weigh it, as a channel a
    * member does not write is. Channels it leaves out take `weight` whole. Such a voice runs off
-   * lanes.
+   * lanes. A grouped vector member such as a quaternion takes the same weight on all of its
+   * components. Only channels with a rest support axis weights.
    */
   axes?: { readonly [K in keyof O]?: readonly number[] };
   /**
@@ -240,8 +242,9 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * velocity `2 conj(q) ⊗ q'`, and this voice turns at their sum `ω` from where it starts, at the
    * rate `½ q ⊗ [ω, 0]`. A voice of the tag that is
    * neither a motion nor a function patch with a {@link Patch.velocity | `velocity`}, writes another
-   * channel, or has not met the subject yet leaves and adds nothing, and a weight or fade on it does
-   * not scale what it adds. {@link Mix.velocity | `mix.velocity`} reads the same sum without
+   * channel, or has not met the subject yet leaves and adds nothing. A motion that starts for
+   * that subject at the replacement cue can contribute its initial velocity before its first probe.
+   * Weights and fades do not scale inherited velocity. {@link Mix.velocity | `mix.velocity`} reads the same sum without
    * cueing. A replaced voice left reaching none of its
    * subjects leaves whole; one reaching others plays on for them. Where the subject starts stays the
    * patch's `from`.
@@ -258,7 +261,7 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * is a track of its own.
    */
   track?: string;
-  /** What other voices call this one by. A label blits never reads. */
+  /** What other voices call this one by, including when placing an anchor. */
   name?: string;
   /**
    * The plan this voice belongs to. Each source keeps its own, so two sources can use one name
@@ -288,7 +291,7 @@ export interface VoiceSpec<I, O, H = unknown> extends SpanHints {
    * owner's, so the owner's rate, ramp and seeks move it, and its weight is multiplied by the
    * owner's weight and fade. Without a `freeze` of its own it takes the owner's.
    */
-  owner?: Handle<I>;
+  owner?: OwnerHandle<I>;
 }
 
 /**
@@ -391,15 +394,15 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
    */
   anchor?: Placement;
   /**
-   * Events at times on its own clock, which `book` hands a host ahead of time. That is the clock its
-   * children's `start` counts on, and they go with its `score` and `tags`. An owner does not loop, so each is
-   * booked once, while it plays: none past where it leaves, and none while its clock runs back.
+   * Events at times on the owner's unremapped clock, which `book` hands a host ahead of time. A
+   * child's `start` counts on the remapped clock when there is a remap. Hits go with the owner's
+   * `score` and `tags`. Each is booked once while it plays forward, up to where the owner leaves.
    */
   hits?: readonly Hit[];
   /** Named marks at times on its own clock, as a voice's `marks`. */
   marks?: Readonly<Record<string, number>>;
   /** The owner it plays under, so owners nest. */
-  owner?: Handle<I>;
+  owner?: OwnerHandle<I>;
 }
 
 /**
@@ -409,6 +412,8 @@ export interface OwnerSpec<I, H = unknown> extends SpanHints {
  * @category score
  */
 export interface SpanSpec<I, H = unknown> extends OwnerSpec<I, H> {
+  /** A span lays out its children on its own clock and takes no remap. */
+  remap?: never;
   /** Its budget, ms on its own clock. Default: none, so its children only keep their order. */
   duration?: number;
   /** How hard the budget holds against its children's own lengths. Default `strong`. */
@@ -449,11 +454,20 @@ export interface FitResult {
 }
 
 /**
+ * An owner handle. A fade applies to the owner and all its children together.
+ *
+ * @category score
+ */
+export interface OwnerHandle<I = unknown> extends Handle<I> {
+  fade(opts?: { over?: number; at?: number; subject?: never; deadline?: never }): void;
+}
+
+/**
  * A span's handle. It is an owner's, and reports how its children were last fitted.
  *
  * @category score
  */
-export interface SpanHandle<I = unknown> extends Handle<I> {
+export interface SpanHandle<I = unknown> extends OwnerHandle<I> {
   readonly result: FitResult;
 }
 
@@ -564,9 +578,11 @@ export interface Handle<I = unknown> {
    */
   seek(elapsed: number, opts?: SeekOptions): Doubt;
   /**
-   * Fades the voice out, or one subject out of it, as `FadeOptions` says. A voice already fading or
-   * done is left as it is. The fade counts from the mix's latest frame, or from its next sync where
-   * the host read {@link Mix.inert | `inert`} as true since.
+   * Fades the whole voice or one subject, as `FadeOptions` says. A whole-voice fade leaves an
+   * existing fade in place, and subject fades can still start during it. An untimed ramp counts
+   * from the mix's latest frame, or from its next sync after the host read
+   * {@link Mix.inert | `inert`} as true. A zero-duration fade with no future start takes effect
+   * immediately.
    */
   fade(opts?: FadeOptions<I>): void;
   /**
@@ -606,8 +622,10 @@ export interface Handle<I = unknown> {
    * patch's own `read`, or a function patch with a {@link Patch.velocity | `velocity`}, where it is
    * `at`'s value and that velocity on the first channel the patch writes, in units per second of
    * voice time (0 while frozen), the patch asked with the subject's state as of its latest step.
-   * Undefined for any other voice, and wherever the patch's `read` is: before the voice meets the
-   * subject, inside its stagger, and once it is gone.
+   * A current-frame read needs the subject to have been met and started. An explicit time can
+   * read a stateless function patch before its first probe if the voice reaches the subject.
+   * Returns undefined after a function voice is gone, for excluded subjects, and for a motion
+   * patch wherever its own `read` does.
    */
   read(subject: I, at?: number): Motion<Value> | undefined;
   /**

@@ -23,8 +23,8 @@ export interface HistoryOptions {
    */
   store?: HistoryStore;
   /** Rebuilds a cued voice's spec from its descriptor. That lets the voice be paged out. */
-  // biome-ignore lint/suspicious/noExplicitAny: a spec of any mix's subjects and pose
-  revive?(d: Described): VoiceSpec<any, any>;
+  // biome-ignore lint/suspicious/noExplicitAny: a transport can revive mixes with different subjects, poses, and hosts
+  revive?(d: Described): VoiceSpec<any, any, any>;
 }
 
 /**

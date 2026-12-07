@@ -340,3 +340,31 @@ it('does not report a spike just before a stepped remap changes value', () => {
   expect(h.read(a, 499.9995)).toEqual({ value: 0, velocity: 0 });
   expect(h.read(a, 500)).toEqual({ value: 50, velocity: 0 });
 });
+
+it('skips excluded and uninitialized subjects in an explicit function read', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'included' };
+  const b = { id: 'excluded' };
+  let calls = 0;
+  const stateful = patch<Part, Pose, { value: number }>(
+    100,
+    (_phase, _subject, { state }) => {
+      calls++;
+      return { x: state.value };
+    },
+    {
+      writes: ['x'],
+      state: () => ({ value: 2 }),
+      velocity: () => ({ x: 1 }),
+    },
+  );
+  const stateless = m.cue({ patch: ramp(100), subjects: [a] });
+  const h = m.cue({ patch: stateful, subjects: [a] });
+  m.sync(0);
+  expect(stateless.read(b, 50)).toBeUndefined();
+  expect(h.read(b, 50)).toBeUndefined();
+  expect(h.read(a, 50)).toBeUndefined();
+  expect(calls).toBe(0);
+  m.probe(a);
+  expect(h.read(a, 50)).toEqual({ value: 2, velocity: 1 });
+});

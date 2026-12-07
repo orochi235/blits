@@ -2,7 +2,7 @@ import { rotationsOf } from '../../../engine/fold/vec/members.js';
 import type { Mixer } from '../../../engine/mix/mixer.js';
 import { passAt, phaseOf } from '../../../engine/time/clock.js';
 import { delayAhead } from '../../../engine/voice/stagger/delay.js';
-import { frameOf } from '../../../engine/voice/stagger/strays.js';
+import { frameOf, unmet } from '../../../engine/voice/stagger/strays.js';
 import type { Voice } from '../../../engine/voice/voice.js';
 import type { Motion, Value } from '../../../types/motion.js';
 import type { Channel, Setting } from '../../../types.js';
@@ -76,11 +76,14 @@ function fnRead<I, O>(
   velocity: NonNullable<Voice<I, O>['patch']['velocity']>,
 ): Motion<Value> | undefined {
   if (voice.state === 'done' || voice.parked) return undefined;
+  const patch = voice.patch;
+  const held = voice.subjects.get(subject);
+  if (!mix.aims(voice, subject) || held?.reaches === false) return undefined;
+  if (patch.state !== undefined && (held === undefined || unmet(held))) return undefined;
   const raw = at ?? frameOf(mix, voice, subject);
   if (Number.isNaN(raw)) return undefined;
   const elapsed = voice.shownAt(raw);
   if (Number.isNaN(elapsed)) return undefined;
-  const patch = voice.patch;
   const duration = voice.duration;
   const remap = voice.remap;
   const u = phaseOf(elapsed, duration, voice.passes);
@@ -92,7 +95,6 @@ function fnRead<I, O>(
   if (remap !== null && speed !== 0) {
     speed = !(duration > 0) ? 0 : remapSlope(remap, u) / duration;
   }
-  const held = voice.subjects.get(subject);
   let local: Map<object, unknown> | undefined;
   const setting: Setting<unknown, unknown> = {
     timestamp: mix.now,

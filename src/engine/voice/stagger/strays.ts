@@ -243,5 +243,5 @@ function timeIn<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, delay: number): numb
 }
 
 /** Whether a seek back put a record back from after its subject was first met, with no read since. */
-const unmet = (held: Subject<unknown>): boolean =>
+export const unmet = (held: Subject<unknown>): boolean =>
   held.metSeq === Number.POSITIVE_INFINITY && Number.isNaN(held.probed);
