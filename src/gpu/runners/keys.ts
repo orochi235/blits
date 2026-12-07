@@ -30,8 +30,16 @@ export const widthOf = (code: ChannelCode) => code.input ?? code.axes;
 /** One track's WGSL: reads it at the phase into `kv`, sets `out.<name>`, and moves `t` past it. */
 function track(name: string, code: ChannelCode): string {
   const w = widthOf(code);
-  const stride = 1 + CURVE_WIDTH + w;
   const v = 1 + CURVE_WIDTH;
+  const direction = code.keyHue !== undefined;
+  const stride = v + w + Number(direction);
+  const sense = `values[b0 + ${v + w}u]`;
+  const interp =
+    code.keyHue === 'free'
+      ? `kv = blits_lerp_lch(blits_free_as_color(ka), blits_free_as_color(kb), ke, ${sense});`
+      : code.keyHue === 'held'
+        ? `kv = blits_lerp_lch_held(ka, kb, ke, ${sense});`
+        : lerpWgsl(code, w, 'kv', 'ka', 'kb', 'ke');
   return [
     '{',
     'let p = blits_keys_shift(values[t], phase, dur);',
@@ -49,7 +57,7 @@ function track(name: string, code: ChannelCode): string {
     `var ka: array<f32, ${w}>;`,
     `var kb: array<f32, ${w}>;`,
     `for (var j = 0u; j < ${w}u; j++) { ka[j] = values[a0 + ${v}u + j]; kb[j] = values[b0 + ${v}u + j]; }`,
-    lerpWgsl(code, w, 'kv', 'ka', 'kb', 'ke'),
+    interp,
     '}',
     `out.${name} = ${w === 1 ? 'kv[0]' : 'kv'};`,
     `t = s + n * ${stride}u;`,

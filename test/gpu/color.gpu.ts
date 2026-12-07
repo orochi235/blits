@@ -295,3 +295,30 @@ for (const [name, channel] of [
       [500],
       4,
     ));
+
+for (const [name, channel, axes] of [
+  ['free', () => ink(add()), 4],
+  ['ordered', () => ink(difference()), 18],
+] as const) {
+  test(`${name} hue interpolation retains the f64 side of an antipodal key`, (d) =>
+    agreeArrays(
+      d,
+      channel,
+      (m, k) => {
+        m.cue({
+          patch: keys(
+            1000,
+            [
+              { at: 0, delta: { c: [0.6, 0.1, 0.1, 1] } },
+              { at: 0.5, delta: { c: [0.6, -0.1, -0.0999999999, 1] } },
+              { at: 1, delta: { c: [0.6, 0.1, 0.1000000001, 1] } },
+            ],
+            { kit: k },
+          ),
+          subjects: cells,
+        });
+      },
+      [250, 500, 750],
+      axes,
+    ));
+}

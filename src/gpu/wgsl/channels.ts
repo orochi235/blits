@@ -29,6 +29,8 @@ export interface ChannelCode {
   readonly lerp?: string;
   /** The WGSL divisor for a role that averages angles. */
   readonly roleTurn?: string;
+  /** A keys segment carries its hue direction in addition to the stop value. */
+  readonly keyHue?: 'free' | 'held';
   /**
    * The channel's `lerp` where its axes do not interpolate apart, as a hue's do not: a WGSL
    * expression of `x` and `y`, each `array<f32, input>`, and `u`. Takes the place of `lerp`.
@@ -251,8 +253,9 @@ function travel(
         ...(rule.round ? [LERP_LCH_WGSL] : []),
       ],
       lerpAll: rule.round
-        ? 'blits_lerp_lch(blits_free_as_color(x), blits_free_as_color(y), u)'
+        ? 'blits_lerp_lch(blits_free_as_color(x), blits_free_as_color(y), u, 0.0)'
         : 'blits_lerp_free(x, y, u)',
+      ...(rule.round ? { keyHue: 'free' } : {}),
     };
   if (rule.round === false)
     return {
@@ -262,7 +265,8 @@ function travel(
   if (rule.round === true)
     return {
       helpers: [LINEAR_WGSL, LERP_LCH_WGSL],
-      lerpAll: held ? 'blits_lerp_lch_held(x, y, u)' : 'blits_lerp_lch(x, y, u)',
+      lerpAll: 'blits_lerp_lch_held(x, y, u, 0.0)',
+      keyHue: 'held',
     };
   return { helpers: LINEAR_WGSL };
 }

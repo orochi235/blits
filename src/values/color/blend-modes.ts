@@ -182,7 +182,7 @@ function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): num
 }
 
 /** A value as an OKLab contribution: a pose becomes its one layer at full coverage. */
-function asColor(v: number[]): number[] {
+export function asColor(v: number[]): number[] {
   const m = tagged(v);
   if (m === undefined) return v;
   const layer = (i: number) => (m.invert ? 1 - (v[i] as number) : (v[i] as number));
