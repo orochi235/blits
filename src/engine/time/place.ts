@@ -48,6 +48,7 @@ export function startAt<I, O>(
   // A clock moved outright, as a seek moves it: what a record computed at this mix time is stale.
   voice.seeks++;
   reorigin(mix, voice, now);
+  mix.markIx.clockMoved(mix, voice);
   noted(mix, voice);
   return true;
 }

@@ -253,8 +253,8 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       if (voice.holding !== null)
         descendants(voice, (v) => {
           reorigin(mix, v, mix.now);
-          mix.markIx.touch(mix, v);
         });
+      mix.markIx.clockMoved(mix, voice);
       noted(mix, voice);
       mix.lanes?.refill();
     },
