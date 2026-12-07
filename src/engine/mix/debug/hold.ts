@@ -2,7 +2,7 @@ import type { Hold, Tape } from '../../../types.js';
 import { checkSeek, seek } from '../../history/seek/seek.js';
 import { hostAhead } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
-import { rampTime } from '../../time/clock.js';
+import { checkHostTime, rampTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
@@ -114,6 +114,8 @@ export function hold(t: Transport): Hold {
 
   c.held = {
     sync(ts) {
+      // Before the arithmetic, which a bad time would leave at NaN or skip.
+      checkHostTime(ts);
       if (Number.isNaN(line)) line = ts;
       else if (!Number.isNaN(host) && ts > host) line += (ts - host) * rate;
       host = ts;

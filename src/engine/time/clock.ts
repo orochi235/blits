@@ -6,6 +6,14 @@ export function rampTime(over: number): void {
     throw new RangeError(`blits: a ramp takes a finite time of 0 or more, not ${over}`);
 }
 
+/** Refuses a host time given to `sync` that is not a finite number. */
+export function checkHostTime(timestamp: number): void {
+  if (!Number.isFinite(timestamp))
+    throw new RangeError(
+      `blits: sync was given ${timestamp}; it takes the host clock as a finite number`,
+    );
+}
+
 /**
  * How many passes a voice's `loop` plays: one for none or `false`, Infinity for `true`.
  *
