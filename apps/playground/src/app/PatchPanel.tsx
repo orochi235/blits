@@ -3,6 +3,7 @@ import {
   type Expr,
   isMotion,
   type Motion,
+  type MotionOption,
   type PatchSource,
   periodOf,
   type Voice,
@@ -87,7 +88,7 @@ function blank(kind: Kind): PatchSource {
   return { kind, channel: 'offset', opts: { from: [0, 0], to: [40, 0], ms: 600 } };
 }
 
-const textOf = (v: number | number[] | Expr | undefined) =>
+const textOf = (v: MotionOption | undefined) =>
   v === undefined ? '' : typeof v === 'object' && !Array.isArray(v) ? v.code : JSON.stringify(v);
 
 /**

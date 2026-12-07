@@ -73,6 +73,23 @@ describe('load', () => {
     expect(load({ ...copy(), rules: blend })?.rules).toEqual(blend);
   });
 
+  it('round-trips a glide with vector bounds', () => {
+    const patch = {
+      kind: 'glide',
+      channel: 'offset',
+      opts: {
+        from: [0, 0],
+        velocity: [1, 1],
+        bounds: [
+          [0, 0],
+          [10, 10],
+        ],
+      },
+    };
+    const draft = withVoice({ patch });
+    expect(load(JSON.parse(JSON.stringify(draft)))?.voices[0]?.patch).toEqual(patch);
+  });
+
   it('accepts every ease blits builds as data, and refuses one it would throw on', () => {
     const fadeWith = (ease: unknown) => withVoice({ fade: { in: 100, ease } });
     for (const ease of [

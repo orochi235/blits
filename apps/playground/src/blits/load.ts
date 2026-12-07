@@ -48,7 +48,10 @@ const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(num);
 const delta = (v: unknown) =>
   obj(v) && Object.entries(v).every(([k, x]) => channel(k) && (k === 'offset' ? pair(x) : num(x)));
 const stop = (v: unknown) => obj(v) && num(v.at) && delta(v.delta) && opt(v.ease, isEase);
-const option = (v: unknown) => num(v) || (Array.isArray(v) && v.every(num)) || expr(v);
+const vector = (v: unknown) => Array.isArray(v) && v.every(num);
+const option = (v: unknown) => num(v) || vector(v) || expr(v);
+const glideBounds = (v: unknown) =>
+  Array.isArray(v) && v.length === 2 && (v.every(num) || v.every(vector));
 
 function patch(p: unknown): boolean {
   if (!obj(p)) return false;
@@ -87,7 +90,9 @@ function patch(p: unknown): boolean {
       return (
         channel(p.channel) &&
         obj(p.opts) &&
-        Object.values(p.opts).every(option) &&
+        Object.entries(p.opts).every(([key, value]) =>
+          p.kind === 'glide' && key === 'bounds' ? glideBounds(value) : option(value),
+        ) &&
         (p.kind === 'tween' ? opt(p.ease, isEase) : p.ease === undefined)
       );
     default:

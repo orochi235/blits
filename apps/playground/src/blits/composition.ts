@@ -21,6 +21,8 @@ export type StageSpec =
 /** One stop of a keys patch, its ease as data. */
 export type Stop = Omit<Keyframe<Pose>, 'ease'> & { ease?: Ease };
 
+export type MotionOption = number | number[] | [number[], number[]] | Expr;
+
 export type PatchSource =
   | {
       kind: 'keys';
@@ -44,14 +46,14 @@ export type PatchSource =
   | {
       kind: 'spring' | 'glide';
       channel: ChannelName;
-      opts: Record<string, number | number[] | Expr>;
+      opts: Record<string, MotionOption>;
       /** Spring and glide move by their own laws, with no curve. */
       ease?: never;
     }
   | {
       kind: 'tween';
       channel: ChannelName;
-      opts: Record<string, number | number[] | Expr>;
+      opts: Record<string, MotionOption>;
       ease?: Ease;
     };
 
