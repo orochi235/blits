@@ -1,6 +1,6 @@
-import { kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
+import { color, kit, last, type Mix, patch, sum, watched } from '@msb235/blits';
 import { describe, expect, it } from 'vitest';
-import { coursesOver } from './courses';
+import { coursesOver, tracksOf } from './courses';
 import { inert } from './inert';
 import { Player } from './player';
 import { FRAME, type Scene } from './scene';
@@ -752,4 +752,119 @@ it('applies a zero-time fade on the marker and retains it on replay', () => {
   } finally {
     p.close();
   }
+});
+
+it('includes the terminal sample that End shows after a fractional frame', () => {
+  const late: Scene<string, Pose, object> = {
+    ...scene,
+    events: () => [
+      {
+        at: 1002,
+        run: (_m, handles) => {
+          const h = handles[0];
+          if (h) h.weight = 0.25;
+        },
+      },
+    ],
+    voices: () => scene.voices({}).map((v) => ({ ...v, spec: { ...v.spec, loop: true } })),
+  };
+  const [course] = coursesOver(late, {}, 1005, 'terminal-course');
+  expect(course?.at.at(-1)).toBe(1005);
+  expect(course?.weights.at(-1)).toBe(0.25);
+});
+
+it('does not record additional times while the player holds a frame', () => {
+  const paused: Scene<string, Pose, object> = {
+    ...scene,
+    events: () => [
+      {
+        at: 100,
+        afterSync: true,
+        run: (m) => {
+          m.rate = 0;
+        },
+      },
+    ],
+  };
+  const [course] = coursesOver(paused, {}, 1000, 'paused-course');
+  expect(course?.at.at(-1)).toBeCloseTo(100);
+  expect(course?.at).toEqual([...new Set(course?.at)]);
+});
+
+it('keeps same-name voices separate and combines only explicitly named tracks', () => {
+  const withLedger: Scene<string, Pose, object> = {
+    ...scene,
+    voices: () => {
+      const voice = scene.voices({})[0] as ReturnType<typeof scene.voices>[number];
+      return [
+        { ...voice, name: 'Accent' },
+        { ...voice, name: 'Accent' },
+        { ...voice, name: 'One', spec: { ...voice.spec, track: 'Accent' } },
+        { ...voice, name: 'Two', spec: { ...voice.spec, track: 'Accent' } },
+      ];
+    },
+    ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+  };
+  const tracks = tracksOf(withLedger, {}, 500, 'shared-track-course');
+  expect(tracks.map((track) => track.name)).toEqual(['Accent', 'Accent', 'Accent']);
+  expect(new Set(tracks.map((track) => track.key)).size).toBe(3);
+});
+
+it('uses the nearest known value to fill a numeric gap', () => {
+  const gaps: Scene<string, Pose, object> = {
+    ...scene,
+    kit: kit({ x: last<number>() }),
+    voices: () => [
+      {
+        name: 'gap',
+        color: 'v1',
+        spec: {
+          patch: patch(
+            1000,
+            (_p, _subject, s) =>
+              s.elapsed < FRAME / 2 ? { x: 0 } : s.elapsed >= FRAME * 3.5 ? { x: 1 } : {},
+            { writes: ['x'] },
+          ),
+        },
+      },
+    ],
+    ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+  };
+  const [course] = coursesOver(gaps, {}, FRAME * 4, 'gap-course');
+  expect(course?.values).toEqual([0, 0, 0, 1, 1]);
+});
+
+it('shows a color band for a voice that paints one constant color', () => {
+  type Painted = { fill: number[] };
+  const red: Scene<string, Painted, object> = {
+    kit: kit({ fill: color() }),
+    subjects: () => ['s'],
+    voices: () => [
+      {
+        name: 'red',
+        color: 'v1',
+        spec: {
+          patch: patch(1000, () => ({ fill: [1, 0, 0, 1] }), { writes: ['fill'] }),
+        },
+      },
+    ],
+    ledger: { subject: (s) => s[0] as string, channels: ['fill'] },
+  };
+  const [course] = coursesOver(red, {}, 100, 'red-course');
+  expect(course?.channel).toBe('fill');
+  expect(course?.colors).toHaveLength(course?.at.length ?? 0);
+  expect(new Set(course?.colors).size).toBe(1);
+});
+
+it('uses a scrub placeholder without building a player for an empty scene', () => {
+  const empty = {
+    ...scene,
+    voices: () => [],
+    subjects: () => {
+      throw new Error('the placeholder needs no subjects');
+    },
+  };
+  expect(tracksOf(empty, {}, 1000, 'empty-course')).toEqual([
+    { name: '', color: '', at: [0, 1000], weights: [1, 1] },
+  ]);
 });
