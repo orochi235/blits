@@ -466,7 +466,7 @@ export class Transport implements TransportApi {
       frame.at === now &&
       frame.u === this.u &&
       Object.is(frame.k, madeTo(this.tape)) &&
-      !this.members.some((m) => waits(m) || m.bookers !== null)
+      !this.members.some((m) => m.stirred)
     );
   }
 

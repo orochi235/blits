@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Paused debugger holds do not grow frame history while bookers or unresolved placements are waiting.
 - Debugger holds settle a pending rebase on entry, step through replayed clock changes, and protect their clocks and tapes during held syncs.
 - Read-ahead projections settle fades at rest in the paused frame where they would have settled live.
 
