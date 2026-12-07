@@ -368,6 +368,20 @@ describe('applyEdit', () => {
     };
     expect(applyEdit(d, edit)).toBe(d);
   });
+  it('refuses a link that would make two voices wait on each other', () => {
+    const d = {
+      ...c,
+      voices: [v({ id: 'a' }), v({ id: 'b', anchor: { start: { after: 'a' } } }), v({ id: 'x' })],
+    };
+    const link = (edge: 'start' | 'end', to: string): ClipEdit => ({
+      clip: 'a',
+      kind: 'link',
+      link: { from: { clip: 'a', edge }, to: { clip: to, edge: 'end' } },
+    });
+    expect(applyEdit(d, link('start', 'b'))).toBe(d);
+    expect(applyEdit(d, link('end', 'b'))).toBe(d);
+    expect(at(applyEdit(d, link('start', 'x')), 'a')?.anchor).toEqual({ start: { after: 'x' } });
+  });
   it('writes a hatch as freeze, and none removes it', () => {
     expect(at(applyEdit(c, { clip: 'b', kind: 'hatch', hatch: 'both' }), 'b')?.freeze).toBe('both');
     expect(at(applyEdit(c, { clip: 'a', kind: 'hatch', hatch: null }), 'a')).not.toHaveProperty(

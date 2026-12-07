@@ -3,8 +3,8 @@ import type { Flow, FlowBox, FlowEdge, FlowNode, FlowTone } from '@pg/widgets/Fl
 import { answers, placesStart } from './anchor';
 import type { Built } from './compile';
 import type { Composition, Group, Voice } from './composition';
-import { writesOf } from './flow';
 import { rowsOf, treeFault } from './groups';
+import { writesOf } from './writes';
 
 type Slot = 'start' | 'in' | 'out' | 'end';
 const SLOTS: readonly Slot[] = ['start', 'in', 'out', 'end'];
@@ -85,8 +85,8 @@ class Builder {
   source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
     const score = typeof q === 'string' ? undefined : q.score;
     const plain =
-    typeof q === 'string' ||
-    (q.tag === undefined && q.writes === undefined && q.resolver === undefined);
+      typeof q === 'string' ||
+      (q.tag === undefined && q.writes === undefined && q.resolver === undefined);
     const name = typeof q === 'string' ? q : q.name;
     if (plain && name !== undefined) {
       const x = this.items.find((x) => x.name === name && answers(asker, x, score));

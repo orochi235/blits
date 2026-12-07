@@ -8,7 +8,7 @@ import {
   linkKey,
   type ScoreMark,
 } from '@pg/widgets/ScoreLanes';
-import { answers, MARKS, waitOn } from './anchor';
+import { answers, MARKS, waitOn, waitsOnSelf } from './anchor';
 import { blendOf, syncBlend } from './blend';
 import { clipOf, freezeOf, passesOf, placeFrom, playOf, startsPartway, stopsOf } from './clip';
 import type { Built } from './compile';
@@ -221,7 +221,8 @@ function edited(
         edit.link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
       const anchor = waitOn(v.anchor, edit.link.from.edge, to.name, edit.link.to.edge);
       const same = JSON.stringify(anchor[mark]) === JSON.stringify(v.anchor?.[mark]);
-      return same && v.anchor?.[other] === undefined ? v : { ...v, anchor };
+      if (same && v.anchor?.[other] === undefined) return v;
+      return waitsOnSelf(c, v, anchor) ? v : { ...v, anchor };
     }
   }
 }

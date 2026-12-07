@@ -1,11 +1,12 @@
 import type { Kit } from '@msb235/blits';
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { parseExpressionAt } from 'acorn';
-import { type Composition, type Expr, isExpr, type Level, type PatchSource } from './composition';
-import { CHANNELS, type ChannelName, DEFAULT_RULES, KIT, type Mixed, type SwingName } from './kit';
+import { type Composition, type Expr, isExpr, type Level } from './composition';
+import { CHANNELS, type ChannelName, DEFAULT_RULES, KIT, type Mixed } from './kit';
 import { outlineOf } from './outline';
 import { groupParams, levelParams, voiceParams } from './params';
 import { subjectsOf } from './stage';
+import { writesOf } from './writes';
 
 const OPS = new Set(['gate', 'lag', 'around', 'peak', 'slew']);
 /** A voice's fields that act on what it plays, in the order they act: when, then who, then how much. */
@@ -55,17 +56,6 @@ function parse(code: string): AstNode | null {
   } catch {
     return null;
   }
-}
-
-/** The channels a patch writes, in `CHANNELS` order. */
-export function writesOf(p: PatchSource): ChannelName[] {
-  if (p.kind === 'keys') {
-    const seen = new Set(p.stops.flatMap((s) => Object.keys(s.delta)));
-    return CHANNELS.filter((c) => seen.has(c));
-  }
-  if (p.kind === 'fn') return CHANNELS.filter((c) => p.writes.includes(c));
-  if (p.kind === 'wave') return CHANNELS.filter((c) => p.depth[c as SwingName] !== undefined);
-  return [p.channel];
 }
 
 /** A flow, with the source of each node that stands for a signal: a level, a signal call, or a whole `weight`. */

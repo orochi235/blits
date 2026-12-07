@@ -1,8 +1,8 @@
 import type { Easing } from '@msb235/blits';
 import type { PatchSource } from '@pg/blits/composition';
-import { writesOf } from '@pg/blits/flow';
 import { withKey } from '@pg/blits/keyed';
 import type { ChannelName } from '@pg/blits/kit';
+import { writesOf } from '@pg/blits/writes';
 import {
   ControlMatrix,
   f,
