@@ -3,7 +3,12 @@ interface Mesh {
   position: { set(x: number, y: number, z: number): unknown };
   quaternion: { set(x: number, y: number, z: number, w: number): unknown };
   scale: { setScalar(s: number): unknown };
-  material: { color: { setHex(hex: number): unknown } };
+  material: Material;
+}
+interface Material {
+  color: { setHex(hex: number): unknown };
+  clone(): Material;
+  dispose(): void;
 }
 declare const meshes: Mesh[];
 declare const renderer: { render(): void };
@@ -63,7 +68,12 @@ const spin = patch<Part, Pose>(
 const warm = oklab(0xff8a3d);
 const glow = patch<Part, Pose>(0, () => ({ tint: warm }), { writes: ['tint'] });
 
-const parts: Part[] = meshes.map((mesh, index) => ({ mesh, home: [index * 1.5, 0, 0], index }));
+// The tint is written to the material, so each part takes its own: one the meshes shared would
+// show whichever part wrote last.
+const parts: Part[] = meshes.map((mesh, index) => {
+  mesh.material = mesh.material.clone();
+  return { mesh, home: [index * 1.5, 0, 0], index };
+});
 
 // One clock for this mix and the field's in the next listing, which the debug panel can pause
 // and seek as one.
@@ -105,4 +115,5 @@ export function hover(part: Part): () => void {
 export function stop() {
   cancelAnimationFrame(id);
   m.close();
+  for (const part of parts) part.mesh.material.dispose();
 }
