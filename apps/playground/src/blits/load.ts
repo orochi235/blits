@@ -60,6 +60,7 @@ function patch(p: unknown): boolean {
       return (
         positive(p.period) &&
         Array.isArray(p.writes) &&
+        p.writes.length > 0 &&
         p.writes.every(channel) &&
         str(p.at) &&
         opt(p.state, str) &&
