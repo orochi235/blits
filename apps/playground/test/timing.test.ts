@@ -5,7 +5,8 @@ import anchors from '@pg/blits/presets/anchors';
 import marksHits from '@pg/blits/presets/marks-hits';
 import spanFit from '@pg/blits/presets/span-fit';
 import { subjectsOf } from '@pg/blits/stage';
-import { lit, liveOf, timingOf } from '@pg/blits/timing';
+import { timingOf } from '@pg/blits/timing';
+import { lit, liveOf } from '@pg/blits/timingLive';
 import { describe, expect, it } from 'vitest';
 import { comp, group, voice } from './helpers';
 
