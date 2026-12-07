@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watch registry listeners receive nested changes in order across copies of Blits on the same page.
 - A debugger move stops if a frame watcher releases its hold before the step or seek begins.
 - Changing a shared debugger hold’s rate wakes every remaining mix even if a wake callback drops another mix.
 - Paused debugger holds keep their clock finite even across very large host timestamp gaps.

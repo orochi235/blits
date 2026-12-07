@@ -18,6 +18,7 @@ interface Shared extends Registry {
   readonly labels: WeakMap<object, string>;
   next: number;
   counted: number;
+  dispatch?: { backlog: Change[]; telling: boolean };
 }
 
 const KEY = Symbol.for('@msb235/blits/watch/1');
@@ -34,12 +35,12 @@ export function watched(): Registry {
 }
 
 function registry(): Shared {
-  let r = slot[KEY];
-  if (r !== undefined) return r;
+  const prior = slot[KEY];
+  if (prior !== undefined) return prior;
   const refs = new Map<number, WeakRef<object>>();
   const fns = new Set<(change: Change) => void>();
   const entries_ = new WeakMap<object, Watched>();
-  r = {
+  const r: Shared = {
     refs,
     entries_,
     fns,
@@ -49,7 +50,7 @@ function registry(): Shared {
     history: undefined,
     gone: new FinalizationRegistry((id) => {
       refs.delete(id);
-      tell(fns, { kind: 'gone', id });
+      tell(r, { kind: 'gone', id });
     }),
     entries() {
       const out: Watched[] = [];
@@ -73,28 +74,26 @@ function registry(): Shared {
   return r;
 }
 
-/** Changes raised while listeners are told of another, told in order once that ends. */
-const backlog: [Set<(change: Change) => void>, Change][] = [];
-let telling = false;
-
 /**
  * A listener that throws stops neither the host's call nor the other listeners. A change a
  * listener raises waits for every listener to hear the one it heard, so each hears an add first.
  */
-function tell(fns: Set<(change: Change) => void>, change: Change): void {
-  backlog.push([fns, change]);
-  if (telling) return;
-  telling = true;
+function tell(shared: Shared, change: Change): void {
+  shared.dispatch ??= { backlog: [], telling: false };
+  const dispatch = shared.dispatch;
+  dispatch.backlog.push(change);
+  if (dispatch.telling) return;
+  dispatch.telling = true;
   try {
-    for (let next = backlog.shift(); next !== undefined; next = backlog.shift())
-      for (const fn of [...next[0]])
+    for (let next = dispatch.backlog.shift(); next !== undefined; next = dispatch.backlog.shift())
+      for (const fn of [...shared.fns])
         try {
-          fn(next[1]);
+          fn(next);
         } catch (err) {
           throwLater(err);
         }
   } finally {
-    telling = false;
+    dispatch.telling = false;
   }
 }
 
@@ -185,7 +184,7 @@ export function register(mix: Any): void {
   r.entries_.set(mix, entry);
   r.refs.set(id, new WeakRef(mix));
   r.gone.register(mix, id, mix);
-  tell(r.fns, { kind: 'add', entry });
+  tell(r, { kind: 'add', entry });
 }
 
 /** Unlists a mix, telling every listener it is gone; one not listed is left alone. */
@@ -200,7 +199,7 @@ export function unregister(mix: Any): void {
   const held = ctlOf(t).held;
   const listed = (m: object) => r.refs.has(r.entries_.get(m)?.id ?? -1);
   if (held !== null && !t.members.some(listed)) held.free();
-  tell(r.fns, { kind: 'gone', id: entry.id });
+  tell(r, { kind: 'gone', id: entry.id });
 }
 
 function labelOf(mix: Any, subject: unknown): string {
