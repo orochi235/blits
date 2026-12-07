@@ -1,17 +1,9 @@
-import {
-  type Handle,
-  input,
-  type Kit,
-  type Mix,
-  type Patch,
-  type Signal,
-  type SpanSpec,
-} from '@msb235/blits';
+import type { Handle, Kit, Mix, Patch, SpanSpec } from '@msb235/blits';
 import { MARKS, placesStart, SPAN_PLACES_START } from './anchor';
 import { type Blend, blendOf, strayOf } from './blend';
 import { type Composition, type Group, inPass, isExpr, isMotion, type Voice } from './composition';
 import { cueBlend } from './cueBlend';
-import { compileExpr, compileFit, type Faults, type Scope } from './expr';
+import { compileFit, compileNumberSignal, type Faults, type Scope } from './expr';
 import { fitOf } from './fit';
 import { rowsOf } from './groups';
 import type { Mixed } from './kit';
@@ -56,7 +48,7 @@ function groupSpecOf(
     errors.push({ voice: g.id, field, error, line });
   let weight: GroupSpec['weight'] = isExpr(g.weight) ? undefined : g.weight;
   if (isExpr(g.weight)) {
-    const r = compileExpr<Signal<Subject>>(g.weight, scope, 0);
+    const r = compileNumberSignal(g.weight, scope, 'weight');
     if ('error' in r) fail('weight', r.error, r.line);
     else {
       faults.push(r.faults);
@@ -240,23 +232,15 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
       for (const r of members) fail(r.x, 'role', 'its blend has errors');
       return;
     }
-    const first = members[0];
-    if (!first) return;
-    const by = compileExpr<Signal<Subject>>(blend.by, cx.scope, 0);
-    if ('error' in by)
-      return report({ voice: first.id, field: 'blend', error: by.error, line: by.line });
-    const selector: Signal<Subject> = input(
-      (subject, setting) => {
-        const value = by.fn(subject, setting);
-        if (Number.isFinite(value)) return value;
-        by.faults.count++;
-        by.faults.first ??= 'blend takes a number';
-        return 0;
-      },
-      [by.fn],
-    );
+    if (members.length === 0) return;
+    const by = compileNumberSignal(blend.by, cx.scope, 'blend');
+    if ('error' in by) {
+      for (const { id } of members)
+        report({ voice: id, field: 'blend', error: by.error, line: by.line });
+      return;
+    }
     try {
-      const handles = cueBlend(m, members, selector, cx.only);
+      const handles = cueBlend(m, members, by.fn, cx.only);
       out.blendMembers.set(
         blend.role,
         members.map((member) => member.id),

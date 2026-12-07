@@ -3,6 +3,7 @@ import { compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
 import { markId } from '@pg/blits/markNode';
 import blend from '@pg/blits/presets/blend';
+import { applyEdit } from '@pg/blits/score';
 import { liveOf } from '@pg/blits/timingLive';
 import { jobOf, wired } from '@pg/blits/wire';
 import { describe, expect, it } from 'vitest';
@@ -253,4 +254,87 @@ it('allows a time-based query when another candidate can place it independently'
       start: { with: { tag: 'lead', resolver: 'earliest' } },
     }),
   ).toBe(false);
+});
+
+it.each(['scene', ''])('uses an explicit score to wire across different owners on %j', (score) => {
+  const c = comp(
+    [
+      voice({ id: 'source', owner: 'left', score, patch: keys, loop: false }),
+      voice({ id: 'target', owner: 'right', score, patch: keys }),
+    ],
+    [group({ id: 'left' }), group({ id: 'right' })],
+  );
+  const next = wired(c, new Map(), end('voice:source', 'e'), end('voice:target', 'w'));
+  if (next === null) throw new Error('expected a score-qualified wire');
+  const anchor = { start: { after: { name: 'source', score } } };
+  expect(next.voices[1]?.anchor).toEqual(anchor);
+  const edit = applyEdit(c, {
+    clip: 'target',
+    kind: 'link',
+    link: { from: { clip: 'target', edge: 'start' }, to: { clip: 'source', edge: 'end' } },
+  });
+  expect(edit.voices[1]?.anchor).toEqual(anchor);
+  const built = compile(next, subjects, { listed: false });
+  try {
+    built.transport.sync(0);
+    built.transport.sync(600);
+    expect(built.errors).toEqual([]);
+    expect(liveOf(built, 600).at('target', 'start')).toBe(500);
+  } finally {
+    built.mix.close();
+  }
+});
+
+it('wires a same-named voice to its announcement on the same score', () => {
+  const c = {
+    ...comp([voice({ id: 'beat', patch: keys })]),
+    announced: [{ name: 'beat', at: 100 }],
+  };
+  const next = wired(c, new Map(), end(markId(undefined, 'beat'), 's'), end('voice:beat', 'w'));
+  if (next === null) throw new Error('expected its own name to resolve to the host mark');
+  const built = compile(next, subjects, { listed: false });
+  try {
+    built.transport.sync(0);
+    built.transport.sync(200);
+    expect(liveOf(built, 200).at('beat', 'start')).toBe(100);
+  } finally {
+    built.mix.close();
+  }
+});
+
+it('retains the chosen announcement and declines an occurrence no resolver can select', () => {
+  const c = {
+    ...comp([voice({ id: 'reply', patch: keys })]),
+    announced: [100, 300, 500].map((at) => ({ name: 'beat', at })),
+  };
+  const drop = (rank: number) =>
+    wired(c, new Map(), end(markId(undefined, 'beat', rank), 's'), end('voice:reply', 'w'));
+  expect(drop(1)).toBeNull();
+  for (const [rank, at] of [
+    [0, 100],
+    [2, 500],
+  ] as const) {
+    const next = drop(rank);
+    if (next === null) throw new Error('expected an expressible occurrence');
+    const built = compile(next, subjects, { listed: false });
+    try {
+      built.transport.sync(0);
+      built.transport.sync(600);
+      expect(liveOf(built, 600).at('reply', 'start')).toBe(at);
+    } finally {
+      built.mix.close();
+    }
+  }
+});
+
+it('lets a first host announcement break a cycle through a same-named voice', () => {
+  const c = {
+    ...comp([
+      voice({ id: 'lead', patch: keys, anchor: { start: { with: 'follower' } } }),
+      voice({ id: 'follower', patch: keys }),
+    ]),
+    announced: [{ name: 'lead', at: 100 }],
+  };
+  const next = wired(c, new Map(), end(markId(undefined, 'lead'), 's'), end('voice:follower', 'w'));
+  expect(next?.voices[1]?.anchor).toEqual({ start: { with: { name: 'lead', resolver: 'first' } } });
 });

@@ -55,11 +55,23 @@ type Item = Voice | Group;
  * Whether a name query of `asker`'s finds `x` and nothing else: no other voice or group it could
  * pick shares `x`'s name, so no resolver can land on another.
  */
-export const findsOnly = (c: Composition, asker: Item, x: Item): boolean =>
-  answers(asker, x) &&
+const findsOnly = (c: Composition, asker: Item, x: Item, score?: string): boolean =>
+  answers(asker, x, score) &&
   ![...c.voices, ...(c.groups ?? [])].some(
-    (y) => y.id !== x.id && y.id !== asker.id && y.name === x.name && answers(asker, y),
+    (y) => y.id !== x.id && y.id !== asker.id && y.name === x.name && answers(asker, y, score),
   );
+
+/** A unique name locally, or on the source's explicitly named score. */
+export function itemQueryFor(
+  c: Composition,
+  asker: Item,
+  source: Item,
+): string | Query | undefined {
+  if (findsOnly(c, asker, source)) return source.name;
+  const score = source.score;
+  if (score !== undefined && findsOnly(c, asker, source, score))
+    return { name: source.name, score };
+}
 
 function queried(a: Exclude<Anchor, { all: readonly Anchor[] } | { any: readonly Anchor[] }>) {
   const given = 'of' in a ? a.of : 'after' in a ? a.after : 'with' in a ? a.with : a.before;
@@ -156,6 +168,7 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
     const sideOf = (y: Item): Side =>
       mark === 'out' || mark === 'end' || (mark === 'coast' && plainOwner(y)) ? 'out' : 'start';
     const resolver = query.resolver ?? 'last';
+    if (resolver === 'first' && announced(c, asker, query)) return false;
     if (resolver === 'first' || resolver === 'last') {
       const picked = resolver === 'first' ? met[0] : met.at(-1);
       return picked !== undefined && waits(picked, sideOf(picked));

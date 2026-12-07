@@ -1,6 +1,6 @@
 import type { Query } from '@msb235/blits';
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { findsOnly, markQueryFor, matchingItems, waitOn, waitsOnSelfIn } from './anchor';
+import { itemQueryFor, markQueryFor, matchingItems, waitOn, waitsOnSelfIn } from './anchor';
 import { blendOf, setBlend, withVoice } from './blend';
 import { type Composition, type Group, isExpr, type Voice } from './composition';
 import { setGroup } from './groupEdits';
@@ -97,12 +97,7 @@ function placed(
     (slot === 'start' && underSpan(c, id))
   )
     return c;
-  const q =
-    typeof from === 'string'
-      ? queryForMark(c, item, from)
-      : findsOnly(c, item, from)
-        ? from.name
-        : undefined;
+  const q = typeof from === 'string' ? queryForMark(c, item, from) : itemQueryFor(c, item, from);
   if (q === undefined) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;

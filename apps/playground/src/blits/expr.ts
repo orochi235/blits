@@ -156,6 +156,27 @@ export const compileExpr = <F extends (...args: never[]) => unknown>(
 ): Compiled<F> =>
   compileIn<F>(expr.code, namesOf(scope), () => fallback, levelsReadBy(expr.code, scope));
 
+/** A weight or blend selector contributes zero if its result is not a finite number. */
+export function compileNumberSignal(
+  expr: Expr,
+  scope: Scope,
+  field: 'weight' | 'blend',
+): Compiled<Signal<Subject>> {
+  const made = compileExpr<Signal<Subject>>(expr, scope, 0);
+  if ('error' in made) return made;
+  const fn = input<Subject>(
+    (subject, setting) => {
+      const value = made.fn(subject, setting);
+      if (Number.isFinite(value)) return value;
+      made.faults.count++;
+      made.faults.first ??= `${field} takes a number`;
+      return 0;
+    },
+    [made.fn],
+  );
+  return { ...made, fn };
+}
+
 /** A stand-in for the levels code reads when its scope does not list them. */
 const SOME_LEVEL = level<Subject>(0);
 
