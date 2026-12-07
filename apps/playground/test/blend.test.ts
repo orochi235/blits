@@ -8,6 +8,7 @@ import { KIT, type Mixed } from '@pg/blits/kit';
 import { load } from '@pg/blits/load';
 import { applyEdit, clipsOf } from '@pg/blits/score';
 import type { Subject } from '@pg/blits/stage';
+import { timingOf } from '@pg/blits/timing';
 import { describe, expect, it } from 'vitest';
 import { comp, same, subjects, voice } from './helpers';
 
@@ -44,6 +45,29 @@ describe('a blend', () => {
     expect([...built.handles.keys()]).toEqual(['m0', 'm1', 'm2']);
     expect(built.blendMembers.get('tone')).toEqual(['m0', 'm1', 'm2']);
     expect(built.handles.get('m2')?.state).toBe(handles[2]?.state);
+  });
+
+  it('shows nonadjacent blend stops in cue order and uses that order for tag queries', () => {
+    const ordinary = voice({ id: 'middle', patch: patchOf(2), loop: false, tags: ['lead'] });
+    const a = member(0, { loop: false });
+    const short = member(1, { patch: { ...patchOf(3), period: 150 }, tags: ['lead'], loop: false });
+    const waiting = voice({
+      id: 'waiting',
+      patch: patchOf(2),
+      loop: false,
+      anchor: { start: { after: { tag: 'lead' } } },
+    });
+    const c = blended([a, ordinary, short, waiting]);
+    const built = compile(c, subjects);
+    expect(built.errors).toEqual([]);
+    expect([...built.handles.keys()]).toEqual(['m0', 'm1', 'middle', 'waiting']);
+    expect(clipsOf(c).map((clip) => clip.id)).toEqual(['m0', 'm1', 'middle', 'waiting']);
+    expect(Object.values(timingOf(c).picks)[0]?.from).toEqual(['voice:m1', 'voice:middle']);
+    for (let at = 0; at <= 500; at += 10) built.transport.sync(at);
+    expect(
+      built.mix.marks(0, 500).find((mark) => mark.name === 'waiting' && mark.mark === 'start')
+        ?.timestamp,
+    ).toBe(400);
   });
 
   it('plays each member alone in its solo mix, the solos folding to the blend', () => {

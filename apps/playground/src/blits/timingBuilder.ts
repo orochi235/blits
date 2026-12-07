@@ -2,6 +2,7 @@ import type { Anchor, MarkName, Query } from '@msb235/blits';
 import type { FlowNode } from '@pg/widgets/FlowDiagram/types';
 import { answers, hears as hearsHost, MARKS } from './anchor';
 import type { Composition, Group, Voice } from './composition';
+import { rowsOf, treeFault } from './groups';
 import { markId } from './markNode';
 import type { QueryPick, Slot, TimingEdge } from './timing';
 import { writesOf } from './writes';
@@ -46,7 +47,11 @@ export class Builder {
     private readonly c: Composition,
     faulted: ReadonlySet<string>,
   ) {
-    this.items = [...c.voices, ...(c.groups ?? [])].filter((x) => !faulted.has(x.id));
+    const authored = [...c.voices, ...(c.groups ?? [])];
+    const byId = new Map(authored.map((item) => [item.id, item]));
+    const ordered =
+      treeFault(c) === null ? rowsOf(c).flatMap(({ id }) => byId.get(id) ?? []) : authored;
+    this.items = ordered.filter((x) => !faulted.has(x.id));
   }
 
   node(n: FlowNode): string {
