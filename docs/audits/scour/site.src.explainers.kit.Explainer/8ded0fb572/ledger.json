@@ -1,0 +1,613 @@
+{
+ "area": "site.src.explainers.kit.Explainer",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "site/src/explainers/kit/Explainer.tsx",
+  "site/src/explainers/kit/Timeline.tsx",
+  "site/src/explainers/kit/draw.ts",
+  "site/src/explainers/kit/hooks.ts",
+  "site/src/explainers/kit/ink.ts",
+  "site/src/explainers/kit/space.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2027112,
+   "minutes": 2.0428166666666665,
+   "at": "2026-12-07T04:37:41.258Z",
+   "findings": 16
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.200478,
+   "minutes": 2.0288,
+   "at": "2026-12-07T04:39:44.052Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.17878,
+   "minutes": 1.9317833333333334,
+   "at": "2026-12-07T04:41:40.874Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The explainer advances playback on a private animation clock",
+   "where": "site/src/explainers/kit/Explainer.tsx:214 (ExplainerBody)",
+   "severity": "high",
+   "scenario": "Play an explainer, then pause or scrub via its controls. The frame loop integrates browser deltas into React time and computes the loop or reversal there. Play and pause gate that loop while scrubbing passes a synthetic frame target to the player. CLAUDE.md requires the mix or transport to own time and blits to handle playback, repeats, and seeking.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "frame loop owns the playhead",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The main scene and twin run on separate clocks",
+   "where": "site/src/explainers/kit/Explainer.tsx:115 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Open a side-by-side explainer and give the two mixes different clock controls in the panel. Each Player owns its own mix and clock, and canvas redraw asks the second player to catch up to the first player's frame. The twin can follow its own debugger time and show a different instant instead of keeping the shared transport required by CLAUDE.md and promised by the twin prop.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "separate transports coordinated by draw",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Creating registered players during render leaks abandoned players",
+   "where": "site/src/explainers/kit/Explainer.tsx:109 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Mount the kit under React StrictMode. React can invoke the memo initializer twice, creating two registered mixes and running scene attachment twice. Only the retained player reaches the cleanup effect, so an abandoned player can remain registered or keep its attachments. Effect replay also closes the retained player and reuses it without registering it again. The same construction pattern applies to the twin.",
+   "size": "design",
+   "cause": "external resources acquired in useMemo",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The timeline drag mixes events from different pointers",
+   "where": "site/src/explainers/kit/Timeline.tsx:84 (Timeline)",
+   "severity": "medium",
+   "scenario": "Drag with one finger, then place a second finger on the timeline. The second finger moves the playhead and lifting it clears the shared held flag. The first finger still has capture but can no longer scrub until pressed again. A drag should follow its owning pointer until that pointer ends or loses capture.",
+   "size": "function",
+   "cause": "drag state omits the active pointer ID",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Shortening the score leaves its paused playhead beyond the new end",
+   "where": "site/src/explainers/kit/Explainer.tsx:210 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "In Score, pause near the end at a slow tempo and raise the tempo. The new duration shrinks, but the replacement player is asked for the old time. The readout, slider and playhead stay past the new endpoint and the replacement player advances beyond its advertised run. The retained time should be clamped before the first draw of the new run.",
+   "size": "function",
+   "cause": "config rebuild reuses the old time without bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A short forward scrub can book and play score audio",
+   "where": "site/src/explainers/kit/Explainer.tsx:324 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Enable Sound in Score and drag the timeline forward one or two frames immediately before a syllable. The seek uses the same show path as playback. Player.at classifies a forward move of up to four frames as playing, so the choir can book the syllable while scrubbing. Scrubbing should suppress booking regardless of distance.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "scrub intent is lost before the player classifies the move",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A paused canvas keeps the previous color scheme",
+   "where": "site/src/explainers/kit/Explainer.tsx:256 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Pause an explainer, then change the system's light or dark appearance without resizing or seeking. The surrounding CSS updates immediately, but the canvas pixels keep the old values from readInk because no draw dependency changes. The canvas should redraw against the new tokens.",
+   "size": "function",
+   "cause": "color-scheme changes do not invalidate the canvas",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/hooks.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Track visibility and repeat changes leave other mounted explainers out of date",
+   "where": "site/src/explainers/kit/Explainer.tsx:147 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "Go to the Blending page with its four explainers and hide the tracks or change the repeat mode in one. The other mounted explainers keep their original choices even though both settings are described as applying to every explainer. They only read the stored values at mount.",
+   "size": "function",
+   "cause": "shared preferences cached separately in each explainer",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Announced slider time can exceed the slider maximum at End",
+   "where": "site/src/explainers/kit/Timeline.tsx:70 (Timeline)",
+   "severity": "low",
+   "scenario": "Use a score tempo or chorus delay that produces a duration ending in a fraction of a millisecond greater than one half, then press End. The timeline reports the fractional duration as aria-valuemax but rounds aria-valuenow up past it. The accessible value should remain in the published range.",
+   "size": "line",
+   "cause": "asymmetric rounding of slider value and range",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A nonlinear number line draws the rest marker and the bar origin in the wrong place",
+   "where": "site/src/explainers/kit/draw.ts:50 (numberLine)",
+   "severity": "low",
+   "scenario": "Draw a number line from 0 to 10 with rest 2, a placement function that doubles its input, and a row valued at 2. The rest marker and bar origin appear at 2 on the axis, while the same value's dot appears at 4, so a row at rest shows a nonzero bar.",
+   "size": "function",
+   "cause": "the placement transform only applies to row endpoints",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A shallow number-line panel overlaps its rows with the axis labels",
+   "where": "site/src/explainers/kit/draw.ts:31 (numberLine)",
+   "severity": "medium",
+   "scenario": "Open State in a 320 px wide viewport. Its number-line section is about 55 px high. Subtracting the fixed 18 px top and 28 px bottom leaves 9 px for two rows, less than the height of even one value label or bar, so the rows overlap. The plot needs row space that accounts for the text and bar sizes.",
+   "fix": [
+    "site/src/explainers/State.tsx"
+   ],
+   "size": "function",
+   "cause": "fixed margins and row marks with no minimum row height",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Reduced motion is sampled only at mount",
+   "where": "site/src/explainers/kit/hooks.ts:5 (useReducedMotion)",
+   "severity": "medium",
+   "scenario": "Open an explainer while reduced motion is off, then enable it in system accessibility settings while the page remains open. The animation continues because the hook never observes the media query change and ExplainerBody only uses it in its initial playback state. The explainer should honor the changed preference for automatic playback.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "a live preference is used only as an initial state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The global Space shortcut toggles playback after another control handles the key",
+   "where": "site/src/explainers/kit/space.ts:22 (onKey)",
+   "severity": "low",
+   "scenario": "A focused custom keyboard control outside the listed roles handles Space and calls preventDefault. Its keydown bubbles to the window, and the explainer shortcut still toggles a visible demo. The global handler should leave already handled events alone.",
+   "size": "line",
+   "cause": "defaultPrevented is ignored",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The Space shortcut steals spaces from plaintext editing hosts",
+   "where": "site/src/explainers/kit/space.ts:24 (onKey)",
+   "severity": "low",
+   "scenario": "Type a space in a contenteditable=\"plaintext-only\" region while an explainer is visible. The selector misses that editing host, so the shortcut cancels the space insertion and toggles playback. All editable content should keep its normal input behavior.",
+   "size": "line",
+   "cause": "the selector omits a valid contenteditable state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Focus loss fades the canvas poses while the scene and ledger stay at full weight",
+   "where": "site/src/explainers/kit/Explainer.tsx:192 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Let a voice play, then switch focus to another window while leaving the explainer visible. The main scene stops syncing immediately. The helper animates a separate mix and scales the canvas poses, while the ledger and debugger still show the original voice weights and channel values. The canvas is depicting a fade the scene never performed. CLAUDE.md specifies settling the demo's mixes, with settling disabled for replay that must preserve future tape.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/kit/settle.ts"
+   ],
+   "size": "design",
+   "cause": "settling is applied only to canvas output",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Pausing Score leaves already booked notes playing",
+   "where": "site/src/explainers/kit/Explainer.tsx:283 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Enable Score sound and press Pause during a sustained syllable or chord. Playback stops submitting animation frames, but the scene attachment never receives the stop signal that hushes its sounding notes, and notes already scheduled on the audio clock can still start after the visual playhead freezes.",
+   "fix": [
+    "site/src/explainers/kit/player.ts",
+    "site/src/explainers/score/sing.ts"
+   ],
+   "size": "function",
+   "cause": "pausing the frame loop does not pause the audio attachment",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A replacement scene draws the previous scene's frame",
+   "where": "site/src/explainers/kit/Explainer.tsx:257 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Change a scene control after the stage has drawn → the commit changes config and scene before the effect's replacement frame reaches React state. The drawing effect can pass old poses and subjects to the new config's draw call, and can pair the old main frame with a new twin. Draw a frame only with the scene and config that produced it.",
+   "size": "function",
+   "cause": "frame state has no player identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Once mode can stop before the mix reaches its announced end",
+   "where": "site/src/explainers/kit/Explainer.tsx:220 (ExplainerBody)",
+   "severity": "medium",
+   "scenario": "Play a score whose duration falls between two frame samples in Once mode → show(duration) advances Player only to the preceding sample, then the callback stops scheduling. The UI shows the end while the mix stays before the time scheduled for its end mark.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "endpoint rounded down before stopping",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Course sampling creates unnamed mixes",
+   "where": "site/src/explainers/kit/Explainer.tsx:122 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "Open any explainer with tracks → coursesOver constructs a Player without a name; its main mix and any solo mixes are closed to debugger listing. The repository requires explainer mixes to have names so their work is visible in the panel.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "unnamed sampling and solo construction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Holding Space after toggling a demo can scroll the page",
+   "where": "site/src/explainers/kit/space.ts:22 (onKey)",
+   "severity": "low",
+   "scenario": "Hold Space with a demo visible and focus on the page body → the first event toggles the demo and cancels scrolling, but repeated keydowns return before preventDefault and can scroll the page. Suppress the default for repetitions of the captured shortcut without toggling again.",
+   "size": "function",
+   "cause": "repeat bypasses default cancellation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A large number-line domain can freeze the canvas and page",
+   "where": "site/src/explainers/kit/draw.ts:40 (numberLine)",
+   "severity": "low",
+   "scenario": "Draw a number line over a range of one billion numeric units → the helper creates and labels one tick per integer on the UI thread, even though the canvas has room for a handful. On a domain beginning at 2 ** 53 the increment can also stop changing the loop counter. Bound the tick count and choose spacing from the span.",
+   "size": "function",
+   "cause": "unbounded unit-step tick generation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Dashed traces lose their dash cadence on sloped series",
+   "where": "site/src/explainers/kit/draw.ts:173 (trace)",
+   "severity": "low",
+   "scenario": "Draw a dashed trace with regularly timed samples and steeply alternating values → each segment starts a new dash pattern whose offset accounts only for horizontal travel. Since the stroke uses distance along each sloping segment, the phase jumps at joins instead of maintaining a continuous cadence.",
+   "size": "function",
+   "cause": "dash phase uses projected time instead of path length",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Twin settling uses the main scene's channel definitions.",
+   "where": "site/src/explainers/kit/Explainer.tsx:274 (ExplainerBody)",
+   "severity": "low",
+   "scenario": "Supply a twin with the same output type but different channel scaling and blur the window during playback → the twin is scaled using the main scene's definitions. The twin should settle using its own kit.",
+   "size": "function",
+   "cause": "wrong kit supplied to twin settling",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Timeline tracks drop explicit CSS voice colors.",
+   "where": "site/src/explainers/kit/Timeline.tsx:111 (Timeline)",
+   "severity": "low",
+   "scenario": "Define a voice with color '#c00', which VoiceDef supports → the timeline sets data-color but the stylesheet only maps v1 through v5 to --track, so its weight and curve use the generic gray. Tracks should preserve explicit colors.",
+   "fix": [
+    "site/src/styles/timeline.css"
+   ],
+   "size": "line",
+   "cause": "track color passed only through slot-based selectors",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The timeline slider fails to support both pairs of arrow keys.",
+   "where": "site/src/explainers/kit/Timeline.tsx:73 (Timeline)",
+   "severity": "low",
+   "scenario": "Focus the Time slider and press ArrowUp or ArrowDown → the page can scroll instead of moving the playhead. A slider should increment on Up and Right, and decrement on Down and Left.",
+   "size": "line",
+   "cause": "key map covers only horizontal arrows",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 883
+}
