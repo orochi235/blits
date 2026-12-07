@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Tween stretches created before the cue take the short route when later played on an angle channel.
+
 - A rejected cue leaves the running motion’s channel configuration intact.
 
 - Reintroduced subjects start with their own velocity, and a retained motion no longer holds released subjects through borrowed velocity.

@@ -103,6 +103,14 @@ const wrongKind = (channel: string, holdsNumber: boolean): Error =>
 const notIn = (channel: string, space: Space): Error =>
   new Error(`blits: channel ${channel} ${space.is}, and a motion on it moves ${space.values}`);
 
+function unwrapped(x: readonly number[], target: readonly number[], turns: readonly number[]): number[] {
+  return target.map((to, i) => {
+    const from = x[i] as number;
+    const turn = turns[i] ?? 0;
+    return turn > 0 ? from - shortWay(from - to, turn) : to;
+  });
+}
+
 /**
  * A motion patch's subjects: the stretch each is playing, in one flat array by a number the patch
  * gives it, with earlier stretches a read back may reach and changes not yet applied beside them.
@@ -224,7 +232,17 @@ export class Motions<I> {
     this.holdsNumber = holdsNumber;
     this.channel = channel;
     this.space = space;
+    const previous = this.turns;
     this.turns = turns;
+    if (turns !== null && turns !== previous && this.shortenTargets()) {
+      for (let s = 0; s < this.numbers.size; s++) {
+        if (this.numbers.subject(s) === absent) continue;
+        const segment = this.latest(s);
+        this.reaim(segment, turns);
+        this.write(s, segment);
+        for (const earlier of this.older?.[s] ?? []) this.reaim(earlier, turns);
+      }
+    }
   }
 
   /**
@@ -240,6 +258,15 @@ export class Motions<I> {
     return velocityFor(this.shape.law, v);
   }
 
+  private shortenTargets(): boolean {
+    const form = this.shape.law[0];
+    return form !== COAST && form !== BOUND && form !== REFLECT && form !== DRIFT;
+  }
+
+  private reaim(segment: Segment, turns: readonly number[]): void {
+    segment.to = unwrapped(segment.x0, segment.to, turns);
+  }
+
   aim(
     x: number[],
     v: number[],
@@ -251,15 +278,7 @@ export class Motions<I> {
     const to = this.shape.aim(x, v, was, subject, put, box);
     const turns = this.turns;
     if (turns === null) return to;
-    const form = this.shape.law[0];
-    if (form === COAST || form === BOUND || form === REFLECT || form === DRIFT) return to;
-    const out = new Array<number>(to.length);
-    for (let i = 0; i < to.length; i++) {
-      const xi = x[i] as number;
-      const turn = turns[i] ?? 0;
-      out[i] = turn > 0 ? xi - shortWay(xi - (to[i] as number), turn) : (to[i] as number);
-    }
-    return out;
+    return this.shortenTargets() ? unwrapped(x, to, turns) : to;
   }
 
   frame(subject: I): number {
@@ -272,8 +291,7 @@ export class Motions<I> {
   slot(subject: I): number {
     const known = this.known(subject);
     if (known !== undefined) return known;
-    const first = this.firsts?.get(subject);
-    const made = first ?? this.fresh(subject);
+    const made = this.firstRun(subject) ?? this.fresh(subject);
     const s = this.take(subject);
     this.runs[this.base(s) + RunField.FLAGS] = made.flags;
     this.write(s, made.stretches[0] as Segment);
@@ -285,6 +303,18 @@ export class Motions<I> {
    * kept until a release, so a `from` or `velocity` that is not deterministic is asked once.
    */
   firsts: Store<I, Run> | null = null;
+  private readonly firstTurns = new WeakMap<Run, readonly number[] | null>();
+
+  /** The cached first stretch, with its angles aimed for the current channel. */
+  private firstRun(subject: I): Run | undefined {
+    const first = this.firsts?.get(subject);
+    const turns = this.turns;
+    if (first && turns !== null && this.firstTurns.get(first) !== turns && this.shortenTargets()) {
+      for (const segment of first.stretches) this.reaim(segment, turns);
+      this.firstTurns.set(first, turns);
+    }
+    return first;
+  }
 
   /** The stretch a subject met afresh starts with, its axes and the law set up for it, numbering no one. */
   fresh(subject: I): Run {
@@ -349,12 +379,13 @@ export class Motions<I> {
 
   /** The run a subject the patch has not met starts with, as plain data, made once until a release. */
   freshRun(subject: I, cache = true): Run {
-    const had = this.firsts?.get(subject);
+    const had = this.firstRun(subject);
     if (had !== undefined) return had;
     const run = this.fresh(subject);
     if (cache) {
       this.firsts ??= new Store();
       this.firsts.set(subject, run);
+      this.firstTurns.set(run, this.turns);
     }
     return run;
   }
