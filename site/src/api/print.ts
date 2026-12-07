@@ -39,63 +39,160 @@ export function type(t: Type | undefined): Tok[] {
       return [tok(exported.has(name) ? 'ref' : 'type', name), ...args];
     }
     case 'union':
-      return join((t.types ?? []).map(type), ' | ');
+      return join(
+        (t.types ?? []).map((u) => at(u, 1)),
+        ' | ',
+      );
     case 'intersection':
-      return join((t.types ?? []).map(type), ' & ');
-    case 'array': {
-      const inner = type(t.elementType);
-      const bare =
-        t.elementType?.type === 'union' ||
-        t.elementType?.type === 'intersection' ||
-        t.elementType?.type === 'reflection';
-      return bare ? [p('('), ...inner, p(')[]')] : [...inner, p('[]')];
-    }
+      return join(
+        (t.types ?? []).map((u) => at(u, 2)),
+        ' & ',
+      );
+    case 'array':
+      return [...at(t.elementType, 4), p('[]')];
     case 'literal':
-      return [tok('lit', typeof t.value === 'string' ? `'${t.value}'` : String(t.value))];
+      return [tok('lit', literal(t.value))];
     case 'tuple':
       return [p('['), ...join((t.elements ?? []).map(type), ', '), p(']')];
     case 'namedTupleMember':
       return [tok('param', `${t.name}${t.isOptional ? '?' : ''}`), p(': '), ...type(t.element)];
     case 'typeOperator':
-      return [tok('kw', t.operator ?? ''), p(' '), ...type(t.target as Type)];
+      return [tok('kw', t.operator ?? ''), p(' '), ...at(t.target as Type, 3)];
     case 'indexedAccess':
-      return [...type(t.objectType), p('['), ...type(t.indexType), p(']')];
+      return [...at(t.objectType, 4), p('['), ...type(t.indexType), p(']')];
     case 'reflection':
       return t.declaration ? object(t.declaration) : [p('{}')];
     case 'mapped':
       return [
-        p(`{ ${t.readonlyModifier === '+' ? 'readonly ' : ''}[`),
+        p(`{ ${modifier(t.readonlyModifier, 'readonly ')}[`),
         tok('param', t.parameter ?? ''),
         p(' in '),
         ...type(t.parameterType),
-        p(`]${t.optionalModifier === '-' ? '-?' : ''}: `),
+        ...(t.nameType ? [p(' '), tok('kw', 'as'), p(' '), ...type(t.nameType)] : []),
+        p(`]${modifier(t.optionalModifier, '?')}: `),
         ...type(t.templateType),
         p(' }'),
       ];
     case 'query':
       return [tok('kw', 'typeof'), p(' '), ...type(t.target as Type)];
+    case 'conditional':
+      return [
+        ...at(t.checkType, 1),
+        p(' '),
+        tok('kw', 'extends'),
+        p(' '),
+        ...at(t.extendsType, 1),
+        p(' ? '),
+        ...type(t.trueType),
+        p(' : '),
+        ...type(t.falseType),
+      ];
+    case 'inferred':
+      return [
+        tok('kw', 'infer'),
+        p(' '),
+        tok('type', t.name ?? '?'),
+        ...(t.constraint ? [p(' '), tok('kw', 'extends'), p(' '), ...type(t.constraint)] : []),
+      ];
+    case 'rest':
+      return [p('...'), ...type(t.elementType)];
+    case 'optional':
+      return [...at(t.elementType, 4), p('?')];
+    case 'templateLiteral': {
+      const raw = (s: string) => s.replace(/[`\\]|\$\{/g, '\\$&');
+      return [
+        tok('lit', `\`${raw(t.head ?? '')}`),
+        ...(t.tail ?? []).flatMap(([at, s]) => [
+          tok('lit', '${'),
+          ...type(at),
+          tok('lit', `}${raw(s)}`),
+        ]),
+        tok('lit', '`'),
+      ];
+    }
+    case 'predicate':
+      return [
+        ...(t.asserts ? [tok('kw', 'asserts'), p(' ')] : []),
+        tok('param', t.name ?? ''),
+        ...(t.targetType ? [p(' '), tok('kw', 'is'), p(' '), ...type(t.targetType)] : []),
+      ];
     default:
       return [tok('type', t.name ?? t.type)];
   }
 }
 
+/** A literal type's value as TypeScript source; TypeDoc gives a bigint as `{ value, negative }`. */
+function literal(v: unknown): string {
+  if (typeof v === 'string')
+    return `'${v.replace(/[\\']/g, '\\$&').replace(/\n/g, '\\n').replace(/\r/g, '\\r')}'`;
+  if (v && typeof v === 'object' && 'value' in v) {
+    const big = v as { value: string; negative?: boolean };
+    return `${big.negative ? '-' : ''}${big.value}n`;
+  }
+  return String(v);
+}
+
+/** A function type with nothing else in its object: printed as an arrow. */
+const isArrow = (d: Node | undefined): boolean =>
+  d?.signatures?.length === 1 && !d.children?.length && !d.indexSignatures?.length;
+
+/** How tightly a printed type binds: 0 for arrows and conditionals, up to 4 for postfix and primary types. */
+function binding(t: Type): number {
+  switch (t.type) {
+    case 'conditional':
+    case 'predicate':
+      return 0;
+    case 'reflection':
+      return isArrow(t.declaration) ? 0 : 4;
+    case 'union':
+      return 1;
+    case 'intersection':
+      return 2;
+    case 'typeOperator':
+    case 'inferred':
+      return 3;
+    default:
+      return 4;
+  }
+}
+
+/** `t`, parenthesized where it sits somewhere that binds tighter than it does. */
+function at(t: Type | undefined, min: number): Tok[] {
+  const inner = type(t);
+  return t && binding(t) < min ? [p('('), ...inner, p(')')] : inner;
+}
+
+/** A mapped type's `+`/`-` modifier on `readonly` or `?`, as TypeScript writes it. */
+const modifier = (m: string | undefined, text: string): string =>
+  m === '+' ? text : m === '-' ? `-${text}` : '';
+
 function object(d: Node): Tok[] {
-  if (d.signatures?.length && !d.children?.length) return arrow(d.signatures[0] as Signature);
-  const fields = (d.children ?? []).map((c) => {
+  if (isArrow(d)) return arrow(d.signatures?.[0] as Signature);
+  const indexes = (d.indexSignatures ?? []).map((s) => [
+    p(s.flags?.isReadonly ? 'readonly [' : '['),
+    ...join((s.parameters ?? []).map(param), ', '),
+    p(']: '),
+    ...type(s.type),
+  ]);
+  const fields = (d.children ?? []).flatMap((c) => {
     const ro = c.flags?.isReadonly ? 'readonly ' : '';
     const opt = c.flags?.isOptional ? '?' : '';
-    if (c.signatures?.length) return [tok('param', c.name), ...call(c.signatures[0] as Signature)];
-    return [p(ro), tok('param', `${c.name}${opt}`), p(': '), ...type(c.type)];
+    if (c.signatures?.length) return c.signatures.map((s) => [tok('param', c.name), ...call(s)]);
+    return [[p(ro), tok('param', `${c.name}${opt}`), p(': '), ...type(c.type)]];
   });
-  const calls = (d.signatures ?? []).map(call);
-  return [p('{ '), ...join([...calls, ...fields], '; '), p(' }')];
+  const calls = (d.signatures ?? []).map((s) => call(s));
+  return [p('{ '), ...join([...calls, ...indexes, ...fields], '; '), p(' }')];
 }
 
 export function generics(tp: TypeParam[] | undefined): Tok[] {
   if (!tp?.length) return [];
   const each = tp.map((t) => [
+    ...[t.flags?.isConst && 'const', t.flags?.isIn && 'in', t.flags?.isOut && 'out']
+      .filter((kw): kw is string => !!kw)
+      .flatMap((kw) => [tok('kw', kw), p(' ')]),
     tok('type', t.name),
     ...(t.type ? [p(' '), tok('kw', 'extends'), p(' '), ...type(t.type)] : []),
+    ...(t.default ? [p(' = '), ...type(t.default)] : []),
   ]);
   return [p('<'), ...join(each, ', '), p('>')];
 }
@@ -111,7 +208,7 @@ function param(x: Param): Tok[] {
 }
 
 /** `<T>(a: A, b: B)`, broken one parameter per line when `lead` plus the flat form runs wide. */
-function head(s: Signature, lead = 0): Tok[] {
+export function head(s: Signature, lead = 0): Tok[] {
   const ps = (s.parameters ?? []).map(param);
   const flat = [...generics(s.typeParameters), p('('), ...join(ps, ', '), p(')')];
   if (ps.length < 2 || lead + width(flat) + width(type(s.type)) <= WIDE) return flat;
@@ -132,5 +229,5 @@ export function arrow(s: Signature): Tok[] {
 export function body(t: Type | undefined, lead: number): Tok[] {
   const flat = type(t);
   if (t?.type !== 'union' || lead + width(flat) <= WIDE) return flat;
-  return (t.types ?? []).flatMap((arm) => [p('\n  | '), ...type(arm)]);
+  return (t.types ?? []).flatMap((arm) => [p('\n  | '), ...at(arm, 1)]);
 }

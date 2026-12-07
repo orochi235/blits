@@ -1,0 +1,230 @@
+import { describe, expect, it, vi } from 'vitest';
+import { entries, paragraphs, type Row } from './entries';
+import type { Tok } from './print';
+
+const fixture = vi.hoisted(() => {
+  const category = (word: string) => ({
+    summary: [],
+    blockTags: [{ tag: '@category', content: [{ kind: 'text', text: word }] }],
+  });
+  const num = { type: 'intrinsic', name: 'number' };
+  return [
+    {
+      // color(opts?) and color(channel, opts?)
+      id: 1,
+      name: 'color',
+      kind: 64,
+      signatures: [
+        {
+          name: 'color',
+          comment: category('channel'),
+          parameters: [
+            {
+              name: 'opts',
+              flags: { isOptional: true },
+              comment: { summary: [{ kind: 'text', text: 'Options.' }] },
+            },
+          ],
+          type: num,
+        },
+        {
+          name: 'color',
+          comment: category('channel'),
+          parameters: [
+            {
+              name: 'channel',
+              type: num,
+              comment: { summary: [{ kind: 'text', text: 'The channel.' }] },
+            },
+            {
+              name: 'opts',
+              flags: { isOptional: true },
+              comment: { summary: [{ kind: 'text', text: 'Options.' }] },
+            },
+          ],
+          type: num,
+        },
+      ],
+    },
+    {
+      // Mix.plot, whose second overload is deprecated
+      id: 2,
+      name: 'Mix',
+      kind: 256,
+      comment: category('mix'),
+      children: [
+        {
+          id: 3,
+          name: 'plot',
+          kind: 2048,
+          signatures: [
+            { name: 'plot', parameters: [{ name: 'opts', type: num }], type: num },
+            {
+              name: 'plot',
+              comment: {
+                summary: [],
+                blockTags: [
+                  {
+                    tag: '@deprecated',
+                    content: [{ kind: 'text', text: 'Pass the cell in opts.' }],
+                  },
+                ],
+              },
+              parameters: [{ name: 'cell', type: num }],
+              type: num,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      // tween(opts), documenting both the object and its field
+      id: 8,
+      name: 'tween',
+      kind: 64,
+      signatures: [
+        {
+          name: 'tween',
+          comment: category('voice'),
+          parameters: [
+            {
+              name: 'opts',
+              comment: { summary: [{ kind: 'text', text: 'How the tween runs.' }] },
+              type: {
+                type: 'reflection',
+                declaration: {
+                  id: 9,
+                  name: '__type',
+                  kind: 65536,
+                  children: [
+                    {
+                      id: 10,
+                      name: 'span',
+                      kind: 1024,
+                      type: num,
+                      comment: { summary: [{ kind: 'text', text: 'Its length.' }] },
+                    },
+                  ],
+                },
+              },
+            },
+          ],
+          type: num,
+        },
+      ],
+    },
+    {
+      // Signal<I>, whose call lives in its signatures, not its children
+      id: 4,
+      name: 'Signal',
+      kind: 256,
+      comment: category('signal'),
+      typeParameters: [{ name: 'I' }],
+      signatures: [
+        {
+          name: 'Signal',
+          parameters: [{ name: 'subject', type: { type: 'reference', name: 'I' } }],
+          type: num,
+        },
+      ],
+      children: [{ id: 5, name: 'input', kind: 1024, type: num }],
+    },
+    {
+      // HistoryMiss, a class whose constructor takes documented arguments
+      id: 6,
+      name: 'HistoryMiss',
+      kind: 128,
+      comment: category('mix'),
+      children: [
+        {
+          id: 7,
+          name: 'constructor',
+          kind: 512,
+          signatures: [
+            {
+              name: 'HistoryMiss',
+              parameters: [
+                {
+                  name: 'mix',
+                  type: { type: 'intrinsic', name: 'string' },
+                  comment: { summary: [{ kind: 'text', text: 'The mix.' }] },
+                },
+                { name: 'at', type: num },
+              ],
+              type: { type: 'reference', name: 'HistoryMiss' },
+            },
+          ],
+        },
+      ],
+    },
+  ];
+});
+
+vi.mock('./typedoc', async () => ({
+  ...(await import('./schema')),
+  exports: fixture,
+  exported: new Set(fixture.map((n) => n.name)),
+}));
+
+const text = (ts: Tok[]) => ts.map((t) => t.text).join('');
+const named = (name: string) => entries.find((e) => e.name === name);
+const brief = (r: Row) => ({ name: r.name, type: text(r.type), deprecated: r.deprecated });
+
+describe('entries', () => {
+  it("prints every overload of a function and tables each overload's parameters once", () => {
+    const color = named('color');
+    expect(text(color?.signature ?? [])).toBe(
+      'function color(opts?: unknown): number\nfunction color(channel: number, opts?: unknown): number',
+    );
+    expect(color?.params.map((r) => r.name)).toEqual(['opts?', 'channel']);
+  });
+
+  it('gives each overload of a method its own row, with its own deprecation', () => {
+    expect(named('Mix')?.members.map(brief)).toEqual([
+      { name: 'plot', type: '(opts: number) => number', deprecated: false },
+      { name: 'plot', type: '(cell: number) => number', deprecated: true },
+    ]);
+  });
+});
+
+describe('class and interface entries', () => {
+  it("prints an interface's call signatures", () => {
+    expect(text(named('Signal')?.signature ?? [])).toBe(
+      'interface Signal<I> {\n  (subject: I): number;\n}',
+    );
+  });
+
+  it("prints a class's constructor and tables its documented arguments", () => {
+    const miss = named('HistoryMiss');
+    expect(text(miss?.signature ?? [])).toBe(
+      'class HistoryMiss {\n  constructor(mix: string, at: number);\n}',
+    );
+    expect(miss?.params.map((r) => r.name)).toEqual(['mix']);
+  });
+});
+
+describe('paragraphs', () => {
+  it('splits at a blank line that holds only indentation', () => {
+    expect(paragraphs([{ kind: 'text', text: 'First.\n  \nSecond.' }])).toEqual([
+      [{ kind: 'text', text: 'First.' }],
+      [{ kind: 'text', text: 'Second.' }],
+    ]);
+  });
+});
+
+describe('deprecations', () => {
+  it("keeps a deprecated row's guidance", () => {
+    expect(named('Mix')?.members[1]?.deprecation).toEqual([
+      [{ kind: 'text', text: 'Pass the cell in opts.' }],
+    ]);
+    expect(named('Mix')?.members[0]?.deprecation).toEqual([]);
+  });
+});
+
+describe('parameter tables', () => {
+  it("keeps an inline object parameter's own doc above its fields", () => {
+    const rows = named('tween')?.params ?? [];
+    expect(rows.map((r) => r.name)).toEqual(['opts', 'opts.span']);
+    expect(rows[0]?.doc).toEqual([[{ kind: 'text', text: 'How the tween runs.' }]]);
+  });
+});

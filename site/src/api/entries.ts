@@ -1,5 +1,16 @@
 import { words } from '../nav';
-import { arrow, body, call, generics, join, type Tok, tok, type as typeOf, width } from './print';
+import {
+  arrow,
+  body,
+  call,
+  generics,
+  head,
+  join,
+  type Tok,
+  tok,
+  type as typeOf,
+  width,
+} from './print';
 import {
   CONSTRUCTOR,
   type Comment,
@@ -22,6 +33,8 @@ export interface Row {
   type: Tok[];
   doc: Doc;
   deprecated: boolean;
+  /** What a deprecated row says to use instead, from its `@deprecated` tag. */
+  deprecation: Doc;
 }
 
 export interface Entry {
@@ -31,6 +44,7 @@ export interface Entry {
   signature: Tok[];
   doc: Doc;
   deprecated: boolean;
+  deprecation: Doc;
   members: Row[];
   params: Row[];
 }
@@ -43,7 +57,7 @@ export function paragraphs(parts: Part[]): Doc {
       out[out.length - 1]?.push(part);
       continue;
     }
-    part.text.split(/\n{2,}/).forEach((text, i) => {
+    part.text.split(/\n\s*\n/).forEach((text, i) => {
       if (i) out.push([]);
       if (text) out[out.length - 1]?.push({ kind: 'text', text });
     });
@@ -52,6 +66,8 @@ export function paragraphs(parts: Part[]): Doc {
 }
 
 const deprecated = (c: Comment | undefined) => !!c?.blockTags?.some((b) => b.tag === '@deprecated');
+const deprecation = (c: Comment | undefined): Doc =>
+  paragraphs(c?.blockTags?.find((b) => b.tag === '@deprecated')?.content ?? []);
 
 function wordOf(c: Comment | undefined): string | undefined {
   const tag = c?.blockTags?.find((b) => b.tag === '@category');
@@ -61,44 +77,60 @@ function wordOf(c: Comment | undefined): string | undefined {
     .trim();
 }
 
-function member(c: Node): Row {
-  const sig = c.signatures?.[0];
-  const comment = sig?.comment ?? c.comment;
-  return {
-    name: `${c.flags?.isReadonly ? 'readonly ' : ''}${c.name}${c.flags?.isOptional ? '?' : ''}`,
+/** A member's rows: one for a field, one per overload for a method. */
+function member(c: Node): Row[] {
+  const name = `${c.flags?.isReadonly ? 'readonly ' : ''}${c.name}${c.flags?.isOptional ? '?' : ''}`;
+  const row = (comment: Comment | undefined, type: Tok[], method: boolean): Row => ({
+    name,
     key: c.name,
-    method: !!sig,
-    type: sig ? arrow(sig) : typeOf(c.type),
+    method,
+    type,
     doc: paragraphs(comment?.summary ?? []),
     deprecated: deprecated(comment),
-  };
+    deprecation: deprecation(comment),
+  });
+  if (!c.signatures?.length) return [row(c.comment, typeOf(c.type), false)];
+  return c.signatures.map((sig) => row(sig.comment ?? c.comment, arrow(sig), true));
 }
 
-/** A function's parameters worth a table: those with their own doc, and the fields of any inline object. */
-function params(sig: Signature): Row[] {
+/** A function's parameters worth a table, each overload adding those an earlier one didn't list. */
+function params(sigs: Signature[]): Row[] {
+  const out: Row[] = [];
+  for (const sig of sigs) {
+    const seen = new Set(out.map((r) => r.name));
+    out.push(...paramsOf(sig).filter((r) => !seen.has(r.name)));
+  }
+  return out;
+}
+
+/** One signature's parameters worth a table: those with their own doc, and the fields of any inline object. */
+function paramsOf(sig: Signature): Row[] {
   return (sig.parameters ?? []).flatMap((x): Row[] => {
-    const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
-    if (fields.length)
-      return fields.map((f) => ({ ...member(f), name: `${x.name}.${member(f).name}` }));
-    if (!x.comment) return [];
     const opt = x.flags?.isOptional || x.defaultValue ? '?' : '';
-    return [
-      {
-        name: `${x.name}${opt}`,
-        type: typeOf(x.type),
-        doc: paragraphs(x.comment.summary ?? []),
-        deprecated: false,
-      },
-    ];
+    const own: Row[] = x.comment
+      ? [
+          {
+            name: `${x.name}${opt}`,
+            type: typeOf(x.type),
+            doc: paragraphs(x.comment.summary ?? []),
+            deprecated: deprecated(x.comment),
+            deprecation: deprecation(x.comment),
+          },
+        ]
+      : [];
+    const fields = x.type?.type === 'reflection' ? (x.type.declaration?.children ?? []) : [];
+    return [...own, ...fields.flatMap(member).map((r) => ({ ...r, name: `${x.name}.${r.name}` }))];
   });
 }
 
 function signature(n: Node, kind: string): Tok[] {
-  const sig = n.signatures?.[0];
   const intro = (kw: string) => [tok('kw', kw), tok('punct', ' '), tok('name', n.name)];
-  if (kind === 'function' && sig) {
+  if (kind === 'function' && n.signatures?.length) {
     const lead = intro('function');
-    return [...lead, ...call(sig, width(lead))];
+    return join(
+      n.signatures.map((sig) => [...lead, ...call(sig, width(lead))]),
+      '\n',
+    );
   }
   if (kind === 'type') {
     const lead = [...intro('type'), ...generics(n.typeParameters), tok('punct', ' = ')];
@@ -113,11 +145,31 @@ function signature(n: Node, kind: string): Tok[] {
         ...join(n.extendedTypes.map(typeOf), ', '),
       ]
     : [];
+  const lines = calls(n, kind).map((line) => [
+    tok('punct', '\n  '),
+    ...line.map((t) => ({ ...t, text: t.text.replace(/\n/g, '\n  ') })),
+    tok('punct', ';'),
+  ]);
   return [
     ...intro(kind === 'class' ? 'class' : 'interface'),
     ...generics(n.typeParameters),
     ...ext,
+    ...(lines.length ? [tok('punct', ' {'), ...lines.flat(), tok('punct', '\n}')] : []),
   ];
+}
+
+/** The ways to call or construct a class or interface, which its member rows don't show. */
+function calls(n: Node, kind: string): Tok[][] {
+  if (kind === 'interface') return callable(n, kind).map((s) => call(s, 2));
+  if (kind !== 'class') return [];
+  return callable(n, kind).map((s) => [tok('kw', 'constructor'), ...head(s, 13)]);
+}
+
+/** The signatures whose parameters an entry tables: a function's, a class's constructor's, or an interface's call's. */
+function callable(n: Node, kind: string): Signature[] {
+  if (kind === 'function' || kind === 'interface') return n.signatures ?? [];
+  if (kind === 'class') return n.children?.find((c) => c.kind === CONSTRUCTOR)?.signatures ?? [];
+  return [];
 }
 
 function entry(n: Node): Entry {
@@ -136,10 +188,11 @@ function entry(n: Node): Entry {
     signature: signature(n, kind),
     doc: paragraphs(comment?.summary ?? []),
     deprecated: deprecated(comment),
+    deprecation: deprecation(comment),
     members: hasMembers
-      ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR && !c.inheritedFrom).map(member)
+      ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR && !c.inheritedFrom).flatMap(member)
       : [],
-    params: kind === 'function' && sig ? params(sig) : [],
+    params: params(callable(n, kind)),
   };
 }
 

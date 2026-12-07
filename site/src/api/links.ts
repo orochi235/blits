@@ -13,29 +13,35 @@ for (const n of exports) {
     if (entry.members.some((m) => m.key === c.name))
       byId.set(c.id, { entry, anchor: `api-${entry.name}.${c.name}` });
 }
+/** Each inherited member, `Glide.push`, mapped to the row of the member it copies, `Moving.push`. */
+const inherited = new Map<string, { entry: Entry; anchor: string }>();
 // TypeDoc may resolve `Glide.push` to the copy Glide inherits, which has no row; link the original.
 for (const n of exports)
   for (const c of n.children ?? []) {
     const from = c.inheritedFrom?.target;
     const hit = from === undefined || byId.has(c.id) ? undefined : byId.get(from);
-    if (hit) byId.set(c.id, hit);
+    if (!hit) continue;
+    byId.set(c.id, hit);
+    inherited.set(`${n.name}.${c.name}`, hit);
   }
 
 /** Each method name, mapped to the entries that have one by that name. */
 const methods = new Map<string, Entry[]>();
 for (const e of entries)
   for (const m of e.members)
-    if (m.method && m.key) methods.set(m.key, [...(methods.get(m.key) ?? []), e]);
+    if (m.method && m.key && !methods.get(m.key)?.includes(e))
+      methods.set(m.key, [...(methods.get(m.key) ?? []), e]);
 
+/** An entry's member by name, its own row or the row of the member it inherits. */
 const member = (entry: Entry, key: string) =>
   entry.members.some((m) => m.key === key)
     ? { entry, anchor: `api-${entry.name}.${key}` }
-    : undefined;
+    : inherited.get(`${entry.name}.${key}`);
 
 /**
  * What a code span names, if it names an export: `Mix`, `cue()`, `Mix.cue`, or `mix.cue` for an
- * instance. A bare member name resolves against `owner`, the entry whose doc it appears in, then
- * as a method only one entry has. Anything else takes an explicit link: `{@link Mix.seek | seek}`
+ * instance. A bare member name resolves against `owner`, the entry whose doc it appears in, ahead
+ * of an export by that name, then as a method only one entry has. Anything else takes an explicit link: `{@link Mix.seek | seek}`
  * in a doc comment, ``[`seek`](Mix.seek)`` on a page.
  */
 export function resolve(
@@ -43,12 +49,13 @@ export function resolve(
   owner?: string,
 ): { entry: Entry; anchor: string } | undefined {
   const text = code.trim().replace(/\(.*\)$/, '');
+  const bare = /^\w+$/.test(text);
+  const own = bare && owner ? byName.get(owner) : undefined;
+  const mine = own && member(own, text);
+  if (mine) return mine;
   const whole = byName.get(text);
   if (whole) return { entry: whole, anchor: `api-${whole.name}` };
-  if (/^\w+$/.test(text)) {
-    const own = owner ? byName.get(owner) : undefined;
-    const hit = own && member(own, text);
-    if (hit) return hit;
+  if (bare) {
     const has = methods.get(text) ?? [];
     return has.length === 1 && has[0] ? member(has[0], text) : undefined;
   }
