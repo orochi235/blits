@@ -10,6 +10,8 @@ interface Stretch {
   space: Space | null;
 }
 
+const stretches = new WeakMap<Space, readonly Stretch[]>();
+
 /**
  * The space a motion on a `vec` moves in where some member has one of its own: each such member
  * solved whole in its space, as a `quat` turns on its sphere, and the axes between them each on its
@@ -22,15 +24,20 @@ export function spaceOfMembers(
   const parts: Stretch[] = [];
   let widest = 0;
   let any = false;
-  for (const m of members) {
-    // A member stored on more numbers than its space solves, as `ink` is, moves straight.
-    const own = spaceOf(m) ?? null;
-    const space = own !== null && own.axes === m.axes ? own : null;
+  const append = (at: number, axes: number, space: Space | null) => {
     any ||= space !== null;
     const last = parts[parts.length - 1];
-    if (space === null && last !== undefined && last.space === null) last.axes += m.axes;
-    else parts.push({ at: m.at, axes: m.axes, space });
+    if (space === null && last !== undefined && last.space === null) last.axes += axes;
+    else parts.push({ at, axes, space });
     widest = Math.max(widest, (parts[parts.length - 1] as Stretch).axes);
+  };
+  for (const m of members) {
+    const own = spaceOf(m);
+    // A member stored on more numbers than its space solves, as `ink` is, moves straight.
+    const space = own?.axes === m.axes ? own : null;
+    const nested = space === null ? undefined : stretches.get(space);
+    if (nested === undefined) append(m.at, m.axes, space);
+    else for (const part of nested) append(m.at + part.at, part.axes, part.space);
   }
   if (!any) return undefined;
   const straight = parts.filter((p) => p.space === null);
@@ -132,7 +139,7 @@ export function spaceOfMembers(
     }
     return joint ? Math.max(most, landsAfter(law, width, distances, speeds)) : most;
   };
-  return {
+  const space: Space = {
     is: `holds a member that ${inner.join(' and a member that ')}`,
     values: `${last.at + last.axes} numbers, each member's in its own space`,
     axes: last.at + last.axes,
@@ -141,4 +148,6 @@ export function spaceOfMembers(
       ? { landsAfter: lands }
       : {}),
   };
+  stretches.set(space, parts);
+  return space;
 }
