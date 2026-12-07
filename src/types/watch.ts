@@ -12,7 +12,7 @@ import type { Ball, Finder, Handle } from './voice.js';
 export interface Registry {
   /** The mixes still alive, in the order they were made. */
   entries(): Watched[];
-  /** Hears each mix made, and each one collected, by its entry's {@link Watched.id | `id`}. Returns an unsubscribe. */
+  /** Hears each mix made and each mix closed or collected. Returns an unsubscribe. */
   on(fn: (change: RegistryChange) => void): () => void;
   /**
    * The history new mixes keep when they name none. It applies to a mix made from now on whose
@@ -23,8 +23,8 @@ export interface Registry {
 }
 
 /**
- * What `Registry.on` hears. It is a mix made, with its entry, or a mix collected, by its entry's
- * {@link Watched.id | `id`}.
+ * What `Registry.on` hears. It is a mix made, with its entry, or a mix closed or collected, by its
+ * entry's {@link Watched.id | `id`}.
  *
  * @category mix
  */
