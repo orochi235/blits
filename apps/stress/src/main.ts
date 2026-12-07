@@ -1,6 +1,6 @@
 import './app.css';
 import { createRange, drawGrid } from '@stress/grid';
-import { defaultFrames, scenarios } from '@stress/registry';
+import { defaultFrames, playable, scenarios, sizeFault } from '@stress/registry';
 import type { Entry, Scenario } from '@stress/scenario';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -20,13 +20,18 @@ const SHOW_EVERY = 6;
 /** Frames one animation callback steps at most. */
 const CATCH_UP = 4;
 let live: Scenario | undefined;
-/** The picker's name for `live`. */
-let running = '';
+interface RunSettings {
+  name: string;
+  size: number;
+  seed: number;
+  frames: number;
+}
+
+/** The settings accepted when the current scenario started. */
+let running: RunSettings | undefined;
 let frame = 0;
 /** Animation time frame 0 played at; unset until the first callback after a start. */
 let startedAt: number | undefined;
-/** Frames `live` plays before it restarts. */
-let frames = 0;
 let ms = 0;
 let buffer = new Float64Array(0);
 let range = createRange();
@@ -35,38 +40,46 @@ for (const name of Object.keys(scenarios)) pick.add(new Option(name, name));
 pick.value = new URLSearchParams(location.search).get('s') ?? 'heatmap';
 if (!(pick.value in scenarios)) pick.value = 'heatmap';
 
-/** Starts the picked scenario, or if it can't be made, says why and keeps the one running. */
-function start(resetSize: boolean): void {
-  const name = pick.value;
-  const next = scenarios[name] as Entry;
-  if (resetSize || !sizeIn.value) sizeIn.value = String(next.size);
-  const refuse = (why: string) => {
-    if (live) pick.value = running;
-    blurb.textContent = `${name} could not start: ${why}`;
-  };
-  // A value the inputs' min, max or step refuse never reaches make.
-  const bad = [seedIn, sizeIn].find((i) => !i.validity.valid);
-  if (bad) {
-    refuse(`${bad.id} ${bad.value || '(empty)'}: ${bad.validationMessage}`);
-    return;
-  }
-  let made: Scenario;
-  try {
-    made = next.make({ seed: Number(seedIn.value), size: Number(sizeIn.value) });
-  } catch (e) {
-    refuse((e as Error).message);
-    return;
-  }
+/** Installs a run only after its replacement can be made. */
+function replace(settings: RunSettings): void {
+  const entry = scenarios[settings.name] as Entry;
+  const made = entry.make(settings);
   live?.close();
   live = made;
-  frames = defaultFrames(next, Number(sizeIn.value));
-  running = name;
-  blurb.textContent = next.blurb;
-  buffer = new Float64Array(live.width);
+  running = settings;
+  buffer = new Float64Array(made.width);
   range = createRange();
   frame = 0;
   startedAt = undefined;
   ms = 0;
+}
+
+/** Starts the picked scenario, or reports invalid settings while the current one keeps playing. */
+function start(resetSize: boolean): void {
+  const name = pick.value;
+  const next = scenarios[name] as Entry;
+  const size = resetSize || !sizeIn.value ? next.size : sizeIn.valueAsNumber;
+  const refuse = (why: string) => {
+    if (running && resetSize) {
+      pick.value = running.name;
+      sizeIn.value = String(running.size);
+    }
+    blurb.textContent = `${name} could not start: ${why}`;
+  };
+  if (!seedIn.validity.valid)
+    return refuse(`seed ${seedIn.value || '(empty)'}: ${seedIn.validationMessage}`);
+  const fault = sizeFault(next, size);
+  if (fault !== null) return refuse(fault);
+  const frames = defaultFrames(next, size);
+  if (!playable(frames)) return refuse(`size ${size} makes ${frames} frames, not a playable count`);
+  try {
+    replace({ name, size, seed: seedIn.valueAsNumber, frames });
+  } catch (error) {
+    refuse((error as Error).message);
+    return;
+  }
+  sizeIn.value = String(size);
+  blurb.textContent = next.blurb;
 }
 
 function fit(): { w: number; h: number } {
@@ -93,7 +106,9 @@ function show(): void {
 function tick(now: number): void {
   requestAnimationFrame(tick);
   const s = live;
-  if (!s) return;
+  const settings = running;
+  if (!s || !settings) return;
+  const { frames } = settings;
   startedAt ??= now;
   const due = Math.floor((now - startedAt) / s.frameMs);
   if (frame > due) return;
@@ -114,7 +129,7 @@ function tick(now: number): void {
     s.read(buffer);
     drawGrid(ctx, buffer, w, h, range);
   }
-  if (frame >= frames) start(false);
+  if (frame >= frames) replace(settings);
 }
 
 pick.addEventListener('change', () => start(true));
