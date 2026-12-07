@@ -30,6 +30,8 @@ section here.
   the right rotations between keys, where its length skewed the weighting.
 - A voice put in `sim.role` by a tag the mix's `roles` names, or by the deprecated `locus`, holds
   the body in the world as one cued with `role` does, where only the display moved.
+- A voice cued on a body's `controls` through `sim.mix.cue` pushes the body, as one cued with
+  `drive` does, where the world never read it.
 
 ## 0.7.13
 

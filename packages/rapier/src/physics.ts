@@ -218,7 +218,6 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const roleTags = rest.roles ?? rest.loci;
   const roleIn = (spec: { role?: string; locus?: string; tags?: readonly string[] }) =>
     spec.role ?? spec.locus ?? spec.tags?.find((tag) => roleTags?.includes(tag));
-  const driven = new Set<Body<O, H>>();
   const bodies = new Map<number, Body<O, H>>();
   const out = m.pose();
   const shown = m.pose();
@@ -301,7 +300,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     const again = made === 'tape' ? frames.list.findIndex((f) => Math.abs(f.at - at) < EPS) : -1;
     let pushes: Pushes = {};
     let goals: Goals = {};
-    for (const body of driven) {
+    // Every body's, since a voice cued on its controls through the mix pushes as one `drive` cues.
+    for (const body of bodies.values()) {
       const p = m.probe(body.controls, out) as unknown as {
         force: number[];
         torque: number | number[];
@@ -368,10 +368,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
           if (roleIn(spec) === ROLE) authored.track(body, h);
           return h;
         },
-        drive: (spec) => {
-          driven.add(body);
-          return steer.cue(spec);
-        },
+        drive: (spec) => steer.cue(spec),
         impulse: (v) => {
           const copied = [...v];
           call('impulse', (at, seq) => ({ at, seq, key, kind: 'impulse', v: copied }));
@@ -416,7 +413,6 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       log.length = 0;
       unseek();
       bodies.clear();
-      driven.clear();
       authored.clear();
       if (store !== undefined) paging.get(store)?.delete(frames);
       m.close();
