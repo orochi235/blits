@@ -20,4 +20,22 @@ describe('the registry', () => {
     second();
     expect(heard).toEqual(['add', 'gone']);
   });
+
+  it('tells every listener of an add before a gone another listener raised hearing it', () => {
+    const closer = watched().on((c) => {
+      if (c.kind === 'add' && c.entry.name === 'closed at once') c.entry.mix.close();
+    });
+    const mirror = new Set<number>();
+    const heard: string[] = [];
+    const mirroring = watched().on((c) => {
+      heard.push(c.kind);
+      if (c.kind === 'add') mirror.add(c.entry.id);
+      else mirror.delete(c.id);
+    });
+    mix<object, Pose>(K, { name: 'closed at once' });
+    closer();
+    mirroring();
+    expect(heard).toEqual(['add', 'gone']);
+    expect(mirror.size).toBe(0);
+  });
 });

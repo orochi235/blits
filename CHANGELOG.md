@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A registry change a listener raises while hearing another, such as closing a mix it was just told
+  of, reaches every listener after that one, so none hears a mix gone before it is added.
 - A registry listener's stop, called again after the same callback subscribed anew, no longer takes
   off the new subscription.
 - A watched mix dropped from a shared transport and collected without its watch stopped lets go of

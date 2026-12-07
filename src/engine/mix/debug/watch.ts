@@ -72,14 +72,29 @@ function registry(): Shared {
   return r;
 }
 
-/** A listener that throws stops neither the host's call nor the other listeners. */
+/** Changes raised while listeners are told of another, told in order once that ends. */
+const backlog: [Set<(change: Change) => void>, Change][] = [];
+let telling = false;
+
+/**
+ * A listener that throws stops neither the host's call nor the other listeners. A change a
+ * listener raises waits for every listener to hear the one it heard, so each hears an add first.
+ */
 function tell(fns: Set<(change: Change) => void>, change: Change): void {
-  for (const fn of [...fns])
-    try {
-      fn(change);
-    } catch (err) {
-      throwLater(err);
-    }
+  backlog.push([fns, change]);
+  if (telling) return;
+  telling = true;
+  try {
+    for (let next = backlog.shift(); next !== undefined; next = backlog.shift())
+      for (const fn of [...next[0]])
+        try {
+          fn(next[1]);
+        } catch (err) {
+          throwLater(err);
+        }
+  } finally {
+    telling = false;
+  }
 }
 
 /** The transports whose history the registry's default gave. */
