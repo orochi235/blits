@@ -1,0 +1,192 @@
+import type { Handle, Sent, WatchedFrame } from '../../../types.js';
+import { throwLater } from '../../time/transport/ticker.js';
+import type { Transport } from '../../time/transport/transport.js';
+import type { Mixer } from '../mixer.js';
+import { clone } from './clone.js';
+
+type Any = Mixer<unknown, unknown>;
+
+export interface Held {
+  sync(ts: number): void;
+  free(): void;
+}
+
+/** What one transport has swapped while watched or held. */
+interface Ctl {
+  tapped: number;
+  held: Held | null;
+  /** Puts `sync` back; null while it is the prototype's. */
+  unsync: (() => void) | null;
+}
+
+const ctls = new WeakMap<Transport, Ctl>();
+
+export function ctlOf(t: Transport): Ctl {
+  let c = ctls.get(t);
+  if (c === undefined) {
+    c = { tapped: 0, held: null, unsync: null };
+    ctls.set(t, c);
+  }
+  return c;
+}
+
+/** Puts `sync` on the transport while anything needs it, and takes it off when nothing does. */
+export function fit(t: Transport): void {
+  const c = ctlOf(t);
+  const wants = c.tapped > 0 || c.held !== null;
+  if (wants && c.unsync === null) {
+    const sync = proto(t).sync as (ts: number) => void;
+    c.unsync = swap(t, 'sync', (ts: number) => {
+      for (const m of t.members) flush(m);
+      const held = c.held;
+      if (held === null) sync.call(t, ts);
+      else held.sync(ts);
+    });
+  } else if (!wants && c.unsync !== null) {
+    c.unsync();
+    c.unsync = null;
+  }
+}
+
+/**
+ * Sets `key` on `on` itself, and returns what puts back the function it had. That stays an own
+ * property: deleting one added before another drops the mix or transport into dictionary mode
+ * for good, which slows every later call on it.
+ */
+export function swap(on: object, key: string, fn: unknown): () => void {
+  const o = on as Record<string, unknown>;
+  const was = o[key];
+  o[key] = fn;
+  return () => {
+    o[key] = was;
+  };
+}
+
+export function proto(o: object): Record<string, unknown> {
+  return Object.getPrototypeOf(o) as Record<string, unknown>;
+}
+
+interface Tap {
+  fns: Set<(frame: WatchedFrame<unknown, unknown>) => void>;
+  frame: WatchedFrame<unknown, unknown> | null;
+  /** The subjects the host read this frame and the one before, so a subject read once is not kept. */
+  seen: Set<unknown>;
+  was: Set<unknown>;
+  untap: () => void;
+}
+
+export const taps = new WeakMap<object, Tap>();
+
+export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => void): () => void {
+  let t = taps.get(mix);
+  if (t === undefined) {
+    const p = proto(mix);
+    const probe = p.probe as Any['probe'];
+    const pull = p.pull as Any['pull'];
+    const drain = p.drain as Any['drain'];
+    const puts = [
+      swap(mix, 'probe', (subject: unknown, out?: unknown) => {
+        const pose = probe.call(mix, subject, out);
+        const f = frameOf(mix);
+        f.probed.push({ subject, pose: copy(pose) });
+        (taps.get(mix) as Tap).seen.add(subject);
+        return pose;
+      }),
+      swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
+        const list = Array.isArray(subjects) ? subjects : [...subjects];
+        pull.call(mix, list, into);
+        const columns: Record<string, Float64Array> = {};
+        for (const [k, v] of Object.entries(into)) if (v !== undefined) columns[k] = v.slice();
+        frameOf(mix).pulled.push({ subjects: [...list], columns });
+        const seen = (taps.get(mix) as Tap).seen;
+        for (const s of list) seen.add(s);
+      }),
+      swap(mix, 'drain', (tag?: string) => {
+        const out = drain.call(mix, tag);
+        if (out.length > 0) frameOf(mix).sent.push(...(out as Sent<unknown, unknown>[]));
+        return out;
+      }),
+    ];
+    t = {
+      fns: new Set(),
+      frame: null,
+      seen: new Set(),
+      was: new Set(),
+      untap: () => {
+        for (const put of puts) put();
+      },
+    };
+    taps.set(mix, t);
+    ctlOf(mix.transport).tapped++;
+    fit(mix.transport);
+  }
+  t.fns.add(fn);
+  return stopper(new WeakRef(mix), fn);
+}
+
+/**
+ * What stops one watcher, holding the mix weakly so a debugger that keeps it does not keep the
+ * mix alive. Made out here: a closure made inside `tap` would share the scope that holds the mix.
+ */
+function stopper(
+  ref: WeakRef<Any>,
+  fn: (frame: WatchedFrame<unknown, unknown>) => void,
+): () => void {
+  return () => {
+    const m = ref.deref();
+    const own = m === undefined ? undefined : taps.get(m);
+    if (m === undefined || own === undefined || !own.fns.delete(fn) || own.fns.size > 0) return;
+    untap(m);
+  };
+}
+
+/** Puts back what watching `mix` swapped, whoever is still watching. */
+export function untap(mix: Any): void {
+  const own = taps.get(mix);
+  if (own === undefined) return;
+  own.untap();
+  taps.delete(mix);
+  ctlOf(mix.transport).tapped--;
+  fit(mix.transport);
+}
+
+/** The frame a read lands in, handing the last one over where the mix has moved on since. */
+function frameOf(mix: Any): WatchedFrame<unknown, unknown> {
+  const t = taps.get(mix) as Tap;
+  if (t.frame !== null && t.frame.seq === mix.transport.seq) return t.frame;
+  flush(mix);
+  t.was = t.seen;
+  t.seen = new Set();
+  t.frame = {
+    seq: mix.transport.seq,
+    now: mix.now,
+    timestamp: mix.timestamp,
+    probed: [],
+    pulled: [],
+    sent: [],
+    voices: mix.voices() as Handle<unknown>[],
+  };
+  return t.frame;
+}
+
+function flush(mix: Any): void {
+  const t = taps.get(mix);
+  const frame = t?.frame;
+  if (t === undefined || frame == null) return;
+  t.frame = null;
+  // A debugger's watcher that throws stops neither the host's call nor the other watchers.
+  for (const fn of [...t.fns])
+    try {
+      fn(frame);
+    } catch (err) {
+      throwLater(err);
+    }
+}
+
+function copy<T>(pose: T): T {
+  try {
+    return clone(pose);
+  } catch {
+    return { ...pose };
+  }
+}

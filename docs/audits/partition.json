@@ -710,6 +710,8 @@
   "files": [
    "src/engine/mix/debug/clone.ts",
    "src/engine/mix/debug/drivercheck.ts",
+   "src/engine/mix/debug/hold.ts",
+   "src/engine/mix/debug/tap.ts",
    "src/engine/mix/debug/watch.ts"
   ]
  },
