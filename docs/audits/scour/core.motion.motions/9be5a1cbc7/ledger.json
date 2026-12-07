@@ -1,0 +1,368 @@
+{
+ "area": "core.motion.motions",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "src/values/motion/motions.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.343342,
+   "minutes": 2.6351666666666667,
+   "at": "2026-12-07T05:21:04.249Z",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2729532,
+   "minutes": 1.7504499999999998,
+   "at": "2026-12-07T05:22:50.230Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.28259439999999997,
+   "minutes": 1.8768166666666668,
+   "at": "2026-12-07T05:24:43.795Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Landed status survives playback back into a moving stretch",
+   "where": "src/values/motion/motions.ts:534 (landed)",
+   "severity": "medium",
+   "scenario": "Run a 100 ms linear tween past 100 ms, query its handle's landed status, then set the active voice's rate to -1 and advance the mix until its voice time is 50 ms. Its value moves back toward the start, but the cached LANDED flag still makes the handle report landed. A rate change does not increment the seek counter.",
+   "size": "function",
+   "cause": "cached landing invalidated only by seeks and run writes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An easing that touches its endpoint early leaves landed status stuck true",
+   "where": "src/values/motion/motions.ts:543 (landed)",
+   "severity": "medium",
+   "scenario": "Sample a 100 ms tween with a custom easing that reaches 1 at progress 0.5, dips below 1, and finishes at 1. Asking whether it has landed at 50 ms caches true because the evaluator reports zero distance left at that instant. At 75 ms the tween visibly moves again while the handle still reports landed. The same cache failure occurs when a lightly damped spring briefly meets both settle thresholds near a turning point, then leaves them.",
+   "size": "function",
+   "cause": "instantaneous arrival cached as permanent completion",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Cueing an angle does not shorten the path of an existing stretch",
+   "where": "src/values/motion/motions.ts:207 (cuedOn)",
+   "severity": "medium",
+   "scenario": "Create a tween from 350 to 10 and call its public set or to method with a future timestamp before the cue. That call creates the initial stretch while turns is null. Cue it on a 360-degree angle and read it before the scheduled change. Its first stretch heads through 180 degrees instead of crossing zero along the 20-degree arc.",
+   "size": "design",
+   "cause": "channel turns set after stored targets have been resolved",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Landed checks ignore an older stretch that is playing after a seek",
+   "where": "src/values/motion/motions.ts:540 (landed)",
+   "severity": "medium",
+   "scenario": "With history retaining the old stretch, let a 100 ms tween finish, retarget it at voice time 500 ms, and sample the retarget. Seek the voice to 300 ms with state kept. Sampling shows the first tween at its completed target, with no change pending. The handle reports false solely because the newest stretch starts after 300 ms.",
+   "size": "function",
+   "cause": "checks the latest stored run instead of the stretch playing at the requested time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An undamped subject can hide a pending change from landsIn",
+   "where": "src/values/motion/motions.ts:589 (landsIn)",
+   "severity": "low",
+   "scenario": "Sample two subjects of a drift moving at 1 unit per second and queue a future push of 0 for the second. The query returns Infinity immediately for the first subject, skipping the second subject's pending change. The documented answer with a change waiting is 0. Reversing the order in which the subjects were first sampled gives that answer.",
+   "size": "line",
+   "cause": "infinity short circuit bypasses pending-change detection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A fresh stretch can reuse replacement velocity after the subject is released",
+   "where": "src/values/motion/motions.ts:309 (withLent)",
+   "severity": "medium",
+   "scenario": "Cue a replacement glide whose own velocity is zero while the old voice moves at 100 units per second. After the replacement has sampled, fade that subject out and bring it back via the patch's set method. Release forgets its run, but the fresh run adds the original 100 units per second again. The old voice is already gone and the new life should start from the patch's own velocity. The same map also keeps object keys strongly reachable through a retained patch after release.",
+   "fix": [
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "size": "function",
+   "cause": "cue-time velocity saved beyond the subject's initial life",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A nested wider read can make an outer read return the nested value",
+   "where": "src/values/motion/motions.ts:645 (read)",
+   "severity": "low",
+   "scenario": "From a scalar tween's custom easing, read an initialized five-axis spring while the common read scratch is still four axes wide. The spring replaces readScratch. The outer tween writes into its captured old arrays, then the public MotionPatch.read reads the new arrays and returns the spring's first axis as the tween value and velocity.",
+   "fix": [
+    "src/values/motion/motion.ts"
+   ],
+   "size": "function",
+   "cause": "result buffers selected again after executing user callbacks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A nested read can turn off the outer tween's velocity calculation",
+   "where": "src/values/motion/motions.ts:655 (read)",
+   "severity": "low",
+   "scenario": "Read a tween at its midpoint with an easing function that reads a separate spring before returning its input. The nested read leaves sloped(false) installed. Once easing returns, the outer tween skips its slope calculation and returns zero velocity for a linear tween in flight.",
+   "fix": [
+    "src/values/motion/easing/tweened.ts"
+   ],
+   "size": "function",
+   "cause": "global slope flag reset instead of restored",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A failed first stretch can set the axis count permanently",
+   "where": "src/values/motion/motions.ts:281 (fresh)",
+   "severity": "low",
+   "scenario": "Ask a vector tween to start a two-axis subject whose duration callback returns 0. The call throws, and no slot is created, but the patch has already fixed its axis count at two. Retry after fixing the subject's data to provide three-axis values and a valid duration. The otherwise unused patch rejects the corrected input.",
+   "size": "line",
+   "cause": "shape state published before duration and edges are validated",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Trace plans an unmet tween using a discarded first stretch",
+   "where": "src/values/motion/motions.ts:795 (ahead)",
+   "severity": "low",
+   "scenario": "Trace an unprobed subject from voice time 0 to 300 ms on a linear 0-to-100 tween whose duration supplier returns 100 ms on its first call and 250 ms thereafter. Planning calls fresh and records the 100 ms endpoint. Projection sampling calls fresh again because the plan's stretch was discarded. The interval from 100 to 300 ms is treated as straight and its samples at roughly 167 and 233 ms extrapolate to 120 at 300 ms, where the tween actually holds 100.",
+   "size": "function",
+   "cause": "planning and projection initialize the same subject independently",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Replacement velocity keeps a dropped object subject strongly reachable.",
+   "where": "src/values/motion/motions.ts:303 (lend)",
+   "severity": "medium",
+   "scenario": "Cue a replacement spring for an object that has nonzero incoming velocity, then drop the subject and keep the replacement patch for later use. Releasing the subject clears its run and slot, but the patch still holds the object as a key in the loan Map. If the same object is met afresh later, the old replacement velocity is also added again.",
+   "fix": [
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "size": "function",
+   "cause": "replacement velocity has no per-subject release",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A nested duration callback can change another subject's stored value kind.",
+   "where": "src/values/motion/motions.ts:255 (slot)",
+   "severity": "low",
+   "scenario": "Before cueing, initialize a numeric tween subject whose per-subject duration callback initializes a second subject with a one-element array value on the same patch. Both pass the axis count check. The nested initialization overwrites freshFlags after the numeric subject set it, so reading the numeric subject returns an array. The same scratch field is used by freshRun.",
+   "size": "function",
+   "cause": "scratch flags survive across a user callback that can initialize another subject",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A rejected cue can change how a running patch aims its next stretch.",
+   "where": "src/values/motion/motions.ts:207 (cuedOn)",
+   "severity": "medium",
+   "scenario": "Run a tween on a degree angle in one mix. Attempt to cue that same patch on a plain numeric channel in another mix with both target and subjects supplied. The cue throws for the conflicting options, but its compatibility check already cleared the patch's turns. Retarget the original voice from near 350° to 10° and it now takes the long route.",
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "compatibility checking installs channel configuration before cue validation succeeds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A change for a subject outside the voice keeps the handle from landing.",
+   "where": "src/values/motion/motions.ts:535 (landed)",
+   "severity": "medium",
+   "scenario": "Cue a tween for subjects ['a'], sample 'a' through completion, and call patch.to('b', 20). The patch creates a run and queues a change for 'b', but the voice never samples 'b' to commit it. The handle reports landed as false indefinitely even though every subject the voice reaches is at rest.",
+   "fix": [
+    "src/values/motion/laws/stretch.ts",
+    "src/engine/voice/stagger/strays.ts"
+   ],
+   "size": "function",
+   "cause": "the landed scan includes subjects outside the owner's reach",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "landsIn overestimates the wait for a step-start tween.",
+   "where": "src/values/motion/motions.ts:571 (landsIn)",
+   "severity": "medium",
+   "scenario": "At 250 ms into a 1,000 ms tween with easing { steps: 2, jump: 'start' }, landsIn returns 750 ms. The easing reaches 1 at 500 ms and stays there, so landed can turn true after just another 250 ms. A host using the reported wait misses the first frame at rest.",
+   "size": "function",
+   "cause": "tween duration is treated as the earliest possible arrival for every easing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 919
+}
