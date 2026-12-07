@@ -231,7 +231,12 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     changed: (voice) => {
       mix.frame = nextFrame();
       reorigin(mix, voice, mix.now);
-      if (voice.holding !== null) descendants(voice, (v) => reorigin(mix, v, mix.now));
+      // Its children's marks read its clock, so they move with it.
+      if (voice.holding !== null)
+        descendants(voice, (v) => {
+          reorigin(mix, v, mix.now);
+          mix.markIx.touch(mix, v);
+        });
       noted(mix, voice);
       mix.lanes?.refill();
     },

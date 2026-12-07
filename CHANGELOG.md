@@ -167,6 +167,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   played, and the arc showed nothing there.
 - `marks` reports an owner's `coast`, `out` and `end` anew once a child is cued under it, retimed,
   or leaves, where it used to keep the times it worked out before the change.
+- `marks` moves the marks of an owner's children when the owner's rate changes, where it used to
+  report their old times until the next sync.
 
 ## 1.8.2
 

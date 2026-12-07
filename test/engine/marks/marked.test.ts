@@ -255,4 +255,14 @@ describe('marks an owner reads from its children', () => {
     m.cue({ owner: o, patch: patch<Part, Pose>(200, () => ({ x: 1 }), { writes: ['x'] }) });
     expect(m.marks(-1, 1e9).find((k) => k.name === 'o' && k.mark === 'end')?.timestamp).toBe(200);
   });
+
+  it('moves a child’s marks when its owner’s rate changes', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const o = m.owns({});
+    m.cue({ owner: o, name: 'k', start: 100, patch: still });
+    expect(m.marks(-1, 1e9).find((k) => k.name === 'k' && k.mark === 'start')?.timestamp).toBe(100);
+    o.rate = 2;
+    expect(m.marks(-1, 1e9).find((k) => k.name === 'k' && k.mark === 'start')?.timestamp).toBe(50);
+  });
 });
