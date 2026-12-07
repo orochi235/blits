@@ -478,12 +478,14 @@ describe('a read of a numbered frame', () => {
       { writes: ['x'] },
     );
     const m = mix<Part, Pose>(K, { history: { ms: 5000, every: 0 } });
-    m.cue({ patch: count });
+    const h = m.cue({ patch: count });
     m.sync(0);
     m.rate = 0;
     const seqs: number[] = [];
     for (const t of [100, 200, 300]) {
       m.sync(t);
+      // Read again at the same mix time, so each frame keeps a copy of its own.
+      h.seek(0);
       m.probe(a);
       seqs.push(m.seq);
     }
