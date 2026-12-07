@@ -13,10 +13,14 @@ export interface Sounds {
   play(sound: Sound, shell: Shell, time: number): void;
   /** A whistle nobody is using, or undefined when every one is in the air. */
   borrow(): Whistle | undefined;
+  /** Takes a whistle back, fading it out from whatever level its shell left it at. */
   giveBack(whistle: Whistle): void;
 }
 
 const WHISTLES = 6;
+
+/** How long a whistle given back takes to fall silent, in seconds. */
+const FADE_S = 0.02;
 
 /** A source refuses a start at or before its last, so each plays no earlier than just after it. */
 function inOrder(): (time: number) => number {
@@ -109,6 +113,11 @@ export function createSounds(): Sounds {
     },
     borrow: () => idle.pop(),
     giveBack: (whistle) => {
+      // The driver's detach holds the level its shell left; a whistle given back mid-rise would
+      // sound on.
+      const now = Tone.immediate();
+      whistle.gain.cancelAndHoldAtTime(now);
+      whistle.gain.linearRampToValueAtTime(0, now + FADE_S);
       idle.push(whistle);
     },
   };
