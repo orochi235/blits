@@ -166,6 +166,13 @@ export function App() {
     <PanelTabs
       tab={tab}
       onTab={setTab}
+      notice={
+        refusedLink && (
+          <p className={s.row} role="status">
+            The shared link holds no composition the playground can load.
+          </p>
+        )
+      }
       plots={
         <>
           <Inspector player={player} comp={comp} />
@@ -182,7 +189,6 @@ export function App() {
           subject={shown !== null ? subjects[shown] : undefined}
           live={live}
           shared={shared}
-          refusedLink={refusedLink}
           linkRef={linkRef}
           onAddVoice={addVoice}
           onAddGroup={addGroupOf}
