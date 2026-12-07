@@ -386,10 +386,11 @@ function lineUp<I, O>(
 
 /**
  * Fits again each span with a child still to start whose anchored `earliest` answers differently
- * than at its last fit: an anchor that has come to have an answer, or moved.
+ * than at its last fit: an anchor that has come to have an answer, or moved. Whether it fit any.
  */
-export function refloor<I, O>(mix: Mixer<I, O>): void {
-  if (mix.projecting) return;
+export function refloor<I, O>(mix: Mixer<I, O>): boolean {
+  if (mix.projecting) return false;
+  let any = false;
   for (const span of mix.owners ?? []) {
     if (span.fitting === null || span.state === 'done') continue;
     const moved = (span.holding?.children ?? []).some((c) => {
@@ -398,8 +399,12 @@ export function refloor<I, O>(mix: Mixer<I, O>): void {
       const t = resolve(mix, e, c, Number.NEGATIVE_INFINITY) ?? Number.NaN;
       return !Object.is(t, c.floorSeen);
     });
-    if (moved) refit(mix, span);
+    if (moved) {
+      refit(mix, span);
+      any = true;
+    }
   }
+  return any;
 }
 
 /** Whether a span whose last child just left at mix time `at` stays, its budget not yet out. */

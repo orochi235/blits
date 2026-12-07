@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice anchored to a span child is placed in the same sync as the child's `earliest` floor
+  places it, rather than one sync later.
 - A long-lived owner no longer keeps a record of every finished child's coast: without history it
   keeps the latest, and with it only those a seek back can still reach.
 - A voice anchored to a `next` mark starts from that mark, partway in, when a frame passes it,

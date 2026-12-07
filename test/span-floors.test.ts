@@ -64,6 +64,28 @@ describe('a span child with an earliest start', () => {
     expect(m.probe({ id: 'r' }).x).toBeCloseTo(0.5, 9);
   });
 
+  it('places a follower outside the span in the same sync as its floor places the child', () => {
+    const m = mix<Row, Pose>(K);
+    m.sync(0);
+    const s = m.span({ name: 'phase' });
+    m.cue({
+      patch: write(500),
+      owner: s,
+      name: 'kid',
+      score: 'k',
+      earliest: { with: { score: 'k', name: 'go' } },
+    });
+    const f = m.cue({
+      patch: write(100),
+      name: 'f',
+      anchor: { start: { with: { score: 'k', name: 'kid' } } },
+    });
+    m.sync(50);
+    m.announce('go', { at: 100, score: 'k' });
+    m.sync(100);
+    expect([at(m, 'kid', 'start'), f.state]).toEqual([[100], 'live']);
+  });
+
   it('waits alone under together', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);

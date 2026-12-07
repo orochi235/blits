@@ -48,6 +48,13 @@ export function startAt<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: numbe
  * settles in one sync.
  */
 export function place<I, O>(mix: Mixer<I, O>): void {
+  settle(mix);
+  // A span child newly placed by a refit is followed in this same sync.
+  if (refloor(mix)) settle(mix);
+}
+
+/** Places every anchored voice, in rounds until none moves. */
+function settle<I, O>(mix: Mixer<I, O>): void {
   for (let round = 0; round <= mix.cued.length; round++) {
     let moved = false;
     for (const voice of mix.cued) {
@@ -114,5 +121,4 @@ export function place<I, O>(mix: Mixer<I, O>): void {
     }
     if (!moved) break;
   }
-  refloor(mix);
 }
