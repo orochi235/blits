@@ -45,7 +45,8 @@ export type ArcPart<I, O, H = unknown> = ArcVoice<I, O, H> | readonly ArcVoice<I
  * @category score
  */
 export interface ArcSpec<I, O, H = unknown> extends Omit<OwnerSpec<I, H>, 'freeze'> {
-  /** What plays as it arrives. Its end is the arc's `in` mark. */
+  /** What plays as it arrives. The arc's `in` mark is at the later of this part's end and the
+   * arc's own fade-in completing, if the arc makes it fully in. */
   enter?: ArcPart<I, O, H>;
   /** What plays between the two, over the hold. Its end is the arc's `coast` mark. */
   active?: ArcPart<I, O, H>;

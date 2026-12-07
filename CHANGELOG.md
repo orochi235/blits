@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify that an arc’s in mark also waits for its own fade-in.
+
 - Clarify how remapped passes contribute to the duration of an arc’s parts.
 
 - Clarify that a retimed booking is taken again only once its new time enters the booking window.
