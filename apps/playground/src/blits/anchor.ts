@@ -73,7 +73,9 @@ const matches = (asker: Item, y: Item, q: Query): boolean =>
   (q.tag === undefined || (y.tags ?? []).includes(q.tag)) &&
   (q.writes === undefined || ('patch' in y && (writesOf(y.patch) as string[]).includes(q.writes)));
 
-const itemsOf = (c: Composition): Item[] => [...c.voices, ...(c.groups ?? [])];
+export function matchingItems(c: Composition, asker: Item, q: Query): Item[] {
+  return orderedItems(c).filter((item) => item.id !== asker.id && matches(asker, item, q));
+}
 
 const announced = (c: Composition, asker: Item, q: Query): boolean =>
   hears(asker, q) &&

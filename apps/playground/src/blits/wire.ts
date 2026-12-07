@@ -1,11 +1,12 @@
+import type { Query } from '@msb235/blits';
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { findsOnly, markQueryFor, waitOn, waitsOnSelfIn } from './anchor';
+import { findsOnly, markQueryFor, matchingItems, waitOn, waitsOnSelfIn } from './anchor';
 import { blendOf, setBlend, withVoice } from './blend';
 import { type Composition, type Group, isExpr, type Voice } from './composition';
 import { setGroup } from './groupEdits';
 import { underSpan } from './groups';
 import { load } from './load';
-import { markOf } from './markNode';
+import { markId, markOf } from './markNode';
 import { sameJson } from './same';
 
 /**
@@ -63,23 +64,46 @@ function weighted(c: Composition, node: string, code: string): Composition {
   return setGroup(c, { ...g, weight: { code } });
 }
 
+function queryForMark(
+  c: Composition,
+  item: Voice | Group,
+  node: string,
+): string | Query | undefined {
+  const mark = markOf(node);
+  if (mark === undefined) return;
+  const { name, score } = mark;
+  const q = markQueryFor(item, name, score);
+  if (q === undefined) return;
+  const query = typeof q === 'string' ? { name: q } : q;
+  const members = 'patch' in item ? (blendOf(c, item)?.members ?? [item]) : [item];
+  const otherAnswers = members.some((member) => matchingItems(c, member, query).length > 0);
+  const count = (c.announced ?? []).filter((a) => a.name === name && a.score === score).length;
+  if (!otherAnswers && node === markId(score, name, Math.max(0, count - 1))) return q;
+  if (count > 0 && node === markId(score, name)) return { ...query, resolver: 'first' };
+}
+
 function placed(
   c: Composition,
   node: string,
   slot: 'start' | 'end',
-  from: Voice | Group | { mark: string; score?: string },
+  from: Voice | Group | string,
   edge: 'start' | 'end',
 ): Composition {
   const id = idOf(node);
   const item = itemOf(c, node);
-  const name = 'mark' in from ? from.mark : from.name;
-  if (!item || (!('mark' in from) && item.id === from.id) || (slot === 'start' && underSpan(c, id)))
+  if (
+    !item ||
+    (typeof from !== 'string' && item.id === from.id) ||
+    (slot === 'start' && underSpan(c, id))
+  )
     return c;
-  // blits looks for a name only among the asker's siblings on its score, where another sharing it
-  // may answer instead, and for the host's mark only there or under a query naming its score.
   const q =
-    'mark' in from ? markQueryFor(item, name, from.score) : findsOnly(c, item, from) && name;
-  if (!q) return c;
+    typeof from === 'string'
+      ? queryForMark(c, item, from)
+      : findsOnly(c, item, from)
+        ? from.name
+        : undefined;
+  if (q === undefined) return c;
   const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;
   const next =
@@ -111,9 +135,7 @@ export function wired(
   if (rf === 'signal') {
     if (rt === 'weight') next = weighted(c, to.node, code.get(from.node) ?? '');
   } else if (rf !== 'weight' && (rt === 'start' || rt === 'end')) {
-    const mark = markOf(from.node);
-    const source =
-      rf === 'mark' ? mark && { mark: mark.name, score: mark.score } : itemOf(c, from.node);
+    const source = rf === 'mark' ? from.node : itemOf(c, from.node);
     if (source !== undefined) next = placed(c, to.node, rt, source, rf === 'end' ? 'end' : 'start');
   }
   return next !== c && load(next) !== null ? next : null;
