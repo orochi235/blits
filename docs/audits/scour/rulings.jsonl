@@ -901,3 +901,4 @@
 {"area":"core.mix.debug.watch","commit":"5ffda086374efb4b3272abffcdfc46a1169116ec","id":"D14","ruling":"fixed","why":"The registry remembers pre-sync subject probes without a watcher.","in":"1fbb8915","date":"2026-12-07T22:07:11.810Z"}
 {"area":"core.mix.debug.watch","commit":"5ffda086374efb4b3272abffcdfc46a1169116ec","id":"D29","ruling":"fixed","why":"Registry copies share one notification queue.","in":"e2470fcb","date":"2026-12-07T22:07:12.473Z"}
 {"area":"core.voice.records","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D10","ruling":"fixed","why":"Touch already relinks a stale chain before clearing its cached deltas, as the baseline regression verified.","in":"94e5de7a46","date":"2026-12-07T22:18:15.383Z"}
+{"area":"core.voice.stagger","commit":"d745a1a2e9a394bf8fa8a65791225d3dc681aae1","id":"D1","ruling":"fixed","why":"The earlier stagger reservation repair addresses this case.","in":"e65ff437","date":"2026-12-07T22:23:00.725Z"}
