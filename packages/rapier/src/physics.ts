@@ -102,8 +102,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
   const dims = dimsOf(rapier);
   const g = gravity ?? (dims.n === 2 ? [0, -9.81] : [0, -9.81, 0]);
   const stepMs = rest.stepMs ?? 1000 / 60;
+  if (!Number.isFinite(stepMs) || stepMs <= 0)
+    throw new RangeError('blits-rapier: stepMs must be finite and positive');
   // Two frames' mix times this close are one frame played again, rounded apart.
-  const EPS = stepMs / 1000;
+  const EPS = stepMs * 1e-9;
   const name = rest.name ?? 'physics';
   const transport = rest.transport;
   // A mix naming no history keeps the one a debugger gives mixes made from now on.
@@ -158,7 +160,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     },
     {
       writes: [],
-      state: () => worlds.create(dims.vector(g)),
+      state: () =>
+        closed
+          ? { bytes: null, world: null, handles: new Map(), t: Number.NaN }
+          : worlds.create(dims.vector(g)),
       step: (s, dt, _subject, setting) => {
         if (closed) return;
         const w = worlds.of(s);
@@ -167,12 +172,17 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         // or a frame's reading before the end of the step goes to the one after.
         const take = (end: number, ms: number) =>
           stepWorld(s, w, log, frames.at(end - EPS), end, ms, EPS, dims);
-        if (Number.isFinite(dt)) take(to, dt);
+        if (Number.isFinite(dt)) {
+          if (to > s.t + EPS || Number.isNaN(s.t)) take(to, dt);
+        }
         // Reduced motion steps once a frame by Infinity, so animation snaps to its end. A world has
         // no end, so it takes the steps it owes, as it would have.
-        else
-          for (let base = s.t, n = 1; base + n * stepMs <= to + EPS; n++)
-            take(base + n * stepMs, stepMs);
+        else {
+          const base = s.t;
+          const due = Math.floor((to - base + EPS) / stepMs);
+          const cap = rest.maxDt === undefined ? due : Math.floor(rest.maxDt / stepMs);
+          for (let n = Math.max(1, due - cap + 1); n <= due; n++) take(base + n * stepMs, stepMs);
+        }
       },
       clone: copy,
       pack,

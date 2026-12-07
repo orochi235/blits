@@ -8,6 +8,11 @@ section here.
 
 ### Fixed
 
+- Reduced motion honors the physics catch-up limit, waits for each full fixed step, and can be
+  turned off without integrating the same steps again. Invalid physics step intervals throw at
+  construction. Calls and controls just before a step boundary apply to the expected step.
+- Debugger probes after closing physics no longer allocate another native world.
+
 - A transport seek listener reads the body pose at the seek destination, and seeking to a frame
   before the world was added hides it even when both frames share a time.
 

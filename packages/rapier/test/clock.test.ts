@@ -194,3 +194,27 @@ it('replays a step through a frame paused at its end with the push it took', () 
   sim.mix.seek(1320);
   expect(pose()).toEqual(want);
 });
+
+it('bounds reduced-motion catch-up and does not repeat it when motion resumes', () => {
+  let reduced = true;
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    stepMs: 16,
+    maxDt: 48,
+    reduce: () => reduced,
+  });
+  const step = vi.spyOn(R2.World.prototype, 'step');
+  try {
+    sim.sync(0);
+    sim.sync(15.99);
+    expect(step).not.toHaveBeenCalled();
+    sim.sync(160);
+    expect(step).toHaveBeenCalledTimes(3);
+    reduced = false;
+    sim.sync(176);
+    expect(step).toHaveBeenCalledTimes(4);
+  } finally {
+    step.mockRestore();
+    sim.close();
+  }
+});
