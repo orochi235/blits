@@ -116,6 +116,14 @@ describe('flowOf', () => {
     expect(labels.sort()).toEqual(['0.25', '0.75']);
   });
 
+  it('draws a voice whose role is a name every object inherits as unblended', () => {
+    const c: Composition = {
+      ...comp([voice({ role: 'toString' })]),
+      blends: { other: { code: '() => 0.5' } },
+    };
+    expect(flowOf(c).nodes.some((n) => n.id.endsWith(':blend'))).toBe(false);
+  });
+
   it('marks a level the composition lacks', () => {
     const c = comp([voice({ weight: { code: 'level("gone")' } })]);
     expect(node(c, 'level:gone')).toMatchObject({ faulted: true, detail: 'missing: reads 0' });

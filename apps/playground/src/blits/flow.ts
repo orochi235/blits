@@ -1,5 +1,6 @@
 import type { Kit } from '@msb235/blits';
 import type { Flow } from '@pg/widgets/FlowDiagram/types';
+import { blendBy } from './blend';
 import { type Composition, isExpr } from './composition';
 import { Builder, type SignalFlow, STEPS } from './flowSignals';
 import { CHANNELS, type ChannelName, DEFAULT_RULES, KIT, type Mixed } from './kit';
@@ -71,7 +72,7 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
   const written = new Set<ChannelName>();
   const writes: [string, ChannelName][] = [];
   for (const v of comp.voices) {
-    const by = v.role === undefined ? undefined : comp.blends?.[v.role];
+    const by = blendBy(comp, v.role);
     const id = b.node({
       id: `voice:${v.id}`,
       kind: 'voice',

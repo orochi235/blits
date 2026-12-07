@@ -31,9 +31,15 @@ export interface Blend {
   members: Voice[];
 }
 
+/** The signal role `role` is blended by, if it is blended; never one `Object` lends every object. */
+export const blendBy = (c: Composition, role: string | undefined): Expr | undefined =>
+  role !== undefined && c.blends !== undefined && Object.hasOwn(c.blends, role)
+    ? c.blends[role]
+    : undefined;
+
 /** The blend voice `v` is a member of, if its role is one. */
 export function blendOf(c: Composition, v: Pick<Voice, 'role'>): Blend | undefined {
-  const by = v.role === undefined ? undefined : c.blends?.[v.role];
+  const by = blendBy(c, v.role);
   if (v.role === undefined || by === undefined) return undefined;
   return { role: v.role, by, members: c.voices.filter((x) => x.role === v.role) };
 }
