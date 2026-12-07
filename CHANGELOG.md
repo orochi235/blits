@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver` reports a driver that throws a value with no string conversion, such as
+  `Object.create(null)`, where it used to throw a `TypeError` of its own.
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
 - `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an

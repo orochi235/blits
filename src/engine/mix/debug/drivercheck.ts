@@ -3,7 +3,7 @@ import type { Mix } from '../../../types/mix.js';
 import type { Transport } from '../../../types/transport.js';
 import { same } from '../../history/history.js';
 import { transport as makeTransport } from '../../time/transport/transport.js';
-import { clone } from './clone.js';
+import { describe, show, snapshot } from './outputs.js';
 
 /**
  * What a driver's scene is made on: a mix built with these options plays it. A driver that makes
@@ -105,29 +105,6 @@ function run(scene: DriverScene, shared: boolean, ms: number) {
     },
   };
 }
-
-/** An output as it stands, so a driver that reuses one object in place keeps each frame's own. */
-function snapshot(v: unknown): unknown {
-  try {
-    return clone(v);
-  } catch {
-    return v;
-  }
-}
-
-/** A short rendering of an output, for a problem's sentence. */
-const show = (v: unknown) => {
-  let s: string;
-  try {
-    s = JSON.stringify(v, (_k, x) => (typeof x === 'bigint' ? `${x}n` : x)) ?? String(v);
-  } catch {
-    // A cycle, or a value that throws when read.
-    s = String(v);
-  }
-  return s.length > 80 ? `${s.slice(0, 77)}...` : s;
-};
-
-const describe = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
  * What a driver does that a host cannot rely on, one sentence per problem; empty when none. It
