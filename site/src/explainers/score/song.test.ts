@@ -4,8 +4,10 @@ import { Player } from '../kit/player';
 import { FRAME } from '../kit/scene';
 import { cutEvents } from './cut';
 import {
+  chordName,
   cutEnd,
   K,
+  type Note,
   type Pose,
   type SongConfig,
   SUBJECTS,
@@ -83,4 +85,50 @@ describe('the score timeline', () => {
     expect(cutEnd({ tempo: 160, lag: 1 }) - cutEnd(c)).toBe(375);
     expect(cutEnd({ tempo: 200, lag: 0 })).toBeLessThan(cutEnd(c));
   });
+});
+
+it('plays a diatonic third above the seventh syllable of each first answer', () => {
+  for (const name of ['fa-la 1', 'fa-la 2']) {
+    const hit = voices({ ...c, mode: 'major' }).find((v) => v.name === name)?.spec.hits?.[6];
+    expect((hit?.event as Note | undefined)?.midi).toEqual([62, 66]);
+  }
+});
+
+it('raises the bridge’s written sharp without altering the harmony', () => {
+  const hit = voices({ ...c, mode: 'major' }).find((v) => v.name === 'fa-la 3')?.spec.hits?.[1];
+  expect((hit?.event as Note | undefined)?.midi).toEqual([68, 71]);
+});
+
+it('spells chord roots by their scale degree', () => {
+  expect(chordName(4, { key: 'C♯', mode: 'major' })).toBe('G♯');
+  expect(chordName(6, { key: 'F♯', mode: 'major' })).toBe('E♯°');
+  expect(chordName(4, { key: 'A♭', mode: 'major' })).toBe('E♭');
+});
+
+it.each([Infinity, 8350])('leaves the full tail after the last end with cut %s', (cut) => {
+  const config = { ...c, cut };
+  let marks: () => Marked[] = () => [];
+  const duration = songMs(config);
+  const p = new Player(
+    {
+      kit: K,
+      subjects: () => SUBJECTS,
+      voices,
+      events: cutEvents,
+      attach(m) {
+        marks = readMarks(m);
+        return { close() {} };
+      },
+    },
+    config,
+    { name: 'score tail', duration },
+  );
+  try {
+    const f = p.at(duration);
+    const last = f.handles[f.voices.findIndex((v) => v.name === 'fa-la 4')];
+    const end = marks().find((m) => m.mark === 'end' && m.voice === last?.id)?.timestamp;
+    expect(end).toBeCloseTo(duration - 1500);
+  } finally {
+    p.close();
+  }
 });
