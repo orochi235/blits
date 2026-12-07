@@ -6,6 +6,7 @@ import { tint } from './ink';
 const STEP_MS = 250;
 
 export interface Track {
+  key?: string;
   name: string;
   color: string;
   /** When each sample was taken, ms into the run; every list below is at these. */
@@ -39,24 +40,27 @@ export function Timeline({
   seek(to: (t: number) => number): void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const firstTrack = useRef<HTMLDivElement>(null);
   /** The pointer dragging the time, which alone moves it until it lets go. */
   const held = useRef<number | null>(null);
   const paths = useMemo(
     () =>
       tracks.map((tr) => ({
-        area: area(tr.weights, tr.at, duration, 0.1),
+        area: area(tr.weights, tr.at, duration),
         line: tr.values ? curve(spread(tr.values), tr.at, duration) : '',
       })),
     [tracks, duration],
   );
   const id = useId();
+  const clamp = (v: number) => Math.min(duration, Math.max(0, v));
+  const shown = clamp(t);
 
   useEffect(() => {
-    box.current?.style.setProperty('--at', (duration > 0 ? t / duration : 0).toFixed(5));
-  }, [t, duration]);
+    box.current?.style.setProperty('--at', (duration > 0 ? shown / duration : 0).toFixed(5));
+  }, [shown, duration]);
 
   const msAt = (e: PointerEvent<HTMLDivElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
+    const r = (firstTrack.current ?? e.currentTarget).getBoundingClientRect();
     return (Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) || 0) * duration;
   };
 
@@ -69,8 +73,8 @@ export function Timeline({
       aria-label="Time"
       aria-valuemin={0}
       aria-valuemax={Math.round(duration)}
-      aria-valuenow={Math.round(t)}
-      aria-valuetext={`${(t / 1000).toFixed(2)} s`}
+      aria-valuenow={Math.round(shown)}
+      aria-valuetext={`${(shown / 1000).toFixed(2)} s`}
       onKeyDown={(e) => {
         const by = {
           ArrowLeft: -STEP_MS,
@@ -78,7 +82,6 @@ export function Timeline({
           ArrowRight: STEP_MS,
           ArrowUp: STEP_MS,
         }[e.key];
-        const clamp = (v: number) => Math.min(duration, Math.max(0, v));
         let to: ((now: number) => number) | undefined;
         if (by !== undefined) to = (now) => clamp(now + by * (e.shiftKey ? 4 : 1));
         else if (e.key === 'Home') to = () => 0;
@@ -88,7 +91,7 @@ export function Timeline({
         seek(to);
       }}
       onPointerDown={(e) => {
-        if (held.current !== null) return;
+        if (e.button !== 0 || held.current !== null) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         held.current = e.pointerId;
         const ms = msAt(e);
@@ -119,7 +122,12 @@ export function Timeline({
           </>
         );
         return (
-          <div key={tr.name} className="timeline-track" style={tint('--track', tr.color)}>
+          <div
+            key={tr.key ?? i}
+            ref={i === 0 ? firstTrack : undefined}
+            className="timeline-track"
+            style={tint('--track', tr.color)}
+          >
             <svg
               className="timeline-ahead"
               viewBox="0 0 1 1"

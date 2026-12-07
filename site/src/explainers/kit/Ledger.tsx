@@ -16,7 +16,9 @@ export function Ledger<I, O>({
   format?: Partial<Record<string, (v: unknown) => ReactNode>>;
   toggles?: readonly Switch[];
 }) {
-  const show = (key: string, v: unknown): ReactNode => {
+  const show = (key: string, value: Record<string, unknown>): ReactNode => {
+    const v = Object.hasOwn(value, key) ? value[key] : undefined;
+    if (v === undefined) return fmt(v);
     const f = format && Object.hasOwn(format, key) ? format[key] : undefined;
     if (f) return f(v);
     return fmt(v);
@@ -63,10 +65,12 @@ export function Ledger<I, O>({
                   </>
                 )}
               </th>
-              <td className="num">{h ? fmt(h.weightOf(frame.subjects[focus] as I)) : ''}</td>
+              <td className="num">
+                {h ? fmt(h.weightOf(frame.subjects[focus] as I) * (frame.fade ?? 1)) : ''}
+              </td>
               {channels.map((c) => (
                 <td key={c} className="num">
-                  {v ? show(c, alone[c]) : ''}
+                  {v ? show(c, alone) : ''}
                 </td>
               ))}
             </tr>
@@ -79,7 +83,7 @@ export function Ledger<I, O>({
           <td className="num" />
           {channels.map((c) => (
             <td key={c} className="num">
-              {show(c, pose[c])}
+              {show(c, pose)}
             </td>
           ))}
         </tr>

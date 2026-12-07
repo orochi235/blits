@@ -38,6 +38,6 @@ export function readInk(el: Element): Ink {
     soft: get('--ink-soft'),
     rule: get('--rule'),
     light: get('--light'),
-    voice: (color) => slots[color] ?? color,
+    voice: (color) => (Object.hasOwn(slots, color) ? (slots[color] as string) : color),
   };
 }

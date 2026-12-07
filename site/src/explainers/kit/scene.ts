@@ -76,6 +76,8 @@ export interface Frame<I, O> {
   handles: Handle[];
   /** What `record` returned, oldest first, one entry per frame. */
   history: { t: number; values: number[] }[];
+  /** How much of a settled frame the explainer displays. Live frames have weight 1. */
+  fade?: number;
   /** True while `syncing` says the host is getting no frames. */
   hidden: boolean;
 }
