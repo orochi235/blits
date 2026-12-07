@@ -1,4 +1,5 @@
 import { Col } from '../columns.js';
+import { literal, MAX_F32 } from './literal.js';
 
 /** A voice's timing bits in its table row. */
 // biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package; see `Row` in src/engine/lanes/lane.ts
@@ -47,7 +48,7 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
       if ((flags & ${Flag.FREEZES_AFTER}u) != 0u) { e = span; }
     }
   }
-  if (!(duration > 0.0)) { return BlitsClock(true, e, 0.0, 0i); }
+  if (!(duration > 0.0 && duration <= ${literal(MAX_F32)})) { return BlitsClock(true, e, 0.0, 0i); }
   if (finite && e >= span) { return BlitsClock(true, e, 1.0, last_pass); }
   // Voice time 0 exactly, which e - start in f32 can't promise once B is large.
   if (at_start) { return BlitsClock(true, e, 0.0, 0i); }

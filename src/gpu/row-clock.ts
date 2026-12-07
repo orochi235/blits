@@ -24,7 +24,8 @@ export function rowClock<I, O>(
   if (timing === undefined || timing.delays === NONE)
     throw new Error('blits: a row clock for a voice with no delays');
   const now = mix.now;
-  const { duration, passes, span } = voice;
+  const { passes, span } = voice;
+  const duration = Number.isFinite(voice.duration) ? voice.duration : 0;
   const finite = Number.isFinite(span);
   const raw = voice.rawAt(now, 0);
   let first = 0;
