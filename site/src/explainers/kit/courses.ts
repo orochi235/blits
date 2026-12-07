@@ -1,4 +1,5 @@
 import { css } from '@msb235/blits';
+import { extrema } from '@pg/widgets/ScoreLanes/track';
 import { Player } from './player';
 import { FRAME, type Scene } from './scene';
 import type { Track } from './Timeline';
@@ -26,43 +27,52 @@ export function coursesOver<I, O, C>(
   duration: number,
   name: string,
 ): Course[] {
-  const n = Math.floor(duration / FRAME + 1e-6) + 1;
-  const at = Array.from({ length: n }, (_, k) => k * FRAME);
-  const player = new Player(scene, config, { name, duration, listed: false });
   const voices = scene.voices(config);
+  if (voices.length === 0) return [];
+  const end = Math.ceil(duration / FRAME - 1e-6);
+  const at: number[] = [];
+  const player = new Player(scene, config, { name, duration, listed: false });
   const weights = voices.map(() => [] as number[]);
   const channels = scene.ledger?.channels ?? [];
   // Per voice, per ledger channel: its values, undefined where the voice wrote none, or null once
   // one was not a number.
   const values = voices.map(() => channels.map((): (number | undefined)[] | null => []));
   const tinted = channels.filter((c) => /^(color|ink)\(/.test(scene.kit[c].kind ?? ''));
-  const colors = voices.map(() => tinted.map(() => [] as string[]));
-  for (let k = 0; k < n; k++) {
-    const f = player.at(k * FRAME);
-    f.handles.forEach((h, i) => {
-      let w = 0;
-      for (const s of f.subjects) w = Math.max(w, h.weightOf(s));
-      weights[i]?.push(w);
-      const alone = (f.alone[i] ?? {}) as Record<string, unknown>;
-      channels.forEach((c, j) => {
-        const row = values[i]?.[j];
-        if (row === null || row === undefined) return;
-        const v = alone[c];
-        if (typeof v === 'number' || v === undefined) row.push(v);
-        else (values[i] as ((number | undefined)[] | null)[])[j] = null;
+  const colors = voices.map(() => tinted.map(() => [] as (string | undefined)[]));
+  try {
+    for (let k = 0; k <= end; k++) {
+      const f = player.at(k * FRAME);
+      const time = Math.min(f.t, duration);
+      if (time <= (at[at.length - 1] ?? Number.NEGATIVE_INFINITY)) continue;
+      at.push(time);
+      f.handles.forEach((h, i) => {
+        let w = 0;
+        for (const s of f.subjects) w = Math.max(w, h.weightOf(s));
+        weights[i]?.push(w);
+        const alone = (f.alone[i] ?? {}) as Record<string, unknown>;
+        channels.forEach((c, j) => {
+          const row = values[i]?.[j];
+          if (row === null || row === undefined) return;
+          const v = Object.hasOwn(alone, c) ? alone[c] : undefined;
+          if (typeof v === 'number' || v === undefined) row.push(v);
+          else (values[i] as ((number | undefined)[] | null)[])[j] = null;
+        });
+        tinted.forEach((c, j) => {
+          const v = Object.hasOwn(alone, c) ? alone[c] : undefined;
+          colors[i]?.[j]?.push(Array.isArray(v) ? css(v) : undefined);
+        });
       });
-      tinted.forEach((c, j) => {
-        const v = alone[c];
-        colors[i]?.[j]?.push(Array.isArray(v) ? css(v) : 'transparent');
-      });
-    });
+    }
+  } finally {
+    player.close();
   }
-  return voices.map((_, i) => {
+  return voices.map((voice, i) => {
     let best: { channel: string; values: number[]; range: number } | undefined;
     channels.forEach((c, j) => {
       const row = held(values[i]?.[j]);
       if (!row) return;
-      const range = Math.max(...row) - Math.min(...row);
+      const [lo, hi] = extrema(row);
+      const range = hi - lo;
       if (range > 1e-9 && (best === undefined || range > best.range))
         best = { channel: c, values: row, range };
     });
@@ -71,11 +81,14 @@ export function coursesOver<I, O, C>(
       out.channel = best.channel;
       out.values = best.values;
     } else {
-      const j = tinted.findIndex((_, j) => new Set(colors[i]?.[j]).size > 1);
+      const paints = (c: keyof O & string, j: number) =>
+        voice.spec.patch.writes.includes(c) && colors[i]?.[j]?.some((v) => v !== undefined);
+      const varying = tinted.findIndex((c, j) => paints(c, j) && new Set(colors[i]?.[j]).size > 1);
+      const j = varying < 0 ? tinted.findIndex(paints) : varying;
       const tint = colors[i]?.[j];
       if (tint) {
         out.channel = tinted[j];
-        out.colors = tint;
+        out.colors = tint.map((v) => v ?? 'transparent');
       }
     }
     return out;
@@ -92,23 +105,25 @@ export function tracksOf<I, O, C>(
   duration: number,
   name: string,
 ): Track[] {
-  const courses = coursesOver(scene, config, duration, name);
   const voices = scene.voices(config);
   // A scene that cues its voices from events still needs something to scrub along.
   if (voices.length === 0) return [{ name: '', color: '', at: [0, duration], weights: [1, 1] }];
-  const byTrack = new Map<string, Track>();
+  const courses = coursesOver(scene, config, duration, name);
+  const byTrack = new Map<string | number, Track>();
   voices.forEach((v, i) => {
     const course = courses[i] ?? { at: [], weights: [] };
-    const key = v.spec.track ?? v.name;
+    const key = v.spec.track ?? i;
+    const id = v.spec.track === undefined ? `voice ${i}` : `track ${v.spec.track}`;
     const held = byTrack.get(key);
     if (!held) {
-      byTrack.set(key, { name: key, color: v.color, ...course });
+      byTrack.set(key, { key: id, name: v.spec.track ?? v.name, color: v.color, ...course });
       return;
     }
     // Voices sharing a track show as one: the larger weight at each time, and no channel line,
     // since that line belongs to one voice.
     byTrack.set(key, {
-      name: key,
+      key: id,
+      name: held.name,
       color: held.color,
       at: held.at,
       weights: held.weights.map((w, k) => Math.max(w, course.weights[k] ?? 0)),
@@ -123,10 +138,18 @@ export function tracksOf<I, O, C>(
  */
 function held(row: (number | undefined)[] | null | undefined): number[] | undefined {
   if (!row) return undefined;
-  let last = row.find((v) => v !== undefined);
-  if (last === undefined) return undefined;
-  return row.map((v) => {
-    if (v !== undefined) last = v;
-    return last as number;
-  });
+  const first = row.findIndex((v) => v !== undefined);
+  if (first < 0) return undefined;
+  const out = new Array<number>(row.length);
+  let previous = first;
+  let next = first;
+  for (let i = 0; i < row.length; i++) {
+    if (i > next) {
+      previous = next;
+      do next++;
+      while (next < row.length && row[next] === undefined);
+    }
+    out[i] = (next < row.length && next - i < i - previous ? row[next] : row[previous]) as number;
+  }
+  return out;
 }
