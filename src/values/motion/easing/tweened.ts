@@ -24,9 +24,10 @@ export function progress(t: number, at: number, ms: number): number {
 export function left(ease: Curve, u: number): number {
   // Subjects released together share `u`, so a frame reads a bezier once, not once each.
   if (u !== memo.u || ease !== memo.ease) {
+    const sample = u >= 1 ? 0 : 1 - ease(u);
     memo.u = u;
     memo.ease = ease;
-    memo.left = u >= 1 ? 0 : 1 - ease(u);
+    memo.left = sample;
   }
   return memo.left;
 }
