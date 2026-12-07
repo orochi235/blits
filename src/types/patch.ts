@@ -62,8 +62,9 @@ export interface Setting<S = void, H = unknown> {
   readonly timestamp: number;
   /**
    * The gap this subject is catching up by, in milliseconds since it last advanced. That is the gap
-   * since the previous sync only for a subject sampled every frame. Infinity under reduced motion;
-   * no more than {@link MixOptions.maxDt | `maxDt`} where the mix sets one. Inside a {@link Patch.step | `step`} under `stepMs`, it is `stepMs`,
+   * since the previous sync only for a subject sampled every frame. Under reduced motion it is
+   * Infinity, even with {@link MixOptions.maxDt | `maxDt`} set. Otherwise the gap is capped by
+   * `maxDt` when set. Inside a {@link Patch.step | `step`} under `stepMs`, it is `stepMs`,
    * and `timestamp` is the end of that interval. A lane samples a subject for one frame after its
    * last probe. A read by {@link Mix.project | `project`} is one sample, so its gap is not the gap a frame of play has.
    */
