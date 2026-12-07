@@ -1,4 +1,5 @@
-import { openLink } from '@pg/app/useComposition';
+import { createEdits } from '@pg/app/edits';
+import { openAsEdit, openLink } from '@pg/app/useComposition';
 import type { Composition } from '@pg/blits/composition';
 import { toHash } from '@pg/blits/load';
 import { describe, expect, it } from 'vitest';
@@ -24,5 +25,15 @@ describe('openLink', () => {
   it('opens nothing for an address with no link', () => {
     expect(openLink('', () => {})).toBe('none');
     expect(openLink('#x=1', () => {})).toBe('none');
+  });
+
+  it('records the draft on screen before the link replaces it, so undo brings the draft back', () => {
+    const start = comp([]);
+    const drafted = { ...start, title: 'drafted' };
+    const e = createEdits<Composition>(start, () => {});
+    e.draft(drafted);
+    openLink(`#${toHash(c)}`, openAsEdit(e));
+    e.undo();
+    expect(e.now()).toBe(drafted);
   });
 });
