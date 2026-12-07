@@ -54,7 +54,6 @@ export function motionLandsIn<I>(motion: Motions<I>, reaches: (subject: I) => bo
       for (let i = 0; i < n; i++) xs[i] = (xs[i] as number) - (seg.to[i] as number);
       most = Math.max(most, landsAfter(law, n, xs, vs));
     }
-    if (most === Number.POSITIVE_INFINITY) return most;
   }
   return most;
 }
