@@ -168,6 +168,24 @@ describe('slopePolygon', () => {
   });
 });
 
+describe('groupBrackets', () => {
+  it('shares a column between spans that do not overlap, whatever order they come in', () => {
+    const clips = [
+      clip({ id: 'a', lane: 4, group: 'g' }),
+      clip({ id: 'b', lane: 5, group: 'g' }),
+      clip({ id: 'c', lane: 0, group: 'h' }),
+      clip({ id: 'd', lane: 1, group: 'h' }),
+      clip({ id: 'e', lane: 1, group: 'k' }),
+      clip({ id: 'f', lane: 4, group: 'k' }),
+    ];
+    expect(groupBrackets(clips).map((b) => [b.group, b.depth])).toEqual([
+      ['g', 0],
+      ['h', 0],
+      ['k', 1],
+    ]);
+  });
+});
+
 describe('a bar the view cuts or its fades overlap', () => {
   const s = scaleOf(1000, 1000, 0);
   it('cuts a bar starting before 0 at 0, partway up its fade in', () => {

@@ -135,13 +135,13 @@ export function groupBrackets(clips: readonly Clip[]): Bracket[] {
       b.count++;
     }
   }
-  const ends: number[] = []; // last lane taken in each column
+  const columns: [number, number][][] = []; // the lane spans taken in each column
   return [...out.values()]
     .filter((b) => b.count > 1)
     .map(({ group, hue, from, to }) => {
-      let depth = ends.findIndex((end) => end < from);
-      if (depth < 0) depth = ends.length;
-      ends[depth] = to;
+      let depth = columns.findIndex((spans) => spans.every(([a, b]) => b < from || a > to));
+      if (depth < 0) depth = columns.push([]) - 1;
+      columns[depth]?.push([from, to]);
       return { group, hue, from, to, depth };
     });
 }
