@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projection assessments leave out uncertainty from voices whose weight band blocked their contribution.
+
 - Backward projections without history reject voices driven by live weight inputs or declared host fields.
 
 - Read-ahead projections complete pending forward seeks on reversed owners in the same order as a sync.

@@ -926,3 +926,19 @@ it('requires history to read back with a patch that reads host fields', () => {
   m.sync(200);
   expect(() => m.project(100)).toThrow('its patch reads host fields');
 });
+
+it.each([undefined, 'selected'])('omits doubt from a band-gated channel for role %s', (role) => {
+  const a = { id: 'a' };
+  const m = mix<Part, { key: string }>(kit({ key: last() }), {
+    band: { on: 0.6, off: 0.4 },
+  });
+  m.cue({
+    patch: patch(1000, () => ({ key: 'on' }), { writes: ['key'] }),
+    weight: level<Part>(0.2),
+    role,
+  });
+  m.sync(0);
+  const projection = m.project(100);
+  expect(projection.probe(a).key).toBeUndefined();
+  expect(projection.assess(a).key).toBe('exact');
+});
