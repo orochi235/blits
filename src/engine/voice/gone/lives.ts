@@ -16,6 +16,9 @@ const OLDER = RunFlag.OLDER;
 /** A run a release kept, with when: `early` where the release came before anything read its frame. */
 export type Released<I> = { subject: I; at: number; seq: number; early: boolean } & Run;
 
+/** Whether two subjects are one, as the patch numbers them: 0 and -0 alike. */
+const sameSubject = (x: unknown, y: unknown): boolean => x === y || Object.is(x, y);
+
 /** A run that shares nothing with the patch's own. */
 const runOf = (r: Run): Run => ({
   flags: r.flags,
@@ -60,17 +63,56 @@ export function release<I>(
   if (s === undefined) return;
   if (at !== undefined) {
     const kept: typeof this.released = [];
-    for (const e of this.released)
-      if (e.at >= reach) kept.push(e);
-      else
-        (this.owner ?? this.pagedBy)?.page(this.ownerId, 'released', e.subject, [
-          { at: e.at, seq: e.seq, data: { ...runOf(e), early: e.early } },
-        ]);
+    const out: typeof this.released = [];
+    for (const e of this.released) (e.at >= reach ? kept : out).push(e);
+    pageReleased(this, out);
     this.released = kept;
     this.released.push({ subject, at, seq, early, ...this.runAt(s) });
   }
   this.slots.delete(subject);
   this.numbers.release(s);
+}
+
+/** Each subject the patch holds a run for, probed or only changed. */
+export function* subjectsOf<I>(motions: Motions<I>): Generator<I> {
+  for (let s = 0; s < motions.numbers.size; s++) {
+    const subject = motions.numbers.subject(s);
+    if (subject !== absent) yield subject;
+  }
+}
+
+/**
+ * Pages released runs out, those of one subject released in one frame as one record, in release
+ * order: a store keeps one record per subject and frame.
+ */
+function pageReleased<I>(motions: Motions<I>, out: readonly Released<I>[]): void {
+  const owner = motions.owner ?? motions.pagedBy;
+  if (owner === null || out.length === 0) return;
+  const bySubject: { subject: I; records: Map<number, Paging> }[] = [];
+  for (const e of out) {
+    let entry = bySubject.find((b) => sameSubject(b.subject, e.subject));
+    if (entry === undefined) {
+      entry = { subject: e.subject, records: new Map() };
+      bySubject.push(entry);
+    }
+    const run = { ...runOf(e), early: e.early };
+    const r = entry.records.get(e.seq);
+    if (r === undefined) entry.records.set(e.seq, { at: e.at, seq: e.seq, data: [run] });
+    else (r.data as unknown[]).push(run);
+  }
+  for (const { subject, records } of bySubject)
+    owner.page(
+      motions.ownerId,
+      'released',
+      subject,
+      [...records.values()].sort((x, y) => x.seq - y.seq),
+    );
+}
+
+/** Pages out every released run still kept, for a voice leaving memory with its patch. */
+export function flushReleased<I>(motions: Motions<I>): void {
+  pageReleased(motions, motions.released);
+  motions.released = [];
 }
 
 /** Puts back each subject released after frame `seq`, as it stood when released. */
@@ -127,16 +169,18 @@ export function unpack<I>(this: Motions<I>, subject: I, run: Run): void {
   }
 }
 
-/** A released run a history store gave back, for a rewind to before its release. */
+/** The released runs a history store gave back, for a rewind to before their release. */
 export function reclaim<I>(
   this: Motions<I>,
   subject: I,
   at: number,
   seq: number,
-  run: Run & { early?: boolean },
+  run: (Run & { early?: boolean }) | readonly (Run & { early?: boolean })[],
 ): void {
-  if (this.released.some((e) => e.seq === seq && Object.is(e.subject, subject))) return;
-  this.released.push({ subject, at, seq, ...run, early: run.early === true });
+  if (this.released.some((e) => e.seq === seq && sameSubject(e.subject, subject))) return;
+  // A store written before one frame's releases were paged together gives a single run.
+  for (const r of Array.isArray(run) ? run : [run])
+    this.released.push({ subject, at, seq, ...r, early: r.early === true });
 }
 
 /**

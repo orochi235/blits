@@ -8,6 +8,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A voice a history store pages out takes with it what it still kept in memory: subjects it
+  released and not yet paged, subjects changed and never read, the steps it has sent, and its
+  band state frame by frame, so a seek back from the store plays them as they were. A subject
+  released twice in one frame keeps both runs in the store, where the second overwrote the first.
 - A seek to between a paged voice's end and the later frame that found it had ended needs that
   voice from the store, throwing `HistoryMiss` where `prepare` did not load it.
 - A history store whose `page` throws while a mix lets go of gone voices leaves the mix's gone

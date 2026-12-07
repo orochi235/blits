@@ -10,6 +10,7 @@ import { leftCount, type Past } from '../../time/origin.js';
 import { playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
 import { type Controls, type Earlier, type Ramp, type Rise, Voice } from '../voice.js';
+import { flushReleased, subjectsOf } from './lives.js';
 
 /** A voice that has left, as plain data: the descriptor it was cued with, its controls and its records. */
 interface PackedVoice {
@@ -119,6 +120,8 @@ function pageable<I, O>(voice: Voice<I, O>): boolean {
 export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: number): boolean {
   if (!pageable(voice)) return false;
   const keys = mix.keys as Keys;
+  pageSends(mix, voice, keys, reach);
+  if (voice.motion !== undefined) flushReleased(voice.motion);
   const data = packVoice(voice, keys);
   pageOut(
     mix,
@@ -136,6 +139,21 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   return true;
 }
 
+/** Hands the store what each record's log of step sends still keeps in memory, which no later send will. */
+function pageSends<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, keys: Keys, reach: number): void {
+  const sends = mix.sends;
+  if (sends === null || voice.keyed === null) return;
+  for (const key of voice.keyed) {
+    const held = voice.subjects.get(keys.subject(key) as I);
+    const log = held === undefined ? undefined : sends.get(held);
+    if (log === undefined) continue;
+    const out: { seq: number; at: number; n: number }[] = [];
+    for (let i = log[0] === -1 ? 3 : 0; i < log.length; i += 3)
+      out.push({ seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number });
+    pageOut(mix, 'sent', voice.id, key, out, (e) => e.n, reach);
+  }
+}
+
 function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
   const subjectOf = (key: Key) => keys.subject(key) as I;
   const records: [Key, PackedRecord][] = [];
@@ -147,6 +165,15 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     const run = voice.motion?.pack(subject);
     if (run !== undefined) runs.push([key, run]);
   }
+  // A subject changed before any read has a run and no record.
+  const motion = voice.motion;
+  if (motion !== undefined)
+    for (const subject of subjectsOf(motion)) {
+      const key = keys.key(subject);
+      if (voice.keyed?.has(key)) continue;
+      const run = motion.pack(subject);
+      if (run !== undefined) runs.push([key, run]);
+    }
   const settled = voice.settled;
   return {
     as: voice.spec.as as Described,
@@ -251,7 +278,10 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     voice.subjects.set(subjectOf(key), unpackHeld(voice, p));
     voice.keyed.add(key);
   }
-  for (const [key, run] of d.runs) voice.motion?.unpack(subjectOf(key), run);
+  for (const [key, run] of d.runs) {
+    voice.motion?.unpack(subjectOf(key), run);
+    voice.keyed.add(key);
+  }
   voice.left = Leavings.from(
     d.left.map(([key, at, seq, p, sync, ramp = null, parted = null]) => ({
       subject: subjectOf(key),
