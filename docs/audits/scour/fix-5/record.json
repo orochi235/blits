@@ -1,0 +1,446 @@
+{
+ "run": 5,
+ "area": "site.src.explainers.kit.scene",
+ "commit": "8674fa7bf7aeab947a107df601c92b3cb9d92b7a",
+ "on": "main",
+ "ledgerCommit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+ "size": 31,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T06:01:27.235Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "8674fa7bf7aeab947a107df601c92b3cb9d92b7a",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/scene.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Explainer.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Explainer.tsx",
+      "site/src/explainers/kit/scene.ts",
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/scene.ts",
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/settle.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/settle.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/settle.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/settle.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Explainer.tsx",
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Ledger.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Ledger.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Ledger.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/Signal.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 23b01e1db6 (guided)",
+     "sha": "23b01e1db6"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed ea481e47fb (guided)",
+     "sha": "ea481e47fb"
+    },
+    {
+     "id": "D24",
+     "verdict": "not fixed",
+     "line": "[D24] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 668d7225c7 (guided)",
+     "sha": "668d7225c7"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed ee9929a97a (guided)",
+     "sha": "ee9929a97a"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 8fc6909898 (guided)",
+     "sha": "8fc6909898"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 8fc6909898 (guided)",
+     "sha": "8fc6909898"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed eee4167d5c (guided)",
+     "sha": "eee4167d5c"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 18aca22b6b (guided)",
+     "sha": "18aca22b6b"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 6c7719543b (guided)",
+     "sha": "6c7719543b"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed ea481e47fb (guided)",
+     "sha": "ea481e47fb"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 460ef2174c (guided)",
+     "sha": "460ef2174c"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 7a0fe20ec8 (guided)",
+     "sha": "7a0fe20ec8"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed bc1f3a1f6a (guided)",
+     "sha": "bc1f3a1f6a"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 6c97c518b2 (guided)",
+     "sha": "6c97c518b2"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed b27d6a7563 (guided)",
+     "sha": "b27d6a7563"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed b60cae5704 (guided)",
+     "sha": "b60cae5704"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 9dcf19a13a (guided)",
+     "sha": "9dcf19a13a"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 22e16bc9d7 (guided)",
+     "sha": "22e16bc9d7"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed bbfe0224f3 (guided)",
+     "sha": "bbfe0224f3"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed b60cae5704 (guided)",
+     "sha": "b60cae5704"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 87bbf49883 (guided)",
+     "sha": "87bbf49883"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 2a75116691 (guided)",
+     "sha": "2a75116691"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 0a893d1bbe (guided)",
+     "sha": "0a893d1bbe"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 41b0bdeef6 (guided)",
+     "sha": "41b0bdeef6"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 6c97c518b2 (guided)",
+     "sha": "6c97c518b2"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 947363e6a6 (guided)",
+     "sha": "947363e6a6"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 823d3c1db6 (guided)",
+     "sha": "823d3c1db6"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 61b7d79415 (guided)",
+     "sha": "61b7d79415"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 12b39a31c3 (guided)",
+     "sha": "12b39a31c3"
+    }
+   ],
+   "commits": 28,
+   "branch": "scour5-site.src.explainers.kit.scene-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3,
+     "total": 3
+    },
+    "tip": "793dbf5a50dde2a61604b2ee6234e58fc253bc35"
+   },
+   "repairs": 0,
+   "costUsd": 6.015373199999998,
+   "minutes": 15.255533333333334,
+   "guided": true
+  }
+ ]
+}

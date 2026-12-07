@@ -1,0 +1,777 @@
+{
+ "area": "site.src.explainers.kit.scene",
+ "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+ "files": [
+  "site/src/explainers/kit/Ledger.tsx",
+  "site/src/explainers/kit/player.ts",
+  "site/src/explainers/kit/scene.ts",
+  "site/src/explainers/kit/settle-ms.ts",
+  "site/src/explainers/kit/settle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2966068,
+   "minutes": 2.2747,
+   "at": "2026-12-07T05:36:43.866Z",
+   "findings": 17
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.315068,
+   "minutes": 2.621716666666667,
+   "at": "2026-12-07T05:39:21.861Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.25117,
+   "minutes": 2.37935,
+   "at": "2026-12-07T05:41:45.242Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 18
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Ledger formatting can call inherited Object methods as formatters",
+   "where": "site/src/explainers/kit/Ledger.tsx:18 (Ledger)",
+   "severity": "low",
+   "scenario": "Give the ledger a channel named toString and pass a format object that customizes another channel. Lookup finds Object.prototype.toString and renders \"[object Undefined]\" instead of formatting the channel value.",
+   "size": "line",
+   "cause": "formatter lookup includes inherited properties",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Ledger toggle rows discard additional voices with the same name",
+   "where": "site/src/explainers/kit/Ledger.tsx:93 (rows)",
+   "severity": "low",
+   "scenario": "Cue two distinct voices called Accent and give Accent an enabled switch. Only the first voice gets a row, and both voices are excluded from the ordinary rows, so the folded result includes a contribution the ledger does not itemize.",
+   "size": "function",
+   "cause": "nonunique display name used as a voice identifier",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/Ledger.tsx"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "The explainer player advances a separate host clock and replays it in frame-loop math",
+   "where": "site/src/explainers/kit/player.ts:222 (Player.step)",
+   "severity": "medium",
+   "scenario": "Play an explainer normally. The UI accumulates its own elapsed time, and the player converts it to synthetic 60 Hz timestamps with its own wall counter. Pausing, repeating, and bouncing are driven by the UI's time and calls to at(), so the mix is not the demo's clock as required by CLAUDE.md.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "playback is hosted by a synthetic timeline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The player creates unnamed mixes for ledger solos and course sampling",
+   "where": "site/src/explainers/kit/player.ts:105 (Player.constructor)",
+   "severity": "medium",
+   "scenario": "Open a ledger explainer. Its per-voice mixes run the same patches for the ledger but receive name: undefined and are explicitly removed from debugger discovery. The track sampler also builds an unnamed main mix. CLAUDE.md requires each mix to be named so its activity can be inspected.",
+   "size": "function",
+   "cause": "auxiliary mixes deliberately bypass debugger discovery",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Seeking backward leaves future poses on subjects not yet probed",
+   "where": "site/src/explainers/kit/player.ts:327 (Player.read)",
+   "severity": "medium",
+   "scenario": "Have probing return false for a subject until 500 ms. Play to 600 ms, then scrub back to 100 ms. No earlier probe exists, so the backward scan falls through and the frame shows the 600 ms pose where a fresh run would show an empty pose.",
+   "size": "line",
+   "cause": "backward lookup has no reset when no probe exists",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The tab-hide explainer loses its rebase when replayed after a backward scrub",
+   "where": "site/src/explainers/kit/player.ts:207 (Player.step)",
+   "severity": "medium",
+   "scenario": "Play Time's rebased tab-hide example across the hidden interval, seek back before it, and play forward again. The rebase event is gated out by reached. Transport.rebase sets a flag consumed by the next sync and does not record a tape call, so the next visible sync can advance across the hidden gap instead of resuming the held pose.",
+   "size": "design",
+   "cause": "event replay high-water mark survives the discarded tape branch",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A scene event can fire twice at an exact frame boundary",
+   "where": "site/src/explainers/kit/player.ts:209 (Player.step)",
+   "severity": "medium",
+   "scenario": "Schedule a cue at 2 * FRAME. Frame 2 accepts it at its upper bound. Frame 3 starts its interval at 3 * FRAME minus FRAME, which rounds below 2 * FRAME, so it accepts the same event and cues a second voice.",
+   "size": "line",
+   "cause": "adjacent event windows compute their shared boundary differently",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "The ledger ignores literal CSS voice colors",
+   "where": "site/src/explainers/kit/Ledger.tsx:54 (Ledger)",
+   "severity": "low",
+   "scenario": "Set a voice color to #e34, which VoiceDef.color documents as valid. Both swatch paths only emit data-color, and the stylesheet recognizes v1 through v5. The swatch shows the default ink color instead of the declared color.",
+   "size": "function",
+   "cause": "swatch styling handles voice slots only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The tab-hide explainer cannot scrub back into an initially hidden interval",
+   "where": "site/src/explainers/kit/player.ts:290 (Player.back)",
+   "severity": "medium",
+   "scenario": "Set Time's “Hide the tab at” to 0, let the run reach its first visible frame, then scrub to 0. The prefix has no synced frame, so lastNow returns undefined and back leaves the later pose and playhead in place. The same request on a fresh player shows the initial hidden frame.",
+   "size": "design",
+   "cause": "rewind requires a synced frame at or before the target",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "Trace sampling stops when the debugger speeds up playback",
+   "where": "site/src/explainers/kit/player.ts:241 (Player.step)",
+   "severity": "medium",
+   "scenario": "Set a trace explainer's mix to 2× in the debugger and let the playhead follow it. Each host step moves the mix two grid frames, so step returns through follow. Follow probes the new pose but never calls keep, and the trace stops acquiring samples even as the pose and playhead advance.",
+   "size": "function",
+   "cause": "debugger-follow path skips trace recording",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Small forward scrubs are reported as normal playback to audio attachments",
+   "where": "site/src/explainers/kit/player.ts:153 (Player.at)",
+   "severity": "medium",
+   "scenario": "While the choir explainer is paused, step the timeline forward one frame. The timeline requests a jump, but Player tells the attachment that playback is active because the target is one to four frames ahead. The choir leaves audio enabled and can book or continue sounding notes during the scrub.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx"
+   ],
+   "size": "function",
+   "cause": "playback intent inferred from jump distance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An explicit scene transport makes the player throw",
+   "where": "site/src/explainers/kit/player.ts:105 (Player.constructor)",
+   "severity": "low",
+   "scenario": "Return a transport from Scene.options for a scene whose mixes should share a clock. On a listed player, the constructor also supplies mix history, which the library rejects for a mix on a transport. On an unlisted player without history, the first frame still calls mix.sync instead of transport.sync, which also throws.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts"
+   ],
+   "size": "design",
+   "cause": "player forwards transport while assuming every mix owns its clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The focus fade scales rendered poses outside the explainer mixes",
+   "where": "site/src/explainers/kit/settle.ts:89 (settled)",
+   "severity": "medium",
+   "scenario": "Blur an explainer while it plays. The settle mix supplies a scalar, and the frame callback transforms each pose after probing, so the panel's explainer mix still shows the unfaded pose while the canvas fades. Channels without scale, such as last(), stay at full contribution even at rest, where fading an actual voice would let the channel drop out.",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "focus settling is post-probe pose arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The settle mix stops updating the display once its animation goes idle",
+   "where": "site/src/explainers/kit/settle.ts:75 (useSettle)",
+   "severity": "low",
+   "scenario": "Let a focus fade finish, then seek the named settle mix in the panel to the middle of that fade. The animation callback has stopped and the hook has no wake or seek listener, so shown remains at its old endpoint and the panel seek does not move the display.",
+   "size": "function",
+   "cause": "render updates only during a focus-triggered animation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ]
+  },
+  {
+   "id": "D15",
+   "claim": "Resuming from a scrub inside a hidden interval shortens the simulated gap",
+   "where": "site/src/explainers/kit/player.ts:307 (Player.back)",
+   "severity": "medium",
+   "scenario": "Run Time's unre-based tab-hide example, seek backward into the middle of the hidden stretch, then play to its end. back seeks the mix to the last visible frame and calls keep for the hidden prefix, but never advances the synthetic host timestamp through that prefix. The next visible sync counts only the remaining portion of the gap, so the fade and sweep resume behind their poses on the first run.",
+   "size": "function",
+   "cause": "rewind reconstructs hidden samples without reconstructing elapsed host time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A held debugger clock still lets the player fire upcoming scene events",
+   "where": "site/src/explainers/kit/player.ts:207 (Player.step)",
+   "severity": "medium",
+   "scenario": "Use the debugger to pause the mix on the grid frame just before Voice's configured Fade, and leave the explainer playing. step dispatches the Fade against the attempted next frame before calling sync. It only then discovers the mix is still at the previous frame. This runs the event before the playhead reaches its scheduled frame.",
+   "size": "design",
+   "cause": "event dispatch precedes confirmation that the mix advanced",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Settling detaches a channel's scale method from its receiver",
+   "where": "site/src/explainers/kit/settle.ts:90 (settled)",
+   "severity": "low",
+   "scenario": "Supply a custom channel whose scale method reads this.rest, and blur the explainer. The engine calls channel.scale with its receiver during folding, but settled calls a detached function, so the focus fade throws when it reads this.rest.",
+   "size": "line",
+   "cause": "channel scale method called without its receiver",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ]
+  },
+  {
+   "id": "D18",
+   "claim": "The trace retains every recorded sample past its stated limit",
+   "where": "site/src/explainers/kit/player.ts:351 (Player.keep)",
+   "severity": "low",
+   "scenario": "Play a recording scene beyond ten seconds. The returned frame shows the last 600 samples, but the player still holds every earlier sample. Continued forward playback grows the retained history without a bound, contrary to the scene contract.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "history cap applies only to the returned array",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Debugger jumps can skip pending scene events permanently",
+   "where": "site/src/explainers/kit/player.ts:277 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Set a future Cut line 2 time in Score, then use the debugger to seek beyond it before the player has reached it. Follow moves the frame index straight past the cut. The next step only looks for events inside that next frame's window, and raises reached past the cut, so line 2 never gets its fade on that pass.",
+   "size": "design",
+   "cause": "following an external jump bypasses unrecorded events",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "External seeks can leave the trace behind the displayed pose",
+   "where": "site/src/explainers/kit/player.ts:283 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Use the debugger to seek forward beyond the samples collected so far in Signal. The player probes at the new time but keeps only the old history. Signal draws its three readouts from the last trace sample, so they report the pre-seek values even though the timeline has moved.",
+   "size": "function",
+   "cause": "follow updates poses without recording the destination",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D21",
+   "claim": "Debugger movement leaves the frame's hidden flag at its old value",
+   "where": "site/src/explainers/kit/player.ts:279 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Pause the Time explainer in its simulated hidden interval, then seek the mix in the debugger to an earlier visible frame. Follow reads poses for the visible destination but returns hidden true from the originating frame, so the canvas still shows the tab as hidden.",
+   "size": "function",
+   "cause": "follow omits destination visibility",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "The end mark is late for a scene that rebases",
+   "where": "site/src/explainers/kit/player.ts:236 (Player.step)",
+   "severity": "medium",
+   "scenario": "In the Time explainer's with-rebase lane, the default hidden interval makes the mix clock omit roughly 2.5 seconds. The end mark was announced on the first frame using the full eight-second run, so when the timeline reaches its end the mix's end mark is still roughly 2.5 seconds away.",
+   "size": "design",
+   "cause": "end timestamp assumes the mix clock takes every host interval",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A returned frame's pose changes when the next frame is played",
+   "where": "site/src/explainers/kit/player.ts:192 (Player.frame)",
+   "severity": "medium",
+   "scenario": "Keep the frame returned by at(0), then play at(1000) in a scene with a moving voice. The first frame retains t = 0 but its poses and solo poses are overwritten with later results through the shared arrays.",
+   "size": "function",
+   "cause": "returned frame aliases mutable pose arrays",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D24",
+   "claim": "The mix flashes into the debug registry during an unlisted run",
+   "where": "site/src/explainers/kit/player.ts:123 (Player.constructor)",
+   "severity": "medium",
+   "scenario": "Change controls while watching the registry. The track sampler uses listed false, but its main mix is created before being closed, so a registry subscriber receives add and gone events for a mix promised to be off the list from the start.",
+   "size": "function",
+   "cause": "debugger registration is undone after construction",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ]
+  },
+  {
+   "id": "D25",
+   "claim": "Settling leaves the solo lamps lit",
+   "where": "site/src/explainers/kit/settle.ts:86 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while the Channels explainer is playing with both voice lamps lit. The folded output fades, but the A and B lamps still draw the original values from frame.alone after the 400 ms settle.",
+   "size": "function",
+   "cause": "settle weights only the folded poses",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Signal's lamps never settle on window blur",
+   "where": "site/src/explainers/kit/settle.ts:93 (settled)",
+   "severity": "medium",
+   "scenario": "Blur the window while the Signal explainer is playing. Its current lamps read the last history sample, which is passed through unchanged, so the lights stay where they stopped instead of fading to rest.",
+   "fix": [
+    "site/src/explainers/Signal.tsx"
+   ],
+   "size": "function",
+   "cause": "current output is drawn from the historical trace",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Settling ignores the weight threshold of a last channel",
+   "where": "site/src/explainers/kit/settle.ts:90 (settled)",
+   "severity": "medium",
+   "scenario": "Select last in the Channels explainer and blur the window with a lit folded lamp. The last channel has no scale function and drops its contribution below the mix's weight threshold. Settle keeps the value even at zero, leaving the lamp lit.",
+   "size": "design",
+   "cause": "manual pose weighting bypasses the channel fold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/explainers/kit/settle.ts"
+   ]
+  },
+  {
+   "id": "D28",
+   "claim": "A scene with a shared transport throws on its first frame",
+   "where": "site/src/explainers/kit/player.ts:232 (Player.step)",
+   "severity": "medium",
+   "scenario": "Return a transport from Scene.options, which accepts MixOptions, then request at(0) for a scene that syncs. The player passes the transport to mix but calls mix.sync, which explicitly throws for a shared transport. The transport owns sync and seek in this configuration.",
+   "fix": [
+    "site/src/explainers/kit/scene.ts",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "forwarded transport option conflicts with mix-level clock calls",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A debugger jump bypasses the attachment's jump notification.",
+   "where": "site/src/explainers/kit/player.ts:266 (Player.follow)",
+   "severity": "medium",
+   "scenario": "Seek the Score explainer's mix from the debugger while a note is sounding. The sought branch of at and the paused moved path both call follow directly, so the attachment never receives moving(false) for the jump. In Score that notification is the path that hushes sounding voices and disables booking during a jump.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "debugger movement bypasses attachment lifecycle callback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An earlier frame retains live trace arrays that can change after the frame is returned.",
+   "where": "site/src/explainers/kit/player.ts:187 (Player.frame)",
+   "severity": "medium",
+   "scenario": "Save the Frame returned by at(0), then call at(FRAME). The saved frame still reports t = 0 but its poses and alone now refer to the later samples, and its history can include the later time. A caller drawing the saved frame uses inconsistent data.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "published frame arrays are mutated in place",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A numeric timeline channel disappears when its voice starts late.",
+   "where": "site/src/explainers/kit/player.ts:408 (coursesOver)",
+   "severity": "low",
+   "scenario": "Sample a voice that starts halfway through and writes a numeric channel with no rest, such as last(). Samples before the voice starts are undefined and skipped. Even when the later samples visibly change, the channel is discarded because the row is shorter than the sample grid.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "function",
+   "cause": "missing samples invalidate the entire numeric curve",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Requesting an infinite time hangs the player.",
+   "where": "site/src/explainers/kit/player.ts:156 (Player.at)",
+   "severity": "low",
+   "scenario": "Ask an ordinary visible player for at(Infinity), for example when a caller uses Infinity as an end sentinel. The target is Infinity and the synchronous step loop keeps advancing past the declared duration instead of returning or rejecting the time.",
+   "fix": [
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "line",
+   "cause": "unvalidated playback target",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 750
+}
