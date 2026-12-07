@@ -533,6 +533,17 @@ built and what is deliberately not offered.
 
 ## Companions
 
+- **[maintainer] How should Rapier learn the active tape branch at a fork?** (2026-12-07,
+  `rapier.physics` D7, guided fix 55): two branches can begin with different drive changes at
+  the same host timestamp. Rapier can see the next redo stamp, but after playback crosses the
+  fork that stamp no longer identifies the branch just played. Should the tape expose the
+  active branch identity or notify companions when a branch is switched?
+- **[maintainer] Which physics steps should a seek replay after a capped frame?** (2026-12-07,
+  `rapier.physics` D12, guided fix 55): restoring from a snapshot can apply a single frame's
+  `maxDt` to a stretch that originally ran over several frames, skipping valid steps. Removing
+  the cap for all replay can also reinstate steps dropped during a real stall. Should the
+  engine retain the step ranges it actually executed so Rapier can reproduce both cases?
+
 - **[maintainer] Should a pending handle whose cue a branch cut read `done`?** And go back to
   `pending` if `switchBranch` restores that branch. Scour defects fireworks D14 and D17 and rapier.frames D1 (`Authored.hold` drops a voice only once
   it reads `done`, so a cut cue's voice stays tracked) wait on it:
