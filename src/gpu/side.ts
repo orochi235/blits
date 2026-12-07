@@ -18,7 +18,7 @@ import { Regions } from './region.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
-import { type Sample, Twins } from './twins.js';
+import { Twins } from './twins.js';
 import { type GpuBuffer, type GpuDevice, STORAGE_LIMIT } from './webgpu.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -303,12 +303,10 @@ export class GpuSide<I> {
       | {
           choice: Choice<I>;
           prepared: Extract<ReturnType<typeof prepare<I>>, { table: unknown }>;
-          sample: Sample | null;
         }
       | undefined;
     for (const choice of selection.choices) {
-      const { voices, gives } = choice;
-      const sample = gives === null ? this.twins.before(mix, this.list, choice.runners) : null;
+      const { voices } = choice;
       const prepared = prepare({
         mix,
         voices,
@@ -335,7 +333,7 @@ export class GpuSide<I> {
         this.dispatch();
         return;
       }
-      picked = { choice, prepared, sample };
+      picked = { choice, prepared };
       break;
     }
     if (picked === undefined) {
@@ -351,7 +349,6 @@ export class GpuSide<I> {
     const {
       choice: c,
       prepared: { table, placed },
-      sample,
     } = picked;
     const { voices, gives } = c;
     const refused =
@@ -398,6 +395,7 @@ export class GpuSide<I> {
     for (const voice of folded) this.answers.install(voice);
     this.met.mark(folded);
     this.stale = false;
+    const sample = gives === null ? this.twins.sample(mix, this.list, c.runners) : null;
     this.twins.after(this.device, k, out, sample);
   }
 }

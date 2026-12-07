@@ -97,8 +97,8 @@ export class Twins {
   private readonly checked = new Set<string>();
   private readonly pending = new Set<string>();
 
-  /** The CPU's sample for a fold of `runners`, before it is made. */
-  before<I>(mix: Mixer<I, unknown>, list: readonly I[], runners: readonly Runner[]): Sample | null {
+  /** The CPU's sample at the frame just folded by `runners`. */
+  sample<I>(mix: Mixer<I, unknown>, list: readonly I[], runners: readonly Runner[]): Sample | null {
     if (production() || !Number.isFinite(mix.now)) return null;
     const fresh = runners.filter((r) => !this.checked.has(r.key) && !this.pending.has(r.key));
     if (fresh.length === 0) return null;

@@ -70,6 +70,7 @@ function why<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   codes: ChannelLookup,
+  answers: Answers<I>,
   refused?: WeakMap<object, string>,
 ): string | null {
   for (const name of voice.patch.writes as readonly string[])
@@ -97,12 +98,6 @@ function why<I, O>(
   // Said before asking, which for a large list costs a call per subject and a store of answers.
   if (voice.named === null && voice.spec.stagger !== undefined && Number.isFinite(voice.span))
     return 'its stagger is asked as subjects are met, so when it ends depends on which were read';
-  return null;
-}
-
-/** Why the delays take an otherwise eligible voice off the GPU. */
-function delayWhy<I, O>(voice: Voice<I, O>, answers: Answers<I>): string | null {
-  if (!varies(voice as Voice<unknown, unknown>)) return null;
   const answer = answers.of(voice as Voice<I, unknown>);
   if (!answer.finite) return 'its stagger gives a subject a delay that is not a finite number';
   const delays = answer.delays;
@@ -174,7 +169,7 @@ export function eligibility<I, O>(
   const playing = mix.cued.filter((v) => v.holding === null && v.linked && !idle(v));
   const fit = new Set<Voice<I, O>>();
   for (const voice of playing) {
-    const reason = why(mix, voice, codes, refused);
+    const reason = why(mix, voice, codes, answers, refused);
     for (const name of voice.patch.writes as readonly string[]) {
       if (reason === null) channels.add(name);
       else kept.add(name);
@@ -186,14 +181,6 @@ export function eligibility<I, O>(
   // A channel no playing voice writes folds to its rest, which the GPU gives as well as any.
   for (const name of codes.keys()) channels.add(name);
   for (const name of kept) channels.delete(name);
-  for (const voice of fit) {
-    if (!writesGpu(voice, channels)) continue;
-    const reason = delayWhy(voice, answers);
-    if (reason === null) continue;
-    for (const name of voice.patch.writes as readonly string[]) channels.delete(name);
-    fit.delete(voice);
-    reasons.push({ voice, why: reason });
-  }
   const voices = playing.filter(
     (v) => fit.has(v) && (v.patch.writes as readonly string[]).some((n) => channels.has(n)),
   );
