@@ -704,3 +704,4 @@
 {"area":"apps.playground.app.SpecFields","commit":"5575e83b7b5ece0865f1cefe55471888a1dbaa47","id":"D3","ruling":"fixed","why":"Voice suggestions are limited to the same score and owner scope.","in":"22923519","date":"2026-12-07T18:28:48.378Z"}
 {"area":"apps.playground.app.SpecFields","commit":"5575e83b7b5ece0865f1cefe55471888a1dbaa47","id":"D17","ruling":"fixed","why":"Span-child presets reject start and fade-in fields.","in":"63d2480f","date":"2026-12-07T18:28:49.789Z"}
 {"area":"apps.playground.app.SpecFields","commit":"5575e83b7b5ece0865f1cefe55471888a1dbaa47","id":"D13","ruling":"fixed","why":"Anchored start fields are disabled and explain how the start is set.","in":"c16039e2","date":"2026-12-07T18:28:50.858Z"}
+{"area":"core.marks.marks","commit":"fdef09c2b0707a738f4a7fa0ba1894c40938540a","id":"D3","ruling":"fixed","why":"A freeze on the entrance edge preserves the voice's natural end for fade scheduling.","in":"79bea9b4","date":"2026-12-07T18:37:13.727Z"}
