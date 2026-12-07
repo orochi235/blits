@@ -107,6 +107,11 @@ export function register(mix: Any): void {
   const r = registry();
   const id = r.next++;
   const transport = mix.transport;
+  // Once closed, nothing would take back a watcher or a hold made through an entry kept since.
+  const open = () => {
+    if (!r.refs.has(id))
+      throw new Error('blits: that mix is closed, so it cannot be watched or held');
+  };
   const entry: Watched = {
     id,
     release,
@@ -136,11 +141,17 @@ export function register(mix: Any): void {
           };
     },
     label: (subject) => labelOf(mix, subject),
-    watch: (fn) => tap(mix, fn),
+    watch: (fn) => {
+      open();
+      return tap(mix, fn);
+    },
     subjects: () => subjectsOf(mix),
     knows: (subject) => mix.chains.has(subject) || subjectsOf(mix).includes(subject),
     read: (subject, at = mix.now) => mix.project(at).probe(subject),
-    hold: () => hold(transport),
+    hold: () => {
+      open();
+      return hold(transport);
+    },
   };
   r.entries_.set(mix, entry);
   r.refs.set(id, new WeakRef(mix));

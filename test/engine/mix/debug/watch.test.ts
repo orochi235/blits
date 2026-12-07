@@ -663,6 +663,18 @@ describe('closing a mix', () => {
     off();
   });
 
+  it('refuses a watcher or a hold through an entry kept past the close', () => {
+    const m = mix<Part, Pose>(K);
+    const e = entryOf(m);
+    m.close();
+    expect(() => e.watch(() => {})).toThrow(/closed/);
+    expect(() => e.hold()).toThrow(/closed/);
+    for (const k of ['probe', 'pull', 'drain'])
+      expect(m[k as 'probe']).toBe(Object.getPrototypeOf(m)[k]);
+    const t = (m as unknown as { transport: { sync: unknown } }).transport;
+    expect(t.sync).toBe(Object.getPrototypeOf(t).sync);
+  });
+
   it('leaves a hold that another listed mix on its transport shares', () => {
     const t = transport();
     const one = mix<Part, Pose>(K, { transport: t });

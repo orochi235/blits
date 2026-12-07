@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `watched()` entry kept after its mix closes throws from `watch` and `hold`, which used to
+  swap the mix's methods back in with nothing left to put them back.
 - A `watched()` listener that throws no longer stops a mix being made or closed, or the listeners
   after it hearing of it; its error is thrown on a later microtask.
 - What history keeps of a pose is copied as `structuredClone` copies it: a getter in it runs once,
