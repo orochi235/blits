@@ -86,7 +86,11 @@ export function slew<I, H = unknown>(
     const f = notesOf(read);
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) return held.value;
+    if (setting.timestamp === held.seen) {
+      // A subject seen first at `from` this frame counts as moving if `from` is off its input.
+      note(f, held.value, target, setting.timestamp);
+      return held.value;
+    }
     // No longer than `dt`, which `maxDt` caps, as every step is.
     const next =
       !Number.isNaN(held.seen) && Number.isFinite(setting.dt)
@@ -138,7 +142,11 @@ export function lag<I, H = unknown>(
     const f = notesOf(read);
     const target = of(subject, setting);
     const held = setting.keep<Slewed>(read, () => firstSight(target, from, setting));
-    if (setting.timestamp === held.seen) return held.value;
+    if (setting.timestamp === held.seen) {
+      // A subject seen first at `from` this frame counts as moving if `from` is off its input.
+      note(f, held.value, target, setting.timestamp);
+      return held.value;
+    }
     let next = target;
     if (!Number.isNaN(held.seen) && Number.isFinite(setting.dt)) {
       const ms = target > held.value ? riseMs : fallMs;
