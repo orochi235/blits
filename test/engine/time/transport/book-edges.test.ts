@@ -204,25 +204,6 @@ describe('a patch with no end', () => {
   });
 });
 
-describe('a voice cued partway in', () => {
-  it('books none of the hits it started past', () => {
-    const { m, hits, sync } = booked({ late: 50 });
-    sync(0);
-    sync(100);
-    m.cue({
-      patch: still,
-      loop: false,
-      seek: 50,
-      hits: [
-        { at: 25, event: 'before' },
-        { at: 60, event: 'after' },
-      ],
-    });
-    sync(116);
-    expect(hits().map((t) => [t.name, t.when, t.lateBy])).toEqual([['after#0', 1116, 6]]);
-  });
-});
-
 describe('a seek before the host clock restarts', () => {
   it('lets the marks after the restart be booked', () => {
     const { m, took, sync } = booked({}, { history: { ms: 20000, tape } });

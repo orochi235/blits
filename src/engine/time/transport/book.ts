@@ -1,6 +1,5 @@
 import type { BookedHit, Booker, BookOptions, Hit, Marked, Taken } from '../../../types.js';
 import type { Voice } from '../../voice/voice.js';
-import { elapsedWith } from '../clock.js';
 import { furthest, keyOf, type Listed, passStart } from './book-items.js';
 import { throwLater } from './ticker.js';
 
@@ -52,8 +51,6 @@ interface Booking {
 interface Track {
   /** Voice ms scanned up to, so a hit behind it is not taken again. */
   seenTo: number;
-  /** Voice ms it started at, before which it played nothing; -Infinity once a seek moved it. */
-  from: number;
   /** The voice's `jumps` when last looked at. */
   jumps: number;
   /** Bookings by pass and index, while still ahead or come due this sync. */
@@ -177,7 +174,6 @@ export class Book<I, O> implements Booker {
       if (voice.spec.hits !== undefined && voice.state !== 'done')
         this.tracks.set(voice, {
           seenTo: voice.elapsedAt(host.now),
-          from: Number.NEGATIVE_INFINITY,
           jumps: voice.jumps,
           booked: new Map(),
           met: this.round,
@@ -266,7 +262,6 @@ export class Book<I, O> implements Booker {
     if (t === undefined) {
       t = {
         seenTo: Number.NEGATIVE_INFINITY,
-        from: elapsedWith(voice, voice.start),
         jumps: voice.jumps,
         booked: new Map(),
         met: Number.NEGATIVE_INFINITY,
@@ -289,7 +284,6 @@ export class Book<I, O> implements Booker {
     // A seek counts from where it put the clock: what it jumped over is not late.
     if (t.jumps !== voice.jumps) {
       t.jumps = voice.jumps;
-      t.from = Number.NEGATIVE_INFINITY;
       t.seenTo = voice.elapsedAt(prev);
     }
     const end = this.host.endOf(voice);
@@ -321,7 +315,7 @@ export class Book<I, O> implements Booker {
     for (let pass = passed ? Math.max(0, Math.floor(lo / d)) : 0; pass <= last; pass++) {
       for (let i = 0; i < n; i++) {
         const e = passStart(pass, d) + (hits[i] as Hit).at;
-        if (!(e > t.seenTo && e >= t.from && e <= hi)) continue;
+        if (!(e > t.seenTo && e <= hi)) continue;
         const key = pass * n + i;
         if (t.booked.has(key)) continue;
         const time = this.timeOfHit(voice, hits, pass, i, end);
