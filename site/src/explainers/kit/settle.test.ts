@@ -29,4 +29,10 @@ describe('settling an explainer frame', () => {
     const f = settled(kit<Pose>({ x: rested }), frameOf([{ x: 1 }]), 0.5);
     expect(f.poses[0]?.x).toBe(0.5);
   });
+
+  it('settles the solo poses the ledger shows with the folded ones', () => {
+    const f = settled(kit<Pose>({ x: sum() }), frameOf([{ x: 1 }], [{ x: 1 }, { x: 0.5 }]), 0);
+    expect(f.poses).toEqual([{ x: 0 }]);
+    expect(f.alone).toEqual([{ x: 0 }, { x: 0 }]);
+  });
 });
