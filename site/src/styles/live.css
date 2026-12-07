@@ -56,16 +56,13 @@
   left: 0.6rem;
   z-index: 1;
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.4rem;
 }
 
 .stage-controls .stage-control {
   position: static;
-}
-
-.stage-controls {
-  align-items: center;
-  flex-wrap: wrap;
 }
 
 .stage-controls .stage-control[aria-disabled='true'] {

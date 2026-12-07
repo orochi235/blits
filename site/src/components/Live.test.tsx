@@ -10,7 +10,7 @@ const starts = vi.hoisted(() => [] as boolean[]);
 
 vi.mock('../live/guides/frame-loop.ts', () => ({
   default(root: HTMLElement) {
-    starts.push(root.hasAttribute('data-live-held'));
+    starts.push(isHeld(root));
     const run = document.createElement('div');
     run.className = 'run';
     run.textContent = 'frame loop';
