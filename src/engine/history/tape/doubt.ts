@@ -27,8 +27,11 @@ export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: 
   const feed = (voice: Voice<I, O>, held: Subject<unknown>) => {
     if (voice.state === 'done' || held.weight <= 0) return;
     const d = doubtOf(mix, voice, held);
+    const delta = held.delta;
     for (const slot of voice.slots) {
       const name = mix.names[slot] as string;
+      // A channel it left out of this read, which the fold skipped, took nothing of its doubt.
+      if (delta !== null && delta[name] === undefined) continue;
       if (rank[d] > rank[out[name] as Doubt]) out[name] = d;
     }
   };

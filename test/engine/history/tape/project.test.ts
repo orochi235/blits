@@ -740,3 +740,17 @@ describe('a read back to before a subject fade', () => {
     expect(m.project({ frame }).probe(a).x).toBe(shown);
   });
 });
+
+describe('assess', () => {
+  it('holds only the channels a doubtful voice gave a value', () => {
+    const a = { id: 'a' };
+    const half = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x', 'gain'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 5000 } });
+    m.cue({ patch: half, weight: slew(level<Part>(1), { riseMs: 100, from: 0 }) });
+    for (let t = 0; t <= 200; t += 20) {
+      m.sync(t);
+      m.probe(a);
+    }
+    expect(m.project(100).assess(a)).toEqual({ x: 'held', gain: 'exact' });
+  });
+});

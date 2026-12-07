@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `assess` marks a channel `held` only where a doubtful voice gave it a value in that read, where it
+  marked every channel the voice declares in `writes`.
 - A read back leaves out a subject fade requested after the frame it reads, where reduced motion
   turned on since could drop the subject from a frame that showed it.
 - A read of a numbered frame shows a voice faded out with `over: 0` after that frame was read, where
