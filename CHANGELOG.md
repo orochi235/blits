@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A watched `pull` of an array records its subjects by index, as `pull` reads them, where an array
+  with an iterator of its own used to pair the columns with the wrong subjects or throw.
 - Two watches of one mix with the same callback are each their own: stopping one no longer stops the
   other.
 - A watched mix synced at a time that is not a finite number throws before handing its watchers the

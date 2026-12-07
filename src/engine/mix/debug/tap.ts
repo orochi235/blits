@@ -113,8 +113,11 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         );
         const t = readyFrame(mix);
         if (t === undefined) return;
-        (t.frame as Frame).pulled.push({ subjects: [...list], columns });
-        for (const s of list) t.seen.add(s);
+        // By index, as pull reads an array, not through an iterator of its own.
+        const read: unknown[] = [];
+        for (let i = 0; i < list.length; i++) read.push(list[i]);
+        (t.frame as Frame).pulled.push({ subjects: read, columns });
+        for (const s of read) t.seen.add(s);
       }),
       swap(mix, 'drain', (tag?: string) => {
         const out = drain.call(mix, tag);
