@@ -39,9 +39,14 @@ export class Reasons {
     }
   }
 
+  /** Records a kernel reason for the channels that could not fold. */
+  unavailable(channels: readonly string[], why: string): void {
+    this.why = Object.freeze([...this.why, entry(undefined, channels, why)]);
+  }
+
   /** Adds a reason the whole fold stayed on the CPU, keeping `channels` there, warned once. */
   all(channels: readonly string[], why: string): void {
-    this.why = Object.freeze([...this.why, entry(undefined, channels, why)]);
+    this.unavailable(channels, why);
     if (this.told.has(why)) return;
     this.told.add(why);
     warnOnce({}, why);

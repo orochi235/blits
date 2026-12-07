@@ -19,6 +19,11 @@ export interface Choice<I> {
   readonly gives: ReadonlySet<string> | null;
 }
 
+interface Selection<I> {
+  readonly choices: readonly Choice<I>[];
+  readonly status: 'pending' | 'ready' | 'failed';
+}
+
 const NONE: ReadonlySet<never> = new Set();
 const CACHE_SIZE = 8;
 
@@ -57,7 +62,7 @@ export class Kernels {
     n: number,
     codes: ChannelLookup,
     hostable: (voice: Voice<I, unknown>) => boolean,
-  ): Choice<I>[] {
+  ): Selection<I> {
     const names = [...channels.keys()];
     const key = JSON.stringify([layout.map((r) => r.key), names, n]);
     let entry = this.built.get(key);
@@ -78,33 +83,39 @@ export class Kernels {
       if (oldest !== undefined) this.built.delete(oldest);
     }
     const b = entry.built;
-    if (b.failed) return [];
+    if (b.failed) return { choices: [], status: 'failed' };
     if (b.pipeline !== null)
-      return [
-        {
-          kernel: b.kernel,
-          pipeline: b.pipeline,
-          voices,
-          runners,
-          index: entry.index,
-          hosting: NONE,
-          gives: null,
-        },
-      ];
+      return {
+        status: 'ready',
+        choices: [
+          {
+            kernel: b.kernel,
+            pipeline: b.pipeline,
+            voices,
+            runners,
+            index: entry.index,
+            hosting: NONE,
+            gives: null,
+          },
+        ],
+      };
     const candidates: StandIn<I>[] = [];
     for (const r of this.built.values()) {
       const candidate = standIn(r, voices, runners, names, n, host, hostable);
       if (candidate !== null) candidates.push(candidate);
     }
-    return candidates.sort(rank).map((s) => ({
-      kernel: s.built.kernel,
-      pipeline: s.built.pipeline as GpuComputePipeline,
-      voices: s.voices,
-      runners: s.runners,
-      index: s.index,
-      hosting: s.hosted,
-      gives: s.channels,
-    }));
+    return {
+      status: 'pending',
+      choices: candidates.sort(rank).map((s) => ({
+        kernel: s.built.kernel,
+        pipeline: s.built.pipeline as GpuComputePipeline,
+        voices: s.voices,
+        runners: s.runners,
+        index: s.index,
+        hosting: s.hosted,
+        gives: s.channels,
+      })),
+    };
   }
 
   /** Forgets every kernel. */

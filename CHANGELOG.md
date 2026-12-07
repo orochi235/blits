@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU fallback reasons identify channels a failed or still-compiling kernel leaves on the CPU.
+
 - While a GPU kernel compiles, a smaller stand-in can run if a larger one cannot fit
   the voices it needs to host.
 

@@ -196,9 +196,8 @@ export class GpuSide<I> {
   }
 
   /**
-   * Each voice the last fold left on the CPU and why, plus an entry with no voice where a frame had
-   * more roles than the GPU folds. Empty where everything folds, and after `subjects()`, `close()`
-   * or device loss. Frozen; asking folds nothing.
+   * Why the last fold left channels on the CPU. Kernel reasons have no voice. Empty where
+   * everything folds, and after `subjects()`, `close()` or device loss. Frozen; asking folds nothing.
    */
   reasons(): readonly GpuReason[] {
     return this.why.list;
@@ -262,7 +261,7 @@ export class GpuSide<I> {
       this.why.all([...channels.keys()], over);
       return;
     }
-    const candidates = this.kernels.choose(
+    const selection = this.kernels.choose(
       e.voices as Voice<I, unknown>[],
       runners,
       channels,
@@ -277,7 +276,7 @@ export class GpuSide<I> {
           sample: Sample | null;
         }
       | undefined;
-    for (const choice of candidates) {
+    for (const choice of selection.choices) {
       const { voices, gives } = choice;
       const sample = gives === null ? this.twins.before(mix, this.list, choice.runners) : null;
       const prepared = prepare({
@@ -307,6 +306,12 @@ export class GpuSide<I> {
     }
     if (picked === undefined) {
       this.waiting = true;
+      this.why.unavailable(
+        [...channels.keys()],
+        selection.status === 'failed'
+          ? 'the GPU kernel did not compile'
+          : 'the GPU kernel is compiling and no stand-in can fold these channels',
+      );
       return;
     }
     const {
@@ -345,8 +350,15 @@ export class GpuSide<I> {
       },
       this.outputs,
     );
-    if (gives !== null)
-      for (const name of [...this.outputs.keys()]) if (!gives.has(name)) this.outputs.delete(name);
+    if (gives !== null) {
+      const missing = [...channels.keys()].filter((name) => !gives.has(name));
+      for (const name of missing) this.outputs.delete(name);
+      if (missing.length > 0)
+        this.why.unavailable(
+          missing,
+          'the GPU kernel is compiling and no stand-in can fold these channels',
+        );
+    }
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
     this.stale = false;

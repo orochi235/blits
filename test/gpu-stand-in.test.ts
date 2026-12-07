@@ -105,6 +105,13 @@ describe('gpu stand-in kernel', () => {
     m.sync(32);
     expect(side.channel('x')).not.toBeNull();
     expect(side.channel('y')).toBeNull();
+    expect(side.reasons()).toEqual([
+      {
+        voice: undefined,
+        channels: ['y', 'z'],
+        why: 'the GPU kernel is compiling and no stand-in can fold these channels',
+      },
+    ]);
   });
 
   it('waits where the new voice staggers', async () => {
@@ -117,7 +124,40 @@ describe('gpu stand-in kernel', () => {
     m.cue({ patch: wave, subjects: cells, loop: true, stagger: (c) => c.x * 100 });
     m.sync(266);
     expect(side.channel('y')).toBeNull();
-    expect(side.reasons()).toEqual([]);
+    expect(side.reasons()).toEqual([
+      {
+        voice: undefined,
+        channels: ['y'],
+        why: 'the GPU kernel is compiling and no stand-in can fold these channels',
+      },
+    ]);
+  });
+
+  it('explains channels left on the CPU after a rejected compilation', async () => {
+    const { device } = fakeDevice();
+    const rejected = new Error('invalid shader');
+    device.createComputePipelineAsync = async () => {
+      throw rejected;
+    };
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device }) });
+      const side = gpuOf(m);
+      side.subjects(cells, () => ({}));
+      m.sync(0);
+      expect(side.channel('y')).toBeNull();
+      await expect(side.ready).rejects.toBe(rejected);
+      expect(side.channel('y')).toBeNull();
+      expect(side.reasons()).toEqual([
+        {
+          voice: undefined,
+          channels: ['y'],
+          why: 'the GPU kernel did not compile',
+        },
+      ]);
+    } finally {
+      error.mockRestore();
+    }
   });
 
   it('warns once of a key the hosted at returns outside its writes', async () => {
