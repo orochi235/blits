@@ -440,3 +440,23 @@ describe("an owned voice's start mark", () => {
     expect(startMark(m, child.id)).toBeUndefined();
   });
 });
+
+// docs/schema.html, MixOptions.history: without history nothing seeks back, so nothing behind now is kept.
+describe('a long-lived owner', () => {
+  const hold = (ms: number) => patch<Part, Pose>(ms, () => ({ y: 1 }), { writes: ['y'] });
+
+  it('keeps no more than the latest coast of its finished children, without history', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({});
+    m.cue({ owner, patch: hold(100), loop: true });
+    for (let t = 20; t <= 400; t += 20) {
+      m.cue({ owner, patch: hold(10), loop: false });
+      m.sync(t);
+    }
+    const voice = (
+      m as unknown as { cued: { id: number; holding: { coasts: number[] } | null }[] }
+    ).cued.find((v) => v.id === owner.id);
+    expect(voice?.holding?.coasts.length).toBe(2);
+  });
+});

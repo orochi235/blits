@@ -410,6 +410,13 @@ function asks<I, O>(mix: Mixer<I, O>, motion: Motions<I>, voice: Voice<I, O>): b
 function leaving<I, O>(mix: Mixer<I, O>, child: Voice<I, O>): void {
   const h = (child.owner as Voice<I, O>).holding as Holding<Voice<I, O>>;
   h.left(child.passed ? markOf(mix, child, 'coast') : undefined, child.doneSeq);
+  // Without history nothing seeks back; with it, nothing seeks behind the oldest frame it keeps.
+  const t = mix.transport;
+  h.trim(
+    t.history === undefined
+      ? Number.POSITIVE_INFINITY
+      : (t.frames.at(t.keepsFrom())?.seq ?? Number.NEGATIVE_INFINITY),
+  );
 }
 
 /** Removes a voice, recording that it left at `at`, default now. */

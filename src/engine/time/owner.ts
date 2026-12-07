@@ -45,6 +45,17 @@ export class Holding<V> {
     } else if (coast > this.coast) this.coasts.push(seq, coast);
   }
 
+  /**
+   * Lets go of the pairs before the newest one from frame `floor` or earlier: no seek or read back
+   * goes behind `floor`, so none of them can be the latest again.
+   */
+  trim(floor: number): void {
+    const c = this.coasts;
+    let i = c.length - 2;
+    while (i >= 0 && (c[i] as number) > floor) i -= 2;
+    if (i > 0) c.splice(0, i);
+  }
+
   /** Forgets the children that left after frame `seq`, for a seek or read back to it. */
   back(seq: number): void {
     const c = this.coasts;
