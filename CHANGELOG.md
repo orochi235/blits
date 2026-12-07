@@ -520,6 +520,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   goes once the mix is found holding nothing on it.
 - A mix that a seek brings back from before its drop is found again by other mixes' score anchors
   for the voices it had let go of under `history`, where they used to skip it.
+- Each debugger watcher receives its own frame records, so editing a frame leaves the records
+  received by other watchers intact.
+- The patch, motion, and debugger API documentation now describes remapped clocks, reduced
+  motion, fixed stepping, retargeting, and clock holds as they behave in play.
 
 ## 1.8.2
 

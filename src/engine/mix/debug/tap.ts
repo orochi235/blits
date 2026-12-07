@@ -3,7 +3,7 @@ import { checkHostTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
-import { clone } from './clone.js';
+import { copyFrame, copyPose } from './frame.js';
 
 type Any = Mixer<unknown, unknown>;
 type Frame = WatchedFrame<unknown, unknown>;
@@ -120,7 +120,7 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         const pose = probe.call(mix, subject, out);
         const t = readyFrame(mix);
         if (t === undefined) return pose;
-        (t.frame as Frame).probed.push({ subject, pose: copy(pose) });
+        (t.frame as Frame).probed.push({ subject, pose: copyPose(pose) });
         t.seen.add(subject);
         return pose;
       }),
@@ -262,49 +262,11 @@ function flush(mix: Any): void {
   if (t === undefined || frame == null) return;
   t.frame = null;
   // A debugger's watcher that throws stops neither the host's call nor the other watchers.
-  for (const fn of [...t.fns.values()])
+  const watchers = [...t.fns.values()];
+  for (const [i, fn] of watchers.entries())
     try {
-      fn(frame);
+      fn(i + 1 === watchers.length ? frame : copyFrame(frame));
     } catch (err) {
       throwLater(err);
     }
-}
-
-function copy<T>(pose: T): T {
-  try {
-    return clone(pose);
-  } catch {
-    // Channel by channel, so one that cannot be copied is kept as is and the rest still copied,
-    // and one that throws when read, which the host never read, is left out.
-    const out: Record<string, unknown> = {};
-    let keys: string[];
-    try {
-      keys = Object.keys(pose as object);
-    } catch {
-      return out as T;
-    }
-    for (const k of keys) {
-      let v: unknown;
-      try {
-        v = (pose as Record<string, unknown>)[k];
-      } catch {
-        continue;
-      }
-      Object.defineProperty(out, k, {
-        value: copyOr(v),
-        enumerable: true,
-        writable: true,
-        configurable: true,
-      });
-    }
-    return out as T;
-  }
-}
-
-function copyOr(v: unknown): unknown {
-  try {
-    return clone(v);
-  } catch {
-    return v;
-  }
 }
