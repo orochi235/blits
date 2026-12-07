@@ -272,7 +272,7 @@ describe('a voice whose leaving a later frame decided', () => {
     const store = memoryStore();
     play(scene, frames, opts(store));
     const paged = [...store.held.values()].find((p) => p.stream === 'voice');
-    expect((paged?.data as { doneAt: number; decidedAt: number }).decidedAt).toBe(150);
+    expect((paged?.data as { decidedAt?: number } | undefined)?.decidedAt).toBe(150);
   });
 });
 
