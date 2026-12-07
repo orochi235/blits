@@ -58,9 +58,13 @@ export function stage(
   const pose = new Map(frame.subjects.map((s, i) => [s, frame.poses[i]]));
   ctx.textBaseline = 'alphabetic';
 
+  type Ball = { from: number; to: number; p: number; lift: number; lit: number };
+  let ceiling = box.y + 2;
   for (const { part, color: slot, at } of ROWS) {
     const y = box.y + box.h * at;
     const color = ink.voice(slot);
+    const room = Math.max(0, y - ceiling);
+    ceiling = y + 4;
     ctx.font = '600 12px Archivo, "Helvetica Neue", Arial, sans-serif';
     ctx.fillStyle = color;
     ctx.textAlign = 'left';
@@ -77,7 +81,7 @@ export function stage(
     if (scale === 0) continue;
     ctx.font = typeAt(22 * scale);
     const set = natural.map(({ s, x, w }) => ({ s, x: left + x * scale, w: w * scale }));
-    let ball: { from: number; to: number; p: number; lit: number } | null = null;
+    let ball: Ball | null = null;
     set.forEach(({ s, x, w }, i) => {
       const lit = pose.get(s)?.lit ?? 0;
       ctx.globalAlpha = 1;
@@ -90,15 +94,25 @@ export function stage(
       const next = set[i + 1] ?? set[i];
       // The last syllable lit is the one the ball is leaving.
       const hop = (pose.get(s)?.hop ?? 0) / lit;
-      ball = { from: x + w / 2, to: next ? next.x + next.w / 2 : x + w / 2, p: hop, lit };
+      ball = {
+        from: x + w / 2,
+        to: next ? next.x + next.w / 2 : x + w / 2,
+        p: hop,
+        lift: (pose.get(s)?.lift ?? 0) / lit,
+        lit,
+      };
     });
     ctx.globalAlpha = 1;
     if (ball && part !== 'chords') {
-      const { from, to, p, lit } = ball as { from: number; to: number; p: number; lit: number };
+      const { from, to, p, lift, lit } = ball as Ball;
+      const radius = Math.min(7, room / 5);
+      const rest = Math.min(30, 22 * scale + radius + 2, room - radius);
+      const rise = Math.min(22, room - radius - rest) * lift;
+      const x = Math.min(box.x + box.w - radius, Math.max(box.x + radius, from + (to - from) * p));
       ctx.globalAlpha = Math.min(1, lit);
       ctx.fillStyle = color;
       ctx.beginPath();
-      ctx.arc(from + (to - from) * p, y - 30 - Math.sin(p * Math.PI) * 22, 7, 0, Math.PI * 2);
+      ctx.arc(x, y - rest - rise, radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
     }
