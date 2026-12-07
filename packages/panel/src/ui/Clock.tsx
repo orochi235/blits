@@ -88,6 +88,13 @@ export function Clock({
   );
 }
 
+/** The rates the menu offers: the presets, and the clock's own where it is none of them. */
+export function ratesWith(rate: number): number[] {
+  return RATES.includes(rate) || !Number.isFinite(rate)
+    ? RATES
+    : [...RATES, rate].sort((a, b) => a - b);
+}
+
 /** The held clock's rate. */
 export function RateSelect({ hold, send }: { hold: HoldInfo; send: (c: Command) => void }) {
   return (
@@ -97,7 +104,7 @@ export function RateSelect({ hold, send }: { hold: HoldInfo; send: (c: Command) 
       value={hold.rate}
       onChange={(e) => send({ kind: 'rate', rate: Number(e.currentTarget.value) })}
     >
-      {RATES.map((r) => (
+      {ratesWith(hold.rate).map((r) => (
         <option key={r} value={r}>
           ×{r}
         </option>

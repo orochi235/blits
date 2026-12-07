@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel's rate menu lists the held clock's rate when it is none of its presets, such as ×0.75
+  set by the page, rather than showing ×0.
 - The panel's step button is disabled while the held mix has never synced, which has nothing to
   step, rather than enabled and doing nothing.
 - The panel's scrub bar reaches as far as every clock reading went, including readings that came

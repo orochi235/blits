@@ -135,4 +135,15 @@ describe('the scrub bar', () => {
     ).toBe(true);
     await act(async () => root.unmount());
   });
+
+  it('shows a held rate that is none of the presets', async () => {
+    const { root, emit } = await mount();
+    await act(async () => {
+      emit({ kind: 'hold', hold: { state: 'held', rate: 0.75, now: 100, reach: 0 } });
+      await frame();
+    });
+    const rate = document.querySelector('select[aria-label="rate"]') as HTMLSelectElement;
+    expect(rate.selectedOptions[0]?.textContent).toBe('×0.75');
+    await act(async () => root.unmount());
+  });
 });
