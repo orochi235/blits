@@ -5,7 +5,7 @@
  */
 export interface TraceOptions {
   /**
-   * Where a run cannot be known exactly, how far apart it is read, in ms of mix time. Default 5.
+   * Sampling interval for a run that cannot be known exactly, in ms of mix time. Default 5.
    * A window and grid giving more than a million points are refused.
    */
   grid?: number;
@@ -47,7 +47,8 @@ export interface Run {
   readonly value: readonly number[];
   /**
    * Whether the lines, with any bends, are the mix's own values everywhere in the window, not only
-   * at the points. Where they are not, the points are each {@link TraceOptions.grid | `grid`} apart and the lines between them approximate.
+   * at the points. Where they are not, the run samples on the {@link TraceOptions.grid | `grid`} and at
+   * endpoints and other breakpoints. The lines between points approximate the mix.
    */
   readonly exact: boolean;
   /**
