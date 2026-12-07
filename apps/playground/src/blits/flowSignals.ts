@@ -109,8 +109,11 @@ export class Builder {
     const inputs: string[] = [];
     for (const [i, arg] of (n.arguments as AstNode[]).entries()) {
       const input = this.signal(arg, code, `${path}.${i}`);
-      if (input === null) parts.push(argText(arg, code));
-      else inputs.push(input);
+      if (input !== null) inputs.push(input);
+      else {
+        parts.push(argText(arg, code));
+        inputs.push(...this.inputs(arg, code, `${path}.${i}`));
+      }
     }
     const id = this.node({
       id: `sig:${path}`,

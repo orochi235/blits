@@ -77,6 +77,14 @@ describe('flowOf', () => {
     expect(edges(pointerGlow)).toContainEqual(['sig:glow:weight:0', 'step:voice:glow:weight', '']);
   });
 
+  it('feeds a signal op from a level read inside an argument it draws as text', () => {
+    const c = comp(
+      [voice({ weight: { code: 'lag(share(level("gain"), 0, 2), { riseMs: 100 })' } })],
+      [{ name: 'gain', value: 1, min: 0, max: 1 }],
+    );
+    expect(edges(c)).toContainEqual(['level:gain', 'sig:v:weight:0', '']);
+  });
+
   it('marks a level the composition lacks', () => {
     const c = comp([voice({ weight: { code: 'level("gone")' } })]);
     expect(node(c, 'level:gone')).toMatchObject({ faulted: true, detail: 'missing: reads 0' });
