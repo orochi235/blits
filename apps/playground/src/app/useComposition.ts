@@ -42,6 +42,12 @@ export const openAsEdit =
     edits.set(c);
   };
 
+/** The link that opens `comp` at `at`, keeping its query, such as the `?panel` that mounts the debug panel. */
+export const shareUrl = (
+  at: Pick<Location, 'origin' | 'pathname' | 'search'>,
+  comp: Composition,
+): string => `${at.origin}${at.pathname}${at.search}#${toHash(comp)}`;
+
 export function useComposition(initial: Composition) {
   const [comp, setComp] = useState<Composition>(() => kept(initial));
   const [refusedLink, setRefusedLink] = useState(false);
@@ -64,7 +70,7 @@ export function useComposition(initial: Composition) {
       localStorage.setItem(KEY, JSON.stringify(comp));
     } catch {}
   }, [comp]);
-  const share = useCallback(() => `${location.origin}${location.pathname}#${toHash(comp)}`, [comp]);
+  const share = useCallback(() => shareUrl(location, comp), [comp]);
   return {
     comp,
     set,

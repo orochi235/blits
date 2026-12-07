@@ -1,5 +1,5 @@
 import { createEdits } from '@pg/app/edits';
-import { openAsEdit, openLink } from '@pg/app/useComposition';
+import { openAsEdit, openLink, shareUrl } from '@pg/app/useComposition';
 import type { Composition } from '@pg/blits/composition';
 import { toHash } from '@pg/blits/load';
 import { describe, expect, it } from 'vitest';
@@ -35,5 +35,11 @@ describe('openLink', () => {
     openLink(`#${toHash(c)}`, openAsEdit(e));
     e.undo();
     expect(e.now()).toBe(drafted);
+  });
+
+  it("shares a link that keeps the page's query, so one copied under ?panel opens the debug panel", () => {
+    const url = shareUrl({ origin: 'https://x.test', pathname: '/play/', search: '?panel' }, c);
+    expect(url.startsWith('https://x.test/play/?panel#')).toBe(true);
+    expect(openLink(new URL(url).hash, () => {})).toBe('opened');
   });
 });
