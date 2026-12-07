@@ -1,3 +1,4 @@
+import type { Taken } from '@msb235/blits';
 import type { Target } from '@msb235/blits-tone';
 import * as Tone from 'tone';
 import { panOf, type Shell, type Sound, sizeOf } from './show';
@@ -9,14 +10,21 @@ export interface Whistle {
 }
 
 export interface Sounds {
-  /** Plays a shell's bang or crackle at `time`, seconds on the audio clock. */
-  play(sound: Sound, shell: Shell, time: number): void;
+  /**
+   * Plays a shell's bang or crackle at `time`, seconds on the audio clock. Its `cancel` silences
+   * the hit, for the Tone driver to book it again where the mix moved it.
+   */
+  play(sound: Sound, shell: Shell, time: number): Taken;
   /** A whistle nobody is using, or undefined when every one is in the air. */
   borrow(): Whistle | undefined;
+  /** Takes a whistle back, fading it out from whatever level its shell left it at. */
   giveBack(whistle: Whistle): void;
 }
 
 const WHISTLES = 6;
+
+/** How long a whistle given back takes to fall silent, in seconds. */
+const FADE_S = 0.02;
 
 /** A source refuses a start at or before its last, so each plays no earlier than just after it. */
 function inOrder(): (time: number) => number {
@@ -36,16 +44,20 @@ interface Burst {
   /** When on the audio clock its last sound is over. */
   until: number;
   pan: Tone.Panner;
-  bang(at: number, size: number): void;
-  crackle(at: number): void;
+  /** Each plays its sound at or just after `time`, and returns what silences it again. */
+  bang(time: number, size: number): Taken;
+  crackle(time: number): Taken;
+  dispose(): void;
 }
 
 function createBurst(out: Tone.ToneAudioNode): Burst {
   const pan = new Tone.Panner(0).connect(out);
+  const low = new Tone.Filter(700, 'lowpass').connect(pan);
+  const high = new Tone.Filter(3500, 'highpass').connect(pan);
   const rumble = new Tone.NoiseSynth({
     noise: { type: 'brown' },
     envelope: { attack: 0.002, decay: 0.7, sustain: 0 },
-  }).connect(new Tone.Filter(700, 'lowpass').connect(pan));
+  }).connect(low);
   const thump = new Tone.MembraneSynth({
     pitchDecay: 0.09,
     octaves: 5,
@@ -54,9 +66,23 @@ function createBurst(out: Tone.ToneAudioNode): Burst {
   const crackle = new Tone.NoiseSynth({
     noise: { type: 'white' },
     envelope: { attack: 0.001, decay: 0.035, sustain: 0 },
-  }).connect(new Tone.Filter(3500, 'highpass').connect(pan));
+  }).connect(high);
   const bangAt = inOrder();
   const crackleAt = inOrder();
+  let gone = false;
+  /**
+   * Silences what `synths` play from `at` on. Tone keeps a source's start once booked, so a burst
+   * takes no start before it again: the shell lets go of the burst, and its hit booked again takes
+   * another. The driver moves every hit of a bloom it books ahead together, so none of the shell's
+   * later hits here plays on.
+   */
+  const taken = (at: number, synths: readonly { envelope: Tone.Envelope }[]): Taken => ({
+    cancel() {
+      if (gone) return;
+      for (const synth of synths) synth.envelope.cancel(at);
+      burst.owner = undefined;
+    },
+  });
   const burst: Burst = {
     owner: undefined,
     until: 0,
@@ -66,11 +92,17 @@ function createBurst(out: Tone.ToneAudioNode): Burst {
       burst.until = Math.max(burst.until, at + RING_S);
       rumble.triggerAttackRelease(0.6, at, size);
       thump.triggerAttackRelease('C1', 0.5, at, 0.9);
+      return taken(at, [rumble, thump]);
     },
     crackle(time) {
       const at = crackleAt(time);
       burst.until = Math.max(burst.until, at + RING_S);
       crackle.triggerAttackRelease(0.03, at, 0.25);
+      return taken(at, [crackle]);
+    },
+    dispose() {
+      gone = true;
+      for (const node of [rumble, thump, crackle, low, high, pan]) node.dispose();
     },
   };
   return burst;
@@ -78,9 +110,10 @@ function createBurst(out: Tone.ToneAudioNode): Burst {
 
 /** Builds the instruments. Call it from a click, after `Tone.start()`. */
 export function createSounds(): Sounds {
-  const master = new Tone.Gain(0.8).toDestination();
+  // Hits that land together sum past full scale, so the limiter holds the output under it.
+  const master = new Tone.Gain(0.8).connect(new Tone.Limiter(-1).toDestination());
 
-  // As many as there are shells sounding at once.
+  // As many as there are shells sounding at once, and no more than the whistles once a volley ends.
   const bursts: Burst[] = [];
   const burstFor = (shell: Shell, at: number): Burst => {
     const held = bursts.find((b) => b.owner === shell);
@@ -89,6 +122,12 @@ export function createSounds(): Sounds {
     if (!burst) {
       burst = createBurst(master);
       bursts.push(burst);
+    }
+    for (let i = bursts.length - 1; i >= 0 && bursts.length > WHISTLES; i--) {
+      const idle = bursts[i] as Burst;
+      if (idle === burst || idle.until > at) continue;
+      idle.dispose();
+      bursts.splice(i, 1);
     }
     burst.owner = shell;
     burst.pan.pan.setValueAtTime(panOf(shell), at);
@@ -104,11 +143,17 @@ export function createSounds(): Sounds {
   return {
     play(sound, shell, time) {
       const burst = burstFor(shell, time);
-      if (sound === 'bang') burst.bang(time, Math.min(1, 0.5 + sizeOf(shell) / 2));
-      else burst.crackle(time);
+      return sound === 'bang'
+        ? burst.bang(time, Math.min(1, 0.5 + sizeOf(shell) / 2))
+        : burst.crackle(time);
     },
     borrow: () => idle.pop(),
     giveBack: (whistle) => {
+      // The driver's detach holds the level its shell left; a whistle given back mid-rise would
+      // sound on.
+      const now = Tone.immediate();
+      whistle.gain.cancelAndHoldAtTime(now);
+      whistle.gain.linearRampToValueAtTime(0, now + FADE_S);
       idle.push(whistle);
     },
   };

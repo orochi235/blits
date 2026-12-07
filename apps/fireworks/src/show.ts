@@ -89,12 +89,21 @@ const beat = (pass: number): number => {
   return 0.15 + 0.7 * (x - Math.floor(x));
 };
 
-/** Sends its pass number once a pass, at that pass's beat: one launch each. */
-const pace = patch<Shell, Pose, { sent: number }>(PACE_MS, () => ({}), {
+/**
+ * Sends its pass number once a pass, at that pass's beat: one launch each. A frame that crosses
+ * into the next pass before the last one's beat sends that one too.
+ */
+const pace = patch<Shell, Pose, { sent: number; seen: number }>(PACE_MS, () => ({}), {
   writes: [],
-  state: () => ({ sent: Number.NaN }),
+  state: () => ({ sent: Number.NaN, seen: Number.NaN }),
   step: (state, _dt, _shell, setting) => {
     const { pass } = setting;
+    const last = state.seen;
+    state.seen = pass;
+    if (last === pass - 1 && state.sent !== last) {
+      state.sent = last;
+      setting.send(last);
+    }
     if (state.sent === pass || setting.elapsed - pass * PACE_MS < beat(pass) * PACE_MS) return;
     state.sent = pass;
     setting.send(pass);
@@ -125,11 +134,20 @@ export function createShow(): Mix<Shell, Pose> {
   });
 }
 
-/** Cues a shell: it rises, then blooms. The handle is the bloom's, done when the shell is over. */
-export function cue(m: Mix<Shell, Pose>, shell: Shell): Handle<Shell> {
+/** A cued shell's two voices: its rise, which whistles, and its bloom, done when the shell is over. */
+export interface Cued {
+  rise: Handle<Shell>;
+  bloom: Handle<Shell>;
+}
+
+/** Whether a cued shell is still rising, and so whistles. Its rise's voice lasts as long as the bloom. */
+export const rising = (c: Cued): boolean => c.rise.state !== 'done' && c.rise.elapsed < RISE_MS;
+
+/** Cues a shell: it rises, then blooms. */
+export function cue(m: Mix<Shell, Pose>, shell: Shell): Cued {
   const owner = m.owns({});
-  m.cue({ owner, patch: rise, subjects: [shell] });
-  return m.cue({
+  const rising = m.cue({ owner, patch: rise, subjects: [shell] });
+  const bloomed = m.cue({
     owner,
     start: RISE_MS,
     patch: bloom,
@@ -137,6 +155,7 @@ export function cue(m: Mix<Shell, Pose>, shell: Shell): Handle<Shell> {
     tags: [BURSTS],
     hits: hits(),
   });
+  return { rise: rising, bloom: bloomed };
 }
 
 const COLORS: readonly (readonly [number, number, number])[] = [

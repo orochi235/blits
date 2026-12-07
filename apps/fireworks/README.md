@@ -30,9 +30,12 @@ oscillator the shell borrows from a pool of six, and hands each hit to `take` be
 its time on the audio clock (`src/sound.ts`). A hit names only a bang or a crackle; `take` reads
 the shell off the hit's `subjects` and pans the sound by where it is and sizes a bang by its stars.
 A shell launched while all six whistles are in the air rises silently and still bangs.
-`src/launch.ts` gives a shell's whistle back to the pool once the shell is over, but keeps its
-sparks attached for the show's 30 s of history, so a seek back into it bursts again and borrows a
-whistle again for a replayed rise.
+`src/launch.ts` gives a shell's whistle back to the pool as its rise ends, faded to silence, but
+keeps its sparks attached for the show's 30 s of history, so a seek back into it bursts again and
+borrows a whistle again for a replayed rise. A shell past that is let go at the next launch, never
+in a frame, since a drop is a host call and one made while replaying the tape would cut it off.
+`take` returns a cancel for each hit, so a seek or a pause just after a hit is booked silences it
+and the driver books it again where it now falls.
 
 "keep launching" is one more voice, `keepLaunching` in `src/show.ts`: it loops on a pacer subject
 that draws nothing and sends an event once a pass, and the launcher sends a shell up for each one.
@@ -40,9 +43,11 @@ A beat a seek back plays again finds the shell the mix cues again from its tape,
 nothing twice; one whose cue a later call cut off launches anew. The box shows whether that voice
 plays, so a seek back sets it too.
 
-Each frame, `src/frame.ts` syncs the mix, then `src/main.ts` writes both drivers. The quarks driver emits for the mix time since its last write, and the sparks age by the
-mix time the frame played, so the debug panel's pause and seek stop and move them both; the Tone
-driver takes the timestamp the mix was synced to.
+Each frame, `src/frame.ts` syncs the mix, then `src/main.ts` writes both drivers. The quarks
+driver emits for the mix time played since its last write, and the sparks age by the same measure,
+the mix's `played`, so the debug panel's pause, step and seek stop and move them both; the Tone
+driver takes the timestamp the mix was synced to. A hidden tab coming back rebases the mix, so the
+time it was away is left out of the show.
 
 Nobody has listened to it. `test/sound.test.ts` renders two shells offline through the same
 instruments and driver and checks the levels: each bang is about five times louder on its own side,

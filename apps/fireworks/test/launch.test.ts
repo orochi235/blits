@@ -53,14 +53,23 @@ describe('launching a shell', () => {
     expect(log).not.toContain('sparks off');
   });
 
-  it('lets a shell go once history can no longer reach its end', () => {
+  it('lets a shell go at the first launch after history can no longer reach its end', () => {
     const { log, launcher, until, free } = setup();
     launcher.launch(shell(0, 5));
-    until(2500);
-    expect(log).not.toContain('sparks off');
     until(2000 + HISTORY_MS + 200);
+    expect(log).not.toContain('sparks off');
+    launcher.launch(shell(0, 5));
     expect(log).toContain('sparks off');
-    expect(free()).toBe(1);
+    expect(free()).toBe(0);
+  });
+
+  it('gives its whistle back as the rise ends, for the next shell while it blooms', () => {
+    const { log, launcher, until } = setup();
+    launcher.launch(shell(0, 5));
+    until(1200);
+    log.length = 0;
+    launcher.launch(shell(0, 5));
+    expect(log).toContain('whistle on w1');
   });
 });
 
@@ -76,9 +85,9 @@ function keeping() {
   let host = 0;
   m.sync(host);
   keepLaunching(m);
-  const run = (ms: number) => {
+  const run = (ms: number, frame = 16) => {
     for (const end = host + ms; host < end; ) {
-      host += 16;
+      host += frame;
       m.sync(host);
       launcher.tend();
     }
@@ -96,6 +105,12 @@ describe('keeping launching', () => {
     const before = shells.length;
     run(6400);
     expect(shells.length - before).toBeLessThanOrEqual(2);
+  });
+
+  it('launches for every beat when frames are nearly a pass apart', () => {
+    const { m, shells, run } = keeping();
+    run(20 * 790, 790);
+    expect(shells.length).toBeGreaterThanOrEqual(Math.floor(m.now / 800) - 1);
   });
 
   it('launches no second shell for a beat a seek back plays again', () => {
