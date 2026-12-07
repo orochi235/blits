@@ -1,15 +1,39 @@
-import { color, kit, mix, mul, oklab, patch, quat, sum, toHex, type Vec, vec } from '@msb235/blits';
-
 // The parts of three's Mesh this uses, so the site needn't depend on three.
 interface Mesh {
   position: { set(x: number, y: number, z: number): unknown };
   quaternion: { set(x: number, y: number, z: number, w: number): unknown };
   scale: { setScalar(s: number): unknown };
-  material: { color: { setHex(hex: number): unknown } };
+  material: Material;
+}
+interface Material {
+  color: { setHex(hex: number): unknown };
+  clone(): Material;
+  dispose(): void;
 }
 declare const meshes: Mesh[];
-declare const renderer: { render(): void };
+declare const scene: object;
+declare const camera: object;
+declare const renderer: { render(scene: object, camera: object): void };
+// The instanced field's step, from the next listing.
+declare function drawField(): void;
+
 // ---
+import {
+  color,
+  kit,
+  mix,
+  mul,
+  oklab,
+  patch,
+  quat,
+  sum,
+  toHex,
+  transport,
+  type Vec,
+  vec,
+} from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
+
 // The subject: a mesh, where it rests, and its place in the row.
 interface Part {
   mesh: Mesh;
@@ -46,9 +70,20 @@ const spin = patch<Part, Pose>(
 const warm = oklab(0xff8a3d);
 const glow = patch<Part, Pose>(0, () => ({ tint: warm }), { writes: ['tint'] });
 
-const parts: Part[] = meshes.map((mesh, index) => ({ mesh, home: [index * 1.5, 0, 0], index }));
+// The tint is written to the material, so each part takes its own: one the meshes shared would
+// show whichever part wrote last.
+const parts: Part[] = meshes.map((mesh, index) => {
+  mesh.material = mesh.material.clone();
+  return { mesh, home: [index * 1.5, 0, 0], index };
+});
 
-const m = mix<Part, Pose>(PART, { name: 'meshes' });
+// One clock for this mix and the field's in the next listing, which the debug panel can pause
+// and seek as one.
+export const show = transport({ history: { ms: 10_000, tape: createHistory } });
+
+const m = mix<Part, Pose>(PART, { name: 'meshes', transport: show });
+// Synced before the first cue, so the stagger plays out from now and not from when the page loaded.
+show.sync(performance.now());
 m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150 });
 m.cue({ patch: spin, loop: true });
 
@@ -56,7 +91,7 @@ m.cue({ patch: spin, loop: true });
 const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
 
 function frame(now: number) {
-  m.sync(now);
+  show.sync(now);
   for (const part of parts) {
     m.probe(part, pose);
     const [x, y, z] = pose.offset;
@@ -66,13 +101,21 @@ function frame(now: number) {
     part.mesh.scale.setScalar(pose.size);
     part.mesh.material.color.setHex(toHex(pose.tint, 0x8899aa));
   }
-  renderer.render();
-  requestAnimationFrame(frame);
+  drawField();
+  renderer.render(scene, camera);
+  id = requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+let id = requestAnimationFrame(frame);
 
 // Glow while the pointer is over a part: cue on enter, fade on leave.
 export function hover(part: Part): () => void {
   const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 } });
   return () => h.fade();
+}
+
+// For the host to call before it disposes the scene: no frame draws the parts or the field again.
+export function stop() {
+  cancelAnimationFrame(id);
+  m.close();
+  for (const part of parts) part.mesh.material.dispose();
 }

@@ -21,7 +21,7 @@ The shape is the one from [Get started](../../start/), moved into a component:
 
 The mix is made inside the effect, not during render. In development under `StrictMode`, React runs an effect, cleans it up, and runs it again, so the first mix is closed and the second one is the one the tree uses. `close` takes a mix off the list debuggers read; it does not stop it playing if something still syncs it, which is why the cleanup also cancels the loop.
 
-`track` is a ref callback that returns its own cleanup, as React 19 allows. When the element unmounts, the loop stops drawing it and [`drop`](Mix.drop) makes the mix forget its per-subject state, so nothing keeps the element alive.
+`track` is a ref callback that returns its own cleanup, as React 19 allows. When the element unmounts or the ref moves off it, the loop stops drawing it, clears the transform it wrote, and [`drop`](Mix.drop) makes the mix forget its per-subject state, so nothing keeps the element alive.
 
 A component cues from its event handlers, on its own element:
 

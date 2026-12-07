@@ -1,15 +1,16 @@
-import { kit, mix, sum } from '@msb235/blits';
-import { createHistory } from '@weasel-js/history';
-
 interface Card {
   el: HTMLElement;
 }
 interface CardPose {
   y: number;
 }
-const CARD = kit<CardPose>({ y: sum() });
 declare const scrubber: HTMLInputElement;
+
 // ---
+import { kit, mix, sum } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
+
+const CARD = kit<CardPose>({ y: sum() });
 const m = mix<Card, CardPose>(CARD, {
   name: 'cards',
   history: { ms: 10_000, tape: createHistory },
