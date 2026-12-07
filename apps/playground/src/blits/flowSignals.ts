@@ -1,5 +1,5 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { parseExpressionAt } from 'acorn';
+import { parseExpressionAt, tokenizer, tokTypes } from 'acorn';
 import type { Expr, Level } from './composition';
 import { levelParams } from './params';
 
@@ -24,6 +24,10 @@ const calleeOf = (n: AstNode): string | null =>
     ? (n.callee.name as string)
     : null;
 
+/** `n` without the parentheses around it. */
+const unwrapped = (n: AstNode): AstNode =>
+  n.type === 'ParenthesizedExpression' && isAst(n.expression) ? unwrapped(n.expression) : n;
+
 function levelNameOf(n: AstNode): string | null {
   if (calleeOf(n) !== 'level') return null;
   const [arg] = n.arguments as AstNode[];
@@ -41,10 +45,14 @@ function argText(n: AstNode, code: string): string {
     .join(', ');
 }
 
+/** The expression `code` is, or null when it is not one: what `compileExpr` compiles, so a
+ *  comment after it or parentheses around it are still the expression. */
 function parse(code: string): AstNode | null {
   try {
-    const root = parseExpressionAt(code, 0, { ecmaVersion: 'latest' }) as unknown as AstNode;
-    return code.slice(root.end).trim() === '' ? root : null;
+    const opts = { ecmaVersion: 'latest', preserveParens: true } as const;
+    const root = parseExpressionAt(code, 0, opts) as unknown as AstNode;
+    const rest = tokenizer(code.slice(root.end), opts).getToken();
+    return rest.type === tokTypes.eof ? root : null;
   } catch {
     return null;
   }
@@ -91,7 +99,8 @@ export class Builder {
   }
 
   /** The node a signal call stands for, or null when `n` is not one. */
-  signal(n: AstNode, code: string, path: string): string | null {
+  signal(at: AstNode, code: string, path: string): string | null {
+    const n = unwrapped(at);
     const name = levelNameOf(n);
     if (name !== null) return this.level(name);
     const op = calleeOf(n);

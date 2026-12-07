@@ -153,6 +153,20 @@ describe('flowOf', () => {
     expect(node(c, 'expr:v:weight')).toMatchObject({ kind: 'expr', faulted: true });
   });
 
+  it('reads an expression with a comment after it or parentheses around it', () => {
+    for (const code of ['level("a") // slider', '(level("a"))', '((s) => level("a")(s)) /* x */']) {
+      const c = comp([voice({ weight: { code } })], [{ name: 'a', value: 1, min: 0, max: 1 }]);
+      expect(
+        flowOf(c).nodes.some((n) => n.faulted),
+        code,
+      ).toBe(false);
+      expect(
+        edges(c).some(([from, to]) => from === 'level:a' && to.endsWith(':weight')),
+        code,
+      ).toBe(true);
+    }
+  });
+
   it('marks a voice that failed to compile', () => {
     expect(
       flowOf(crossfade, new Set(['warm'])).nodes.find((n) => n.id === 'voice:warm')?.faulted,
