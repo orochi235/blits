@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Projected slew and lag use the mix’s last wake time, including across read-ahead stages.
+
 - Backward projections sample reduced motion when requested, including changes made since the last sync.
 
 - Read-ahead steps for a delayed subject count from its updated start after a clock change.

@@ -34,7 +34,7 @@ const stands = new WeakMap<object, object>();
 
 /** Has the reads of projection copy `copy` count from the notes of `mix`. */
 export const standsFor = (copy: object, mix: object): void => {
-  stands.set(copy, mix);
+  stands.set(copy, stands.get(mix) ?? mix);
 };
 
 function notesIn(signal: object, mix: object): Followed | undefined {
