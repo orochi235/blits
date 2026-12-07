@@ -1,6 +1,7 @@
 // Loaded before the fake window goes up, so the panel's UI modules see no browser.
+import { kit, mix, sum } from '@msb235/blits';
 import { decode, encode } from '@msb235/blits-panel';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAGE_KEY, TAB_PORT } from '../src/names.js';
 
 // The relay and the page's agent share one window in a real tab; this stands in for it and for the
@@ -9,7 +10,7 @@ const g = globalThis as unknown as Record<string | symbol, unknown>;
 const KEY = Symbol.for(PAGE_KEY);
 
 interface Slot {
-  start(token: string): void;
+  start(token: string): boolean;
   end(token: string): void;
 }
 
@@ -90,8 +91,13 @@ async function attach(token: string) {
   const url = new URL(`../src/page.ts?${++injected}`, import.meta.url).href;
   await import(/* @vite-ignore */ url);
   tokens.push(token);
-  (g[KEY] as Slot).start(token);
+  return (g[KEY] as Slot).start(token);
 }
+
+const relay = () => {
+  const url = new URL(`../src/relay.ts?${++injected}`, import.meta.url).href;
+  return import(/* @vite-ignore */ url);
+};
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
@@ -106,7 +112,7 @@ async function answers(port: ReturnType<typeof connect>, token: string) {
 
 describe("the page's agent", () => {
   it('outlives the bye of a port that served the agent it replaced', async () => {
-    await import('../src/relay.js');
+    await relay();
     await attach('a');
     const first = connect();
     expect(await answers(first, 'a')).toBe(true);
@@ -121,4 +127,40 @@ describe("the page's agent", () => {
     const next = connect();
     expect(await answers(next, 'b')).toBe(false);
   });
+});
+
+it('leaves the newer agent running when an earlier start arrives late', async () => {
+  await relay();
+  expect(await attach('pair:12')).toBe(true);
+  expect(await attach('pair:2')).toBe(false);
+  (g[KEY] as Slot).end('pair:2');
+  const port = connect();
+  expect(await answers(port, 'pair:12')).toBe(true);
+});
+
+it('disposes the agent and listener when the subscription snapshot throws', async () => {
+  vi.useFakeTimers();
+  const listeners = new Set<EventListener>();
+  g.addEventListener = (_type: string, fn: EventListener) => listeners.add(fn);
+  g.removeEventListener = (_type: string, fn: EventListener) => listeners.delete(fn);
+  let labels = 0;
+  const m = mix<string, { x: number }>(kit({ x: sum() }), {
+    name: 'snapshot throws',
+    labelOf() {
+      if (++labels > 1) throw new Error('snapshot label failed');
+      return 'first label';
+    },
+  });
+  try {
+    m.sync(0);
+    m.probe('subject');
+    await expect(attach('fails:1')).rejects.toThrow('snapshot label failed');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(labels).toBe(2);
+    expect(listeners.size).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    m.close();
+    vi.useRealTimers();
+  }
 });
