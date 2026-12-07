@@ -267,7 +267,7 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
     throw new Error('blits: a voice cued with as needs history.revive to rebuild it from');
 }
 
-function motionChannel<I, O>(mix: Mixer<I, O>, patch: Patch<I, O>, apply: boolean): void {
+function motionChannel<I, O>(mix: Mixer<I, O>, patch: Patch<I, O, unknown>, apply: boolean): void {
   const motion = motionOf<I>(patch);
   if (motion === undefined) return;
   const channel = patch.writes[0] as keyof O;

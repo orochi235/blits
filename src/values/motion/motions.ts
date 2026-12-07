@@ -33,7 +33,7 @@ import {
   retime,
   rewind,
 } from './laws/changes.js';
-import { BOUND, COAST, closed, DRIFT, EASED, REFLECT, SPEED, velocityFor } from './laws/closed.js';
+import { BOUND, COAST, closed, DRIFT, REFLECT, SPEED, velocityFor } from './laws/closed.js';
 import type { Space } from './laws/spaces.js';
 import {
   type Bounds,

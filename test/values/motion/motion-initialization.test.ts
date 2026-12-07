@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { angle, glide, kit, mix, motionOf, spring, sum, tween } from '../../../src/index.js';
+import { angle, glide, kit, mix, spring, sum, tween } from '../../../src/index.js';
+import { motionOf } from '../../../src/values/motion/motion.js';
 
 type Pose = { x: number };
 type Part = { id: string };
