@@ -1,0 +1,250 @@
+{
+ "run": 70,
+ "area": "core.gpu.wgsl",
+ "commit": "d1fc0e87e93e32709c530ff8832eac8c545716c5",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 16,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:54:20.852Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d1fc0e87e93e32709c530ff8832eac8c545716c5",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/gpu/eligible.ts",
+      "src/gpu/kernel.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernel.ts",
+      "src/gpu/wgsl/channels.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/gpu/runners/keys-pack.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/gpu/runners/keys-pack.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/closed.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/closed.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/over.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/over.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/literal.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/gpu/runners/motion.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/easing.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/gpu/row-clock.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/gpu/wgsl/timing.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed f19c25cc6d (guided)",
+     "sha": "f19c25cc6d"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed e5a7f6b394 (guided)",
+     "sha": "e5a7f6b394"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 0047eaaa12 (guided)",
+     "sha": "0047eaaa12"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 19b4a0a9b3 (guided)",
+     "sha": "19b4a0a9b3"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed eb3840b81a (guided)",
+     "sha": "eb3840b81a"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 04280c3afa (guided)",
+     "sha": "04280c3afa"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed b2123e0bbd (guided)",
+     "sha": "b2123e0bbd"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 2e6ce7eebb (guided)",
+     "sha": "2e6ce7eebb"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 2e6ce7eebb (guided)",
+     "sha": "2e6ce7eebb"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed feb831a617 (guided)",
+     "sha": "feb831a617"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed aa3b1a067a (guided)",
+     "sha": "aa3b1a067a"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed cf793f5d8a (guided)",
+     "sha": "cf793f5d8a"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed ad7161f399 (guided)",
+     "sha": "ad7161f399"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed a1ba26dc03 (guided)",
+     "sha": "a1ba26dc03"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 7b439c1331 (guided)",
+     "sha": "7b439c1331"
+    }
+   ],
+   "commits": 20,
+   "branch": "scour70-core.gpu.wgsl-b1",
+   "verify": {
+    "ok": true,
+    "files": 20,
+    "testFiles": {
+     "failed": 0,
+     "passed": 338,
+     "total": 338
+    },
+    "tip": "d82d7055e95cda4f7fe57bb1752cacd988861667"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 72.18775,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-07T21:06:33.749Z"
+}
