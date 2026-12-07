@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A stepped remap no longer lends a velocity spike beside a jump.
+
 - Untimed velocity reads find the latest frame of function patches looping backward at negative voice times.
 
 - A function patch’s velocity method receives its patch as its receiver.

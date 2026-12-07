@@ -331,3 +331,12 @@ it('reads the latest frame of a backward loop without a first pass', () => {
   expect(h.read(a)).toEqual(h.read(a, h.elapsed));
   expect(h.read(a)?.value).toBeCloseTo(75);
 });
+
+it('does not report a spike just before a stepped remap changes value', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'stepped-remap' };
+  const h = m.cue({ patch: ramp(1000), subjects: [a], remap: { curve: { steps: 2 } } });
+  frame(m, 0, a);
+  expect(h.read(a, 499.9995)).toEqual({ value: 0, velocity: 0 });
+  expect(h.read(a, 500)).toEqual({ value: 50, velocity: 0 });
+});

@@ -8,6 +8,7 @@ import type { Motion, Value } from '../../../types/motion.js';
 import type { Channel, Setting } from '../../../types.js';
 import { angularAt, rateAt } from '../../geometry/spin.js';
 import { axes, motionOf } from '../motion.js';
+import { stepsOf } from './easing.js';
 import { sourceOf, sourcePhase } from './remap.js';
 
 /** How far a remap's curve is stepped to take its slope. */
@@ -133,6 +134,7 @@ function remapSlope(remap: NonNullable<Voice<unknown, unknown>['remap']>, u: num
   const span = remap.to - remap.from;
   const curve = remap.curve;
   if (curve === null) return span;
+  if (stepsOf(curve) !== undefined) return 0;
   const a = Math.max(0, u - H);
   const b = Math.min(1, u + H);
   return ((curve(b) - curve(a)) / (b - a)) * span;
