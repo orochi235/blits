@@ -31,6 +31,7 @@ export const timeline: Make = ({ seed, size, lanes }) => {
   const pick = rng(seed + 0x2545f491);
   const kept: Checkpoint[] = [];
   let seen = 0;
+  let wasScrubbing = false;
   let checked = 0;
   let framedAt = 0;
 
@@ -53,8 +54,12 @@ export const timeline: Make = ({ seed, size, lanes }) => {
   }
 
   function step(f: number): void {
-    ed.act(f, playhead(t));
-    t.m.sync(f * FRAME_MS);
+    const scrubbing = ed.act(f, playhead(t));
+    if (!scrubbing) {
+      if (wasScrubbing) t.m.rebase();
+      t.m.sync(f * FRAME_MS);
+    }
+    wasScrubbing = scrubbing;
     sample(f);
   }
 
