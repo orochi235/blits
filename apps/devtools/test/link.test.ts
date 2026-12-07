@@ -1,3 +1,4 @@
+import { wireSource } from '@msb235/blits-panel';
 import { describe, expect, it, vi } from 'vitest';
 import { type LinkPort, link } from '../src/link.js';
 
@@ -43,5 +44,19 @@ describe("the panel page's link to the worker", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('drops a message the page sent that a listener cannot read, for that listener alone', () => {
+    let port = new FakePort();
+    const wire = link(() => {
+      port = new FakePort();
+      return port;
+    });
+    const source = wireSource(wire);
+    const got: string[] = [];
+    wire.listen((t) => got.push(t));
+    source.subscribe(() => {});
+    expect(() => port.deliver('not json')).not.toThrow();
+    expect(got).toEqual(['not json']);
   });
 });

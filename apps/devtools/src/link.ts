@@ -10,7 +10,7 @@ export interface LinkPort {
 /**
  * One wire for the panel page's life, over whichever port is open: Chrome stops an idle worker,
  * which drops the port, so a dropped port is opened again after `retry` ms. A send while it is
- * down is lost rather than thrown.
+ * down is lost rather than thrown, and a message a listener throws on is dropped for that one.
  */
 export function link(connect: () => LinkPort, retry = 100): Wire {
   const fns = new Set<(text: string) => void>();
@@ -18,7 +18,11 @@ export function link(connect: () => LinkPort, retry = 100): Wire {
   const open = () => {
     port = connect();
     port.onMessage.addListener((text) => {
-      for (const fn of [...fns]) fn(text);
+      // Whatever the page sends comes through here: a listener that cannot read it drops it alone.
+      for (const fn of [...fns])
+        try {
+          fn(text);
+        } catch {}
     });
     port.onDisconnect.addListener(() => setTimeout(open, retry));
   };
