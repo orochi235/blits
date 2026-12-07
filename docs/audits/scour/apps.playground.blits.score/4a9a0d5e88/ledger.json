@@ -1,0 +1,757 @@
+{
+ "area": "apps.playground.blits.score",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/blits/edit.ts",
+  "apps/playground/src/blits/groupEdits.ts",
+  "apps/playground/src/blits/groups.ts",
+  "apps/playground/src/blits/keyed.ts",
+  "apps/playground/src/blits/score.ts",
+  "apps/playground/src/blits/timing.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.33247679999999996,
+   "minutes": 2.339,
+   "at": "2026-12-07T02:03:51.807Z",
+   "findings": 16
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3282656,
+   "minutes": 2.8116166666666667,
+   "at": "2026-12-07T02:06:41.422Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 19
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.33179800000000004,
+   "minutes": 2.4210333333333334,
+   "at": "2026-12-07T02:09:07.773Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.28921879999999994,
+   "minutes": 2.2257,
+   "at": "2026-12-07T02:11:22.173Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 15
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.2739084,
+   "minutes": 2.3789333333333333,
+   "at": "2026-12-07T02:13:45.816Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Anchor presets can select a voice outside the asker's group",
+   "where": "apps/playground/src/blits/groups.ts:39 (waitableOf)",
+   "severity": "medium",
+   "scenario": "Put Intro at the top and Lead and Tail under an owner, all with the default score and Intro first in cue order. Lead's “start after it ends” preset uses Intro's plain name. Blits looks only among Lead's siblings for that name, so Lead can stay pending even after Intro ends. The preset should offer Tail.",
+   "size": "line",
+   "cause": "candidate search omits sibling scope",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/test/groups.test.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "A combined reparent and kind change is rejected against the old parent",
+   "where": "apps/playground/src/blits/groupEdits.ts:115 (setGroup)",
+   "severity": "low",
+   "scenario": "Set a span nested under another span to kind owner and move it to the top in the same edit. The recursive update checks the new kind under the old span and refuses it before the move. The requested final tree is valid and should be accepted.",
+   "size": "function",
+   "cause": "intermediate tree validated as final",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An empty imported group ID bypasses cycle detection",
+   "where": "apps/playground/src/blits/groups.ts:53 (treeFault)",
+   "severity": "low",
+   "scenario": "Import owners with IDs \"\" and \"g1\", each naming the other as owner. Empty IDs pass the loader's string check, but treeFault stops following a link to \"\". The load succeeds and rowsOf draws neither group. The cycle should reject the import. The same traversal rule at line 30 lets joinGroup miss ancestors through that ID.",
+   "size": "function",
+   "cause": "owner ID tested for truthiness",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Dragging a clip under a backward owner uses the wrong starting position",
+   "where": "apps/playground/src/blits/score.ts:225 (startOf)",
+   "severity": "medium",
+   "scenario": "Drag the body of a finite child under a backward owner, chosen so its whole clip fits before its blits start mark. The score draws the body from the earlier entry time, but the edit subtracts the later start mark from the drag result. Even a tiny movement changes the child offset by roughly the full clip length as well as the requested delta.",
+   "size": "function",
+   "cause": "drag origin differs from rendered clip origin",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/clip.ts"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "Redrawing an anchor can silently preserve its old timing",
+   "where": "apps/playground/src/blits/score.ts:208 (edited)",
+   "severity": "medium",
+   "scenario": "Give Lead the anchor {\"start\":{\"before\":\"Intro\",\"by\":200}}, then Alt-drag Lead's start to Intro's start. Both anchors map to the same displayed edge, so the edit does nothing and Lead still starts 200 ms early. The drag should write a start-with anchor as it does for other targets.",
+   "size": "function",
+   "cause": "compares visual endpoints instead of placements",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A linked blend can end up with anchors to its own members",
+   "where": "apps/playground/src/blits/score.ts:202 (edited)",
+   "severity": "medium",
+   "scenario": "Alt-drag the start of one blended clip to the start of a sibling clip in the same blend. The handler accepts the target, then syncBlend copies the anchor to every blend member, including the target itself. Cueing cannot honor that placement and can refuse the blend. The edit should reject dependencies within the blend.",
+   "size": "function",
+   "cause": "target check ignores shared blend anchors",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The score keeps drawing a clip after its anchored end",
+   "where": "apps/playground/src/blits/score.ts:95 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Give a 1000 ms voice starting at 0 a numeric end anchor at 300 ms. Blits places its end at 300 ms, but the score keeps the natural 1000 ms clip extent because it does not use the placed out or end marks for that boundary. The lane should show where the voice actually stops without changing its pass spacing.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "design",
+   "cause": "rendered extent derived only from natural passes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A score link can create a circular placement between ordinary clips",
+   "where": "apps/playground/src/blits/score.ts:202 (edited)",
+   "severity": "medium",
+   "scenario": "Set B to start after A ends, then Alt-drag A's start to B's end. The second edit is saved, even though each voice now needs the other to end before starting. The engine's cycle check refuses a cue and the score loses a playable placement.",
+   "size": "design",
+   "cause": "link validation checks scope only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Tag queries omit groups that blits can select",
+   "where": "apps/playground/src/blits/timing.ts:94 (Builder.source)",
+   "severity": "medium",
+   "scenario": "Tag an owner \"lead\" and have its top-level sibling start after {\"tag\":\"lead\"}. Blits can wait on the owner's end, but Timing says “no voice yet” and the Score draws no link to the owner. The query should include the tagged group.",
+   "size": "function",
+   "cause": "query candidate enumeration excludes groups",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Query anchors omit matching host announcements",
+   "where": "apps/playground/src/blits/timing.ts:94 (Builder.source)",
+   "severity": "medium",
+   "scenario": "Announce Beat at 500 ms with tag \"rhythm\" and make a top-level voice start with {\"tag\":\"rhythm\"}. The engine starts the voice at the announcement, but the diagram has an empty query marked “no voice yet” and no input edge from Beat.",
+   "size": "function",
+   "cause": "query candidates exclude announcements",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Announcements with the same name on different scores share one Timing node",
+   "where": "apps/playground/src/blits/timing.ts:74 (Builder.mark), apps/playground/src/blits/timing.ts:235 (liveOf)",
+   "severity": "medium",
+   "scenario": "Announce \"beat\" at 100 ms on score A and 500 ms on B, and use each as a leaf of a join on the corresponding score. Both edges share one mark node and both become met at 100 ms, even though the B announcement is still ahead. The displayed announcement time and met state should follow each score.",
+   "size": "design",
+   "cause": "announcement keyed only by name",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A plain anchor can show an announcement outside its lookup scope",
+   "where": "apps/playground/src/blits/timing.ts:90 (Builder.source)",
+   "severity": "medium",
+   "scenario": "Announce \"beat\" globally and give a voice inside an owner a join containing {\"with\":\"beat\"}, with no sibling named beat. The edge lights at the announcement, but blits does not resolve host announcements for a scoped child unless the query explicitly names a score.",
+   "size": "design",
+   "cause": "missing named item unconditionally becomes a host mark",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A join can light before the query resolver's chosen voice reaches its mark",
+   "where": "apps/playground/src/blits/timing.ts:287 (lit)",
+   "severity": "medium",
+   "scenario": "Put an after query with tag \"lead\" and resolver \"latest\" inside an all join. Two matching voices end at 300 and 900 ms. At 300 ms the edge from the query into the join lights because one input has ended, even though the query waits until 900 ms. The query's outgoing status should use its resolver.",
+   "size": "design",
+   "cause": "every query treated as an any join",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Timing marks a voice fully in as soon as it starts",
+   "where": "apps/playground/src/blits/timing.ts:263 (PAST), apps/playground/src/blits/timing.ts:298 (lit)",
+   "severity": "medium",
+   "scenario": "Anchor a voice's in mark to a beat at 1000 ms and give it a 400 ms fade-in. Once the voice starts at 600 ms, the edge setting in lights while the voice is still fading in. A join waiting on that voice's in mark has the same problem. Both should use the actual in mark.",
+   "size": "design",
+   "cause": "mark passage inferred from a coarser voice phase",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Timing omits the fixed placements that groups use",
+   "where": "apps/playground/src/blits/timing.ts:166 (timingOf)",
+   "severity": "low",
+   "scenario": "Give a group a fixed start anchor of 1000 ms or a fixed end anchor of 3000 ms. Timing shows neither time in its node or box, even though those times control the group's playback. The equivalent fixed settings on a voice appear in the diagram.",
+   "size": "function",
+   "cause": "fixed placement labels built only for voices",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Empty query filters turn into unfiltered named links",
+   "where": "apps/playground/src/blits/score.ts:33 (targetOf), apps/playground/src/blits/timing.ts:87 (Builder.source)",
+   "severity": "low",
+   "scenario": "Enter {\"start\":{\"after\":{\"name\":\"Intro\",\"tag\":\"\"}}} and leave Intro untagged. The placement editor accepts the empty string filter and blits requires a matching tag, so the voice stays pending. Both diagrams treat the empty filter as absent and show a direct dependency on Intro. The same issue occurs with an empty writes filter.",
+   "size": "line",
+   "cause": "optional query filters tested for truthiness",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/timing.ts",
+    "apps/playground/src/blits/score.ts"
+   ]
+  },
+  {
+   "id": "D17",
+   "claim": "Renaming a level can duplicate a displayed name when an imported name has padding.",
+   "where": "apps/playground/src/blits/edit.ts:104 (nameFree)",
+   "severity": "medium",
+   "scenario": "Import a saved level named \" gain \" and a second level named \"amount\". The loader accepts the padded name. Rename \"amount\" to \"gain\" and the edit succeeds because it compares the trimmed new name with the untrimmed existing name. Reloading the resulting composition fails levelsOk when it trims \" gain \" and finds \"gain\".",
+   "size": "function",
+   "cause": "inconsistent name normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Score links place the built-in in, coast, and out marks at the wrong times.",
+   "where": "apps/playground/src/blits/score.ts:17 (innerMark)",
+   "severity": "medium",
+   "scenario": "The marks and hits preset's reply waits for the lead's coast. With a nonzero fade-out, coast and end occur at different times. The score strips the coast mark from the link and draws it to the lead's right edge. An in mark after a nonzero fade-in similarly draws at the left edge.",
+   "fix": [
+    "apps/playground/src/blits/clip.ts",
+    "apps/playground/src/blits/scoreHeaders.ts",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "design",
+   "cause": "link geometry collapses five distinct marks to two edges",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The styling of a score link to a repeated target depends on branch order.",
+   "where": "apps/playground/src/blits/score.ts:145 (joinedLinks)",
+   "severity": "low",
+   "scenario": "Use all of [after A, any of [after A, after B]]. Reverse the order of the two all entries. A remains required in both forms, but its link flips from all to any because the first path to the target wins.",
+   "size": "function",
+   "cause": "first-path deduplication drops a required path",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Timing drops a dependency when imported IDs produce colliding edge keys.",
+   "where": "apps/playground/src/blits/timing.ts:70 (Builder.edge)",
+   "severity": "low",
+   "scenario": "Import two start joins for voices with IDs \"c\" and \"b:start->join:c\". Give the first an after branch pointing at voice ID \"a->join:b:start\" and the second an after branch pointing at voice ID \"a\". Both branch edges get the key \"voice:a->join:b:start->join:c:start:after\", so the second join loses its branch.",
+   "size": "line",
+   "cause": "unescaped concatenated edge keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Timing shows coast as unreached during a live voice's explicit tail.",
+   "where": "apps/playground/src/blits/timing.ts:266 (PAST)",
+   "severity": "low",
+   "scenario": "A voice finishing its finite passes before its explicitly placed out time has reached coast while it can still be live. A branch inside a join waiting on that coast stays unlit until the source freezes, fades, or ends, even when blits has already used the coast time.",
+   "size": "design",
+   "cause": "uses voice phase instead of coast time",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Timing draws an end dependency when a queue fit overlaps its children.",
+   "where": "apps/playground/src/blits/timing.ts:201 (timingOf)",
+   "severity": "medium",
+   "scenario": "Put two 1,000 ms voices in a queue span with a 1,500 ms budget, a condense fit, and overlap allowed for the second voice. The fit starts the second about 500 ms into the first. Timing still draws a dashed edge labeled \"then\" from the first child's end, and lights that edge when the second starts while the first is still playing.",
+   "size": "design",
+   "cause": "span dependencies use configured order without the applied fit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Creating a fresh score role can activate an unused saved blend.",
+   "where": "apps/playground/src/blits/score.ts:164 (freshRole)",
+   "severity": "low",
+   "scenario": "Load a composition with two ungrouped voices and a saved blends entry for \"group 1\" that no voice currently uses. Drag one clip onto the other's label. Score allocates \"group 1\" as if it were unused, then syncBlend activates the saved signal and copies shared fields onto both voices.",
+   "size": "line",
+   "cause": "role allocation ignores existing blend keys",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Distinct joined links can collide when imported IDs contain punctuation.",
+   "where": "apps/playground/src/blits/score.ts:142 (joinedLinks)",
+   "severity": "low",
+   "scenario": "Give voice \"a\" an end join waiting on the end of \"b.start-c\", and give voice \"a.end-b\" a start join waiting on the end of \"c\". Both links have key \"a.end-b.start-c.end\", so the second disappears from the score.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "line",
+   "cause": "delimiter-based tuple key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Level validation accepts names that differ only in leading or trailing whitespace.",
+   "where": "apps/playground/src/blits/edit.ts:114 (levelsOk)",
+   "severity": "low",
+   "scenario": "Import two levels both named \" speed \" with valid bounds. The distinct-name check searches for \"speed\" among untrimmed names, so the import succeeds and the expression scope's Map keeps only the second level. Duplicate names should be rejected.",
+   "size": "function",
+   "cause": "trimmed lookup compared with raw names",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Score and Timing select a voice when a later announcement should win the same name.",
+   "where": "apps/playground/src/blits/score.ts:108 (clipsOf)",
+   "severity": "medium",
+   "scenario": "Cue a top-level voice named \"beat\" for 900 ms and another top-level voice with `{ with: 'beat' }`. Before either starts, announce \"beat\" at 200 ms through the Events panel. The engine's default last resolver can pick the new announcement, but both diagrams keep pointing to the voice scheduled for 900 ms.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "name matching bypasses the engine's resolver",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Timing reports a coast mark after a voice is cut short.",
+   "where": "apps/playground/src/blits/timing.ts:266 (PAST)",
+   "severity": "medium",
+   "scenario": "A voice with a 1000 ms pass is made to fade out at 200 ms. A leaf inside an all anchor waits on its coast. When the source fades or ends, Timing lights the leaf, although the engine's coastOf returns no mark for a voice cut before its last pass ends.",
+   "size": "function",
+   "cause": "fading and done treated as proof of coast",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The ancestor walk stops before an owner with an empty ID",
+   "where": "apps/playground/src/blits/groups.ts:30 (ancestorsOf)",
+   "severity": "low",
+   "scenario": "Import a top-level group with id \"\", a child group, and a grandchild group. Move the top-level group into the grandchild. The ancestor walk stops at the child, so the move creates a cycle and removes the subtree from the score.",
+   "size": "line",
+   "cause": "truthiness check on an ID",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Turning a backward owner into a span leaves it unable to compile",
+   "where": "apps/playground/src/blits/groupEdits.ts:113 (setGroup)",
+   "severity": "medium",
+   "scenario": "Set an owner to rate -1, then select span in the kind menu. The menu allows the switch when the owner holds only voices, but the edit retains the negative rate and the compiler rejects the span and leaves out its descendants.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "kind switch preserves an incompatible rate",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 958
+}
