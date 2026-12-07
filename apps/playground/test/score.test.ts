@@ -245,12 +245,12 @@ describe('clipsOf', () => {
 });
 
 describe('a clip’s rate', () => {
-  it('divides its length', () => {
+  it('divides its length, its fade out following', () => {
     const d = {
       ...c,
       voices: [v({ id: 'x', start: 100, rate: 2, patch: { ...KEYS, period: 500 } })],
     };
-    expect(clipEnd(clipsOf(d, subjects).clips[0] as Clip)).toBe(600);
+    expect(clipEnd(clipsOf(d, subjects).clips[0] as Clip)).toBe(600 + 50);
   });
   // blits runs `fade.in` and `fade.out` on mix time whatever the voice's or its owners' rates, so
   // the score draws and drags them in score ms as they are.
@@ -533,7 +533,7 @@ describe('voice → clip → edit → voice', () => {
       { clip: 'b', kind: 'passes', passes: 4 },
       { clip: 'd', kind: 'fadeIn', ms: 30 },
       { clip: 'a', kind: 'fadeOut', ms: 10 },
-      { clip: 'c', kind: 'hatch', hatch: 'before' },
+      { clip: 'd', kind: 'hatch', hatch: 'before' },
       { clip: 'c', kind: 'group', with: 'b' },
     ];
     let d = c;
@@ -541,7 +541,7 @@ describe('voice → clip → edit → voice', () => {
     const [a, b, cc, dd] = clipsOf(d, subjects).clips;
     expect(a).toMatchObject({ start: 120, fadeOut: 10 });
     expect(b).toMatchObject({ passes: 4, group: cc?.group });
-    expect(cc).toMatchObject({ freezeBefore: true, freezeAfter: false });
+    expect(dd).toMatchObject({ freezeBefore: true, freezeAfter: false });
     expect(cc?.group).toBeDefined();
     expect(dd).toMatchObject({ fadeIn: 30 });
   });

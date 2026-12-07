@@ -44,15 +44,15 @@ describe('dragEdit', () => {
   });
   it('clamps fades to 0..clip length', () => {
     expect(dragEdit(clip({}), 'fadeIn', 30)).toEqual({ clip: 'a', kind: 'fadeIn', ms: 80 });
-    expect(dragEdit(clip({}), 'fadeOut', -30)).toEqual({ clip: 'a', kind: 'fadeOut', ms: 80 });
+    expect(dragEdit(clip({}), 'fadeOut', 30)).toEqual({ clip: 'a', kind: 'fadeOut', ms: 80 });
     expect(dragEdit(clip({}), 'fadeIn', -100)).toEqual({ clip: 'a', kind: 'fadeIn', ms: 0 });
   });
-  it('keeps fade in plus fade out within the clip', () => {
-    expect(dragEdit(clip({}), 'fadeIn', 5000)).toEqual({ clip: 'a', kind: 'fadeIn', ms: 950 });
-    expect(dragEdit(clip({ fadeIn: 700 }), 'fadeOut', -5000)).toEqual({
+  it('keeps a fade in within the clip up to its out, and a fade out, which follows, unbounded', () => {
+    expect(dragEdit(clip({}), 'fadeIn', 5000)).toEqual({ clip: 'a', kind: 'fadeIn', ms: 1000 });
+    expect(dragEdit(clip({ fadeIn: 700 }), 'fadeOut', 5000)).toEqual({
       clip: 'a',
       kind: 'fadeOut',
-      ms: 300,
+      ms: 5050,
     });
   });
   it('snaps the end to the nearest of its stops, where it has them', () => {

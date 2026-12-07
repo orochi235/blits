@@ -154,12 +154,12 @@ describe('a clip cut short by its group', () => {
     );
   });
   it('keeps its own fade out where that starts sooner', () => {
-    const own = clip({ passes: 2, fadeOut: 400, cut: { at: 900, fade: 100 } });
-    expect(clipPolygon(own, s, 0, 10, 1000)).toBe('0,10 0,0 600,0 900,10');
+    const own = clip({ passes: 1, fadeOut: 400, cut: { at: 800, fade: 100 } });
+    expect(clipPolygon(own, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 800,10');
   });
   it('ignores a cut it ends before', () => {
     const early = clip({ passes: 1, fadeOut: 100, cut: { at: 800, fade: 300 } });
-    expect(clipPolygon(early, s, 0, 10, 1000)).toBe('0,10 0,0 400,0 500,10');
+    expect(clipPolygon(early, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 600,10');
   });
 });
 
