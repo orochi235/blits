@@ -1,6 +1,6 @@
 import { last, kit as makeKit, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
-import { label, lamp, numberLine, trace } from './kit/draw';
+import { label, lamp, numberLine, numberLineHeight, trace } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
 import type { Frame, Scene } from './kit/scene';
@@ -178,7 +178,8 @@ export function CatchUp() {
             note: c === left && away ? 'not probed' : undefined,
           })),
         );
-        const top = stage + Math.round((size.h - stage) * 0.42);
+        const top =
+          stage + Math.max(numberLineHeight(counters.length), Math.round((size.h - stage) * 0.42));
         ctx.save();
         ctx.translate(0, stage);
         numberLine(ctx, { w: size.w, h: top - stage }, ink, {

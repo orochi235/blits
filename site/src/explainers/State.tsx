@@ -1,6 +1,6 @@
 import { kit, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
-import { label, numberLine, trace } from './kit/draw';
+import { label, numberLine, numberLineHeight, trace } from './kit/draw';
 import { Explainer } from './kit/Explainer';
 import type { Ink } from './kit/ink';
 import type { Scene } from './kit/scene';
@@ -193,7 +193,7 @@ export default function State() {
             note: away ? 'not probed: frozen' : undefined,
           },
         ]);
-        const top = stage + Math.round((size.h - stage) * 0.32);
+        const top = stage + Math.max(numberLineHeight(2), Math.round((size.h - stage) * 0.32));
         ctx.save();
         ctx.translate(0, stage);
         numberLine(ctx, { w: size.w, h: top - stage }, ink, {
