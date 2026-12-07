@@ -877,3 +877,20 @@ it('keeps a sleeping cue’s initial controls on the live clock', () => {
   m.project(100).probe({ id: 'a' });
   expect(first).toEqual(before);
 });
+
+it('samples reduced motion for a read back without waiting for a live sync', () => {
+  const a = { id: 'a' };
+  let reduce = false;
+  const m = mix<Part, Pose>(K, {
+    history: { ms: 1000 },
+    reduce: () => reduce,
+  });
+  m.cue({ patch: patch(1000, () => ({ x: 10 }), { writes: ['x'] }), fade: { in: 200 } });
+  m.sync(0);
+  m.sync(100);
+  const frame = m.seq;
+  expect(m.probe(a).x).toBe(5);
+  m.sync(200);
+  reduce = true;
+  expect(m.project({ frame }).probe(a).x).toBe(10);
+});

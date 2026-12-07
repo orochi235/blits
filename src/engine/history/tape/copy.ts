@@ -85,7 +85,7 @@ export function mirror<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
   c.lastPoses = mix.lastPoses;
   c.wantsPose = mix.wantsPose;
   c.poseHost = mix.poseHost ?? mix;
-  c.reducedNow = mix.reducedNow;
+  c.reducedNow = c.backward ? mix.reduced : mix.reducedNow;
 }
 
 /** A voice's record of a subject, the one it shares among those it does not reach included. */
