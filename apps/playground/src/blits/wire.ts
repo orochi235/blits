@@ -73,7 +73,8 @@ function placed(
   const id = idOf(node);
   const item = itemOf(c, node);
   const name = 'mark' in from ? from.mark : from.name;
-  if (!item || item.name === name || (slot === 'start' && underSpan(c, id))) return c;
+  if (!item || (!('mark' in from) && item.id === from.id) || (slot === 'start' && underSpan(c, id)))
+    return c;
   // blits looks for a name only among the asker's siblings on its score, where another sharing it
   // may answer instead, and for the host's mark only there or under a query naming its score.
   const q =

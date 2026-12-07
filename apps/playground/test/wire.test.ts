@@ -117,6 +117,15 @@ describe('wired', () => {
     expect(wired(c, codes, end(markId(undefined, 'beat'), 's'), end('voice:o', 'w'))).toBe(null);
   });
 
+  it('anchors a same-named voice to an announced mark on a different score', () => {
+    const c = {
+      ...comp([voice({ id: 'beat', patch: keys })]),
+      announced: [{ name: 'beat', score: 'guide', at: 500 }],
+    };
+    const next = wired(c, new Map(), end(markId('guide', 'beat'), 's'), end('voice:beat', 'w'));
+    expect(next?.voices[0]?.anchor).toEqual({ start: { with: { name: 'beat', score: 'guide' } } });
+  });
+
   it('refuses a wire blits could resolve to another voice of the same name', () => {
     const c = {
       ...base,
