@@ -221,8 +221,22 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
   if (Number.isNaN(voice.opened)) voice.opened = now;
   if (voice.earlier !== null || voice.later !== null) unfit(mix, voice, now);
   const t = voice.owner === null ? now : ownerReading(voice.owner, now);
-  if (wait && meetsAt(voice, t, now)) return true;
-  if (voice.state === 'pending' && starts(voice, t, now)) begin(mix, voice, now);
+  const willStart = voice.state === 'pending' && starts(voice, t, now);
+  if (
+    voice.state === 'pending' &&
+    voice.outAt <= now &&
+    (!willStart || voice.outAt < startOf(voice))
+  )
+    beginFade(
+      mix,
+      voice,
+      { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver },
+      voice.outAt,
+    );
+  else {
+    if (wait && meetsAt(voice, t, now)) return true;
+    if (willStart) begin(mix, voice, now);
+  }
   // After it starts, so a fade due by now on a voice that started since the last frame begins.
   // Not one set for after its passes run out, where a move across both would begin it first.
   if (

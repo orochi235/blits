@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A scheduled fade before a pending voice’s start begins at the requested time.
+
 - A nested probe no longer gives the outer patch’s newly kept state to the inner subject.
 
 - Touch refreshes a subject’s delta even if the patch has just stopped sharing its records.
