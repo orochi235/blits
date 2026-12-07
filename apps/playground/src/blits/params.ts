@@ -107,8 +107,11 @@ function scoreParams(x: { tags?: string[]; score?: string; hits?: Hit<string>[] 
   return out;
 }
 
-const fitText = (f: FitStep) =>
-  f.kind === 'overrun' && f.cap !== undefined ? `overrun cap ${f.cap}` : f.kind;
+function fitText(f: FitStep): string {
+  if (f.kind === 'code') return code(f);
+  if (f.kind === 'overrun' && f.cap !== undefined) return `overrun cap ${f.cap}`;
+  return f.kind;
+}
 
 function spanParams(s: SpanSettings | undefined): Param[] {
   if (s === undefined) return [];
