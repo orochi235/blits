@@ -42,6 +42,15 @@ function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function message(text: string): Message | null {
+  try {
+    const value = decode<unknown>(text);
+    return record(value) ? (value as Message) : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The panel's side of a wire: a `Source` whose events come from `serve` on the other end. Asks
  * the other end for the state as it stands on its first subscriber, so nothing sent before the
@@ -50,8 +59,8 @@ function record(value: unknown): value is Record<string, unknown> {
 export function wireSource(wire: Wire): Source & { refresh(): void; close(): void } {
   const fns = new Set<(event: Event) => void>();
   const stop = wire.listen((text) => {
-    const m = decode<Message>(text);
-    if ('e' in m) for (const fn of [...fns]) fn(m.e);
+    const m = message(text);
+    if (m !== null && 'e' in m && record(m.e)) for (const fn of [...fns]) fn(m.e);
   });
   return {
     subscribe(fn) {
@@ -83,9 +92,10 @@ export function serve(source: Source, wire: Wire): () => void {
     off = source.subscribe((e) => wire.send(encode({ e })));
   };
   const stop = wire.listen((text) => {
-    const m = decode<Message>(text);
-    if ('hello' in m) listen();
-    else if ('c' in m) source.send(m.c);
+    const m = message(text);
+    if (m === null) return;
+    if ('hello' in m && m.hello === true) listen();
+    else if ('c' in m && record(m.c)) source.send(m.c);
   });
   listen();
   return () => {

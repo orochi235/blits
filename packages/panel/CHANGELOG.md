@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- Wire receivers ignore malformed and non-object messages on shared channels.
 - The wire codec preserves records with dollar-prefixed keys, including literal number-marker records.
 - Keep a debug hold when the selected mix closes and another listed mix shares its transport.
 
