@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A projection probed from inside another projection's read leaves the outer read's context as
+  it found it, where the outer read went on as a live one and could commit motion state.
 - `scale` with a `curve` holds 0 at and below `from` and 1 at and above `to`, and keeps NaN, where
   a stepped or custom curve used to move an end or answer for NaN. A range wider than the largest
   number, such as -1e308 to 1e308, no longer reads NaN at its top half.

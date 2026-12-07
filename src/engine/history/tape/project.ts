@@ -116,6 +116,8 @@ export function projectAll(
         retimed.set(d.change, from + v.elapsedAt(t) - d.elapsed);
       }
   const read = <T>(f: () => T): T => {
+    // A probe nested in another projection's read hands that read its own context back.
+    const outer = { ...reading };
     reading.live = false;
     reading.ahead = stood.ahead.size > 0 ? stood.ahead : null;
     reading.back = back;
@@ -123,10 +125,10 @@ export function projectAll(
     try {
       return f();
     } finally {
-      reading.live = true;
-      reading.ahead = null;
-      reading.back = null;
-      reading.retimed = null;
+      reading.live = outer.live;
+      reading.ahead = outer.ahead;
+      reading.back = outer.back;
+      reading.retimed = outer.retimed;
     }
   };
   return {
