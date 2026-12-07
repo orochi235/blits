@@ -52,22 +52,26 @@ function bezier(x1: number, y1: number, x2: number, y2: number): Curve {
     (u) => {
       if (u <= 0) return 0;
       if (u >= 1) return 1;
+      let lo = 0;
+      let hi = 1;
       let t = u;
       for (let i = 0; i < 8; i++) {
         const err = x(t) - u;
-        if (Math.abs(err) < 1e-7) return y(t);
-        const d = dx(t);
-        if (Math.abs(d) < 1e-6) break;
-        t -= err / d;
-      }
-      let lo = 0;
-      let hi = 1;
-      t = u;
-      while (hi - lo > 1e-7) {
-        if (x(t) < u) lo = t;
+        if (err === 0) return y(t);
+        if (err < 0) lo = t;
         else hi = t;
-        t = (lo + hi) / 2;
+        const next = t - err / dx(t);
+        if (!(next > lo && next < hi)) break;
+        // The parameter error controls y, even where x has almost no slope.
+        if (Math.abs(next - t) <= 1e-8) return y(next);
+        t = next;
       }
+      while (hi - lo > 1e-8) {
+        const mid = (lo + hi) / 2;
+        if (x(mid) < u) lo = mid;
+        else hi = mid;
+      }
+      t = (lo + hi) / 2;
       return y(t);
     },
     1,

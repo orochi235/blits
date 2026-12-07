@@ -2,7 +2,7 @@
  * `blits_ease(at, u)`: evaluates the curve packed by `curveData` at `values[at .. at + 5]`, a
  * `linear` easing's points where its head says, as `bezier`, `steps` and `linear` in
  * `src/values/motion/easing/easing.ts` do. Needs `values: array<f32>` in scope. The f32 limits
- * (Newton to 1e-6, bisection capped at 24 steps) are what f32 can reach.
+ * (parameter error of 1e-7, at most 24 bisection steps) suit f32.
  */
 export const EASING_WGSL = /* wgsl */ `
 fn blits_bezier(at: u32, u: f32) -> f32 {
@@ -18,22 +18,26 @@ fn blits_bezier(at: u32, u: f32) -> f32 {
   let cy = 3.0 * y1;
   let by = 3.0 * (y2 - y1) - cy;
   let ay = 1.0 - cy - by;
+  var lo = 0.0;
+  var hi = 1.0;
   var t = u;
   for (var i = 0; i < 8; i++) {
     let err = ((ax * t + bx) * t + cx) * t - u;
-    if (abs(err) < 1e-6) { return ((ay * t + by) * t + cy) * t; }
+    if (err == 0.0) { return ((ay * t + by) * t + cy) * t; }
+    if (err < 0.0) { lo = t; } else { hi = t; }
     let d = (3.0 * ax * t + 2.0 * bx) * t + cx;
-    if (abs(d) < 1e-6) { break; }
-    t -= err / d;
+    if (d == 0.0) { break; }
+    let next = t - err / d;
+    if (!(next > lo && next < hi)) { break; }
+    if (abs(next - t) <= 1e-7) { return ((ay * next + by) * next + cy) * next; }
+    t = next;
   }
-  var lo = 0.0;
-  var hi = 1.0;
-  t = u;
   for (var i = 0; i < 24; i++) {
-    if (hi - lo <= 1e-6) { break; }
-    if (((ax * t + bx) * t + cx) * t < u) { lo = t; } else { hi = t; }
-    t = (lo + hi) * 0.5;
+    if (hi - lo <= 1e-7) { break; }
+    let mid = (lo + hi) * 0.5;
+    if (((ax * mid + bx) * mid + cx) * mid < u) { lo = mid; } else { hi = mid; }
   }
+  t = (lo + hi) * 0.5;
   return ((ay * t + by) * t + cy) * t;
 }
 

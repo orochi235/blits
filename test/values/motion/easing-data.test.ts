@@ -113,3 +113,9 @@ it('uses an exact linear easing’s start jump or first segment slope for retarg
   expect(startSlope(curve({ linear: [-0.0005, 1] }))).toBe(-Infinity);
   expect(startSlope(curve({ linear: [0, [0.5, 0.00025], 1] }))).toBe(2000);
 });
+
+it('solves a Bézier near its vertical endpoint rather than accepting small input error', () => {
+  const u = 1e-8;
+  const t = Math.cbrt(u);
+  expect(curve({ bezier: [0, 1, 0, 1] })(u)).toBeCloseTo(1 - (1 - t) ** 3, 7);
+});
