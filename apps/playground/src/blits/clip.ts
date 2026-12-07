@@ -151,22 +151,42 @@ export function clipOf(
 }
 
 /**
- * Score ms a finite voice `v` under a group running back is drawn from, its `start` mark at
- * `start`: where its group's clock comes back to its end, or `from`, its group's start. Undefined
- * when it is not drawn so.
+ * Where voice `v` under a group running back is drawn from, score ms, and its own time there, its
+ * `start` mark at `start`. Back from that mark, where the group's clock reaches its cue, its own
+ * time runs from where it was cued toward 0 at a clock above 0, or toward its end below, until it
+ * gets there or meets `from`, its group's start. Undefined when it is not drawn so.
  */
-export function enteredAt(
+function entryOf(
   v: Voice,
   h: Handle<Subject>,
   start: number,
   from?: number,
-): number | undefined {
+): { at: number; local: number } | undefined {
   const period = periodOf(v.patch) ?? 0;
-  if (clockOf(h.owner) >= 0 || !(period > 0)) return undefined;
-  const { pass, passes } = playOf(period, clockOf(h), passesOf(v), v.seek);
-  const length = pass * passes;
-  if (!Number.isFinite(length)) return undefined;
-  return Math.max(from ?? Number.NEGATIVE_INFINITY, start - length);
+  const clock = clockOf(h);
+  if (clockOf(h.owner) >= 0 || !(period > 0) || clock === 0) return undefined;
+  const total = period * passesOf(v);
+  const cued = Math.min(Math.max(v.seek ?? (v.rate < 0 ? total : 0), 0), total);
+  if (!Number.isFinite(cued)) return undefined;
+  const length = clock > 0 ? cued / clock : (total - cued) / -clock;
+  const at = Math.max(from ?? Number.NEGATIVE_INFINITY, start - length);
+  if (!Number.isFinite(at)) return undefined;
+  return { at, local: cued - clock * (start - at) };
+}
+
+/** Score ms voice `v` under a group running back is drawn from, as `entryOf` finds it. */
+export const enteredAt = (
+  v: Voice,
+  h: Handle<Subject>,
+  start: number,
+  from?: number,
+): number | undefined => entryOf(v, h, start, from)?.at;
+
+/** `clip` playing as `play` says, dropping what an earlier play set that this one leaves unset. */
+function replay(clip: Clip, play: Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'>): void {
+  delete clip.into;
+  delete clip.lead;
+  Object.assign(clip, play);
 }
 
 /**
@@ -184,15 +204,17 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
   if (clockOf(h.owner) < 0) {
-    const enter = enteredAt(v, h, p.start, from);
-    if (enter === undefined) return;
-    Object.assign(clip, playOf(period, clock, passesOf(v), (p.start - enter) * Math.abs(clock)));
-    clip.start = enter;
+    const entry = entryOf(v, h, p.start, from);
+    if (entry === undefined) return;
+    const play = playOf(period, clock, passesOf(v), entry.local);
+    // It leaves at its start mark, where its group's clock comes back to its cue.
+    replay(clip, { ...play, passes: (p.start - entry.at) / play.pass });
+    clip.start = entry.at;
     return;
   }
   if (p.end === p.start && period > 0 && v.rate > 0) {
     clip.skipped = true;
-    Object.assign(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));
+    replay(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));
     return;
   }
   // An anchored end before its last pass is over stops it there, fading from its out.

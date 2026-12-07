@@ -110,6 +110,51 @@ describe('a group cued partway or backward', () => {
     expect(part).toMatchObject({ start: 50, pass: 400, passes: 0.5 });
   });
 
+  it('divides a member a group runs back by its own passes, from its end to its seek', () => {
+    const c = comp(
+      [
+        voice({
+          id: 'a',
+          patch: { ...KEYS, period: 1000 },
+          loop: 2,
+          seek: 250,
+          start: 0,
+          owner: 'g',
+        }),
+      ],
+      [group({ id: 'g', start: 0, rate: -1, seek: 3000 })],
+    );
+    const [clip] = drawn(c).clips;
+    expect(clip).toMatchObject({ start: 1250, pass: 1000, passes: 1.75 });
+    expect(clip?.into).toBeUndefined();
+    if (clip) expect(passLines(clip, 5000)).toEqual([2250]);
+  });
+
+  it('draws a member running back in a group running back from its start forward', () => {
+    const c = comp(
+      [
+        voice({
+          id: 'a',
+          patch: { ...KEYS, period: 1000 },
+          loop: 1,
+          rate: -1,
+          start: 1000,
+          owner: 'g',
+        }),
+      ],
+      [group({ id: 'g', start: 0, rate: -1, seek: 2000 })],
+    );
+    expect(drawn(c).clips[0]).toMatchObject({ start: 0, pass: 1000, passes: 1 });
+  });
+
+  it('draws an endless member a group runs back from the group start to where it leaves', () => {
+    const c = comp(
+      [voice({ id: 'a', patch: { ...KEYS, period: 1000 }, loop: true, start: 200, owner: 'g' })],
+      [group({ id: 'g', start: 0, rate: -1, seek: 1000 })],
+    );
+    expect(drawn(c).clips[0]).toMatchObject({ start: 0, pass: 1000, passes: 0.8, into: 200 });
+  });
+
   it('moves a member under a group run back by the drag, from where it is drawn', () => {
     const c = under({ rate: -1, seek: 700 });
     const built = compile(c, subjects);
