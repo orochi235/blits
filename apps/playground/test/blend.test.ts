@@ -208,6 +208,18 @@ describe('editing a blend', () => {
     expect(syncBlend({ ...c, voices: [] }, 'm0').blends).toBeUndefined();
   });
 
+  it('refuses adding shared current-value capture to a blend with a non-key patch', () => {
+    const capture = member(0, { from: 'current' });
+    const fn = member(1, {
+      patch: { kind: 'fn', period: 500, writes: ['glow'], at: '() => ({ glow: 1 })' },
+    });
+    const plain = comp([capture, fn]);
+    expect(compile(plain, subjects).errors).toEqual([]);
+    expect(setBlend(plain, 'tone', { code: BY })).toBe(plain);
+    const active = blended([member(0), fn]);
+    expect(withVoice(active, capture)).toBe(active);
+  });
+
   it('blends a role from its first voice, and unblends it', () => {
     const plain = comp([member(0, { rate: 2 }), member(1)]);
     const on = setBlend(plain, 'tone', { code: BY });

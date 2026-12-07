@@ -81,8 +81,18 @@ export function syncBlend(c: Composition, from?: string): Composition {
   return { ...rest, voices, ...(kept.length > 0 ? { blends: Object.fromEntries(kept) } : {}) };
 }
 
+/** Why this role cannot take a first voice's current-value capture as a shared option. */
+export function blendFromFault(c: Composition, role: string | undefined): string | null {
+  const members = c.voices.filter((voice) => voice.role === role);
+  return members[0]?.from === 'current' && members.some((v) => v.patch.kind !== 'keys')
+    ? "every blend member needs a keys patch to use from: 'current'"
+    : null;
+}
+
 /** Role `role` blended by `by`, its voices taking the first one's shared fields; undefined unblends it. */
 export function setBlend(c: Composition, role: string, by: Expr | undefined): Composition {
+  if (by !== undefined && blendBy(c, role) === undefined && blendFromFault(c, role) !== null)
+    return c;
   // Built from entries, so a role such as `__proto__` is a key of its own, not the prototype.
   const blends = Object.fromEntries([
     ...Object.entries(c.blends ?? {}).filter(([r]) => r !== role),
@@ -101,5 +111,13 @@ export function withVoice(c: Composition, next: Voice): Composition {
   const placed = { ...c, voices: c.voices.map((v) => (v.id === next.id ? next : v)) };
   const joined = was?.role !== next.role;
   const lead = joined ? placed.voices.find((v) => v.role === next.role && v.id !== next.id) : next;
-  return syncBlend(placed, (lead ?? next).id);
+  const synced = syncBlend(placed, (lead ?? next).id);
+  const blend = blendOf(synced, next);
+  if (
+    blend &&
+    blendFromFault(synced, blend.role) !== null &&
+    blendFromFault(c, blend.role) === null
+  )
+    return c;
+  return synced;
 }
