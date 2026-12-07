@@ -1,0 +1,932 @@
+{
+ "area": "core.time.resolve",
+ "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+ "files": [
+  "src/engine/time/now.ts",
+  "src/engine/time/owner.ts",
+  "src/engine/time/place.ts",
+  "src/engine/time/resolve.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.4344432,
+   "minutes": 3.6439166666666667,
+   "at": "2026-12-07T13:57:14.469Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 17
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4034048,
+   "minutes": 3.06865,
+   "at": "2026-12-07T14:00:19.308Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3219316,
+   "minutes": 2.599266666666667,
+   "at": "2026-12-07T14:02:55.775Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A voice cannot anchor to an existing announced mark with the same name",
+   "where": "src/engine/time/place.ts:137 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Announce `beat` at 500, then cue a voice named `beat` with `anchor: { start: { with: 'beat' } }` → cue throws that the voice waits on itself, although the announced mark would supply its start at 500.",
+   "size": "function",
+   "cause": "self-reference check ignores announced marks",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "src/engine/time/resolve.ts"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "A gone voice's old anchors can make a new cue fail cycle validation",
+   "where": "src/engine/time/place.ts:147 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Cue A with an out anchored to B's start, fade A explicitly and let it leave while history retains it, then cue B to start after A → validation follows A's old out anchor back to B and throws, although A's end is fixed and B can use it.",
+   "size": "function",
+   "cause": "validation traverses anchors on fixed marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D2",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A forgotten voice in another mix can suppress a self-wait error",
+   "where": "src/engine/time/place.ts:102 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Let an unowned voice named A leave and be forgotten in one transport member, then cue A in another member with a bare `{ with: 'A' }` start → validation counts the other mix's departed A, but the runtime query searches only the new A's mix and stays pending.",
+   "size": "line",
+   "cause": "departed validation ignores mix scope",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D4",
+   "claim": "A next anchor skips the mark it was waiting for when a frame crosses it",
+   "where": "src/engine/time/place.ts:421 (timeOf)",
+   "severity": "medium",
+   "scenario": "Announce two beats under one name at 100 and 200, then cue a voice with a `next` start for that name at time 0. Sync at 110 → the pending voice moves from 100 to 200 and does not start. It should start from the beat at 100, ten milliseconds into playback.",
+   "size": "function",
+   "cause": "selection advances past the scheduled mark before the pending voice can start",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "A follower can miss its start frame when a later mix repins its target",
+   "where": "src/engine/time/place.ts:191 (place)",
+   "severity": "medium",
+   "scenario": "Join the follower mix first and the source mix second. At host time 0, pin the source voice to host time 100 and anchor the follower to that voice's start by explicit score. Set the transport rate to 0.5, then sync at host 100 → the follower still sees the source's former mix start of 100 during placement, then the later mix repins the source to mix time 50 and starts it. The follower should also start in that sync, at 50.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "design",
+   "cause": "placement settles one mix at a time before later mixes update",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D6",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D6",
+   "claim": "A pending anchor retains every dropped mix it has queried on a score",
+   "where": "src/engine/time/place.ts:524 (foldOf)",
+   "severity": "medium",
+   "scenario": "Keep one voice waiting for the end of an indefinitely looping target on a named score. Repeatedly attach a mix with a same-score cue, sync, and drop that mix on a transport without history. Each queried mix remains a strong key in the waiting voice's fold map along with its cached values after teardown, so memory grows with the number of dropped mixes.",
+   "size": "function",
+   "cause": "strong per-mix cache has no eviction on drop",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D7",
+   "claim": "Fading an unresolved voice before the first sync can leave it fading forever",
+   "where": "src/engine/time/now.ts:7 (nowFor)",
+   "severity": "medium",
+   "scenario": "Before the first sync, cue a voice to start with an unannounced reply, then call its handle's `fade({ over: 100 })` to dismiss it. The fade is stamped at Infinity, and the voice becomes fading so placement cannot fix its start later. No finite sync reaches the fade's retirement time.",
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ],
+   "size": "function",
+   "cause": "an unresolved start sentinel becomes a fade timestamp",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "A same-name query is rejected even when its tag excludes the asking voice",
+   "where": "src/engine/time/place.ts:137 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Cue a voice named `beat` tagged `follow`, with a start anchored to `{ name: 'beat', tag: 'lead' }` before the lead is cued → validation throws that it waits on itself. The asking voice cannot match the query and should be able to wait for the later lead.",
+   "size": "line",
+   "cause": "self-match shortcut ignores query filters",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D10",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D9",
+   "claim": "Two anchors can answer different times for the same retained gone voice",
+   "where": "src/engine/time/place.ts:493 (timeOf)",
+   "severity": "medium",
+   "scenario": "On a mix with history and a dynamic `reduce` option, play a scored voice with a 100 ms fade-in starting at 0 and let it leave. Cue a follower of its `in` mark with a long offset, then enable reduced motion and cue another identical follower. The existing follower keeps the cached mark of 100, while the fresh follower reads 0, so their starts differ by 100 ms even though both ask for the same historical mark.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "design",
+   "cause": "gone-fold cache assumes marks are fixed while mark reading uses current motion preferences",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D11",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A pending voice starts at a superseded match's time when its current match is unresolved.",
+   "where": "src/engine/time/place.ts:199 (place)",
+   "severity": "high",
+   "scenario": "Cue a future `beat` at 500 and anchor a follower to its start with the default `last` resolver. Before 500, cue a newer `beat` whose start waits on an unannounced mark. The query now selects the newer cue and returns undefined, but the follower keeps its old scheduled start and plays at 500. A pending voice whose selected mark has no time should still wait. The end side has the same stale-schedule behavior.",
+   "fix": [
+    "src/engine/voice/due.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "function",
+   "cause": "unknown current match conflated with departed target",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D11",
+   "claim": "Followers of a span child miss the sync that first places the child.",
+   "where": "src/engine/time/place.ts:243 (place)",
+   "severity": "medium",
+   "scenario": "Give a scored span child an `earliest` floor that waits for an announcement, and cue a follower outside the span that anchors to that child's start by explicit score. Announce the floor at the next sync's timestamp on a span that can start the child immediately. Every placement round sees the child still unplaced. The subsequent refit places it, but the follower cannot see its start until another sync.",
+   "fix": [
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "refitting runs after placement convergence",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D14",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Cycle checking follows dependencies of placements that are already fixed.",
+   "where": "src/engine/time/place.ts:149 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Announce `a`, cue `b` to start with `a`, and sync until `b` is live. Then cue a voice named `a` to start with `b`. The cue throws for a cycle through `b`'s original anchor, although `b`'s start is fixed and can supply the new voice's start.",
+   "size": "function",
+   "cause": "graph edges come from specs without checking placement state",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D13",
+   "claim": "A coast placement can wait on an out placement that depends on the same coast.",
+   "where": "src/engine/time/place.ts:144 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "At time 0 cue A for one 100 ms pass with its out anchored 10 ms before B's start. Cue B to start at A's coast. Both cues are accepted because coast is classified as depending only on A's start. A initially coasts at 100, so B is placed at 100 and then cuts A at 90, eliminating the very coast B needs. The cyclic placement should be refused.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "design",
+   "cause": "coast dependency omits an out that can suppress the mark",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An anchored fade still fires after its target loses the mark.",
+   "where": "src/engine/time/place.ts:214 (place)",
+   "severity": "medium",
+   "scenario": "Cue a looping bed with its out anchored to the end of a 100 ms one-pass voice, then pause that voice halfway through. Its end becomes unknown, but the bed still fades at the original 100 ms endpoint. Its fade should wait until the target's end has an answer again.",
+   "size": "function",
+   "cause": "unresolved live target leaves the previous fade schedule in place",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A paused transport ramp leaves a stale start time on a host-timestamp anchor.",
+   "where": "src/engine/time/place.ts:208 (place)",
+   "severity": "medium",
+   "scenario": "After sync at 0, cue a voice with `anchor: { start: 150 }`. Sync to host time 25 and ramp the transport to zero over 100 ms, so it stops at mix time 75. At the next sync the clock cannot give host time 150 a distinct mix reading, but the voice retains its old mix start of 150, leaving an obsolete mark available to other anchors.",
+   "size": "function",
+   "cause": "an unreachable numeric start never clears the previous placement",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D16",
+   "claim": "A join reuses a mark that its still-live target can no longer reach.",
+   "where": "src/engine/time/place.ts:317 (member)",
+   "severity": "medium",
+   "scenario": "Cue B to start after both A's end and an unannounced `go`. Let the first lookup record A's predicted end at 100, then pause A halfway and announce `go` at 80. Although all has never answered as a whole, it now schedules B at 100 using A's stale cached answer. B should stay pending while A is still present and its end is unknown.",
+   "size": "function",
+   "cause": "join fallback does not check whether the target left",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D17",
+   "claim": "A rate change can make a cross-mix follower start before its pinned source.",
+   "where": "src/engine/time/place.ts:198 (place)",
+   "severity": "medium",
+   "scenario": "Join mix A before mix B on a transport. At time 0 cue a source on B with `score: 'show'` and `start: 50`, and a follower on A anchored to its start through that explicit score. Set the transport rate to 2 and sync at host time 30. A places and begins its follower at the old mix time 50 before B repins the source to mix time 100. Both should start at host time 50.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "per-mix placement runs before later members retime their marks",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D20",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A scored anchor reads a stale fade-in mark after reduced motion changes.",
+   "where": "src/engine/time/place.ts:493 (timeOf)",
+   "severity": "low",
+   "scenario": "Keep history and cue a scored voice that fades in over 50 ms. After it finishes, let a follower anchor to its in mark with a long offset, so the follower remains pending. Enable reduced motion and sync. The gone voice's in mark is recomputed as its start by markOf under reduced motion, but the scored lookup retains the old start plus 50 in its gone fold. The same query through a path that recomputes marks answers 50 ms earlier.",
+   "size": "function",
+   "cause": "reduced-motion invalidation resets only the live fold",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.place",
+    "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+    "id": "D22",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A reversed owner maps an unreachable child time to negative infinity",
+   "where": "src/engine/time/owner.ts:65 (mixTime)",
+   "severity": "medium",
+   "scenario": "Pause a finite child before its endpoint while its owner is running backward. If it has yet to reach the queried endpoint in its direction of travel, the child's clock returns Infinity to indicate it cannot reach it. Passing that through backWith on the owner returns negative infinity, violating the unreachable result of the clock conversion.",
+   "fix": [
+    "src/engine/time/owner.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "function",
+   "cause": "unreachable sentinel passed into reverse inversion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.clock",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D6",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A long-lived owner keeps every increasing child completion time",
+   "where": "src/engine/time/owner.ts:45 (Holding.left)",
+   "severity": "medium",
+   "scenario": "Keep one endless child active under a plain owner and cue successive finite children which finish and leave. Each one has a later coast time, so the owner's coasts array gains two entries per completed child even with history disabled. The owner never retires and there is no pruning during forward playback, so memory grows with the number of completed cues.",
+   "fix": [
+    "src/engine/voice/fade.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/time/owner.ts"
+   ],
+   "size": "design",
+   "cause": "coast history grows without a retention limit",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.time.clock",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D21",
+   "claim": "Nested clocks can map an unreachable start to a finite mark.",
+   "where": "src/engine/time/owner.ts:66 (mixTime)",
+   "severity": "medium",
+   "scenario": "Nest a paused owner inside a reverse-running owner inside another paused owner. Cue a child at local time 100 on the innermost owner, which stands at zero. The innermost inverse yields Infinity, the reversed inverse turns it into negative Infinity, and the outer paused inverse maps that to its finite anchor. The child's start mark can then be reported at the outer anchor while its start remains unreachable.",
+   "fix": [
+    "src/engine/time/owner.ts"
+   ],
+   "size": "line",
+   "cause": "recursive clock conversion treats the unreachable sentinel as an elapsed time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.clock",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Cycle validation rejects an any join because of a branch that cannot win.",
+   "where": "src/engine/time/place.ts:107 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "At mix time 0, cue 'a' with a known start at 0, then cue 'b' with start { any: [{ with: 'a' }, { after: 'b' }] }. The known start at 0 already meets resolve's rule for beating the unknown member, but checkPlacement throws before resolving the join.",
+   "fix": [
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "design",
+   "cause": "any branches are all treated as required dependencies",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An owned voice can advertise a start before its owner exists.",
+   "where": "src/engine/time/place.ts:84 (startOf)",
+   "severity": "medium",
+   "scenario": "Cue an owner at mix time 100 with seek: 200 and rate: 1, and cue a child at owner time 100. mixTime extrapolates the child's start to mix time 0. ownerReading hides the child until mix time 100, yet marks and a top-level follower selecting the child's start on its score get 0.",
+   "fix": [
+    "src/engine/time/owner.ts"
+   ],
+   "size": "function",
+   "cause": "clock inversion extends through the owner's start boundary",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A join can reuse a target from a discarded history branch.",
+   "where": "src/engine/time/resolve.ts:106 (member)",
+   "severity": "medium",
+   "scenario": "Cue a voice with an all join waiting for 'a' and 'b'. Later cue 'a' at 500, so member caches 500 while 'b' is still missing. Seek to a frame after the follower's cue but before 'a' was cued, then branch by announcing 'b' at 300. The restored follower reuses 500 from the parked 'a' and starts even though its new branch has no 'a'.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "join answers persist across a history cut",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Time-based resolvers lose eligible marks when voices are forgotten.",
+   "where": "src/engine/time/resolve.ts:233 (timeOf)",
+   "severity": "medium",
+   "scenario": "Without history, cue three identically named one-shot voices in order of start times 100, 0, 200 with durations that make them leave in cue order at 300, 400, 500. After they are forgotten, a new earliest query for their start resolves to 100, though the middle voice started at 0. The departed fallback keeps the first and last departures for each matching label, which cannot preserve time-based extrema.",
+   "fix": [
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "design",
+   "cause": "departure-order representatives are reused for mark-time queries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "An unresolved member can prevent an all join from seeing a later known member.",
+   "where": "src/engine/time/resolve.ts:38 (resolve)",
+   "severity": "medium",
+   "scenario": "Cue a voice with start { all: [{ with: 'later' }, { with: 'beat' }] }. Announce 'beat' at 100 and sync past 100 before announcing 'later' at 300. Each early evaluation returns at 'later', so it never caches 'beat' before the transport expires that announcement. The join waits indefinitely. Reversing the two members lets it cache 'beat' and start at 300.",
+   "size": "function",
+   "cause": "all short-circuits before recording subsequent answers",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A child can wait forever on its owner's end.",
+   "where": "src/engine/time/place.ts:134 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Cue a plain owner named 'group' on score 's', then cue its only child with start { after: { score: 's', name: 'group' } }. The validator follows the owner's explicit placement only and accepts the child. The owner's end needs the child's end, and the child cannot start until the owner's end is known.",
+   "fix": [
+    "src/engine/marks/marks.ts"
+   ],
+   "size": "function",
+   "cause": "dependency graph omits marks derived from child timing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Resolving one query can hide a mix's departed marks from other queries.",
+   "where": "src/engine/time/resolve.ts:245 (timeOf)",
+   "severity": "medium",
+   "scenario": "Let 'intro' on score 'show' leave a target mix without history. A cross-mix query for 'missing' on 'show' sees no matching departed voice and unholds the target mix from the score. A subsequent query for 'intro' on 'show' cannot see its departed mark, even though the same query would have found it before 'missing' was queried.",
+   "size": "line",
+   "cause": "holder eviction uses query matches to decide score membership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Validation treats an unresolved candidate of a time-based query as a required dependency.",
+   "where": "src/engine/time/place.ts:127 (checkPlacement)",
+   "severity": "medium",
+   "scenario": "Cue 'seed' with tag 'beat' and start 100, then cue 'b' with start { with: { tag: 'beat', resolver: 'earliest' } }. Cue 'a' with tag 'beat' and start { with: 'b' }. Validation throws because it assumes 'b' needs 'a', but runtime resolution can pick 'seed' at 100 while 'a' is unresolved, then place 'a' at 100 too.",
+   "fix": [
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "function",
+   "cause": "cycle validation treats every candidate as a dependency",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "An unknown member of a nested all join delays an any join past its earliest possible answer.",
+   "where": "src/engine/time/resolve.ts:88 (leadOf)",
+   "severity": "medium",
+   "scenario": "At time 0, make an `any` join with one announced result at 100 and an `all` member of two unannounced marks offset by 0 and +500. Under the resolver's lower-bound rule the nested member cannot answer earlier than 500, because it returns the later of the two times. The code uses the smaller offset and leaves the start unresolved until 100, so it cannot be seen or booked ahead.",
+   "size": "function",
+   "cause": "both join kinds use a minimum lower bound",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "An any join treats an upcoming announcement on a paused mix as a settled answer.",
+   "where": "src/engine/time/resolve.ts:51 (resolve)",
+   "severity": "medium",
+   "scenario": "Pause a mix at 0, announce \"ready\" now and \"beat\" for host time 500. Use an `any` start with `{ with: 'ready' }` and `{ before: 'beat', by: 100 }`. The latter returns Infinity while the mix is paused, so the join starts at 0. If the mix stays paused, the beat eventually maps to 0 and the second member answers -100. The join should wait while that earlier answer is possible.",
+   "size": "function",
+   "cause": "Infinity from host-time conversion bypasses the unknown-member test",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "An owner cued partway through maps a child's start mark to a time before the owner exists.",
+   "where": "src/engine/time/owner.ts:65 (mixTime)",
+   "severity": "medium",
+   "scenario": "Cue an owner with start 1000 and seek 500, with a child named lead at local start 0. The inversion reports lead's start at mix time 500, before the owner opens. A sibling using { start: { with: 'lead' } } consequently receives no answer from resolve, because ownerReading rejects that time, even though lead plays when the owner opens at 1000.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "function",
+   "cause": "clock inversion extrapolates before the owner's start",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A join reuses a stale answer when a new matching voice has no mark yet.",
+   "where": "src/engine/time/resolve.ts:106 (member)",
+   "severity": "medium",
+   "scenario": "An all join waits on the end of the last-cued voice named lead and on a host mark. It first reads a finite lead end. Cue a newer lead that loops forever while the first lead is still present, then announce the host mark. The join starts from the old lead's end, although the default last resolver selects the newer lead with no end and no target departure occurred.",
+   "size": "design",
+   "cause": "cached answer reused for every unanswered lookup",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.time.place",
+  "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.300626,
+    "minutes": 2.1077833333333333,
+    "at": "2026-12-07T05:23:02.398Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.287586,
+    "minutes": 2.2399333333333336,
+    "at": "2026-12-07T05:25:17.593Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.38506480000000004,
+    "minutes": 3.3470666666666666,
+    "at": "2026-12-07T05:28:39.089Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   }
+  ]
+ },
+ "lines": 787
+}
