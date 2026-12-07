@@ -360,12 +360,20 @@ export class Player<I, O, C> {
     this.forget(k);
     this.k = k;
     this.hidden = this.hiddenAt(k);
-    this.nows[k] = { now, lead };
-    this.seqs[k] = this.main.mix.seq;
-    this.read(k * FRAME, true);
-    // The trace's last sample is the frame shown, as playing there would have left it.
-    this.history = this.history.filter((h) => h.t < k * FRAME);
-    this.keep(k * FRAME);
+    const t = k * FRAME;
+    this.history = this.history.filter((h) => h.t < t);
+    if (this.hidden) {
+      const kept = this.lastNow(k - 1, true);
+      const seq = kept === undefined ? undefined : this.seqs[kept.k];
+      if (kept === undefined || seq === undefined) this.fresh(k);
+      else this.read(kept.k * FRAME, true, seq);
+      this.keep(t, kept?.now ?? Number.NaN);
+    } else {
+      this.nows[k] = { now, lead };
+      this.seqs[k] = this.main.mix.seq;
+      this.read(t, true);
+      this.keep(t);
+    }
     return false;
   }
 
@@ -438,11 +446,12 @@ export class Player<I, O, C> {
    * Probes each subject the host asks about at `t`. After a move, one it does not ask about shows
    * what it did the last frame it was asked about, read back through `project`.
    */
-  private read(t: number, moved = false): void {
+  private read(t: number, moved = false, frame?: number): void {
     const { scene, config } = this;
+    const main = frame === undefined ? this.main.mix : this.main.mix.project({ frame });
     this.subjects.forEach((s, i) => {
       if (!scene.probing || scene.probing(t, s, config)) {
-        this.poses[i] = this.main.mix.probe(s, {} as O);
+        this.poses[i] = main.probe(s, {} as O);
         return;
       }
       if (!moved) return;
@@ -458,19 +467,20 @@ export class Player<I, O, C> {
     if (scene.ledger) {
       const focus = scene.ledger.subject(this.subjects);
       this.solos.forEach((solo, i) => {
-        this.alone[i] = solo.mix.probe(focus, {} as O);
+        const source = frame === undefined ? solo.mix : solo.mix.project({ frame });
+        this.alone[i] = source.probe(focus, {} as O);
       });
     }
   }
 
-  private keep(t: number): void {
+  private keep(t: number, now = this.main.mix.now): void {
     if (!this.scene.record) return;
     this.history.push({
       t,
       values: this.scene.record(
         {
           t,
-          now: this.main.mix.now,
+          now,
           subjects: this.subjects,
           poses: this.poses,
           alone: this.alone,

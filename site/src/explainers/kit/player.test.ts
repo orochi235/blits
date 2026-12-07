@@ -519,6 +519,22 @@ describe('the explainer player', () => {
     p.close();
   });
 
+  it('retains the last visible pose when the debugger seeks into a hidden interval', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 400,
+    };
+    const p = new Player(hiding, {}, { name: 'player-seek-inside-hidden', duration: 1000 });
+    const last = p.at(11 * FRAME).poses[0];
+    p.at(500);
+    const m = mixOf(p);
+    m.seek(m.now - 250);
+    const f = p.moved();
+    expect(f?.hidden).toBe(true);
+    expect(f?.poses[0]).toEqual(last);
+    p.close();
+  });
+
   it('shows an empty pose for a subject scrubbed back to before it was first probed', () => {
     const late: Scene<string, Pose, object> = { ...scene, probing: (t) => t >= 500 };
     const p = new Player(late, {}, { name: 'player-probe-late', duration: 1000 });
