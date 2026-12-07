@@ -208,3 +208,52 @@ describe('a change to a sleeping mix', () => {
     expect(x).toBeLessThan(5);
   });
 });
+
+describe('a read ahead of a sleeping mix', () => {
+  it('leaves a fade of one subject to count from the waking sync', () => {
+    const { m, at } = rig();
+    const h = m.cue({ patch: hold(), subjects: [part], freeze: 'after' });
+    at(500);
+    at(1000);
+    expect(m.inert).toBe(true);
+    h.fade({ subject: part, over: 100 });
+    m.project(30_000).probe(part);
+    expect(at(60_000)).toBe(10);
+    expect(at(60_050)).toBeCloseTo(5, 6);
+  });
+});
+
+describe('a seek back past a retarget made in a sleep', () => {
+  it('plays it again from where it was made, not from where the seek landed', () => {
+    const { m, at } = rig(true);
+    const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    const h = m.cue({ patch: p, subjects: [part] });
+    at(500);
+    at(1000);
+    expect(m.inert).toBe(true);
+    h.to(part, 10);
+    m.seek(500);
+    // The seek leaves host time 500 behind mix time from here.
+    const run = [900, 1400, 1450, 1500].map((t) => Number(at(t).toFixed(6)));
+    expect(run).toEqual([0, 0, 5, 10]);
+  });
+});
+
+describe('a retarget made in a sleep and read before the sync that ends it', () => {
+  for (const history of [false, true])
+    it(`lands after a retarget timed before its wake (history ${history})`, () => {
+      const { m, at } = rig(history);
+      const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+      const h = m.cue({ patch: p, subjects: [part] });
+      at(500);
+      m.sync(1000);
+      expect(m.inert).toBe(true);
+      h.to(part, 10);
+      expect(m.probe(part).x).toBe(0);
+      h.to(part, 20, 1400);
+      // Counted from the wake at 2000, it turns back from 20 there.
+      expect(at(2000)).toBeCloseTo(20, 6);
+      expect(at(2050)).toBeCloseTo(15, 6);
+      expect(at(2200)).toBeCloseTo(10, 6);
+    });
+});

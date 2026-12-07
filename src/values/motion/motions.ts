@@ -460,6 +460,10 @@ export class Motions<I> {
       this.advance(s, t);
       const runs = this.runs;
       const b = this.base(s);
+      if (this.dozingAt(s)) {
+        this.peek(s, t, xo, vo);
+        return;
+      }
       const at = runs[b + RunField.AT] as number;
       if (t < at && (runs[b + RunField.FLAGS] as number) & OLDER)
         this.evaluateSegment(this.playing(s, t), t, xo, vo);
@@ -471,6 +475,11 @@ export class Motions<I> {
       return;
     }
     this.peek(s, t, xo, vo);
+  }
+
+  /** Whether subject `s` has a change made in a sleep waiting for its time. */
+  private dozingAt(s: number): boolean {
+    return this.pending?.[s]?.[0]?.dozing === true;
   }
 
   /**

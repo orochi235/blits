@@ -92,11 +92,12 @@ import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
 import { ownerPatch } from '../time/owner.js';
 import { Fitting, refit } from '../time/spans.js';
+import { type Announced, announce } from '../time/transport/announce.js';
 import type { Book } from '../time/transport/book.js';
 import type { Dozed, Woke } from '../time/transport/doze.js';
 import type { Pace } from '../time/transport/pace.js';
 import { throwLater } from '../time/transport/ticker.js';
-import { type Announced, announce, Transport } from '../time/transport/transport.js';
+import { Transport } from '../time/transport/transport.js';
 import { traceMix } from '../trace/trace.js';
 import { checkFitted, checkPatch, cue, roleOf, roleTags } from '../voice/cue.js';
 import { drop, dropIn, recordDrop, releaseIn } from '../voice/drop.js';
@@ -269,9 +270,14 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.wake();
   }
 
+  /** Stops waiting for an input to report a change. */
+  unwait(): void {
+    if (this.self !== null) stopWaiting(this.self);
+  }
+
   /** Counts the time slept off every follower on a weight, and stops waiting for an input. */
   roused(): void {
-    if (this.self !== null) stopWaiting(this.self);
+    this.unwait();
     for (const v of this.cued)
       if (typeof v.spec.weight === 'function') wokenAt(v.spec.weight, this.now);
   }

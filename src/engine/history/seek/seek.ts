@@ -543,6 +543,9 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
     if (oldLanes !== null && motion.watcher === oldLanes) motion.watcher = null;
     motion.rewind(seq);
   }
+  // A change made in a sleep and taken back here is the tape's to make again, not the wake's.
+  const dozed = mix.dozed?.filter((d) => d.change.seq === undefined || d.change.seq <= seq) ?? [];
+  mix.dozed = dozed.length > 0 ? dozed : null;
 
   // What history kept after `t` is let go; the tape holds the calls that made it.
   mix.hostLog = mix.hostLog.filter((e) => e.seq <= seq);

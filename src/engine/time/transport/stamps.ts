@@ -1,14 +1,29 @@
-/**
- * The host ms a rebase or a jump holds the mix clock for under a tape: past an ulp of any host
- * time, so the frame after it has a host time of its own.
- */
+/** The least host ms a rebase or a jump holds the mix clock for under a tape. */
 export const HELD = 2 ** -10;
+
+/**
+ * The host ms a rebase or a jump at host time `u` holds the mix clock for under a tape: a power of
+ * two of at least `HELD` and an ulp of `u`, so the frame after it has a host time of its own and
+ * taking the step back lands on `u` again.
+ */
+export function held(u: number): number {
+  const a = Math.abs(u);
+  if (!Number.isFinite(a) || a < 2 ** 43) return HELD;
+  return 2 ** (Math.floor(Math.log2(a)) - 52);
+}
+
+const bits = new DataView(new ArrayBuffer(8));
 
 /** The next number above `x`. */
 export function above(x: number): number {
   if (x === Number.NEGATIVE_INFINITY) return -Number.MAX_VALUE;
-  const step = Math.abs(x) * Number.EPSILON;
-  return x + (step > 0 ? step : Number.MIN_VALUE);
+  if (Number.isNaN(x) || x === Number.POSITIVE_INFINITY) return x;
+  if (x === 0) return Number.MIN_VALUE;
+  bits.setFloat64(0, x);
+  const n = bits.getBigInt64(0);
+  // Doubles of one sign order as their bit patterns do, so a step of one is the next number up.
+  bits.setBigInt64(0, x > 0 ? n + 1n : n - 1n);
+  return bits.getFloat64(0);
 }
 
 /** Where a recorded call was made: its mix time, its host time and the frame it was made in. */
@@ -28,20 +43,31 @@ const unsynced: Stamp = {
   jump: false,
 };
 
+/** A call's stamp `k`, the stamp `prev` of the call before it, and where it was made. */
+interface Made {
+  k: number;
+  prev: number;
+  s: Stamp;
+}
+
 /**
  * Where each call on a transport's tape was made. The tape stamps a call with its host time, which
  * a seek back takes back, so a call on a new branch can share its stamp with one on the old; each
- * is told apart by the stamp of the call before it too. A replay goes by these, since a jump or a
- * drive can part host time from mix time.
+ * is told apart by the stamp of the call before it too. A frame at the host time the one before it
+ * made calls at stamps its own just past theirs, so stamps rise from frame to frame. A replay goes
+ * by these, since a jump or a drive can part host time from mix time.
  */
 export class Stamps {
-  private made = new Map<string, Stamp>();
+  /** Keyed by `prev` and `k`, oldest first, so a later call wins where a prune makes two alike. */
+  private made = new Map<string, Made>();
 
   /** The stamp of the call being recorded, which the tape's clock reads. */
   get current(): number {
     return this.k;
   }
   private k = Number.NEGATIVE_INFINITY;
+  /** The frame the last call was made in. */
+  private seq = Number.NaN;
 
   /** Notes a call made at `s`, after the call stamped `prev`; `current` is its stamp until the next. */
   mint(prev: number, s: Stamp): void {
@@ -49,17 +75,34 @@ export class Stamps {
       this.k = Number.NEGATIVE_INFINITY;
       return;
     }
-    this.k = s.u;
-    this.made.set(`${prev} ${s.u}`, s);
+    const k = s.u > prev ? s.u : s.seq === this.seq ? prev : above(prev);
+    this.k = k;
+    this.seq = s.seq;
+    this.put({ k, prev, s });
+  }
+
+  private put(m: Made): void {
+    const key = `${m.prev} ${m.k}`;
+    this.made.delete(key);
+    this.made.set(key, m);
   }
 
   /** Where the call stamped `k`, after one stamped `prev`, was made. */
   of(prev: number, k: number): Stamp {
-    return this.made.get(`${prev} ${k}`) ?? unsynced;
+    return this.made.get(`${prev} ${k}`)?.s ?? unsynced;
   }
 
-  /** Lets go of the calls stamped before `from`, which the tape pruned. */
+  /**
+   * Lets go of the calls stamped before `from`, which the tape pruned. The first call it keeps is
+   * then first on the tape, looked up as following none.
+   */
   prune(from: number): void {
-    for (const [key, s] of this.made) if (s.u < from) this.made.delete(key);
+    for (const [key, m] of [...this.made]) {
+      if (m.k < from) this.made.delete(key);
+      else if (m.prev < from && m.prev > Number.NEGATIVE_INFINITY) {
+        this.made.delete(key);
+        this.put({ ...m, prev: Number.NEGATIVE_INFINITY });
+      }
+    }
   }
 }

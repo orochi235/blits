@@ -60,6 +60,51 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A Node `Buffer` channel value copied before a custom fold writes into it gets bytes of its own,
   rather than sharing the original's, and a `DataView` from another realm, such as an iframe, is
   copied rather than throwing.
+- A retarget, set, or push made while a mix slept, and read before the sync that ends the sleep,
+  now lands at that sync in time order with a change timed before it, where the earlier-timed
+  change used to replace it.
+- A retarget made while a mix slept, which a seek back then took back before the mix woke, plays
+  again from the time it was made, rather than from a time worked out from where the seek landed.
+- Reading ahead of a mix asleep with a fade of one subject waiting no longer moves that fade's
+  start to the time read, so it counts from the sync that wakes the mix.
+- Under history with a tape, calls made in two frames at one host time stay apart, so a seek back
+  to the earlier frame no longer leaves the later frame's calls applied; and after the tape lets
+  go of old calls, the first one it keeps plays again no sooner than it was made.
+- Pruning the tape of a transport under history no longer drops a call stamped at the very next
+  host time after the frame it prunes to.
+- A mix with a tape and a history window that is rebased again and again no longer keeps a growing
+  log of clock changes past what history reaches.
+- A transport with no mix whose sync plays a recorded call again at that sync's own time now reads
+  that time, where its clock stayed behind.
+- `when` on a mix running back answers Infinity for a time behind the earliest one history
+  reaches, where the run back stops, rather than a timestamp it never reads that time at.
+- A mix running back at a rate below 0 that lands exactly on the earliest time history reaches
+  stops there with rate 0, as one that would cross it does, rather than still reporting its
+  negative rate.
+- `Mix.played` counts a sync that plays forward toward calls still ahead on the tape after a seek
+  back, which it used to skip.
+- A transport with no mix on it lands a mark announced before its first sync at that sync, where
+  it never used to show in `marks`, and lets go of announced marks once history no longer reaches
+  them.
+- A transport's `marks` no longer lists a mark announced by a mix since dropped from it; a seek
+  back to before the drop lists it again.
+- Dropping a mix from its transport cancels what its bookers booked ahead, and an input signal it
+  was asleep on no longer wakes it.
+- A booker's `take` that drops its own mix from a shared transport no longer makes the next mix's
+  bookers miss that sync.
+- A mix whose drop a sync played again from the tape is no longer left marked as syncing, which
+  kept its `onWake` listeners from hearing of a change after a seek put it back.
+- A sync repeating the last host time starts a cue made since, where one in a sleep used to wait
+  for the next sync that moved the clock.
+- A shared transport's `inert` that answers false no longer leaves the mixes it read before the
+  first busy one asleep, so a cue on one of them starts at the next sync rather than the one
+  after.
+- A rate below 0 set on a mix with no tape while it sleeps throws at once, as it does awake,
+  rather than from the next sync. A rate set on a shared transport lands at once unless every mix
+  on it sleeps, so a mix the host read as inert no longer holds it back while another still plays.
+- A rate set while a mix slept lands at the next sync even when it repeats the last host time, no
+  longer wakes the mix's `onWake` listeners from inside that sync, and gives way to a rate a
+  booker's `take` sets during it.
 - An `any` anchor is known as soon as no member still unknown could answer earlier than the
   earliest known one, counting each member's `by`. A show cue with a `length` after an `any` start,
   whose end shifts every member by that length, used to wait for the last member and skip its fade

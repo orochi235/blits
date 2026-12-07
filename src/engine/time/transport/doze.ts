@@ -57,8 +57,17 @@ export function wakeVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: numbe
   };
   if (voice.out?.waking) voice.out = moved(voice.out);
   if (voice.back?.waking) voice.back = moved(voice.back);
-  if (voice.parts !== null)
-    for (const [subject, r] of voice.parts) if (r.waking) voice.parts.set(subject, moved(r));
+  const parts = voice.parts;
+  if (parts !== null) {
+    // A projection's copy shares the live voice's map too.
+    let to = parts;
+    for (const [subject, r] of parts)
+      if (r.waking) {
+        if (mix.projecting && to === parts) to = new Map(parts);
+        to.set(subject, moved(r));
+      }
+    voice.parts = to;
+  }
   const was = voice.dozedAt;
   if (!Number.isNaN(was)) {
     voice.dozedAt = Number.NaN;
@@ -92,7 +101,10 @@ export function wakeMotions<I, O>(mix: Mixer<I, O>): void {
   mix.dozed = null;
   for (const d of list) {
     const v = cuedById(mix, d.id);
-    if (v === undefined || d.change.at === undefined) continue;
+    if (v === undefined || d.change.at === undefined) {
+      d.change.dozing = false;
+      continue;
+    }
     d.motion.retime(d.subject, d.change, d.change.at + v.elapsedAt(mix.now) - d.elapsed);
   }
 }

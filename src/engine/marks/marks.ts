@@ -52,7 +52,9 @@ export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed
 export function listedAll(transport: Transport, from: number, to: number): Listed[] {
   const out: Listed[] = [];
   for (const m of transport.members) out.push(...marksOf(m, from, to));
-  for (const a of announcedMarks(transport, from, to)) out.push(a.listed);
+  // A mix's announcements leave with it; a read back to before its drop has it on again.
+  for (const a of announcedMarks(transport, from, to))
+    if (a.slot < 0 || transport.members.some((m) => m.slot === a.slot)) out.push(a.listed);
   return sorted(out);
 }
 

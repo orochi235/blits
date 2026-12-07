@@ -7,7 +7,7 @@ import type { Subject } from '../../subject/subject.js';
 import { rewire } from '../../time/owner.js';
 import { pin, place } from '../../time/place.js';
 import { markAt } from '../../time/transport/pace.js';
-import { HELD, type Stamp } from '../../time/transport/stamps.js';
+import { held, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
 import { slotOf } from '../../voice/records/chain.js';
 import type { Share } from '../../voice/records/everyone.js';
@@ -118,7 +118,7 @@ function nextEvent(transport: Transport, c: Transport, t: number): number {
   // before the jump moves it, comes after the jump plays again.
   let reach = e;
   if (call?.jump === true) {
-    const from = call.u - HELD;
+    const from = call.u - held(call.u);
     reach = Math.min(e, c.pace === null ? from : c.pace.reading(from));
   }
   const sooner = (at: number | undefined): void => {
