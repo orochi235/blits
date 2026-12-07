@@ -90,11 +90,7 @@ export function contribution<I, O>(
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
   if (voice.out?.rest && isRested(held)) return null;
   if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current') {
-    if (voice.out?.rest && !this.stop) {
-      held.restedAt = now;
-      voice.restedCount++;
-      return null;
-    }
+    if (voice.out?.rest && !this.stop) return settleAtRest(voice, held, now);
     this.w = 0;
     return voice.spec.role === undefined ? null : NOTHING;
   }
@@ -225,19 +221,23 @@ export function contribution<I, O>(
   if (history !== undefined) remember(this, voice, subject, held);
   if (reading.kept !== keptBefore && !voice.keeping) stateful(this, voice, subject);
   if (delta === null) {
+    if (outside && voice.out?.rest && !this.stop) return settleAtRest(voice, held, now);
     if (!member) return null;
     this.w = weight;
     return NOTHING;
   }
 
-  if (voice.out?.rest && !this.stop && this.isRest(delta)) {
-    held.weight = 0;
-    held.restedAt = now;
-    voice.restedCount++;
-    return null;
-  }
+  if (voice.out?.rest && !this.stop && this.isRest(delta, voice.patch.writes))
+    return settleAtRest(voice, held, now);
   this.w = weight;
   return delta;
+}
+
+function settleAtRest<I, O>(voice: Voice<I, O>, held: Subject<unknown>, now: number): null {
+  held.weight = 0;
+  held.restedAt = now;
+  voice.restedCount++;
+  return null;
 }
 
 /** Reads a keys voice's stops at `held.phase` into the subject's delta, through the voice's scratch. */
@@ -634,15 +634,14 @@ export function slopeFor<I, O>(
   return moving ? slope : undefined;
 }
 
-export function isRest<I, O>(this: Mixer<I, O>, delta: Record<string, unknown>): boolean {
-  for (const key of Object.keys(delta) as Key<O>[]) {
+export function isRest<I, O>(
+  this: Mixer<I, O>,
+  delta: Record<string, unknown>,
+  writes: readonly (keyof O)[],
+): boolean {
+  for (const key of writes as readonly Key<O>[]) {
     const value = delta[key];
-    if (
-      value !== undefined &&
-      Object.hasOwn(this.kit, key) &&
-      !restsAt(this.kit[key] as Channel<unknown>, value)
-    )
-      return false;
+    if (value !== undefined && !restsAt(this.kit[key] as Channel<unknown>, value)) return false;
   }
   return true;
 }

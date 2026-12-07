@@ -343,3 +343,40 @@ it('leaves at the natural end before a later fade frozen only at the entrance', 
     m.close();
   }
 });
+
+/** Reports the total time the patch stepped. */
+const elapsedSteps = () =>
+  patch<Part, Pose, { time: number }>(100, (_phase, _subject, s) => ({ crawl: s.state.time }), {
+    writes: ['crawl'],
+    state: () => ({ time: 0 }),
+    step: (state, dt) => {
+      state.time += dt;
+    },
+  });
+
+it('steps an owned child only to its end when the owner pauses past it', () => {
+  const m = mix<Part, Pose>(PART);
+  m.sync(0);
+  const o = m.owns({});
+  m.cue({ patch: elapsedSteps(), owner: o, freeze: 'after' });
+  m.probe(part);
+  m.sync(50);
+  expect(m.probe(part).crawl).toBe(50);
+  m.sync(200);
+  o.rate = 0;
+  expect(m.probe(part).crawl).toBe(100);
+});
+
+it('steps an owned child to its start when an owner runs it back past that point', () => {
+  const m = mix<Part, Pose>(PART);
+  m.sync(0);
+  const o = m.owns({});
+  m.cue({ patch: elapsedSteps(), owner: o, start: 100, freeze: 'both', loop: true });
+  m.sync(200);
+  m.probe(part);
+  o.rate = -1;
+  m.sync(250);
+  const before = m.probe(part).crawl;
+  m.sync(325);
+  expect(m.probe(part).crawl).toBeCloseTo(before + 50);
+});

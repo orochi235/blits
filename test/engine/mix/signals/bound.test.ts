@@ -505,3 +505,44 @@ it('uses a finder’s reordered plot indices before the next sync', () => {
   expect(m.probe(b).gain).toBe(1);
   m.close();
 });
+
+it('settles a bounded voice after its subject leaves the bound', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const dot = { seed: 0, x: 0, y: 0 };
+  const area = { x: 0, y: 0, r: 2 };
+  m.place(dot);
+  m.put(dot, 0, 0);
+  const h = m.cue({ patch: flicker(), within: area, weight: () => 1, loop: true });
+  m.sync(0);
+  m.probe(dot);
+  h.fade({ at: 'rest' });
+  m.put(dot, 10, 0);
+  m.sync(10);
+  expect(m.probe(dot).gain).toBe(1);
+  m.sync(20);
+  expect(h.state).toBe('done');
+});
+
+it('keeps the first role position when its first member is outside a bound', () => {
+  type Text = { text: string };
+  const m = mix<Dot, Text>(
+    kit({
+      text: {
+        rest: '',
+        merge: (a, b) => a + b,
+        scale: (value, weight) => (weight > 0 ? value : ''),
+        lerp: (a, b, u) => (u < 1 ? a : b),
+      },
+    }),
+    { lanes: false },
+  );
+  const dot = { seed: 0, x: 10, y: 0 };
+  const word = (text: string) => patch<Dot, Text>(0, () => ({ text }), { writes: ['text'] });
+  m.place(dot);
+  m.put(dot, 10, 0);
+  m.cue({ patch: word('a'), role: 'pair', within: { x: 0, y: 0, r: 2 }, weight: () => 0 });
+  m.cue({ patch: word('x') });
+  m.cue({ patch: word('b'), role: 'pair' });
+  m.sync(0);
+  expect(m.probe(dot).text).toBe('bx');
+});

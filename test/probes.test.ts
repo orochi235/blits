@@ -99,7 +99,8 @@ it('keeps an outer send attributed to its own subject after a nested probe', () 
 it('keeps a prototype-named channel as an own property', () => {
   const m = mix<string, { __proto__: number }>(kit({ ['__proto__']: sum() }));
   expect(Object.hasOwn(m.pose(), '__proto__')).toBe(true);
-  expect(m.pose().__proto__).toBe(0);
+  expect(Object.getOwnPropertyDescriptor(m.pose(), '__proto__')?.value).toBe(0);
   m.sync(0);
-  expect(m.probe('subject', {} as { __proto__: number }).__proto__).toBe(0);
+  const pose = m.probe('subject', {} as { __proto__: number });
+  expect(Object.getOwnPropertyDescriptor(pose, '__proto__')?.value).toBe(0);
 });

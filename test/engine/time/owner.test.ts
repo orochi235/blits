@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import type { Handle, MixOptions } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -514,4 +514,31 @@ it('schedules a whole-voice fade with an explicitly undefined subject', () => {
   h.fade({ subject: undefined, at: 100, over: 100 });
   m.sync(150);
   expect(m.probe(a).y).toBe(5);
+});
+
+it('restores kept owner weight state after a mix seek', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 500, every: 1, tape } });
+  const memory = {};
+  const o = m.owns({ weight: (_subject, s) => ++s.keep(memory, () => ({ count: 0 })).count / 10 });
+  m.cue({ patch: ten, owner: o, loop: true });
+  for (let f = 0; f <= 30; f += 10) {
+    m.sync(f);
+    expect(m.probe(a).y).toBe(1 + f / 10);
+  }
+  m.seek(10);
+  expect(m.probe(a).y).toBe(3);
+});
+
+it('includes a rewind of an owner in the child motion history horizon', () => {
+  const m = mix<Part, Pose>(K, { lanes: false, history: { ms: 100, tape } });
+  m.sync(0);
+  const o = m.owns({ seek: 300 });
+  m.cue({ patch: ten, owner: o, loop: true });
+  m.sync(40);
+  o.seek(80);
+  m.sync(100);
+  const raw = m as Mixer<Part, Pose>;
+  const child = raw.cued.find((voice) => voice.owner !== null);
+  expect(child).toBeDefined();
+  expect(raw.horizonFor(child as NonNullable<typeof child>, 0, 100)).toBe(0);
 });
