@@ -17,7 +17,7 @@ const FORMS = [
   { value: 'signal', label: 'signal' },
 ] as const;
 
-/** A weight: a number from 0 to 1, or a signal typed as code, with a menu of signals to start from. */
+/** A weight: a nonnegative number, or a signal typed as code, with a menu of signals to start from. */
 export const weightRow: LeafRenderer = (row) => <WeightRow row={row} />;
 
 function WeightRow({ row }: { row: LeafContext }) {
@@ -52,7 +52,6 @@ function WeightRow({ row }: { row: LeafContext }) {
               kind="number"
               name={`${row.pref.name} value`}
               min={0}
-              max={1}
               step={0.01}
               value={value}
               onChange={burst(row.setValue)}
