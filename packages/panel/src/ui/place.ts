@@ -89,14 +89,23 @@ export function usePlace() {
     keep(next);
   };
 
+  // The pointer moving the panel: another pressed meanwhile neither moves it nor ends the drag.
+  const dragging = useRef<number | null>(null);
   const drag = (ev: ReactPointerEvent) => {
+    if (dragging.current !== null) return;
     if ((ev.target as Element).closest('button, select, input')) return;
+    const id = ev.pointerId;
     const from = { x: ev.clientX - place.x, y: ev.clientY - place.y };
     const target = ev.currentTarget as HTMLElement;
-    target.setPointerCapture?.(ev.pointerId);
+    target.setPointerCapture?.(id);
+    dragging.current = id;
     const open = place.open;
-    const onMove = (e: PointerEvent) => move(open, e.clientX - from.x, e.clientY - from.y);
-    const onUp = () => {
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerId === id) move(open, e.clientX - from.x, e.clientY - from.y);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      dragging.current = null;
       target.removeEventListener('pointermove', onMove);
       target.removeEventListener('pointerup', onUp);
       target.removeEventListener('pointercancel', onUp);

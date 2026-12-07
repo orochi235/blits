@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Dragging the floating panel follows only the finger or pointer that started the drag: a second
+  touch no longer pulls it elsewhere or ends the drag when it lifts.
 - The floating panel keeps all of its pill or window on screen, measuring it, rather than only a
   120 px corner: its open, collapse, and resize controls stay reachable when it is dragged to the
   right edge, opened in a narrow viewport, or left there as the viewport narrows. The window is

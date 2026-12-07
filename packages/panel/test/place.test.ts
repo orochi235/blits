@@ -47,4 +47,30 @@ describe('where the floating panel sits', () => {
     expect(pill.style.left).toBe('600px');
     await act(async () => root.unmount());
   });
+
+  it('follows only the pointer that started the drag', async () => {
+    viewport(1200, 800);
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { source: quiet })));
+    const pill = host.querySelector('.bp-pill') as HTMLElement;
+    const press = (kind: string, pointerId: number, x: number) =>
+      pill.dispatchEvent(
+        new PointerEvent(kind, { pointerId, clientX: x, clientY: 20, bubbles: true }),
+      );
+    await act(async () => {
+      press('pointerdown', 1, 20);
+      press('pointerdown', 2, 60);
+      press('pointermove', 1, 120);
+    });
+    expect(pill.style.left).toBe('116px');
+    await act(async () => {
+      press('pointermove', 2, 400);
+      press('pointerup', 2, 400);
+      press('pointermove', 1, 220);
+    });
+    expect(pill.style.left).toBe('216px');
+    await act(async () => root.unmount());
+  });
 });
