@@ -334,4 +334,20 @@ describe('the explainer player', () => {
     expect(f.hidden).toBe(false);
     p.close();
   });
+
+  it('follows a debugger moving the mix while paused on a hidden frame', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 400,
+    };
+    const p = new Player(hiding, {}, { name: 'player-hidden-moved', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 18; k++) p.at(k * FRAME);
+    expect(p.moved()).toBeNull();
+    m.seek(m.now - 100);
+    const f = p.moved();
+    expect(f?.t).toBeLessThan(200);
+    expect(f?.hidden).toBe(false);
+    p.close();
+  });
 });

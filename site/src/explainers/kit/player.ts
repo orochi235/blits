@@ -189,7 +189,8 @@ export class Player<I, O, C> {
    * null where it is where the player left it.
    */
   moved(): Frame<I, O> | null {
-    const kept = this.nows[this.k];
+    // A hidden frame keeps no clock of its own: the mix stands where the last synced frame left it.
+    const kept = this.lastNow(this.k);
     const now = this.main.mix.now;
     if (kept === undefined || Number.isNaN(now) || Math.abs(now - kept.now) <= 0.5) return null;
     this.attached?.moving?.(false);
