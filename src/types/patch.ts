@@ -250,7 +250,10 @@ export interface Patch<I, O, S = void, H = unknown> {
   easeBy?(channel: keyof O): Easing | undefined;
   delayBy?(channel: keyof O): number;
   lerpBy?(channel: keyof O): ((a: never, b: never, u: number) => unknown) | undefined;
-  /** What `wave` took, present on a `wave` patch. A copy may change it as it may a `keys` field. */
+  /**
+   * What `wave` took, present on a `wave` patch. A copy may replace these options. To change the
+   * channels or kit, call `wave` again so it also builds the matching `writes` and `kit`.
+   */
   readonly wave?: WaveOptions<O>;
   /**
    * A `'motion'` patch's kind and constants, for an engine that reads data. Absent on any other
