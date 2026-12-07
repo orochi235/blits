@@ -206,3 +206,18 @@ describe('a mix closed while asleep on a signal weight', () => {
     expect(woke).toBe(0);
   });
 });
+
+describe('a paused mix weighted by a level', () => {
+  it('goes inert once its frames have read a change made while paused', () => {
+    const k = level<Part>(0.5);
+    const { m, frame } = rig(k);
+    frame(200);
+    m.rate = 0;
+    frame(216);
+    frame(232);
+    k.set(0.3);
+    expect(frame(248)).toBeCloseTo(3, 9);
+    frame(264);
+    expect(m.inert).toBe(true);
+  });
+});

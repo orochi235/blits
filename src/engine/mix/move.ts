@@ -30,6 +30,16 @@ export function nextFrame(): number {
   return ++frames;
 }
 
+/**
+ * Begins a frame at the mix time the last one read, which asks every weight signal again: what an
+ * input reported before it is read in it, as after a move.
+ */
+export function standStill<I, O>(mix: Mixer<I, O>): void {
+  mix.frame = nextFrame();
+  mix.lanes?.refill();
+  mix.inputs = reading.inputs;
+}
+
 /** Whether a sync that leaves the mix clock where it was still has something to land. */
 export function waits<I, O>(mix: Mixer<I, O>): boolean {
   return mix.stirred || mix.anchored > 0 || (mix.pins !== null && mix.pins.size > 0);

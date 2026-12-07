@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A paused mix weighted by a signal goes `inert` once its frames have read an input changed while
+  it was paused, where it stayed awake for good.
 - `atRest` asked by a patch while another subject's `atRest` folds no longer overwrites that
   subject's pose.
 - `atRest` after a probe in the same frame answers for the pose that probe gave where lanes serve

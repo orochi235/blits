@@ -8,7 +8,7 @@ import { hostOf, listedAll, readingAt } from '../../marks/marks.js';
 import { type ScoreHolders, scoredDrop, scoredJoin } from '../../marks/scored.js';
 import { gave, historyFor } from '../../mix/debug/watch.js';
 import type { Mixer } from '../../mix/mixer.js';
-import { move, nextFrame, waits } from '../../mix/move.js';
+import { move, standStill, waits } from '../../mix/move.js';
 import { letGo } from '../../voice/stagger/strays.js';
 import {
   type Clock,
@@ -437,11 +437,7 @@ export class Transport implements TransportApi {
     pageTransport(this);
     this.woken = false;
     // It is a frame too, which asks every weight signal again, so one reading input follows it.
-    if (still)
-      for (const m of this.members) {
-        m.frame = nextFrame();
-        m.lanes?.refill();
-      }
+    if (still) for (const m of this.members) standStill(m);
   }
 
   /**
