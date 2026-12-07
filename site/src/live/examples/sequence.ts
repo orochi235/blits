@@ -1,5 +1,6 @@
 import { keys, kit, mix, sum } from '@msb235/blits';
 import { demo } from '../demo';
+import { frameTime } from '../loop';
 
 interface Bar {
   el: HTMLElement;
@@ -39,17 +40,18 @@ export default demo((d) => {
   scrub.type = 'range';
   scrub.min = '0';
   scrub.max = String(LENGTH);
+  scrub.value = '0';
   scrub.ariaLabel = 'Time';
   root.append(scrub);
 
   // Placed on the mix's score: the second starts once the first coasts, holding its last frame,
   // and the third starts with the second.
   const [a, b, c] = bars as [Bar, Bar, Bar];
-  const run = () => {
+  const run = (now: number) => {
     // History reaches back over the whole run, so the slider can seek anywhere in it.
     const made = mix<Bar, BarPose>(BAR, d.options('sequence', {}, LENGTH + 1000));
-    made.sync(0);
-    made.cue({ patch: slide, subjects: [a], name: 'first', start: 200, freeze: 'after' });
+    made.sync(now);
+    made.cue({ patch: slide, subjects: [a], name: 'first', start: now + 200, freeze: 'after' });
     made.cue({
       patch: slide,
       subjects: [b],
@@ -66,7 +68,8 @@ export default demo((d) => {
     });
     return made;
   };
-  let m = run();
+  let m = run(frameTime());
+  let opening = m.now;
   d.stops(() => m.close());
 
   // Played, the mix syncs each frame and seeks back to 0 at the end of the run. Held, it isn't
@@ -74,7 +77,7 @@ export default demo((d) => {
   let held = false;
   d.on(scrub, 'input', () => {
     held = true;
-    m.seek(Number(scrub.value));
+    m.seek(Math.max(opening + Number(scrub.value), m.horizon));
   });
   d.on(scrub, 'change', () => {
     held = false;
@@ -82,28 +85,25 @@ export default demo((d) => {
   });
 
   const pose = { x: 0 };
-  // The cues' starts count from the first frame, which the mix synced to as 0.
-  let first = Number.NaN;
   // A seek back asked this pass, which a debugger holding the clock keeps waiting.
   let asked = false;
   d.frame(
     { rebase: () => m.rebase() },
     (now) => {
-      if (Number.isNaN(first)) first = now;
       if (!held) {
-        m.sync(now - first);
-        if (m.now < LENGTH) asked = false;
-        else if (m.horizon > 0) {
+        m.sync(now);
+        if (m.now < opening + LENGTH) asked = false;
+        else if (m.horizon > opening) {
           // A debugger played the run on past where its history reaches back to 0: cue it again.
           m.close();
-          m = run();
-          first = now;
+          m = run(now);
+          opening = m.now;
           asked = false;
         } else if (!asked) {
           asked = true;
-          m.seek(0);
+          m.seek(opening);
         }
-        scrub.value = String(m.now);
+        scrub.value = String(m.now - opening);
       }
       for (const bar of bars) {
         m.probe(bar, pose);
