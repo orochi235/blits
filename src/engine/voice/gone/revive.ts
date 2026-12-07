@@ -80,14 +80,17 @@ interface PackedVoice {
  * one puts it behind its handle, and needs it back if it left after the moment sought.
  */
 export class Outs {
-  private readonly out = new Map<number, { doneAt: number; handle: WeakRef<object> }>();
+  private readonly out = new Map<
+    number,
+    { doneAt: number; doneSeq: number; handle: WeakRef<object> }
+  >();
   private readonly gone = new FinalizationRegistry<number>((id) => {
     if (this.out.get(id)?.handle.deref() === undefined) this.out.delete(id);
   });
 
   /** Notes a paged voice's handle, and the latest mix time a seek finds that voice playing. */
-  add(id: number, doneAt: number, h: object): void {
-    this.out.set(id, { doneAt, handle: new WeakRef(h) });
+  add(id: number, doneAt: number, doneSeq: number, h: object): void {
+    this.out.set(id, { doneAt, doneSeq, handle: new WeakRef(h) });
     // A handle paged again after a seek revived it is registered once, not once a paging.
     this.gone.unregister(h);
     this.gone.register(h, id, h);
@@ -103,8 +106,10 @@ export class Outs {
   }
 
   /** The id of a voice that left after `t` and that `has` lacks; undefined for none. */
-  missing(t: number, has: (id: number) => boolean): number | undefined {
-    for (const [id, e] of this.out) if (e.doneAt > t && !has(id)) return id;
+  missing(t: number, seq: number | undefined, has: (id: number) => boolean): number | undefined {
+    for (const [id, e] of this.out)
+      if ((e.doneAt > t || (e.doneAt === t && seq !== undefined && e.doneSeq > seq)) && !has(id))
+        return id;
     return undefined;
   }
 }
@@ -139,7 +144,7 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
   );
   const h = voice.handle as VoiceHandle<I, O>;
   VoiceHandle.page(h, { weight: voice.weight, played: voice.settled.played === true });
-  (mix.outs as Outs).add(voice.id, voice.reachedTo, h);
+  (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, h);
   mix.parters.delete(voice);
   return true;
 }
