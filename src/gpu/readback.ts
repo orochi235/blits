@@ -96,8 +96,6 @@ interface Shot<I> {
   values: Float32Array | null;
   /** Reads still taking the values. */
   takers: number;
-  /** Of `takers`, those handed no array. */
-  bare: number;
   held: boolean;
   /** The read handed out to reads given no array, made at the first. */
   fresh: GpuRead<I> | null;
@@ -132,8 +130,9 @@ export class Readback<I> {
   private readonly loose = new Set<GpuBuffer>();
   /** How to resolve each copy still mapping. */
   private readonly waiting = new Set<() => void>();
-  /** The frame whose turn found every slot busy. */
-  private skipped = Number.NaN;
+  /** The channels a turn could not copy, and the frame that turn opened. */
+  private readonly skipped = new Set<string>();
+  private skippedFrame = Number.NaN;
   private closed = false;
 
   constructor(private readonly device: GpuDevice) {}
@@ -148,6 +147,7 @@ export class Readback<I> {
     if (this.closed) return;
     this.last = f;
     this.copied = new Set();
+    for (const name of this.held.keys()) if (!f.outputs.has(name)) this.unhold(name);
   }
 
   /**
@@ -169,13 +169,17 @@ export class Readback<I> {
     if (names.length === 0) return;
     const parts = layout(f, names);
     const slot = this.slot(size(parts));
-    if (slot === null) this.skipped = frame;
-    else this.copy(f, parts, slot);
+    if (slot === null) {
+      if (this.skippedFrame !== frame) this.skipped.clear();
+      this.skippedFrame = frame;
+      for (const name of names) this.skipped.add(name);
+    } else this.copy(f, parts, slot);
   }
 
   /**
    * The newest copy of `name` from a fold before `frame`, if that fold was made at most one `seq`
-   * before `seq` or this frame's turn was skipped; else the current fold, copied now. Resolves `null`
+   * before `seq` or this channel's copy was skipped. Otherwise copies the current fold, or gives
+   * an older copy of the channel if all staging slots are busy. Resolves `null`
    * when there is no fold holding `name`, and never rejects. On a real device loss, a map that
    * resolves with zeros before the loss is reported may still reach the host. Copies the values into
    * `into` where it holds them all.
@@ -183,25 +187,28 @@ export class Readback<I> {
   read(name: string, frame: number, seq: number, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.closed) return Promise.resolve(null);
     let h = this.held.get(name);
+    const skipped = this.skippedFrame === frame && this.skipped.has(name);
     if (
       h === undefined ||
-      !(h.frame === frame || (h.frame < frame && (h.seq >= seq - 1 || this.skipped === frame)))
+      !(h.frame === frame
+        ? this.copied.has(name)
+        : h.frame < frame && (h.seq >= seq - 1 || skipped))
     ) {
       const f = this.last;
       if (f === null || !f.outputs.has(name)) return Promise.resolve(null);
       const parts = layout(f, [name]);
-      this.copy(f, parts, this.slot(size(parts)));
-      h = this.held.get(name) as Held<I>;
+      const slot = this.slot(size(parts));
+      if (slot !== null || h === undefined) {
+        this.copy(f, parts, slot);
+        h = this.held.get(name) as Held<I>;
+      }
     }
     const shot = h.shot;
     shot.takers++;
-    const bare = into === undefined;
-    if (bare) shot.bare++;
     return h.done.then((mapped) => {
       shot.takers--;
-      if (bare) shot.bare--;
       const values = shot.values;
-      const read = mapped && values !== null ? this.take(shot, values, into) : null;
+      const read = !this.closed && mapped && values !== null ? this.take(shot, values, into) : null;
       this.release(shot);
       return read;
     });
@@ -230,10 +237,9 @@ export class Readback<I> {
   /** Gives a shot's array back for the next copy, once nothing holds or takes it. */
   private release(shot: Shot<I>): void {
     if (shot.held || shot.takers > 0 || shot.values === null) return;
-    // A shot copied straight into its fresh read's array has none of the readback's to give back.
-    if (shot.fresh === null || shot.fresh.values !== shot.values) {
+    if (!this.closed) {
       const spare = this.spare.get(shot.name) ?? [];
-      if (!this.closed && spare.length < SPARE) spare.push(shot.values);
+      if (spare.length < SPARE) spare.push(shot.values);
       this.spare.set(shot.name, spare);
     }
     shot.values = null;
@@ -249,12 +255,14 @@ export class Readback<I> {
     return new Float32Array(length);
   }
 
-  /** Forgets the last fold and the frame's copies (subjects() was called). */
+  /** Forgets the last fold and copies after a relist or a frame with no outputs. */
   forget(): void {
     this.last = null;
+    this.wanted.clear();
     this.copied = new Set();
     for (const name of [...this.held.keys()]) this.unhold(name);
-    this.skipped = Number.NaN;
+    this.skipped.clear();
+    this.skippedFrame = Number.NaN;
   }
 
   /**
@@ -272,7 +280,7 @@ export class Readback<I> {
     }
     this.slots.length = 0;
     this.loose.clear();
-    this.held.clear();
+    for (const name of this.held.keys()) this.unhold(name);
     this.spare.clear();
     this.wanted.clear();
     this.last = null;
@@ -310,7 +318,6 @@ export class Readback<I> {
         meta: { axes: p.axes, now, timestamp, subjects },
         values: null,
         takers: 0,
-        bare: 0,
         held: true,
         fresh: null,
       }),
@@ -332,12 +339,6 @@ export class Readback<I> {
             const shot = shots[i] as Shot<I>;
             if (!shot.held && shot.takers === 0) return;
             const from = new Float32Array(range, p.at, p.bytes / 4);
-            if (shot.bare > 0) {
-              // A read handed no array is waiting: its array is the one copy, and the rest copy from it.
-              shot.fresh = { ...shot.meta, values: from.slice() };
-              shot.values = shot.fresh.values;
-              return;
-            }
             const values = this.array(p.name, p.bytes / 4);
             values.set(from);
             shot.values = values;

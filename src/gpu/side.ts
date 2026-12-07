@@ -103,12 +103,20 @@ export class GpuSide<I> {
       if (mix.delayed === delayed) mix.delayed = null;
       if (mix.unseen === unseen) mix.unseen = null;
     };
-    void device.lost.then(() => {
-      this.readback.close(false);
-      this.release();
-      this.kernels.ready = Promise.reject(new Error('blits: the GPU device was lost'));
-      this.kernels.ready.catch(() => {});
-    });
+    this.watchLoss();
+  }
+
+  private watchLoss(): void {
+    const ref = new WeakRef(this);
+    void this.device.lost.then(() => ref.deref()?.lost());
+  }
+
+  private lost(): void {
+    if (this.off) return;
+    this.readback.close(false);
+    this.release();
+    this.kernels.ready = Promise.reject(new Error('blits: the GPU device was lost'));
+    this.kernels.ready.catch(() => {});
   }
 
   /** Destroys the GPU buffers and lets go of the patches and the mix; the side folds nothing after. */
@@ -187,11 +195,12 @@ export class GpuSide<I> {
    */
   read(name: string, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.off) return Promise.resolve(null);
-    this.readback.want(name);
+    // Copy this channel at the turn if the last fold had it. Only keep asking for it if
+    // the refresh still folds it.
+    if (this.outputs.has(name)) this.readback.want(name);
     this.refresh();
-    // Wanted again: this frame's turn took the first, and the next frame's copies it.
-    this.readback.want(name);
     if (!this.outputs.has(name)) return Promise.resolve(null);
+    this.readback.want(name);
     return this.readback.read(name, this.mix.frame, this.mix.seq, into);
   }
 
@@ -232,9 +241,16 @@ export class GpuSide<I> {
     this.stirs = this.mix.stirs;
     this.inputs = reading.inputs;
     this.outputs = new Map();
-    this.readback.turn(this.mix.frame, this.mix.seq);
-    this.waiting = false;
-    this.dispatch();
+    try {
+      this.readback.turn(this.mix.frame, this.mix.seq);
+      this.waiting = false;
+      this.dispatch();
+    } catch (error) {
+      this.frame = Number.NaN;
+      this.stale = true;
+      throw error;
+    }
+    if (this.outputs.size === 0) this.readback.forget();
     this.rested = this.mix.restful();
   }
 
@@ -329,7 +345,6 @@ export class GpuSide<I> {
       this.why.all([...channels.keys()], refused);
       return;
     }
-    this.met.mark(voices);
     const k = c.kernel;
     const out = submit(
       {
@@ -361,6 +376,7 @@ export class GpuSide<I> {
     }
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
+    this.met.mark(voices);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
   }

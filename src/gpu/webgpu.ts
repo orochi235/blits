@@ -10,6 +10,7 @@ export interface GpuBuffer {
 }
 
 export interface GpuBindGroupLayout {
+  readonly label?: string;
   readonly __brand?: 'GPUBindGroupLayout';
 }
 
@@ -18,12 +19,13 @@ export interface GpuComputePipeline {
 }
 
 export interface GpuBindGroup {
+  readonly label?: string;
   readonly __brand?: 'GPUBindGroup';
 }
 
 export interface GpuComputePass {
   setPipeline(pipeline: GpuComputePipeline): void;
-  setBindGroup(index: number, group: GpuBindGroup): void;
+  setBindGroup(index: number, group: GpuBindGroup | null | undefined): void;
   dispatchWorkgroups(x: number, y?: number): void;
   end(): void;
 }
@@ -41,6 +43,7 @@ export interface GpuCommandEncoder {
 }
 
 export interface GpuShaderModule {
+  readonly label?: string;
   getCompilationInfo?(): Promise<{
     readonly messages: readonly {
       readonly type: string;
@@ -54,7 +57,7 @@ export interface GpuShaderModule {
 export interface GpuDevice {
   readonly queue: {
     writeBuffer(buffer: GpuBuffer, offset: number, data: ArrayBufferView): void;
-    submit(commands: readonly unknown[]): void;
+    submit(commands: Iterable<unknown>): void;
     onSubmittedWorkDone(): Promise<void>;
   };
   readonly lost: Promise<unknown>;
@@ -70,17 +73,23 @@ export interface GpuDevice {
   }): GpuBuffer;
   createShaderModule(desc: { code: string; label?: string }): GpuShaderModule;
   createBindGroupLayout(desc: {
-    entries: readonly { binding: number; visibility: number; buffer: { type: string } }[];
+    entries: Iterable<{
+      binding: number;
+      visibility: number;
+      buffer?: { type?: 'uniform' | 'storage' | 'read-only-storage' };
+    }>;
   }): GpuBindGroupLayout;
-  createPipelineLayout(desc: { bindGroupLayouts: readonly GpuBindGroupLayout[] }): unknown;
+  createPipelineLayout(desc: {
+    bindGroupLayouts: Iterable<GpuBindGroupLayout | null | undefined>;
+  }): unknown;
   createComputePipelineAsync(desc: {
     layout: unknown;
-    compute: { module: GpuShaderModule; entryPoint: string };
+    compute: { module: GpuShaderModule; entryPoint?: string };
     label?: string;
   }): Promise<GpuComputePipeline>;
   createBindGroup(desc: {
     layout: GpuBindGroupLayout;
-    entries: readonly { binding: number; resource: { buffer: GpuBuffer } }[];
+    entries: Iterable<{ binding: number; resource: object }>;
   }): GpuBindGroup;
   createCommandEncoder(): GpuCommandEncoder;
 }

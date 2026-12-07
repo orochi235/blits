@@ -216,6 +216,59 @@ describe('gpu readback ring', () => {
     expect(d.destroyed).toEqual(['readback']);
   });
 
+  it('copies the latest fold when a frame refolds before a second read', async () => {
+    const { d, r, fold, fill, read } = ring();
+    fill(1);
+    r.fold(fold(1));
+    const first = read('s', 1);
+    fill(10);
+    r.fold(fold(1));
+    const second = read('s', 1);
+    await d.settle();
+    expect((await first)?.values[0]).toBe(1);
+    expect((await second)?.values[0]).toBe(10);
+  });
+
+  it("a skipped turn doesn't keep older copies of channels it would not have copied", async () => {
+    const { d, r, fold, fill, read } = ring();
+    r.fold(fold(1));
+    const old = read('s', 1);
+    await d.settle();
+    expect(await old).not.toBeNull();
+    const withoutS = (frame: number): Fold<string> => {
+      const f = fold(frame);
+      return { ...f, outputs: new Map([...f.outputs].filter(([n]) => n !== 's')) };
+    };
+    for (const frame of [4, 7, 10]) {
+      r.fold(withoutS(frame));
+      void read('p', frame);
+    }
+    r.want('s');
+    r.want('p');
+    r.fold(withoutS(13));
+    const copiesBeforeTurn = copies(d.log).length;
+    r.turn(14, 14);
+    expect(copies(d.log)).toHaveLength(copiesBeforeTurn);
+    fill(140);
+    r.fold(fold(14));
+    await d.settle();
+    const next = read('s', 14);
+    await d.settle();
+    expect((await next)?.values[0]).toBe(140);
+  });
+
+  it('reuses a held copy for late reads while every staging slot is busy', async () => {
+    const { d, r, fold, read } = ring();
+    const reads = [1, 3, 5, 7, 9, 11].map((frame) => {
+      r.fold(fold(frame));
+      return read('s', frame);
+    });
+    expect(d.made('readback')).toBe(3);
+    await d.settle();
+    const results = await Promise.all(reads);
+    expect(results.map((read) => read?.timestamp)).toEqual([1001, 1003, 1005, 1005, 1005, 1005]);
+  });
+
   it('reuses a free staging buffer, and remakes one only when it is too small', async () => {
     const { d, r, fold } = ring();
     r.want('s');
@@ -253,6 +306,42 @@ describe('gpu readback ring', () => {
     }
     expect(d.made('readback')).toBe(1);
     expect(Array.from(held.values)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('keeps its copy source independent of the returned values', async () => {
+    const { d, r, fold, fill, read } = ring();
+    fill(1);
+    r.fold(fold(1));
+    const first = read('s', 1);
+    await d.settle();
+    (await first)?.values.fill(99);
+    const into = new Float32Array(n);
+    const next = await r.read('s', 1, 1, into);
+    expect(next?.values).toBe(into);
+    expect(Array.from(into)).toEqual([1, 2, 3, 4]);
+  });
+
+  it('resolves null when close lands between a map and result delivery', async () => {
+    const { d, r, fold } = ring();
+    const create = d.device.createBuffer.bind(d.device);
+    const mapping: { pending?: Promise<void> } = {};
+    d.device.createBuffer = (desc) => {
+      const buffer = create(desc);
+      const map = buffer.mapAsync.bind(buffer);
+      buffer.mapAsync = (mode) => {
+        const pending = map(mode);
+        mapping.pending = pending;
+        return pending;
+      };
+      return buffer;
+    };
+    r.fold(fold(1));
+    const into = new Float32Array(n).fill(-1);
+    const pending = r.read('s', 1, 1, into);
+    void mapping.pending?.then(() => r.close(true));
+    await d.settle();
+    expect(await pending).toBeNull();
+    expect(Array.from(into)).toEqual([-1, -1, -1, -1]);
   });
 
   it('a copy that fails to read out resolves null and frees its slot', async () => {

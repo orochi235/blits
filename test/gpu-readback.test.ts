@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Mixer } from '../src/engine/mix/mixer.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { MAX_ROLES } from '../src/gpu/kernel.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
@@ -75,6 +76,33 @@ describe('gpu read', () => {
     expect(await lost.side.read('y')).toBeNull();
   });
 
+  it('copies the restored channel after a fold with no GPU outputs', async () => {
+    const { fake, m, side } = await folding();
+    m.sync(16);
+    const before = side.read('y');
+    await fake.settle();
+    const serial = (await before)?.values[0] as number;
+    const cpu = m.cue({
+      patch: patch<C, P>(1000, () => ({ y: 5 }), { writes: ['y'] }),
+      loop: true,
+    });
+    expect(side.channel('y')).toBeNull();
+    cpu.weight = 0;
+    const after = side.read('y');
+    await fake.settle();
+    expect((await after)?.values[0]).toBeGreaterThan(serial);
+  });
+
+  it('does not retain names read without a fold', async () => {
+    const fake = fakeDevice();
+    const m = mix<C, P>(kit<P>({ y: sum(), z: sum() }), { engine: gpu({ device: fake.device }) });
+    const side = gpuOf(m);
+    const readback = (side as unknown as { readback: { wanted: Set<string> } }).readback;
+    for (const name of ['x', 'none', 'y']) expect(await side.read(name)).toBeNull();
+    expect(readback.wanted.size).toBe(0);
+    m.close();
+  });
+
   it('a read alone folds again after each kind of change', async () => {
     const fake = fakeDevice();
     const cells = [{ x: 0 }, { x: 1 }];
@@ -116,7 +144,8 @@ describe('gpu read', () => {
     m.sync(50);
     void side.read('y');
     m.cue({ patch: wave, subjects: cells, loop: true });
-    void side.read('y');
+    // Leave the second fold uncopied until the next frame's turn.
+    expect(side.channel('y')).not.toBeNull();
     expect(fake.log.filter((l) => l === 'dispatch')).toHaveLength(2);
     m.sync(66);
     const from = fake.log.length;
@@ -259,6 +288,34 @@ describe('gpu read', () => {
     const r = await next;
     expect(r?.subjects).toEqual(reversed);
     expect(every(r?.values as Float32Array, 2)).toBe(true);
+  });
+
+  it('leaves closed GPU sides alone when their shared device is later lost', async () => {
+    const { fake, m, side } = await folding();
+    m.close();
+    const ready = side.ready;
+    fake.lose();
+    await fake.device.lost;
+    expect(side.ready).toBe(ready);
+  });
+
+  it('retries a failed fold on the same frame without marking its voices as seen', async () => {
+    const { m, side, cells } = await folding();
+    let fails = true;
+    side.subjects(cells, () => {
+      if (fails) throw new Error('fields unavailable');
+      return {};
+    });
+    const mixer = m as Mixer<C, P>;
+    const voice = mixer.cued[0];
+    const cell = cells[0];
+    if (voice === undefined || cell === undefined) throw new Error('no voice or cell');
+    expect(() => side.channel('y')).toThrow('fields unavailable');
+    expect(mixer.unheld?.(voice, cell)).toBeUndefined();
+    fails = false;
+    expect(side.channel('y')).not.toBeNull();
+    expect(mixer.unheld?.(voice, cell)).toBe(0);
+    m.close();
   });
 
   it('close() destroys the staging buffers; device loss destroys nothing', async () => {

@@ -29,7 +29,7 @@ export function layoutOf(device: GpuDevice): GpuBindGroupLayout {
       'uniform',
       'storage',
       'read-only-storage',
-    ];
+    ] as const;
     made = device.createBindGroupLayout({
       entries: type.map((t, binding) => ({ binding, visibility: COMPUTE, buffer: { type: t } })),
     });

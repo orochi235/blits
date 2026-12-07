@@ -554,6 +554,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   received by other watchers intact.
 - The patch, motion, and debugger API documentation now describes remapped clocks, reduced
   motion, fixed stepping, retargeting, and clock holds as they behave in play.
+- GPU readback uses the latest fold when a frame refolds, and keeps a channel's older copy when
+  its staging buffers are busy instead of allocating another buffer for each read.
+- Editing GPU readback values leaves the source for other reads intact. Closing a GPU mix
+  resolves undelivered reads with null, even if the staging buffer had already mapped.
+- A GPU channel that temporarily stops folding gets a fresh read when it returns. Reads of
+  unavailable channels no longer build up a queue of names.
+- A shared GPU device no longer keeps closed mixes alive while it waits to report device loss.
+- A GPU fold that fails can be retried in the same frame. Its voices count as seen after a
+  successful submission.
+- A typed browser WebGPU device can be passed directly to the GPU engine.
+- GPU development checks sample every subject in small lists, report non-finite disagreements
+  by runner, and retry refused readbacks. They leave live CPU patch state untouched.
 
 ## 1.8.2
 
