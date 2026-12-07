@@ -1,0 +1,306 @@
+{
+ "run": 35,
+ "area": "core.gpu.side",
+ "commit": "3ad998d2e33acc9d5560a0c4a9709794ffc62ebf",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 20,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T17:03:40.458Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3ad998d2e33acc9d5560a0c4a9709794ffc62ebf",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/gpu/webgpu.ts",
+      "src/gpu/compile.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/readback.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/gpu/kernels.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/gpu/twins.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/gpu/twins.ts",
+      "src/gpu/side.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/gpu/twins.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/gpu/twins.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 3aebfa340a (guided)",
+     "sha": "3aebfa340a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3aebfa340a (guided)",
+     "sha": "3aebfa340a"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 3aebfa340a (guided)",
+     "sha": "3aebfa340a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 42f9047d7c (guided)",
+     "sha": "42f9047d7c"
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 42f9047d7c (guided)",
+     "sha": "42f9047d7c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d83eca8fc6 (guided)",
+     "sha": "d83eca8fc6"
+    },
+    {
+     "id": "D15",
+     "verdict": "not fixed",
+     "line": "[D15] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed f6269db4b7 (guided)",
+     "sha": "f6269db4b7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed dd48d496b9 (guided)",
+     "sha": "dd48d496b9"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed a3f22cb395 (guided)",
+     "sha": "a3f22cb395"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed f6269db4b7 (guided)",
+     "sha": "f6269db4b7"
+    },
+    {
+     "id": "D17",
+     "verdict": "not fixed",
+     "line": "[D17] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 2d703f76d6 (guided)",
+     "sha": "2d703f76d6"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 2d703f76d6 (guided)",
+     "sha": "2d703f76d6"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2d703f76d6 (guided)",
+     "sha": "2d703f76d6"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 2d703f76d6 (guided)",
+     "sha": "2d703f76d6"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 2d703f76d6 (guided)",
+     "sha": "2d703f76d6"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour35-core.gpu.side-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 21,
+     "total": 21
+    },
+    "tip": "f67efc7497d454732ef138c7d74b3aabe199c755"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 17.329083333333333,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-07T17:21:01.388Z"
+}

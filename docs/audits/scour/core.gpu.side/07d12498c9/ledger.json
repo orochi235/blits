@@ -1,0 +1,506 @@
+{
+ "area": "core.gpu.side",
+ "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "files": [
+  "src/gpu/engine.ts",
+  "src/gpu/readback.ts",
+  "src/gpu/side.ts",
+  "src/gpu/twins.ts",
+  "src/gpu/webgpu.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1994588,
+   "minutes": 1.7261166666666667,
+   "at": "2026-12-07T02:53:47.073Z",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2257444,
+   "minutes": 2.139483333333333,
+   "at": "2026-12-07T02:55:56.439Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23220360000000004,
+   "minutes": 2.060016666666667,
+   "at": "2026-12-07T02:58:01.043Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Small subject lists leave most subjects out of the twin check",
+   "where": "src/gpu/twins.ts:28 (sample)",
+   "severity": "medium",
+   "scenario": "Register four subjects and have a shader disagree with its CPU patch on subject 3 → the four candidate picks all round to 0, so only subject 0 is checked. Lists of up to sixteen should check every subject.",
+   "fix": [
+    "src/gpu/twins.ts"
+   ],
+   "size": "line",
+   "cause": "fixed sample denominator",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The twin check misses non-finite disagreements",
+   "where": "src/gpu/twins.ts:53 (compare)",
+   "severity": "medium",
+   "scenario": "A shader returns NaN for a subject whose CPU patch returns 1 → the absolute difference is NaN and the comparison is false. A CPU infinity also makes the tolerance infinite, hiding a finite GPU result. The check should warn when the CPU and GPU disagree in these cases.",
+   "fix": [
+    "src/gpu/twins.ts"
+   ],
+   "size": "line",
+   "cause": "tolerance applied to non-finite values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A refold in the current frame can leave readback on the superseded fold",
+   "where": "src/gpu/readback.ts:188 (read)",
+   "severity": "medium",
+   "scenario": "Read a channel just after registering subjects, then change a watched per-subject input and read again before the next sync → the side refolds, but readback accepts the first copy solely because its frame matches. The second read should use the last fold in that frame when answering from the current frame.",
+   "fix": [
+    "src/gpu/readback.ts"
+   ],
+   "size": "function",
+   "cause": "cached copy keyed by frame without fold identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Closing a mix leaves its GPU side subscribed for the lifetime of a shared device",
+   "where": "src/gpu/side.ts:106 (GpuSide constructor)",
+   "severity": "medium",
+   "scenario": "Repeatedly mount and close mixes on one long-lived device → each unresolved loss handler still captures its side, which retains the mixer, subject list, and fields callback. Closed mixes should become collectible while the device remains usable.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "permanent per-side device-loss promise reaction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Ready can reject for a kernel the current fold no longer needs",
+   "where": "src/gpu/side.ts:136 (ready)",
+   "severity": "medium",
+   "scenario": "Compile a working configuration, add a shader that causes compilation to fail, then remove that voice and fold on the cached working kernel again → ready still returns the failed configuration's promise. It should report the now-current kernel as ready.",
+   "fix": [
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "readiness updated only on cache misses",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The WebGPU device interface rejects the browser device it documents",
+   "where": "src/gpu/webgpu.ts:72 (GpuDevice.createBindGroupLayout)",
+   "severity": "medium",
+   "scenario": "Pass the result of a typed browser requestDevice() directly to gpu() → native bind group layout entries allow an optional buffer and restrict its type to GPUBufferBindingType, while GpuDevice requires a buffer with an unrestricted string. Neither descriptor is assignable to the other, so the method's structural compatibility fails and the documented call needs a cast.",
+   "fix": [
+    "src/gpu/webgpu.ts",
+    "src/gpu/compile.ts"
+   ],
+   "size": "function",
+   "cause": "structural descriptor diverges from WebGPU",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An intervening frame with no GPU output can leave old readback visible",
+   "where": "src/gpu/side.ts:238 (refresh)",
+   "severity": "medium",
+   "scenario": "Read a GPU channel, add a CPU-only voice writing it and refresh so the frame folds nothing, then remove that voice and read the restored channel within the same transport tick → the earlier held values still qualify by sequence and are returned. The read contract calls for the current fold after a frame with no fold to copy.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/readback.ts"
+   ],
+   "size": "design",
+   "cause": "empty refresh leaves prior fold and held copies eligible",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A rejected kernel can leave CPU fallback with no reason",
+   "where": "src/gpu/side.ts:273 (dispatch)",
+   "severity": "low",
+   "scenario": "Cue a shader whose WGSL fails compilation in a mix with no stand-in, then call channel() and reasons() after ready rejects → channel returns null, but reasons remains empty because the otherwise eligible voice never received a fallback reason. A host using reasons() gets no explanation for the persistent fallback.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "compiling and failed kernels share the same unexplained null choice",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Twin checks conflate discrepancies from different runners",
+   "where": "src/gpu/twins.ts:41 (compare)",
+   "severity": "low",
+   "scenario": "First fold two new shader runners writing separate channels, with both GPU results disagreeing with their CPU patches → both warnings use the first runner as the deduplication key, so only the first discrepancy is reported. If only the second runner disagrees, the warning also consumes the first runner's warning identity.",
+   "fix": [
+    "src/gpu/twins.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "every discrepancy in a fold shares one runner identity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A read can deliver values after close while its result is still pending",
+   "where": "src/gpu/readback.ts:200 (read)",
+   "severity": "low",
+   "scenario": "Register a read and close the side from a later reaction to the same successful map promise → the map callback has resolved the internal copy and removed its close callback, but the public read's continuation is still queued. It returns values and can write into the caller's array after close, when the documented result for a still-pending read is null.",
+   "fix": [
+    "src/gpu/readback.ts"
+   ],
+   "size": "line",
+   "cause": "result delivery omits the closed-state check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "An oversized read destination is returned as a different array",
+   "where": "src/gpu/readback.ts:211 (Readback.take)",
+   "severity": "low",
+   "scenario": "Reuse a four-element destination after reducing a scalar channel's subject count to three. The read writes into the supplied storage but creates and returns a subarray. The public read contract promises the supplied array as values when it holds the result, including on shrink, so callers expecting its identity and allocation-free reuse lose both.",
+   "size": "line",
+   "cause": "oversized destinations are sliced into a new view",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A skipped copy can make an unrelated channel return stale values",
+   "where": "src/gpu/readback.ts:171 (Readback.turn)",
+   "severity": "low",
+   "scenario": "Read A in frame 1. In frame 2 a CPU-only writer keeps A off the GPU, but B still folds and is requested. At frame 3, remove the writer and call read(A) as the first GPU access. This marks A wanted, keeping the frame 1 shot held. When all slots are busy and turn skips the copy of frame 2's B, the skip flag makes read(A) accept the frame 1 shot even though A was absent from the skipped fold. A should fall back to the frame 3 fold.",
+   "size": "function",
+   "cause": "skip eligibility is shared across channels",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Invalid read names accumulate while nothing folds",
+   "where": "src/gpu/side.ts:190 (GpuSide.read)",
+   "severity": "low",
+   "scenario": "Start a GPU mix before registering subjects and issue reads under distinct names, such as keys supplied by a host's dynamic channel picker. Every call returns null but adds its string to wanted. With no fold, turn returns before clearing the set, and subjects also forgets the fold without clearing it. Rejected names should not accumulate while the mix has no GPU outputs.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/readback.ts"
+   ],
+   "size": "function",
+   "cause": "failed reads are queued before output validation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A refused twin map permanently consumes the runner's check",
+   "where": "src/gpu/twins.ts:87 (Twins.after)",
+   "severity": "low",
+   "scenario": "The staging map for a runner's first fold rejects while the GPU side survives, for instance after a staging allocation failure. The callback drops the sample and later folds never retry because the runner was marked checked at submission. The next successful fold and readback should be able to check the runner.",
+   "size": "function",
+   "cause": "runners are marked checked before comparison completes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Closing during compilation can repopulate the cleared kernel cache",
+   "where": "src/gpu/side.ts:120 (GpuSide.close)",
+   "severity": "medium",
+   "scenario": "Trigger async compilation, close the mix before it finishes, and retain the side reference. Kernels.clear empties compiledOnes, but the pending completion appends its pipeline into the list afterward. A closed side should release that pipeline instead of retaining it.",
+   "fix": [
+    "src/gpu/kernels.ts"
+   ],
+   "size": "function",
+   "cause": "in-flight completion is not invalidated on close",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A fold can mark voices as seen and cache the frame before submission fails",
+   "where": "src/gpu/side.ts:232 (GpuSide.refresh)",
+   "severity": "medium",
+   "scenario": "A registered fields callback throws once while a newly cued GPU voice's first fold uploads subjects. Refresh has already cached the frame and dispatch has already marked the voice as folded. After the caller catches the error and retries on that frame, refresh can return the empty outputs without retrying, while the mix can already treat subjects as met by that voice. Both states should depend on a successful submission.",
+   "size": "function",
+   "cause": "frame and voice state commit before submission",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A retired shader's subject fields can force every later channel onto the CPU",
+   "where": "src/gpu/side.ts:260 (GpuSide.dispatch)",
+   "severity": "medium",
+   "scenario": "Run a shader with many subject fields against a small list, stop it, and then register a larger list and fold only an ordinary scalar animation. The output and the active runners' subject data fit, but the binding check counts every field the retired runner ever used and refuses the entire fold. A fresh mix with only the active animation can still fold the same subjects on the same device.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "design",
+   "cause": "binding limits are tested against historical runners",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Mutating a returned array can corrupt the source of subsequent reads.",
+   "where": "src/gpu/readback.ts:337 (Readback.copy)",
+   "severity": "medium",
+   "scenario": "Await a bare read, then edit its Float32Array for host-side processing and read the same channel into a separate array → the second read copies the edited values instead of the GPU output. The first caller's public array also serves as the held shot's source.",
+   "size": "function",
+   "cause": "public read values alias the internal copy source",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Repeated on-demand reads can allocate unbounded staging buffers when the GPU falls behind.",
+   "where": "src/gpu/readback.ts:193 (Readback.read)",
+   "severity": "medium",
+   "scenario": "Read after every few syncs while maps remain pending → the prior shot ages out of the sequence window and each read takes a new loose buffer after the three ring slots fill. An application issuing reads without awaiting them can grow the number of live buffers, promises, and queued copies indefinitely instead of skipping copies under load.",
+   "size": "design",
+   "cause": "on-demand copies bypass the ring capacity without a fallback limit",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Development twin sampling runs unrelated CPU patch side effects.",
+   "where": "src/gpu/twins.ts:35 (sample)",
+   "severity": "medium",
+   "scenario": "Fold an eligible GPU shader on x while a stateful CPU patch on y reaches the same subjects. Ask only for channel('x') → the first GPU twin check runs ordinary probe calls over the full pose, stepping the CPU patch on the sampled subjects even though the caller never requested a CPU read. Those extra state changes are absent in production and affect subsequent CPU reads.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "diagnostics sample through the live full-pose probe path",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 984
+}
