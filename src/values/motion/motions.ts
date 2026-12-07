@@ -265,10 +265,10 @@ export class Motions<I> {
     const known = this.known(subject);
     if (known !== undefined) return known;
     const first = this.firsts?.get(subject);
-    const seg = first?.stretches[0] ?? this.fresh(subject);
+    const made = first ?? this.fresh(subject);
     const s = this.take(subject);
-    this.runs[this.base(s) + RunField.FLAGS] = first?.flags ?? this.freshFlags;
-    this.write(s, seg);
+    this.runs[this.base(s) + RunField.FLAGS] = made.flags;
+    this.write(s, made.stretches[0] as Segment);
     return s;
   }
 
@@ -278,11 +278,8 @@ export class Motions<I> {
    */
   firsts: Store<I, Run> | null = null;
 
-  /** The flags of the run `fresh` last started. */
-  private freshFlags = 0;
-
   /** The stretch a subject met afresh starts with, its axes and the law set up for it, numbering no one. */
-  fresh(subject: I): Segment {
+  fresh(subject: I): Run {
     const x = this.shape.from(subject);
     const v = this.moving(this.withLent(subject, x, this.shape.velocity(subject, x)));
     const box = this.shape.bounds?.(x, subject);
@@ -296,11 +293,10 @@ export class Motions<I> {
       throw wrongKind(this.channel, this.holdsNumber);
     if (this.n < 0) this.size(n);
     this.grow(1);
-    this.freshFlags = scalar ? SCALAR : 0;
     const seg: Segment = { at: 0, ms: this.shape.ms?.(subject) ?? 0, x0: x, v0: v, to };
     const edges = this.shape.edges?.(x, subject, false, box);
     if (edges !== undefined) seg.edges = edges;
-    return seg;
+    return { flags: scalar ? SCALAR : 0, stretches: [seg], pending: undefined };
   }
 
   /**
@@ -341,8 +337,7 @@ export class Motions<I> {
   freshRun(subject: I, cache = true): Run {
     const had = this.firsts?.get(subject);
     if (had !== undefined) return had;
-    const seg = this.fresh(subject);
-    const run = { flags: this.freshFlags, stretches: [seg], pending: undefined };
+    const run = this.fresh(subject);
     if (cache) {
       this.firsts ??= new Store();
       this.firsts.set(subject, run);
@@ -827,7 +822,7 @@ export class Motions<I> {
    */
   ahead(subject: I, t: number): Segment | undefined {
     const s = this.known(subject);
-    if (s === undefined) return this.firsts?.get(subject)?.stretches[0] ?? this.fresh(subject);
+    if (s === undefined) return this.firsts?.get(subject)?.stretches[0] ?? this.fresh(subject).stretches[0];
     const b = this.base(s);
     if (
       ((this.runs[b + RunField.FLAGS] as number) & OLDER) !== 0 &&
