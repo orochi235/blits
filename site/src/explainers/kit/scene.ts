@@ -25,7 +25,8 @@ export interface Scene<I, O, C> {
   kit: Kit<O>;
   subjects(config: C): I[];
   voices(config: C): VoiceDef<I, O>[];
-  options?(config: C): MixOptions;
+  /** Options for every mix the kit makes; the kit owns the clock, the history and the name. */
+  options?(config: C): Omit<MixOptions, 'transport' | 'history' | 'name'>;
   /** Things that happen at a time: a fade, a retarget, a cue. */
   events?(config: C): SceneEvent<I, O>[];
   /** Whether the host syncs at this time. False models a hidden tab: no frames at all. */
