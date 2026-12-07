@@ -10,7 +10,7 @@ import type { Entry, Placement, Regions } from './region.js';
 import { type ChannelLookup, type Packed, packOf, type Runner, unpack } from './runner.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { elapsedOf, type Slot, type Table, voiceTable } from './table.js';
-import { sizeOf, type Timings } from './timings.js';
+import { fadeCurve, sizeOf, type Timings } from './timings.js';
 import { unreadOf } from './unread.js';
 import { perSubject, type Weighs, weighsOf } from './weight.js';
 
@@ -45,10 +45,11 @@ export function roomOf<I>(
 ): Room {
   const p = packOf(v.patch, codes) as Extract<Packed, { runner: Runner }>;
   const rows = p.perSubject === undefined ? 0 : n * (p.runner.stride ?? 0);
-  const asks = varies(v as Voice<unknown, unknown>);
-  const block = asks ? sizeOf(answers.of(v), (v.fade.in ?? 0) > 0) : 0;
+  const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v) : null;
+  const block = answer === null ? 0 : sizeOf(answer, (v.fade.in ?? 0) > 0);
+  const curve = answer === null ? 0 : (fadeCurve(v, answer)?.length ?? 0);
   const reads = perSubject(v) ? n : 0;
-  return { values: p.values.length, persub: rows + block + reads };
+  return { values: p.values.length + curve, persub: rows + block + reads };
 }
 
 /**
