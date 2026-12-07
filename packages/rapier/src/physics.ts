@@ -112,8 +112,8 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     throw new Error(
       "blits-rapier: a physics mix on a transport with a history store needs the transport's store made with physicsStore(store), so the world's frames page with it",
     );
-  const store =
-    outer === undefined ? undefined : transport === undefined ? physicsStore(outer) : outer;
+  // A store already wrapped pages frames as it is: wrapped again, its frames never reach the outer one.
+  const store = outer === undefined || paging.has(outer) ? outer : physicsStore(outer);
   const frames = new FrameLog(name);
   const keep = history === undefined ? 0 : history.ms + (history.every ?? 200) + 2 * stepMs;
   // Every subject is the driver's own: the world, each body and each body's controls.

@@ -190,6 +190,21 @@ describe.each([2, 3] as const)('%iD, with a history store', (dims) => {
     for (let f = 601; f <= frames; f++) got.push(sought.frame(f));
     expect(got).toEqual(want.slice(601));
   });
+  it('replays a seek back past memory through a store already wrapped by physicsStore', async () => {
+    const frames = 1200;
+    const straight = scene(dims);
+    const want = [];
+    for (let f = 0; f <= frames; f++) want.push(straight.frame(f));
+
+    const store = jsonStore();
+    const sought = scene(dims, physicsStore(store));
+    for (let f = 0; f <= frames; f++) sought.frame(f);
+    await sought.seek(frames, 20);
+    const got = [];
+    for (let f = 21; f <= frames; f++) got.push(sought.frame(f));
+    expect(got).toEqual(want.slice(21));
+  });
+
   it('replays a seek forward past what memory reached, after a seek back past memory', async () => {
     const straight = scene(dims);
     const want = [];

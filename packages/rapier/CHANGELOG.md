@@ -12,6 +12,8 @@ section here.
   while it takes the frames back.
 - A physics mix its transport refuses, as it does a second mix under a name already taken, no
   longer stays subscribed to the transport's store, where every load paged frames into it.
+- A physics mix made alone with a store already wrapped by `physicsStore` replays a seek past
+  memory exactly, where it wrapped the store again and lost the frames it paged.
 
 ## 0.7.13
 
