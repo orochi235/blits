@@ -1,6 +1,7 @@
 import type {
   Anchor,
   ArcCue,
+  ArcHandle,
   ArcVoice,
   Cue,
   Ease,
@@ -105,7 +106,7 @@ const isKindCue = (cue: Cue): cue is KindCue => 'kind' in cue && cue.kind !== un
 /** Refuses a cue `play` would cue part of before failing, or play as something it is not. */
 function check<I, O, H>(cue: Cue, kinds: Kinds<I, O, H>, where: string): void {
   const kind = (k: string, at: string) => {
-    if (kinds[k] === undefined)
+    if (!Object.hasOwn(kinds, k) || typeof kinds[k] !== 'function')
       throw new Error(`blits: ${at} plays kind "${k}", which kinds lacks`);
   };
   if (isKindCue(cue)) {
@@ -141,8 +142,10 @@ function playKind<I, O, H>(
   const start = cue.start ?? 0;
   let length = cue.length;
   if (length === undefined && typeof start === 'number') {
-    if (typeof cue.end === 'number') length = cue.end - start;
-    else if (cue.end === undefined && show.duration !== undefined) length = show.duration - start;
+    // An end before the start makes an instant, as an anchored end does.
+    if (typeof cue.end === 'number') length = Math.max(0, cue.end - start);
+    else if (cue.end === undefined && show.duration !== undefined)
+      length = Math.max(0, show.duration - start);
   }
   const voices = voicesOf(kinds, cue, length, where);
   const anchor: Placement = { start };
@@ -170,14 +173,18 @@ function playArc<I, O, H>(
   cue: ArcCue,
   kinds: Kinds<I, O, H>,
   where: string,
-): Handle<I> {
-  const part = (name: 'enter' | 'active' | 'exit') =>
-    listOf(cue[name])?.flatMap((piece, i) =>
+): ArcHandle<I> {
+  // An empty part is no part, so the piece before it holds rather than ending at it.
+  const part = (name: 'enter' | 'active' | 'exit') => {
+    const pieces = listOf(cue[name]);
+    if (!pieces?.length) return undefined;
+    return pieces.flatMap((piece, i) =>
       voicesOf(kinds, piece, piece.length, `${where}'s ${name} ${i}`).map(
         (v): ArcVoice<I, O, H> =>
           piece.length === undefined ? v : { ...v, duration: piece.length },
       ),
     );
+  };
   return mix.arc({
     owner,
     anchor: { start: cue.start ?? 0 },
@@ -215,13 +222,15 @@ export function play<I, O, H = unknown>(
     check(cue, kinds, label(cue, i));
   });
   const name = spec.name ?? show.name;
-  const out = spec.fade?.out ?? Math.max(0, ...show.cues.map((c) => c.fade?.out ?? 0));
+  let longest = 0;
+  for (const c of show.cues) longest = Math.max(longest, c.fade?.out ?? 0);
+  const out = spec.fade?.out ?? longest;
   const owner = mix.owns({
     ...spec,
     ...(name !== undefined && { name }),
     ...(out > 0 && { fade: { ...spec.fade, out } }),
   });
-  let cues: Handle<I>[][];
+  let cues: (Handle<I>[] | [ArcHandle<I>])[];
   try {
     cues = show.cues.map((cue, i) =>
       isKindCue(cue)

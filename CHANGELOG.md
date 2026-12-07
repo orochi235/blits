@@ -8,6 +8,37 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An `any` anchor is known as soon as no member still unknown could answer earlier than the
+  earliest known one, counting each member's `by`. A show cue with a `length` after an `any` start,
+  whose end shifts every member by that length, used to wait for the last member and skip its fade
+  out.
+- `play` refuses a cue whose kind is only inherited, such as `"toString"`, before it cues anything.
+  A kind cue with a numeric `end` before its `start` plays as an instant, as an anchored end
+  already did, rather than throwing. An arc cue's empty part, such as `active: []`, counts as no
+  part, so the enter holds through the hold rather than ending at it. A show of any number of cues
+  finds its longest fade without overflowing the argument limit. `ShowHandle.cues` types an arc
+  cue's entry as an `ArcHandle`, so its `release` is reachable without a cast.
+- `fling` takes `axis: 'xy'` for a two-axis subject and only `'x'` or `'y'` for a one-axis one, in
+  its types and on a press, which throws a `RangeError` before it captures or moves anything; it
+  used to send scalar commands to a two-axis glide. A press whose pointer capture fails leaves it
+  ready for the next. It samples the pointer only where the followed axis moved, so motion on the
+  other axis no longer revives a fling from a pointer held still, and a release past a hard edge
+  counts in the velocity. A subject caught farther past an edge than `give` reaches stays where it
+  is on a release rather than jumping in. Tearing it down mid-drag releases the pointer capture
+  (`PointerTarget` takes an optional `releasePointerCapture`) and lets go at rest. An infinite
+  `give` throws instead of holding the subject at `NaN`.
+- `track` keeps one sample per time, the latest, so repeated samples at one timestamp no longer
+  grow it without bound. It throws a `RangeError` for a sample of another width than the ones it
+  holds, which used to read a `NaN` velocity, and for an infinite `ms`, which kept every sample.
+- `checkPatch` reads a patch as a mix plays it: one `setting.keep` store runs from `step` to `at`,
+  `elapsed` counts through the steps, a channel written as a number in `writes` counts as declared,
+  and `pack`/`unpack` round-trip through `structuredClone`, as a history store keeps them, rather
+  than JSON. It compares by contents, so it sees a change inside a `Map`, `Set`, `Date` or typed
+  array, takes `NaN` as equal to itself, and handles a subject with functions or cycles in it. It
+  names a `clone` or `pack` that changes the state it was given and a `clone` that shares a nested
+  object with it. A callback that throws is reported as `step() threw: …` (or `at()`, `state()`,
+  `clone()`, `pack()`, `unpack()`) instead of escaping, and a `steps` or `stepMs` it cannot run
+  throws a `RangeError` before calling the patch.
 - A mix held by the debug panel at rate 0 now reads `inert`, so a host's loop sleeps under the
   hold rather than drawing the same frame over and over. Setting the hold's rate, or freeing it,
   wakes the loop.

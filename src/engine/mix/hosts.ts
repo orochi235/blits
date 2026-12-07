@@ -13,7 +13,7 @@ import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
 import { stepOf } from '../time/clock.js';
 import { descendants, ownerReading, ownWeight, signalled } from '../time/owner.js';
-import { localNow } from '../time/place.js';
+import { localNow } from '../time/resolve.js';
 import { Book, type BookHost } from '../time/transport/book.js';
 import { doze, dozes } from '../time/transport/doze.js';
 import { schedule } from '../voice/due.js';

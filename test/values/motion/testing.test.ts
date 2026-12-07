@@ -114,3 +114,135 @@ describe('checkPatch', () => {
     ]);
   });
 });
+
+describe('checkPatch on what a mix allows', () => {
+  const counter = (more: Partial<Parameters<typeof patch<Part, Pose, { n: number }>>[2]> = {}) =>
+    patch<Part, Pose, { n: number }>(100, (_p, _s, st) => ({ x: st.state.n }), {
+      writes: ['x'],
+      state: () => ({ n: 0 }),
+      step: (s) => {
+        s.n++;
+      },
+      ...more,
+    });
+
+  it('keeps one setting.keep store from step to at, and counts elapsed through the steps', () => {
+    const owner = {};
+    const p = patch<Part, Pose>(
+      100,
+      (_p, _s, st) => {
+        const { n } = st.keep(owner, () => ({ n: -1 }));
+        if (n !== 3) throw new Error(`at() reads ${n} kept`);
+        return { x: n };
+      },
+      {
+        writes: ['x'],
+        state: () => undefined,
+        step: (_s, _dt, _subject, st) => {
+          st.keep(owner, () => ({ n: 0 })).n++;
+          if (st.elapsed > 100) throw new Error('past 100 ms');
+        },
+      },
+    );
+    expect(checkPatch(p, { subject, steps: 3 })).toEqual([]);
+    expect(checkPatch(p, { subject, stepMs: 50, steps: 3 })).toEqual(['step() threw: past 100 ms']);
+  });
+
+  it('takes a subject with a function on it, a NaN in it, or a cycle through it', () => {
+    const odd = { id: 'odd', onHit: () => {}, measured: Number.NaN } as Part & { self?: unknown };
+    odd.self = odd;
+    expect(checkPatch(counter(), { subject: odd })).toEqual([]);
+  });
+
+  it('takes a numeric channel declared in writes', () => {
+    const p = patch<Part, { 0: number }>(100, () => ({ 0: 1 }), { writes: [0] });
+    expect(checkPatch(p, { subject })).toEqual([]);
+  });
+
+  it('sees a change to a Map, a Set or a Date on the subject', () => {
+    const rich = { id: 'r', seen: new Map([['a', 1]]), tags: new Set(['t']), at: new Date(5) };
+    const p = (touch: (s: typeof rich) => void) =>
+      patch<typeof rich, Pose>(
+        100,
+        (_p, s) => {
+          touch(s);
+          return { x: 1 };
+        },
+        { writes: ['x'] },
+      );
+    for (const touch of [
+      (s: typeof rich) => s.seen.set(`k${s.seen.size}`, 2),
+      (s: typeof rich) => s.tags.add(`t${s.tags.size}`),
+      (s: typeof rich) => s.at.setTime(s.at.getTime() + 1),
+    ])
+      expect(checkPatch(p(touch), { subject: rich })).toEqual([
+        'at() or step() changed the subject',
+      ]);
+  });
+
+  it('sees a step that lands somewhere else inside a Map', () => {
+    let seed = 0;
+    const p = patch<Part, Pose, Map<string, number>>(100, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => new Map(),
+      step: (s) => {
+        s.set('r', seed++);
+      },
+    });
+    expect(checkPatch(p, { subject })).toEqual([
+      'step() lands somewhere else from the same start and steps',
+    ]);
+  });
+
+  it('returns a callback that throws as a problem rather than throwing', () => {
+    const boom = () => {
+      throw new Error('boom');
+    };
+    expect(checkPatch(counter({ step: boom }), { subject })).toEqual(['step() threw: boom']);
+    const p = { ...counter({ pack: boom, unpack: () => ({ n: 0 }) }), clone: boom };
+    expect(checkPatch(p, { subject })).toEqual(['clone() threw: boom', 'pack() threw: boom']);
+  });
+
+  it('sees clone or pack change the state it was given', () => {
+    const p = {
+      ...counter({
+        pack: (s) => {
+          s.n = 0;
+          return { n: 0 };
+        },
+        unpack: (d) => d as { n: number },
+      }),
+      clone: (s: { n: number }) => {
+        s.n++;
+        return { ...s };
+      },
+    };
+    expect(checkPatch(p, { subject })).toEqual([
+      'clone() changed the state it was given',
+      'clone() gives a state unequal to the one it was given',
+      'pack() changed the state it was given',
+      'unpack(pack(state)) through structuredClone gives another state',
+    ]);
+  });
+
+  it('sees a clone that shares a nested object with its state', () => {
+    const p = patch<Part, Pose, { v: { n: number } }>(100, (_p, _s, st) => ({ x: st.state.v.n }), {
+      writes: ['x'],
+      state: () => ({ v: { n: 0 } }),
+      clone: (s) => ({ ...s }),
+    });
+    expect(checkPatch(p, { subject })).toEqual([
+      'clone() shares state.v with the state it was given, so changing the copy changes it',
+    ]);
+  });
+
+  it('packs through structuredClone, so a Map or a typed array survives as it would in a store', () => {
+    const p = patch<Part, Pose, { m: Map<string, Float32Array> }>(100, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => ({ m: new Map([['a', new Float32Array([1, 2])]]) }),
+      pack: (s) => s.m,
+      unpack: (d) => ({ m: new Map(d as Map<string, Float32Array>) }),
+    });
+    expect(checkPatch(p, { subject })).toEqual([]);
+  });
+});
