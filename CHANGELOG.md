@@ -192,6 +192,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   take the mix off the score's list.
 - A long-lived mix no longer keeps an entry for every score it ever cued a voice on: a score's entry
   goes once the mix is found holding nothing on it.
+- A mix that a seek brings back from before its drop is found again by other mixes' score anchors
+  for the voices it had let go of under `history`, where they used to skip it.
 
 ## 1.8.2
 

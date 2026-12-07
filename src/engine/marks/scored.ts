@@ -70,6 +70,7 @@ export function unhold<I, O>(mix: Mixer<I, O>, score: string): void {
 export function scoredJoin<I, O>(mix: Mixer<I, O>): void {
   for (const v of mix.cued) if (v.spec.score !== undefined) hold(mix, v.spec.score);
   for (const v of mix.gone) if (v.spec.score !== undefined) hold(mix, v.spec.score);
+  for (const d of mix.departed.all) if (d.score !== undefined) hold(mix, d.score);
 }
 
 /** A mix leaving its transport. */
