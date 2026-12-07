@@ -1,5 +1,3 @@
-import { color, kit, mix, mul, oklab, patch, quat, sum, toHex, type Vec, vec } from '@msb235/blits';
-
 // The parts of three's Mesh this uses, so the site needn't depend on three.
 interface Mesh {
   position: { set(x: number, y: number, z: number): unknown };
@@ -9,7 +7,10 @@ interface Mesh {
 }
 declare const meshes: Mesh[];
 declare const renderer: { render(): void };
+
 // ---
+import { color, kit, mix, mul, oklab, patch, quat, sum, toHex, type Vec, vec } from '@msb235/blits';
+
 // The subject: a mesh, where it rests, and its place in the row.
 interface Part {
   mesh: Mesh;

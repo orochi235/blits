@@ -1,5 +1,4 @@
-import { kit, mix, type Patch, sum, transport } from '@msb235/blits';
-import { createHistory } from '@weasel-js/history';
+import type { Patch } from '@msb235/blits';
 
 interface Letter {
   char: string;
@@ -16,7 +15,11 @@ interface LampPose {
 declare const drop: Patch<Letter, LetterPose>;
 declare const flash: Patch<Lamp, LampPose>;
 declare const back: HTMLButtonElement;
+
 // ---
+import { kit, mix, sum, transport } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
+
 const show = transport({ history: { ms: 10_000, tape: createHistory } });
 const motion = mix<Letter, LetterPose>(kit<LetterPose>({ y: sum() }), {
   name: 'letters',

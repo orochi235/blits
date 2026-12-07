@@ -1,14 +1,16 @@
-import { kit, mix, sum } from '@msb235/blits';
-
 interface Card {
   el: HTMLElement;
 }
 interface CardPose {
   y: number;
 }
-const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), { name: 'cards' });
 declare function draw(): void;
+
 // ---
+import { kit, mix, sum } from '@msb235/blits';
+
+const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), { name: 'cards' });
+
 let frame = 0;
 
 function tick(now: number) {

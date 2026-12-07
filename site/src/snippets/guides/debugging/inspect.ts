@@ -1,4 +1,4 @@
-import { type Kit, mix, watched } from '@msb235/blits';
+import type { Kit } from '@msb235/blits';
 
 interface Part {
   id: string;
@@ -9,7 +9,10 @@ interface Pose {
 }
 declare const PART: Kit<Pose>;
 declare const part: Part;
+
 // ---
+import { mix, watched } from '@msb235/blits';
+
 // A name for the mix and a label for each subject, for debuggers and error messages.
 const m = mix<Part, Pose>(PART, { name: 'sign: letters', labelOf: (p: Part) => `letter ${p.id}` });
 

@@ -1,14 +1,16 @@
-import { kit, mix, sum, ticker } from '@msb235/blits';
-
 interface Card {
   el: HTMLElement;
 }
 interface CardPose {
   y: number;
 }
-const CARD = kit<CardPose>({ y: sum() });
 declare const cards: Card[];
+
 // ---
+import { kit, mix, sum, ticker } from '@msb235/blits';
+
+const CARD = kit<CardPose>({ y: sum() });
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const m = mix<Card, CardPose>(CARD, { name: 'cards', reduce: () => reduced.matches });
 

@@ -1,5 +1,3 @@
-import { kit, mix, mul, patch, sum, type Vec, vec } from '@msb235/blits';
-
 // The parts of three's InstancedMesh this uses: a 4×4 column-major matrix per instance.
 interface InstancedMesh {
   count: number;
@@ -7,7 +5,10 @@ interface InstancedMesh {
 }
 declare const field: InstancedMesh;
 declare const grid: (i: number) => { x: number; z: number };
+
 // ---
+import { kit, mix, mul, patch, sum, type Vec, vec } from '@msb235/blits';
+
 interface Pose {
   offset: Vec<3>;
   size: number;

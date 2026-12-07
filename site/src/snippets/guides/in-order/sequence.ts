@@ -1,4 +1,4 @@
-import { kit, mix, type Patch, sum } from '@msb235/blits';
+import type { Patch } from '@msb235/blits';
 
 interface Pose {
   reveal: number;
@@ -10,10 +10,14 @@ declare const shine: Patch<HTMLElement, Pose>;
 declare const heading: HTMLElement;
 declare const lines: HTMLElement[];
 declare const badge: HTMLElement;
+
+// ---
+import { kit, mix, sum } from '@msb235/blits';
+
 const m = mix<HTMLElement, Pose>(kit<Pose>({ reveal: sum(), glow: sum() }), {
   name: 'heading',
 });
-// ---
+
 // At a time: now, unless the spec gives a `start` on the host's clock. `freeze` holds the typed
 // text once it ends.
 const title = m.cue({ patch: typeIn, name: 'title', subjects: [heading], freeze: 'after' });
