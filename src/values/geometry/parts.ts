@@ -124,9 +124,10 @@ function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
   const gk = goal[3] as number;
   const gx = goal[4] as number;
   const gy = goal[5] as number;
-  const kept = Math.abs(as) + Math.abs(k - gk) + Math.abs(sx - gx) + Math.abs(sy - gy);
-  const other = Math.abs(flipped) + Math.abs(k + gk) + Math.abs(sx + gx) + Math.abs(sy + gy);
-  if (other < kept) {
+  const kept = Math.abs(k - gk) + Math.abs(sx - gx) + Math.abs(sy - gy);
+  const other = Math.abs(k + gk) + Math.abs(sx + gx) + Math.abs(sy + gy);
+  const sameHand = sy !== 0 && Math.sign(sy) === Math.sign(gy);
+  if (!sameHand && (other < kept || (other === kept && Math.abs(flipped) < Math.abs(as)))) {
     p[2] = g + flipped;
     for (let i = 3; i < 6; i++) {
       p[i] = -(p[i] as number);

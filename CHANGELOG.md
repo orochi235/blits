@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Affine tweens between same-handed transforms keep their scales through a rotation.
 - Affine motion takes the same direction as channel interpolation on exact half turns.
 - An affine spring preserves the supplied x-axis velocity when released from a flattened transform.
 - Affine motion keeps finite angular rates for very small nonzero scales.
