@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Probe history releases copied values after drop, seek, and collection, and preserves mixed-type tuples.
 - Pull history reuses repeated reads, forgets dropped subjects, and preserves vector shape, special channel names, and channels cleared by a later pull.
 - Pull preserves earlier rows when lane slots move and reads later rows from chains updated during the call.
 - Pull follows custom array iterators and reads the mix time after consuming an iterable.

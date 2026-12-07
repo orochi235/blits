@@ -222,3 +222,44 @@ it('keeps queued contiguous rows intact when their slots are reassigned', () => 
   m.pull(reordered, { x });
   expect([...x]).toEqual(reordered.map((s) => 50 - s.id));
 });
+
+it('recycles collected probe rows only within their own epoch', () => {
+  type Row = { row: number; epoch: number };
+  const held: Row[] = [];
+  let collect: ((row: Row) => void) | undefined;
+  vi.stubGlobal(
+    'FinalizationRegistry',
+    class {
+      constructor(cb: (row: Row) => void) {
+        collect = cb;
+      }
+      register(_head: object, row: Row) {
+        held.push(row);
+      }
+      unregister() {}
+    },
+  );
+  try {
+    const probes = new Probes(['x'], [last<string>() as Channel<unknown>]);
+    const head = () => ({ probeEpoch: -1, probeRow: -1 }) as Subject<unknown>;
+    const a = head();
+    probes.note(a, { x: 'first' }, { now: 1 });
+    const first = held[0] as Row;
+    collect?.(first);
+    const b = head();
+    probes.note(b, { x: 'reused' }, { now: 2 });
+    expect(b.probeRow).toBe(a.probeRow);
+    probes.clear();
+    const c = head();
+    probes.note(c, { x: 'new epoch' }, { now: 3 });
+    collect?.(held[1] as Row);
+    const d = head();
+    probes.note(d, { x: 'another' }, { now: 4 });
+    expect(d.probeRow).not.toBe(c.probeRow);
+    const samples: Parameters<Probes['samples']>[1] = [];
+    probes.samples(c, samples);
+    expect(samples[0]?.pose.x).toBe('new epoch');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

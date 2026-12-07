@@ -29,6 +29,11 @@ export class Probes {
   private other: unknown[] = [];
   private count = 0;
   private free: number[] = [];
+  private readonly collected = new FinalizationRegistry<{ row: number; epoch: number }>(
+    ({ row, epoch }) => {
+      if (epoch === this.epoch) this.recycle(row);
+    },
+  );
   /** Whether `other` has held a value: until it does, a note leaves it unread. */
   private odd = false;
   private readonly noter: Noter;
@@ -78,6 +83,8 @@ export class Probes {
       const want = (grown.length / this.stride) * 2 * this.names.length;
       for (let i = this.other.length; i < want; i++) this.other.push(undefined);
     }
+    this.collected.unregister(head);
+    this.collected.register(head, { row, epoch: this.epoch }, head);
     head.probeRow = row;
     head.probeEpoch = this.epoch;
     const base = row * this.stride;
@@ -85,15 +92,20 @@ export class Probes {
     this.rows[base] = Number.NaN;
     this.rows[base + 1] = Number.NaN;
     this.rows[base + 2] = 1;
-    const o = row * 2 * this.names.length;
-    this.other.fill(undefined, o, o + 2 * this.names.length);
     return this.rows;
   }
 
   /** Gives a dropped subject's row back. */
   release(head: Subject<unknown>): void {
-    if (head.probeEpoch === this.epoch && head.probeRow >= 0) this.free.push(head.probeRow);
+    this.collected.unregister(head);
+    if (head.probeEpoch === this.epoch && head.probeRow >= 0) this.recycle(head.probeRow);
     head.probeRow = -1;
+  }
+
+  private recycle(row: number): void {
+    this.free.push(row);
+    const from = row * 2 * this.names.length;
+    this.other.fill(undefined, from, from + 2 * this.names.length);
   }
 
   /** Forgets every row, as a seek makes them stale. */
@@ -101,6 +113,8 @@ export class Probes {
     this.epoch++;
     this.count = 0;
     this.free = [];
+    if (this.odd) this.other.fill(undefined);
+    this.odd = false;
   }
 
   /** The poses noted on a head, latest first, pushed onto `out`; none from before a seek. */
@@ -117,7 +131,7 @@ export class Probes {
 
   /** One half of a row as a pose: a channel with no number and no other value is left out. */
   private poseOf(row: number, half: number): Record<string, unknown> {
-    const pose: Record<string, unknown> = {};
+    const pose = Object.create(null) as Record<string, unknown>;
     const from0 = row * this.stride + 3 + half * this.width;
     const others = (row * 2 + half) * this.names.length;
     for (let i = 0; i < this.names.length; i++) {
@@ -154,10 +168,7 @@ function noterFor(names: readonly string[], layout: Int32Array): Noter {
   for (let i = 0; i < names.length; i++) {
     const at = layout[i] as number;
     const axes = (layout[i + 1] as number) - at;
-    const fits =
-      axes === 1
-        ? `typeof v === 'number'`
-        : `Array.isArray(v) && v.length === ${axes} && typeof v[0] === 'number'`;
+    const fits = axes === 1 ? `typeof v === 'number'` : `numbers(v, ${axes})`;
     const store =
       axes === 1
         ? `r[into + ${at}] = v;`
@@ -170,11 +181,11 @@ function noterFor(names: readonly string[], layout: Int32Array): Noter {
       `else { r[into + ${at}] = NaN; if ((o[others + ${i}] = copy(v)) !== undefined) odd = true; }`,
     );
   }
-  const make = written<(c: typeof copy) => Noter>(
-    ['copy'],
+  const make = written<(c: typeof copy, n: typeof numbers) => Noter>(
+    ['copy', 'numbers'],
     `return function note(r, o, into, others, p, clear) {\nlet v, odd = false;\n${lines.join('\n')}\nreturn odd;\n};`,
   );
-  return make === undefined ? (...args) => noteLoop(names, layout, ...args) : make(copy);
+  return make === undefined ? (...args) => noteLoop(names, layout, ...args) : make(copy, numbers);
 }
 
 function noteLoop(
@@ -193,7 +204,7 @@ function noteLoop(
     const from = into + (layout[i] as number);
     const axes = (layout[i + 1] as number) - (layout[i] as number);
     if (axes === 1 && typeof v === 'number') rows[from] = v;
-    else if (axes > 1 && Array.isArray(v) && v.length === axes && typeof v[0] === 'number')
+    else if (axes > 1 && numbers(v, axes))
       for (let a = 0; a < axes; a++) rows[from + a] = v[a] as number;
     else {
       rows[from] = Number.NaN;
@@ -205,4 +216,10 @@ function noteLoop(
     if (clear && other[others + i] !== undefined) other[others + i] = undefined;
   }
   return odd;
+}
+
+function numbers(v: unknown, axes: number): v is number[] {
+  if (!Array.isArray(v) || v.length !== axes) return false;
+  for (let a = 0; a < axes; a++) if (typeof v[a] !== 'number') return false;
+  return true;
 }
