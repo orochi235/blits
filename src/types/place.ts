@@ -57,9 +57,10 @@ export type Anchor =
 /**
  * Where a voice sits on the mix clock. It sets at most one of `start` and `in`, and at most one of
  * `out` and `end`. A number is a timestamp on the host's clock for a top-level voice, or ms on its
- * owner's clock for an owned voice. An anchor reads another voice's mark. A voice
- * whose anchor has no answer yet waits pending; one whose anchored mark is already past starts
- * partway through, as playback does from the middle of a region. A fade out begins no earlier than
+ * owner's clock for an owned voice. An anchor reads another voice's mark. An unresolved `start`
+ * or `in` anchor keeps the voice pending. A voice whose start was placed in the past starts partway
+ * through. An unresolved `out` or `end` anchor leaves playback going without fixing that edge.
+ * A fade out begins no earlier than
  * the voice starts: an `end` that leaves less room than `fade.out` shortens the fade to fit, and
  * one before the start makes the voice an instant, which starts and ends at its start and shows
  * nothing.
