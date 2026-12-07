@@ -217,15 +217,9 @@ function edited(
       if (edit.link.from.edge === 'start' && underSpan(c, v.id)) return v;
       const [mark, other]: [Mark, Mark] =
         edit.link.from.edge === 'start' ? ['start', 'in'] : ['end', 'out'];
-      const now = targetOf(v.anchor?.[mark] ?? v.anchor?.[other]);
-      if (
-        now?.name === to.name &&
-        now.score === undefined &&
-        now.edge === edit.link.to.edge &&
-        !now.mark
-      )
-        return v;
-      return { ...v, anchor: waitOn(v.anchor, edit.link.from.edge, to.name, edit.link.to.edge) };
+      const anchor = waitOn(v.anchor, edit.link.from.edge, to.name, edit.link.to.edge);
+      const same = JSON.stringify(anchor[mark]) === JSON.stringify(v.anchor?.[mark]);
+      return same && v.anchor?.[other] === undefined ? v : { ...v, anchor };
     }
   }
 }

@@ -340,6 +340,21 @@ describe('applyEdit', () => {
     );
     expect(at(e, 'e')?.anchor).toEqual({ end: { after: 'b' } });
   });
+  it('a link redrawn onto the edge it already meets rewrites an offset anchor', () => {
+    const link = (anchor: Voice['anchor']) => {
+      const d = { ...c, voices: [v({ id: 'intro' }), v({ id: 'lead', anchor })] };
+      const edit: ClipEdit = {
+        clip: 'lead',
+        kind: 'link',
+        link: { from: { clip: 'lead', edge: 'start' }, to: { clip: 'intro', edge: 'start' } },
+      };
+      return [d, applyEdit(d, edit)] as const;
+    };
+    const [, moved] = link({ start: { before: 'intro', by: 200 } });
+    expect(at(moved, 'lead')?.anchor).toEqual({ start: { with: 'intro' } });
+    const [d, kept] = link({ start: { with: 'intro' } });
+    expect(kept).toBe(d);
+  });
   it('writes a hatch as freeze, and none removes it', () => {
     expect(at(applyEdit(c, { clip: 'b', kind: 'hatch', hatch: 'both' }), 'b')?.freeze).toBe('both');
     expect(at(applyEdit(c, { clip: 'a', kind: 'hatch', hatch: null }), 'a')).not.toHaveProperty(
