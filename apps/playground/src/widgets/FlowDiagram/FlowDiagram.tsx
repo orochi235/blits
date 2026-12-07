@@ -149,7 +149,9 @@ export function FlowDiagram({
   }, [direction, positions, layout]);
   // DiagramView rebuilds its port layer when these change, so they read the latest props instead.
   const latest = useRef({ canConnect, portTone });
-  latest.current = { canConnect, portTone };
+  useLayoutEffect(() => {
+    latest.current = { canConnect, portTone };
+  }, [canConnect, portTone]);
   const ports = useMemo<Pick<DiagramViewProps, 'canConnect' | 'portOptions'>>(() => {
     const tone = (p: { nodeId: string; id: string }) =>
       latest.current.portTone ? latest.current.portTone(p.nodeId, p.id) : 'flow';
