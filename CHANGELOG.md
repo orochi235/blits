@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Clarify which clock numeric placement uses for top-level and owned voices.
+
 - Explain when score queries match siblings and how a named score reaches across owners and mixes.
 
 - Clarify that an arc’s coast marks the end of its hold, while its played promise follows the exit.
