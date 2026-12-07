@@ -4,7 +4,7 @@ import { FRAME } from '@pg/blits/frame';
 import { CHANNELS } from '@pg/blits/kit';
 import { type Columns, Player, WINDOW } from '@pg/blits/player';
 import { subjectsOf } from '@pg/blits/stage';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { comp as compOf, group, play, step, voice } from './helpers';
 
 const c: Composition = {
@@ -41,6 +41,85 @@ const bits = (cols: Columns) =>
   CHANNELS.map((k) => [...new BigUint64Array(cols[k].slice().buffer)].map((b) => b.toString(16)));
 
 describe('Player', () => {
+  it('keeps the published columns and reports distinct solo and full read errors', () => {
+    const p = player();
+    p.seek(700);
+    const complete = bits(p.columns);
+    const solo = p.built.solos.get('sp');
+    if (!solo) throw new Error('missing solo');
+    vi.spyOn(solo, 'pull').mockImplementation(() => {
+      throw new Error('solo read');
+    });
+    vi.spyOn(p.built.mix, 'pull').mockImplementation((_subjects, out) => {
+      (out as Columns).turn[0] = 999;
+      throw new Error('full read');
+    });
+    p.sync(16);
+    expect(bits(p.columns)).toEqual(complete);
+    expect(p.built.errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ voice: 'sp', error: 'solo read' }),
+        expect.objectContaining({ voice: null, error: 'full read' }),
+      ]),
+    );
+  });
+
+  it('reports a failed picked-subject read without stopping playback', () => {
+    const p = player();
+    vi.spyOn(p.built.mix, 'probe').mockImplementation(() => {
+      throw new Error('bad subject pose');
+    });
+    expect(() => p.pick(0)).not.toThrow();
+    expect(() => p.sync(16)).not.toThrow();
+    expect(p.built.errors).toContainEqual(expect.objectContaining({ error: 'bad subject pose' }));
+    expect(p.getSnapshot()).toEqual({ picked: 0, samples: [] });
+  });
+
+  it('rejects invalid seek times without replacing the live build', () => {
+    const p = player();
+    p.seek(500);
+    const built = p.built;
+    for (const time of [-1, Number.NaN, Number.POSITIVE_INFINITY]) expect(p.seek(time)).toBe(false);
+    expect(p.built).toBe(built);
+    expect(p.t).toBe(500);
+  });
+
+  it('rebuilds a native rewind at the original host timestamp', () => {
+    const p = player();
+    for (const at of [100, 200, 300]) p.sync(at);
+    expect(p.seek(150)).toBe(true);
+    p.sync(316);
+    expect(p.t).toBe(166);
+    p.rebuild();
+    expect(p.t).toBe(166);
+    p.sync(332);
+    expect(p.t).toBe(182);
+  });
+
+  it('rebuilds the new rate when a native seek forward restores it from the tape', () => {
+    const p = player();
+    for (const at of [100, 200, 300]) p.sync(at);
+    p.setRate(2);
+    p.sync(450);
+    p.seek(200);
+    expect(p.rate).toBe(1);
+    p.seek(400);
+    expect(p.rate).toBe(2);
+    p.rebuild();
+    expect(p.rate).toBe(2);
+  });
+
+  it('takes its lap ramp from the transport after a forward seek', () => {
+    const p = player();
+    p.built.transport.ramp(3, 1000);
+    p.seek(500);
+    const before = p.built.transport.ramping;
+    expect(before?.to).toBe(3);
+    expect(before?.left).toBeLessThan(1000);
+    p.lap(400);
+    expect(p.built.transport.ramping).toEqual(before);
+  });
+
   it('scrubbing back over a spring and a slew weight lands on the pose playback showed, to the bit', () => {
     const live = player();
     live.seekBy = 'replay';

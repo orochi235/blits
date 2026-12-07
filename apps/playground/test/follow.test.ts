@@ -70,6 +70,58 @@ describe('a clock held elsewhere', () => {
     }
   });
 
+  it('retains the initial sync when a debugger holds the score before playback starts', () => {
+    const p = player();
+    const hold = holdOf(p);
+    p.sync(16);
+    hold.free();
+    expect(() => p.rebuild()).not.toThrow();
+    expect(p.t).toBe(0);
+    p.sync(32);
+    expect(p.t).toBe(16);
+  });
+
+  it('keeps an advancing sync and bounds a long throttled hold', () => {
+    const p = player();
+    p.sync(100);
+    p.sync(200);
+    const hold = holdOf(p);
+    p.sync(216);
+    for (let now = 500; now < 10_000; now += 300) p.sync(now);
+    const { ops } = p as unknown as { ops: { kind: string; at?: number }[] };
+    expect(ops).toContainEqual(expect.objectContaining({ kind: 'sync', at: 200 }));
+    expect(ops.length).toBeLessThan(8);
+    hold.free();
+    p.rebuild();
+    expect(p.t).toBe(200);
+  });
+
+  it('does not cut a replay history for a seek a debugger has deferred', () => {
+    const p = player();
+    for (const at of [100, 200, 300]) p.sync(at);
+    const hold = holdOf(p);
+    try {
+      const internals = p as unknown as { ops: unknown[] };
+      const seen = [...internals.ops];
+      expect(p.seek(150)).toBe(true);
+      expect(p.t).toBe(300);
+      expect(internals.ops).toEqual(seen);
+    } finally {
+      hold.free();
+    }
+  });
+
+  it('bounds a long moving replay log without changing the next host-time step', () => {
+    const p = player();
+    for (let at = 100; at <= 40_000; at += 100) p.sync(at);
+    const { ops } = p as unknown as { ops: { now: number }[] };
+    expect(ops.length).toBeLessThan(250);
+    p.rebuild();
+    expect(p.t).toBe(40_000);
+    p.sync(40_050);
+    expect(p.t).toBe(40_050);
+  });
+
   it('moves the score where the hold seeks, and plays on from there once freed', () => {
     const p = player();
     play(p, 60 * FRAME);

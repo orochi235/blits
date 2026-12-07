@@ -1,8 +1,8 @@
 import { compile } from '@pg/blits/compile';
 import { FRAME } from '@pg/blits/frame';
 import { Player } from '@pg/blits/player';
-import { readBack, restOf, traceAhead } from '@pg/blits/readBack';
-import { describe, expect, it } from 'vitest';
+import { readBack, restOf, TRACE_AHEAD_MAX, traceAhead } from '@pg/blits/readBack';
+import { describe, expect, it, vi } from 'vitest';
 import { comp, play, subjects, voice } from './helpers';
 
 const c = comp([
@@ -57,7 +57,26 @@ describe('traceAhead', () => {
   });
 });
 
+it('bounds a long interactive trace before asking the mix to sample', () => {
+  const p = player();
+  const m = p.built.mix;
+  const trace = vi.spyOn(m, 'trace');
+  expect(traceAhead(m, s, 1_000_000)).toHaveProperty('to', m.now + TRACE_AHEAD_MAX);
+  expect(trace).toHaveBeenCalledWith(m.now, m.now + TRACE_AHEAD_MAX, {
+    grid: expect.any(Number),
+  });
+  expect(trace.mock.calls[0]?.[2]?.grid).toBeGreaterThan(5);
+});
+
 describe('restOf', () => {
+  it('returns an error for a failed rest reading', () => {
+    const p = player();
+    vi.spyOn(p.built.mix, 'atRest').mockImplementation(() => {
+      throw new Error('bad rest pose');
+    });
+    expect(restOf(p.built.mix, s)).toEqual({ error: 'bad rest pose' });
+  });
+
   it('is at rest and inert once the voice is done', () => {
     const p = player();
     play(p, 10 * FRAME);

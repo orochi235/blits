@@ -93,7 +93,7 @@ export function* weighing(
       (host) => {
         mix.drain();
         transport.sync(host);
-        pulled = tryPull(mix, subjects, columns) === null;
+        pulled = tryPull(mix, subjects, columns, columns) === null;
       },
       (host) => {
         out.at.push(host);

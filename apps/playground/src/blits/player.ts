@@ -4,7 +4,8 @@ import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import type { Mixed } from './kit';
-import { type Columns, columnsFor, copied, tryPull } from './playerColumns';
+import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
+import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
 
 export { type Columns, copied, tryPull } from './playerColumns';
@@ -13,11 +14,8 @@ export { type Columns, copied, tryPull } from './playerColumns';
 export const WINDOW = 3000;
 
 /** The picked subject at one frame: the mix's pose, each voice's solo pose, each voice's and group's `weightOf`. */
-interface Sample {
+interface Sample extends FrameSample {
   t: number;
-  full: Mixed;
-  solos: ReadonlyMap<string, Mixed>;
-  weights: ReadonlyMap<string, number>;
 }
 
 export interface History {
@@ -32,23 +30,8 @@ export interface History {
  */
 export type SeekBy = 'replay' | 'seek';
 
-/**
- * One thing the host did to the transport, and the mix time it left: what a replay does again.
- * Live changes to voices are not among them, so a replay drops those. A `land` is a frame whose
- * clock something else moved, such as the debug panel's hold: a replay syncs it at host time `at`
- * with the gap taken out, then seeks to `to`, where the frame showed the mix.
- */
-type Act =
-  | { kind: 'sync'; at: number }
-  | { kind: 'land'; at: number; to: number }
-  | { kind: 'rate'; rate: number; over: number }
-  | { kind: 'rebase' }
-  | { kind: 'seek'; to: number };
-type Op = Act & { now: number };
-
 /** A gap between two syncs longer than this, ms, is a stall (a hidden tab), which `rebase` takes out. */
 const STALL_MS = 250;
-
 export class Player {
   built: Built;
   /** Where the score stands: the transport's mix time, never below 0. */
@@ -159,6 +142,7 @@ export class Player {
    * time, which leaves the score where it was.
    */
   seek(t: number): boolean {
+    if (!Number.isFinite(t) || t < 0) return false;
     const { transport } = this.built;
     if (t === transport.now) return true;
     let ok = true;
@@ -186,12 +170,12 @@ export class Player {
     const t = this.t % length;
     const kept = this.samples;
     const rate = this.rate;
-    const ramp = this.ramping();
+    const ramp = this.built.transport.ramping;
     this.lapped += Math.floor(this.t / length) * length;
     this.seek(t);
     // Even unchanged: the seek back restored the rate recorded there, and this one plays the tape on.
     this.apply({ kind: 'rate', rate, over: 0 });
-    if (ramp !== null) this.apply({ kind: 'rate', rate: ramp.rate, over: ramp.left });
+    if (ramp !== null) this.apply({ kind: 'rate', rate: ramp.to, over: ramp.left });
     const first = this.samples[0]?.t ?? Number.POSITIVE_INFINITY;
     this.samples = [...kept.filter((s) => s.t < first), ...this.samples];
     const last = this.samples.at(-1)?.t ?? 0;
@@ -213,7 +197,11 @@ export class Player {
     const subject = this.picked === null ? undefined : this.subjects[this.picked];
     if (subject === undefined) return null;
     const { mix } = this.built;
-    return mix.project(mix.now).assess(subject);
+    try {
+      return mix.project(mix.now).assess(subject);
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -253,7 +241,7 @@ export class Player {
   /** Reads voice `id`'s solo frame into `out`; a solo that throws goes on the errors under `id`. */
   solo(id: string, out: Columns): void {
     const solo = this.built.solos.get(id);
-    const error = solo && tryPull(solo, this.subjects, out);
+    const error = solo && tryPull(solo, this.subjects, out, this.scratch);
     if (error) this.report(id, error);
   }
 
@@ -356,8 +344,10 @@ export class Player {
    * Does `op` to the transport and records it, then reads the frame. False, recording nothing,
    * where blits refuses a seek's time.
    */
-  private apply(op: Act): boolean {
+  private apply(op: Act, replaying = false): boolean {
     const { transport } = this.built;
+    let beforeRate: number | undefined;
+    let held = false;
     if (op.kind === 'sync') {
       const before = transport.now;
       // A sync after a rebase carries the clock over the gap rather than moving it.
@@ -369,41 +359,67 @@ export class Player {
       transport.sync(op.at);
       const moved = movedElsewhere(this.lastNow, before, expect, transport.now);
       this.follows = moved || (this.follows && transport.now === before);
+      held = this.lastNow === transport.now && before === transport.now;
       this.lastNow = transport.now;
-      this.popHeld();
       if (moved) op = { kind: 'land', at: op.at, to: transport.now };
     } else if (op.kind === 'land') {
-      transport.rebase();
-      this.rebased = false;
-      this.lastHost = op.at;
-      transport.sync(op.at);
+      this.anchorHost(op.at);
       if (transport.now !== op.to) transport.seek(op.to);
       this.follows = true;
+      held = this.lastNow === transport.now;
       this.lastNow = transport.now;
-      this.popHeld();
     } else if (op.kind === 'rate') transport.ramp(op.rate, op.over);
     else if (op.kind === 'rebase') {
       transport.rebase();
       this.rebased = true;
     } else {
+      if (op.at !== undefined) this.anchorHost(op.at);
+      const before = transport.now;
+      beforeRate = transport.rate;
       try {
         transport.seek(op.to);
       } catch (err) {
         if (err instanceof RangeError) return false;
         throw err;
       }
+      // A debugger holding the transport can defer this seek until its release.
+      if (op.to !== before && transport.now === before) return true;
       this.lastNow = transport.now;
     }
-    this.ops.push({ ...op, now: transport.now });
+    if (held) coalesceHold(this.ops, transport.now);
+    this.remember(op, held);
+    if (!replaying && beforeRate !== undefined) this.rememberSeekRate(beforeRate);
     this.shown();
     return true;
   }
 
-  /** A frame held at the last one's time replaces it, so a long hold keeps one op. */
-  private popHeld(): void {
-    const last = this.ops.at(-1);
-    if ((last?.kind === 'sync' || last?.kind === 'land') && last.now === this.built.transport.now)
-      this.ops.pop();
+  /** Replays an operation at its original host timestamp with the omitted gap taken out. */
+  private anchorHost(at: number): void {
+    const { transport } = this.built;
+    transport.rebase();
+    this.rebased = false;
+    this.lastHost = at;
+    transport.sync(at);
+  }
+
+  /** A native seek can restore a taped rate that the player did not explicitly set there. */
+  private rememberSeekRate(before: number): void {
+    const { rate } = this.built.transport;
+    if (rate !== before) this.remember({ kind: 'rate', rate, over: 0 });
+  }
+
+  private remember(op: Act, held = false): void {
+    const { now, rate, ramping, history } = this.built.transport;
+    this.ops.push({
+      ...op,
+      now,
+      host: this.lastHost,
+      rateAfter: rate,
+      rampAfter: ramping,
+      held: held ? true : undefined,
+    });
+    const cutoff = now - Math.max(WINDOW, history?.ms ?? 0);
+    foldHistory(this.ops, cutoff);
   }
 
   /** Reads the frame the transport stands at into the columns, the events and the plots. */
@@ -429,15 +445,15 @@ export class Player {
    */
   private pull(): void {
     const { mix, solos } = this.built;
-    let blamed = false;
+    const blamed = new Set<string>();
     for (const [id, solo] of solos) {
-      const error = tryPull(solo, this.subjects, this.scratch);
+      const error = tryPull(solo, this.subjects, this.scratch, this.scratch);
       if (error === null) continue;
       this.report(id, error);
-      blamed = true;
+      blamed.add(error);
     }
-    const error = tryPull(mix, this.subjects, this.columns);
-    if (error !== null && !blamed) this.report(null, error);
+    const error = tryPull(mix, this.subjects, this.columns, this.scratch);
+    if (error !== null && !blamed.has(error)) this.report(null, error);
   }
 
   private report(voice: string | null, error: string): void {
@@ -448,41 +464,26 @@ export class Player {
 
   /** Moves back to `t` with blits' `seek`; false where history cannot reach it. */
   private seekBack(t: number): boolean {
+    const { transport } = this.built;
+    const before = transport.now;
+    const rate = transport.rate;
     try {
-      this.built.transport.seek(t);
+      transport.seek(t);
     } catch {
       return false;
     }
+    if (t !== before && transport.now === before) return true;
     this.cutOps(t);
-    this.ops.push({ kind: 'seek', to: t, now: this.built.transport.now });
-    this.lastNow = this.built.transport.now;
+    this.remember({ kind: 'seek', to: t, at: this.lastHost });
+    this.rememberSeekRate(rate);
+    this.lastNow = transport.now;
     this.shown();
     return true;
   }
 
-  /**
-   * The rate the last rate change ramps to and the host ms it has left, counted as the transport
-   * counts them, without the gaps a rebase took out; null once it has arrived.
-   */
-  private ramping(): { rate: number; left: number } | null {
-    let ramp: { rate: number; left: number } | null = null;
-    let host = Number.NaN;
-    for (const op of this.ops) {
-      if (op.kind === 'rate') ramp = { rate: op.rate, left: op.over };
-      else if (op.kind === 'rebase') host = Number.NaN;
-      else if (op.kind === 'land') host = op.at;
-      else if (op.kind === 'sync') {
-        if (ramp !== null && !Number.isNaN(host)) ramp.left -= op.at - host;
-        host = op.at;
-      }
-    }
-    return ramp !== null && ramp.left > 0 ? ramp : null;
-  }
-
-  /** Drops the ops from the first that left the clock past `t`: what a seek back to `t` undoes. */
+  /** Drops the trailing ops after `t`, keeping any earlier branch the host played through. */
   private cutOps(t: number): void {
-    const i = this.ops.findIndex((o) => o.now > t);
-    if (i >= 0) this.ops.length = i;
+    this.ops.length = prefixThrough(this.ops, t);
   }
 
   /**
@@ -491,17 +492,17 @@ export class Player {
    * last synced at, which the replay leaves the clock standing at, so the next frame plays on.
    */
   private replay(ops: readonly Op[], t: number, host = this.lastHost): void {
-    const kept = ops.slice();
-    const end = kept.findIndex((o) => o.now > t);
-    if (end >= 0) kept.length = end;
+    const kept = ops.slice(0, prefixThrough(ops, t));
+    const cut = kept.length < ops.length;
     this.built = this.fresh();
-    for (const { now: _, ...op } of kept) this.apply(op);
+    for (const { now: _, host: __, rateAfter: ___, rampAfter: ____, held: _____, ...op } of kept)
+      this.apply(op, true);
     if (this.ops.length === 0) this.apply({ kind: 'sync', at: 0 });
     if (this.built.transport.now < t) this.apply({ kind: 'seek', to: t });
     // The cut ops left the clock at the host time it first passed `t`; play on from now instead.
-    if (end >= 0) this.apply({ kind: 'rebase' });
+    if (cut) this.apply({ kind: 'rebase' });
     if (host > this.lastHost) {
-      if (end < 0) this.apply({ kind: 'rebase' });
+      if (!cut) this.apply({ kind: 'rebase' });
       this.apply({ kind: 'sync', at: host });
     }
   }
@@ -545,16 +546,12 @@ export class Player {
   private record(): void {
     const subject = this.picked === null ? undefined : this.subjects[this.picked];
     if (subject === undefined) return;
-    const { mix, solos, handles, groupHandles } = this.built;
-    const soloPoses = new Map<string, Mixed>();
-    const weights = new Map<string, number>();
-    for (const [id, solo] of solos) soloPoses.set(id, copied(solo.probe(subject)));
-    for (const [id, handle] of handles) weights.set(id, handle.weightOf(subject));
-    for (const [id, handle] of groupHandles) weights.set(id, handle.weightOf(subject));
+    const sample = sampleOf(this.built, subject, (id, error) => this.report(id, error));
+    if (sample === undefined) return;
     const h = this.samples;
     const t = this.lapped + this.t;
     if (h.length > 0 && (h[h.length - 1] as Sample).t === t) h.pop();
-    h.push({ t, full: copied(mix.probe(subject)), solos: soloPoses, weights });
+    h.push({ t, ...sample });
     while (h.length > 0 && (h[0] as Sample).t < t - WINDOW) h.shift();
   }
 
