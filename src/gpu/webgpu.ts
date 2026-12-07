@@ -70,11 +70,11 @@ export interface GpuDevice {
   }): GpuBuffer;
   createShaderModule(desc: { code: string; label?: string }): GpuShaderModule;
   createBindGroupLayout(desc: {
-    entries: readonly {
+    entries: Iterable<{
       binding: number;
       visibility: number;
-      buffer: { type: 'uniform' | 'storage' | 'read-only-storage' };
-    }[];
+      buffer?: { type?: 'uniform' | 'storage' | 'read-only-storage' };
+    }>;
   }): GpuBindGroupLayout;
   createPipelineLayout(desc: {
     bindGroupLayouts: Iterable<GpuBindGroupLayout | null | undefined>;
