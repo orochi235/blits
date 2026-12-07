@@ -30,9 +30,10 @@ const src = new URL('../src/', import.meta.url);
 /** Every `field: module` where a module other than `mixer.ts` assigns or mutates a field of a mix. */
 function assigned(): string[] {
   const out = new Set<string>();
-  for (const file of readdirSync(src)) {
+  for (const path of readdirSync(src, { recursive: true, encoding: 'utf8' })) {
+    const file = path.split('/').at(-1) ?? path;
     if (!file.endsWith('.ts') || file === 'mixer.ts') continue;
-    const text = readFileSync(new URL(file, src), 'utf8');
+    const text = readFileSync(new URL(path, src), 'utf8');
     const mixes = new Set([...text.matchAll(/\b(\w+)\??: (?:readonly )?Mixer</g)].map((m) => m[1]));
     for (const name of mixes) {
       const field = `\\b${name}\\.(\\w+)`;
