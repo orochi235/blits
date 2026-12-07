@@ -299,4 +299,23 @@ describe('the explainer player', () => {
     expect(heard).toEqual([false]);
     p.close();
   });
+
+  it('ends the trace at the frame a debugger moved the mix to', () => {
+    const traced: Scene<string, Pose, object> = {
+      ...scene,
+      record: ({ poses }) => [poses[0]?.x ?? 0],
+    };
+    const p = new Player(traced, {}, { name: 'player-trace-follow', duration: 1000 });
+    const m = mixOf(p);
+    for (let k = 0; k <= 6; k++) p.at(k * FRAME);
+    m.seek(m.now + 200);
+    const f = p.at(7 * FRAME);
+    expect(f.t).toBeGreaterThan(200);
+    expect(f.history.at(-1)).toEqual({ t: f.t, values: [f.poses[0]?.x] });
+    m.rate = 2;
+    let g = f;
+    for (let i = 0; i < 6; i++) g = p.at(g.t + FRAME);
+    expect(g.history.at(-1)).toEqual({ t: g.t, values: [g.poses[0]?.x] });
+    p.close();
+  });
 });

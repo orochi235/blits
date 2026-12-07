@@ -317,6 +317,9 @@ export class Player<I, O, C> {
     for (const solo of this.solos) if (solo.mix.now !== now) solo.mix.seek(now);
     for (const p of [this.main, ...this.solos]) p.seqs[k] = p.mix.seq;
     this.read(k * FRAME, true);
+    // The trace's last sample is the frame shown, as playing there would have left it.
+    this.history = this.history.filter((h) => h.t < k * FRAME);
+    this.keep(k * FRAME);
     return false;
   }
 
