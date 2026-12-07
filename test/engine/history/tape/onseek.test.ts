@@ -49,6 +49,31 @@ describe('onSeek', () => {
     expect(heard).toEqual(['t 200', 'a 200', 'b 200', 't 300', 'b 300']);
   });
 
+  it('takes off only its own registration, however often it is called', () => {
+    const { m } = played(400);
+    let heard = 0;
+    const fn = () => heard++;
+    const off = m.onSeek(fn);
+    m.onSeek(fn);
+    off();
+    off();
+    m.seek(200);
+    expect(heard).toBe(1);
+  });
+
+  it('does not tell a mix that joined in a transport listener of the seek that landed before it', () => {
+    const t = transport({ history });
+    mix<object, { x: number }>(K, { transport: t, name: 'a' });
+    for (let at = 0; at <= 500; at += 100) t.sync(at);
+    const heard: string[] = [];
+    t.onSeek(() => {
+      const late = mix<object, { x: number }>(K, { transport: t, name: 'late' });
+      late.onSeek((s) => heard.push(`late ${s.at}`));
+    });
+    t.seek(200);
+    expect(heard).toEqual([]);
+  });
+
   for (const lanes of [true, false]) {
     it(`stops telling a seek once a listener seeks again, so the last heard is where it stands${lanes ? '' : ', without lanes'}`, () => {
       const m = mix<object, { x: number }>(K, { history, name: 'm', lanes });
@@ -241,6 +266,14 @@ describe('call', () => {
     let made = 0;
     bare.call('kick', () => made++);
     expect(made).toBe(1);
+  });
+
+  it('sets a rate inside it as the host setting it outside would', () => {
+    const bare = mix<object, { x: number }>(K);
+    bare.sync(0);
+    bare.sync(100);
+    expect(() => bare.call('reverse', () => (bare.rate = -1))).toThrow(/only under history/);
+    expect(bare.rate).toBe(1);
   });
 
   for (const lanes of [true, false])

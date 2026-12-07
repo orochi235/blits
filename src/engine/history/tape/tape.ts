@@ -66,9 +66,13 @@ interface Recorder {
   readonly projecting: boolean;
 }
 
+/** Transports running a `Mix.call` callback, whose calls are the call's own, not taped apart. */
+export const calling = new Set<Transport>();
+
 /** Whether `record` keeps a call made on `on` now, so a caller can skip making one it would drop. */
 export function taping(on: Recorder): boolean {
-  return on.tape !== undefined && !on.replaying && !on.projecting;
+  if (on.tape === undefined || on.replaying || on.projecting) return false;
+  return !calling.has((on as { transport?: Transport }).transport ?? (on as unknown as Transport));
 }
 
 /**

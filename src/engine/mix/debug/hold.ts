@@ -1,6 +1,6 @@
 import type { Hold, Tape } from '../../../types.js';
 import { checkSeek, seek } from '../../history/seek/seek.js';
-import { hostAhead } from '../../history/tape/tape.js';
+import { calling, hostAhead } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime, rampTime } from '../../time/clock.js';
 import { throwLater } from '../../time/transport/ticker.js';
@@ -45,7 +45,7 @@ export function hold(t: Transport): Hold {
     }
   };
   const later = (fn: () => void) => {
-    if (t.replaying || quiet) fn();
+    if (t.replaying || calling.has(t) || quiet) fn();
     else queue.push(fn);
   };
   /** Syncs at `line`, where a rebase the host asked for before the hold takes out no time of it. */

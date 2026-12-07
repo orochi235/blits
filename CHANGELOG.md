@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A rate written inside `Mix.call` acts as one written outside it: a negative rate on a mix without
+  a tape throws, and one on a taped mix drives, where it used to install a running-back pace
+  directly.
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
 - `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an
