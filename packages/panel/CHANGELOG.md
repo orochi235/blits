@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Editing tags in one panel subscriber’s event no longer changes another subscriber’s voice metadata.
+
 - The panel shows when another debugger frees a mix’s clock.
 
 - The panel's scrub bar stays where it was dragged until the page answers that seek: over a slow

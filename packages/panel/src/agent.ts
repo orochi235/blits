@@ -79,7 +79,12 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   let circling = false;
 
   const emit = (event: Event) => {
-    for (const fn of [...fns]) fn(event);
+    for (const fn of [...fns])
+      fn(
+        event.kind === 'voices'
+          ? { ...event, voices: event.voices.map((voice) => ({ ...voice, tags: [...voice.tags] })) }
+          : event,
+      );
   };
   const entries = () => registry.entries();
   const byId = (id: number) => entries().find((e) => e.id === id);
@@ -132,7 +137,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
       return {
         id: h.id,
         name: v.name,
-        tags: v.tags,
+        tags: [...v.tags],
         track: v.track,
         state: h.state,
         weight,

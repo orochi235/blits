@@ -327,3 +327,24 @@ describe('the agent', () => {
     expect(voices.voices.map((v) => v.bounded)).toEqual([true]);
   });
 });
+
+it('keeps voice tags independent between subscribers and refreshes', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-tags' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, tags: ['first', 'second'] });
+  const { a, last } = setup();
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-tags')?.id as number;
+  a.send({ kind: 'mix', id });
+  a.subscribe((e) => {
+    if (e.kind === 'voices') e.voices[0]?.tags.splice(0);
+  });
+  const tags: string[][] = [];
+  a.subscribe((e) => {
+    if (e.kind === 'voices' && e.voices[0]) tags.push(e.voices[0].tags);
+  });
+  a.send({ kind: 'circles', on: false });
+  expect(tags).toEqual([
+    ['first', 'second'],
+    ['first', 'second'],
+  ]);
+});
