@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
 import type { Blend } from '../../../../src/engine/mix/signals/blend.js';
+import { slew } from '../../../../src/engine/mix/signals/follow.js';
 import { level } from '../../../../src/engine/mix/signals/signals.js';
 import type { Voice } from '../../../../src/engine/voice/voice.js';
+import type { Signal } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -70,4 +72,54 @@ describe('a blend whose level is set between two probes of one frame', () => {
       k.set(1);
       expect(m.probe(a).crawl).toBe(10);
     });
+});
+
+describe('a blend whose signal keeps state', () => {
+  /** A patch counting its own reads under one owner, whatever voice plays it. */
+  const counting = () => {
+    const owner = {};
+    return patch<Part, Pose>(
+      0,
+      (_p, _s, setting) => {
+        const c = setting.keep(owner, () => ({ n: 0 }));
+        c.n++;
+        return { crawl: c.n };
+      },
+      { writes: ['crawl'] },
+    );
+  };
+
+  it('leaves each member’s patch its own state', () => {
+    const m = mix<Part, Pose>(K, { name: 'own', lanes: false });
+    m.sync(0);
+    const p = counting();
+    m.blend([p, p], slew<Part>(level<Part>(0.5), { riseMs: 100 }));
+    m.sync(16);
+    expect(m.probe({ id: 'a' }).crawl).toBe(1);
+  });
+
+  it('hands its state to a member whose patch kept state first', () => {
+    let keeps = false;
+    const by = (_s: Part, setting: Parameters<Signal<Part>>[1]) => {
+      if (!keeps) return 0.5;
+      const st = setting.keep(by, () => ({ n: 0 }));
+      return ++st.n / 10;
+    };
+    const m = mix<Part, Pose>(K, { name: 'handed', lanes: false });
+    m.sync(0);
+    const [first, second] = m.blend([counting(), counting()], by);
+    const a = { id: 'a' };
+    m.sync(16);
+    m.probe(a);
+    keeps = true;
+    m.sync(32);
+    m.probe(a);
+    m.sync(48);
+    m.probe(a);
+    first?.fade({ over: 0 });
+    m.sync(64);
+    m.probe(a);
+    // Read once a frame from 32 on: 0.1, 0.2, then 0.3 on the second member alone.
+    expect(second?.weightOf(a)).toBeCloseTo(0.3, 9);
+  });
 });

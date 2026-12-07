@@ -102,7 +102,8 @@ export function blended<I, O>(
   }
   const kept = reading.kept;
   const k = of.by(subject, voice.setting as Setting);
-  if (reading.kept !== kept && !this.projecting) this.shareKept(of, voice, subject, held);
+  if (reading.kept !== kept && !this.projecting)
+    this.shareKept(of, voice, subject, held, reading.kept - kept);
   if (slot < 0) {
     of.frame = frame;
     of.heard = heard;
@@ -137,8 +138,9 @@ export function laneRead<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, slot: numb
 }
 
 /**
- * A blend's signal kept state on one member's record: the others' records for the subject hold
- * the same, so whichever member reads next steps it, and every member leaves its lane.
+ * A blend's signal kept state on one member's record, its last `added` entries: the others'
+ * records for the subject take those same entries, and only those, so whichever member reads next
+ * steps it, every member leaves its lane, and each member's patch keeps its own state.
  */
 export function shareKept<I, O>(
   this: Mixer<I, O>,
@@ -146,10 +148,15 @@ export function shareKept<I, O>(
   voice: Voice<I, O>,
   subject: I,
   held: Subject<unknown>,
+  added: number,
 ): void {
+  const entries = held.kept === null ? [] : [...held.kept].slice(-added);
   for (const m of of.members) {
     const h = m === voice ? undefined : (m.subjects.get(subject) as Subject<unknown> | undefined);
-    if (h?.reaches && h.kept === null) h.kept = held.kept;
+    if (h?.reaches) {
+      h.kept ??= new Map();
+      for (const [owner, state] of entries) if (!h.kept.has(owner)) h.kept.set(owner, state);
+    }
     stateful(this, m);
   }
 }
