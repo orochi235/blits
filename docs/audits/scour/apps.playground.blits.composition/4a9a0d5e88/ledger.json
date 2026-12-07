@@ -1,0 +1,726 @@
+{
+ "area": "apps.playground.blits.composition",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/blits/blend.ts",
+  "apps/playground/src/blits/composition.ts",
+  "apps/playground/src/blits/file.ts",
+  "apps/playground/src/blits/load.ts",
+  "apps/playground/src/blits/wire.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2706368,
+   "minutes": 2.1911,
+   "at": "2026-12-07T01:45:12.144Z",
+   "findings": 15
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2205456,
+   "minutes": 1.5967166666666666,
+   "at": "2026-12-07T01:46:48.765Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.246708,
+   "minutes": 2.2943666666666664,
+   "at": "2026-12-07T01:49:07.435Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2506364,
+   "minutes": 1.8655166666666667,
+   "at": "2026-12-07T01:51:00.697Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1917544,
+   "minutes": 1.6451666666666667,
+   "at": "2026-12-07T01:52:40.241Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The reserved role `__proto__` cannot be made into a blend",
+   "where": "apps/playground/src/blits/blend.ts:81 (setBlend)",
+   "severity": "low",
+   "scenario": "Give two voices the role `__proto__` and select a blend signal. Assigning that key to the ordinary object sets its prototype, so pruning sees no own entry and discards the blend.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "line",
+   "cause": "role keys assigned through an inherited setter",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.cueGroups",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Undeclared roles can be mistaken for blends",
+   "where": "apps/playground/src/blits/blend.ts:36 (blendOf)",
+   "severity": "medium",
+   "scenario": "With a blend configured for another role, give a voice the role `constructor`. The inherited constructor passes the undefined check, so callers see a blend with no valid signal even though the role was never configured.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "line",
+   "cause": "blend lookup reads inherited properties",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.cueGroups",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "An unknown rule channel can throw in the composition validator",
+   "where": "apps/playground/src/blits/load.ts:236 (rules)",
+   "severity": "low",
+   "scenario": "Load an otherwise valid object containing `\"rules\":{\"__proto__\":{}}`. The inherited prototype object is present and optional call tries to invoke it. An invalid channel should cause `load` to return null.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "line",
+   "cause": "validator dispatch reads inherited properties",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An empty group ID lets an ownership cycle pass validation",
+   "where": "apps/playground/src/blits/load.ts:189 (groupsOk)",
+   "severity": "low",
+   "scenario": "Import two top-level owner definitions with IDs `\"\"` and `\"a\"`, each listing the other as its owner. Both owner IDs exist, but cycle detection stops on the empty parent ID. The import accepts a cycle and the depth-first rows have no root from which to display either group.",
+   "fix": [
+    "apps/playground/src/blits/groups.ts"
+   ],
+   "size": "line",
+   "cause": "an empty ID is accepted but treated as an absent owner",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Named easing curves selected in the editor make exports and share links unreadable",
+   "where": "apps/playground/src/blits/load.ts:39 (easing)",
+   "severity": "medium",
+   "scenario": "Select a Penner curve such as `easeInQuad` on a fade or keyframe, then export or share the composition. The easing picker preserves the name through `toBlits`, and blits supports the name, but both import paths reject it because the validator only recognizes CSS names and linear.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "the easing name check omits Penner curves",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Serializable linear curves and two step variants fail to round-trip",
+   "where": "apps/playground/src/blits/load.ts:39 (easing)",
+   "severity": "medium",
+   "scenario": "A composition with `ease: { linear: [0, 0.2, 1] }` or `ease: { steps: 4, jump: 'both' }` plays through blits and serializes to JSON, but the serialized composition fails to load. The same rejection occurs for `jump: 'none'`.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "the validator omits serializable Easing variants",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Dragging an announced mark to a grouped item creates a wait that cannot resolve",
+   "where": "apps/playground/src/blits/wire.ts:76 (placed)",
+   "severity": "medium",
+   "scenario": "Display a mark announced on a named score by anchoring a top-level voice to it. In Both, drag the mark onto the start of a voice under an owner on that same score. The drag succeeds and stores a bare name, but the engine only considers announcements for a bare-name query at the root. The grouped voice waits indefinitely.",
+   "fix": [
+    "apps/playground/src/blits/wire.ts",
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "function",
+   "cause": "mark wiring ignores score and owner lookup scope",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Timing drags can create anchor cycles that make a voice fail to cue",
+   "where": "apps/playground/src/blits/wire.ts:109 (wired)",
+   "severity": "medium",
+   "scenario": "Wire voice B's end to voice A's start, then A's end to B's start. Both drags succeed because load validates each anchor's shape alone. On recompilation blits refuses the second voice cued, leaving the first waiting for a voice that never appears.",
+   "fix": [
+    "apps/playground/src/blits/wire.ts"
+   ],
+   "size": "design",
+   "cause": "wiring checks shape without checking timing dependencies",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Wiring one blend member to another installs a self-reference",
+   "where": "apps/playground/src/blits/wire.ts:78 (placed)",
+   "severity": "medium",
+   "scenario": "With two same-role voices in a blend, drag the first member's end to the second's start. The edit propagates the new anchor to both members, including the source. The drag succeeds, then blits rejects the source member's placement waiting on its own name.",
+   "fix": [
+    "apps/playground/src/blits/wire.ts"
+   ],
+   "size": "function",
+   "cause": "wire validation ignores blend-wide propagation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Equivalent blend settings depend on JSON property order",
+   "where": "apps/playground/src/blits/blend.ts:46 (strayOf)",
+   "severity": "medium",
+   "scenario": "Import two members of the same blend with identical fades written as `{\"in\":100,\"out\":200}` and `{\"out\":200,\"in\":100}`. The loader accepts the file, but the blend compiler reports a stray fade and skips the second member even though the fade values match.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "equality compares order-sensitive serialization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4
+    ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.cueGroups",
+    "id": "D21"
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Titles written entirely in non-Latin characters lose their exported filenames",
+   "where": "apps/playground/src/blits/file.ts:8 (fileName)",
+   "severity": "low",
+   "scenario": "Save compositions titled `東京` and `京都`. Both exports are suggested as `composition.blits.json`, so the title cannot identify either downloaded file. The slugging step should retain usable Unicode letters and numbers.",
+   "fix": [
+    "apps/playground/src/blits/file.ts"
+   ],
+   "size": "line",
+   "cause": "slugging permits only ASCII letters and digits",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A function patch with no declared writes passes the loader's negative test case",
+   "where": "apps/playground/src/blits/load.ts:69 (patch)",
+   "severity": "low",
+   "scenario": "Import a function patch with positive period, valid `at` code returning a glow delta, and `writes: []`. The file loads because every element of the empty array passes the channel check. The patch declares no output, so it cannot animate glow. The loader test explicitly expects empty writes to be rejected.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "line",
+   "cause": "channel validation omits the minimum list length",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Fractional repeat counts load but make voices disappear",
+   "where": "apps/playground/src/blits/load.ts:138 (voice)",
+   "severity": "low",
+   "scenario": "Import a voice with `loop: 1.5`. The loader accepts the finite number and reports a successful open, then the engine refuses to cue it because a repeat count must be a positive integer. The same mismatch occurs at zero.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "line",
+   "cause": "loop validation checks finiteness without checking the pass count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Compositions accept easing functions that silently vanish on export",
+   "where": "apps/playground/src/blits/composition.ts:66 (Voice)",
+   "severity": "low",
+   "scenario": "Author a typed Composition with `fade: { in: 300, ease: (u) => u * u }`. The live fade uses the function, but file export and share hash encoding omit it and reopening uses the default curve. Group fades and patch easing fields expose the same function-valued type.",
+   "fix": [
+    "apps/playground/src/blits/file.ts",
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/blits/composition.ts"
+   ],
+   "size": "design",
+   "cause": "the composition schema uses an easing type broader than its serialization contract",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    4
+   ],
+   "sources": {
+    "codex": [
+     1,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Spring and glide patches accept an easing field that playback discards",
+   "where": "apps/playground/src/blits/composition.ts:45 (PatchSource)",
+   "severity": "low",
+   "scenario": "Import a spring with valid options and `ease: \"ease-in\"`. Both the composition type and JSON validation admit the field, but compiling the spring ignores it. The model and loader should enforce the documented restriction of this field to tween patches.",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "line",
+   "cause": "the patch variant shares an ease field across three different motion kinds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Duplicate padded level names pass validation and share one signal",
+   "where": "apps/playground/src/blits/load.ts:253 (load)",
+   "severity": "low",
+   "scenario": "Import two levels both called `\" pulse \"` with different values. The duplicate check compares each trimmed name against the other stored untrimmed name and accepts both. Scope construction keys the signals by the original string, so the second level overwrites the first entry. The import should reject duplicate level names.",
+   "fix": [
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "size": "line",
+   "cause": "level names are normalized on only one side of the comparison",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Loading a read-only legacy composition throws during migration",
+   "where": "apps/playground/src/blits/load.ts:270 (load)",
+   "severity": "low",
+   "scenario": "Pass a valid legacy composition with a frozen voice carrying `hold: 'after'`. Validation succeeds but assigning the migrated freeze property throws. The same loader can normalize a mutable copy of the exact same composition.",
+   "size": "function",
+   "cause": "migration writes into the caller's records",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A timing wire can bind to a different voice with the same name.",
+   "where": "apps/playground/src/blits/wire.ts:77 (placed)",
+   "severity": "medium",
+   "scenario": "Give two sibling voices the same name, such as two copies of Intro, and wire the earlier one's end to a third voice → the saved anchor only contains the shared name and blits' default last resolver can choose the later copy.",
+   "size": "design",
+   "cause": "wiring converts a specific node to an ambiguous name query",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "An imported inner mark can make its entire voice fail to cue.",
+   "where": "apps/playground/src/blits/load.ts:125 (marked)",
+   "severity": "low",
+   "scenario": "Import a 500 ms keyframe voice whose marks include `\"end\": 200` or `\"peak\": 600` → load accepts both because the times are nonnegative, but checkMarks throws for a reserved name or an unreachable time, so the voice disappears from playback.",
+   "size": "function",
+   "cause": "mark validation ignores reserved names and pass duration",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Group parameters omit authored marks",
+   "where": "apps/playground/src/blits/params.ts:113 (groupParams)",
+   "severity": "low",
+   "scenario": "Add a group mark named chorus at 300 ms through the group editor. The flow node's parameter summary omits it, although the same authored mark on a voice appears and the group summary promises every nondefault parameter.",
+   "size": "function",
+   "cause": "mark formatting used only for voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A span's fit summary hides an explicit overrun cap",
+   "where": "apps/playground/src/blits/params.ts:96 (spanParams)",
+   "severity": "low",
+   "scenario": "Compare two spans with overrun caps 1.1 and 2. The fit receives and uses each cap, but both parameter summaries show only overrun, leaving the flow unable to show the changed setting.",
+   "size": "function",
+   "cause": "fit steps reduced to their kinds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D9",
+    "sightings": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A blend strip displays a member's discarded numeric weight.",
+   "where": "apps/playground/src/blits/params.ts:101 (voiceParams)",
+   "severity": "medium",
+   "scenario": "Set a voice's weight to 0.2, then put it in a role with a blend signal. The cue path discards that weight and the flow draws the blend signal as the weight input, but the flow card and desk strip still list “weight 0.2” as an active parameter. An expression weight is already omitted in the same situation.",
+   "size": "line",
+   "cause": "shared clock parameters include numeric weight even for a blended member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D17",
+    "sightings": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Flow and desk parameters omit a function patch's step callback.",
+   "where": "apps/playground/src/blits/params.ts:33 (patchParams)",
+   "severity": "low",
+   "scenario": "Define a stateful function patch whose `step` increments an accumulator used by `at`. The parameters describe its state initializer but show no step. Two patches whose accumulators evolve differently can have identical parameters despite the callback being defined explicitly.",
+   "size": "line",
+   "cause": "including state source without the step source",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.flow",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D27",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The placement editor refuses valid anchors nested five levels deep",
+   "where": "apps/playground/src/blits/anchor.ts:52 (anchorFault)",
+   "severity": "low",
+   "scenario": "Paste a start anchor with five nested all or any joins over named voices → the playground rejects the fifth join although blits resolves those joins recursively and the anchor type allows them. This also prevents loading a composition containing that placement.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "line",
+   "cause": "playground-only nesting cap",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D7",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The beat preset waits forever inside an owner",
+   "where": "apps/playground/src/blits/anchor.ts:124 (PLACEMENTS)",
+   "severity": "medium",
+   "scenario": "Announce an unscored beat and select “start with the mark beat” for a voice inside an owner that also has another voice → the generated unqualified query cannot see announcements from an owned voice, so it never starts unless a sibling also happens to be named beat. The preset should target a reachable announcement or be unavailable in that context.",
+   "fix": [
+    "apps/playground/src/app/AnchorRow.tsx"
+   ],
+   "size": "function",
+   "cause": "the preset ignores named-mark scope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "The anchor writer can generate a name that its parser rejects.",
+   "where": "apps/playground/src/blits/anchor.ts:36 (queryFault)",
+   "severity": "low",
+   "scenario": "Import a voice named \"\" and use it as the target of a generated start link. waitOn emits `{start:{with:\"\"}}`, which blits can resolve as a name. The playground's placement parser and composition loader reject that same link on edit or reload. A query object with name \"\" passes the same validation and selects the same voice.",
+   "size": "line",
+   "cause": "empty shorthand names are validated differently from equivalent queries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 740
+}
