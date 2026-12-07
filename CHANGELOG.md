@@ -176,6 +176,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   paused mix's voice's end, as it does for any finite bound; it used to list it at `Infinity`.
 - A transport's `marks` returns a window holding hundreds of thousands of one mix's marks, where it
   used to throw a `RangeError` from spreading them into one call.
+- A mix whose marks were read once no longer keeps every voice listed then alive after they leave
+  and `marks` is not read again.
 
 ## 1.8.2
 

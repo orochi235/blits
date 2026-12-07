@@ -83,6 +83,10 @@ export class MarkIndex<I, O> {
     for (const v of this.dirty) v.markDirty = false;
     this.dirty.length = 0;
     this.all = true;
+    // The rebuild replaces them; kept, they would hold voices long gone until the next query.
+    this.base = [];
+    this.fresh = [];
+    this.stale = 0;
   }
 
   /**
