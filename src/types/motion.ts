@@ -174,10 +174,9 @@ export interface TweenOptions<I, V extends Value> {
  */
 export interface Spring<I, O, V extends Value> extends Moving<I, O, V> {
   /**
-   * Heads `subject` for `target` from voice time `at`, keeping its velocity. `at` is by default the
-   * mix's latest frame, or for a subject no frame of its voice has met yet, or still inside its
-   * stagger, its first read, after any change with a time due by then. A subject faded out of the
-   * voice comes back at the latest frame too, however long it is before it is next read.
+   * Heads `subject` for `target` from voice time `at`, keeping its velocity. `at` defaults as it does
+   * for {@link Moving.push | `push`}, including deferring to the next sync after the host reads
+   * {@link Mix.inert | `inert`} as true.
    */
   to(subject: I, target: V, at?: number): void;
 }
@@ -199,10 +198,9 @@ export interface Glide<I, O, V extends Value> extends Moving<I, O, V> {
  */
 export interface Tween<I, O, V extends Value> extends Omit<Moving<I, O, V>, 'push'> {
   /**
-   * Heads `subject` for `target` from voice time `at`, over a full {@link TweenOptions.ms | `ms`} from where it is. `at` is
-   * by default the mix's latest frame, or for a subject no frame of its voice has met yet, or still
-   * inside its stagger, its first read, after any change with a time due by then. A subject faded
-   * out of the voice comes back at the latest frame too, however long it is before it is next read.
+   * Heads `subject` for `target` from voice time `at`, over a full {@link TweenOptions.ms | `ms`}
+   * from where it is. `at` defaults as it does for {@link Moving.set | `set`}, including deferring
+   * to the next sync after the host reads {@link Mix.inert | `inert`} as true.
    */
   to(subject: I, target: V, at?: number): void;
 }
