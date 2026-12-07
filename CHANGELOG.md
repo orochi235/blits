@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read of a numbered frame on a transport leaves out a mix dropped in that frame before anything
+  read it, where it put the mix back.
 - A read back with no history to a time before a mix was dropped from its transport throws, as one
   before any other change does, where it read the transport without the dropped mix.
 - A `Mix.call` callback that syncs or seeks its own mix is made once when a seek back plays past it,

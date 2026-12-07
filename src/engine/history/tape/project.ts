@@ -78,10 +78,10 @@ export function projectAll(
   const copies = new Map<Mixer<unknown, unknown>, Mixer<unknown, unknown>>();
   // Read back, a mix dropped after the cut is on, as a seek there puts it back.
   let members = transport.members;
-  if (!ahead && kept && transport.dropped.some((d) => !within(cut, d.seq)))
+  if (!ahead && kept && transport.dropped.some((d) => !within(cut, d.seq, d.early)))
     members = [
       ...members,
-      ...transport.dropped.filter((d) => !within(cut, d.seq)).map((d) => d.mix),
+      ...transport.dropped.filter((d) => !within(cut, d.seq, d.early)).map((d) => d.mix),
     ].sort((a, b) => a.slot - b.slot);
   for (const mix of members) {
     const copy = new Mixer<unknown, unknown>(

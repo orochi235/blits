@@ -67,8 +67,8 @@ export interface Frame {
 export class Transport implements TransportApi {
   /** The mixes on it, in the order they joined. */
   members: Member[] = [];
-  /** Under history, mixes dropped while a seek back may still reach them, by when. */
-  dropped: { mix: Member; at: number; seq: number }[] = [];
+  /** Under history, dropped mixes a seek back may reach; `early` before their frame's read. */
+  dropped: { mix: Member; at: number; seq: number; early: boolean }[] = [];
   /** Numbers the mixes as they join, for their order and for whose unnamed score a mark is on. */
   slots = 0;
   holders: ScoreHolders = new Map();
@@ -184,7 +184,7 @@ export class Transport implements TransportApi {
     if (m.bookers !== null) for (const b of m.bookers) b.sought();
     m.unwait();
     if (this.history !== undefined) {
-      this.dropped.push({ mix: m, at: this.now, seq: this.seq });
+      this.dropped.push({ mix: m, at: this.now, seq: this.seq, early: m.syncing || !m.looked });
       record(this, 'drop', (stage) => {
         const to = stage.mix(m);
         if (to !== undefined) stage.transport(this).drop(to as unknown as Mix<I, O, H>);
