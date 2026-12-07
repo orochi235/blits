@@ -1,0 +1,445 @@
+{
+ "run": 25,
+ "area": "panel.ui",
+ "commit": "1265254cce7c2c15827ca875fb8b224b14677080",
+ "on": "main",
+ "ledgerCommit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+ "size": 31,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T15:57:31.007Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "1265254cce7c2c15827ca875fb8b224b14677080",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Panel.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/protocol.ts",
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/protocol.ts",
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts",
+      "packages/panel/src/protocol.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/lanes.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Plan.tsx"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Plan.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Plan.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Plan.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/panel.css"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/panel.css"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/panel.css"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/path.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/path.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/path.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/ChannelPlot.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/ChannelPlot.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/ColorStrip.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/ColorStrip.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/Plots.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed b7235659b0 (guided)",
+     "sha": "b7235659b0"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed b7235659b0 (guided)",
+     "sha": "b7235659b0"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 5173a02a18 (guided)",
+     "sha": "5173a02a18"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 5173a02a18 (guided)",
+     "sha": "5173a02a18"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 6bb0994381 (guided)",
+     "sha": "6bb0994381"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 6bb0994381 (guided)",
+     "sha": "6bb0994381"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 94048d4a96 (guided)",
+     "sha": "94048d4a96"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 94048d4a96 (guided)",
+     "sha": "94048d4a96"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed dac3aa4439 (guided)",
+     "sha": "dac3aa4439"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed ebc4f7b4f8 (guided)",
+     "sha": "ebc4f7b4f8"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed c4f903d7af (guided)",
+     "sha": "c4f903d7af"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 574f9e7c3b (guided)",
+     "sha": "574f9e7c3b"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 65021a41b8 (guided)",
+     "sha": "65021a41b8"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 10cfde8390 (guided)",
+     "sha": "10cfde8390"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed e7b93620c6 (guided)",
+     "sha": "e7b93620c6"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 3e00e91cfe (guided)",
+     "sha": "3e00e91cfe"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7e11b03819 (guided)",
+     "sha": "7e11b03819"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed ae57da0f1c (guided)",
+     "sha": "ae57da0f1c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed f9af5d9b26 (guided)",
+     "sha": "f9af5d9b26"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed ae57da0f1c (guided)",
+     "sha": "ae57da0f1c"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 3ea25b714e (guided)",
+     "sha": "3ea25b714e"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 6f927171ae (guided)",
+     "sha": "6f927171ae"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed b7235659b0 (guided)",
+     "sha": "b7235659b0"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 3827722fc1 (guided)",
+     "sha": "3827722fc1"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 6aa8372a64 (guided)",
+     "sha": "6aa8372a64"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 6aa8372a64 (guided)",
+     "sha": "6aa8372a64"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed d930b4387c (guided)",
+     "sha": "d930b4387c"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 8a58b58c86 (guided)",
+     "sha": "8a58b58c86"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 419dcc61cf (guided)",
+     "sha": "419dcc61cf"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 419dcc61cf (guided)",
+     "sha": "419dcc61cf"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 115f4f8ce7 (guided)",
+     "sha": "115f4f8ce7"
+    }
+   ],
+   "commits": 28,
+   "branch": "scour25-panel.ui-b1",
+   "verify": {
+    "ok": true,
+    "files": 22,
+    "testFiles": {
+     "failed": 0,
+     "passed": 29,
+     "total": 29
+    },
+    "tip": "36637b309837aec345caaff8bfcefcda69aba18e"
+   },
+   "repairs": 0,
+   "costUsd": 5.643191600000003,
+   "minutes": 14.31595,
+   "guided": true
+  }
+ ]
+}
