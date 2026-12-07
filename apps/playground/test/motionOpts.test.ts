@@ -125,3 +125,12 @@ it.each(['undefined', 'true', 'Symbol()'])('faults and rests when weight returns
   expect(p.built.faults.get('a')?.first).toBe('weight takes a number');
   expect(p.built.mix.probe(subjects[0] as (typeof subjects)[0]).glow).toBe(0);
 });
+
+it.each([
+  ['spring', { to: 1, dampng: 2 }, 'dampng'],
+  ['glide', { from: 1, to: 2 }, 'to'],
+  ['tween', { from: 1, to: 2, ms: 100, velocity: 2 }, 'velocity'],
+])('refuses options the %s constructor does not read', (kind, opts, key) => {
+  const p = playerOf(motion({ kind, channel: 'scale', opts }));
+  expect(p.built.errors).toMatchObject([{ voice: 'a', field: `opts.${key}` }]);
+});

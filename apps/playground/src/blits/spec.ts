@@ -134,6 +134,11 @@ type Fail = (field: string, error: string) => void;
 type Fault = (wrong: string) => void;
 
 const PER_SUBJECT = new Set(['to', 'from', 'velocity']);
+const OPTIONS = {
+  spring: ['to', 'from', 'velocity', 'stiffness', 'damping', 'mass', 'settle'],
+  glide: ['from', 'velocity', 'ms', 'settle', 'bounds', 'stiffness'],
+  tween: ['from', 'to', 'ms'],
+} as const;
 const REQUIRED = { spring: ['to'], glide: ['from'], tween: ['from', 'to', 'ms'] } as const;
 
 const finite = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
@@ -278,6 +283,10 @@ function patchOf(
   for (const k of REQUIRED[p.kind]) if (p.opts[k] === undefined) bad(`opts.${k}`, 'is required');
   const opts: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(p.opts)) {
+    if (!(OPTIONS[p.kind] as readonly string[]).includes(k)) {
+      bad(`opts.${k}`, `is not supported by ${p.kind}`);
+      continue;
+    }
     if (!isExpr(v)) {
       const wrong =
         PER_SUBJECT.has(k) || (p.kind === 'tween' && k === 'ms')
