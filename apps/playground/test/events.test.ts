@@ -1,6 +1,6 @@
 import { newest } from '@pg/app/EventsPanel';
 import { tagsOf } from '@pg/app/MarksFields';
-import { PLACEMENTS, parsePlacement, placementFault } from '@pg/blits/anchor';
+import { PLACEMENTS, parsePlacement, placementFault, presetFault } from '@pg/blits/anchor';
 import { compile } from '@pg/blits/compile';
 import type { Composition, PatchSource } from '@pg/blits/composition';
 import { load } from '@pg/blits/load';
@@ -34,7 +34,7 @@ describe('the event tables', () => {
 
 describe('a placement typed as JSON', () => {
   it('takes every anchor blits has', () => {
-    for (const make of Object.values(PLACEMENTS)) expect(placementFault(make('a'))).toBeNull();
+    for (const { make } of Object.values(PLACEMENTS)) expect(placementFault(make('a'))).toBeNull();
     expect(parsePlacement('')).toEqual({});
     expect(
       parsePlacement('{"in": {"of": {"tag": "x", "resolver": "next"}, "mark": "coast"}}'),
@@ -43,6 +43,16 @@ describe('a placement typed as JSON', () => {
     let nested: unknown = { after: 'a' };
     for (let i = 0; i < 5; i++) nested = { [i % 2 ? 'any' : 'all']: [nested, { with: 'b' }] };
     expect(placementFault({ start: nested })).toBeNull();
+  });
+
+  it('offers the "beat" presets only to an item that hears an unscored mark', () => {
+    const beat = PLACEMENTS['start with the mark "beat"'];
+    const after = PLACEMENTS['start after it ends'];
+    if (!beat || !after) throw new Error('presets renamed');
+    expect(presetFault({}, beat)).toBeNull();
+    expect(presetFault({ owner: 'g' }, beat)).not.toBeNull();
+    expect(presetFault({ score: 'song' }, beat)).not.toBeNull();
+    expect(presetFault({ owner: 'g' }, after)).toBeNull();
   });
 
   it.each([

@@ -1,5 +1,6 @@
 import { flowOf } from '@pg/blits/flow';
 import blend from '@pg/blits/presets/blend';
+import { markId } from '@pg/blits/timing';
 import { jobOf, wired } from '@pg/blits/wire';
 import { describe, expect, it } from 'vitest';
 import { comp, group, voice } from './helpers';
@@ -87,12 +88,9 @@ describe('wired', () => {
       wired(base, code, end('voice:a', 'e'), end('group:g', 'w'))?.groups?.[0]?.anchor,
     ).toEqual({ start: { after: 'a' } });
     const want = { start: { with: 'beat' } };
-    expect(
-      wired(base, code, end('mark:beat', 's'), end('voice:a', 'w'))?.voices[0]?.anchor,
-    ).toEqual(want);
-    expect(
-      wired(base, code, end('voice:a', 'w'), end('mark:beat', 's'))?.voices[0]?.anchor,
-    ).toEqual(want);
+    const beat = markId(undefined, 'beat');
+    expect(wired(base, code, end(beat, 's'), end('voice:a', 'w'))?.voices[0]?.anchor).toEqual(want);
+    expect(wired(base, code, end('voice:a', 'w'), end(beat, 's'))?.voices[0]?.anchor).toEqual(want);
   });
 
   it('refuses a start under a span, a node to itself, and a top to a start', () => {
@@ -105,6 +103,18 @@ describe('wired', () => {
     expect(wired(spanned, codes, end('voice:j', 'e'), end('voice:k', 'e'))).not.toBe(null);
     expect(wired(base, code, end('voice:a', 'e'), end('voice:a', 'w'))).toBe(null);
     expect(wired(base, code, end('voice:a', 'n'), end('voice:b', 'w'))).toBe(null);
+  });
+
+  it('anchors a grouped voice to a mark by its score, and refuses an unscored one it never hears', () => {
+    const c = {
+      ...base,
+      voices: [...base.voices, voice({ id: 'o', patch: keys, owner: 'g' })],
+    };
+    const codes = flowOf(c).code;
+    expect(
+      wired(c, codes, end(markId('song', 'drop'), 's'), end('voice:o', 'w'))?.voices[3]?.anchor,
+    ).toEqual({ start: { with: { name: 'drop', score: 'song' } } });
+    expect(wired(c, codes, end(markId(undefined, 'beat'), 's'), end('voice:o', 'w'))).toBe(null);
   });
 
   it('refuses to anchor a voice to one outside its group, which blits never finds', () => {

@@ -1,6 +1,6 @@
 import type { Anchor, MarkName, Query } from '@msb235/blits';
 import type { Flow, FlowBox, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { answers, placesStart } from './anchor';
+import { answers, hears as hearsHost, placesStart } from './anchor';
 import type { Composition, Group, Voice } from './composition';
 import { rowsOf, treeFault } from './groups';
 import { writesOf } from './writes';
@@ -35,6 +35,17 @@ const ms = (n: number) => `${n} ms`;
 /** The node of the mark the host announces as `name` on `score`. */
 export const markId = (score: string | undefined, name: string) =>
   `mark:${encodeURIComponent(score ?? '')}:${name}`;
+
+/** The score and name of the mark node `id` (`markId`), or undefined for another node. */
+export function markOf(id: string): { score?: string; name: string } | undefined {
+  if (!id.startsWith('mark:')) return undefined;
+  const rest = id.slice('mark:'.length);
+  const at = rest.indexOf(':');
+  if (at < 0) return undefined;
+  const score = decodeURIComponent(rest.slice(0, at));
+  const name = rest.slice(at + 1);
+  return score === '' ? { name } : { score, name };
+}
 const moved = (by: number | undefined) => (by ? ` ${by > 0 ? '+' : '−'}${ms(Math.abs(by))}` : '');
 
 /** Whom a one-voice anchor asks, the mark it waits on, and how an edge says so. */
@@ -97,8 +108,7 @@ class Builder {
   source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
     const query: Query = typeof q === 'string' ? { name: q } : q;
     const score = query.score;
-    // blits hears the host only for a query naming a score, or an asker no group holds.
-    const hears = query.writes === undefined && (score !== undefined || asker.owner === undefined);
+    const hears = hearsHost(asker, query);
     const plain =
       query.tag === undefined && query.writes === undefined && query.resolver === undefined;
     const name = query.name;

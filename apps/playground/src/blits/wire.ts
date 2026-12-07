@@ -1,10 +1,11 @@
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { answers, waitOn } from './anchor';
+import { answers, markQueryFor, waitOn } from './anchor';
 import { blendOf, setBlend, withVoice } from './blend';
 import { type Composition, type Group, isExpr, type Voice } from './composition';
 import { setGroup } from './groupEdits';
 import { underSpan } from './groups';
 import { load } from './load';
+import { markOf } from './timing';
 
 /**
  * What a port of a diagram node does when dragged in the Both tab. A voice or group takes a weight
@@ -65,16 +66,18 @@ function placed(
   c: Composition,
   node: string,
   slot: 'start' | 'end',
-  from: { name: string; score?: string; owner?: string },
+  from: Voice | Group | { mark: string; score?: string },
   edge: 'start' | 'end',
 ): Composition {
   const id = idOf(node);
   const item = itemOf(c, node);
-  if (!item || item.name === from.name || (slot === 'start' && underSpan(c, id))) return c;
-  // blits looks for a name only among the asker's siblings on its score.
-  if ('id' in from && !answers(item, from)) return c;
-  const { name } = from;
-  const anchor = waitOn(item.anchor, slot, name, edge);
+  const name = 'mark' in from ? from.mark : from.name;
+  if (!item || item.name === name || (slot === 'start' && underSpan(c, id))) return c;
+  // blits looks for a name only among the asker's siblings on its score, and for the host's mark
+  // only on that score, or under a query naming the mark's.
+  const q = 'mark' in from ? markQueryFor(item, name, from.score) : answers(item, from) && name;
+  if (!q) return c;
+  const anchor = waitOn(item.anchor, slot, q, edge);
   if (JSON.stringify(anchor) === JSON.stringify(item.anchor)) return c;
   if ('patch' in item) return withVoice(c, { ...item, anchor });
   return setGroup(c, { ...item, anchor });
@@ -102,7 +105,9 @@ export function wired(
   if (rf === 'signal') {
     if (rt === 'weight') next = weighted(c, to.node, code.get(from.node) ?? '');
   } else if (rf !== 'weight' && (rt === 'start' || rt === 'end')) {
-    const source = rf === 'mark' ? { name: idOf(from.node) } : itemOf(c, from.node);
+    const mark = markOf(from.node);
+    const source =
+      rf === 'mark' ? mark && { mark: mark.name, score: mark.score } : itemOf(c, from.node);
     if (source !== undefined) next = placed(c, to.node, rt, source, rf === 'end' ? 'end' : 'start');
   }
   return next !== c && load(next) !== null ? next : null;
