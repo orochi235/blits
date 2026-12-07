@@ -486,7 +486,7 @@ describe('Player', () => {
   it('carries the history on through a lap, its clock still rising', () => {
     const p = player();
     p.pick(0);
-    p.seek(c.length + 5 * FRAME);
+    play(p, c.length + 5 * FRAME);
     const before = p.getSnapshot().samples;
     p.lap(c.length);
     const after = p.getSnapshot().samples;
@@ -499,7 +499,7 @@ describe('Player', () => {
 });
 
 it('refreshes the columns and plots after an immediate live change while paused', () => {
-  const source = comp([
+  const source = compOf([
     voice({
       id: 'lit',
       loop: true,
