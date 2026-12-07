@@ -49,7 +49,7 @@ function mount(props: Partial<ScoreLanesProps>) {
   svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 100 }) as DOMRect;
   return svg;
 }
-const pointer = (el: Element, type: string, clientX: number) =>
+const pointer = (el: Element, type: string, clientX: number, init: PointerEventInit = {}) =>
   act(() => {
     el.dispatchEvent(
       new PointerEvent(type, {
@@ -58,6 +58,7 @@ const pointer = (el: Element, type: string, clientX: number) =>
         pointerId: 1,
         clientX,
         clientY: 40,
+        ...init,
       }),
     );
   });
@@ -95,6 +96,25 @@ describe('ScoreLanes', () => {
     pointer(svg.querySelector('[aria-label="playhead"]') as Element, 'pointerdown', 500);
     pointer(svg, 'pointermove', 10);
     expect(onScrub).toHaveBeenLastCalledWith(0);
+  });
+
+  it('starts no edit or scrub from a secondary mouse button', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const onScrub = vi.fn();
+    const svg = mount({ clips: [clip({})], onEdit, onScrub });
+    pointer(svg.querySelector('[aria-label^="a,"]') as Element, 'pointerdown', 200, { button: 2 });
+    pointer(svg, 'pointermove', 400, { button: -1 });
+    pointer(svg, 'pointerup', 400, { button: 2 });
+    pointer(svg.querySelector('[aria-label="playhead"]') as Element, 'pointerdown', 500, {
+      button: 2,
+    });
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(onScrub).not.toHaveBeenCalled();
+    act(() => root?.unmount());
+    const strips = mount({ clips: [clip({})], onScrub, open: false });
+    pointer(strips, 'pointerdown', 500, { button: 2 });
+    expect(onScrub).not.toHaveBeenCalled();
   });
 
   it('draws a track whose samples share a time with no duplicate keys', () => {

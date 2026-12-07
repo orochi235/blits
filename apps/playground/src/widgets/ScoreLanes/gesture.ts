@@ -22,6 +22,9 @@ export interface GestureOptions {
   onScrub(t: number): void;
 }
 
+/** A press that can start a gesture: a touch, a pen, or the main mouse button. */
+export const primary = (e: PointerEvent): boolean => e.button === 0;
+
 /** The open score's pointer gestures: clip edits, links, group drops, and scrubbing. */
 export function useGesture(o: GestureOptions) {
   const { clips, scale, duration, labelW, laneH } = o;
@@ -43,6 +46,7 @@ export function useGesture(o: GestureOptions) {
   const capture = (e: PointerEvent) => o.svg.current?.setPointerCapture(e.pointerId);
   const begin = (e: PointerEvent, clip: Clip, handle: Handle) => {
     e.stopPropagation();
+    if (!primary(e)) return;
     capture(e);
     o.onSelect(clip.id);
     const p = local(e);
@@ -56,12 +60,14 @@ export function useGesture(o: GestureOptions) {
   };
   const beginScrub = (e: PointerEvent) => {
     e.stopPropagation();
+    if (!primary(e)) return;
     capture(e);
     setDrag({ scrub: true });
     scrubTo(local(e).x);
   };
   const beginGroup = (e: PointerEvent, clip: Clip) => {
     e.stopPropagation();
+    if (!primary(e)) return;
     capture(e);
     o.onSelect(clip.id);
     const p = local(e);

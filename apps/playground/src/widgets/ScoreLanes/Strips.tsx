@@ -1,6 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type PointerEvent, useId, useMemo, useRef } from 'react';
 import { clipPolygon, laneCount, RULER, scaleOf, timeAt, WIDTH } from './geometry';
+import { primary } from './gesture';
 import type { ScoreLanesProps } from './index';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
@@ -37,6 +38,7 @@ export function Strips(props: ScoreLanesProps) {
       role="group"
       aria-label="score"
       onPointerDown={(e) => {
+        if (!primary(e)) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         held.current = true;
         scrub(e);
