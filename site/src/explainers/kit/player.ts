@@ -153,6 +153,7 @@ export class Player<I, O, C> {
     if (this.sought) {
       const now = this.main.mix.now;
       if (!Number.isNaN(now)) {
+        this.attached?.moving?.(false);
         this.follow(now);
         return this.frame();
       }
@@ -191,6 +192,7 @@ export class Player<I, O, C> {
     const kept = this.nows[this.k];
     const now = this.main.mix.now;
     if (kept === undefined || Number.isNaN(now) || Math.abs(now - kept.now) <= 0.5) return null;
+    this.attached?.moving?.(false);
     this.follow(now);
     return this.frame();
   }

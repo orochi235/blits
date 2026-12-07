@@ -279,4 +279,24 @@ describe('the explainer player', () => {
     expect(heard).toEqual([true, false, true]);
     p.close();
   });
+
+  it("tells an attachment a debugger's seek is a jump", () => {
+    const heard: boolean[] = [];
+    const attached: Scene<string, Pose, object> = {
+      ...scene,
+      attach: () => ({ moving: (playing) => heard.push(playing), close() {} }),
+    };
+    const p = new Player(attached, {}, { name: 'player-sought-jump', duration: 1000 });
+    for (let k = 0; k <= 12; k++) p.at(k * FRAME, true);
+    heard.length = 0;
+    const m = mixOf(p);
+    m.seek(m.now - 100);
+    p.at(13 * FRAME, true);
+    expect(heard).toEqual([false]);
+    heard.length = 0;
+    m.seek(m.now + 100);
+    expect(p.moved()).not.toBeNull();
+    expect(heard).toEqual([false]);
+    p.close();
+  });
 });
