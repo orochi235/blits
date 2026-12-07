@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- After a shorter plot replaces a larger one, spatial queries find newly positioned subjects.
+
 - A subject placed past the plotted list has no position until it is given one.
 
 - A finder uses the new plot’s subject indices immediately, including before the next sync.

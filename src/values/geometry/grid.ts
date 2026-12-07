@@ -114,6 +114,7 @@ export class Grid {
       this.home = new Int32Array(n);
       this.stray = new Uint8Array(n);
     }
+    this.home.fill(-1, n);
     const starts = this.starts;
     const order = this.order;
     // A position that is not a finite number is in no cell, and no ball finds it.
