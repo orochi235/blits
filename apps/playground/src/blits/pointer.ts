@@ -1,4 +1,5 @@
 import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
+import { freeOf, parseExpression } from './ast';
 import type { Composition, StageSpec } from './composition';
 import { bare } from './expr';
 import type { Mixed } from './kit';
@@ -76,7 +77,12 @@ export class Pointer {
 export const usesAround = (c: Composition): boolean => namesAround(c);
 
 function namesAround(x: unknown): boolean {
-  if (typeof x === 'string') return /\baround\b/.test(x);
+  if (typeof x === 'string') {
+    if (/\baround\b/.test(x)) return true;
+    if (!x.includes('\\u')) return false;
+    const parsed = parseExpression(x);
+    return parsed !== null && freeOf(parsed.root).has('around');
+  }
   if (typeof x !== 'object' || x === null) return false;
   return Object.values(x).some(namesAround);
 }

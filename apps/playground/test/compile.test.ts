@@ -703,3 +703,15 @@ it('reuses equal pointer easings and bounds the number of distinct circles', () 
   expect(pointer.circles).toHaveLength(128);
   expect(read(3, { ease: { steps: 3, jump: 'start' } })).toBe(stepped);
 });
+
+it('plots subjects for a pointer weight written with an escaped identifier', () => {
+  const patch = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
+  const built = compile(
+    comp([voice({ patch, weight: { code: String.raw`\u0061round(3)` } })]),
+    subjects,
+    { listed: false },
+  );
+  built.pointer.move(0, 0);
+  built.transport.sync(0);
+  expect(built.mix.probe(subjects[0] as never).glow).toBe(1);
+});
