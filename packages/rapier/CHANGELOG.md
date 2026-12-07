@@ -8,6 +8,8 @@ section here.
 
 ### Fixed
 
+- Reusing a body or collider description for another body preserves the original description on replay.
+
 - Impulses survive authored hand-back and are applied only once if creating a collider
   interrupts a step that is later retried.
 

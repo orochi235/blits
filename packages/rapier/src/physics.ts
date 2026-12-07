@@ -14,6 +14,7 @@ import type { Pose2, Pose3 } from './channels.js';
 import { type Frame, FrameLog, type Goals, type Pushes } from './frames.js';
 import { Authored } from './holds.js';
 import { dimsOf, type Goal, type Placed, type RapierModule, type RapierWorld } from './rapier.js';
+import { snapshot } from './snapshot.js';
 import { FRAMES, paging, physicsStore } from './store.js';
 import { madeSince, standOf } from './tape.js';
 import {
@@ -368,7 +369,14 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     role: ROLE,
     body(desc, ...colliders) {
       const key = next++;
-      call('add body', adding(key, desc, colliders));
+      call(
+        'add body',
+        adding(
+          key,
+          snapshot(desc),
+          colliders.map((collider) => snapshot(collider)),
+        ),
+      );
       const controls = {};
       keys.set(controls, `controls ${key}`);
       const body: Body<O, H> = {
