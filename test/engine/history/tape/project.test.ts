@@ -942,3 +942,23 @@ it.each([undefined, 'selected'])('omits doubt from a band-gated channel for role
   expect(projection.probe(a).key).toBeUndefined();
   expect(projection.assess(a).key).toBe('exact');
 });
+
+it('reads a resting fade before a handle seek in a later paused frame', () => {
+  const a = { id: 'paused' };
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  m.sync(100);
+  m.rate = 0;
+  m.sync(200);
+  const h = m.cue({ patch: wave });
+  h.fade({ at: 'rest', deadline: 900 });
+  expect(m.probe(a).x).toBe(0);
+  m.sync(300);
+  h.seek(100);
+  expect(m.probe(a).x).toBe(0);
+  m.rate = 1;
+  m.sync(350);
+  expect(m.probe(a).x).toBe(0);
+  m.seek(0);
+  expect(m.project(150).probe(a).x).toBe(0);
+});
