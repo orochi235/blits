@@ -286,12 +286,11 @@ export class Book<I, O> implements Booker {
       }
       const d = voice.duration;
       const passed = d > 0 && Number.isFinite(d);
-      const last = passed ? Math.min(Math.ceil(voice.passes) - 1, Math.floor(hi / d)) : 0;
+      const last = passed ? Math.min(voice.passes - 1, Math.floor(hi / d)) : 0;
       for (let pass = passed ? Math.max(0, Math.floor(lo / d)) : 0; pass <= last; pass++) {
         for (let i = 0; i < n; i++) {
           const e = passStart(pass, d) + (hits[i] as Hit).at;
-          // A fractional last pass ends partway, before some of its hits.
-          if (!(e > t.seenTo && e >= t.from && e <= hi && e < voice.span)) continue;
+          if (!(e > t.seenTo && e >= t.from && e <= hi)) continue;
           const key = pass * n + i;
           if (t.booked.has(key)) continue;
           const time = this.timeOfHit(voice, hits, pass, i, end);
@@ -328,9 +327,8 @@ export class Book<I, O> implements Booker {
     i: number,
     end: number | undefined,
   ): number | undefined {
-    const e = passStart(pass, voice.duration) + (hits[i] as Hit).at;
-    if (voice.state === 'done' || !(e < voice.span)) return undefined;
-    const t = voice.timeAt(e);
+    if (voice.state === 'done' || pass >= voice.passes) return undefined;
+    const t = voice.timeAt(passStart(pass, voice.duration) + (hits[i] as Hit).at);
     if (!Number.isFinite(t) || (end !== undefined && t >= end)) return undefined;
     return this.host.hostOf(t);
   }
