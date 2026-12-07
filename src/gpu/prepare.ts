@@ -84,7 +84,7 @@ export function prepare<I>(
     // A host reading only these buffers never samples, so the changes it made are committed here.
     const now = mix.now;
     const horizon = mix.horizonFor(v, 0, now);
-    const unread = unreadOf(mix, u, answers, timings, reads.of(u), weighs[k] as Weighs);
+    const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
     if (delays === null) m.prepare(elapsedOf(v, now), horizon, { unread });
     else {
       const t = v.unstarted(now) && !v.holdsFirst ? Number.NaN : v.rawAt(now, 0);

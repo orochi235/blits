@@ -14,6 +14,24 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
+
+- Tiny positive signal weights commit motion changes consistently with a CPU probe, even when the shader rounds them to zero.
+
+- A backward seek no longer uses GPU subject meetings or drops from frames after the seek target.
+
+- Re-registering subjects keeps dropped and newly added subjects unheld until a new fold meets them.
+
+- A faded-out subject no longer takes its motion clock from an earlier GPU fold.
+
+- Voices removed from the GPU fold no longer consume the buffer budget for unrelated channels.
+
+- GPU folding keeps channels on the CPU when an earlier role member would be missing and change the layer order.
+
+- Finite stagger delays that overflow GPU floats now fall back to the CPU.
+
+- Voices fading to rest use CPU reads so settled subjects can retire and stay retired.
+
 - Read-ahead projections settle fades at rest in the paused frame where they would have settled live.
 
 - Projection assessments leave out uncertainty from voices whose weight band blocked their contribution.

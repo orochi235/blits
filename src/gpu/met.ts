@@ -7,6 +7,7 @@ import { reaches } from './unread.js';
 interface Mark {
   readonly fold: number;
   readonly cuedSeq: number;
+  readonly seq: number;
 }
 
 /**
@@ -19,10 +20,12 @@ interface Mark {
 export class Met<I> {
   private readonly marks = new WeakMap<Voice<I, unknown>, Mark>();
   /** Registered subjects dropped since a fold, by the count of folds then. */
-  private readonly dropped = new Map<I, number>();
+  private readonly dropped = new Map<I, { fold: number; seq: number }>();
+  private readonly joined = new Map<I, number>();
   private folds = 0;
   private readonly hook: NonNullable<Mixer<I, unknown>['unheld']>;
   private readonly drop: NonNullable<Mixer<I, unknown>['unmet']>;
+  private readonly unfollow: () => void;
   private readonly forgot: NonNullable<Mixer<I, unknown>['forgot']>;
 
   constructor(
@@ -31,9 +34,12 @@ export class Met<I> {
   ) {
     this.hook = (voice, subject) => {
       const mark = this.marks.get(voice);
-      if (mark === undefined || mark.cuedSeq !== voice.cuedSeq) return undefined;
+      if (mark === undefined || mark.cuedSeq !== voice.cuedSeq || voice.parted?.has(subject))
+        return undefined;
       const gone = this.dropped.get(subject);
-      if (gone !== undefined && gone >= mark.fold) return undefined;
+      if (gone !== undefined && gone.fold >= mark.fold) return undefined;
+      const joined = this.joined.get(subject);
+      if (joined !== undefined && joined >= mark.fold) return undefined;
       const a = answers();
       const i = a.index(subject);
       if (i === undefined) return undefined;
@@ -42,29 +48,48 @@ export class Met<I> {
       return reaches(reach, i) ? (delays?.[i] ?? 0) : undefined;
     };
     this.drop = (subject) => {
-      if (answers().index(subject) !== undefined) this.dropped.set(subject, this.folds);
+      if (answers().index(subject) !== undefined)
+        this.dropped.set(subject, { fold: this.folds, seq: mix.seq });
     };
     this.forgot = (voice, subject) => answers().forget(voice, subject);
     mix.unheld = this.hook;
     mix.unmet = this.drop;
     mix.forgot = this.forgot;
+    this.unfollow = mix.onSeek(({ back, frame }) => {
+      if (!back) return;
+      for (const [subject, drop] of this.dropped)
+        if (drop.seq > frame) this.dropped.delete(subject);
+      for (const voice of [...mix.cued, ...mix.gone]) {
+        const mark = this.marks.get(voice);
+        if (mark !== undefined && mark.seq > frame) this.marks.delete(voice);
+      }
+    });
   }
 
   /** This frame's folded voices: the CPU would hold a record of each subject they reach from now. */
   mark(voices: readonly Voice<I, unknown>[]): void {
     const fold = ++this.folds;
-    for (const v of voices) this.marks.set(v, { fold, cuedSeq: v.cuedSeq });
+    for (const v of voices) this.marks.set(v, { fold, cuedSeq: v.cuedSeq, seq: this.mix.seq });
   }
 
-  /** The subjects were registered again: drops of the old list say nothing of the new. */
-  clear(): void {
-    this.dropped.clear();
+  /** Remembers when a subject joined, retaining drops of subjects still on the list. */
+  relist(was: readonly I[], list: readonly I[]): void {
+    const before = new Set(was);
+    const now = new Set(list);
+    for (const s of before) {
+      if (now.has(s)) continue;
+      this.dropped.delete(s);
+      this.joined.delete(s);
+    }
+    for (const s of now) if (!before.has(s)) this.joined.set(s, this.folds);
   }
 
   close(): void {
+    this.unfollow();
     if (this.mix.unheld === this.hook) this.mix.unheld = null;
     if (this.mix.unmet === this.drop) this.mix.unmet = null;
     if (this.mix.forgot === this.forgot) this.mix.forgot = null;
     this.dropped.clear();
+    this.joined.clear();
   }
 }

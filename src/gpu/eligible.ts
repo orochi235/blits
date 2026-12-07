@@ -90,6 +90,7 @@ function why<I, O>(
   if (weight !== null) return weight;
   if (voice.patch.state !== undefined || voice.patch.step !== undefined)
     return 'its patch keeps state';
+  if (voice.out?.rest === true) return 'it fades when its subjects come to rest';
   if (voice.parts !== null || voice.parted !== null) return 'it is parting from subjects';
   if (voice.bound !== null) return 'it is bounded';
   if (!varies(voice as Voice<unknown, unknown>)) return null;
@@ -101,6 +102,8 @@ function why<I, O>(
   if (!answer.finite) return 'its stagger gives a subject a delay that is not a finite number';
   const delays = answer.delays;
   if (delays === null) return null;
+  if (delays.some((d) => !Number.isFinite(Math.fround(d))))
+    return 'its stagger gives a subject a delay outside the GPU float range';
   return staggered(voice, delays);
 }
 
@@ -115,6 +118,37 @@ function staggered<I, O>(voice: Voice<I, O>, delays: Float64Array): string | nul
       return 'its fade in stalled where a fade out turned back, and its subjects start at different times';
   }
   return null;
+}
+
+const roleOrder = new WeakMap<object, readonly Voice<unknown, unknown>[]>();
+
+const writesGpu = <I, O>(voice: Voice<I, O>, channels: ReadonlySet<string>): boolean =>
+  (voice.patch.writes as readonly string[]).some((name) => channels.has(name));
+
+/** A role's GPU channels can fold only if its earlier members still have rows. */
+function keepRoleOrder<I, O>(e: Eligibility<I, O>): void {
+  const playing = roleOrder.get(e);
+  if (playing === undefined) return;
+  const fit = new Set(e.voices as unknown as readonly Voice<unknown, unknown>[]);
+  let changed: boolean;
+  do {
+    changed = false;
+    const kept = new Set<string>();
+    for (const v of playing) {
+      const role = v.spec.role;
+      if (role === undefined) continue;
+      if (!fit.has(v) || !writesGpu(v, e.channels)) {
+        kept.add(role);
+      } else if (kept.has(role)) {
+        for (const name of v.patch.writes as readonly string[])
+          if (e.channels.delete(name)) changed = true;
+        e.reasons.push({
+          voice: v as Voice<I, O>,
+          why: 'its role has an earlier member that stays on the CPU',
+        });
+      }
+    }
+  } while (changed);
 }
 
 /**
@@ -150,7 +184,11 @@ export function eligibility<I, O>(
   const voices = playing.filter(
     (v) => fit.has(v) && (v.patch.writes as readonly string[]).some((n) => channels.has(n)),
   );
-  return { channels, voices, reasons };
+  const e = { channels, voices, reasons };
+  roleOrder.set(e, playing as unknown as readonly Voice<unknown, unknown>[]);
+  keepRoleOrder(e);
+  e.voices = voices.filter((v) => writesGpu(v, channels));
+  return e;
 }
 
 /**
@@ -204,22 +242,30 @@ export function within<I, O>(
   limit: number,
 ): void {
   const taken = { values: 0, persub: 0 };
-  const out = new Set<Voice<I, O>>();
+  const used = new Map<Voice<I, O>, Room>();
+  let reduced = false;
   for (const voice of e.voices) {
+    if (!writesGpu(voice, e.channels)) continue;
     const r = room(voice);
     const why = overRoom(taken, r.values, r.persub, limit);
     if (why === null) {
+      used.set(voice, r);
       taken.values += r.values;
       taken.persub += r.persub;
       continue;
     }
-    out.add(voice);
+    reduced = true;
     e.reasons.push({ voice, why });
     for (const name of voice.patch.writes as readonly string[]) e.channels.delete(name);
+    keepRoleOrder(e);
+    for (const [v, prior] of used) {
+      if (writesGpu(v, e.channels)) continue;
+      used.delete(v);
+      taken.values -= prior.values;
+      taken.persub -= prior.persub;
+    }
   }
-  if (out.size === 0) return;
-  const fits = e.voices.filter(
-    (v) => !out.has(v) && (v.patch.writes as readonly string[]).some((n) => e.channels.has(n)),
-  );
+  if (!reduced) return;
+  const fits = e.voices.filter((v) => writesGpu(v, e.channels));
   e.voices.splice(0, e.voices.length, ...fits);
 }

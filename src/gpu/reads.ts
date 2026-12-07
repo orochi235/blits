@@ -19,6 +19,7 @@ import { MAX_F32 } from './wgsl/literal.js';
  */
 interface Held {
   values: Float32Array;
+  precise: Float64Array;
   stepped: number;
   probed: number;
   steps: Float64Array | null;
@@ -27,6 +28,7 @@ interface Held {
 
 const heldOf = (n: number): Held => ({
   values: new Float32Array(n),
+  precise: new Float64Array(n),
   stepped: Number.NaN,
   probed: Number.NaN,
   steps: null,
@@ -72,7 +74,7 @@ export class Reads<I> {
   /** Every voice read while it is still in the mix, read in the last `read` or not. */
   private held = new Map<Voice<I, unknown>, Held>();
   /** The last `read`'s reads, by voice. */
-  private by = new Map<Voice<I, unknown>, Float32Array>();
+  private by = new Map<Voice<I, unknown>, Held>();
   private placed: Laid<Float32Array>[] = [];
   /** The signal being read, which `keep` and `send` refuse. */
   private reading: object | null = null;
@@ -177,7 +179,7 @@ export class Reads<I> {
     answers: Answers<I>,
   ): boolean {
     const n = list.length;
-    const by = new Map<Voice<I, unknown>, Float32Array>();
+    const by = new Map<Voice<I, unknown>, Held>();
     this.refusedNow = false;
     for (const voice of voices) {
       if (!perSubject(voice)) continue;
@@ -186,7 +188,7 @@ export class Reads<I> {
         held = heldOf(n);
         this.held.set(voice, held);
       }
-      by.set(voice, held.values);
+      by.set(voice, held);
       const answer = varies(voice as Voice<unknown, unknown>) ? answers.of(voice) : null;
       const delays = answer?.delays ?? null;
       const reach = answer?.reach ?? null;
@@ -216,10 +218,11 @@ export class Reads<I> {
     reach: Uint32Array | null,
   ): void {
     const now = mix.now;
-    const values = held.values;
+    const { values, precise } = held;
     const elapsed = elapsedOf(voice, now);
     if (Number.isNaN(elapsed)) {
       values.fill(0);
+      precise.fill(0);
       return;
     }
     if (Number.isNaN(held.stepped)) held.stepped = metAt(mix.sinceOf(voice, 0), now);
@@ -233,11 +236,13 @@ export class Reads<I> {
     const signal = voice.spec.weight as Signal<I>;
     for (let i = 0; i < list.length; i++) {
       if (!reaches(reach, i)) {
-        values[i] = 0;
+        values[i] = precise[i] = 0;
         continue;
       }
       s.weight = 0;
-      values[i] = stored(signal(list[i] as I, s as never));
+      const weight = signal(list[i] as I, s as never);
+      precise[i] = weight;
+      values[i] = stored(weight);
     }
   }
 
@@ -259,7 +264,7 @@ export class Reads<I> {
     const probes = held.probes ?? new Float64Array(n).fill(held.probed);
     held.steps = steps;
     held.probes = probes;
-    const { values } = held;
+    const { values, precise } = held;
     const s = this.setting;
     s.timestamp = now;
     const signal = voice.spec.weight as Signal<I>;
@@ -267,13 +272,13 @@ export class Reads<I> {
     let common = Number.NaN;
     for (let i = 0; i < n; i++) {
       if (!reaches(reach, i)) {
-        values[i] = 0;
+        values[i] = precise[i] = 0;
         continue;
       }
       const delay = delays === null ? 0 : (delays[i] as number);
       const elapsed = elapsedOf(voice, now, delay);
       if (Number.isNaN(elapsed)) {
-        values[i] = 0;
+        values[i] = precise[i] = 0;
         alike = false;
         continue;
       }
@@ -290,7 +295,9 @@ export class Reads<I> {
       s.elapsed = elapsed;
       s.pass = passAt(elapsed, voice.duration, voice.passes);
       s.weight = 0;
-      values[i] = stored(signal(list[i] as I, s as never));
+      const weight = signal(list[i] as I, s as never);
+      precise[i] = weight;
+      values[i] = stored(weight);
     }
     if (alike && !Number.isNaN(common)) {
       held.stepped = common;
@@ -302,12 +309,17 @@ export class Reads<I> {
 
   /** `voice`'s reads from the last `read`, or null where it has none. */
   of(voice: Voice<I, unknown>): Float32Array | null {
-    return this.by.get(voice) ?? null;
+    return this.by.get(voice)?.values ?? null;
+  }
+
+  /** The unrounded reads used to decide whether a motion's changes commit. */
+  preciseOf(voice: Voice<I, unknown>): Float64Array | null {
+    return this.by.get(voice)?.precise ?? null;
   }
 
   /** Where each voice's reads start in `persub`, in voice order, laid from `from`. */
   place(voices: readonly Voice<I, unknown>[], from: number): (number | undefined)[] {
-    const all = voices.map((voice) => this.by.get(voice));
+    const all = voices.map((voice) => this.by.get(voice)?.values);
     const { placed, offsets, end } = lay(all, from, (values) => values.length);
     this.placed = placed;
     this.length = end - from;

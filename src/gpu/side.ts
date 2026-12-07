@@ -15,6 +15,7 @@ import { type GpuRead, Readback } from './readback.js';
 import { Reads } from './reads.js';
 import { type GpuReason, Reasons } from './reasons.js';
 import { Regions } from './region.js';
+import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
 import { type Sample, Twins } from './twins.js';
@@ -85,7 +86,10 @@ export class GpuSide<I> {
     this.readback = new Readback(device);
     // Before `reads` follows a seek back, as it reads the answers made again.
     const answering = mix.onSeek((s) => {
-      if (s.back) this.answers.back();
+      if (s.back) {
+        this.answers.detach();
+        this.answers.back();
+      }
     });
     const reading = this.reads.follow(mix, () => this.answers);
     const delayed = (voice: Voice<I, unknown>) => this.timings.stage(device, voice);
@@ -136,6 +140,7 @@ export class GpuSide<I> {
     this.fieldsOf = () => ({});
     this.hosted.clear();
     this.regions.clear();
+    this.answers.detach();
     this.answers = new Answers(this.mix);
     this.mirrors.clear();
     this.timings.close();
@@ -164,7 +169,7 @@ export class GpuSide<I> {
     this.frame = Number.NaN;
     this.mirrors.clear();
     this.answers.register(this.list);
-    this.met.clear();
+    this.met.relist(was, this.list);
     this.timings.clear();
     this.readback.forget();
     this.why.clear();
@@ -303,7 +308,12 @@ export class GpuSide<I> {
       | undefined;
     for (const choice of selection.choices) {
       const { voices, gives } = choice;
-      const sample = gives === null ? this.twins.before(mix, this.list, choice.runners) : null;
+      const sample =
+        gives === null
+          ? this.twins.before(mix, this.list, choice.runners, () =>
+              this.answers.preview(voices, () => mix.project(mix.now)),
+            )
+          : null;
       const prepared = prepare({
         mix,
         voices,
@@ -389,7 +399,9 @@ export class GpuSide<I> {
     }
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
-    this.met.mark(voices);
+    const folded = voices.filter((_, i) => c.runners[i] !== ROLE_PLACEHOLDER);
+    for (const voice of folded) this.answers.install(voice);
+    this.met.mark(folded);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
   }

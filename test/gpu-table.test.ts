@@ -265,7 +265,7 @@ describe('voice table', () => {
     );
     const answers = new Answers<C>(mixer as unknown as Mixer<C, unknown>);
     answers.register(cells);
-    const reads = new Float32Array([1, 2]);
+    const reads = new Float64Array([1, 2]);
     const voice = voices[0] as Voice<C, unknown>;
     const unread = () =>
       [0, 1].map(

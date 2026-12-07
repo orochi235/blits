@@ -71,3 +71,16 @@ test('unread: a retarget of a subject the voice does not reach stays pending', a
       throw new Error(`the ${where} mix committed the unreached subject's retarget`);
   }
 });
+
+test('unread: a positive signal too small for f32 still commits a retarget', async (d) => {
+  let weight = 1e-50;
+  const { g, c, gp, cp, check } = await twins(d, { weight: () => weight }, CELLS);
+  g.sync(100);
+  c.sync(100);
+  for (const s of CELLS) for (const p of [gp, cp]) p.to(s, 60);
+  await check(100);
+  weight = 1;
+  g.sync(200);
+  c.sync(200);
+  await check(200);
+});

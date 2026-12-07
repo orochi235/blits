@@ -14,7 +14,7 @@ interface P {
 }
 
 /** A gpu mix with history whose spring, cued at 100 over `cells`, the side has folded at 200. */
-async function folded() {
+async function folded(count = 4) {
   const d = fakeDevice();
   const cells = Array.from({ length: 4 }, (_, x) => ({ x }));
   const m = mix<C, P>(kit<P>({ y: sum() }), {
@@ -24,9 +24,9 @@ async function folded() {
   m.sync(0);
   m.sync(100);
   const s = spring<C, P>('y', { to: (c) => c.x });
-  m.cue({ patch: s, subjects: cells });
+  const h = m.cue({ patch: s, subjects: cells });
   const side = gpuOf(m);
-  side.subjects(cells, () => ({}));
+  side.subjects(cells.slice(0, count), () => ({}));
   side.channel('y');
   await side.ready;
   m.sync(200);
@@ -34,7 +34,7 @@ async function folded() {
   const mixer = mixerOf(m) as unknown as Mixer<C, unknown>;
   const voice = mixer.cued[0] as Voice<C, unknown>;
   const unheld = (c: C) => mixer.unheld?.(voice, c);
-  return { m, s, side, cells, voice, unheld };
+  return { m, s, side, cells, voice, unheld, h };
 }
 
 describe('gpu met voices', () => {
@@ -95,4 +95,38 @@ describe('gpu met voices', () => {
     side.channel('y');
     expect(cells.map(unheld)).toEqual([0, 0, 0, 0]);
   });
+});
+
+it('does not take a faded-out subject’s clock from an earlier fold', async () => {
+  const { h, cells, unheld } = await folded();
+  const a = cells[0] as C;
+  expect(unheld(a)).toBe(0);
+  h.fade({ subject: a, over: 0 });
+  expect(unheld(a)).toBeUndefined();
+});
+
+it('does not meet a dropped or newly registered subject until the next fold', async () => {
+  const { m, side, cells, unheld } = await folded(1);
+  const [a, b] = cells as [C, C];
+  m.drop(a);
+  side.subjects([a, b], () => ({}));
+  expect([unheld(a), unheld(b)]).toEqual([undefined, undefined]);
+  side.channel('y');
+  await side.ready;
+  m.sync(216);
+  side.channel('y');
+  expect([unheld(a), unheld(b)]).toEqual([0, 0]);
+});
+
+it('forgets a GPU fold before it happened and a later drop on a seek back', async () => {
+  const { m, cells, unheld } = await folded();
+  const a = cells[0] as C;
+  const frame = m.seq;
+  m.sync(250);
+  m.drop(a);
+  expect(unheld(a)).toBeUndefined();
+  m.seek({ frame });
+  expect(unheld(a)).toBe(0);
+  m.seek(150);
+  expect(unheld(a)).toBeUndefined();
 });
