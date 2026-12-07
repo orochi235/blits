@@ -48,6 +48,10 @@ export function copyAhead<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>): void {
       link.shared = copy.sharing;
       links.set(copy, link);
       copy.asked = link as Asked<I>;
+      if (mix.leapt?.has(v)) {
+        c.leapt ??= new Set();
+        c.leapt.add(copy);
+      }
       return copy;
     },
     true,
