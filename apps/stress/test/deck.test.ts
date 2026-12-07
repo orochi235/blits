@@ -36,3 +36,16 @@ test('the same seed plays the same bits, lanes on or off', async () => {
   a.s.close();
   b.s.close();
 });
+
+test('settled and anytime samples check each frame once, even on repeated checks', async () => {
+  const { s } = await play('deck', 0.05, 80, 0);
+  try {
+    expect(s.check()).toEqual([]);
+    expect(s.stats().checked).toBe(39);
+    const stats = s.stats();
+    expect(s.check()).toEqual([]);
+    expect(s.stats()).toEqual(stats);
+  } finally {
+    s.close();
+  }
+});
