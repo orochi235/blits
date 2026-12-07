@@ -22,12 +22,22 @@ function spreadOf(
   const none = { at: 0, ms: 0 };
   const delays = delaysIn(v, subjects, scope);
   if (delays === null) return none;
-  const from = v.seek ?? (clock < 0 ? (periodOf(v.patch) ?? 0) * passesOf(v) : 0);
+  const end = (periodOf(v.patch) ?? 0) * passesOf(v);
+  const from = v.seek ?? (clock < 0 ? end : 0);
   let first = Number.POSITIVE_INFINITY;
   let last = Number.NEGATIVE_INFINITY;
   for (const d of delays) {
     if (Number.isNaN(d)) continue;
-    const at = d <= from ? 0 : clock > 0 ? (d - from) / clock : Number.NaN;
+    if (clock < 0 && d > from) continue;
+    if (clock === 0 && d > from) continue;
+    const at =
+      clock < 0
+        ? Number.isFinite(end)
+          ? Math.max(0, from - d - end) / -clock
+          : 0
+        : clock > 0
+          ? Math.max(0, (d - from) / clock)
+          : 0;
     if (Number.isNaN(at)) continue;
     first = Math.min(first, at);
     last = Math.max(last, at);

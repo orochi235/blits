@@ -182,3 +182,16 @@ describe('a group cued partway or backward', () => {
     expect(load(under({ seek: 'end' as never }))).toBeNull();
   });
 });
+
+it('draws staggered entry times for a reverse seek beyond the last pass', () => {
+  const scene = comp([
+    twice({
+      patch: { ...KEYS, period: 100 },
+      loop: false,
+      rate: -1,
+      seek: 150,
+      stagger: { code: 's => s.col === 0 ? 0 : 25' },
+    }),
+  ]);
+  expect(clipsOf(scene, subjects).clips[0]).toMatchObject({ spreadAt: 25, spread: 25 });
+});
