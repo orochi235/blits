@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A composite spring with a length threshold settles its straight axes together across rotation members.
+
 - Vectors preserve nested member widths, angles, rotations, and compact ink values through folding and motion. Mixed roles average headings circularly, custom scaling keeps its channel, and invalid vector widths are refused before allocation.
 
 - Preserve a pending stagger until its first probe, ask again after a drop or tape fork, and release expired answers and retired shared motions. A shared motion keeps its clock when another voice still plays it.

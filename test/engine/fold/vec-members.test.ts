@@ -586,3 +586,20 @@ it('keeps the operands of a wide vector callback intact across reentry', () => {
   outer = vec([channel, sum()]);
   expect(outer.lerp([2, 6, 0], [4, 8, 0], 0.5)).toEqual([3, 7, 0]);
 });
+
+it('uses the combined distance of straight stretches before a composite spring settles by length', () => {
+  const channel = vec([sum(), quat(), sum()]) as unknown as Channel<number[]>;
+  const m = mix<Part, Wide>(kit({ v: channel }));
+  const s = spring<Part, Wide, number[]>('v', {
+    from: [0.08, 0, 0, 0, 1, 0.08],
+    to: [0, 0, 0, 0, 1, 0],
+    settle: 0.1,
+    settleBy: 'length',
+  });
+  const p = { id: 0 };
+  m.cue({ patch: s, subjects: [p] });
+  m.sync(0);
+  m.probe(p);
+  expect(s.read(p, 0)?.value).toEqual([0.08, 0, 0, 0, 1, 0.08]);
+  expect(s.read(p, 2000)?.value).toEqual([0, 0, 0, 0, 1, 0]);
+});

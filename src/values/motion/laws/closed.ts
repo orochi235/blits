@@ -363,6 +363,7 @@ export function closed(
   vo: Float64Array,
   edges?: ArrayLike<number>,
   e = 0,
+  snap = true,
 ): boolean {
   if (law[0] === EASED)
     return eased(ease as Curve, n, progress(t, at, ms), ms, x0, x, to, g, xo, vo);
@@ -405,7 +406,7 @@ export function closed(
     } else if (Math.abs(solved.y) > settle || Math.abs(solved.dy) > settle) still = false;
   }
   if (length && (lengthOf(ys, 0, n) > settle || lengthOf(dys, 0, n) > settle)) still = false;
-  if (still)
+  if (snap && still)
     for (let i = 0; i < n; i++) {
       xo[i] = to[g + i] as number;
       vo[i] = 0;
