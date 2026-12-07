@@ -78,8 +78,8 @@ function clockParams(x: Voice | Group, blended = false): Param[] {
   if (x.seek !== undefined) out.push(['seek', ms(x.seek)]);
   if (!blended && typeof x.weight === 'number' && x.weight !== 1)
     out.push(['weight', String(x.weight)]);
-  if (x.fade.in) out.push(['fade in', ms(x.fade.in)]);
-  if (x.fade.out) out.push(['fade out', ms(x.fade.out)]);
+  if (x.fade.in !== undefined) out.push(['fade in', ms(x.fade.in)]);
+  if (x.fade.out !== undefined) out.push(['fade out', ms(x.fade.out)]);
   if (x.fade.ease !== undefined) out.push(['fade ease', easeName(x.fade.ease)]);
   if (x.freeze !== undefined) out.push(['freeze', x.freeze]);
   return out;
