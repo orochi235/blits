@@ -1,0 +1,39 @@
+import type { Columns } from '../../types.js';
+import { pull as pullAll } from '../lanes/pull/pull.js';
+import type { Subject } from '../subject/subject.js';
+import type { Mixer } from './mixer.js';
+import { reading } from './signals/reading.js';
+
+export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
+  this.looked = true;
+  const outer = reading.mix;
+  reading.mix = this;
+  try {
+    const head = this.linked(subject);
+    const folded = this.foldWith(subject, out ?? this.pose(), head, this.linkedLaned, false);
+    const pose = (
+      this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
+    ) as O;
+    this.keep(subject, pose, out, head);
+    // Where the lanes answer `atRest` from their own values, there is nothing to keep.
+    if (
+      this.restStamps !== null &&
+      !(this.linkedLaned && this.restsLaned((head as Subject<unknown>).slot))
+    )
+      this.restStamps.set(subject, 2 * this.restsKey() + (this.rests(pose) ? 1 : 0));
+    return pose;
+  } finally {
+    reading.mix = outer;
+  }
+}
+
+export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Columns<O>): void {
+  this.looked = true;
+  const outer = reading.mix;
+  reading.mix = this;
+  try {
+    pullAll(this, subjects, into);
+  } finally {
+    reading.mix = outer;
+  }
+}

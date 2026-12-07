@@ -10,24 +10,31 @@ import { reading } from './reading.js';
 import { followed, steadyAt } from './signals.js';
 
 export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
-  this.restStamps ??= new Store<I, number>();
-  const head = this.linked(subject);
-  const laned = this.linkedLaned;
-  const lanes = this.lanes as Lanes<I, O>;
+  const outer = reading.mix;
+  reading.mix = this;
+  try {
+    return restsNow(this, subject);
+  } finally {
+    reading.mix = outer;
+  }
+}
+
+function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
+  mix.restStamps ??= new Store<I, number>();
+  const head = mix.linked(subject);
+  const laned = mix.linkedLaned;
+  const lanes = mix.lanes as Lanes<I, O>;
   // No voice off lanes reaching it and nothing to clamp: the pose a fold would make is the lanes' values.
   if (laned) {
     const slot = (head as Subject<unknown>).slot;
-    if (this.restsLaned(slot) && !lanes.owes(slot)) return lanes.rests(slot);
+    if (mix.restsLaned(slot) && !lanes.owes(slot)) return lanes.rests(slot);
   }
   // A probe this frame answers for the pose it gave the host.
-  const since = (this.restStamps.get(subject) ?? Number.NaN) - 2 * this.restsKey();
+  const since = (mix.restStamps.get(subject) ?? Number.NaN) - 2 * mix.restsKey();
   if (since >= 0) return since === 1;
-  this.restScratch ??= this.pose();
-  const pose = this.foldWith(subject, this.restScratch, head, laned, true) as Record<
-    string,
-    unknown
-  >;
-  return this.rests((this.bounded.length === 0 ? pose : this.clamp(pose)) as O);
+  mix.restScratch ??= mix.pose();
+  const pose = mix.foldWith(subject, mix.restScratch, head, laned, true) as Record<string, unknown>;
+  return mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
 }
 
 export function rests<I, O>(this: Mixer<I, O>, pose: O): boolean {
@@ -62,7 +69,7 @@ export function steadyWeight<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): boolea
   return (
     typeof w !== 'function' ||
     (reading.inputs === mix.inputs &&
-      steadyAt(w, mix.now) &&
+      steadyAt(w, mix.now, mix) &&
       (mix.opts.history === undefined || !followed(w)))
   );
 }

@@ -15,7 +15,7 @@ const reports = new WeakSet<object>();
 /** Combinators reading nothing but the signals they are built on. */
 const pure = new WeakSet<object>();
 
-/** What a follower (`slew`, `lag`, `gate`) notes of its reads, for `steadyAt`. */
+/** What a follower (`slew`, `lag`, `gate`) notes of its reads in one mix, for `steadyAt`. */
 export interface Followed {
   /** Mix time of the last frame that read it. */
   readAt: number;
@@ -25,30 +25,57 @@ export interface Followed {
   wokeAt: number;
 }
 
-const follows = new WeakMap<object, Followed>();
+/** Each follower's notes, by the mix reading it: two mixes on their own clocks keep their own. */
+const follows = new WeakMap<object, WeakMap<object, Followed>>();
+
+/** The mix a projection's copy stands in for, whose notes the copy's reads count from. */
+const stands = new WeakMap<object, object>();
+
+/** Has the reads of projection copy `copy` count from the notes of `mix`. */
+export const standsFor = (copy: object, mix: object): void => {
+  stands.set(copy, mix);
+};
+
+function notesIn(signal: object, mix: object): Followed | undefined {
+  const byMix = follows.get(signal);
+  if (byMix === undefined) return undefined;
+  let f = byMix.get(mix);
+  if (f === undefined) {
+    f = { readAt: Number.NaN, movedAt: Number.NaN, wokeAt: Number.NEGATIVE_INFINITY };
+    byMix.set(mix, f);
+  }
+  return f;
+}
+
+/** Follower `signal`'s notes in the mix reading it now; undefined outside a mix's probe or pull. */
+export function notesOf(signal: object): Followed | undefined {
+  const mix = reading.mix;
+  return mix === null ? undefined : notesIn(signal, stands.get(mix) ?? mix);
+}
 
 /** Marks `read` a follower of `of`. */
 export function following<I, H>(
   read: (subject: I, setting: Setting<void, H>) => number,
   of: Signal<I, H>,
-  notes: Followed,
 ): Signal<I, H> {
   const signal = marked<I, H>(read, [of]);
-  follows.set(signal, notes);
+  follows.set(signal, new WeakMap());
   return signal;
 }
 
 /**
- * Whether `signal` reads the same from mix time `now` until an input reports a change. A
- * follower has to have been read in that frame and found on its input.
+ * Whether `signal` reads the same in `mix` from mix time `now` until an input reports a change. A
+ * follower has to have been read by that mix in that frame and found on its input.
  */
-export function steadyAt(signal: object, now: number): boolean {
+export function steadyAt(signal: object, now: number, mix: object): boolean {
   if (reports.has(signal)) return true;
   const of = parts.get(signal);
   if (of === undefined) return false;
-  const f = follows.get(signal);
-  if (f === undefined ? !pure.has(signal) : f.readAt !== now || f.movedAt === now) return false;
-  return of.every((s) => steadyAt(s, now));
+  if (follows.has(signal)) {
+    const f = follows.get(signal)?.get(mix);
+    if (f === undefined || f.readAt !== now || f.movedAt === now) return false;
+  } else if (!pure.has(signal)) return false;
+  return of.every((s) => steadyAt(s, now, mix));
 }
 
 /** Whether a follower lies anywhere under `signal`, itself included. */
@@ -56,11 +83,11 @@ export function followed(signal: object): boolean {
   return follows.has(signal) || (parts.get(signal) ?? []).some(followed);
 }
 
-/** Has every follower under `signal` count its next step from mix time `now`, when its mix woke. */
-export function wokenAt(signal: object, now: number): void {
-  const f = follows.get(signal);
+/** Has every follower under `signal` count its next step in `mix` from mix time `now`, when it woke. */
+export function wokenAt(signal: object, now: number, mix: object): void {
+  const f = notesIn(signal, mix);
   if (f !== undefined) f.wokeAt = now;
-  for (const s of parts.get(signal) ?? []) wokenAt(s, now);
+  for (const s of parts.get(signal) ?? []) wokenAt(s, now, mix);
 }
 
 /** A mix asleep with a signal on a weight, which a reported change wakes. */
