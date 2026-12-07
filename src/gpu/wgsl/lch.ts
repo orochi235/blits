@@ -10,6 +10,8 @@ fn blits_hue(a: f32, b: f32) -> f32 {
 }
 
 fn blits_lerp_lch(x: array<f32, 4>, y: array<f32, 4>, u: f32, sense: f32) -> array<f32, 4> {
+  if (u == 0.0) { return x; }
+  if (u == 1.0) { return y; }
   let xw = x[3];
   let yw = y[3];
   var ys = 0.0;
