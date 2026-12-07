@@ -208,3 +208,17 @@ describe('a change to a sleeping mix', () => {
     expect(x).toBeLessThan(5);
   });
 });
+
+describe('a read ahead of a sleeping mix', () => {
+  it('leaves a fade of one subject to count from the waking sync', () => {
+    const { m, at } = rig();
+    const h = m.cue({ patch: hold(), subjects: [part], freeze: 'after' });
+    at(500);
+    at(1000);
+    expect(m.inert).toBe(true);
+    h.fade({ subject: part, over: 100 });
+    m.project(30_000).probe(part);
+    expect(at(60_000)).toBe(10);
+    expect(at(60_050)).toBeCloseTo(5, 6);
+  });
+});

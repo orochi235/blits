@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reading ahead of a mix asleep with a fade of one subject waiting no longer moves that fade's
+  start to the time read, so it counts from the sync that wakes the mix.
 - Under history with a tape, calls made in two frames at one host time stay apart, so a seek back
   to the earlier frame no longer leaves the later frame's calls applied; and after the tape lets
   go of old calls, the first one it keeps plays again no sooner than it was made.
