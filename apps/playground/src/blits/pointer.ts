@@ -44,7 +44,7 @@ export class Pointer {
       const circle = { x: this.x, y: this.y, r };
       this.circles.push(circle);
       const signal = m.around(circle, opts);
-      bare.add(signal);
+      if (typeof opts.ease !== 'function') bare.add(signal);
       byEase.set(opts.ease, signal);
       return signal;
     };

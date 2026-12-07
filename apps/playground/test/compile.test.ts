@@ -664,3 +664,23 @@ it('names every mix of a compile given no name, solos too', () => {
   expect(nameOf(b.mix)).toBe('t');
   expect(nameOf(b.solos.get('a'))).toBe('t · solo a');
 });
+
+it('catches a throwing custom ease in a direct pointer weight', () => {
+  const built = compile(
+    {
+      ...comp([
+        voice({
+          id: 'w',
+          weight: { code: 'around(3, { ease: () => { throw Error("curve"); } })' },
+        }),
+      ]),
+      stage: { kind: 'dots', cols: 2, rows: 1 },
+    },
+    subjects,
+    { listed: false },
+  );
+  built.pointer.move(0, 0);
+  built.transport.sync(0);
+  expect(built.mix.probe(subjects[0] as never).glow).toBe(0);
+  expect(built.faults.get('w')?.first).toBe('curve');
+});
