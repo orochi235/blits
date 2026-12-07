@@ -53,9 +53,10 @@ const same = (a: readonly number[], b: readonly number[]) => a.every((x, i) => x
 const nameOf = (b: readonly number[]) =>
   (Object.keys(CSS) as CssName[]).find((k) => same(CSS[k], b));
 
-/** How the timeline shows a blits ease; undefined for linear and for eases it cannot show. */
+/** How the timeline shows a blits ease; undefined for none and for eases it cannot show. */
 export function toWeasel(e: Easing | undefined): EasingSpec | undefined {
-  if (e === undefined || e === 'linear' || typeof e === 'function') return undefined;
+  if (e === undefined || typeof e === 'function') return undefined;
+  if (e === 'linear') return 'linear';
   // weasel's named curves are blits' Penner names.
   if (typeof e === 'string') return isCss(e) ? { bezier: CSS[e] } : (e as EasingSpec);
   if ('bezier' in e) return { bezier: e.bezier };

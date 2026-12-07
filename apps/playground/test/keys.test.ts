@@ -64,7 +64,7 @@ describe('stopsOf keeps eases weasel cannot express', () => {
 describe('easing', () => {
   it('maps named curves through bezier points', () => {
     expect(toWeasel('ease-out')).toEqual({ bezier: [0, 0, 0.58, 1] });
-    expect(toWeasel('linear')).toBeUndefined();
+    expect(toWeasel('linear')).toBe('linear');
     expect(toBlits({ bezier: [0.1, 0.2, 0.3, 0.4] })).toEqual({ bezier: [0.1, 0.2, 0.3, 0.4] });
     expect(toBlits(undefined)).toBeUndefined();
   });
@@ -115,5 +115,18 @@ describe('stopsOf keeps each stop’s time', () => {
       { at: 0.1, delta: { glow: 1 } },
     ];
     expect(stopsOf(tracksOf(before, 300), 300, before)[1]?.at).toBe(0.1);
+  });
+});
+
+describe('a key set to linear', () => {
+  it('keeps linear as its own ease, over the patch’s', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1 } },
+      { at: 1, delta: { scale: 2 }, ease: 'ease-out' },
+    ];
+    const tracks = tracksOf(before, 400);
+    const key = tracks[0]?.keys[1];
+    if (key) key.easing = 'linear';
+    expect(stopsOf(tracks, 400, before)[1]?.ease).toBe('linear');
   });
 });

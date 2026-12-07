@@ -37,7 +37,8 @@ export function KeyEditor({ key: k, track, commit, setEasing }: KeyEditorCtx) {
       </PropertyRow>
       <PropertyRow group label="curve in">
         <span className={m.curve}>
-          <EasingPicker value={k.easing} onChange={setEasing} />
+          {/* The picker's linear is undefined, which a stop reads as following the patch's ease. */}
+          <EasingPicker value={k.easing} onChange={(e) => setEasing(e ?? 'linear')} />
         </span>
       </PropertyRow>
     </div>
