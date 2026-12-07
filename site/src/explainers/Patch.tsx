@@ -266,7 +266,8 @@ export default function Patch() {
         // Each voice's own place in its pass, which a seek on its handle moves alone.
         const phaseOf = (i: number) => {
           const ms = frame.handles[i]?.elapsed ?? Number.NaN;
-          return ((Number.isNaN(ms) ? frame.t : ms) % DURATION) / DURATION;
+          const time = Number.isFinite(ms) ? ms : frame.t;
+          return (((time % DURATION) + DURATION) % DURATION) / DURATION;
         };
         const fnAt = phaseOf(0);
         const keysAt = phaseOf(1);
