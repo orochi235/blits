@@ -346,6 +346,10 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
 
 ## Playground
 
+- **[agent] The combined flow diagram puts a group's parameters on its cluster's one label line**
+  (2026-12-07, `apps.playground.blits.flow` D7, guided fix 9): `boxLabelOf` writes "g · owner ·
+  rate 2×" because weasel's `DataCluster` takes only a one-line `label`. Drawing the parameters and
+  detail as rows under it needs a cluster-rows feature in weasel first.
 - **[maintainer] Scour questions on the playground and the engine, waiting on rulings** (raised
   2026-12-06; rule each with `skulkr scour rule <area> <id> fix|dismiss --why "…"`):
   - `apps.playground.blits.compile` D18: a read-only score build lists itself in the debug panel. Should
