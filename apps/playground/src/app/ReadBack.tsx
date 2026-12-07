@@ -2,7 +2,7 @@ import { ChannelPlot } from '@msb235/blits-panel';
 import { FRAME } from '@pg/blits/frame';
 import { CHANNELS, type Mixed, SWINGS } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
-import { readBack, restOf, traceAhead } from '@pg/blits/readBack';
+import { readBack, restOf, TRACE_AHEAD_MAX, traceAhead } from '@pg/blits/readBack';
 import { DataGrid, type DataGridColumn, PropertyField } from '@weasel-js/ui';
 import { useState, useSyncExternalStore } from 'react';
 import s from './App.module.css';
@@ -42,15 +42,19 @@ export function ReadBack({ player }: { player: Player }) {
   return (
     <section className={s.panel} aria-label="read back and ahead">
       <h3 className={s.heading}>read back and ahead</h3>
-      <p className={s.row}>
-        <span title={docOf('Mix.atRest')}>
-          subject {picked} {rest.atRest ? 'at rest' : 'moving'}
-        </span>
-        ·
-        <span title={docOf('Mix.inert')}>
-          mix {rest.inert ? 'inert: another frame would change nothing' : 'not inert'}
-        </span>
-      </p>
+      {'error' in rest ? (
+        <p className={s.row}>Rest reading unavailable: {rest.error}</p>
+      ) : (
+        <p className={s.row}>
+          <span title={docOf('Mix.atRest')}>
+            subject {picked} {rest.atRest ? 'at rest' : 'moving'}
+          </span>
+          ·
+          <span title={docOf('Mix.inert')}>
+            mix {rest.inert ? 'inert: another frame would change nothing' : 'not inert'}
+          </span>
+        </p>
+      )}
       <PropertyField
         layout="inline"
         label="project back"
@@ -85,11 +89,12 @@ export function ReadBack({ player }: { player: Player }) {
         description={docOf('Mix.trace')}
         kind="number"
         min={FRAME}
+        max={TRACE_AHEAD_MAX}
         step={100}
         unit="ms"
         value={ahead}
         onChange={(v) => {
-          if (Number.isFinite(v) && v > 0) setAhead(v);
+          if (Number.isFinite(v) && v > 0) setAhead(Math.min(v, TRACE_AHEAD_MAX));
         }}
       />
       {'error' in traced ? (

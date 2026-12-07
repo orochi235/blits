@@ -1,6 +1,6 @@
 import type { Doubt, Mix, Run } from '@msb235/blits';
 import { type Mixed, SWINGS, type SwingName } from './kit';
-import { copied } from './player';
+import { copied } from './playerColumns';
 import type { Subject } from './stage';
 
 type Failed = { error: string };
@@ -23,12 +23,16 @@ export function readBack(mix: Mix<Subject, Mixed>, subject: Subject, at: number)
   }
 }
 
+export const TRACE_AHEAD_MAX = 10_000;
+const TRACE_STEPS = 240;
+
 export type Traced = { from: number; to: number; runs: Record<SwingName, Run> } | Failed;
 
 /** One subject's one-number channels over the next `ahead` ms of mix time, as `trace` reads them. */
 export function traceAhead(mix: Mix<Subject, Mixed>, subject: Subject, ahead: number): Traced {
   try {
-    const t = mix.trace(mix.now, mix.now + ahead);
+    const span = Math.min(ahead, TRACE_AHEAD_MAX);
+    const t = mix.trace(mix.now, mix.now + span, { grid: Math.max(5, span / TRACE_STEPS) });
     const runs = Object.fromEntries(SWINGS.map((ch) => [ch, t.of(subject, ch)])) as Record<
       SwingName,
       Run
@@ -41,5 +45,9 @@ export function traceAhead(mix: Mix<Subject, Mixed>, subject: Subject, ahead: nu
 
 /** Whether the subject's every channel is at rest this frame, and whether the mix could sleep. */
 export function restOf(mix: Mix<Subject, Mixed>, subject: Subject) {
-  return { atRest: mix.atRest(subject), inert: mix.inert };
+  try {
+    return { atRest: mix.atRest(subject), inert: mix.inert };
+  } catch (error) {
+    return { error: said(error) };
+  }
 }
