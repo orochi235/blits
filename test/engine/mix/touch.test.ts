@@ -1,7 +1,8 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, last, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import type { BookedHit } from '../../../src/types.js';
 import { spring } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
@@ -208,4 +209,12 @@ describe.each([true, false])('touch, lanes %s', (lanes) => {
     }
     expect(took.map((h) => h.event)).toEqual(['whoosh', 'clunk']);
   });
+});
+
+it('inherits the shared tape’s history in the lane host', () => {
+  const t = transport({ history: { ms: 1000, tape } });
+  const m = mix<Part, Pose>(K, { transport: t, lanes: true });
+  const internal = m as unknown as Mixer<Part, Pose>;
+  expect(internal.lanes?.host.keeps).toBe(true);
+  m.close();
 });

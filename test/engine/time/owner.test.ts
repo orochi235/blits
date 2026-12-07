@@ -1,6 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { level } from '../../../src/engine/mix/signals/signals.js';
 import type { Handle, MixOptions } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { a, b, clock, drift, K, type Part, type Pose, ramp, ten, x } from '../../owner-fixtures.js';
@@ -103,6 +104,34 @@ describe('mix.owns', () => {
     expect(o.seek(1000)).toBe('stepped');
     // Fresh state, caught up over the child's 1000 ms in one step, which lands on 50.
     expect(x(m, 100, b)).toBe(50);
+  });
+
+  it('reports held when a fixed-step child seek rebuilds under an input weight', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const input = level<Part>(0.5);
+    const owner = m.owns({ weight: input });
+    const child = m.cue({
+      owner,
+      stepMs: 10,
+      patch: patch<Part, Pose, { x: number }>(
+        500,
+        (_p, _s, setting) => ({
+          x: setting.state.x,
+        }),
+        {
+          writes: ['x'],
+          state: () => ({ x: 0 }),
+          step: (state, _dt, _subject, setting) => {
+            state.x += setting.weight;
+          },
+        },
+      ),
+    });
+    x(m, 100);
+    input.set(0.25);
+    expect(child.seek(200)).toBe('held');
+    m.close();
   });
 
   it('multiplies its weight, a number or a signal, and its fade into each child’s', () => {
