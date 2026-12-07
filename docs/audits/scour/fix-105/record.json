@@ -1,0 +1,216 @@
+{
+ "run": 105,
+ "area": "apps.playground.blits.timing",
+ "commit": "47b87cea2c56511097b3e9ff831a18772a4e966d",
+ "on": "main",
+ "ledgerCommit": "889a98c2a189b231418760642a5d20381c0d3bec",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T23:00:42.535Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "47b87cea2c56511097b3e9ff831a18772a4e966d",
+   "defects": [
+    {
+     "id": "D48",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D47",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingBuilder.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts",
+      "apps/playground/src/blits/timing.ts",
+      "apps/playground/src/blits/timingBuilder.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts",
+      "apps/playground/src/blits/timingBuilder.ts",
+      "apps/playground/src/blits/timing.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts",
+      "apps/playground/src/blits/timingBuilder.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D45",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/timingLive.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D46",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D43",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts",
+      "apps/playground/src/widgets/ScoreLanes/index.ts"
+     ]
+    },
+    {
+     "id": "D44",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+      "apps/playground/src/widgets/ScoreLanes/index.ts",
+      "apps/playground/src/widgets/ScoreLanes/link.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D48",
+     "verdict": "not fixed",
+     "line": "[D48] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D47",
+     "verdict": "not fixed",
+     "line": "[D47] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed d4b79ce5e0 (guided)",
+     "sha": "d4b79ce5e0"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed d4b79ce5e0 (guided)",
+     "sha": "d4b79ce5e0"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed d4b79ce5e0 (guided)",
+     "sha": "d4b79ce5e0"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed d4b79ce5e0 (guided)",
+     "sha": "d4b79ce5e0"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed d4b79ce5e0 (guided)",
+     "sha": "d4b79ce5e0"
+    },
+    {
+     "id": "D45",
+     "verdict": "fixed",
+     "line": "[D45] (scour): fixed d4b79ce5e0 (guided)",
+     "sha": "d4b79ce5e0"
+    },
+    {
+     "id": "D36",
+     "verdict": "not fixed",
+     "line": "[D36] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed d4b79ce5e0 (guided)",
+     "sha": "d4b79ce5e0"
+    },
+    {
+     "id": "D46",
+     "verdict": "not fixed",
+     "line": "[D46] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D43",
+     "verdict": "not fixed",
+     "line": "[D43] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D44",
+     "verdict": "fixed",
+     "line": "[D44] (scour): fixed d4b79ce5e0 (guided)",
+     "sha": "d4b79ce5e0"
+    }
+   ],
+   "commits": 31,
+   "branch": "scour105-apps.playground.blits.timing-b1",
+   "verify": {
+    "ok": true,
+    "files": 13,
+    "testFiles": {
+     "failed": 0,
+     "passed": 16,
+     "total": 16
+    },
+    "tip": "4a60980e700bf685177098796d0a7d03b8f9b276"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 9.503116666666667,
+   "guided": true
+  }
+ ]
+}
