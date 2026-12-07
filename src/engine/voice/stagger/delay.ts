@@ -1,6 +1,13 @@
+import { Store } from '../../history/seek/store.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Voice } from '../voice.js';
 import { Staggers } from './staggers.js';
+
+const reserved = new WeakMap<object, Store<unknown, number>>();
+
+export function reservedDelay(voice: object, subject: unknown): number | undefined {
+  return reserved.get(voice)?.get(subject);
+}
 
 /**
  * A subject's `stagger` answer as the voice meets it: as asked at cue for a voice naming its
@@ -26,7 +33,11 @@ export function staggerMet<I, O>(
   had?: number,
 ): number {
   const kept = staggersOf(mix, voice);
-  if (kept === null) return had ?? ask(voice, subject);
+  if (kept === null) {
+    const delay = reservedDelay(voice, subject);
+    if (delay !== undefined) reserved.get(voice)?.delete(subject);
+    return delay ?? had ?? ask(voice, subject);
+  }
   const delay = kept.take(subject) ?? had ?? ask(voice, subject);
   kept.give(subject, mix.now, mix.transport.seq, delay, mix.transport.memoryFrom());
   return delay;
@@ -45,11 +56,19 @@ export function delayAhead<I, O>(
   const known = voice.named?.delayOf(subject);
   if (known !== undefined) return known;
   const kept = voice.staggers;
-  const next = kept?.next(subject);
+  const next = kept?.next(subject) ?? reservedDelay(voice, subject);
   if (next !== undefined) return next;
   const delay = asked(voice, subject);
   const into = hold ? staggersOf(mix, voice) : null;
-  into?.hold(subject, mix.now, mix.transport.seq, delay, mix.transport.memoryFrom());
+  if (into !== null) into.hold(subject, mix.now, mix.transport.seq, delay, mix.transport.memoryFrom());
+  else if (hold && !mix.projecting && voice.spec.stagger !== undefined) {
+    let waits = reserved.get(voice);
+    if (waits === undefined) {
+      waits = new Store();
+      reserved.set(voice, waits);
+    }
+    waits.set(subject, delay);
+  }
   return delay;
 }
 
