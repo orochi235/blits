@@ -62,7 +62,7 @@ describe('stagger edges', () => {
   });
 });
 
-it('shows potential overlap from a custom fit with no duration budget', () => {
+it('keeps the queue order when a custom fit has no duration budget', () => {
   const pass = { kind: 'keys' as const, period: 500, stops: [{ at: 0, delta: { glow: 1 } }] };
   const c = comp(
     [
@@ -77,7 +77,10 @@ it('shows potential overlap from a custom fit with no duration budget', () => {
       }),
     ],
   );
-  expect(timingOf(c).edges[0]).toMatchObject({ mark: 'start', label: 'then · may overlap' });
+  expect(timingOf(c).edges[0]).toMatchObject({ mark: 'out', label: 'then' });
+  const p = new Player(() => compile(c, subjects), subjects, { levels: c.levels });
+  p.seek(600);
+  expect(liveOf(p.built, p.built.transport.timestamp).at('b', 'start')).toBe(500);
 });
 
 it('points the queue turn to the pass boundary when the predecessor fades early', () => {
@@ -96,5 +99,9 @@ it('points the queue turn to the pass boundary when the predecessor fades early'
     ],
     [group({ id: 's', kind: 'span' })],
   );
-  expect(timingOf(c).edges[0]).toMatchObject({ mark: 'coast', sets: 'turn' });
+  expect(timingOf(c).edges[0]).toMatchObject({
+    label: 'then · span fit',
+    mark: 'coast',
+    sets: 'turn',
+  });
 });

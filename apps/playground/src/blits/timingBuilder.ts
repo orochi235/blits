@@ -91,7 +91,7 @@ export class Builder {
       query.tag === undefined && query.writes === undefined && query.resolver === undefined;
     const name = query.name;
     if (plain && name !== undefined) {
-      const x = this.items.findLast((x) => x.name === name && answers(asker, x, score));
+      const x = this.items.filter((x) => x.name === name && answers(asker, x, score)).at(-1);
       if (x) return nodeOf(x);
       // A name alone asks for the last announcement of it, as blits' default resolver picks.
       const on = score ?? asker.score;

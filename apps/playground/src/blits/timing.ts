@@ -139,17 +139,21 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     for (const [i, to] of members.entries()) {
       const from = members[i - 1];
       if (from === undefined) continue;
-      const canFit =
-        g.span?.duration !== undefined || g.span?.fit?.some((step) => step.kind === 'code');
-      const fits = canFit && hintsOf(to)?.overlap === true;
+      const fits = g.span?.duration !== undefined && hintsOf(to)?.overlap === true;
       const overlaps = order === 'queue' && fits;
       const end = byNode.get(from)?.anchor;
-      const pass = end?.out !== undefined || end?.end !== undefined ? 'coast' : 'out';
+      const anchoredOut = order === 'queue' && (end?.out !== undefined || end?.end !== undefined);
       b.edge({
         from,
         to,
-        label: overlaps ? 'then · may overlap' : fits ? `up to ${label}` : label,
-        mark: order === 'queue' && !overlaps ? pass : 'start',
+        label: overlaps
+          ? 'then · may overlap'
+          : fits
+            ? `up to ${label}`
+            : anchoredOut
+              ? 'then · span fit'
+              : label,
+        mark: order === 'queue' && !overlaps ? (anchoredOut ? 'coast' : 'out') : 'start',
         sets: 'turn',
         dashed: true,
       });
