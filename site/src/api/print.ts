@@ -64,11 +64,12 @@ export function type(t: Type | undefined): Tok[] {
       return t.declaration ? object(t.declaration) : [p('{}')];
     case 'mapped':
       return [
-        p(`{ ${t.readonlyModifier === '+' ? 'readonly ' : ''}[`),
+        p(`{ ${modifier(t.readonlyModifier, 'readonly ')}[`),
         tok('param', t.parameter ?? ''),
         p(' in '),
         ...type(t.parameterType),
-        p(`]${t.optionalModifier === '-' ? '-?' : ''}: `),
+        ...(t.nameType ? [p(' '), tok('kw', 'as'), p(' '), ...type(t.nameType)] : []),
+        p(`]${modifier(t.optionalModifier, '?')}: `),
         ...type(t.templateType),
         p(' }'),
       ];
@@ -78,6 +79,10 @@ export function type(t: Type | undefined): Tok[] {
       return [tok('type', t.name ?? t.type)];
   }
 }
+
+/** A mapped type's `+`/`-` modifier on `readonly` or `?`, as TypeScript writes it. */
+const modifier = (m: string | undefined, text: string): string =>
+  m === '+' ? text : m === '-' ? `-${text}` : '';
 
 function object(d: Node): Tok[] {
   if (d.signatures?.length && !d.children?.length) return arrow(d.signatures[0] as Signature);
