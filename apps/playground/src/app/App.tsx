@@ -84,7 +84,7 @@ export function App() {
   useEffect(() => player.pick(shown), [player, shown]);
   // A link the clipboard took, or one it refused, left on screen to copy by hand.
   const [shared, setShared] = useState<{ copied: boolean; url: string } | null>(null);
-  const linkRef = useRef<HTMLSpanElement>(null);
+  const linkRef = useRef<HTMLAnchorElement>(null);
   const shareRequest = useRef(0);
   useEffect(() => {
     if (linkRef.current) selectLink(linkRef.current);

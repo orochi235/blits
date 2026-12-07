@@ -20,7 +20,7 @@ import { PatchPanel } from './PatchPanel';
 import { RulesPanel } from './RulesPanel';
 import { VoicePanel } from './VoicePanel';
 
-export function selectLink(link: HTMLSpanElement): void {
+export function selectLink(link: HTMLAnchorElement): void {
   link.ownerDocument.getSelection()?.selectAllChildren(link);
 }
 
@@ -40,7 +40,7 @@ export interface VoiceColumnProps {
   subject: Subject | undefined;
   live: boolean;
   shared: { copied: boolean; url: string } | null;
-  linkRef: RefObject<HTMLSpanElement | null>;
+  linkRef: RefObject<HTMLAnchorElement | null>;
   onAddVoice: () => void;
   onAddGroup: (kind: Group['kind']) => void;
   onDeleteVoice: (id: string) => void;
@@ -79,17 +79,15 @@ export function VoiceColumn(p: VoiceColumnProps) {
       </div>
       {p.shared && !p.shared.copied && (
         <div className={s.row} role="status">
-          <span
-            aria-label="copy this link"
-            aria-readonly="true"
-            role="textbox"
-            tabIndex={0}
+          <a
+            aria-label="share link"
+            href={p.shared.url}
             className={s.shareLink}
             ref={p.linkRef}
             onFocus={(e) => selectLink(e.currentTarget)}
           >
             {p.shared.url}
-          </span>
+          </a>
           <Button onClick={p.onCloseShare}>close</Button>
         </div>
       )}
