@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A faded-out subject no longer takes its motion clock from an earlier GPU fold.
+
 - Voices removed from the GPU fold no longer consume the buffer budget for unrelated channels.
 
 - GPU folding keeps channels on the CPU when an earlier role member would be missing and change the layer order.

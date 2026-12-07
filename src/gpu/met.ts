@@ -31,7 +31,8 @@ export class Met<I> {
   ) {
     this.hook = (voice, subject) => {
       const mark = this.marks.get(voice);
-      if (mark === undefined || mark.cuedSeq !== voice.cuedSeq) return undefined;
+      if (mark === undefined || mark.cuedSeq !== voice.cuedSeq || voice.parted?.has(subject))
+        return undefined;
       const gone = this.dropped.get(subject);
       if (gone !== undefined && gone >= mark.fold) return undefined;
       const a = answers();
