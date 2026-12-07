@@ -144,12 +144,12 @@ export function traceMix<I, O>(
           continue;
         }
         exact = false;
-        const e = Math.min(NUDGE, (b - a) / 4);
+        const e = Math.min(NUDGE, grid / 2, (b - a) / 4);
         add(a, value(a === from ? a : a + e));
         for (let k = Math.max(0, Math.ceil((a - from) / grid)); ; k++) {
           const g = from + k * grid;
-          if (g >= b - e) break;
-          if (g > a + e) add(g, value(g));
+          if (g >= b) break;
+          if (g > a) add(g, value(g));
         }
         add(b, value(b === to ? b : b - e));
       }

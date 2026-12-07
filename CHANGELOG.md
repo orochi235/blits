@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Traces keep requested grid samples even when they lie within a microsecond of a window endpoint.
+
 - A trace only a few representable times wide samples them directly instead of dividing by a zero-width interval.
 
 - Traces report the projected value at the start even when it differs from the first stretch’s interior.
