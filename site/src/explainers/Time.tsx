@@ -266,7 +266,8 @@ const hideScene =
         },
       },
     ],
-    syncing: (t) => t < hiddenOf(c).from || t >= hiddenOf(c).to,
+    // The initial sync gives both voices an origin, even if the tab is hidden immediately.
+    syncing: (t) => t === 0 || t < hiddenOf(c).from || t >= hiddenOf(c).to,
     events: () =>
       rebase
         ? [
