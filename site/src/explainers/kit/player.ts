@@ -279,12 +279,6 @@ export class Player<I, O, C> {
     const moved = this.main.mix.now !== was;
     if (moved) this.held = false;
     else if (!Number.isNaN(was)) this.held = true;
-    // The tape replays the mark where a seek back went before it; announced again only where a
-    // later call cut that branch off.
-    if (this.unmarked && this.end !== null && k >= this.endFrame) {
-      this.unmarked = false;
-      if (!this.marked()) this.main.mix.announce('end', { at: this.wall + this.end - t });
-    }
     const now = this.main.mix.now;
     const lead = this.nows[k]?.lead ?? (ran || before === undefined ? now - t : before.lead);
     if (frameOf(now - lead) !== k) return this.follow(now);
@@ -293,6 +287,12 @@ export class Player<I, O, C> {
     if (held && moved) {
       this.due(k);
       this.reached = Math.max(this.reached, k);
+    }
+    // The tape replays the mark where a seek back went before it; announced again only where a
+    // later call cut that branch off.
+    if (moved && this.unmarked && this.end !== null && k >= this.endFrame) {
+      this.unmarked = false;
+      if (!this.marked()) this.main.mix.announce('end', { at: this.wall + this.end - t });
     }
     this.read(t);
     this.keep(t);

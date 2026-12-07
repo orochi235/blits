@@ -78,7 +78,8 @@ describe('the explainer player', () => {
         .entries()
         .some((entry) => entry.name?.startsWith(name)),
     ).toBe(false);
-    mixOf(p).rate = 0;
+    const handle = p.at(0).handles[0];
+    if (handle) handle.weight = 0.5;
     expect(wakes).toBe(0);
   });
 
@@ -334,6 +335,26 @@ describe('the explainer player', () => {
     for (let t = 300; t <= 600; t += FRAME) p.at(t);
     expect(at).toHaveLength(1);
     expect(at[0] as number).toBeGreaterThanOrEqual(300 - FRAME);
+    p.close();
+  });
+
+  it('announces the end only after the final event frame moves', () => {
+    const p = new Player(
+      { ...scene, events: () => [{ at: 300, run: () => {} }] },
+      {},
+      { name: 'player-held-mark', duration: 1000 },
+    );
+    p.at(250);
+    const h = watched()
+      .entries()
+      .find((entry) => entry.name === 'player-held-mark')
+      ?.hold();
+    expect(h).toBeDefined();
+    p.at(350);
+    expect(ends(p)).toHaveLength(0);
+    h?.free();
+    p.at(350);
+    expect(ends(p)).toHaveLength(1);
     p.close();
   });
 
