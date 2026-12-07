@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keeping a trace no longer keeps its object subjects alive.
+
 - A trace samples heavily stepped easing on the grid once its breakpoint budget is exceeded.
 
 - Traces fall back to the grid when loop pass indices are too large to enumerate safely.

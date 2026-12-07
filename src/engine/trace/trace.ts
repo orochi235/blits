@@ -1,4 +1,5 @@
 import type { Bend, NumberChannel, Projection, Run, Trace, TraceOptions } from '../../types.js';
+import { Store } from '../history/seek/store.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
@@ -33,8 +34,8 @@ export function traceMix<I, O>(
     );
   const known = knowable(mix, from);
   const projections = new Map<number, Projection<I, O>>();
-  const poses = new Map<I, Map<number, O>>();
-  const plans = new Map<I, Plan>();
+  const poses = new Store<I, Map<number, O>>();
+  const plans = new Store<I, Plan>();
 
   const poseAt = (subject: I, t: number): O => {
     let mine = poses.get(subject);
