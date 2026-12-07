@@ -55,8 +55,8 @@ export class Mirror<I> {
     readonly delays: Float64Array | null = null,
   ) {
     this.vals = packed;
-    this.watch();
     this.numbering = this.number();
+    this.watch();
   }
 
   /** Takes the patch's one watch, from a mirror on another mix that may never let it go. */
@@ -157,8 +157,8 @@ export class Mirror<I> {
     const m = this.motions;
     if (m.listener !== this.listen) {
       warnOnce(m, SHARED);
-      this.watch();
       this.number();
+      this.watch();
     } else this.recheck();
     const step = this.anchors.step(t, this.list.length);
     if (step === 'all') {
