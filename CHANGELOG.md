@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Copying a record that holds many objects, as `checkDriver` does a driver's log each frame, finds
+  an object met twice by lookup rather than a scan of every one met, so it no longer slows with the
+  square of their number.
 - A rate an `onSeek` listener sets while a debugger hold seeks waits for the hold's free, as any
   other host call during a hold does, where it used to take effect at once and go unrecorded.
 - A debugger hold's `step` and `seek` hand a watcher the frame read before them, as a sync does,
