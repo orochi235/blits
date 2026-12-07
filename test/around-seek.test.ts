@@ -118,3 +118,16 @@ it('uses projected positions after replay drops a subject weighed by a wrapped s
   expect(m.project(64).probe(dot).gain).toBe(1);
   expect(m.probe(dot).gain).toBe(2);
 });
+
+it('reuses a position dropped before the first sync and expires later drops', () => {
+  const m = mix<Dot, { gain: number }>(K, { history: { ms: 100, tape } });
+  const first = { id: 0 };
+  expect(m.place(first)).toBe(0);
+  m.drop(first);
+  m.sync(0);
+  const second = { id: 1 };
+  expect(m.place(second)).toBe(0);
+  m.drop(second);
+  m.sync(200);
+  expect(m.place({ id: 2 })).toBe(0);
+});

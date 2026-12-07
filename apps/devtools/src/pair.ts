@@ -1,5 +1,6 @@
 import { decode, encode } from '@msb235/blits-panel';
-import { type Control, HISTORY_MS, historyOf, MARK, PAGE_KEY, TAB_PORT } from './names.js';
+import { appliedHistory, reloadHistory } from './history.js';
+import { type Control, HISTORY_MS, MARK, PAGE_KEY, TAB_PORT } from './names.js';
 
 /**
  * What pairing needs from Chrome, so a test can stand in for it. `doc` is a document's id: each
@@ -24,33 +25,17 @@ export interface Port {
 
 /** What the page's agent slot (see page.ts) answers to; `token` names the attach that owns an agent. */
 interface Slot {
-  start(token: string): void;
+  start(token: string): boolean;
   end(token: string): void;
 }
 
-/**
- * Sets or clears the history mark and reloads, in the page, so both act on the one document;
- * answers true, or why not, putting the mark back if the reload throws.
- */
-function mark([key, value]: [string, number | null]): true | string {
-  let was: string | null;
-  try {
-    was = sessionStorage.getItem(key);
-    if (value === null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, String(value));
-  } catch (e) {
-    return e instanceof Error ? e.message : String(e);
-  }
-  try {
-    location.reload();
-    return true;
-  } catch (e) {
-    try {
-      if (was === null) sessionStorage.removeItem(key);
-      else sessionStorage.setItem(key, was);
-    } catch {}
-    return e instanceof Error ? e.message : String(e);
-  }
+const HANDSHAKE_MS = 5_000;
+const RELOAD_MS = 10_000;
+
+interface Attachment {
+  port: Port;
+  doc: string;
+  token: string;
 }
 
 const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -62,16 +47,17 @@ const why = (e: unknown) => (e instanceof Error ? e.message : String(e));
  */
 export function pair(chrome: Chrome, panel: Port, tab: number): void {
   const id = Math.random().toString(36).slice(2);
-  /** The port to the agent, and the document it is in, once the agent has answered on it. */
-  let page: { port: Port; doc: string } | null = null;
+  let page: Attachment | null = null;
+  let pending: (() => void) | null = null;
   let closed = false;
-  /** Counts attaches, so one a later attach or the panel's closing overtook stands down. */
   let attaching = 0;
-  /** Whether a history change is under way: until the page it reloads attaches, or it fails. */
-  let changing = false;
+  let change: { page: Attachment; timer?: ReturnType<typeof setTimeout> } | null = null;
   const tell = (c: Control) => {
-    changing = false;
     if (!closed) panel.postMessage(encode(c));
+  };
+  const forgetChange = () => {
+    clearTimeout(change?.timer);
+    change = null;
   };
   /** Ends the agent `token` started in `doc`, and no other. */
   const end = (doc: string, token: string) =>
@@ -85,116 +71,148 @@ export function pair(chrome: Chrome, panel: Port, tab: number): void {
       )
       .catch(() => {});
 
+  const detach = () => {
+    if (page === null) return;
+    const old = page;
+    page = null;
+    forgetChange();
+    tell({ ctl: 'detached' });
+    old.port.disconnect();
+    void end(old.doc, old.token);
+  };
+
   const attach = async () => {
     const run = ++attaching;
     const token = `${id}:${run}`;
     const live = () => !closed && run === attaching;
-    page?.port.disconnect();
-    page = null;
-    let doc: string | null = null;
-    /** Whether the agent may be running: once asked to start, whether or not the call answered. */
-    let started = false;
-    const fail = (e: unknown) => {
-      if (started && doc !== null) void end(doc, token);
-      if (live()) tell({ ctl: 'unreachable', why: why(e) });
-    };
-    let history: number | null;
+    pending?.();
+
+    let doc: string;
     try {
       doc = await chrome.inject(tab, null, 'relay.js', false);
+    } catch (error) {
+      if (live() && page === null) tell({ ctl: 'unreachable', why: why(error) });
+      return;
+    }
+    if (!live() || page?.doc === doc) return;
+    detach();
+
+    let started = false;
+    const stop = () => {
+      if (started) void end(doc, token);
+    };
+    const fail = (error: unknown) => {
+      stop();
+      if (live()) tell({ ctl: 'unreachable', why: why(error) });
+    };
+    let history: number | null;
+    let port: Port;
+    try {
       await chrome.inject(tab, doc, 'page.js', true);
-      history = historyOf(
-        await chrome.run(
-          tab,
-          doc,
-          (mark: string) => {
-            try {
-              return sessionStorage.getItem(mark);
-            } catch {
-              return null;
-            }
-          },
-          MARK,
-        ),
-      );
+      if (!live()) return;
+      history = (await chrome.run(tab, doc, appliedHistory, MARK)) ?? null;
       if (!live()) return;
       started = true;
-      await chrome.run(
+      const ready = await chrome.run(
         tab,
         doc,
         ([key, t]: [string, string]) => {
           const slot = (globalThis as unknown as Record<symbol, Slot | undefined>)[Symbol.for(key)];
-          if (slot === undefined) throw new Error('the page script did not load');
-          slot.start(t);
+          return slot?.start(t) === true;
         },
         [PAGE_KEY, token] as [string, string],
       );
-    } catch (e) {
-      fail(e);
+      if (!live()) return stop();
+      if (!ready) throw new Error('the page agent did not start');
+      port = chrome.connect(tab, doc, TAB_PORT);
+    } catch (error) {
+      fail(error);
       return;
     }
-    if (!live()) return fail(null);
-    const at = doc;
-    let p: Port;
+
+    const attached = { port, doc, token };
+    const release = () => {
+      clearTimeout(timer);
+      if (pending === cancel) pending = null;
+    };
+    const cancel = () => {
+      release();
+      port.disconnect();
+      stop();
+    };
+    const unanswered = () => {
+      if (pending !== cancel) return;
+      cancel();
+      if (live()) tell({ ctl: 'unreachable', why: 'the page did not answer' });
+    };
+    const timer = setTimeout(unanswered, HANDSHAKE_MS);
+    pending = cancel;
     try {
-      p = chrome.connect(tab, at, TAB_PORT);
-    } catch (e) {
-      return fail(e);
+      port.onMessage.addListener((text) => {
+        if (page === attached) {
+          panel.postMessage(text);
+          return;
+        }
+        if (pending !== cancel || !live()) return;
+        let m: { ack?: unknown };
+        try {
+          m = decode<{ ack?: unknown }>(text);
+        } catch {
+          return;
+        }
+        if (m?.ack !== token) return;
+        release();
+        page = attached;
+        tell({ ctl: 'attached', history });
+      });
+      port.onDisconnect.addListener(() => {
+        if (pending === cancel) return unanswered();
+        if (page !== attached) return;
+        page = null;
+        forgetChange();
+        tell({ ctl: 'detached' });
+        stop();
+      });
+      port.postMessage(encode({ token }));
+    } catch (error) {
+      release();
+      port.disconnect();
+      fail(error);
     }
-    let acked = false;
-    p.onMessage.addListener((text) => {
-      if (acked) {
-        if (page?.port === p) panel.postMessage(text);
-        return;
-      }
-      let m: { ack?: unknown };
-      try {
-        m = decode<{ ack?: unknown }>(text);
-      } catch {
-        return;
-      }
-      if (m?.ack !== token) return;
-      acked = true;
-      if (!live()) {
-        p.disconnect();
-        return fail(null);
-      }
-      page = { port: p, doc: at };
-      tell({ ctl: 'attached', history });
-    });
-    p.onDisconnect.addListener(() => {
-      if (!acked) return fail(new Error('the page did not answer'));
-      if (page?.port !== p) return;
-      page = null;
-      tell({ ctl: 'detached' });
-    });
-    p.postMessage(encode({ token }));
+  };
+
+  const setHistory = (ms: number | null) => {
+    if (change !== null) return;
+    if (page === null) return tell({ ctl: 'refused', why: 'the page is not attached' });
+    const request: { page: Attachment; timer?: ReturnType<typeof setTimeout> } = { page };
+    change = request;
+    const current = () => !closed && change === request && page === request.page;
+    const refuse = (reason: string) => {
+      if (!current()) return;
+      forgetChange();
+      tell({ ctl: 'refused', why: reason });
+    };
+    void chrome
+      .run(tab, page.doc, reloadHistory, [MARK, ms, RELOAD_MS])
+      .then((result) => {
+        if (!current()) return;
+        if (result !== true) refuse(result || 'the page did not answer');
+        else request.timer = setTimeout(() => refuse('the reload was canceled'), RELOAD_MS);
+      })
+      .catch((error) => refuse(why(error)));
   };
 
   panel.onMessage.addListener((text) => {
     const m = decode<Partial<Control>>(text);
-    if (m.ctl === 'history') {
-      if (changing) return;
-      const at = page?.doc;
-      if (at === undefined) return tell({ ctl: 'refused', why: 'the page is not attached' });
-      changing = true;
-      const ms = m.ms === null ? null : (m.ms ?? HISTORY_MS);
-      void chrome
-        .run(tab, at, mark, [MARK, ms] as [string, number | null])
-        .then((r) => {
-          if (r !== true) tell({ ctl: 'refused', why: r || 'the page did not answer' });
-        })
-        .catch((e) => tell({ ctl: 'refused', why: why(e) }));
-      return;
-    }
-    if (m.ctl === 'ping') return;
-    page?.port.postMessage(text);
+    if (m.ctl === 'history') setHistory(m.ms === null ? null : (m.ms ?? HISTORY_MS));
+    else if (m.ctl !== 'ping') page?.port.postMessage(text);
   });
   const stopLoaded = chrome.loaded(tab, () => void attach());
   panel.onDisconnect.addListener(() => {
     closed = true;
     stopLoaded();
-    page?.port.disconnect();
-    page = null;
+    pending?.();
+    detach();
   });
   void attach();
 }

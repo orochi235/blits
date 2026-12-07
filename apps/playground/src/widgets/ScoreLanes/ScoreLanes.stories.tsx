@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@weasel-js/forge';
-import { useEffect, useState } from 'react';
+import { useArgs } from '@weasel-js/forge/preview-api';
+import { useState } from 'react';
 import { blockEnd } from './geometry';
 import {
   type Clip,
@@ -9,6 +10,8 @@ import {
   ScoreLanes,
   type ScoreLanesProps,
 } from './index';
+
+import { editClips, editLink, playheadIn } from './story-edits';
 
 const meta: Meta<typeof ScoreLanes> = { title: 'playground/ScoreLanes', component: ScoreLanes };
 export default meta;
@@ -99,56 +102,51 @@ const LINKS: Link[] = [
   { from: { clip: 'drift', edge: 'end' }, to: { clip: 'settle', edge: 'end' }, join: 'any' },
 ];
 
-function apply(clips: Clip[], e: ClipEdit): Clip[] {
-  if (e.kind === 'group') {
-    const target = clips.find((c) => c.id === e.with);
-    const group = target?.group ?? (target ? `g-${target.id}` : undefined);
-    return clips.map((c) => (c.id === e.clip || c.id === target?.id ? { ...c, group } : c));
-  }
-  return clips.map((c) => {
-    if (c.id !== e.clip) return c;
-    if (e.kind === 'move') return { ...c, start: e.start };
-    if (e.kind === 'passes') return { ...c, passes: e.passes };
-    if (e.kind === 'fadeIn') return { ...c, fadeIn: e.ms };
-    if (e.kind === 'fadeOut') return { ...c, fadeOut: e.ms };
-    if (e.kind === 'hatch')
-      return {
-        ...c,
-        freezeBefore: e.hatch === 'before' || e.hatch === 'both',
-        freezeAfter: e.hatch === 'after' || e.hatch === 'both',
-      };
-    return c;
-  });
-}
-
 /** What the Controls story sets on a harness's score, and how wide it is drawn. */
 type View = Partial<Pick<ScoreLanesProps, 'duration' | 'open' | 'laneHeight' | 'labelWidth'>> & {
   width?: number;
   playhead?: number;
 };
 
-function Harness({ width = 900, duration = 6000, playhead: start = 1300, ...view }: View) {
-  const [clips, setClips] = useState(CLIPS);
-  const [links, setLinks] = useState(LINKS);
-  const [playhead, setPlayhead] = useState(start);
-  useEffect(() => setPlayhead(start), [start]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const edit = (e: ClipEdit) => {
-    if (e.kind === 'link') setLinks((l) => [...l.filter((x) => x.from.clip !== e.clip), e.link]);
-    else setClips((c) => apply(c, e));
+type HarnessProps = View & { onScrub?: (time: number) => void };
+
+function usePlayhead(playhead: number, duration: number, onScrub: HarnessProps['onScrub']) {
+  const [local, setLocal] = useState(playhead);
+  return {
+    playhead: playheadIn(onScrub ? playhead : local, duration),
+    onScrub: (time: number) => (onScrub ?? setLocal)(playheadIn(time, duration)),
   };
+}
+
+function useEdits(initialClips: Clip[], initialLinks: Link[] = []) {
+  const [clips, setClips] = useState(initialClips);
+  const [links, setLinks] = useState(initialLinks);
+  const onEdit = (edit: ClipEdit) => {
+    if (edit.kind === 'link') setLinks((was) => editLink(was, edit));
+    else setClips((was) => editClips(was, edit));
+  };
+  return { clips, links, onEdit };
+}
+
+function Harness({
+  width = 900,
+  duration = 6000,
+  playhead = 1300,
+  onScrub,
+  ...view
+}: HarnessProps) {
+  const cursor = usePlayhead(playhead, duration, onScrub);
+  const edits = useEdits(CLIPS, LINKS);
+  const [selected, setSelected] = useState<string | null>(null);
   return (
     <div style={{ width }}>
       <ScoreLanes
         {...view}
-        clips={clips}
-        links={links}
+        {...edits}
+        {...cursor}
         duration={duration}
-        playhead={playhead}
         selected={selected}
         onSelect={setSelected}
-        onScrub={setPlayhead}
-        onEdit={edit}
       />
     </div>
   );
@@ -218,14 +216,14 @@ const MEMBERS: Clip[] = [
 ];
 
 /** What a score shows with `folded` folded: a folded header's block is dropped, lanes closed up. */
-function unfolded(folded: ReadonlySet<string>) {
+function unfolded(members: Clip[], folded: ReadonlySet<string>) {
   const hidden = new Set<number>();
   for (const h of HEADERS)
     if (folded.has(h.id))
-      for (let l = h.lane + 1; l <= blockEnd(h, MEMBERS, HEADERS); l++) hidden.add(l);
+      for (let l = h.lane + 1; l <= blockEnd(h, members, HEADERS); l++) hidden.add(l);
   const lane = (l: number) => l - [...hidden].filter((x) => x < l).length;
   return {
-    clips: MEMBERS.filter((c) => !hidden.has(c.lane)).map((c) => ({ ...c, lane: lane(c.lane) })),
+    clips: members.filter((c) => !hidden.has(c.lane)).map((c) => ({ ...c, lane: lane(c.lane) })),
     headers: HEADERS.filter((h) => !hidden.has(h.lane)).map((h) => ({
       ...h,
       lane: lane(h.lane),
@@ -234,28 +232,32 @@ function unfolded(folded: ReadonlySet<string>) {
   };
 }
 
-function GroupsHarness({ width = 900, duration = 5000, playhead: start = 1800, ...view }: View) {
+function GroupsHarness({
+  width = 900,
+  duration = 5000,
+  playhead = 1800,
+  onScrub,
+  ...view
+}: HarnessProps) {
+  const cursor = usePlayhead(playhead, duration, onScrub);
+  const edits = useEdits(MEMBERS);
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>('intro');
-  const [playhead, setPlayhead] = useState(start);
-  useEffect(() => setPlayhead(start), [start]);
-  const { clips, headers } = unfolded(folded);
+  const { clips, headers } = unfolded(edits.clips, folded);
   const fold = (id: string, on: boolean) =>
     setFolded((was) => new Set(on ? [...was, id] : [...was].filter((x) => x !== id)));
   return (
     <div style={{ width }}>
       <ScoreLanes
         {...view}
+        {...edits}
+        {...cursor}
         clips={clips}
-        links={[]}
         headers={headers}
         onFold={fold}
         duration={duration}
-        playhead={playhead}
         selected={selected}
         onSelect={setSelected}
-        onScrub={setPlayhead}
-        onEdit={() => {}}
       />
     </div>
   );
@@ -287,9 +289,11 @@ export const Controls: StoryObj<ControlsArgs> = {
     labelWidth: { control: { type: 'range', min: 60, max: 300, step: 10 } },
     width: { control: { type: 'range', min: 400, max: 1400, step: 20 } },
   },
-  render: ({ score, ...view }) => {
+  render: () => {
+    const [args, update] = useArgs();
+    const { score, ...view } = args as unknown as ControlsArgs;
     const Score = SCORES[score];
-    return <Score key={score} {...view} />;
+    return <Score key={score} {...view} onScrub={(time) => update({ playhead: time })} />;
   },
 };
 

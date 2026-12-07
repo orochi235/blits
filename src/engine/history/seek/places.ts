@@ -12,6 +12,12 @@ interface Parked<I> {
   early: boolean;
 }
 
+interface Hidden<I> {
+  base: Places<I>;
+  /** The version at which each subject first disappeared. */
+  since: Map<I, number>;
+}
+
 /**
  * The index the host gives each subject, by `place` or by its place in the list `plot` was given,
  * and where the host says each one is, over `Grid`. Subjects are held as the rest of the mix holds
@@ -225,23 +231,35 @@ export class Places<I> extends Grid {
 
   private viewWith(after: Parked<I>[]): Places<I> {
     const base = this.at;
+    const parked = new Map<I, number>();
+    for (const { subject, i } of after) if (!parked.has(subject)) parked.set(subject, i);
     const at = Object.create(base) as Store<I, number>;
-    at.get = (subject: I) => {
-      for (const p of after) if (p.subject === subject) return p.i;
-      return base.get(subject);
-    };
+    at.get = (subject: I) => parked.get(subject) ?? base.get(subject);
     const view = Object.create(this) as Places<I>;
     view.at = at;
     return view;
   }
 
-  /** A view in which `subject` has no index, for a read's copy that drops it: the copy shares its indices. */
+  private hidden?: { state: Hidden<I>; version: number };
+
+  /** A projected drop masks one key while leaving earlier stages' lookups intact. */
   without(subject: I): Places<I> {
-    const base = this.at;
-    const at = Object.create(base) as Store<I, number>;
-    at.get = (s: I) => (s === subject ? undefined : base.get(s));
-    const view = Object.create(this) as Places<I>;
+    const previous = this.hidden;
+    const version = previous?.version ?? 0;
+    let state = previous?.state ?? { base: this, since: new Map<I, number>() };
+    if ((state.since.get(subject) ?? Number.POSITIVE_INFINITY) <= version) return this;
+    // A read branching from an earlier stage inherits only the drops that stage could see.
+    if (state.since.size > version)
+      state = { base: state.base, since: new Map([...state.since].slice(0, version)) };
+    const { base, since } = state;
+    const next = version + 1;
+    since.set(subject, next);
+    const at = Object.create(base.at) as Store<I, number>;
+    at.get = (s: I) =>
+      (since.get(s) ?? Number.POSITIVE_INFINITY) <= next ? undefined : base.at.get(s);
+    const view = Object.create(base) as Places<I>;
     view.at = at;
+    view.hidden = { state, version: next };
     return view;
   }
 

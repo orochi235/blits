@@ -1,4 +1,4 @@
-import type { Wire } from '@msb235/blits-panel';
+import { encode, type Wire } from '@msb235/blits-panel';
 
 /** The part of a `chrome.runtime.Port` the panel page uses. */
 export interface LinkPort {
@@ -14,23 +14,31 @@ export interface LinkPort {
  */
 export function link(connect: () => LinkPort, retry = 100): Wire {
   const fns = new Set<(text: string) => void>();
-  let port: LinkPort;
+  let port: LinkPort | null = null;
+  const deliver = (text: string) => {
+    for (const fn of [...fns])
+      try {
+        fn(text);
+      } catch {}
+  };
   const open = () => {
-    port = connect();
-    port.onMessage.addListener((text) => {
-      // Whatever the page sends comes through here: a listener that cannot read it drops it alone.
-      for (const fn of [...fns])
-        try {
-          fn(text);
-        } catch {}
+    const current = connect();
+    port = current;
+    current.onMessage.addListener((text) => {
+      if (port === current) deliver(text);
     });
-    port.onDisconnect.addListener(() => setTimeout(open, retry));
+    current.onDisconnect.addListener(() => {
+      if (port !== current) return;
+      port = null;
+      deliver(encode({ ctl: 'waiting' }));
+      setTimeout(open, retry);
+    });
   };
   open();
   return {
     send(text) {
       try {
-        port.postMessage(text);
+        port?.postMessage(text);
       } catch {}
     },
     listen(fn) {

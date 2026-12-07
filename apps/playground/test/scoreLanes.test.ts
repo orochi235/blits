@@ -2,10 +2,15 @@
 import { type Clip, ScoreLanes, type ScoreLanesProps } from '@pg/widgets/ScoreLanes';
 import { linkTime } from '@pg/widgets/ScoreLanes/link';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
+import { Controls, Groups } from '@pg/widgets/ScoreLanes/ScoreLanes.stories';
+import { editClips, editLink } from '@pg/widgets/ScoreLanes/story-edits';
 
-import { act, createElement } from 'react';
+import { act, type ComponentType, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const forge = vi.hoisted(() => ({ args: {} as Record<string, unknown>, update: vi.fn() }));
+vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [forge.args, forge.update] }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -350,4 +355,103 @@ it('draws preview links at fade boundaries before a compiled mark is available',
   expect(linkTime(cue, 'start', 'in', 4000, 0)).toBe(350);
   expect(linkTime(cue, 'end', 'out', 4000, 0)).toBe(1100);
   expect(linkTime({ ...cue, marks: { in: 425, out: 1200 } }, 'start', 'in', 4000, 10)).toBe(435);
+});
+
+it.each([true, false])(
+  'draws tracks on the score time scale and clips faint samples after the playhead (open %s)',
+  (open) => {
+    const svg = mount({
+      open,
+      duration: 1000,
+      playhead: 500,
+      clips: [clip({})],
+      tracks: new Map([
+        [
+          'a',
+          {
+            at: [0, 1000, 2000],
+            length: 2000,
+            weights: [1, 1, 1],
+            colors: ['#ff000080', 'blue', 'green'],
+          },
+        ],
+      ]),
+    });
+    const [first, last] = [...svg.querySelectorAll('svg[viewBox]')];
+    expect(first?.getAttribute('viewBox')).toBe('0 0 0.5 1');
+    expect(last?.getAttribute('viewBox')).toBe('0 0 0.5 1');
+    expect(first?.parentElement?.getAttribute('clip-path')).toMatch(/-ahead\)$/);
+    expect(last?.parentElement?.getAttribute('clip-path')).toMatch(/-played\)$/);
+    const ahead = svg.querySelector('clipPath[id$="-ahead"] rect');
+    const played = svg.querySelector('clipPath[id$="-played"] rect');
+    expect(ahead?.getAttribute('x')).toBe(played?.getAttribute('width'));
+    expect(Number(ahead?.getAttribute('width')) + Number(played?.getAttribute('width'))).toBe(1000);
+  },
+);
+
+it('dissolves singleton groups and does not reuse a former member’s active group name', () => {
+  const clips = ['wave', 'pulse', 'spin', 'rewind'].map((id) => clip({ id }));
+  const edit = (items: Clip[], id: string, target: string | null) =>
+    editClips(items, { kind: 'group', clip: id, with: target });
+  const paired = edit(clips, 'pulse', 'wave');
+  expect(edit(paired, 'wave', null).map((item) => item.group)).toEqual([
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  const rest = edit(edit(paired, 'spin', 'pulse'), 'wave', null);
+  const regrouped = edit(rest, 'rewind', 'wave');
+  expect(regrouped[0]?.group).toBe(regrouped[3]?.group);
+  expect(regrouped[1]?.group).toBe(regrouped[2]?.group);
+  expect(regrouped[0]?.group).not.toBe(regrouped[1]?.group);
+});
+
+it('relinks only the edge being edited and limits the fade-in when a pass is removed', () => {
+  const start = {
+    from: { clip: 'a', edge: 'start' as const },
+    to: { clip: 'b', edge: 'end' as const },
+  };
+  const end = {
+    from: { clip: 'a', edge: 'end' as const },
+    to: { clip: 'b', edge: 'start' as const },
+  };
+  const next = { ...end, to: { ...end.to, clip: 'c' } };
+  expect(editLink([start, end], { clip: 'a', kind: 'link', link: next })).toEqual([start, next]);
+  const [short] = editClips([clip({ pass: 1000, fadeIn: 1400, fadeOut: 250 })], {
+    clip: 'a',
+    kind: 'passes',
+    passes: 1,
+  });
+  expect(short).toMatchObject({ passes: 1, fadeIn: 1000, fadeOut: 250 });
+});
+
+function mountStory(story: { render?: unknown }) {
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+  act(() => root?.render(createElement(story.render as ComponentType)));
+  return document.body;
+}
+
+it.each(['arrangement', 'groups'])(
+  'keeps the %s Controls playhead clamped and writes score scrubs back to Forge',
+  (score) => {
+    forge.update.mockClear();
+    forge.args = { score, duration: 1000, playhead: 1300 };
+    const host = mountStory(Controls);
+    const ruler = host.querySelector('[role="slider"][aria-label="playhead"]');
+    expect(ruler?.getAttribute('aria-valuenow')).toBe('1000');
+    act(() => ruler?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })));
+    expect(forge.update).toHaveBeenCalledWith({ playhead: 0 });
+  },
+);
+
+it('commits an unlocked clip’s keyboard move in the Groups story', () => {
+  const host = mountStory(Groups);
+  const settle = host.querySelector('polygon[aria-label^="settle"]');
+  expect(settle?.getAttribute('aria-label')).toContain('3.3');
+  const was = settle?.getAttribute('points');
+  act(() =>
+    settle?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
+  );
+  expect(host.querySelector('polygon[aria-label^="settle"]')?.getAttribute('points')).not.toBe(was);
 });

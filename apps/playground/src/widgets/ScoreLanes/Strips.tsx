@@ -20,7 +20,10 @@ export function Strips(props: ScoreLanesProps) {
   const svg = useRef<SVGSVGElement>(null);
   /** The pointer scrubbing, if one is. */
   const held = useRef<number | null>(null);
-  const played = `${useId().replace(/[^\w-]/g, '')}-played`;
+  const uid = useId().replace(/[^\w-]/g, '');
+  const played = `${uid}-played`;
+  const ahead = `${uid}-ahead`;
+  const playedWidth = scale.x(Math.max(0, Math.min(playhead, duration)));
   const scrub = (e: PointerEvent) => {
     const box = svg.current?.getBoundingClientRect();
     if (!box) return;
@@ -60,7 +63,10 @@ export function Strips(props: ScoreLanesProps) {
     >
       <defs>
         <clipPath id={played}>
-          <rect width={Math.max(0, scale.x(Math.min(playhead, duration)))} height={height} />
+          <rect width={playedWidth} height={height} />
+        </clipPath>
+        <clipPath id={ahead}>
+          <rect x={playedWidth} width={Math.max(0, WIDTH - playedWidth)} height={height} />
         </clipPath>
       </defs>
       <Ruler
@@ -86,6 +92,8 @@ export function Strips(props: ScoreLanesProps) {
             box={{ y, h: STRIP }}
             fallback={r.clip && clipPolygon(r.clip, scale, y, STRIP, duration)}
             played={`url(#${played})`}
+            ahead={`url(#${ahead})`}
+            duration={duration}
           />
         );
       })}

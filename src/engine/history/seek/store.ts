@@ -127,8 +127,9 @@ export interface Stand<V> {
   value: V | undefined;
   /** The latest copy in the line to take the key, by its place there. */
   at: number;
-  /** The first copy holding this same value; every copy from here to `at` holds it too. */
+  /** The first and last copies in the run holding this same value. */
   since: number;
+  until: number;
   /** Whether the copy at `at` deleted the key. */
   gone: boolean;
 }
@@ -171,7 +172,8 @@ export class Along<K, V> extends Store<K, V> {
 
   override set(key: K, value: V): void {
     const e = this.line.get(key);
-    if (e === undefined) this.line.set(key, { value, at: this.at, since: this.at, gone: false });
+    if (e === undefined)
+      this.line.set(key, { value, at: this.at, since: this.at, until: this.at, gone: false });
     else if (e.at > this.at) {
       this.backGone?.delete(key);
       this.own().set(key, value);
@@ -181,7 +183,8 @@ export class Along<K, V> extends Store<K, V> {
   override delete(key: K): void {
     const e = this.line.get(key);
     const at = this.at;
-    if (e === undefined) this.line.set(key, { value: undefined, at, since: at, gone: true });
+    if (e === undefined)
+      this.line.set(key, { value: undefined, at, since: at, until: at, gone: true });
     else if (e.at > at) {
       this.back?.delete(key);
       this.ownGone().set(key, true);
@@ -204,7 +207,7 @@ export class Along<K, V> extends Store<K, V> {
   private behind(key: K, e: Stand<V>): V | undefined {
     if (this.backGone?.get(key) === true) return undefined;
     let v = this.back?.get(key);
-    if (v !== undefined || this.at >= e.since) return v ?? e.value;
+    if (v !== undefined || (this.at >= e.since && this.at <= e.until)) return v ?? e.value;
     v = this.make(key, undefined, false);
     if (v !== undefined) this.own().set(key, v);
     return v;
@@ -212,8 +215,9 @@ export class Along<K, V> extends Store<K, V> {
 }
 
 function take<V>(e: Stand<V>, value: V, at: number): void {
-  if (value !== e.value) e.since = at;
+  if (value !== e.value || e.until < at - 1) e.since = at;
   e.value = value;
   e.at = at;
+  e.until = at;
   e.gone = false;
 }

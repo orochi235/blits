@@ -77,6 +77,29 @@ describe('track paths', () => {
     );
   });
 
+  it('keeps the final gradient color and computes ranges on long tracks', () => {
+    const at = Array.from({ length: 120 }, (_, i) => i);
+    const colors = at.map((i) => (i === 119 ? 'red' : 'blue'));
+    expect(stops(colors, at, 119).at(-1)).toEqual({ at: 1, color: 'red' });
+    const values = Array.from({ length: 200_000 }, (_, i) => i);
+    expect(spread(values).at(-1)).toBe(1);
+  });
+
+  it('normalizes the full span of large finite values', () => {
+    expect(spread([-1e308, 0, 1e308])).toEqual([0, 0.5, 1]);
+  });
+
+  it('fills each finite run to its own baseline and leaves gaps empty', () => {
+    const at = [0, 25, 50, 75, 100];
+    expect(area([1, 1, NaN, 1, 1], at, 100)).toBe(
+      'M0.00000,0.000 L0.25000,0.000 L0.25000,1 L0.00000,1 Z M0.75000,0.000 L1.00000,0.000 L1.00000,1 L0.75000,1 Z',
+    );
+    expect(area([NaN, NaN], [0, 100], 100)).toBe('');
+    expect(curve([NaN, 0.5, NaN, 0, 1], at, 100)).toBe(
+      'M0.25000,0.500 L0.25000,0.500 M0.75000,0.900 L1.00000,0.100',
+    );
+  });
+
   it('puts each sample where it was taken, so unevenly spaced samples of a ramp draw it straight', () => {
     // A ramp read on frames 0, 1, 3 and 4 of 4: spaced by index its middle would bend.
     const at = [0, 25, 75, 100];
@@ -228,7 +251,9 @@ describe('coursesOf, with gaps', () => {
 
   it('breaks a curve at a gap and spreads around it', () => {
     expect(spread([0, Number.NaN, 2])).toEqual([0, Number.NaN, 1]);
-    expect(curve([0, Number.NaN, 1], [0, 50, 100], 100, 0)).toBe('M0.00000,1.000 M1.00000,0.000');
+    expect(curve([0, Number.NaN, 1], [0, 50, 100], 100, 0)).toBe(
+      'M0.00000,1.000 L0.00000,1.000 M1.00000,0.000 L1.00000,0.000',
+    );
   });
 });
 

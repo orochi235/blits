@@ -1,5 +1,6 @@
 import { watched } from '@msb235/blits';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { appliedHistory } from '../src/history.js';
 import { MARK } from '../src/names.js';
 
 const stub = (value: string | null) =>
@@ -8,6 +9,7 @@ const stub = (value: string | null) =>
 describe('start', () => {
   afterEach(() => {
     watched().history = undefined;
+    Reflect.deleteProperty(globalThis, Symbol.for(MARK));
     vi.unstubAllGlobals();
     vi.resetModules();
   });
@@ -16,6 +18,8 @@ describe('start', () => {
     stub('10000');
     await import('../src/start.js');
     expect(watched().history?.ms).toBe(10_000);
+    stub(null);
+    expect(appliedHistory(MARK)).toBe(10_000);
   });
 
   it('leaves history off in a tab that did not ask', async () => {

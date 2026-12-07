@@ -23,9 +23,6 @@ export interface Stamp extends Moment {
   up: Stamp | null;
   /** A bound on how deep the stamps joined beneath it go, so joining the lower keeps paths short. */
   rank: number;
-  /** The records subjects left with after this seek's moment, and where it cut; null for none. */
-  left: Leavings<unknown> | null;
-  cut: Cut | null;
   /** Which seek filled it, counted from 1; 0 until then. */
   n: number;
   /** The store that made it; null on `gone`. */
@@ -37,8 +34,6 @@ const stamp = (of: object | null): Stamp => ({
   seq: 0,
   up: null,
   rank: 0,
-  left: null,
-  cut: null,
   n: 0,
   of,
 });
@@ -76,7 +71,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   /** What a record never stamped reads as: the first seek's. */
   private readonly first = this.stamp;
   /**
-   * By subject, the stamp its record was last put back, written or deleted at; none reads as
+   * By subject, the stamp its record was last put back or written at; none reads as
    * `first`. A record that reaches its subject is its own, and holds it as `restored` instead,
    * sparing a write here per subject a seek puts back; one that does not may stand for many.
    */
@@ -86,7 +81,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
    * is next put back. A seek back takes every leaving after its moment, so a later one takes only
    * earlier leavings, and the latest holds the record the subject had at the earliest moment since.
    */
-  private readonly went = new Store<I, Stamp>();
+  private readonly went = new Store<I, { n: number; held: Subject<unknown> | undefined }>();
   private seeks = 0;
   /**
    * The roots, each moment earlier than the next, held weakly: one no record can reach is never
@@ -129,18 +124,16 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   back(t: number, cut: Cut, left: Leavings<I> | null): void {
     const s = this.stamp;
     s.n = ++this.seeks;
-    if (left !== null) {
-      s.left = left as Leavings<unknown>;
-      s.cut = cut;
-      for (const e of left.all()) this.went.set(e.subject, s);
-    }
+    if (left !== null)
+      for (const { subject } of left.after(cut))
+        this.went.set(subject, { n: s.n, held: left.at(subject, cut) });
     // Every root at or after `t` now reads `t`, so they and `s` are joined under one.
     const roots = this.roots;
     let root = s;
     let ref: WeakRef<Stamp> | null = null;
     while (roots.length > 0) {
       const r = (roots[roots.length - 1] as WeakRef<Stamp>).deref();
-      if (r !== undefined && r.t < t) break;
+      if (r !== undefined && (r.t < t || (r.t === t && r.seq < cut.seq))) break;
       const w = roots.pop() as WeakRef<Stamp>;
       if (r === undefined) continue;
       if (r.rank > root.rank) {
@@ -194,7 +187,8 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   /** `get`, given what `own` holds for `key`. */
   private from(key: I, own: Subject<unknown> | undefined): Subject<unknown> | undefined {
     const mark = own?.reaches;
-    const at = (mark ? own.restored : this.at.get(key)) ?? this.first;
+    const previous = mark ? own.restored : this.at.get(key);
+    const at = previous ?? this.first;
     const now = this.stamp;
     if (at === now) return own;
     if (mark) own.restored = now;
@@ -203,17 +197,26 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
     // now. Leaving is a write, so only a seek since `at` was filled can have taken that leaving.
     const root = rootOf(at);
     const went = this.went.get(key);
-    let left: Subject<unknown> | undefined;
-    if (went !== undefined) {
-      this.went.delete(key);
-      if (went.n >= at.n) left = (went.left as Leavings<unknown>).at(key, went.cut as Cut);
+    const left = went !== undefined && went.n >= at.n ? went.held : undefined;
+    let made: Subject<unknown> | undefined;
+    try {
+      const live = left ?? this.now(key, own, root);
+      made = live && this.make(live, root, left === undefined);
+    } catch (error) {
+      // A nested read may have set or removed the record while the callback ran.
+      if (mark) {
+        if (own.restored === now) own.restored = previous ?? null;
+      } else if (this.at.get(key) === now && this.own.get(key) === own) {
+        if (previous == null) this.at.delete(key);
+        else this.at.set(key, previous);
+      }
+      throw error;
     }
-    const live = left ?? this.now(key, own, root);
-    const made = live && this.make(live, root, left === undefined);
+    if (went !== undefined && this.went.get(key) === went) this.went.delete(key);
     // Looked up again, not taken from `own`: a call made while it was put back may have set it.
     if (made === undefined) {
       this.shed(key);
-      if (mark) this.at.set(key, now);
+      this.at.delete(key);
     } else if (made !== own) this.set(key, made);
     else if (!made.reaches) this.at.set(key, now);
     return made;
@@ -237,7 +240,7 @@ export class Restored<I> extends Store<I, Subject<unknown>> {
   override delete(key: I): void {
     this.shed(key);
     this.went.delete(key);
-    this.at.set(key, this.stamp);
+    this.at.delete(key);
   }
 
   /** Lets go of the record held for `key`, stamping it `gone`. */

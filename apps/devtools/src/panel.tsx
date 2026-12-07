@@ -32,6 +32,7 @@ function App() {
       )}
       {s.state === 'attached' && (
         <Panel
+          key={s.attachment}
           docked
           source={source}
           bar={
@@ -40,8 +41,8 @@ function App() {
               disabled={s.changing}
               title={
                 s.history === null
-                  ? `reload the page, giving its mixes ${HISTORY_MS / 1000} s of history to scrub`
-                  : 'reload without history'
+                  ? `Reload and give mixes without explicit history a ${HISTORY_MS / 1000} s history buffer`
+                  : 'Reload without the DevTools history fallback'
               }
               onClick={status.toggle}
             >

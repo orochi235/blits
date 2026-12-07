@@ -74,6 +74,7 @@ export interface ClipLaneProps {
   track?: Track;
   /** The clip path that shows only what the playhead has passed. */
   played: string;
+  ahead: string;
   onBegin(e: PointerEvent, clip: Clip, handle: Handle): void;
   onBeginGroup(e: PointerEvent, clip: Clip): void;
   onKeyEdit(e: KeyboardEvent, clip: Clip, handle: Handle): void;
@@ -129,6 +130,8 @@ export function ClipLane(p: ClipLaneProps) {
         box={{ y: top, h }}
         fallback={c.skipped ? undefined : points}
         played={p.played}
+        ahead={p.ahead}
+        duration={duration}
       />
       {c.freezeBefore && bodyStart(c) > 0 && (
         <rect

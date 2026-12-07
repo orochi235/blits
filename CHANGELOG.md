@@ -15,6 +15,24 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 ### Fixed
 
 - The playground timing graph follows placement clocks and waits for queries and joins to resolve. Score links preserve multiline IDs and meet fade marks at their visible boundaries.
+- A failed callback during restoration leaves the subject eligible for restoration on its next read.
+
+- Seeking repeatedly at a paused mix time restores subject records from the correct numbered frame.
+
+- Dropping value-keyed subjects after a rewind releases their restoration entries.
+
+- A rewind releases discarded subject records once no subject needs them to restore its state.
+
+- Deleting a subject in a later projection stage preserves the records that earlier stages would actually read.
+
+- A failed store write while paging departed subjects can be retried without losing later departures.
+
+- Dropping a plotted subject before the first sync frees its index and no longer prevents later drops from expiring.
+
+- Projected drops hide NaN subject keys and preserve position lookups through large batches of drops.
+
+- Reading back before a drop restores the position of a subject keyed by NaN.
+- DevTools keeps its selection when a document finishes loading, clears the panel during reconnection, and reports when a history reload is canceled. The history button shows the fallback applied by the current document.
 
 - Reversing a fade preserves the current weight, clears completed rest handovers, and restores the voice's automatic exit schedule. A NaN fade time is rejected.
 

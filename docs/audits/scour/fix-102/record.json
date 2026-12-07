@@ -1,0 +1,215 @@
+{
+ "run": 102,
+ "area": "apps.devtools",
+ "commit": "cb932814fd581d4a0621244c04081030ed621db5",
+ "on": "main",
+ "ledgerCommit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T22:54:17.111Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "cb932814fd581d4a0621244c04081030ed621db5",
+   "defects": [
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/panel.tsx",
+      "apps/devtools/src/status.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts",
+      "apps/devtools/src/page.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/wire.ts",
+      "apps/devtools/src/page.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/status.ts",
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/worker.ts",
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/link.ts",
+      "apps/devtools/src/status.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/start.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/README.md",
+      "apps/devtools/src/start.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 2cc284db3a (guided)",
+     "sha": "2cc284db3a"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 2cc284db3a (guided)",
+     "sha": "2cc284db3a"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed eb89e3240c (guided)",
+     "sha": "eb89e3240c"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour102-apps.devtools-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5,
+     "total": 5
+    },
+    "tip": "1f0a09e46972dea64341375cce71e09a87caadec"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 6.263283333333334,
+   "guided": true
+  }
+ ]
+}
