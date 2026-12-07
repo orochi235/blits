@@ -1,6 +1,7 @@
 import type { Kit, Mix } from '@msb235/blits';
 import { type EmissionState, Matrix4, ParticleSystem } from 'three.quarks';
 import { Authored } from './authored.js';
+import { drainers, register, unregister, wholeCount } from './bursts.js';
 import { Carry, Sum } from './carry.js';
 import type { Emission } from './channels.js';
 import { type Host, type Source, wire } from './source.js';
@@ -63,7 +64,8 @@ export interface Driver<I, O = unknown> {
   burst(subject: I, n: number): void;
   /**
    * Probes every attached subject and emits what its `rate` owes for the mix time since the last
-   * write. Call it after `mix.sync`; the first write owes nothing. Returns `emitted`.
+   * write, or since the driver was made on its first write. Call it after `mix.sync`. Returns
+   * `emitted`.
    */
   write(): ReadonlyMap<I, number>;
   /**
@@ -82,36 +84,14 @@ interface Bound<O> {
   pose: O;
   /** What `rate` owes, below one particle. */
   carry: Carry | Sum;
-  count: number;
   /** Particles `burst` owes on the next write. */
   extra: number;
 }
 
-type Drained = ReadonlyMap<unknown, { extra: number }>;
-
-/**
- * The drivers with subjects attached that drain each tag of each mix. A burst one drains for
- * another's subject goes to that one, since a drain takes every event under its tag.
- */
-const draining = new WeakMap<object, Map<string, Set<Drained>>>();
-
-function drainers(mix: object, tag: string): Set<Drained> {
-  let tags = draining.get(mix);
-  if (tags === undefined) {
-    tags = new Map();
-    draining.set(mix, tags);
-  }
-  let set = tags.get(tag);
-  if (set === undefined) {
-    set = new Set();
-    tags.set(tag, set);
-  }
-  return set;
-}
-
-export function drive<I, O extends Partial<Emission>>(
+export function drive<I, O>(
   mix: Mix<I, O>,
-  opts: DriveOptions<O>,
+  opts: DriveOptions<O> &
+    (Pick<O, Extract<keyof O, keyof Emission>> extends Partial<Emission> ? unknown : never),
 ): Driver<I, O> {
   const kit = opts.kit as object;
   const applies = {
@@ -121,7 +101,7 @@ export function drive<I, O extends Partial<Emission>>(
     tint: 'tint' in kit,
   };
   const bound = new Map<I, Bound<O>>();
-  const others = opts.bursts === undefined ? undefined : drainers(mix, opts.bursts);
+  const tag = opts.bursts;
   const emitted = new Map<I, number>();
   const live = opts.capture === 'write';
   const systems = new Map<ParticleSystem, { authored: Authored; users: number }>();
@@ -138,10 +118,13 @@ export function drive<I, O extends Partial<Emission>>(
   };
 
   let played = mix.played;
+  let applying: Authored | undefined;
 
-  const emit = (b: Bound<O>): void => {
+  const emit = (subject: I, b: Bound<O>, count: number): boolean => {
     const at = typeof b.at === 'function' ? b.at() : b.at;
-    const o = b.pose.offset;
+    if (bound.get(subject) !== b) return false;
+    const pose = b.pose as Partial<Emission>;
+    const o = pose.offset;
     let x: number;
     let y: number;
     let z: number;
@@ -164,7 +147,6 @@ export function drive<I, O extends Partial<Emission>>(
     e[13] = y + (o?.[1] ?? 0);
     e[14] = z + (o?.[2] ?? 0);
     e[15] = 1;
-    b.authored.apply(b.pose);
     // Past the system's own bursts, and no time passing: exactly `count` particles, nothing else.
     state.burstIndex = b.system.emissionBursts.length;
     state.burstWaveIndex = 0;
@@ -172,9 +154,17 @@ export function drive<I, O extends Partial<Emission>>(
     state.burstParticleCount = 0;
     state.isBursting = false;
     state.time = 0;
-    state.waitEmiting = b.count;
+    state.waitEmiting = count;
     state.travelDistance = 0;
-    b.system.emit(0, state, matrix);
+    applying = b.authored;
+    try {
+      b.authored.apply(pose);
+      b.system.emit(0, state, matrix);
+    } finally {
+      b.authored.restore();
+      applying = undefined;
+    }
+    return true;
   };
 
   const host: Host<I, O> = {
@@ -198,7 +188,7 @@ export function drive<I, O extends Partial<Emission>>(
         systems.set(system, held);
       }
       held.users++;
-      others?.add(bound);
+      if (tag !== undefined && bound.size === 0) register(mix, tag, bound);
       bound.set(subject, {
         system,
         authored: held.authored,
@@ -207,7 +197,6 @@ export function drive<I, O extends Partial<Emission>>(
         world: frame === 'world',
         pose: {} as O,
         carry: opts.carry === 'float' ? new Sum() : new Carry(),
-        count: 0,
         extra: 0,
       });
     },
@@ -216,19 +205,18 @@ export function drive<I, O extends Partial<Emission>>(
       const b = bound.get(subject);
       if (b === undefined) return;
       bound.delete(subject);
-      if (bound.size === 0) others?.delete(bound);
+      if (bound.size === 0 && tag !== undefined) unregister(mix, tag, bound);
       const held = systems.get(b.system);
       if (held !== undefined && --held.users === 0) {
         // Captured at every write, they are already back, and the host may have edited them since.
-        if (!live) held.authored.restore();
+        if (!live && held.authored !== applying) held.authored.restore();
         systems.delete(b.system);
       }
     },
 
     burst(subject, n) {
       const b = bound.get(subject);
-      const whole = Math.floor(n);
-      if (b !== undefined && Number.isFinite(whole) && whole > 0) b.extra += whole;
+      if (b !== undefined) b.extra += wholeCount(n);
     },
 
     write() {
@@ -238,54 +226,62 @@ export function drive<I, O extends Partial<Emission>>(
       const dt = gone > 0 ? gone : 0;
       played = mix.played;
       if (live) for (const held of systems.values()) held.authored.capture();
-      // A subject that throws loses this frame's particles; the rest still emit, the authored
-      // values always go back, and the first error is rethrown once they have.
       let failed = false;
       let first: unknown;
+      const fail = (error: unknown): void => {
+        if (!failed) first = error;
+        failed = true;
+      };
+      const pending = new Map<I, { binding: Bound<O>; count: number }>();
       for (const [subject, b] of bound) {
+        pending.set(subject, { binding: b, count: b.extra });
+        b.extra = 0;
+      }
+      for (const [subject, frame] of pending) {
+        const b = frame.binding;
+        if (bound.get(subject) !== b) {
+          pending.delete(subject);
+          continue;
+        }
         try {
           mix.probe(subject, b.pose);
           const own = typeof b.rate === 'function' ? b.rate() : (b.rate ?? 0);
-          const r = (b.pose.rate ?? 0) + own;
+          const r = ((b.pose as Partial<Emission>).rate ?? 0) + own;
           if (Number.isFinite(r * dt) && r * dt > 0) b.carry.add(r, dt);
-          b.count = b.carry.take();
-        } catch (err) {
-          if (!failed) first = err;
-          failed = true;
+          frame.count += b.carry.take();
+        } catch (error) {
+          pending.delete(subject);
+          fail(error);
         }
       }
-      if (opts.bursts !== undefined)
-        for (const sent of mix.drain<Burst>(opts.bursts)) {
-          const n = Math.floor(sent.event.count);
-          if (!(Number.isFinite(n) && n > 0)) continue;
-          const b = bound.get(sent.subject);
-          if (b !== undefined) b.count += n;
-          else if (others !== undefined)
-            for (const other of others) {
-              const o = other.get(sent.subject);
-              if (o === undefined) continue;
-              o.extra += n;
-              break;
-            }
-        }
-      try {
-        for (const [subject, b] of bound) {
-          // A burst waits here, not in the probe loop, so a probe that throws does not lose it.
-          b.count += b.extra;
-          b.extra = 0;
-          if (b.count <= 0) continue;
-          try {
-            emit(b);
-            emitted.set(subject, b.count);
-          } catch (err) {
-            if (!failed) first = err;
-            failed = true;
-          } finally {
-            b.count = 0;
+      if (tag !== undefined) {
+        const others = drainers(mix, tag);
+        for (const sent of mix.drain<Burst | null>(tag)) {
+          const n = wholeCount(sent.event?.count);
+          if (n === 0) continue;
+          const frame = pending.get(sent.subject);
+          if (frame !== undefined) frame.count += n;
+          for (const other of others ?? []) {
+            if (other === bound) continue;
+            const o = other.get(sent.subject);
+            if (o !== undefined) o.extra += n;
           }
         }
-      } finally {
-        for (const held of systems.values()) held.authored.restore();
+      }
+      for (const [subject, { binding: b, count }] of pending) {
+        if (count <= 0 || bound.get(subject) !== b) continue;
+        const before = b.system.particleNum;
+        try {
+          if (!Number.isSafeInteger(count))
+            throw new RangeError(
+              'blits-quarks: a write owes more than a safe integer particle count',
+            );
+          if (emit(subject, b, count)) emitted.set(subject, count);
+        } catch (error) {
+          const born = b.system.particleNum - before;
+          if (born > 0) emitted.set(subject, born);
+          fail(error);
+        }
       }
       if (failed) throw first;
       return emitted;

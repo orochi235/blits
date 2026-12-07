@@ -124,19 +124,20 @@ batch.update(Number.isNaN(from) ? 0 : Math.max(0, m.now - from) / 1000);   // yo
   since the last write to its carry and emits the whole particles, on the frame exact arithmetic
   would (or as `carry` says), adds the floored `count` of each burst drained for it,
   and emits them all at `at + offset` with that subject's values. A rate or count at or below 0,
-  or not finite, adds nothing, and a burst for a subject not attached is ignored. Particles leave
+  or not finite, adds nothing. A finite rate above the safe integer count range throws.
+  A burst for a subject not attached is ignored. Particles leave
   at the subject's position but with the emitter's world rotation and scale, as of its last
   `matrixWorld` update, so a rotated emitter shape still points where you turned it.
   It returns `quarks.emitted`, a map from each subject that emitted to how many particles it did,
   bursts included, which the driver reuses: read it before the next `write`.
-- **If emitting a subject throws** (its `at`, or a behavior's `initialize`), that subject's
-  particles for the frame are dropped, every other subject still emits, including its drained
-  bursts, your authored values are put back, and then `write` rethrows the first error.
-  `quarks.emitted` still holds what the others emitted.
+- **If a subject fails**, a failed probe drops that subject's emission for the frame. Particles
+  quarks made before a behavior threw stay and are counted in `emitted`. The driver restores your
+  authored values and lets the other subjects emit before rethrowing the first error.
 
 `send` is also yours for anything else a discharge drives, such as flashes or audio: drain your own
 tags; the driver takes only the one you gave it. Two drivers on one mix may share a `bursts` tag:
-a burst one drains for the other's subject is emitted at the other's next `write`.
+a drained burst goes to every driver with an attachment for that subject. The driver that drains it
+emits during that write, and the other drivers emit during their next write.
 
 ## The clock and seeking
 
