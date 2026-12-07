@@ -339,3 +339,13 @@ it('rejects symbol channels', () => {
     /symbol channel names/,
   );
 });
+
+it('types subject callbacks from the mix subject', () => {
+  const m = mix<Part, Pose>(PART, {
+    keyOf: (subject) => subject.id,
+    labelOf: (subject) => subject.id.toUpperCase(),
+  });
+  expect(m.pose()).toEqual({ gain: 1, crawl: 0 });
+  // @ts-expect-error Subject callbacks cannot require an unrelated subject.
+  mix<Part, Pose>(PART, { keyOf: (subject: { key: number }) => subject.key });
+});
