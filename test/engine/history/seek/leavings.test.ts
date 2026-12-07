@@ -56,3 +56,21 @@ describe('the records subjects left a voice with', () => {
     expect(Leavings.from([])).toBeNull();
   });
 });
+
+it('retries a partial eviction at the leaving that failed to page', () => {
+  const first = left(a, 10, 1);
+  const second = left(b, 20, 2);
+  const l = Leavings.from([first, second]) as Leavings<unknown>;
+  const out: Left<unknown>[] = [];
+  expect(() =>
+    l.expire(30, (entry) => {
+      if (entry === second) throw new Error('paging failed');
+      out.push(entry);
+    }),
+  ).toThrow('paging failed');
+  expect(l.of(a)).toEqual([]);
+  expect(l.all()).toEqual([second]);
+  l.expire(30, (entry) => out.push(entry));
+  expect(out).toEqual([first, second]);
+  expect(l.empty).toBe(true);
+});

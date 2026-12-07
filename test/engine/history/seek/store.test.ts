@@ -114,3 +114,18 @@ describe('Along', () => {
     expect(copies[2]?.get('a')).toBe('z');
   });
 });
+
+it('does not extend a held value into unvisited copies when a later copy deletes it', () => {
+  const shared = new Store<string, Stand<string>>();
+  const copies = Array.from(
+    { length: 4 },
+    (_, at) => new Along(shared, at, (_k, _before, known) => (known ? 'known' : `made at ${at}`)),
+  );
+  copies[0]?.set('a', 'first');
+  copies[3]?.delete('a');
+
+  expect(copies[0]?.get('a')).toBe('first');
+  expect(copies[1]?.get('a')).toBe('made at 1');
+  expect(copies[2]?.get('a')).toBe('made at 2');
+  expect(copies[3]?.get('a')).toBeUndefined();
+});

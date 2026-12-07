@@ -227,3 +227,39 @@ describe("a chain's record found again", () => {
     expect(r.find(a, x)).toBeUndefined();
   });
 });
+
+it('keeps the earlier numbered restoration across repeated seeks at the same mix time', () => {
+  const own = new Store<string, ReturnType<typeof wholeRecord>>();
+  own.set('a', wholeRecord(null, true, undefined));
+  let restoredAt = 0;
+  const records = new Restored(
+    own,
+    (_key, held) => held,
+    (held, at) => {
+      restoredAt = at.seq;
+      return held;
+    },
+  );
+  records.back(100, { seq: 10, strict: false }, null);
+  records.back(100, { seq: 20, strict: false }, null);
+  records.get('a');
+  expect(restoredAt).toBe(10);
+});
+
+it('retries restoration if inspecting an unreached record throws', () => {
+  const own = new Store<string, ReturnType<typeof wholeRecord>>();
+  own.set('a', wholeRecord(null, false, undefined));
+  let inspect = true;
+  const records = new Restored(
+    own,
+    () => {
+      if (inspect) throw new Error('target failed');
+      return undefined;
+    },
+    (held) => held,
+  );
+  records.back(0, { seq: 1, strict: false }, null);
+  expect(() => records.get('a')).toThrow('target failed');
+  inspect = false;
+  expect(records.get('a')).toBeUndefined();
+});
