@@ -73,7 +73,7 @@ describe('the score timeline', () => {
       p.at(songMs(c) - 1500);
       const last = start.handles[start.voices.findIndex((v) => v.name === 'fa-la 4')];
       const out = marks().find((m) => m.voice === last?.id && m.mark === 'out')?.timestamp;
-      expect(out).toBeCloseTo(start.now + songMs(c) - 1500);
+      expect(out).toBeCloseTo(songMs(c) - 1500);
     } finally {
       p.close();
     }
