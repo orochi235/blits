@@ -245,4 +245,21 @@ describe('the explainer player', () => {
     expect(at[0] as number).toBeGreaterThanOrEqual(300 - FRAME);
     p.close();
   });
+
+  it('leaves a frame it returned as it was when it plays on', () => {
+    const traced: Scene<string, Pose, object> = {
+      ...scene,
+      record: ({ poses }) => [poses[0]?.x ?? 0],
+      ledger: { subject: (s) => s[0] as string, channels: ['x'] },
+    };
+    const p = new Player(traced, {}, { name: 'player-kept-frame', duration: 1000 });
+    const f = p.at(0);
+    const kept = { pose: f.poses[0], alone: f.alone[0], history: f.history.length };
+    p.at(300);
+    expect(f.t).toBe(0);
+    expect(f.poses[0]).toBe(kept.pose);
+    expect(f.alone[0]).toBe(kept.alone);
+    expect(f.history).toHaveLength(kept.history);
+    p.close();
+  });
 });

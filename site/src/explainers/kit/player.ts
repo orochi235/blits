@@ -197,11 +197,12 @@ export class Player<I, O, C> {
       t: Math.max(0, this.k) * FRAME,
       now: this.main.mix.now,
       subjects: this.subjects,
-      poses: this.poses,
+      // Copies, so a frame kept stays as it was when later frames are played.
+      poses: this.poses.slice(),
       voices: this.voices,
-      alone: this.alone,
+      alone: this.alone.slice(),
       handles: this.main.handles,
-      history: this.history.length > HISTORY ? this.history.slice(-HISTORY) : this.history,
+      history: this.history.slice(-HISTORY),
       hidden: this.hidden,
     };
   }
