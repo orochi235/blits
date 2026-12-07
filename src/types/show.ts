@@ -54,6 +54,11 @@ export interface CueBase {
  * @category show
  */
 export interface KindCue extends CueBase {
+  enter?: never;
+  active?: never;
+  exit?: never;
+  hold?: never;
+  blend?: never;
   /** Which of `play`'s kinds makes its voices. */
   kind: string;
   /** What the kind is handed. */
@@ -97,6 +102,12 @@ export interface Piece {
  * @category show
  */
 export interface ArcCue extends CueBase {
+  kind?: never;
+  params?: never;
+  length?: never;
+  end?: never;
+  ease?: never;
+  freeze?: never;
   enter?: Piece | readonly Piece[];
   active?: Piece | readonly Piece[];
   exit?: Piece | readonly Piece[];

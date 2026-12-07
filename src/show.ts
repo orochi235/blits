@@ -138,7 +138,7 @@ function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: stri
     checkLength(lengthOf(cue, show), where);
     return;
   }
-  const arc = cue as ArcCue;
+  const arc = cue;
   // An empty part is no part, as `playArc` plays it.
   if (!PARTS.some((part) => listOf(arc[part])?.length))
     throw new Error(`blits: ${where} names no kind, and no enter, active or exit`);
@@ -250,7 +250,7 @@ export function play<I, O, H = unknown>(
       cues = show.cues.map((cue, i) =>
         isKindCue(cue)
           ? playKind(mix, owner, cue, show, kinds, label(cue, i))
-          : [playArc(mix, owner, cue as ArcCue, kinds, label(cue, i))],
+          : [playArc(mix, owner, cue, kinds, label(cue, i))],
       );
     } catch (e) {
       owner.fade({ over: 0 });

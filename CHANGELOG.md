@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reject mixed kind and arc cue options in TypeScript, including cues assigned from variables.
+
 - Reject an owner remap on ArcSpec at typecheck time. Arc parts still accept remaps.
 
 - Document the finite-number requirement for serialized show parameters.

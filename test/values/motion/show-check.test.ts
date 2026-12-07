@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
-import { type Kind, play, type Show } from '../../../src/show.js';
+import { type Cue, type Kind, play, type Show } from '../../../src/show.js';
 import type { ArcSpec } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
@@ -35,6 +35,15 @@ it('accepts a remapped arc part and rejects a remap on the arc itself', () => {
   const remap = { curve: 'linear' } as const;
   expectTypeOf({ active: { ...active, remap } }).toMatchTypeOf<ArcSpec<Row, Pose>>();
   expectTypeOf({ active, remap }).not.toMatchTypeOf<ArcSpec<Row, Pose>>();
+});
+
+it('checks cue variants even when a cue is assigned from a variable', () => {
+  const kind = { kind: 'k', length: 100 };
+  const arc = { active: { kind: 'k' }, hold: 50 };
+  expectTypeOf(kind).toMatchTypeOf<Cue>();
+  expectTypeOf(arc).toMatchTypeOf<Cue>();
+  expectTypeOf({ ...kind, ...arc }).not.toMatchTypeOf<Cue>();
+  expectTypeOf({ ...arc, params: { level: 1 } }).not.toMatchTypeOf<Cue>();
 });
 
 describe('play checks a show before cueing any of it', () => {
