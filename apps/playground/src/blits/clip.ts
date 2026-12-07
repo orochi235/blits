@@ -113,6 +113,25 @@ export function clipOf(
 }
 
 /**
+ * Score ms a finite voice `v` under a group running back is drawn from, its `start` mark at
+ * `start`: where its group's clock comes back to its end, or `from`, its group's start. Undefined
+ * when it is not drawn so.
+ */
+export function enteredAt(
+  v: Voice,
+  h: Handle<Subject>,
+  start: number,
+  from?: number,
+): number | undefined {
+  const period = periodOf(v.patch) ?? 0;
+  if (clockOf(h.owner) >= 0 || !(period > 0)) return undefined;
+  const { pass, passes } = playOf(period, clockOf(h), passesOf(v), v.seek);
+  const length = pass * passes;
+  if (!Number.isFinite(length)) return undefined;
+  return Math.max(from ?? Number.NEGATIVE_INFINITY, start - length);
+}
+
+/**
  * A clip where blits put it: its `start` mark, and for a span's child how its fit left it. Under a
  * group running back, its `start` mark is where it runs back to its start and leaves, so it is
  * drawn from where its group's clock comes back to its end, or from `from`, its group's start.
@@ -125,9 +144,8 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
   if (clockOf(h.owner) < 0) {
-    const length = clip.pass * clip.passes;
-    if (!(period > 0) || !Number.isFinite(length)) return;
-    const enter = Math.max(from ?? Number.NEGATIVE_INFINITY, p.start - length);
+    const enter = enteredAt(v, h, p.start, from);
+    if (enter === undefined) return;
     Object.assign(clip, playOf(period, clock, passesOf(v), (p.start - enter) * Math.abs(clock)));
     clip.start = enter;
     return;

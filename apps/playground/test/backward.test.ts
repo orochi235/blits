@@ -107,6 +107,13 @@ describe('a group cued partway or backward', () => {
     expect(part).toMatchObject({ start: 50, pass: 400, passes: 0.5 });
   });
 
+  it('moves a member under a group run back by the drag, from where it is drawn', () => {
+    const c = under({ rate: -1, seek: 700 });
+    const built = compile(c, subjects);
+    const moved = applyEdit(c, { clip: 'a', kind: 'move', start: 260 }, built);
+    expect(moved.voices[0]?.start).toBe(90);
+  });
+
   it("notches a group's hits on its header, from its seek to its end, and none running back", () => {
     const hits = [
       { at: 50, event: 'behind' },

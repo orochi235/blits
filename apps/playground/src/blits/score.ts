@@ -10,7 +10,16 @@ import {
 } from '@pg/widgets/ScoreLanes';
 import { answers, MARKS, waitOn, waitsOnSelf } from './anchor';
 import { blendOf, syncBlend } from './blend';
-import { clipOf, freezeOf, passesOf, placeFrom, playOf, startsPartway, stopsOf } from './clip';
+import {
+  clipOf,
+  enteredAt,
+  freezeOf,
+  passesOf,
+  placeFrom,
+  playOf,
+  startsPartway,
+  stopsOf,
+} from './clip';
 import type { Built } from './compile';
 import { type Composition, periodOf, type Voice } from './composition';
 import { scopeOf } from './expr';
@@ -189,7 +198,7 @@ function edited(
   switch (edit.kind) {
     case 'move': {
       if (underSpan(c, v.id)) return v;
-      const start = startOf(v, edit.start, built);
+      const start = startOf(c, v, edit.start, built);
       return start === v.start ? v : { ...v, start };
     }
     case 'passes': {
@@ -231,10 +240,14 @@ function edited(
  * The `start` a clip moved to score ms `to` gives voice `v`: the move from where `built` drew it,
  * on the voice's owner's clock.
  */
-function startOf(v: Voice, to: number, built: Built | undefined): number {
+function startOf(c: Composition, v: Voice, to: number, built: Built | undefined): number {
   const h = built?.handles.get(v.id);
-  const drawn = h && built ? placedOf(built).get(v.id)?.start : undefined;
-  if (!h || drawn === undefined) return to;
+  const placed = built && placedOf(built);
+  const start = placed?.get(v.id)?.start;
+  if (!h || !placed || start === undefined) return to;
+  const g = c.groups?.find((x) => x.id === v.owner);
+  const from = g && (placed.get(g.id)?.start ?? g.start);
+  const drawn = enteredAt(v, h, start, from) ?? start;
   return Math.max(0, v.start + (to - drawn) * clockOf(h.owner));
 }
 
