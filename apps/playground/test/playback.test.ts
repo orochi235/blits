@@ -41,3 +41,46 @@ it('suspends playback on blur or scrub and rebases when restarting', () => {
     for (const mock of [focused, frame, cancel]) mock.mockRestore();
   }
 });
+
+function controls(at: number) {
+  const seek = vi.fn();
+  const p = { t: at, seek, rebase() {} } as unknown as Player;
+  const score = { current: { ...comp([]), length: 1000 } };
+  const opts = { loop: false, tick() {} };
+  const node = document.body.appendChild(document.createElement('div'));
+  const focused = vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+  const root = createRoot(node);
+  function Runs() {
+    const { playing, play } = usePlayback(p, score, opts);
+    return createElement(
+      'button',
+      { type: 'button', onClick: () => play(!playing) },
+      String(playing),
+    );
+  }
+  act(() => root.render(createElement(Runs)));
+  const button = node.querySelector('button') as HTMLButtonElement;
+  return {
+    button,
+    seek,
+    close: () => {
+      act(() => root.unmount());
+      node.remove();
+      focused.mockRestore();
+    },
+  };
+}
+
+it.each([
+  [995, false],
+  [1000, true],
+])('resumes from %s unless the endpoint has been reached', (at, restarts) => {
+  const ui = controls(at);
+  try {
+    act(() => ui.button.click());
+    act(() => ui.button.click());
+    expect(ui.seek).toHaveBeenCalledTimes(restarts ? 1 : 0);
+  } finally {
+    ui.close();
+  }
+});

@@ -1,5 +1,4 @@
 import type { Composition } from '@pg/blits/composition';
-import { FRAME } from '@pg/blits/frame';
 import type { Player } from '@pg/blits/player';
 import { type RefObject, useCallback, useEffect, useState } from 'react';
 
@@ -59,7 +58,7 @@ export function usePlayback(
 
   const play = useCallback(
     (on: boolean) => {
-      if (on && player.t >= comp.current.length - FRAME) player.seek(0);
+      if (on && player.t >= comp.current.length) player.seek(0);
       setPlaying(on);
     },
     [player, comp],
