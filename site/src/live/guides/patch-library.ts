@@ -95,7 +95,7 @@ export default demo((d) => {
     kit<GlowPose>({ ...glowChannels }),
     d.options('patch-library: lamps', {
       labelOf: (b: Bulb) => `lamp ${bulbs.indexOf(b) + 1}`,
-      history: { ...d.history(), every: 250 },
+      history: { ...d.history(), every: 250, inputs: true },
       host,
     }),
   );
@@ -129,8 +129,11 @@ export default demo((d) => {
 
   const faults = new Set<Fault>();
   const recue = () => {
-    const p = flicker(faults);
-    const problems = checkPatch(p, { subject: { x: 0, y: 0 }, kit: glowChannels });
+    const snapshot = new Set(faults);
+    const problems = checkPatch(flicker(snapshot), {
+      subject: { x: 0, y: 0 },
+      kit: glowChannels,
+    });
     const lines = [
       'checkPatch(flicker, { subject, kit: glowChannels })',
       ...(problems.length === 0 ? ['  []'] : problems.map((s) => `  ${s}`)),
@@ -139,7 +142,13 @@ export default demo((d) => {
     checked.textContent = lines.join('\n');
     // Read from the mix, which a seek back puts as it was, so no flicker it brings back stays on.
     for (const v of m.voices('flicker')) if (v.state !== 'fading') v.fade({ over: 300 });
-    m.cue({ patch: p, subjects: bulbs, fade: { in: 300 }, name: 'flicker', tags: ['flicker'] });
+    m.cue({
+      patch: flicker(snapshot),
+      subjects: bulbs,
+      fade: { in: 300 },
+      name: 'flicker',
+      tags: ['flicker'],
+    });
   };
   for (const [fault, b] of toggles)
     d.on(b, 'click', () => {
