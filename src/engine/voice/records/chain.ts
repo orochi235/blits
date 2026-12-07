@@ -5,6 +5,7 @@ import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../voice.js';
 import type { Share } from './everyone.js';
 import { wholeRecord } from './record.js';
+import { unreached } from './unreached.js';
 
 /** The first record of a subject no live voice reaches, so a probe of it still makes one lookup. */
 function stub(): Subject<unknown> {
@@ -31,6 +32,8 @@ export function relink<I, O>(
   const lanes = this.lanes;
   const slot = was !== undefined ? was.slot : lanes !== null ? lanes.number(subject) : -1;
   if (was === undefined && slot >= 0) this.places?.number(subject, slot);
+  const version = this.version;
+  const relinks = this.relinks;
   // A chain a seek kept for its number alone links afresh, as a subject first seen does.
   const sought = was !== undefined && slot >= 0 && lanes?.renew(slot) === true;
   // Where only voices over every subject changed since, those alone are taken off or put on.
@@ -38,9 +41,22 @@ export function relink<I, O>(
     was === undefined || sought
       ? undefined
       : this.steps.patch(was.voice === null ? null : was, was.version, this, subject, slot);
-  if (first === undefined) first = linkAll(this, subject, slot, was ?? null);
+  if (first === undefined) {
+    try {
+      first = linkAll(this, subject, slot, was ?? null);
+    } catch (error) {
+      // Retrying or dropping a subject must find the number allocated before the callback.
+      if (was === undefined && slot >= 0) {
+        const provisional = stub();
+        provisional.slot = slot;
+        this.chains.set(subject, provisional);
+        this.chained++;
+      }
+      throw error;
+    }
+  }
   const head = first ?? stub();
-  head.version = this.version;
+  head.version = version === this.version && relinks === this.relinks ? version : Number.NaN;
   if (was !== undefined && was !== head) {
     if (!sought) head.roles = was.roles;
     was.roles = null;
@@ -95,6 +111,15 @@ function linkAll<I, O>(
       const next = mine !== null && (voice === null || mine.id < voice.id) ? mine : voice;
       if (next === null) break;
       if (next === mine) j++;
+      while (
+        old !== null &&
+        (old.voice as Voice<I, O> | null)?.id !== undefined &&
+        (old.voice as Voice<I, O>).id < next.id
+      ) {
+        const detached = old;
+        old = old.next;
+        detached.next = null;
+      }
       // Taken before linking, which writes over `next`.
       const guess = old !== null && old.voice === next ? old : null;
       if (guess !== null) old = guess.next;
@@ -106,8 +131,14 @@ function linkAll<I, O>(
         else prev.next = held;
         prev = held;
       }
+      if (guess !== null && guess !== held) guess.next = null;
       if (next === voice) break;
     }
+  }
+  while (old !== null) {
+    const detached = old;
+    old = old.next;
+    detached.next = null;
   }
   return first;
 }
@@ -133,11 +164,14 @@ export function linkable<I, O>(
 
 /** Whether a voice reaches a subject by what its spec says: the subjects it names, or its `target`. */
 export function aims<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, subject: I): boolean {
-  return aimsAt(voice, subject, this.now);
+  if (voice.parted?.has(subject)) return false;
+  const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
+  if (held !== undefined) return held.reaches;
+  return !unreached(voice, slotOf(this, subject)) && aimsAt(voice, subject, this.now);
 }
 
 /** As `aims` at mix time `now`, counting a subject as faded out only by frame `seq`. */
-function aimsAt<I, O>(
+export function aimsAt<I, O>(
   voice: Voice<I, O>,
   subject: I,
   now: number,
@@ -168,7 +202,10 @@ export function heldAt<I, O>(
   now: number,
   seq: number,
 ): Subject<unknown> | undefined {
-  return held !== undefined && !held.reaches && aimsAt(voice, subject, now, seq) ? undefined : held;
+  if (held === undefined || held.reaches) return held;
+  if (held.metSeq >= 0) return held.metSeq <= seq ? held : undefined;
+  const left = voice.parted?.get(subject);
+  return left !== undefined && !(now < left.at) && left.seq <= seq ? held : undefined;
 }
 
 /**
@@ -184,7 +221,7 @@ export function changed<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   }
   mix.lanes?.touch(voice);
   if (voice.named === null) {
-    mix.steps.push(voice, ++mix.version);
+    mix.steps.push(voice, ++mix.version, voice.state === 'done');
     return;
   }
   // A mix that never linked a chain, as the gpu engine's need not, has none to make stale.

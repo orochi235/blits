@@ -297,7 +297,7 @@ export class Voice<I, O> {
    * Records whose `since` was still ahead when last worked out, which a later start, rate change
    * or seek moves; null while none are.
    */
-  early: Subject<unknown>[] | null = null;
+  early: Set<Subject<unknown>> | null = null;
   /**
    * A motion voice's subjects met inside their stagger and not yet found read since it ran out,
    * which `still` asks after. Unlike `early` it outlives a seek back, whose records come back only

@@ -44,9 +44,8 @@ export function copyAhead<I, O>(mix: Mixer<I, O>, c: Mixer<I, O>, pins = true): 
         link.at,
         (subject, before, known) => carry(link, subject, c, copy, before, known),
       );
-      const copy: Voice<I, O> = v.copy(store, undefined, true);
+      const copy: Voice<I, O> = v.copy(store);
       link.made = copy.made;
-      link.shared = copy.sharing;
       links.set(copy, link);
       copy.asked = link as Asked<I>;
       if (mix.leapt?.has(v)) {
@@ -105,7 +104,7 @@ export function recordOf<I, O>(
     const slot = slotOf(mix, subject);
     const share = mix.share as Share;
     if (!share.sighted(voice, slot)) return undefined;
-    const all = voice.everyone as Subject<unknown>;
+    const all = { ...(voice.everyone as Subject<unknown>) };
     share.open(voice, all, slot);
     all.weight = share.weightAt(voice, slot);
     return all;
@@ -136,9 +135,8 @@ class Link implements Asked<unknown> {
   /** The voice in the live mix the copies descend from. */
   readonly live: Voice<unknown, unknown>;
   private readonly preview: Asked<unknown> | undefined;
-  /** The copy's `made` and `sharing` as it was made. */
+  /** The copy's `made` as it was made. */
   made = 0;
-  shared = false;
   /** Whether the copy has taken a record from `voice`. */
   filled = false;
   /** The store the copies descending from one live voice share, and this copy's place along it. */
@@ -184,7 +182,6 @@ function empty(voice: Voice<unknown, unknown>, link: Link): boolean {
   return (
     voice.made === link.made &&
     !link.filled &&
-    !link.shared &&
     voice.unreached === null &&
     voice.unreachedBits === null
   );
@@ -235,6 +232,7 @@ function carry<I, O>(
   }
   if (live === undefined) return undefined;
   const h = handable(mix, voice, live) ? handOn(live) : copyHeld(voice, live);
+  if (voice.sharing) h.probed = live.probed;
   if (h.reaches && !(h.since <= mix.now)) {
     const since = h.since;
     originate(c, copy, h);

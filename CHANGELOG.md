@@ -46,6 +46,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Reading another motion inside an easing cannot replace the outer motion’s position or velocity.
 
 - Motion reads inside a custom easing preserve the outer tween’s velocity calculation.
+- Shared function patches preserve each subject's frame gap when touched or projected, and keep state saved on the first call from a lane.
+
+- Dropping a subject releases its waiting patch state and updates the shared voice's count for fading at rest.
+
+- Target answers already seen by a voice remain consistent in trace plans and when seeking through history.
+
+- A failed subject callback keeps its lane number available for retry or drop. Cues made during a callback appear on the next read.
+
+- Retired voices release successor records when chains relink and no longer retain their patch state through the chain change log.
 
 - CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
 

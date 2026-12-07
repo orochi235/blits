@@ -120,8 +120,8 @@ describe.each([{ lanes: false }, { lanes: true }])(
         for (const s of all) m.drop(s);
         for (let t = 48; t <= 2000; t += 16) m.sync(t);
         expect(m.inert).toBe(true);
-        const early = (m as unknown as { cued: { early: unknown[] | null }[] }).cued[0]?.early;
-        expect(early?.length ?? 0).toBe(0);
+        const early = (m as unknown as { cued: { early: Set<unknown> | null }[] }).cued[0]?.early;
+        expect(early?.size ?? 0).toBe(0);
       });
     }
 
@@ -132,8 +132,8 @@ describe.each([{ lanes: false }, { lanes: true }])(
         m.sync(i * 10);
         m.probe({ id: i });
       }
-      const early = (m as unknown as { cued: { early: unknown[] | null }[] }).cued[0]?.early;
-      expect(early?.length).toBe(1);
+      const early = (m as unknown as { cued: { early: Set<unknown> | null }[] }).cued[0]?.early;
+      expect(early?.size).toBe(1);
     });
 
     it('under history, keeps those it met and found read no longer than memory', () => {
