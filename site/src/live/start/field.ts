@@ -9,6 +9,9 @@ export interface Dot {
 export const COLS = 40;
 export const ROWS = 12;
 const HEIGHT = 260;
+const RADIUS = 8;
+const EDGE_Y = RADIUS + 5;
+const edgeX = (width: number) => Math.min(RADIUS, width / 2);
 
 /** A canvas in `root` with a `COLS` × `ROWS` grid of dots, and where the pointer is over it. */
 export function field(root: HTMLElement) {
@@ -35,7 +38,11 @@ export function field(root: HTMLElement) {
   };
   const move = (e: PointerEvent) => {
     const box = canvas.getBoundingClientRect();
-    at((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
+    if (box.width <= 2 * RADIUS || box.height === 0) return;
+    at(
+      (e.clientX - box.left - RADIUS) / (box.width - 2 * RADIUS),
+      ((e.clientY - box.top) * (HEIGHT / box.height) - EDGE_Y) / (HEIGHT - 2 * EDGE_Y),
+    );
   };
   const leave = () => at(-1, -1);
   canvas.addEventListener('pointermove', move);
@@ -70,7 +77,14 @@ export function field(root: HTMLElement) {
     dot(dot: Dot, lift: number, size: number, alpha: number) {
       ctx.globalAlpha = alpha;
       ctx.beginPath();
-      ctx.arc(dot.x * width, dot.y * HEIGHT - lift, size, 0, 2 * Math.PI);
+      const x = edgeX(width);
+      ctx.arc(
+        x + dot.x * (width - 2 * x),
+        EDGE_Y + dot.y * (HEIGHT - 2 * EDGE_Y) - lift,
+        Math.min(size, x),
+        0,
+        2 * Math.PI,
+      );
       ctx.fill();
     },
   };
