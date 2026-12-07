@@ -180,7 +180,6 @@ export function lag<I, H = unknown>(
 
 interface Gated {
   on: boolean;
-  seen: number;
 }
 
 /**
@@ -196,11 +195,10 @@ export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Sig
   const read = (subject: I, setting: Setting<void, H>): number => {
     const f = notesOf(read);
     const input = of(subject, setting);
-    const held = setting.keep<Gated>(read, () => ({ on: input >= on, seen: Number.NaN }));
-    if (setting.timestamp !== held.seen) {
-      held.on = input >= on ? true : input <= off ? false : held.on;
-      held.seen = setting.timestamp;
-    }
+    // Every read updates it, a second one at the same mix time too: a read with the same input
+    // changes nothing, and a paused clock repeats its time across frames.
+    const held = setting.keep<Gated>(read, () => ({ on: input >= on }));
+    held.on = input >= on ? true : input <= off ? false : held.on;
     note(f, 0, 0, setting.timestamp);
     return held.on ? 1 : 0;
   };

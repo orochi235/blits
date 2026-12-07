@@ -62,3 +62,17 @@ describe('a follower over an input that reads NaN a while', () => {
       expect(w(part, frame(48, 16))).toBe(1);
     });
 });
+
+describe('a gate on a clock standing still', () => {
+  it('switches on an input set while mix time holds', () => {
+    const k = level<Part>(0);
+    const w = gate<Part>(k, { on: 0.6, off: 0.4 });
+    expect(w(part, frame(100, 16))).toBe(0);
+    k.set(1);
+    expect(w(part, frame(100, 0))).toBe(1);
+    k.set(0.5);
+    expect(w(part, frame(100, 0))).toBe(1);
+    k.set(0);
+    expect(w(part, frame(100, 0))).toBe(0);
+  });
+});
