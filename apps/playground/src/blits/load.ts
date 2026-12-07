@@ -29,6 +29,8 @@ type Rec = Record<string, unknown>;
 const obj = (v: unknown): v is Rec => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const str = (v: unknown): v is string => typeof v === 'string';
+/** An id the panels' owner menus can tell from `''`, which they write for the mix. */
+const id = (v: unknown) => str(v) && v !== '';
 const opt = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v);
 const expr = (v: unknown) => obj(v) && str(v.code);
 const count = (v: unknown, max = Infinity) =>
@@ -129,7 +131,7 @@ const marked = (v: Rec, pass?: number) =>
 
 const voice = (v: unknown) =>
   obj(v) &&
-  str(v.id) &&
+  id(v.id) &&
   str(v.name) &&
   num(v.hue) &&
   num(v.start) &&
@@ -169,7 +171,7 @@ const spanSettings = (v: unknown) =>
 
 const group = (v: unknown) =>
   obj(v) &&
-  str(v.id) &&
+  id(v.id) &&
   str(v.name) &&
   num(v.hue) &&
   oneOf('owner', 'span')(v.kind) &&
