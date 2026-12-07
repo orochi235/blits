@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Match CPU role averaging for two GPU angles pointing in opposite directions.
+
 - Preserve GPU tween start and end values when subtracting their endpoints would lose precision or overflow.
 
 - Keep near-critically damped GPU springs finite when their two roots round to the same f32.

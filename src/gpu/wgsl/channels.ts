@@ -26,6 +26,8 @@ export interface ChannelCode {
    * straight.
    */
   readonly lerp?: string;
+  /** The WGSL divisor for a role that averages angles. */
+  readonly roleTurn?: string;
   /**
    * The channel's `lerp` where its axes do not interpolate apart, as a hue's do not: a WGSL
    * expression of `x` and `y`, each `array<f32, input>`, and `u`. Takes the place of `lerp`.
@@ -50,6 +52,11 @@ export function lerpWgsl(
   if (code?.lerpAll !== undefined)
     return `{ let x = ${x}; let y = ${y}; let u = ${u}; ${out} = ${code.lerpAll}; }`;
   return `for (var a = 0u; a < ${n}u; a++) { let x = ${x}[a]; let y = ${y}[a]; let u = ${u}; ${out}[a] = ${code?.lerp ?? STRAIGHT}; }`;
+}
+
+export function roleLerpWgsl(code: ChannelCode | undefined, axes: number, into: string): string {
+  if (code?.roleTurn === undefined) return lerpWgsl(code, axes, into, into, 'v', 'w / total');
+  return `for (var a = 0u; a < ${axes}u; a++) { ${into}[a] = blits_role_turn(${into}[a], v[a], t, w, ${code.roleTurn}); }`;
 }
 
 /** A runner's or channel's `helpers`, as a list. */
@@ -107,10 +114,22 @@ const SHORT_WAY = `fn blits_short_way(d: f32, turn: f32) -> f32 {
   if (s >= turn * 0.5) { s = s - turn; }
   if (s < -turn * 0.5) { s = s + turn; }
   return s;
+}
+fn blits_role_turn(x: f32, y: f32, wx: f32, wy: f32, turn: f32) -> f32 {
+  let x0 = blits_short_way(x, turn);
+  let y0 = blits_short_way(y, turn);
+  let delta = blits_short_way(y0 - x0, turn);
+  let total = wx + wy;
+  if (abs(delta) == turn * 0.5) {
+    if (wx == wy) { return (x0 + y0) * 0.5; }
+    if (wy > wx) { return y0 + blits_short_way(x0 - y0, turn) * (wx / total); }
+  }
+  return x0 + delta * (wy / total);
 }`;
 
 function angleDivisor(turn: number): string {
-  if (Math.fround(turn) === 0) throw new RangeError(`a turn of ${turn}, which rounds to zero in f32`);
+  if (Math.fround(turn) === 0)
+    throw new RangeError(`a turn of ${turn}, which rounds to zero in f32`);
   return literal(turn);
 }
 
@@ -125,6 +144,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
       helpers: SHORT_WAY,
       fold: `acc[0] = acc[0] + blits_short_way(v[0], ${t}) * w;`,
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
+      roleTurn: t,
     };
   }
   if (n?.turns !== undefined) {
@@ -139,6 +159,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
       helpers: SHORT_WAY,
       fold: `for (var a = 0u; a < ${n.axes}u; a++) { acc[a] = acc[a] + blits_short_way(v[a], ${t}) * w; }`,
       lerp: `x + blits_short_way(y - x, ${t}) * u`,
+      roleTurn: t,
     };
   }
   if (n !== undefined && n.turn === undefined && n.op in OPS) {

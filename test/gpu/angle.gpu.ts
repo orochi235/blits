@@ -66,3 +66,13 @@ test('angle: a role of unequal weights, the short way across 0', (d) =>
     { k: 350, role: 'a', weight: 0.3 },
     { k: 20, role: 'a', weight: 0.9 },
   ]));
+
+for (const [a, b] of [
+  [270, 90],
+  [90, 270],
+] as const)
+  test(`angle: opposite role members ${a} and ${b} cancel around zero`, (d) =>
+    agree(d, [
+      { k: a, role: 'a' },
+      { k: b, role: 'a' },
+    ]));
