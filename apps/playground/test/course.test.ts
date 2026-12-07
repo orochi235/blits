@@ -1,6 +1,6 @@
 import { mix, watched } from '@msb235/blits';
 import type { Voice } from '@pg/blits/composition';
-import { coursesOf, tracing, weighing } from '@pg/blits/course';
+import { coursesOf, tracing, tracksOf, weighing } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { KIT } from '@pg/blits/kit';
 import { area, curve, spread, stops } from '@pg/widgets/ScoreLanes/track';
@@ -266,4 +266,14 @@ describe('the track passes', () => {
     }
     expect(watched().entries().length).toBe(open);
   });
+});
+
+it('finds a moving channel in a track with more samples than call arguments', () => {
+  const c = comp([]);
+  const values = Array.from({ length: 200_000 }, (_, i) => i);
+  const tracks = tracksOf(
+    { comp: c, at: [], weights: new Map([['a', []]]) },
+    { comp: c, subject: 0, values: new Map([['a', [values]]]), colors: new Map() },
+  );
+  expect(tracks.get('a')?.values).toBe(values);
 });

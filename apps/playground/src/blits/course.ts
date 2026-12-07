@@ -187,8 +187,14 @@ export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
     NUMBERS.forEach(([name], j) => {
       const row = rows?.[j];
       if (!row || row.length === 0) return;
-      const known = row.filter(Number.isFinite);
-      const r = known.length === 0 ? 0 : Math.max(...known) - Math.min(...known);
+      let min = Infinity;
+      let max = -Infinity;
+      for (const v of row) {
+        if (!Number.isFinite(v)) continue;
+        min = Math.min(min, v);
+        max = Math.max(max, v);
+      }
+      const r = max - min;
       if (!(r > range)) return;
       range = r;
       track.channel = name;
