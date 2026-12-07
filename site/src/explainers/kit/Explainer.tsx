@@ -119,8 +119,10 @@ function ExplainerBody<I, O, C>({
 }: ExplainerProps<I, O, C>) {
   const s = (schema ?? noConfig) as Schema<C>;
   const [config, setConfig] = useState<C>(() => s.defaults());
-  const controls = schemaFor?.(config) ?? schema;
-  const resolved = useMemo(() => (controls ? resolveConfigSchema(controls) : null), [controls]);
+  const resolved = useMemo(() => {
+    const controls = schemaFor?.(config) ?? schema;
+    return controls ? resolveConfigSchema(controls) : null;
+  }, [schemaFor, config, schema]);
   const [switches, setSwitches] = useState<Record<string, boolean>>({});
   const built = useMemo(() => scene(config), [scene, config]);
   const duration = typeof length === 'function' ? length(config) : length;

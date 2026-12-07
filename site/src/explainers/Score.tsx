@@ -1,6 +1,7 @@
 import { f } from '@weasel-js/labkit';
 import { Explainer } from './kit/Explainer';
 import type { Scene } from './kit/scene';
+import { cutEvents } from './score/cut';
 import { choir, primeOn, type Singers, soundWanted } from './score/sing';
 import {
   cutEnd,
@@ -16,9 +17,6 @@ import {
   voices,
 } from './score/song';
 import { stage } from './score/stage';
-
-/** The voice the cut fades. */
-const CUT = 'line 2';
 
 const SOUND = 'Sound';
 primeOn(SOUND);
@@ -52,17 +50,7 @@ function scene(c: Config): Scene<Syllable, Pose, Config> {
     subjects: () => SUBJECTS,
     voices: () => voices(c),
     attach: (m) => (c.sound ? choir(m, c.singers) : { close() {} }),
-    events: () => {
-      if (!Number.isFinite(c.cut)) return [];
-      const cut = voices(c).flatMap((v, i) => (v.name === CUT || v.name === 'chords 2' ? [i] : []));
-      return [{
-        at: c.cut,
-        afterSync: true,
-        run: (_m, handles) => {
-          for (const i of cut) handles[i]?.fade();
-        },
-      }];
-    },
+    events: () => cutEvents(c),
   };
 }
 
