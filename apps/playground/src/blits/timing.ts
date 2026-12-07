@@ -87,16 +87,18 @@ class Builder {
 
   /** The node `asker`'s anchor waits on for `q`: a voice, a group, a mark, or a query over voices. */
   source(q: string | Query, asker: Item, mark: MarkName, path: string): string {
-    const score = typeof q === 'string' ? undefined : q.score;
+    const query: Query = typeof q === 'string' ? { name: q } : q;
+    const score = query.score;
+    // blits hears the host only for a query naming a score, or an asker no group holds.
+    const hears = query.writes === undefined && (score !== undefined || asker.owner === undefined);
     const plain =
-      typeof q === 'string' ||
-      (q.tag === undefined && q.writes === undefined && q.resolver === undefined);
-    const name = typeof q === 'string' ? q : q.name;
+      query.tag === undefined && query.writes === undefined && query.resolver === undefined;
+    const name = query.name;
     if (plain && name !== undefined) {
       const x = this.items.find((x) => x.name === name && answers(asker, x, score));
-      return x ? nodeOf(x) : this.mark(score ?? asker.score, name);
+      if (x) return nodeOf(x);
+      if (hears) return this.mark(score ?? asker.score, name);
     }
-    const query = q as Query;
     const found = this.c.voices.filter(
       (v) =>
         answers(asker, v, score) &&

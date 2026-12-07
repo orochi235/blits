@@ -50,7 +50,7 @@ describe('timingOf', () => {
     expect(edges(marksHits)).toContainEqual(['mark::beat', 'voice:on-beat', 'start with']);
   });
 
-  it("draws a name only from a sibling on the asker's score, as blits finds it, else a mark", () => {
+  it("draws a name only from a sibling on the asker's score, as blits finds it, else a mark it can hear", () => {
     const c = comp(
       [
         voice({ id: 'b', patch: keys }),
@@ -59,15 +59,24 @@ describe('timingOf', () => {
         voice({ id: 'd', patch: keys, owner: 'g', anchor: { start: { after: { name: 'b' } } } }),
         voice({ id: 'e', patch: keys, owner: 'g', anchor: { start: { after: 'h' } } }),
         voice({ id: 'f', patch: keys, owner: 'g', anchor: { start: { after: 'k' } } }),
+        voice({
+          id: 'm',
+          patch: keys,
+          owner: 'g',
+          anchor: { start: { after: { name: 'z', score: 's' } } },
+        }),
       ],
       [group({ id: 'g' }), group({ id: 'h', score: 's' }), group({ id: 'k' })],
     );
     const from = (to: string) => edges(c).find(([, t]) => t === `voice:${to}`)?.[0];
-    expect(from('a')).toBe('mark::b');
+    // A voice a group holds hears the host only through a query naming a score.
+    expect(from('a')).toBe('query:a:start');
+    expect(timingOf(c).nodes.find((n) => n.id === 'query:a:start')?.detail).toBe('no voice yet');
     expect(from('c')).toBe('mark:s:b');
-    expect(from('d')).toBe('mark::b');
-    expect(from('e')).toBe('mark::h');
-    expect(from('f')).toBe('mark::k');
+    expect(from('d')).toBe('query:d:start');
+    expect(from('e')).toBe('query:e:start');
+    expect(from('f')).toBe('query:f:start');
+    expect(from('m')).toBe('mark:s:z');
     expect(
       edges(
         comp(
