@@ -1,0 +1,456 @@
+{
+ "area": "panel.index",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "packages/panel/src/index.ts",
+  "packages/panel/src/marks.ts",
+  "packages/panel/src/mount.tsx",
+  "packages/panel/src/pose.ts",
+  "packages/panel/src/protocol.ts",
+  "packages/panel/src/store.ts",
+  "packages/panel/src/styles.ts",
+  "packages/panel/src/wire.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1970452,
+   "minutes": 2.0074,
+   "at": "2026-12-07T04:23:21.847Z",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.174234,
+   "minutes": 1.5955166666666667,
+   "at": "2026-12-07T04:24:58.283Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2834816,
+   "minutes": 2.2454666666666667,
+   "at": "2026-12-07T04:27:13.756Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A failed mount leaves the default history installed and can leave a panel host in the DOM",
+   "where": "packages/panel/src/mount.tsx:59 (mount)",
+   "severity": "medium",
+   "scenario": "Mount with one already watched mix whose subject label callback throws during the agent's initial pick. The host has already been appended and the default history installed. The agent cleans up its own hooks and rethrows, and mount never returns a disposer for its host or history. Mounting before document.body exists likewise leaves the changed history behind.",
+   "size": "function",
+   "cause": "mount has no rollback on setup failure",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/panel/src/mount.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "The wire codec changes ordinary records that look like its number marker",
+   "where": "packages/panel/src/wire.ts:22 (decode)",
+   "severity": "low",
+   "scenario": "A caller of the exported codec round-trips { $n: \"123\" }. Encoding emits the record unchanged, then decoding replaces the entire record with 123. A literal { $n: \"NaN\" } is indistinguishable from the encoding of NaN.",
+   "size": "design",
+   "cause": "special-number marker collides with unescaped records",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A second wire subscriber misses the current state",
+   "where": "packages/panel/src/wire.ts:42 (wireSource)",
+   "severity": "medium",
+   "scenario": "Subscribe a panel over the wire, let the initial state arrive, then subscribe a second panel to the same Source while the first stays mounted. The second sees no initial mixes or selection and can remain empty while the selection is unchanged. Direct agent subscribers each get the current state upon subscribing.",
+   "size": "design",
+   "cause": "only the first subscriber requests a snapshot and the adapter caches none",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/panel/src/wire.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "A synchronous refresh can leave a second page subscription active after teardown",
+   "where": "packages/panel/src/wire.ts:68 (serve)",
+   "severity": "medium",
+   "scenario": "Join two Wire ends with synchronous delivery, as in the wire tests. Have a panel subscriber call refresh once when it gets the first snapshot event. While serve is still inside source.subscribe, hello reenters listen before off has been assigned. Both subscriptions register, and the inner cleanup is overwritten when the outer subscribe returns. Subsequent events arrive twice, and stopping serve leaves one forwarding callback installed.",
+   "size": "function",
+   "cause": "subscription cleanup is assigned after reentrant snapshot delivery",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A slow ramp to a pause hides marks that are within the plot's mix-time range",
+   "where": "packages/panel/src/marks.ts:18 (marksOf)",
+   "severity": "medium",
+   "scenario": "With a mix running at 0.1, ramp to zero over 100,000 host ms and announce a mark 40,000 host ms ahead. The mark maps to 3,200 mix ms ahead and the clock is still moving there. The inverse for 30,000 mix ms ahead is infinite because the ramp only advances 5,000 mix ms in total. The host-time fallback queries just 30,000 host ms ahead, so the mark is never considered on that frame.",
+   "size": "function",
+   "cause": "mix-time cap reused as a host-time cutoff",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/panel/src/marks.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "Paths containing dots or brackets overwrite other pose values",
+   "where": "packages/panel/src/pose.ts:15 (flatten)",
+   "severity": "medium",
+   "scenario": "Flatten { \"position[0]\": 5, position: [9] }, or read a pose with both a channel named \"at.x\" and an affine channel named \"at\". The literal name and the generated component path share one record key. One value disappears and the surviving value depends on traversal order.",
+   "size": "design",
+   "cause": "literal field names and generated path segments share an unescaped key space",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/panel/src/pose.ts"
+   ]
+  },
+  {
+   "id": "D7",
+   "claim": "Pose fields deeper than three segments vanish from plots",
+   "where": "packages/panel/src/pose.ts:14 (flatten)",
+   "severity": "low",
+   "scenario": "A custom channel holds a pose value shaped like { transform: { offset: { x: 5 } } } under a field named \"body\". readPose starts flattening \"body\" at depth 1. It reaches the \"body.transform.offset\" object at depth 3 and stops before reading x, leaving the channel out of the sample.",
+   "size": "function",
+   "cause": "fixed depth limit silently truncates acyclic values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "packages/panel/src/pose.ts"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "A pose field named __proto__ is dropped",
+   "where": "packages/panel/src/pose.ts:46 (readPose)",
+   "severity": "low",
+   "scenario": "Read a pose with an own computed color field [\"__proto__\"] and a matching color channel. Assigning the CSS color array to colors[\"__proto__\"] on a plain object changes the record's prototype instead of creating an own field, so Samples.series never sees that channel. The numeric form is also lost when flatten writes a number to the inherited setter.",
+   "size": "function",
+   "cause": "data-derived keys written to ordinary object prototypes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reverse playback returns marks in descending plot time",
+   "where": "packages/panel/src/marks.ts:34 (marksOf)",
+   "severity": "low",
+   "scenario": "With enough recorded history, at mix time 1,000 set the rate to -1 and have two announcements pinned 10 and 20 host ms after the current timestamp. Both fall within the history window and pass the inverse check. The core lists them in host timestamp order, so the panel emits positions 990 then 980, although the marks event promises earliest plot time first.",
+   "size": "line",
+   "cause": "host timestamp order preserved after a decreasing clock conversion",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Refresh can leave plot samples from the previous page",
+   "where": "packages/panel/src/wire.ts:53 (wireSource.refresh)",
+   "severity": "medium",
+   "scenario": "Keep a Panel mounted across replacement of its page-side agent. The new agent already has a picked subject, and the new mix shares a plotted channel with the old mix. The hello resubscribes to the new agent, whose snapshot updates the pick but sends no samples reset. When the new page sends a sample later than the last old sample, the plot keeps and can display both pages' points together.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "refresh snapshot omits sample reset and backfill",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A non-object JSON message throws in both wire receivers",
+   "where": "packages/panel/src/wire.ts:39 (wireSource), packages/panel/src/wire.ts:72 (serve)",
+   "severity": "low",
+   "scenario": "A wrapper on a shared wire sends the valid JSON control payload \"null\". The decoder returns null and the receiver applies the in operator to it, throwing from the message listener. On a synchronous wire that exception also escapes the sender.",
+   "size": "function",
+   "cause": "decoded envelope used without checking its type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Reversing a mix can place a past mark ahead of the playhead.",
+   "where": "packages/panel/src/marks.ts:22 (marksOf)",
+   "severity": "medium",
+   "scenario": "A mix with retained history runs at rate 1 through host time 1000 and has an announced mark at host time 900. Set its rate to -1 at 1000 → the drive's conversion extrapolates its new negative rate backward and places the mark at mix time 1100. The mark occurred at mix time 900 and should stay there.",
+   "fix": [
+    "packages/panel/src/marks.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "current drive extrapolated over historical host timestamps",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Disconnecting the wire during the initial snapshot can leak a listener.",
+   "where": "packages/panel/src/wire.ts:75 (serve)",
+   "severity": "medium",
+   "scenario": "Start serving an agent over a runtime port that disconnects before the first synchronous snapshot send. The port's send throws → serve exits after installing its wire listener and before returning the disposer. The agent has also added the snapshot callback to its subscriber set, so later events can keep attempting to send on the dead port.",
+   "fix": [
+    "packages/panel/src/wire.ts",
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "synchronous initial send can throw before subscription setup returns cleanup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Unmounting the first default panel disables history for the second panel.",
+   "where": "packages/panel/src/mount.tsx:32 (mount)",
+   "severity": "low",
+   "scenario": "With no app history, call mount() twice. The second panel uses the 10 s default already present. Dispose the first while leaving the second open, then create a mix. The disposer restores undefined and the new mix cannot be scrubbed back from the remaining panel.",
+   "size": "function",
+   "cause": "inherited panel default has no remaining owner",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Marks in retained history disappear when the mix clock starts running backward.",
+   "where": "packages/panel/src/marks.ts:17 (marksOf)",
+   "severity": "medium",
+   "scenario": "On a mix with tape history at rate 1, sync from 0 to 1000 with an announced mark at host time 500, then set the rate to -1 at 1000. The lower mix-time bound maps to a future host timestamp under the reverse drive, so the query starts at host time 1000 and never sees the retained mark at 500. The mark should remain at mix time 500.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "using the current drive inverse for the historical search bound",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "After close, new wire subscriptions can send requests that cannot receive replies.",
+   "where": "packages/panel/src/wire.ts:56 (wireSource.close)",
+   "severity": "low",
+   "scenario": "Close a shared wireSource as its owner unmounts, then a consumer with a pending mount subscribes using the same reference. subscribe adds the callback and sends hello after the wire listener was removed. The registration can never receive events and stays in the callback set until explicitly removed or closed again.",
+   "size": "function",
+   "cause": "no closed state after listener teardown",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A nonnumeric frame cap disables both limits on retained samples.",
+   "where": "packages/panel/src/store.ts:41 (Samples.push)",
+   "severity": "low",
+   "scenario": "Construct Samples(10000, Number(userSetting)) with a nonnumeric setting, then push steadily increasing frame times. Math.max returns NaN even when the age loop found expired frames, so the store keeps all frames forever. It should reject an invalid cap or retain samples within the time window.",
+   "size": "line",
+   "cause": "invalid cap poisons the combined eviction count",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Flatten drops an own numeric pose field named __proto__.",
+   "where": "packages/panel/src/pose.ts:8 (flatten)",
+   "severity": "low",
+   "scenario": "Pass flatten an object with an own enumerable numeric property named \"__proto__\", for example one constructed with a computed property name. Assignment on the default output invokes the inherited setter, which ignores a number, instead of adding a series key.",
+   "size": "line",
+   "cause": "pose keys written to an object with inherited setters",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 476
+}
