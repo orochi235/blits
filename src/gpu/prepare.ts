@@ -119,8 +119,9 @@ export function prepare<I>(
     list,
     codes,
     from,
+    p.limit,
   );
-  if (host === null || (from + p.hosted.length) * 4 > p.limit) return 'unhosted';
+  if (host === null) return 'unhosted';
   // Each fade curve's entry after every voice's, at `curves[k]` for voice k.
   const curves = voices.map((v, k) => {
     if (runners[k] === ROLE_PLACEHOLDER) return undefined;

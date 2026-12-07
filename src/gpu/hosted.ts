@@ -134,8 +134,11 @@ export class Hosted {
     list: readonly I[],
     codes: ChannelLookup,
     from: number,
+    limit: number,
   ): (number | undefined)[] | null {
     const layout = slotsOf(codes);
+    const count = voices.filter((v) => v !== undefined).length;
+    if ((from + count * list.length * layout.stride) * 4 > limit) return null;
     const rows = voices.map((v) =>
       v === undefined ? undefined : this.values(mix, v, list, layout),
     );
