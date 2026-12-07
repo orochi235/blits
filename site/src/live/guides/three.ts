@@ -126,7 +126,13 @@ export default demo((d) => {
   const tag = (part: Part) => `glow ${part.index}`;
   // Where the pointer rests, so a part moving under it can light.
   let pointer: { x: number; y: number } | undefined;
+  let stale = false;
+  d.stops(m.onSeek(() => {
+    stale = true;
+    canvas.classList.remove('three-over');
+  }));
   const hover = () => {
+    if (stale) return;
     const part = pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
     const keep = part === undefined ? undefined : m.voices(tag(part))[0];
     for (const voice of m.voices(glows))
@@ -144,10 +150,12 @@ export default demo((d) => {
       });
   };
   const point = (ev: PointerEvent) => {
+    stale = false;
     pointer = { x: ev.clientX, y: ev.clientY };
     hover();
   };
   const leave = () => {
+    stale = false;
     pointer = undefined;
     hover();
   };
