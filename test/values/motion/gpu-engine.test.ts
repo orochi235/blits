@@ -378,7 +378,7 @@ it('writes zero for an absent field inherited from Object.prototype', async () =
   m.sync(0);
   m.cue({
     patch: shaderPatch<C, P>(1000, {
-      fields: ['constructor'],
+      fields: { constructor: 'f32' },
       wgsl: 'out.y = subject.constructor;',
       at: () => ({ y: 0 }),
       writes: ['y'],
@@ -388,4 +388,22 @@ it('writes zero for an absent field inherited from Object.prototype', async () =
   await side.ready;
   side.channel('y');
   expect(Array.from(d.written('subjects') ?? [])).toEqual([0]);
+});
+
+it('leaves no watch on a motion whose first row fails to initialize', async () => {
+  const m = mix<C, P>(kit({ y: sum() }), { engine: gpu({ device: fakeDevice().device }) });
+  const side = gpuOf(m);
+  side.subjects([{ x: 1 }], () => ({}));
+  m.sync(0);
+  const s = spring<C, P>('y', {
+    from: () => {
+      throw new Error('bad initial value');
+    },
+    to: 10,
+  });
+  m.cue({ patch: s });
+  side.channel('y');
+  await side.ready;
+  expect(() => side.channel('y')).toThrow('bad initial value');
+  expect(motionOf<C>(s)?.listener).toBeNull();
 });

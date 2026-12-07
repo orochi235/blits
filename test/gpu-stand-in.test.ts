@@ -95,16 +95,18 @@ describe('gpu stand-in kernel', () => {
     await side.ready;
 
     z.fade({ over: 0 });
+    const at = vi.fn(() => ({ y: 1 }));
     m.cue({
       patch: shaderPatch<C, Values>(1000, {
         wgsl: 'out.y = 1.0;',
-        at: () => ({ y: 1 }),
+        at,
         writes: ['y'],
       }),
     });
     m.sync(32);
     expect(side.channel('x')).not.toBeNull();
     expect(side.channel('y')).toBeNull();
+    expect(at).not.toHaveBeenCalled();
     expect(side.reasons()).toEqual([
       {
         voice: undefined,
@@ -224,4 +226,50 @@ it('keeps unrelated channels when a stand-in shader requires state', async () =>
   m.sync(16);
   expect(side.channel('x')).toBeNull();
   expect(side.channel('y')).not.toBeNull();
+});
+
+function fullSizeShader(width: number) {
+  return shaderPatch<C, P, Record<never, never>, 'values'>(1000, {
+    wgsl: 'out.y = table_values(0.0, 0.0);',
+    tables: { values: { width, height: 1 } },
+    at: () => ({ y: 1 }),
+    writes: ['y'],
+  }).with({ values: new Float32Array(width).fill(1) });
+}
+
+it('does not bind an oversized values buffer while hosting a shader', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
+  const m = mix<C, P>(kit({ y: sum() }), { engine: gpu({ device: d.device }) });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  m.cue({ patch: fullSizeShader(128) });
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  const at = vi.fn(() => ({ y: 1 }));
+  m.cue({ patch: shaderPatch<C, P>(1000, { wgsl: 'out.y = 1.0;', at, writes: ['y'] }) });
+  m.sync(16);
+  expect(side.channel('y')).toBeNull();
+  expect(at).not.toHaveBeenCalled();
+});
+
+it('keeps a staggered shader on the CPU when its fade curve exceeds the values budget', async () => {
+  const d = fakeDevice();
+  Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
+  const m = mix<C, P>(kit({ y: sum() }), { engine: gpu({ device: d.device }) });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: fullSizeShader(124),
+    stagger: (c) => c.x * 100,
+    fade: { in: 100, ease: 'ease-in' },
+  });
+  expect(side.channel('y')).toBeNull();
+  await side.ready;
+  expect(side.channel('y')).toBeNull();
+  expect(side.reasons()[0]?.why).toContain('values buffer past the largest the device binds');
 });
