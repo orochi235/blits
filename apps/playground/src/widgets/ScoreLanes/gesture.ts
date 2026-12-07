@@ -43,6 +43,9 @@ export function useGesture(o: GestureOptions) {
   };
   const scrubTo = (x: number) => o.onScrub(timeAt(scale, x, duration));
   const laneAt = (y: number) => Math.floor((y - RULER) / laneH);
+  /** The grouping that dropping clip `id` at `x`, `y` makes: only over the label column. */
+  const dropAt = (id: string, x: number, y: number) =>
+    x >= 0 && x < labelW ? groupDrop(clips, id, laneAt(y)) : null;
 
   // The score holds the pointer, not the handle pressed: a drag can unmount that handle.
   const capture = (e: PointerEvent) => o.svg.current?.setPointerCapture(e.pointerId);
@@ -110,7 +113,7 @@ export function useGesture(o: GestureOptions) {
       }
     } else if (drag && 'group' in drag) {
       const p = local(e);
-      const edit = p.x < labelW ? groupDrop(clips, drag.group, laneAt(p.y)) : null;
+      const edit = dropAt(drag.group, p.x, p.y);
       if (edit) o.onEdit(edit);
     } else if (preview) o.onEdit(preview);
     reset();
@@ -122,9 +125,7 @@ export function useGesture(o: GestureOptions) {
   };
   const groupDrag = drag && 'group' in drag ? drag : null;
   const dropLane =
-    groupDrag && groupDrag.x < labelW && groupDrop(clips, groupDrag.group, laneAt(groupDrag.y))
-      ? laneAt(groupDrag.y)
-      : null;
+    groupDrag && dropAt(groupDrag.group, groupDrag.x, groupDrag.y) ? laneAt(groupDrag.y) : null;
 
   return {
     drag,

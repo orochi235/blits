@@ -156,6 +156,21 @@ describe('ScoreLanes', () => {
     expect(onScrub).toHaveBeenLastCalledWith(3000);
   });
 
+  it('groups a dropped label only over the label column', () => {
+    vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+    const onEdit = vi.fn();
+    const clips = [clip({}), clip({ id: 'b', label: 'b', lane: 1 })];
+    const svg = mount({ clips, onEdit });
+    const label = () => [...svg.querySelectorAll('text')].find((t) => t.textContent === 'a');
+    // Two lanes: 96 units tall in a 100 px box, so lane 1 is y 60..96.
+    pointer(label() as Element, 'pointerdown', 20, { clientY: 40 });
+    pointer(svg, 'pointerup', -30, { clientY: 80 });
+    expect(onEdit).not.toHaveBeenCalled();
+    pointer(label() as Element, 'pointerdown', 20, { clientY: 40 });
+    pointer(svg, 'pointerup', 30, { clientY: 80 });
+    expect(onEdit).toHaveBeenCalledWith({ clip: 'a', kind: 'group', with: 'b' });
+  });
+
   it('draws a track whose samples share a time with no duplicate keys', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mount({
