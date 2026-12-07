@@ -99,7 +99,10 @@ export default function Signal() {
           ctx.moveTo(box.x, py(v) + 0.5);
           ctx.lineTo(box.x + box.w, py(v) + 0.5);
           ctx.stroke();
-          label(ctx, name, box.x + box.w + 6, py(v) + 4, ink.soft);
+          const other = name === 'on' ? c.off : c.on;
+          const middle = (py(v) + py(other)) / 2;
+          const y = name === 'on' ? Math.min(py(v), middle - 7) : Math.max(py(v), middle + 7);
+          label(ctx, name, box.x + box.w + 6, y + 4, ink.soft);
         }
         ctx.setLineDash([]);
 
