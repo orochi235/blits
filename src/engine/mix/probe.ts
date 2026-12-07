@@ -1,6 +1,5 @@
 import type { Columns } from '../../types.js';
 import { pull as pullAll } from '../lanes/pull/pull.js';
-import type { Subject } from '../subject/subject.js';
 import type { Mixer } from './mixer.js';
 import { reading } from './signals/reading.js';
 
@@ -15,11 +14,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
       this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
     ) as O;
     this.keep(subject, pose, out, head);
-    // Where the lanes answer `atRest` from their own values, there is nothing to keep.
-    if (
-      this.restStamps !== null &&
-      !(this.linkedLaned && this.restsLaned((head as Subject<unknown>).slot))
-    )
+    // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
+    if (this.restStamps !== null)
       this.restStamps.set(subject, 2 * this.restsKey() + (this.rests(pose) ? 1 : 0));
     return pose;
   } finally {

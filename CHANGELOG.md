@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `atRest` after a probe in the same frame answers for the pose that probe gave where lanes serve
+  the subject too, where an input changed since could make it answer for a newer fill.
 - A `mix.blend` probed again after its signal's input reports a change in the same frame reads
   the input afresh, lanes on or off, where it kept the shares it read first.
 - A projection probed from inside another projection's read leaves the outer read's context as

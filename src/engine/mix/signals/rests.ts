@@ -24,14 +24,14 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
   const head = mix.linked(subject);
   const laned = mix.linkedLaned;
   const lanes = mix.lanes as Lanes<I, O>;
+  // A probe this frame answers for the pose it gave the host.
+  const since = (mix.restStamps.get(subject) ?? Number.NaN) - 2 * mix.restsKey();
+  if (since >= 0) return since === 1;
   // No voice off lanes reaching it and nothing to clamp: the pose a fold would make is the lanes' values.
   if (laned) {
     const slot = (head as Subject<unknown>).slot;
     if (mix.restsLaned(slot) && !lanes.owes(slot)) return lanes.rests(slot);
   }
-  // A probe this frame answers for the pose it gave the host.
-  const since = (mix.restStamps.get(subject) ?? Number.NaN) - 2 * mix.restsKey();
-  if (since >= 0) return since === 1;
   mix.restScratch ??= mix.pose();
   const pose = mix.foldWith(subject, mix.restScratch, head, laned, true) as Record<string, unknown>;
   return mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
