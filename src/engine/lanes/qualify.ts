@@ -4,6 +4,7 @@ import { turnOf } from '../fold/vec/axes.js';
 import { byId } from '../history/sorted.js';
 import { crowdable } from '../mix/hosts.js';
 import { eachBall } from '../mix/signals/around.js';
+import { type RoleKey, roleKey } from '../mix/signals/blend.js';
 import type { Subject } from '../subject/subject.js';
 import { weighAt } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
@@ -85,9 +86,9 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
   // A role folds its members together, so they run on lanes all together or not at all.
   for (let split = true; split; ) {
     split = false;
-    const roles = new Map<string, number[]>();
+    const roles = new Map<RoleKey, number[]>();
     present.forEach((v, i) => {
-      const name = v.spec.role;
+      const name = roleKey(v);
       if (name === undefined) return;
       const at = roles.get(name);
       if (at === undefined) roles.set(name, [i]);
@@ -131,10 +132,10 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
   }
   lanes.lanes = kept;
   lanes.roles = [];
-  const roles = new Map<string, Role<I, O>>();
+  const roles = new Map<RoleKey, Role<I, O>>();
   for (const lane of kept) {
     lane.group = null;
-    const name = lane.voice.spec.role;
+    const name = roleKey(lane.voice);
     if (name === undefined) continue;
     let g = roles.get(name);
     if (g === undefined) {
@@ -541,7 +542,7 @@ function leave<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
 function contiguous<I, O>(
   present: readonly Voice<I, O>[],
   voices: ReadonlySet<number>,
-  name: string,
+  name: RoleKey,
   members: readonly Lane<I, O>[],
 ): boolean {
   for (let i = 1; i < members.length; i++)
@@ -550,6 +551,6 @@ function contiguous<I, O>(
   const lo = (members[0] as Lane<I, O>).voice.id;
   const hi = (members[members.length - 1] as Lane<I, O>).voice.id;
   for (const v of present)
-    if (v.id > lo && v.id < hi && voices.has(v.id) && v.spec.role !== name) return false;
+    if (v.id > lo && v.id < hi && voices.has(v.id) && roleKey(v) !== name) return false;
   return true;
 }

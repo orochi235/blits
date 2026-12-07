@@ -9,6 +9,7 @@ import { shareOf } from './signals.js';
 
 /** A `mix.blend`'s one signal, read once for all its members. */
 export interface Blend<I, O> {
+  readonly role: symbol;
   by: Signal<I>;
   stops: number;
   members: Voice<I, O>[];
@@ -31,8 +32,14 @@ interface Read {
   value: number;
 }
 
-export function blendOf<I, O>(by: Signal<I>, stops: number): Blend<I, O> {
+export type RoleKey = string | symbol;
+
+export const roleKey = <I, O>(voice: Voice<I, O>): RoleKey | undefined =>
+  voice.blend?.of.role ?? voice.spec.role;
+
+export function blendOf<I, O>(by: Signal<I>, stops: number, role = Symbol()): Blend<I, O> {
   return {
+    role,
     by,
     stops,
     members: [],
@@ -54,7 +61,7 @@ export function ownBlends<I, O>(voices: Voice<I, O>[]): void {
     if (v.blend === null) continue;
     let of = own.get(v.blend.of);
     if (of === undefined) {
-      of = blendOf(v.blend.of.by, v.blend.of.stops);
+      of = blendOf(v.blend.of.by, v.blend.of.stops, v.blend.of.role);
       own.set(v.blend.of, of);
     }
     v.blend = { of, i: v.blend.i };
