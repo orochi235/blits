@@ -146,9 +146,8 @@ export default demo((d) => {
     const pose: Flash = {};
     const layers = 8;
     const choose = (mode: Mode) => {
-      const on = m === undefined || autoOn();
-      m?.close();
-      grid?.destroy();
+      const previous = m;
+      const on = previous === undefined || autoOn();
       // Room for eight flashes laid on one cell at once.
       const made = mix<Cell, Flash>(
         kit<Flash>({ hit: color(MODES[mode]({ layers })) }),
@@ -158,6 +157,11 @@ export default demo((d) => {
         }),
       );
       m = made;
+      if (previous !== undefined) {
+        show.drop(previous);
+        previous.close();
+      }
+      grid?.destroy();
       if (device !== null) {
         // The GPU folds the flashes for every cell, and lays their stack over the scene.
         gpuOf(made).subjects(cells, (c) => ({ cov: c.cov, who: c.who }));

@@ -331,11 +331,12 @@ export default demo((d) => {
     let drawn = '';
     let counted = Number.NaN;
     const rebuild = () => {
-      left?.close();
-      right?.close();
-      for (const g of grids) g.destroy();
+      const before = [left, right].filter((m) => m !== undefined);
       left = build(['A', 'B', 'C'], 'stack-order-cued');
       right = build(order, 'stack-order-yours');
+      for (const m of before) show.drop(m);
+      for (const m of before) m.close();
+      for (const g of grids) g.destroy();
       grids =
         device === null
           ? []
