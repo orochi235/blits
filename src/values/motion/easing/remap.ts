@@ -1,6 +1,6 @@
 import { passesOf, phaseOf } from '../../../engine/time/clock.js';
 import type { Remap } from '../../../types.js';
-import { type Curve, curve } from './easing.js';
+import { type Curve, curve, curveData } from './easing.js';
 import { forwardCurve } from './monotone.js';
 
 /** A `Remap` checked and filled in: its window's ends, a pass's length, and its curve, null for straight. */
@@ -98,10 +98,13 @@ export function childTime(r: Remapped, t: number): number {
  */
 export function ownTime(r: Remapped, s: number): number {
   if (!(s > r.from)) return s === r.from ? 0 : (s - r.from) / slope(r);
-  if (!(s < r.to)) return s === r.to ? r.length : r.length + (s - r.to) / slope(r);
+  if (s > r.to) return r.length + (s - r.to) / slope(r);
   const c = r.curve;
   const want = (s - r.from) / (r.to - r.from);
   if (c === null) return want * r.length;
+  // A nondecreasing cubic reaches its endpoint only at the end, even when rounded samples
+  // immediately before the end look equal to it.
+  if (s === r.to && curveData(c)?.[0] === 1) return r.length;
   let lo = 0;
   let hi = 1;
   for (let i = 0; i < 60; i++) {
