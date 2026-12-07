@@ -1,0 +1,150 @@
+// @vitest-environment happy-dom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { isHeld } from '../live/loop';
+import Live from './Live';
+
+const pending = vi.hoisted(() => ({ release: undefined as (() => void) | undefined }));
+const starts = vi.hoisted(() => [] as boolean[]);
+
+vi.mock('../live/guides/frame-loop.ts', () => ({
+  default(root: HTMLElement) {
+    starts.push(root.hasAttribute('data-live-held'));
+    const run = document.createElement('div');
+    run.className = 'run';
+    run.textContent = 'frame loop';
+    root.append(run);
+    return () => run.remove();
+  },
+}));
+
+vi.mock('../live/guides/debugging.ts', async () => {
+  await new Promise<void>((resolve) => {
+    pending.release = resolve;
+  });
+  return {
+    default(root: HTMLElement) {
+      root.textContent = 'debugging';
+      return () => root.replaceChildren();
+    },
+  };
+});
+
+vi.mock('../live/guides/scrubbing.ts', () => {
+  throw new Error('chunk missing');
+});
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let host: HTMLDivElement;
+let ReactRoot: Root;
+let show: (...states: boolean[]) => void;
+let motion: (reduce: boolean) => void;
+
+beforeEach(() => {
+  starts.length = 0;
+  host = document.body.appendChild(document.createElement('div'));
+  ReactRoot = createRoot(host);
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  let reduced = false;
+  const changed = new Set<() => void>();
+  vi.stubGlobal('matchMedia', () => ({
+    get matches() {
+      return reduced;
+    },
+    addEventListener: (_: string, cb: () => void) => changed.add(cb),
+    removeEventListener: (_: string, cb: () => void) => changed.delete(cb),
+  }));
+  motion = (value) =>
+    act(() => {
+      reduced = value;
+      for (const cb of changed) cb();
+    });
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(cb: (entries: { isIntersecting: boolean }[]) => void) {
+        show = (...states) => act(() => cb(states.map((isIntersecting) => ({ isIntersecting }))));
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+
+afterEach(() => {
+  act(() => ReactRoot.unmount());
+  host.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const stage = () => host.querySelector<HTMLElement>('.live-stage') as HTMLElement;
+const button = () => host.querySelector<HTMLButtonElement>('.stage-control') as HTMLButtonElement;
+const render = async (of: string) => {
+  await act(async () => {
+    ReactRoot.render(<Live of={of} />);
+  });
+};
+const loaded = () =>
+  act(async () => {
+    await vi.dynamicImportSettled();
+  });
+
+it('follows the latest visibility and motion preference, and preserves the playback controls', async () => {
+  await render('guides/frame-loop.ts');
+  await loaded();
+  show(true, false);
+  expect(starts).toEqual([]);
+  motion(true);
+  show(true);
+  expect(starts).toEqual([]);
+  const play = button();
+  play.focus();
+  act(() => play.click());
+  expect(button()).toBe(play);
+  expect(document.activeElement).toBe(play);
+  expect(starts).toEqual([false]);
+  act(() => play.click());
+  expect(isHeld(stage())).toBe(true);
+  act(() => window.dispatchEvent(new Event('blur')));
+  expect(button()).toBe(play);
+  expect(play.textContent).toBe('Play');
+  expect(host.textContent).not.toContain('focus to resume');
+  const restart = Array.from(host.querySelectorAll('button')).find(
+    (b) => b.textContent === 'Run again',
+  );
+  if (!restart) throw new Error('missing restart control');
+  restart.focus();
+  act(() => window.dispatchEvent(new Event('focus')));
+  expect(document.activeElement).toBe(restart);
+  act(() => restart.click());
+  expect(starts).toEqual([false, false]);
+
+  vi.spyOn(stage(), 'getBoundingClientRect').mockReturnValue({ height: 260 } as DOMRect);
+  show(false);
+  expect(stage().textContent).toBe('');
+  expect(stage().style.minHeight).toBe('260px');
+  show(true);
+  expect(stage().style.minHeight).toBe('');
+});
+
+it('stops the old file while loading, rejects stale imports, and shows a load error', async () => {
+  await render('guides/frame-loop.ts');
+  await loaded();
+  show(true);
+  expect(stage().textContent).toBe('frame loop');
+  await render('guides/debugging.ts');
+  expect(stage().textContent).toBe('');
+  await vi.waitFor(() => expect(pending.release).toBeDefined());
+  await render('guides/frame-loop.ts');
+  expect(stage().textContent).toBe('frame loop');
+  pending.release?.();
+  await loaded();
+  expect(stage().textContent).toBe('frame loop');
+  await render('guides/scrubbing.ts');
+  await loaded();
+  expect(stage().textContent).toContain('This demo could not load.');
+  expect(button().getAttribute('aria-disabled')).toBe('true');
+});
