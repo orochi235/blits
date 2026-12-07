@@ -15,6 +15,7 @@ const { rows, here, label, owner } = Astro.props;
 // An overloaded method has a row per overload; only the first carries the anchor.
 const first = (r: Row) => rows.find((x) => x.key === r.key) === r;
 const anchor = (r: Row) => (r.key && first(r) ? `api-${owner}.${r.key}` : undefined);
+const self = (r: Row) => (r.key ? `api-${owner}.${r.key}` : `api-${owner}`);
 ---
 <table class="api-rows" aria-label={label}>
   <tbody>
@@ -22,7 +23,10 @@ const anchor = (r: Row) => (r.key && first(r) ? `api-${owner}.${r.key}` : undefi
       <tr id={anchor(r)} class={r.deprecated ? 'api-deprecated' : undefined}>
         <td class="api-row-name"><code>{r.name}</code></td>
         <td class="api-row-type"><code><Sig toks={r.type} here={here} /></code></td>
-        <td class="api-row-doc"><Doc doc={r.doc} here={here} self={r.key ? `api-${owner}.${r.key}` : `api-${owner}`} /></td>
+        <td class="api-row-doc">
+          <Doc doc={r.doc} here={here} self={self(r)} />
+          {r.deprecation.length > 0 && <div class="api-deprecation"><Doc doc={r.deprecation} here={here} self={self(r)} /></div>}
+        </td>
       </tr>
     ))}
   </tbody>

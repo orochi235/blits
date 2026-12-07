@@ -61,7 +61,15 @@ const fixture = vi.hoisted(() => {
             { name: 'plot', parameters: [{ name: 'opts', type: num }], type: num },
             {
               name: 'plot',
-              comment: { summary: [], blockTags: [{ tag: '@deprecated', content: [] }] },
+              comment: {
+                summary: [],
+                blockTags: [
+                  {
+                    tag: '@deprecated',
+                    content: [{ kind: 'text', text: 'Pass the cell in opts.' }],
+                  },
+                ],
+              },
               parameters: [{ name: 'cell', type: num }],
               type: num,
             },
@@ -165,5 +173,14 @@ describe('paragraphs', () => {
       [{ kind: 'text', text: 'First.' }],
       [{ kind: 'text', text: 'Second.' }],
     ]);
+  });
+});
+
+describe('deprecations', () => {
+  it("keeps a deprecated row's guidance", () => {
+    expect(named('Mix')?.members[1]?.deprecation).toEqual([
+      [{ kind: 'text', text: 'Pass the cell in opts.' }],
+    ]);
+    expect(named('Mix')?.members[0]?.deprecation).toEqual([]);
   });
 });

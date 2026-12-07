@@ -18,6 +18,7 @@ const { entry: e, here } = Astro.props;
   </h3>
   <pre class="api-sig"><code><Sig toks={e.signature} here={here} /></code></pre>
   <Doc doc={e.doc} here={here} self={`api-${e.name}`} />
+  {e.deprecation.length > 0 && <div class="api-deprecation"><Doc doc={e.deprecation} here={here} self={`api-${e.name}`} /></div>}
   {e.params.length > 0 && <Rows rows={e.params} here={here} label={`${e.name} parameters`} owner={e.name} />}
   {e.members.length > 0 && <Rows rows={e.members} here={here} label={`${e.name} members`} owner={e.name} />}
 </article>

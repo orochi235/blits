@@ -33,6 +33,8 @@ export interface Row {
   type: Tok[];
   doc: Doc;
   deprecated: boolean;
+  /** What a deprecated row says to use instead, from its `@deprecated` tag. */
+  deprecation: Doc;
 }
 
 export interface Entry {
@@ -42,6 +44,7 @@ export interface Entry {
   signature: Tok[];
   doc: Doc;
   deprecated: boolean;
+  deprecation: Doc;
   members: Row[];
   params: Row[];
 }
@@ -63,6 +66,8 @@ export function paragraphs(parts: Part[]): Doc {
 }
 
 const deprecated = (c: Comment | undefined) => !!c?.blockTags?.some((b) => b.tag === '@deprecated');
+const deprecation = (c: Comment | undefined): Doc =>
+  paragraphs(c?.blockTags?.find((b) => b.tag === '@deprecated')?.content ?? []);
 
 function wordOf(c: Comment | undefined): string | undefined {
   const tag = c?.blockTags?.find((b) => b.tag === '@category');
@@ -82,6 +87,7 @@ function member(c: Node): Row[] {
     type,
     doc: paragraphs(comment?.summary ?? []),
     deprecated: deprecated(comment),
+    deprecation: deprecation(comment),
   });
   if (!c.signatures?.length) return [row(c.comment, typeOf(c.type), false)];
   return c.signatures.map((sig) => row(sig.comment ?? c.comment, arrow(sig), true));
@@ -112,6 +118,7 @@ function paramsOf(sig: Signature): Row[] {
         type: typeOf(x.type),
         doc: paragraphs(x.comment.summary ?? []),
         deprecated: false,
+        deprecation: [],
       },
     ];
   });
@@ -182,6 +189,7 @@ function entry(n: Node): Entry {
     signature: signature(n, kind),
     doc: paragraphs(comment?.summary ?? []),
     deprecated: deprecated(comment),
+    deprecation: deprecation(comment),
     members: hasMembers
       ? (n.children ?? []).filter((c) => c.kind !== CONSTRUCTOR && !c.inheritedFrom).flatMap(member)
       : [],

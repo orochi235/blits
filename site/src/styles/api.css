@@ -144,6 +144,12 @@ pre.api-sig {
   color: var(--ink-soft);
 }
 
+.api-deprecation p:first-child::before {
+  content: "Deprecated: ";
+  font-weight: 600;
+  color: var(--voice-3);
+}
+
 /* The reference page: the export index in a column of its own, pinned while the entries scroll. */
 .page > .ref {
   max-width: none;
