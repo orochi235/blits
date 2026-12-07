@@ -47,11 +47,21 @@ export class MarkIndex<I, O> {
   /** `mix.reduced` at the last rebuild, which every fade-in mark depends on. */
   private reduced = false;
 
-  /** A voice's times may have moved. */
+  /** A voice's times may have moved, and with them its owners', which read their children's. */
   touch(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-    if (!this.on || this.all || voice.markDirty) return;
-    voice.markDirty = true;
-    this.dirty.push(voice);
+    if (!this.on || this.all) return;
+    // A dirty voice's owners are dirty too, so the walk up stops at the first.
+    for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) {
+      v.markDirty = true;
+      this.dirty.push(v);
+    }
+    // An arc's hold says where its parts leave, which ends the marks they reach.
+    if (voice.arc !== null)
+      for (const child of voice.holding?.children ?? [])
+        if (!child.markDirty) {
+          child.markDirty = true;
+          this.dirty.push(child);
+        }
     // Unread touches pile up past the voices there are: start over at the next query.
     if (this.dirty.length > 64 + 2 * (mix.cued.length + mix.gone.length)) this.reset();
   }
@@ -73,6 +83,10 @@ export class MarkIndex<I, O> {
     for (const v of this.dirty) v.markDirty = false;
     this.dirty.length = 0;
     this.all = true;
+    // The rebuild replaces them; kept, they would hold voices long gone until the next query.
+    this.base = [];
+    this.fresh = [];
+    this.stale = 0;
   }
 
   /**
@@ -237,7 +251,9 @@ function walk<I, O>(
     const e = list[i] as Entry<I, O>;
     const t = sinceOffset(mix, e.t);
     if (t > hi) break;
-    if (e.token === e.voice.markToken && t >= lo) out.push({ e, t: t + mix.offset });
+    // A mark the mix clock never reaches has an infinite host time, in no window.
+    if (e.token === e.voice.markToken && t >= lo && t < Number.POSITIVE_INFINITY)
+      out.push({ e, t: t + mix.offset });
   }
 }
 

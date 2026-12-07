@@ -84,9 +84,11 @@ import { Lanes } from '../lanes/lanes.js';
 import type { Column } from '../lanes/pull/pull.js';
 import { keep, pull } from '../lanes/pull/pull.js';
 import type { Probes, Trail } from '../lanes/pull/trail.js';
-import { type Arc, cueArc } from '../marks/arcs.js';
+import { cueArc } from '../marks/arc-cue.js';
+import type { Arc } from '../marks/arcs.js';
+import { listed } from '../marks/listed.js';
 import { MarkIndex } from '../marks/marked.js';
-import { hostOf, listed, readingAt } from '../marks/marks.js';
+import { hostOf, readingAt } from '../marks/marks.js';
 import { ScoreIndex } from '../marks/scored.js';
 import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
@@ -580,7 +582,6 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   cue(spec: VoiceSpec<I, O>): Handle<I> {
     this.attached();
-    this.checkEngine(spec.patch);
     return cue(this, spec);
   }
 

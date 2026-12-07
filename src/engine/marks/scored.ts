@@ -13,8 +13,13 @@ export class ScoreIndex<I, O> {
   by = new Map<string, Set<Voice<I, O>>>();
   gone: readonly Voice<I, O>[] | null = null;
   goneBy = new Map<string, Voice<I, O>[]>();
-  /** Bumped for a score each time a voice on it is cued, retimed, retired or leaves. */
+  /**
+   * Per score read since the mix last held nothing on it, a stamp taken anew each time a voice on
+   * it is cued, retimed, retired or leaves. Stamps come from one counter, so an entry made again
+   * never repeats one a read kept.
+   */
   versions = new Map<string, number>();
+  stamp = 0;
   /** The scores whose list on the transport names this mix. */
   held = new Set<string>();
 }
@@ -52,6 +57,7 @@ export function holders<I, O>(mix: Mixer<I, O>, score: string): readonly Mixer<I
 /** Takes `mix` off `score`'s list, having found it holds nothing there. */
 export function unhold<I, O>(mix: Mixer<I, O>, score: string): void {
   mix.scored.held.delete(score);
+  mix.scored.versions.delete(score);
   const by = mix.transport.holders;
   const list = by.get(score);
   if (list === undefined) return;
@@ -64,6 +70,7 @@ export function unhold<I, O>(mix: Mixer<I, O>, score: string): void {
 export function scoredJoin<I, O>(mix: Mixer<I, O>): void {
   for (const v of mix.cued) if (v.spec.score !== undefined) hold(mix, v.spec.score);
   for (const v of mix.gone) if (v.spec.score !== undefined) hold(mix, v.spec.score);
+  for (const d of mix.departed.all) if (d.score !== undefined) hold(mix, d.score);
 }
 
 /** A mix leaving its transport. */
@@ -81,15 +88,21 @@ export function scoreTouched<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, retimed
   const score = voice.spec.score;
   if (score === undefined) return;
   const ix = mix.scored;
-  ix.versions.set(score, (ix.versions.get(score) ?? 0) + 1);
+  if (ix.versions.has(score)) ix.versions.set(score, ++ix.stamp);
   if (!retimed || voice.state !== 'done') return;
   const gone = ix.goneBy.get(score);
   if (gone !== undefined) ix.goneBy.set(score, [...gone]);
 }
 
-/** How many times `score` has been touched in `mix`. */
+/** A stamp that changes whenever `score` is touched in `mix`. */
 export function scoreVersion<I, O>(mix: Mixer<I, O>, score: string): number {
-  return mix.scored.versions.get(score) ?? 0;
+  const ix = mix.scored;
+  let v = ix.versions.get(score);
+  if (v === undefined) {
+    v = ++ix.stamp;
+    ix.versions.set(score, v);
+  }
+  return v;
 }
 
 function put<I, O>(by: Map<string, Set<Voice<I, O>>>, voice: Voice<I, O>): void {

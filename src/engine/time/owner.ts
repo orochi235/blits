@@ -118,7 +118,9 @@ export function plays<I, O>(owner: Voice<I, O>, now: number): boolean {
  */
 export function childPlayed<I, O>(owner: Voice<I, O>, at: number, seq: number): void {
   const h = owner.holding as Holding<Voice<I, O>>;
-  if (++h.played === h.kids && owner.fitting === null) owner.play(true, at, seq);
+  // A span settles played as it closes, and an arc at its own end, not as their children do.
+  if (++h.played === h.kids && owner.fitting === null && owner.arc === null)
+    owner.play(true, at, seq);
 }
 
 /** Every voice an owner holds, its children's children included. */

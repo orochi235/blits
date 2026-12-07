@@ -207,6 +207,55 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `vec` with a member wider than one axis, such as a `quat`, folds on a lane in place, each plain
   axis by its own arithmetic: keys over 10,000 such vecs read in 0.52 ms a frame on teitou, from
   1.06, and a spring each in 2.29, from 2.84, with the same values.
+- An arc given an empty list for a part treats it as a part it lacks, so the part before plays on,
+  where the empty part used to take the arc's weight and play nothing.
+- An arc part whose patch has no duration, and no `duration` of its own, plays for good as an
+  active, held open, and is refused as an enter or an exit, which have to end; it used to last 0 ms,
+  so the arc left at once.
+- An arc faded before its hold ends plays the part it was in on through the fade and leaves when the
+  fade ends, as its `end` mark says; it used to switch to its exit at the hold's end and leave at
+  the exit's end, while still fading.
+- An arc faded during its exit gives its `end` mark as the earlier of the exit's end and the fade's,
+  and leaves then whatever the frame rate, where the mark used to ignore a fade set for later in the
+  exit and a frame past both ends used to retire it at the fade's end.
+- An arc's `played` settles at the arc's own end, not when its parts have run their passes, so an
+  arc faded during its hold after its active ran out settles `false`, where it used to settle `true`
+  on the active's last pass.
+- An arc held open starts its exit where `release` puts it; the first sync after the cue used to
+  start the exit at once, so a release later skipped it as already playing and a time-varying exit
+  began partway through.
+- `arc` checks every part before it cues any voice, so a refused part throws with nothing of the arc
+  left playing, and tells `onWake` listeners once the whole arc is cued; a refused part used to
+  leave the owner and the parts before it cued, and a listener used to run before the parts existed.
+- Under `history`, an arc keeps a part that has played with it, quiet, until the arc leaves, so a
+  `seek` of the arc's handle back into the part plays it again; the part used to leave once it
+  played, and the arc showed nothing there.
+- `marks` reports an owner's `coast`, `out` and `end` anew once a child is cued under it, retimed,
+  or leaves, where it used to keep the times it worked out before the change.
+- `marks` moves the marks of an owner's children when the owner's rate changes, where it used to
+  report their old times until the next sync.
+- An arc part's marks stop where the part leaves the arc: `marks` and anchors no longer see a named
+  mark, or a `coast`, that the part's patch would reach only after its `duration` on the arc is
+  over.
+- `marks` with an upper bound of `Infinity` leaves out a mark the mix clock will never reach, as a
+  paused mix's voice's end, as it does for any finite bound; it used to list it at `Infinity`.
+- A transport's `marks` returns a window holding hundreds of thousands of one mix's marks, where it
+  used to throw a `RangeError` from spreading them into one call.
+- A mix whose marks were read once no longer keeps every voice listed then alive after they leave
+  and `marks` is not read again.
+- A mark placed inside a voice whose patch lasts `Infinity` is listed by `marks` and found by
+  anchors, where it used to work out to `NaN` and drop.
+- A voice that freezes neither way and runs out before a fade set for later gives its own end as its
+  `out` and `end` marks, where it used to give the fade's, though it leaves at its end and the fade
+  never begins.
+- A voice set to fade out before its fade in is over lists no `in` mark, where it used to list one
+  at the end of the fade in, which it never reaches.
+- A child whose owner runs back lists no mark placed inside it, as a child running back by its own
+  rate does, where it used to list one at the time its owner brings it back to its start.
+- A long-lived mix no longer keeps an entry for every score it ever cued a voice on: a score's entry
+  goes once the mix is found holding nothing on it.
+- A mix that a seek brings back from before its drop is found again by other mixes' score anchors
+  for the voices it had let go of under `history`, where they used to skip it.
 
 ## 1.8.2
 

@@ -1,11 +1,12 @@
 import type { Mark, MarkName } from '../../types.js';
-import { defaults, type Mixer } from '../mix/mixer.js';
+import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
+import { turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
-import { inPass, type Listed } from '../time/transport/book.js';
+import { inPass } from '../time/transport/book.js';
 import type { Transport } from '../time/transport/transport.js';
-import { none, type Voice } from '../voice/voice.js';
-import { arcMark } from './arcs.js';
+import type { Voice } from '../voice/voice.js';
+import { arcMark, partEnd } from './arcs.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
 export const voiceMarks = ['start', 'in', 'coast', 'out', 'end'] as const satisfies readonly Mark[];
@@ -40,122 +41,6 @@ export function readingAt(clock: Clocked, u: number): number {
   return clock.pace === null ? u : clock.pace.reading(u);
 }
 
-/** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
-export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
-  const out = marksOf(mix, from, to);
-  for (const a of announcedMarks(mix.transport, from, to))
-    if (a.score !== undefined || a.slot === mix.slot) out.push(a.listed);
-  return sorted(out);
-}
-
-/** Every mark of every mix on a transport and every one announced on it, earliest first. */
-export function listedAll(transport: Transport, from: number, to: number): Listed[] {
-  const out: Listed[] = [];
-  for (const m of transport.members) out.push(...marksOf(m, from, to));
-  // A mix's announcements leave with it; a read back to before its drop has it on again.
-  for (const a of announcedMarks(transport, from, to))
-    if (a.slot < 0 || transport.members.some((m) => m.slot === a.slot)) out.push(a.listed);
-  return sorted(out);
-}
-
-function sorted(out: Listed[]): Listed[] {
-  return out.sort((a, b) => a.timestamp - b.timestamp || a.order - b.order);
-}
-
-function announcedMarks(
-  transport: Transport,
-  from: number,
-  to: number,
-): { score: string | undefined; slot: number; listed: Listed }[] {
-  const lo = from - transport.offset;
-  const hi = to - transport.offset;
-  const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of transport.announced)
-    if (a.at >= lo && a.at <= hi)
-      out.push({
-        score: a.score,
-        slot: a.slot,
-        listed: {
-          timestamp: a.at + transport.offset,
-          mark: undefined,
-          voice: undefined,
-          score: a.score,
-          name: a.name,
-          tags: a.tags,
-          track: undefined,
-          mix: a.mix,
-          order: a.order,
-        },
-      });
-  return out;
-}
-
-/**
- * The marks of `mix`'s voices between two host timestamps: searched in its mark index, at a cost
- * that grows with what lies between them, or found by visiting every voice where the index cannot
- * answer (a projection, a mix clock that can run back).
- */
-function marksOf<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
-  const lo = from - mix.offset;
-  const hi = to - mix.offset;
-  if (mix.projecting || mix.walkAll) return visited(mix, lo, hi);
-  const out: Listed[] = [];
-  if (!mix.markIx.query(mix, lo, hi, out)) return visited(mix, lo, hi);
-  if (defaults.checkMarks) checkIndexed(mix, out, visited(mix, lo, hi));
-  return out;
-}
-
-/** Throws where the index and a visit to every voice disagree, for the suite. */
-function checkIndexed<I, O>(mix: Mixer<I, O>, indexed: Listed[], all: Listed[]): void {
-  const key = (m: Listed) => `${m.timestamp} ${m.voice} ${m.mark}`;
-  const a = sorted([...indexed])
-    .map(key)
-    .join('\n');
-  const b = sorted([...all])
-    .map(key)
-    .join('\n');
-  if (a !== b)
-    throw new Error(
-      `blits: ${mix.name ?? 'a mix'}'s mark index answered\n${a}\nwhere its voices list\n${b}`,
-    );
-}
-
-/** Every voice's marks in the window, by visiting each. */
-function visited<I, O>(mix: Mixer<I, O>, lo: number, hi: number): Listed[] {
-  const out: Listed[] = [];
-  for (const voice of [...mix.cued, ...mix.gone]) {
-    for (const mark of voiceMarks) listOne(mix, voice, mark, lo, hi, out);
-    const inner = voice.spec.marks;
-    if (inner !== undefined)
-      for (const mark of Object.keys(inner)) listOne(mix, voice, mark, lo, hi, out);
-  }
-  return out;
-}
-
-function listOne<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  mark: MarkName,
-  lo: number,
-  hi: number,
-  out: Listed[],
-): void {
-  const m = markOf(mix, voice, mark);
-  const t = m === undefined ? m : hostOf(mix, m) - mix.offset;
-  if (t === undefined || t < lo || t > hi) return;
-  out.push({
-    timestamp: t + mix.offset,
-    mark,
-    voice: voice.id,
-    score: voice.spec.score,
-    name: voice.spec.name,
-    tags: voice.spec.tags ?? none,
-    track: voice.spec.track,
-    mix: mix.name,
-    order: voice.id,
-  });
-}
-
 /** When a voice reaches a mark, mix time, or undefined while nothing has fixed it. */
 export function markOf<I, O>(
   mix: Mixer<I, O>,
@@ -169,15 +54,17 @@ export function markOf<I, O>(
   if (mark === 'start') return start;
   if (voice.arc !== null && (mark === 'in' || mark === 'coast' || mark === 'out' || mark === 'end'))
     return arcMark(mix, voice, start, mark as 'in' | 'coast' | 'out' | 'end');
-  if (mark === 'in') return start + fadeMsFor(mix, voice.fade.in ?? 0);
+  if (mark === 'in') return inOf(mix, voice, start);
   if (mark === 'coast') return coastOf(mix, voice, start);
   if (mark !== 'out' && mark !== 'end') return insideOf(mix, voice, start, mark);
   const out = voice.out;
   let outAt: number | undefined;
   // An owner leaves with its last child, and a span where its fit ends, over no fade of its own.
   let leaves = false;
+  // A fade set for after a voice that freezes neither way runs out never begins: it ends there.
+  const set = Number.isFinite(voice.outAt) && !outrunsFade(voice);
   if (out !== null) outAt = out.at;
-  else if (Number.isFinite(voice.outAt)) outAt = voice.outAt;
+  else if (set) outAt = voice.outAt;
   else if (voice.fitting !== null) {
     const t = voice.timeAt(voice.fitting.end);
     if (Number.isFinite(t)) outAt = Math.max(start, t);
@@ -199,8 +86,30 @@ export function markOf<I, O>(
     return out.at + out.over;
   }
   if (leaves) return outAt;
-  const over = Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
+  const over = !set || Number.isNaN(voice.outOver) ? (voice.fade.out ?? 0) : voice.outOver;
   return outAt === undefined ? undefined : outAt + fadeMsFor(mix, over);
+}
+
+/**
+ * Whether a voice runs out before the fade set for its `outAt` begins, freezing neither way, so it
+ * leaves at its end and the fade never begins.
+ */
+export function outrunsFade<I, O>(voice: Voice<I, O>): boolean {
+  return !voice.freezesAfter && !voice.freezesBefore && voice.endsAt() < voice.outAt;
+}
+
+/** When a voice's fade in is over, mix time; none where it leaves or begins to fade out first. */
+function inOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number | undefined {
+  const t = start + fadeMsFor(mix, voice.fade.in ?? 0);
+  const cut =
+    voice.out !== null
+      ? voice.out.at
+      : voice.state === 'done'
+        ? voice.doneAt
+        : Number.isFinite(voice.outAt) && !outrunsFade(voice)
+          ? voice.outAt
+          : Number.POSITIVE_INFINITY;
+  return cut < t ? undefined : t;
 }
 
 /** Voice ms within which a mark placed inside a voice counts as reached where the voice starts. */
@@ -218,23 +127,29 @@ function insideOf<I, O>(
   name: string,
 ): number | undefined {
   const marks = voice.spec.marks;
-  if (marks === undefined || !Object.hasOwn(marks, name) || voice.backs) return undefined;
+  if (marks === undefined || !Object.hasOwn(marks, name)) return undefined;
+  // Its clock runs back by its own rate, or by an odd number of owners running back.
+  if (voice.backs !== (voice.owner !== null && turnedBack(voice))) return undefined;
   const at = marks[name] as number;
   const from = voice.elapsedAt(start);
   const d = voice.duration;
   let pass = 0;
-  if (d > 0) pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
+  // An endless pass has only the one, which a mark behind where the voice starts is already past.
+  if (d > 0 && d < Number.POSITIVE_INFINITY)
+    pass = Math.max(0, Math.ceil((from - at) / d - REACHED));
   else if (at < from - REACHED) return undefined;
   if (pass >= voice.passes) return undefined;
-  const t = voice.timeAt(pass * d + at);
+  const t = voice.timeAt(pass === 0 ? at : pass * d + at);
   if (!Number.isFinite(t)) return undefined;
   const end = markOf(mix, voice, 'end');
-  return end !== undefined && t >= end ? undefined : Math.max(start, t);
+  if ((end !== undefined && t >= end) || t >= partEnd(mix, voice)) return undefined;
+  return Math.max(start, t);
 }
 
 /**
  * When a voice's last pass ends, mix time: an owner's when its fit ends, or its last child's. None
- * for a voice that never ends its passes, or that leaves or begins to fade before they end.
+ * for a voice that never ends its passes, or that leaves, begins to fade, or leaves its arc before
+ * they end.
  */
 function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): number | undefined {
   if (voice.unplayed) return undefined;
@@ -253,7 +168,7 @@ function coastOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, start: number): num
   t = Math.max(start, t);
   const cut =
     voice.out !== null ? voice.out.at : voice.state === 'done' ? voice.doneAt : voice.outAt;
-  return cut < t ? undefined : t;
+  return cut < t || partEnd(mix, voice) < t ? undefined : t;
 }
 
 /** The latest of the children's `mark`; undefined for none, or while one has not fixed it. */

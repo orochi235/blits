@@ -8,7 +8,8 @@ import { record, taping } from '../history/tape/tape.js';
 import { Arg } from '../lanes/lane.js';
 import type { LaneHost, Lanes } from '../lanes/lanes.js';
 import { release } from '../marks/arcs.js';
-import { hostOf, listed, markOf, readingAt } from '../marks/marks.js';
+import { listed } from '../marks/listed.js';
+import { hostOf, markOf, readingAt } from '../marks/marks.js';
 import { absent } from '../subject/numbers.js';
 import type { Subject } from '../subject/subject.js';
 import { stepOf } from '../time/clock.js';
@@ -231,7 +232,12 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     changed: (voice) => {
       mix.frame = nextFrame();
       reorigin(mix, voice, mix.now);
-      if (voice.holding !== null) descendants(voice, (v) => reorigin(mix, v, mix.now));
+      // Its children's marks read its clock, so they move with it.
+      if (voice.holding !== null)
+        descendants(voice, (v) => {
+          reorigin(mix, v, mix.now);
+          mix.markIx.touch(mix, v);
+        });
       noted(mix, voice);
       mix.lanes?.refill();
     },
