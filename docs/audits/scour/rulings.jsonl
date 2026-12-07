@@ -860,3 +860,4 @@
 {"area":"core.lanes.pull.pull","commit":"ae10090855db827c024e1890fd51911fc5cced91","id":"D17","ruling":"fixed","why":"Retargeting already excludes untimed probes when building sample history.","in":"0eff383f","date":"2026-12-07T21:21:54.812Z"}
 {"area":"core.trace","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D14","ruling":"fixed","why":"An exact trace preserves jumps and enforces the grid point limit.","in":"10f80766","date":"2026-12-07T21:25:13.824Z"}
 {"area":"core.motion.laws.closed","commit":"40278196cc4d1066ca580ffd18559976ec9301ae","id":"D2","ruling":"fixed","why":"Solved springs use a single persistent landing time for both at and landsIn.","in":"8fa5fdc2","date":"2026-12-07T21:26:46.676Z"}
+{"area":"core.motion.laws.closed","commit":"40278196cc4d1066ca580ffd18559976ec9301ae","id":"D4","ruling":"fixed","why":"Quaternion interpolation remains enabled alongside packed ink.","in":"13db2e7d","date":"2026-12-07T21:26:48.211Z"}
