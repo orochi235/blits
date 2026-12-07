@@ -229,17 +229,13 @@ const HIDDEN_MAX = 4000;
 const VISIBLE_AFTER = 500;
 
 const hiding = f.schema({
-  hideAt: f
-    .number(2000)
-    .range(0, HIDE - HIDDEN_MAX - VISIBLE_AFTER)
-    .step(100)
-    .suffix('ms')
-    .label('Hide the tab at'),
+  hideAt: f.number(2000).range(0, 6000).step(100).suffix('ms').label('Hide the tab at'),
   hideFor: f.number(2500).range(100, HIDDEN_MAX).step(100).suffix('ms').label('Hidden for'),
 });
 type HideConfig = ReturnType<typeof hiding.defaults>;
 
 const hiddenOf = (c: HideConfig) => ({ from: c.hideAt, to: c.hideAt + c.hideFor });
+export const hideDuration = (c: HideConfig) => Math.max(HIDE, hiddenOf(c).to + VISIBLE_AFTER);
 
 export const hideScene =
   (rebase: boolean) =>
@@ -329,9 +325,10 @@ function run(
   frame: Frame<typeof tab, Pose>,
   span: { from: number; to: number },
   name: string,
+  duration: number,
 ): void {
   timeline(ctx, box, ink, {
-    duration: HIDE,
+    duration,
     t: frame.t,
     windows: [{ ...span, text: frame.hidden ? 'Tab hidden: no frames' : 'Tab hidden' }],
   });
@@ -344,7 +341,7 @@ function run(
       { color: ink.voice('v1'), points: sweep, unread: [span] },
       { color: ink.voice('v2'), points: series(frame.history, 1), unread: [span] },
     ],
-    { t: HIDE, span: HIDE, min: 0, max: 1.05, label: name },
+    { t: duration, span: duration, min: 0, max: 1.05, label: name },
   );
 }
 
@@ -355,7 +352,7 @@ export default function HideTab() {
       twin={rebased}
       names={{ main: 'without rebase()', twin: 'with rebase()' }}
       schema={hiding}
-      duration={HIDE}
+      duration={hideDuration}
       aspect={0.9}
       caption={
         <>
@@ -367,6 +364,7 @@ export default function HideTab() {
         </>
       }
       draw={(ctx, frame, size, ink, c, twin) => {
+        const duration = hideDuration(c);
         const span = hiddenOf(c);
         const lane = Math.max(54, Math.round(size.h * 0.13));
         const hidden = frame.t >= span.from && frame.t < span.to;
@@ -397,8 +395,8 @@ export default function HideTab() {
         const gap = 36;
         const h = (size.h - top - gap - 28) / 2;
         const box = (i: number) => ({ x: 72, y: top + i * (h + gap), w: size.w - 136, h });
-        run(ctx, box(0), ink, frame, span, 'Without rebase(): sweep, fade');
-        if (twin) run(ctx, box(1), ink, twin, span, 'With rebase(): sweep, fade');
+        run(ctx, box(0), ink, frame, span, 'Without rebase(): sweep, fade', duration);
+        if (twin) run(ctx, box(1), ink, twin, span, 'With rebase(): sweep, fade', duration);
       }}
     />
   );

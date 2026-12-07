@@ -251,7 +251,7 @@ export class Player<I, O, C> {
       voices: this.voices,
       alone: this.alone.slice(),
       handles: this.main.handles,
-      history: this.history.slice(-HISTORY),
+      history: this.history.slice(-Math.max(HISTORY, Math.ceil((this.end ?? 0) / FRAME) + 1)),
       hidden: this.hidden,
     };
   }
