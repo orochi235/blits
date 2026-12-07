@@ -59,6 +59,8 @@ export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
   for (const voice of gone.general) this.dropIn(voice, subject, kept);
   const goneNaming = gone.named.get(subject);
   if (goneNaming !== undefined) for (const voice of goneNaming) this.dropIn(voice, subject, kept);
+  this.named.forget(subject);
+  gone.named.forget(subject);
   if (this.owners !== null) for (const voice of this.owners) this.dropIn(voice, subject, kept);
   for (const voice of this.parters) {
     this.dropIn(voice, subject, kept);

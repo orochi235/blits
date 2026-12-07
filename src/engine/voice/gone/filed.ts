@@ -184,6 +184,16 @@ export class Filed<I, V extends Filer<I>> {
     }
   }
 
+  /**
+   * Lets go of what `get` noted of a value `subject` no voice is listed under, once the host has
+   * dropped it: nothing else would, while any long group lives.
+   */
+  forget(subject: I): void {
+    if (typeof subject === 'object' && subject !== null) return;
+    const list = this.lists.get(subject);
+    if (list === undefined || list.length === 0) this.seen.delete(subject);
+  }
+
   /** Takes a group out of those a voice may join. */
   private ungroup(g: Group<V>): void {
     const same = this.groups.get(g.list.length) as Group<V>[];

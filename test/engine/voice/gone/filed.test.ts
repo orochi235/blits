@@ -271,3 +271,17 @@ describe('Filed in two group slots', () => {
     expect(gone.get(5)).toBeUndefined();
   });
 });
+
+describe('Filed, between syncs', () => {
+  it('lets go of what it noted of a value no voice names once it is forgotten', () => {
+    const f = new Filed<number, V>();
+    f.file(voice(1, range(5000)));
+    const seen = (f as unknown as { seen: { get(s: number): number | undefined } }).seen;
+    expect(f.get(99_999)).toBeUndefined();
+    expect(seen.get(99_999)).toBeDefined();
+    f.forget(99_999);
+    expect(seen.get(99_999)).toBeUndefined();
+    f.forget(3);
+    expect(f.get(3)).toHaveLength(1);
+  });
+});

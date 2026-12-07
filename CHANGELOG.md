@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Dropping a numeric or string subject no voice names no longer leaves it held by the mix while
+  any voice naming thousands of subjects plays.
 - An anchor to voices that have left a mix without history answers as it would with them still in
   history: `first` and `last` pick by cue order, not the order they left; `earliest`, `latest` and
   `next` see every mark, not only those of the first and last to leave; a query on a name and a tag
