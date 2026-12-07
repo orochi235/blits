@@ -20,6 +20,8 @@ export interface ExplainerProps<I, O, C> {
   /** Builds the scene from the current config. Called again whenever a control moves. */
   scene: (config: C) => Scene<I, O, C>;
   schema?: Schema<C>;
+  /** Applies constraints shared by several controls after a panel edit. */
+  normalize?(config: C, edited: string): C;
   /** Explainer ms one play-through lasts before it repeats, or that worked out from the config. */
   duration: number | ((config: C) => number);
   /** Stage height as a fraction of its width, up to `MAX_STAGE_H`. */
@@ -98,6 +100,7 @@ export function Explainer<I, O, C>(props: ExplainerProps<I, O, C>) {
 function ExplainerBody<I, O, C>({
   scene,
   schema,
+  normalize,
   duration: length,
   aspect = 0.4,
   draw,
@@ -111,6 +114,7 @@ function ExplainerBody<I, O, C>({
   const s = (schema ?? noConfig) as Schema<C>;
   const resolved = useMemo(() => (schema ? resolveConfigSchema(schema) : null), [schema]);
   const [config, setConfig] = useState<C>(() => s.defaults());
+  const [switches, setSwitches] = useState<Record<string, boolean>>({});
   const built = useMemo(() => scene(config), [scene, config]);
   const duration = typeof length === 'function' ? length(config) : length;
   const page = document.title.replace(/^blits: /, '');
@@ -299,8 +303,11 @@ function ExplainerBody<I, O, C>({
             toggles={toggles?.map((g) => ({
               name: g.name,
               color: g.color,
-              on: Boolean(config[g.key]),
-              set: (on: boolean) => setConfig((c) => ({ ...c, [g.key]: on })),
+              on: switches[g.key] ?? Boolean(config[g.key]),
+              set: (on: boolean) => {
+                setSwitches((current) => ({ ...current, [g.key]: on }));
+                if (players) show(players, players.main.setVoiceEnabled(g.name, on));
+              },
             }))}
           />
         )}
@@ -309,7 +316,12 @@ function ExplainerBody<I, O, C>({
             <ControlPanel
               schema={resolved}
               config={config as Record<string, unknown>}
-              setConfig={(path, value) => setConfig((c) => ({ ...c, [path]: value }) as C)}
+              setConfig={(path, value) =>
+                setConfig((c) => {
+                  const next = { ...c, [path]: value } as C;
+                  return normalize?.(next, path) ?? next;
+                })
+              }
             />
           </div>
         )}

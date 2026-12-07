@@ -11,8 +11,10 @@ export interface VoiceDef<I, O> {
 }
 
 export interface SceneEvent<I, O> {
-  /** Explainer ms at which this runs, once, before that frame's sync. */
+  /** Explainer ms at which this runs, once. */
   at: number;
+  /** Runs on the accepted frame's mix time, after the sync and before probing. */
+  afterSync?: true;
   /**
    * Runs against the main mix with `solo` undefined, then against each voice's solo mix with its
    * index; there `handles` holds that voice's handle at its own index and inert ones elsewhere.
@@ -51,7 +53,7 @@ export interface Scene<I, O, C> {
    * beside drawing, such as booking sounds. `moving` hears, before each move, whether the player is
    * playing on in time or jumping (a seek, a scrub, a step back); `close` runs as the player closes.
    */
-  attach?(mix: Mix<I, O>, config: C): Attached;
+  attach?(mix: Mix<I, O>, config: C, handles: readonly Handle[]): Attached;
   /** The subject the ledger itemizes, and the channels it shows. */
   ledger?: { subject(subjects: I[]): I; channels: readonly (keyof O & string)[] };
 }

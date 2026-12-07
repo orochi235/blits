@@ -38,20 +38,21 @@ function build(c: Config) {
 const leaving = (_s: typeof subject, setting: Setting) => 1 - share(setting.timestamp);
 const arriving = (_s: typeof subject, setting: Setting) => share(setting.timestamp);
 
-/** The folded gain across the whole handover, from a throwaway mix per point, for the curves. */
-function curve(c: Config, role: boolean): [number, number][] {
-  const points: [number, number][] = [];
-  for (let n = 0; n <= 50; n++) {
-    const k = n / 50;
-    const m = mix<typeof subject, Pose>(build(c));
-    const spot = role ? 'handover' : undefined;
-    m.cue({ patch: hold(c.gain), weight: 1 - k, role: spot });
-    m.cue({ patch: hold(c.gain), weight: k, role: spot });
-    m.sync(0);
-    points.push([k, m.probe(subject).gain]);
+function samples(c: Config, role: boolean, weights: readonly number[]): [number, number][] {
+  const m = mix<typeof subject, Pose>(build(c), { name: 'Role: curve sample' });
+  const spot = role ? 'handover' : undefined;
+  const a = m.cue({ patch: hold(c.gain), role: spot });
+  const b = m.cue({ patch: hold(c.gain), role: spot });
+  m.sync(0);
+  try {
+    return weights.map((k) => {
+      a.weight = 1 - k;
+      b.weight = k;
+      return [k, m.probe(subject).gain];
+    });
+  } finally {
     m.close();
   }
-  return points;
 }
 
 function scene(c: Config): Scene<typeof subject, Pose, Config> {
@@ -67,13 +68,14 @@ function scene(c: Config): Scene<typeof subject, Pose, Config> {
   };
 }
 
+const WEIGHTS = Array.from({ length: 51 }, (_, n) => n / 50);
 const curves = new Map<string, { folded: [number, number][]; piled: [number, number][] }>();
 
 function curvesFor(c: Config) {
   const key = `${c.channel}:${c.gain}`;
   let got = curves.get(key);
   if (!got) {
-    got = { folded: curve(c, true), piled: curve(c, false) };
+    got = { folded: samples(c, true, WEIGHTS), piled: samples(c, false, WEIGHTS) };
     curves.clear();
     curves.set(key, got);
   }
@@ -103,9 +105,9 @@ export default function Role() {
         const rest = (channels[c.channel] ?? mul)().rest ?? 0;
         const k = frame.handles[1]?.weightOf(subject) ?? share(frame.t);
         const live = frame.poses[0]?.gain;
-        const at = (points: [number, number][]) => points[Math.round(k * 50)]?.[1];
-        const inRole = c.role ? live : at(folded);
-        const pile = c.role ? at(piled) : live;
+        const other = samples(c, !c.role, [k])[0]?.[1];
+        const inRole = c.role ? live : other;
+        const pile = c.role ? other : live;
 
         const all = [...folded, ...piled].map((p) => p[1]);
         const peak = Math.max(c.gain, ...all);
@@ -117,11 +119,20 @@ export default function Role() {
         const cy = stageH * 0.5;
 
         const split = size.w * 0.33;
+        const compact = size.w * 0.15 < 82;
         [size.w * 0.09, size.w * 0.24].forEach((x, i) => {
           const w = frame.handles[i]?.weightOf(subject) ?? (i === 0 ? 1 - k : k);
           lamp(ctx, ink, x, cy, r, w, ink.voice(`v${i + 1}`));
           label(ctx, i === 0 ? 'A' : 'B', x, cy - r - 12, ink.ink, 'center');
-          label(ctx, `weight ${w.toFixed(2)}`, x, cy + r + 20, ink.soft, 'center', true);
+          label(
+            ctx,
+            `${compact ? '' : 'weight '}${w.toFixed(2)}`,
+            x,
+            cy + r + 20,
+            ink.soft,
+            'center',
+            true,
+          );
         });
         label(ctx, `each writes ${c.gain.toFixed(2)}`, split / 2, cy + r + 42, ink.soft, 'center');
 
@@ -197,7 +208,7 @@ export default function Role() {
 
         const midF = folded[25]?.[1] ?? 0;
         const midP = piled[25]?.[1] ?? 0;
-        if (Math.abs(py(midF) - py(midP)) < 14) {
+        if (Math.abs(midF - midP) < 1e-9) {
           label(ctx, 'the same either way', px(0.5), py(midF) - 10, ink.soft, 'center');
         } else {
           const up = midP > midF;
@@ -207,7 +218,6 @@ export default function Role() {
           label(ctx, 'in one role', px(0.5), py(midF) + (up ? 20 : -10), f, 'center');
         }
 
-        const other = c.role ? pile : inRole;
         if (other !== undefined) {
           ctx.strokeStyle = ink.soft;
           ctx.lineWidth = 1.5;

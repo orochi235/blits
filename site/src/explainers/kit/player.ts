@@ -12,6 +12,7 @@ import {
   type SceneEvent,
   type VoiceDef,
 } from './scene';
+import { VoiceSwitches } from './voice-switches';
 
 interface Played<I, O> {
   mix: Mix<I, O>;
@@ -97,6 +98,7 @@ export class Player<I, O, C> {
   private unmarked: boolean;
   private readonly attached: Attached | null;
   private readonly cleanup: (() => void)[] = [];
+  private readonly switches = new VoiceSwitches();
 
   constructor(
     private readonly scene: Scene<I, O, C>,
@@ -124,7 +126,9 @@ export class Player<I, O, C> {
     try {
       this.main = play(this.voices, opts.name);
       this.clock = shared ?? this.main.mix;
-      this.attached = listed ? (scene.attach?.(this.main.mix, config) ?? null) : null;
+      this.attached = listed
+        ? (scene.attach?.(this.main.mix, config, this.main.handles) ?? null)
+        : null;
       if (this.attached) this.cleanup.push(() => this.attached?.close());
       this.solos = scene.ledger
         ? this.voices.map((v) => play([v], `${opts.name}: ${v.name} alone`))
@@ -204,6 +208,28 @@ export class Player<I, O, C> {
     return this.frame();
   }
 
+  /** Switches live contributions on the main and solo mixes while keeping their clocks. */
+  setVoiceEnabled(name: string, on: boolean): Frame<I, O> {
+    this.own = true;
+    try {
+      this.voices.forEach((voice, i) => {
+        if (voice.name !== name) return;
+        this.switches.set(this.main.handles[i] as Handle, on);
+        const solo = this.solos[i]?.handles[0];
+        if (solo) this.switches.set(solo, on);
+      });
+      if (this.k >= 0) {
+        this.forget(this.k);
+        this.reached = Math.min(this.reached, this.k);
+        this.seqs[this.k] = this.main.mix.seq;
+        this.read(this.k * FRAME, true);
+      }
+      return this.frame();
+    } finally {
+      this.own = false;
+    }
+  }
+
   /** Tells the scene it stopped moving, as a pause does, so it hushes what it set sounding. */
   halt(): void {
     this.attached?.moving?.(false);
@@ -261,7 +287,8 @@ export class Player<I, O, C> {
     const k = this.k + 1;
     const t = k * FRAME;
     const held = this.held;
-    const ran = !held && this.due(k);
+    const previous = this.reached;
+    const ran = !held && this.due(k, previous, false);
     this.k = k;
     if (!held) this.reached = Math.max(this.reached, k);
     // A hidden frame passes on the host's clock too; only the sync is missing.
@@ -283,9 +310,10 @@ export class Player<I, O, C> {
     const lead = this.nows[k]?.lead ?? (ran || before === undefined ? now - t : before.lead);
     if (frameOf(now - lead) !== k) return this.follow(now);
     this.nows[k] = { now, lead };
-    // Let go and on the frame it was due, the events held back run now, late by this sync alone.
-    if (held && moved) {
-      this.due(k);
+    if (moved) {
+      // When the clock is released, run the events the held frame could not accept.
+      if (held) this.due(k, previous, false);
+      if (this.due(k, previous, true)) this.seqs[k] = this.main.mix.seq;
       this.reached = Math.max(this.reached, k);
     }
     // The tape replays the mark where a seek back went before it; announced again only where a
@@ -307,18 +335,19 @@ export class Player<I, O, C> {
   }
 
   /**
-   * Runs the events due before frame `k` syncs; true where any ran. Past the furthest frame
+   * Runs the events due in this phase of frame `k`; true where any ran. Past the furthest frame
    * played, that is every event since it, so one a debugger's seek jumped over runs late rather than
    * never; that bound is the top an earlier frame used, so none runs twice. On a frame played
    * before, the tape replays the rest, and only those it does not keep run again.
    */
-  private due(k: number): boolean {
+  private due(k: number, previous: number, afterSync: boolean): boolean {
     const t = k * FRAME;
-    const first = k > this.reached;
-    const from = (first ? this.reached : k - 1) * FRAME;
+    const first = k > previous;
+    const from = (first ? previous : k - 1) * FRAME;
     let ran = false;
     for (const e of this.events) {
-      if (e.at <= from || e.at > t || !(first || e.replays)) continue;
+      if (Boolean(e.afterSync) !== afterSync || e.at <= from || e.at > t || !(first || e.replays))
+        continue;
       ran = true;
       e.run(this.main.mix, this.main.handles);
       this.solos.forEach((solo, i) => {
@@ -356,6 +385,15 @@ export class Player<I, O, C> {
       }
     }
     const k = Math.max(0, frameOf(now - lead));
+    if (this.sought) {
+      const own = this.own;
+      this.own = true;
+      try {
+        this.switches.restore();
+      } finally {
+        this.own = own;
+      }
+    }
     this.sought = false;
     this.forget(k);
     this.k = k;
@@ -402,6 +440,8 @@ export class Player<I, O, C> {
       return;
     }
     this.forget(last.k);
+    this.switches.restore();
+    this.seqs[last.k] = main.seq;
     if (this.end !== null) this.unmarked = true;
     this.wall = main.timestamp + (k - last.k) * FRAME;
     this.k = k;

@@ -12,7 +12,7 @@ export function turned(deg: number): number[] {
 }
 
 let logo: () => number = () => 0;
-let steer: (() => number) | null = null;
+let steer: (() => number | null) | null = null;
 
 /** How far into a pass of its hues the logo is, ms: where another mix starts, to play in step. */
 export const logoAt = (): number => logo();
@@ -24,10 +24,13 @@ export function followLogo(at: () => number): void {
 
 /**
  * Hands the logo's hues to another clock: while set, the logo seeks its hue voice to `to()` ms into
- * the pass every frame, and once cleared with null it plays on from there.
+ * the pass every frame. The returned cleanup releases only that callback.
  */
-export function steerLogo(to: (() => number) | null): void {
+export function steerLogo(to: () => number | null): () => void {
   steer = to;
+  return () => {
+    if (steer === to) steer = null;
+  };
 }
 
 /** Where whatever is steering the logo's hues wants them, or null while nothing is. */
