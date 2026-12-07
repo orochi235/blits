@@ -90,6 +90,7 @@ function why<I, O>(
   if (weight !== null) return weight;
   if (voice.patch.state !== undefined || voice.patch.step !== undefined)
     return 'its patch keeps state';
+  if (voice.out?.rest === true) return 'it fades when its subjects come to rest';
   if (voice.parts !== null || voice.parted !== null) return 'it is parting from subjects';
   if (voice.bound !== null) return 'it is bounded';
   if (!varies(voice as Voice<unknown, unknown>)) return null;

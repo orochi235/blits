@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Voices fading to rest use CPU reads so settled subjects can retire and stay retired.
+
 - Read-ahead projections settle fades at rest in the paused frame where they would have settled live.
 
 - Projection assessments leave out uncertainty from voices whose weight band blocked their contribution.
