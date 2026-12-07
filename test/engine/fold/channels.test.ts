@@ -264,3 +264,13 @@ describe('numericOf and foldNumber', () => {
     }
   });
 });
+
+it('keeps both numeric interpolation endpoints exactly', () => {
+  const { lerp } = sum();
+  expect(lerp(1e16, 1, 1)).toBe(1);
+  expect(lerp(-0, 5, 0)).toBe(-0);
+});
+
+it('interpolates across finite stops even when their difference overflows', () => {
+  expect(sum().lerp(-1e308, 1e308, 0.5)).toBe(0);
+});

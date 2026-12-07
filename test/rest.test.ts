@@ -391,3 +391,30 @@ it('allows a settling voice to return an undeclared diagnostic property', () => 
   m.sync(10);
   expect(m.probe(part).crawl).toBe(0);
 });
+
+it('reports unchanged copied object and cyclic array channel rests', () => {
+  const circle: unknown[] = [];
+  circle.push(circle);
+  const object = { gain: 0, nested: { cutoff: 1 } };
+  const channel = <T>(rest: T): Channel<T> => ({ rest, merge: (_a, b) => b, lerp: (_a, b) => b });
+  const m = mix<Part, { object: typeof object; circle: unknown[] }>(
+    kit({ object: channel(object), circle: channel(circle) }),
+  );
+  m.sync(0);
+  const pose = m.probe(part);
+  expect(pose.object).not.toBe(object);
+  expect(pose.circle).not.toBe(circle);
+  expect(m.atRest(part)).toBe(true);
+});
+
+it('reports an infinite rest unchanged', () => {
+  const rest = Number.POSITIVE_INFINITY;
+  const m = mix<Part, { value: number }>(
+    kit({
+      value: { rest, merge: Math.min, lerp: (_a, b) => b },
+    }),
+  );
+  m.sync(0);
+  expect(m.probe(part).value).toBe(rest);
+  expect(m.atRest(part)).toBe(true);
+});
