@@ -379,7 +379,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         fn({
           kind: 'picked',
           mix: curId,
-          subject: picked === null ? null : ids.of(subject),
+          subject: picked === null ? null : ids.of(picked.subject),
         });
         fn({ kind: 'hold', hold: holdInfo() });
         fn({ kind: 'circles', on: circling });
