@@ -106,6 +106,15 @@ export function prepare<I>(
   const timing = timings.place(mix, voices, answers, all.length);
   const read = reads.place(voices, all.length + timings.length);
   const from = all.length + timings.length + reads.length;
+  // Each fade curve's entry after every voice's, at `curves[k]` for voice k.
+  const curves = voices.map((v, k) => {
+    if (runners[k] === ROLE_PLACEHOLDER) return undefined;
+    const c = timings.curveOf(v as Voice<unknown, unknown>);
+    if (c === undefined) return undefined;
+    entries.push(c);
+    return entries.length - 1;
+  });
+  if (entries.reduce((n, e) => n + e.values.length, 0) * 4 > p.limit) return 'unhosted';
   const host = p.hosted.place(
     mix,
     voices.map((voice, k) =>
@@ -125,14 +134,6 @@ export function prepare<I>(
   );
   if (host === null) return 'unhosted';
   if ('refused' in host) return host;
-  // Each fade curve's entry after every voice's, at `curves[k]` for voice k.
-  const curves = voices.map((v, k) => {
-    if (runners[k] === ROLE_PLACEHOLDER) return undefined;
-    const c = timings.curveOf(v as Voice<unknown, unknown>);
-    if (c === undefined) return undefined;
-    entries.push(c);
-    return entries.length - 1;
-  });
   const placed = p.regions.frame(entries, p.limit / 4);
   const slots: Slot[] = runners.map((r, k) => {
     const c = curves[k];
