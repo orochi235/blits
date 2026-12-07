@@ -8,6 +8,27 @@ section here.
 
 ### Fixed
 
+- A paged history keeps the recorded physics controls of alternate tape branches.
+
+- A forward seek along a selected tape branch restores that branch's physics controls.
+
+- A seek to a specific paused frame restores the authored holds from that frame.
+
+- Reusing a body or collider description for another body preserves the original description on replay.
+
+- Impulses survive authored hand-back and are applied only once if creating a collider
+  interrupts a step that is later retried.
+
+- Reduced motion honors the physics catch-up limit, waits for each full fixed step, and can be
+  turned off without integrating the same steps again. Invalid physics step intervals throw at
+  construction. Calls and controls just before a step boundary apply to the expected step.
+- Debugger probes after closing physics no longer allocate another native world.
+
+- A transport seek listener reads the body pose at the seek destination, and seeking to a frame
+  before the world was added hides it even when both frames share a time.
+
+- Calling `physicsStore` again on the same wrapper preserves its worlds' frame records.
+
 - A seek past memory through a store holding hours of frames no longer throws a `RangeError`
   while it takes the frames back.
 - A physics mix its transport refuses, as it does a second mix under a name already taken, no

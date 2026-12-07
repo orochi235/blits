@@ -124,7 +124,7 @@ function stepped() {
 it('applies an impulse on the first step ending after the call', () => {
   const { ball, vx, sync } = stepped();
   sync(0);
-  sync(12);
+  sync(15.99);
   ball.impulse([1, 0]);
   sync(16);
   expect(vx()).toBeCloseTo(1, 6);
@@ -136,7 +136,7 @@ it('pushes each step by the frame that takes it, not one before it', () => {
   const h = ball.drive({
     patch: patch<object, Pose2>(0, () => ({ force: [10, 0] }), { writes: ['force'] }),
   });
-  sync(9);
+  sync(15.99);
   h.weight = 0;
   sync(16);
   expect(vx()).toBe(0);
@@ -193,4 +193,28 @@ it('replays a step through a frame paused at its end with the push it took', () 
   for (let ms = 352; ms <= 640; ms += 16) sync(ms);
   sim.mix.seek(1320);
   expect(pose()).toEqual(want);
+});
+
+it('bounds reduced-motion catch-up and does not repeat it when motion resumes', () => {
+  let reduced = true;
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    stepMs: 16,
+    maxDt: 48,
+    reduce: () => reduced,
+  });
+  const step = vi.spyOn(R2.World.prototype, 'step');
+  try {
+    sim.sync(0);
+    sim.sync(15.99);
+    expect(step).not.toHaveBeenCalled();
+    sim.sync(160);
+    expect(step).toHaveBeenCalledTimes(3);
+    reduced = false;
+    sim.sync(176);
+    expect(step).toHaveBeenCalledTimes(4);
+  } finally {
+    step.mockRestore();
+    sim.close();
+  }
 });

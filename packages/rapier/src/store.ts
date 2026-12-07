@@ -2,6 +2,8 @@ import type { HistoryStore, Paged } from '@msb235/blits';
 
 /** The subject key the world's frame records go under in a history store, on the `host` stream. */
 export const FRAMES = 'blits-rapier frames';
+export const HOLDS = 'blits-rapier holds';
+export const BRANCH = 'blits-rapier branch ';
 
 /** A world paging its frames through a store: whose they are, and how to take them back. */
 export interface Pages {
@@ -18,6 +20,7 @@ export const paging = new WeakMap<HistoryStore, Set<Pages>>();
  * `history: { ..., store: physicsStore(store) }`; a mix made alone wraps its own store.
  */
 export function physicsStore(store: HistoryStore): HistoryStore {
+  if (paging.has(store)) return store;
   const worlds = new Set<Pages>();
   const wrapped: HistoryStore = {
     page: (out) => store.page(out),
@@ -41,7 +44,15 @@ export function physicsStore(store: HistoryStore): HistoryStore {
         // A world closed while its records loaded takes none.
         if (worlds.has(w)) w.restore(records, from);
       }
-      return all.filter((r) => !(r.stream === 'host' && r.subject === FRAMES));
+      return all.filter(
+        (r) =>
+          !(
+            r.stream === 'host' &&
+            (r.subject === FRAMES ||
+              r.subject === HOLDS ||
+              (typeof r.subject === 'string' && r.subject.startsWith(BRANCH)))
+          ),
+      );
     },
   };
   paging.set(wrapped, worlds);

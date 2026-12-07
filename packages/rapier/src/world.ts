@@ -126,6 +126,15 @@ export function insert(log: Entry[], entry: Entry): void {
   log.splice(i, 0, entry);
 }
 
+const applied = new WeakMap<State, Set<Entry>>();
+const placed = new WeakMap<State, Set<number>>();
+
+export function finish(state: State, to: number): void {
+  state.t = to;
+  applied.delete(state);
+  placed.delete(state);
+}
+
 /**
  * Applies the entries a step from the state's time to `to` passes: those at or after the state's
  * time and before `to`, or every one before `to` on a state never stepped. An entry logged at the
@@ -142,12 +151,13 @@ export function applyLog(
   dims: Dims,
 ): void {
   const from = state.t - slack;
+  const done = applied.get(state) ?? new Set<Entry>();
+  applied.set(state, done);
   for (const e of log) {
     if (e.at >= to - slack) break;
-    if (e.at < from) continue;
+    if (e.at < from || done.has(e)) continue;
     const handle = state.handles.get(e.key);
-    if (e.kind === 'add') {
-      if (handle !== undefined) continue;
+    if (e.kind === 'add' && handle === undefined) {
       const body = world.createRigidBody(e.desc as never);
       try {
         for (const c of e.colliders) world.createCollider(c as never, body as never);
@@ -157,19 +167,18 @@ export function applyLog(
         throw err;
       }
       state.handles.set(e.key, body.handle);
-    } else if (handle === undefined) {
-    } else if (e.kind === 'drop') {
+    } else if (e.kind === 'drop' && handle !== undefined) {
       world.removeRigidBody(world.getRigidBody(handle) as never);
       state.handles.delete(e.key);
-    } else {
+    } else if (e.kind === 'impulse' && handle !== undefined) {
       world.getRigidBody(handle).applyImpulse(dims.vector(e.v), true);
     }
+    done.add(e);
   }
 }
 
 /**
- * Steps the world from the state's time to `to`, `ms` long: the entries the step passes first, then
- * `frame`'s holds, goals and pushes, the pushes taken off again after.
+ * Steps the world to `to`, restoring held poses before applying impulses.
  */
 export function step(
   state: State,
@@ -182,14 +191,22 @@ export function step(
   dims: Dims,
 ): void {
   world.timestep = ms / 1000;
-  applyLog(state, world, log, to, slack, dims);
   const holds = frame?.holds ?? {};
-  for (const k in holds) {
-    const handle = state.handles.get(+k);
-    const h = holds[k];
-    if (handle !== undefined && h !== undefined)
+  const done = placed.get(state) ?? new Set<number>();
+  placed.set(state, done);
+  const place = () => {
+    for (const k in holds) {
+      if (done.has(+k)) continue;
+      const handle = state.handles.get(+k);
+      const h = holds[k];
+      if (handle === undefined || h === undefined) continue;
       dims.place(world.getRigidBody(handle), h.now, h.before, h.dt);
-  }
+      done.add(+k);
+    }
+  };
+  place();
+  applyLog(state, world, log, to, slack, dims);
+  place();
   const goals = frame?.goals ?? {};
   for (const k in goals) {
     const handle = state.handles.get(+k);
@@ -213,5 +230,5 @@ export function step(
     b.resetForces(false);
     b.resetTorques(false);
   }
-  state.t = to;
+  finish(state, to);
 }
