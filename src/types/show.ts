@@ -58,12 +58,13 @@ export interface KindCue extends CueBase {
   /** What the kind is handed. */
   params?: { readonly [key: string]: Json };
   /**
-   * How long it lasts, ms from its start, its fade out ending there. At most one of this and
-   * `end`. With neither it lasts to the show's `duration` where its start is a number, and
-   * otherwise as long as its patch.
+   * A limit on playback, ms from the cue's start. The scheduled fade out ends there when the
+   * voice plays that long, and a patch that ends naturally may finish sooner. At most one of
+   * this and `end`. With neither, a numeric start takes the show's `duration` as its limit
+   * where the show gives one. Otherwise the patch provides its own duration.
    */
   length?: number;
-  /** Where it ends, on the show's clock or as an anchor, its fade out ending there. */
+  /** The scheduled end on the show's clock or as an anchor. A patch may finish earlier on its own. */
   end?: number | Anchor;
   /**
    * The curve its phase runs through: its voices' {@link VoiceSpec.remap | `remap`} curve. Any patch
