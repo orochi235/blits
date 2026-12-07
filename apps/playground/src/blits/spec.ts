@@ -109,7 +109,7 @@ export function markInto(
   x: Marks,
 ) {
   if (x.tags?.length) spec.tags = x.tags;
-  if (x.score) spec.score = x.score;
+  if (x.score !== undefined) spec.score = x.score;
   if (x.hits?.length) spec.hits = x.hits;
   if (x.marks && Object.keys(x.marks).length > 0) spec.marks = x.marks;
 }
