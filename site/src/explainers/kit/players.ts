@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Player } from './player';
+import { Playhead } from './playhead';
 import type { Scene } from './scene';
 
 /** The players an explainer runs for one config, with the scenes and config they were made from. */
 export interface Players<I, O, C> {
   main: Player<I, O, C>;
+  /** Where the main player's run stands, which the frame loop syncs and a scrub seeks. */
+  head: Playhead<I, O, C>;
   /** The twin's player, which follows the main one's time; null for an explainer with no twin. */
   twin: Player<I, O, C> | null;
   scene: Scene<I, O, C>;
@@ -31,7 +34,7 @@ export function usePlayers<I, O, C>(
     const main = new Player(scene, config, { name: mainName, duration });
     const twinScene = twin?.(config) ?? null;
     const other = twinScene && new Player(twinScene, config, { name: twinName, duration });
-    setMade({ main, twin: other, scene, twinScene, config });
+    setMade({ main, head: new Playhead(main, duration), twin: other, scene, twinScene, config });
     return () => {
       main.close();
       other?.close();

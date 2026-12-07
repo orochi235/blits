@@ -1,0 +1,89 @@
+import { kit, type Mix, patch, sum } from '@msb235/blits';
+import { describe, expect, it } from 'vitest';
+import { Player } from './player';
+import { advance, Playhead } from './playhead';
+import { FRAME, type Scene } from './scene';
+
+type Pose = { x: number };
+
+const sceneWith = (
+  attach?: Scene<string, Pose, object>['attach'],
+): Scene<string, Pose, object> => ({
+  kit: kit<Pose>({ x: sum() }),
+  subjects: () => ['s'],
+  voices: () => [
+    {
+      name: 'rise',
+      color: 'v1',
+      spec: { patch: patch(500, (p) => ({ x: p }), { writes: ['x'] }), subjects: ['s'] },
+    },
+  ],
+  attach,
+});
+
+const mixOf = (p: Player<string, Pose, object>) =>
+  (p as unknown as { main: { mix: Mix<string, Pose> } }).main.mix;
+
+describe('where an explainer run stands', () => {
+  it('plays a boomerang there and back, a loop round, and a single run to its end', () => {
+    expect(advance(900, 300, 1, 1000, 'boomerang')).toEqual({ t: 800, way: -1, ended: false });
+    expect(advance(100, 300, -1, 1000, 'boomerang')).toEqual({ t: 200, way: 1, ended: false });
+    expect(advance(900, 300, 1, 1000, 'loop')).toEqual({ t: 200, way: 1, ended: false });
+    expect(advance(900, 300, 1, 1000, 'once')).toEqual({ t: 1000, way: 1, ended: true });
+  });
+
+  it('plays on by the whole time between frames, and not the time it was paused', () => {
+    const p = new Player(sceneWith(), {}, { name: 'playhead-sync', duration: 2000 });
+    const head = new Playhead(p, 2000);
+    head.sync(1000, 'loop');
+    head.sync(1250, 'loop');
+    expect(head.t).toBeCloseTo(250);
+    head.pause();
+    head.sync(9000, 'loop');
+    expect(head.t).toBeCloseTo(250);
+    head.sync(9100, 'loop');
+    expect(head.t).toBeCloseTo(350);
+    p.close();
+  });
+
+  it('holds a time past a shortened run at its end', () => {
+    const p = new Player(sceneWith(), {}, { name: 'playhead-clamp', duration: 1000 });
+    const head = new Playhead(p, 1000);
+    head.seek(1500);
+    expect(head.t).toBe(1000);
+    p.close();
+  });
+
+  it('plays a single run until the mix reaches the end it announced', () => {
+    const duration = 1010;
+    const p = new Player(sceneWith(), {}, { name: 'playhead-end', duration });
+    const head = new Playhead(p, duration);
+    const m = mixOf(p);
+    head.sync(0, 'once');
+    const end = m
+      .marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)
+      .find((k) => k.voice === undefined && k.name === 'end');
+    expect(end).toBeDefined();
+    let ended = false;
+    for (let now = FRAME; !ended; now += FRAME) ended = head.sync(now, 'once').ended;
+    expect(head.t).toBe(duration);
+    expect(m.timestamp).toBeGreaterThanOrEqual((end?.timestamp ?? Number.POSITIVE_INFINITY) - 1e-6);
+    p.close();
+  });
+
+  it('hushes the scene when it pauses', () => {
+    const heard: boolean[] = [];
+    const p = new Player(
+      sceneWith(() => ({ moving: (on) => heard.push(on), close: () => undefined })),
+      {},
+      { name: 'playhead-hush', duration: 1000 },
+    );
+    const head = new Playhead(p, 1000);
+    head.sync(0, 'loop');
+    head.sync(100, 'loop');
+    expect(heard.at(-1)).toBe(true);
+    head.pause();
+    expect(heard.at(-1)).toBe(false);
+    p.close();
+  });
+});

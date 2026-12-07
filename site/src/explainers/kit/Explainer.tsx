@@ -7,8 +7,9 @@ import { useDark, useFocused, useReducedMotion, useVisible, useWidth } from './h
 import { type Ink, readInk } from './ink';
 import { Ledger } from './Ledger';
 import { type Players, usePlayers } from './players';
+import { REPEATS, type Repeat } from './playhead';
 import { usePref } from './prefs';
-import { FRAME, type Frame, type Scene } from './scene';
+import type { Frame, Scene } from './scene';
 import { settled, useSettle } from './settle';
 import { onSpace } from './space';
 import { Timeline } from './Timeline';
@@ -64,9 +65,6 @@ const TRACKS_KEY = 'blits-explainer-tracks';
 /** Where a viewer's choice of how every explainer repeats is kept. */
 const REPEAT_KEY = 'blits-explainer-repeat';
 
-/** At the end, play back to the start, start over from it, or stop there. */
-type Repeat = 'boomerang' | 'loop' | 'once';
-const REPEATS: readonly Repeat[] = ['boomerang', 'loop', 'once'];
 const REPEAT_SHOWN: Record<Repeat, { label: string; title: string }> = {
   boomerang: { label: '⇄ Boomerang', title: 'Plays to the end, then back' },
   loop: { label: '↻ Loop', title: 'Plays to the end, then starts over' },
@@ -146,10 +144,8 @@ function ExplainerBody<I, O, C>({
     if (reduced) setPlaying(false);
   }, [reduced]);
   const [t, setT] = useState(0);
-  const way = useRef<1 | -1>(1);
-  // The time as of the last render, which the frame loop steps from.
+  // The time last shown, which a new config's players start from.
   const at = useRef(t);
-  at.current = t;
   // The frame shown, with the players that made it, so it is drawn with their scene and config.
   const [frame, setFrame] = useState<Shown<I, O, C> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -161,47 +157,32 @@ function ExplainerBody<I, O, C>({
 
   // Set by whatever chose the time, never from an effect: a per-frame setState in an effect chains
   // each commit into the next, which React logs under load as "Maximum update depth exceeded".
-  const show = useCallback((by: Players<I, O, C>, to: number, playing = false) => {
-    const f = by.main.at(to, playing);
-    // The mix was elsewhere, held or moved by a debugger, and the player followed it. The time into
-    // the frame stays, or a mix followed every frame (a rate a debugger set) syncs only on some.
-    const on = Math.floor(to / FRAME + 1e-6) * FRAME;
-    const next =
-      Math.abs(f.t - on) > 1e-6 ? f.t + Math.min(Math.max(0, to - on), FRAME * 0.99) : to;
-    at.current = next;
-    setT(next);
+  const show = useCallback((by: Players<I, O, C>, f: Frame<I, O>) => {
+    at.current = by.head.t;
+    setT(by.head.t);
     setFrame({ by, f });
   }, []);
   useEffect(() => {
-    if (players) show(players, at.current);
+    if (players) show(players, players.head.seek(at.current));
   }, [players, show]);
 
   useEffect(() => {
     if (!players || !playing || !visible || !focused) return;
-    let last = performance.now();
+    const { head } = players;
     let id = requestAnimationFrame(function tick(now) {
-      const dt = Math.min(now - last, 100);
-      last = now;
-      if (repeat !== 'boomerang') way.current = 1;
-      let next = at.current + dt * way.current;
-      if (next >= duration && repeat === 'once') {
-        show(players, duration, true);
+      const { frame, ended } = head.sync(now, repeat);
+      show(players, frame);
+      if (ended) {
         setPlaying(false);
         return;
       }
-      if (next >= duration && repeat === 'loop') next %= duration;
-      else if (next >= duration) {
-        way.current = -1;
-        next = Math.max(0, 2 * duration - next);
-      } else if (next <= 0) {
-        way.current = 1;
-        next = Math.min(duration, -next);
-      }
-      show(players, next, true);
       id = requestAnimationFrame(tick);
     });
-    return () => cancelAnimationFrame(id);
-  }, [players, playing, visible, focused, duration, repeat, show]);
+    return () => {
+      cancelAnimationFrame(id);
+      head.pause();
+    };
+  }, [players, playing, visible, focused, repeat, show]);
 
   useEffect(() => players?.main.onWoken(() => setPlaying(true)), [players]);
 
@@ -209,16 +190,12 @@ function ExplainerBody<I, O, C>({
   useEffect(() => {
     if (!players || playing || !visible) return;
     let id = requestAnimationFrame(function look() {
-      const f = players.main.moved();
-      if (f) {
-        at.current = f.t;
-        setT(f.t);
-        setFrame({ by: players, f });
-      }
+      const f = players.head.moved();
+      if (f) show(players, f);
       id = requestAnimationFrame(look);
     });
     return () => cancelAnimationFrame(id);
-  }, [players, playing, visible]);
+  }, [players, playing, visible, show]);
 
   // Settled once, so the stage and the ledger show the same frame.
   const view = useMemo(() => frame && settledOf(frame, shown), [frame, shown]);
@@ -249,7 +226,8 @@ function ExplainerBody<I, O, C>({
   const running = playing && focused;
   const playPause = () => {
     // Played once to the end, Play starts it over.
-    if (!running && repeat === 'once' && at.current >= duration && players) show(players, 0);
+    if (!running && repeat === 'once' && at.current >= duration && players)
+      show(players, players.head.seek(0));
     setPlaying(!running);
   };
   const latest = useRef(playPause);
@@ -293,7 +271,7 @@ function ExplainerBody<I, O, C>({
         tracks={tracks}
         seek={(to) => {
           setPlaying(false);
-          if (players) show(players, to(at.current));
+          if (players) show(players, players.head.seek(to(at.current)));
         }}
       />
       <div className="explainer-transport">
