@@ -176,13 +176,21 @@ const breathingIn = (m: Mix<HTMLElement, CardPose>) =>
 function Breathe() {
   const { mix } = useStage();
   useRendered();
+  const mounted = useRef(false);
   useEffect(() => {
     if (mix === null) return;
+    mounted.current = true;
     // A seek back may have put a breathe voice back already; that one plays on.
     if (!breathingIn(mix))
       mix.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
     return () => {
-      for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
+      mounted.current = false;
+      // StrictMode's rehearsal unmount runs the effect again before this; a fade there would
+      // cut off the tape ahead of a seek back that mounted this component.
+      queueMicrotask(() => {
+        if (mounted.current) return;
+        for (const v of mix.voices('breathe')) if (v.state !== 'fading') v.fade();
+      });
     };
   }, [mix]);
   return null;
