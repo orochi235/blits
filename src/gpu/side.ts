@@ -346,11 +346,11 @@ export class GpuSide<I> {
       },
       this.outputs,
     );
-    this.met.mark(voices);
     if (gives !== null)
       for (const name of [...this.outputs.keys()]) if (!gives.has(name)) this.outputs.delete(name);
     const { frame, seq, now, timestamp } = mix;
     this.readback.fold({ out, outputs: this.outputs, frame, seq, now, timestamp, list: this.list });
+    this.met.mark(voices);
     this.stale = false;
     this.twins.after(this.device, k, out, sample);
   }
