@@ -1,0 +1,269 @@
+{
+ "run": 71,
+ "area": "tone",
+ "commit": "0e12c5e6cca0a71a11043543ac58f74e6419ddd6",
+ "on": "main",
+ "ledgerCommit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T19:59:21.790Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0e12c5e6cca0a71a11043543ac58f74e6419ddd6",
+   "defects": [
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/sound.ts",
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/tone/README.md",
+      "packages/tone/src/drive.ts",
+      "src/engine/trace/trace.ts",
+      "src/engine/trace/trace-plan.ts",
+      "src/types/trace.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/trace/trace.ts",
+      "src/types/trace.ts",
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/drive.ts",
+      "packages/tone/src/sound.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts",
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/drive.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/sound.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/sound.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/sound.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/held.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/tone/src/lines.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 27ce7ca6e6 (guided)",
+     "sha": "27ce7ca6e6"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 27ce7ca6e6 (guided)",
+     "sha": "27ce7ca6e6"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 27ce7ca6e6 (guided)",
+     "sha": "27ce7ca6e6"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 1198ca7d94 (guided)",
+     "sha": "1198ca7d94"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1198ca7d94 (guided)",
+     "sha": "1198ca7d94"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 1198ca7d94 (guided)",
+     "sha": "1198ca7d94"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed f76a33f394 (guided)",
+     "sha": "f76a33f394"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1198ca7d94 (guided)",
+     "sha": "1198ca7d94"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 1198ca7d94 (guided)",
+     "sha": "1198ca7d94"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 1198ca7d94 (guided)",
+     "sha": "1198ca7d94"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed 27ce7ca6e6 (guided)",
+     "sha": "27ce7ca6e6"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 27ce7ca6e6 (guided)",
+     "sha": "27ce7ca6e6"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 27ce7ca6e6 (guided)",
+     "sha": "27ce7ca6e6"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 27ce7ca6e6 (guided)",
+     "sha": "27ce7ca6e6"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed a898aee2f3 (guided)",
+     "sha": "a898aee2f3"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed a898aee2f3 (guided)",
+     "sha": "a898aee2f3"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour71-tone-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 11,
+     "total": 11
+    },
+    "tip": "49ceabf2abd2e06531de910237cb66739e222fb2"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.2454,
+   "guided": true
+  }
+ ]
+}
