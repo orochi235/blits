@@ -143,7 +143,12 @@ export function closedWgsl(form: number, n: number): { helpers: string[]; body: 
         'let u = max(0.0, t - persub[r]) / persub[r + 2u];',
         'var share = 0.0;',
         'if (u < 1.0) { share = 1.0 - blits_ease(k + 5u, u); }',
-        `for (var a = 0u; a < ${n}u; a++) { let goal = ${to('a')}; x[a] = goal + (${x0('a')} - goal) * share; }`,
+        `for (var a = 0u; a < ${n}u; a++) {`,
+        `  let goal = ${to('a')}; let from = ${x0('a')};`,
+        '  if (share == 0.0) { x[a] = goal; }',
+        '  else if (share == 1.0) { x[a] = from; }',
+        '  else { x[a] = from * share + goal * (1.0 - share); }',
+        '}',
       ].join(' '),
     };
   const solve =
