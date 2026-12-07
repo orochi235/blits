@@ -225,7 +225,7 @@ export function marksNodes(voice: boolean, doc: (member: string) => string | und
             row={row}
             note={
               voice
-                ? 'Named for anchors, in voice ms; reached once, on the first pass.'
+                ? 'Named for anchors, in voice ms; reached once, the first time a pass plays through it.'
                 : 'Named for anchors, in ms on its clock.'
             }
           />
