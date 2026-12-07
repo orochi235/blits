@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Mixer } from '../../../../src/engine/mix/mixer.js';
+import { eachBall } from '../../../../src/engine/mix/signals/around.js';
 import {
   curve,
   gate,
@@ -346,4 +348,63 @@ describe('a patch inside a bounded fill probing another subject', () => {
         expect(ss.slice(0, 4).map((s) => +m.probe(s).h.toFixed(3))).toEqual([1, 0.667, 0.333, 0]);
       }
     });
+});
+
+it('uses the source mix’s places when an around signal weighs another mix', () => {
+  const source = plain<Dot, Pose>(K);
+  const receiver = plain<Dot, Pose>(K);
+  const dot = { seed: 0, x: 0, y: 0 };
+  source.plot([dot], Float64Array.of(0, 0));
+  receiver.plot([dot], Float64Array.of(10, 0));
+  receiver.cue({ patch: glowPatch(), weight: source.around({ x: 0, y: 0, r: 2 }) });
+  receiver.sync(0);
+  expect(receiver.probe(dot).gain).toBe(1.5);
+  expect(bounds(receiver)).toBe(0);
+});
+
+it('clamps overshooting easing before composing the weight with another signal', () => {
+  const m = plain<Dot, Pose>(K);
+  const dot = { seed: 0, x: 1, y: 0 };
+  m.plot([dot], Float64Array.of(1, 0));
+  const signal = m.around({ x: 0, y: 0, r: 2 }, { ease: { linear: [0, 1.2, 1] } });
+  const share = input<Dot>((s, setting) => (signal(s, setting) === 1 ? 1 : 0), [signal]);
+  m.cue({ patch: glowPatch(), weight: share });
+  m.sync(0);
+  expect(m.probe(dot).gain).toBe(1.5);
+});
+
+it('visits a shared signal dependency only once', () => {
+  const m = plain<Dot, Pose>(K);
+  const left = { x: 0, r: 2 };
+  const right = { x: 1, r: 2 };
+  let a = m.around(left);
+  let b = m.around(right);
+  for (let i = 0; i < 12; i++) {
+    const [first, second] = [a, b];
+    a = input((subject, setup) => first(subject, setup), [first, second]);
+    b = input((subject, setup) => second(subject, setup), [first, second]);
+  }
+  const found: Circle[] = [];
+  eachBall(a, (ball) => found.push(ball));
+  expect(found).toHaveLength(2);
+  expect(found).toContain(left);
+  expect(found).toContain(right);
+});
+
+it('does not invalidate lane fills repeatedly while a ball coordinate stays NaN', () => {
+  const m = plain<Dot, Pose>(K);
+  const dot = { seed: 0, x: 0, y: 0 };
+  const area = { x: 0, y: 0, r: 2 };
+  m.plot([dot], Float64Array.of(0, 0));
+  m.cue({ patch: glowPatch(), weight: m.around(area), loop: true });
+  m.sync(0);
+  m.probe(dot);
+  area.x = Number.NaN;
+  m.sync(16);
+  m.probe(dot);
+  const lanes = (m as Mixer<Dot, Pose>).lanes;
+  expect(lanes?.laned.length).toBeGreaterThan(0);
+  const fills = lanes?.fills;
+  m.probe(dot);
+  expect(lanes?.fills).toBe(fills);
 });

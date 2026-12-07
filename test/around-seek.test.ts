@@ -1,6 +1,6 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
-import { kit, mix, mul, patch } from '../src/index.js';
+import { kit, level, mix, mul, patch, peak } from '../src/index.js';
 
 type Dot = { id: number };
 const K = kit<{ gain: number }>({ gain: mul() });
@@ -100,4 +100,21 @@ it('a seek back before two drops of one subject gives it the index it had before
   m.seek(16);
   expect(m.place(a)).toBe(0);
   expect(m.probe(a).gain).toBe(live);
+});
+
+it('uses projected positions after replay drops a subject weighed by a wrapped spatial signal', () => {
+  const m = mix<Dot, { gain: number }>(K, { history: { ms: 1000, tape } });
+  const dot = { id: 1 };
+  m.plot([dot], Float64Array.of(0, 0));
+  m.cue({ patch: glow, loop: true, weight: peak(m.around({ x: 0, y: 0, r: 2 }), level(0)) });
+  m.sync(0);
+  expect(m.probe(dot).gain).toBe(2);
+  m.sync(32);
+  m.drop(dot);
+  m.sync(64);
+  expect(m.probe(dot).gain).toBe(1);
+  m.seek(0);
+  expect(m.probe(dot).gain).toBe(2);
+  expect(m.project(64).probe(dot).gain).toBe(1);
+  expect(m.probe(dot).gain).toBe(2);
 });
