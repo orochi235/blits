@@ -91,12 +91,12 @@ answer whichever ones we can".
 
 ## Overnight guided fix rounds (2026-12-07)
 
-Mike, word for word: "push. do 4 guided fix rounds overnight". The four areas with the most open defects, two
-fixers at once: run 3 `core`, run 4 `site.src.snippets.guides`, then `site.src.explainers.kit.scene` and
-`apps.playground.blits.score`. The method is skulkr's `docs/HANDOFF.md` "How a round runs", with blits' own
-brief and `open.sh` in `/private/tmp/claude-501/s/671966056680/scratchpad/`. A fixer's report: rule what it calls not
-a defect or already fixed, file what it left in `docs/TODO.md`, then
-`nohup node ~/src/skulkr/bin/skulkr.mjs scour guide <area> --land > <scratchpad>/landN.log 2>&1 &`.
+Mike, word for word: "push. do 4 guided fix rounds overnight". All four landed on `main` (756b8174d6): run 3
+`core` (32 of 32), 4 `site.src.snippets.guides` (30 of 31, D29 dismissed), 5 `site.src.explainers.kit.scene`
+(29 of 31: D3 waits on `kit.Explainer` D1, D24 a question), 6 `apps.playground.blits.score` (28 of 28). Their
+questions and leftovers are in `docs/TODO.md` (Engine, Site and diagrams). `core` D33 was past the 32 cap and is
+still open. To run more, follow skulkr's `docs/HANDOFF.md` "How a round runs", with `scour fix <area> --dry`'s
+"ask" ids left out of `--defects`.
 
 ## Traps
 
