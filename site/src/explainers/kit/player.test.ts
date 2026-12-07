@@ -820,7 +820,9 @@ it('uses the nearest known value to fill a numeric gap', () => {
         name: 'gap',
         color: 'v1',
         spec: {
-          patch: patch(1000, () => (value === undefined ? {} : { x: value }), { writes: ['x'] }),
+          patch: patch<string, Pose>(1000, () => (value === undefined ? {} : { x: value }), {
+            writes: ['x'],
+          }),
         },
       },
     ],
