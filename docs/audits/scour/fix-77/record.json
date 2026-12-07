@@ -1,0 +1,363 @@
+{
+ "run": 77,
+ "area": "site.src.live.loop",
+ "commit": "437217629e4dfa180c9e5086375df720e800128c",
+ "on": "main",
+ "ledgerCommit": "51dfb75dc393061f4b07430e44fed97000374e93",
+ "size": 24,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T20:44:22.730Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "437217629e4dfa180c9e5086375df720e800128c",
+   "defects": [
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "site/src/live/logo.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "site/vendor/bree/layers.ts",
+      "site/src/live/settle.ts",
+      "site/src/live/logo.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "site/src/live/logo.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "site/src/live/logo.ts",
+      "site/src/live/loop.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "site/src/live/logo.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "site/src/live/loop.ts",
+      "site/src/live/logo.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "site/src/live/logo.ts",
+      "site/vendor/bree/marquee-api.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/live/loop.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "site/src/live/loop.ts"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "site/src/live/loop.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "site/src/live/logo.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "site/src/live/settle.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "site/src/live/settle.ts"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "site/src/live/settle.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "site/src/live/demo.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "site/src/live/demo.ts"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "site/src/live/start-dom.ts",
+      "site/src/live/start-canvas.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "site/src/live/start/field.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "site/src/live/start/field.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "site/src/live/start-canvas.ts",
+      "site/src/live/start-dom.ts",
+      "site/src/live/start/field.ts",
+      "site/src/live/start/row.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "site/src/live/start/row.ts",
+      "site/src/live/start-canvas.ts",
+      "site/src/live/start-dom.ts",
+      "site/src/live/start/field.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "site/src/live/start-canvas.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/hues.ts"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "site/src/live/play.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 5d8b0844b2 (guided)",
+     "sha": "5d8b0844b2"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 2c4272e6f3 (guided)",
+     "sha": "2c4272e6f3"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 5d8b0844b2 (guided)",
+     "sha": "5d8b0844b2"
+    },
+    {
+     "id": "D14",
+     "verdict": "not fixed",
+     "line": "[D14] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 5d8b0844b2 (guided)",
+     "sha": "5d8b0844b2"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 5d8b0844b2 (guided)",
+     "sha": "5d8b0844b2"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 5d8b0844b2 (guided)",
+     "sha": "5d8b0844b2"
+    },
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 15c12e26c3 (guided)",
+     "sha": "15c12e26c3"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 15c12e26c3 (guided)",
+     "sha": "15c12e26c3"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 15c12e26c3 (guided)",
+     "sha": "15c12e26c3"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 15c12e26c3 (guided)",
+     "sha": "15c12e26c3"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 15c12e26c3 (guided)",
+     "sha": "15c12e26c3"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 15c12e26c3 (guided)",
+     "sha": "15c12e26c3"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 9a5a4a4a4b (guided)",
+     "sha": "9a5a4a4a4b"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 9a5a4a4a4b (guided)",
+     "sha": "9a5a4a4a4b"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed 15c12e26c3 (guided)",
+     "sha": "15c12e26c3"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed e4e27b4ca8 (guided)",
+     "sha": "e4e27b4ca8"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 2a9c54bfb5 (guided)",
+     "sha": "2a9c54bfb5"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 2a9c54bfb5 (guided)",
+     "sha": "2a9c54bfb5"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 2a9c54bfb5 (guided)",
+     "sha": "2a9c54bfb5"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 2a9c54bfb5 (guided)",
+     "sha": "2a9c54bfb5"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 5d8b0844b2 (guided)",
+     "sha": "5d8b0844b2"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed dc9744357d (guided)",
+     "sha": "dc9744357d"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour77-site.src.live.loop-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 20,
+     "total": 20
+    },
+    "tip": "690f9f2ee102a2dfb492a1b84416724b67f32137"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.600666666666667,
+   "guided": true
+  }
+ ]
+}
