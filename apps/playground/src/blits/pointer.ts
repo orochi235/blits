@@ -28,14 +28,24 @@ export class Pointer {
     }
   }
 
-  /** The scope's `around` for mix `m`: its signal over a circle of `r` dots on the pointer. */
+  /**
+   * The scope's `around` for mix `m`: its signal over a circle of `r` dots on the pointer. One
+   * radius and ease give the one signal however often code asks, so a weight calling it on every
+   * read adds no circle.
+   */
   aroundIn(m: Mix<Subject, Mixed>): (r: number, opts?: { ease?: Easing }) => Signal<Subject> {
+    const made = new Map<number, Map<Easing | undefined, Signal<Subject>>>();
     return (r, opts = {}) => {
       if (!(r > 0)) throw new RangeError(`around takes a radius above 0, not ${r}`);
+      const byEase = made.get(r) ?? new Map<Easing | undefined, Signal<Subject>>();
+      made.set(r, byEase);
+      const known = byEase.get(opts.ease);
+      if (known) return known;
       const circle = { x: this.x, y: this.y, r };
       this.circles.push(circle);
       const signal = m.around(circle, opts);
       bare.add(signal);
+      byEase.set(opts.ease, signal);
       return signal;
     };
   }

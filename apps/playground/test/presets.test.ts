@@ -221,3 +221,32 @@ it.each([
   const center = subjects.find((s) => s.col === 2 && s.row === 2) as Subject;
   expect(p.built.handles.get('g')?.weightOf(center)).toBe(1);
 });
+
+it('an around asked for on every read adds one circle to the pointer', () => {
+  const stage = { kind: 'dots' as const, cols: 5, rows: 5 };
+  const subjects = subjectsOf(stage);
+  const keys = { kind: 'keys' as const, period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] };
+  const comp = {
+    version: 1 as const,
+    title: 't',
+    stage,
+    length: 1000,
+    levels: [],
+    voices: [
+      {
+        id: 'g',
+        name: 'g',
+        hue: 0,
+        start: 0,
+        rate: 1,
+        loop: true,
+        fade: {},
+        weight: { code: '(s) => around(3)(s)' },
+        patch: keys,
+      },
+    ],
+  };
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  p.seek(500);
+  expect(p.built.pointer.circles).toHaveLength(1);
+});
