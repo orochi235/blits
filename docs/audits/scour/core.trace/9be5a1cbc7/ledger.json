@@ -1,0 +1,375 @@
+{
+ "area": "core.trace",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "src/engine/trace/trace-fit.ts",
+  "src/engine/trace/trace-plan.ts",
+  "src/engine/trace/trace.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3600784,
+   "minutes": 2.5545666666666667,
+   "at": "2026-12-07T05:25:24.914Z",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.34161359999999996,
+   "minutes": 2.3524000000000003,
+   "at": "2026-12-07T05:27:46.739Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.20403999999999997,
+   "minutes": 1.6520000000000001,
+   "at": "2026-12-07T05:29:27.935Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An exact trace can start with a value the mix does not show",
+   "where": "src/engine/trace/trace.ts:113 (traceMix)",
+   "severity": "medium",
+   "scenario": "Trace a 100 ms square wave with depth 1, phase .75 and cycles -1 from 25 to 50 ms. Projection at 25 ms reads phase .5 and returns -1, but the interior reads are on the +1 side. The exact straight path extrapolates +1 back to the start and never reads its actual value.",
+   "size": "function",
+   "cause": "window edges reconstructed only from interior reads",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A window two floating-point steps wide can return exact NaNs for a constant",
+   "where": "src/engine/trace/trace.ts:115 (traceMix)",
+   "severity": "low",
+   "scenario": "With an idle numeric sum channel at rest 0, trace from 1 to 1 + 2 * Number.EPSILON. Both interior thirds round to the same midpoint. This gives a zero denominator and returns two NaNs marked exact instead of the constant 0.",
+   "size": "function",
+   "cause": "coincident interpolation probes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A stepped key bypasses the breakpoint budget",
+   "where": "src/engine/trace/trace-plan.ts:165 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Cue a two-stop numeric keys patch with a valid CSS steps(10000000, end) easing on the second stop, then trace its full pass on the default grid. The budget counts key stops but the planner still iterates and accumulates roughly ten million jump candidates before sampling. It should fall back to the grid once the per-voice breakpoint budget is exceeded.",
+   "size": "function",
+   "cause": "step subdivisions omitted from breakpoint budget",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A voice remap can make a supposedly exact straight run curved",
+   "where": "src/engine/trace/trace-plan.ts:65 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Cue a two-stop ramp from 0 to 100 over 100 ms with remap { curve: u => u * u } and trace the first 90 ms. Projection evaluates the patch at the squared phase, but the planner uses the unmapped clock and classifies the entire interval as a straight stretch. The extrapolated line is marked exact.",
+   "size": "function",
+   "cause": "voice remap omitted from shape eligibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A localized easing can disappear between the bend probes",
+   "where": "src/engine/trace/trace-fit.ts:44 (bowsOver)",
+   "severity": "medium",
+   "scenario": "Use a numeric two-stop keys patch from 0 to 100 with a piecewise-linear easing that passes through (0, 0), (.01, .01), (.015, .5), (.02, .02), and (1, 1). Every bow probe and the endpoint inset reads the identity portion. The bend is dropped, and the straight path reports about 1.5 at phase .015 instead of 50, even with bends enabled.",
+   "fix": [
+    "src/engine/trace/trace-plan.ts",
+    "src/engine/trace/trace.ts"
+   ],
+   "size": "design",
+   "cause": "finite probe agreement treated as proof of linearity",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A large constant offset makes a visible bend count as flat",
+   "where": "src/engine/trace/trace-fit.ts:97 (fitBent)",
+   "severity": "medium",
+   "scenario": "Add a constant 1e12 contribution to a quadratic rise from 0 to 100 on the same sum channel. The bow's coefficient is about 25, but the tolerance is about 1000 because it scales with the absolute value. The trace discards the bend even when bends are requested and reports a straight exact run that misses by about 25 at the midpoint.",
+   "size": "function",
+   "cause": "flatness tolerance scales with the signal offset",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Large loop pass numbers can hang trace planning",
+   "where": "src/engine/trace/trace-plan.ts:150 (shapeOf)",
+   "severity": "low",
+   "scenario": "Cue a 1 ms numeric keys loop with loop: true and seek: 2 ** 53, then trace the first millisecond at its start. The first and last pass indices round to 2 ** 53, so the budget admits one pass. Incrementing that index leaves it unchanged and the loop never exits. The wave pass loop at line 188 has the same failure mode.",
+   "size": "function",
+   "cause": "unchecked pass index precision",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Trace planning can use a different stagger answer from its projections",
+   "where": "src/engine/trace/trace-plan.ts:90 (shapeOf)",
+   "severity": "medium",
+   "scenario": "On a keys voice with no named subjects, give an unseen subject a stagger callback that returns 100 ms on its first call and 200 ms on subsequent calls. The API says the answer is taken once on first sight and kept. Planning calls delayAhead with hold false and knots the start at 100 ms, while projection can ask the callback again and start it at 200 ms. A constant nonzero key can then produce an exact line across the actual start.",
+   "fix": [
+    "src/engine/trace/trace.ts",
+    "src/engine/voice/stagger/delay.ts"
+   ],
+   "size": "design",
+   "cause": "speculative delay answer discarded before projection",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A large channel offset erases smaller real jumps",
+   "where": "src/engine/trace/trace.ts:102 (traceMix)",
+   "severity": "medium",
+   "scenario": "On a sum channel with a constant contribution of 1e6, add a square wave of depth .1. The two values at the half-cycle breakpoint differ by .2 but the relative deduplication threshold is about 1. The trace overwrites the left value with the right one, turning the constant interval leading to the jump into a slope while keeping exact true.",
+   "size": "function",
+   "cause": "jump deduplication scales with the absolute channel level",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A small requested grid loses samples near the window endpoints",
+   "where": "src/engine/trace/trace.ts:132 (traceMix)",
+   "severity": "low",
+   "scenario": "Trace an unshaped channel from 0 to 0.00002 ms with grid 0.0000001 ms. The fixed 0.000001 ms edge exclusion skips roughly ten grid points at each end, although the window endpoints are read directly and the caller requested the finer sampling.",
+   "size": "function",
+   "cause": "edge exclusion independent of grid spacing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Reversing a beginless loop to run forward hides its negative-pass boundaries",
+   "where": "src/engine/trace/trace-plan.ts:145 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms looping 0-to-100 keys ramp at rate -1. At mix time 175 ms its own clock reads -175. Set its rate to +1 and trace the next 150 ms. Projection keeps playing the negative passes and wraps at own time -100, but the planner starts enumeration at pass 0 and reports an exact straight run across the wrap. Wave planning also clamps its first pass to zero.",
+   "size": "function",
+   "cause": "forward planning assumes every loop begins at pass zero",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A retained trace caches every subject it ever reads",
+   "where": "src/engine/trace/trace.ts:40 (traceMix)",
+   "severity": "low",
+   "scenario": "While the mix is paused and unchanged, reuse a trace to read a succession of transient object subjects. Even after the caller drops each subject and run, the trace's strong Maps retain the subject, its plan and every sampled pose until the trace itself is dropped. The time-grid limit does not bound growth across subjects.",
+   "size": "function",
+   "cause": "unbounded strong subject caches",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A returned bend changes when the voice's rate is edited",
+   "where": "src/engine/trace/trace-plan.ts:99 (shapeOf)",
+   "severity": "medium",
+   "scenario": "Obtain an exact bent run for a quadratic keys ramp and evaluate its Bend.off at the midpoint. Set the handle rate to zero without syncing or cueing, then evaluate the same Bend.off again. Its closure reevaluates the easing through the now-stopped live voice clock using the old fit coefficients and old endpoints, so the already-returned run changes during the trace's documented validity window.",
+   "size": "function",
+   "cause": "returned basis functions close over the mutable live clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "An exact trace misses a jump at the window's final time.",
+   "where": "src/engine/trace/trace.ts:120 (traceMix)",
+   "severity": "medium",
+   "scenario": "Trace from 0 to 500 ms for a live 1000 ms square wave with phase 0, one cycle and depth 1. The final endpoint extrapolates the +1 plateau from the left, while project(500) reads -1 at the half-cycle. A trace starting at that time reports -1. The ending trace needs the endpoint value as well as the left limit to represent the jump.",
+   "size": "function",
+   "cause": "endpoint extrapolation only reads the interior side",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A one-point trace reports a direct value as inexact.",
+   "where": "src/engine/trace/trace.ts:92 (traceMix)",
+   "severity": "low",
+   "scenario": "Trace [50, 50] on a max channel. The single value is exactly the projection at 50, which covers the entire window, but exact is false because the channel cannot be certified between samples.",
+   "size": "line",
+   "cause": "interpolation eligibility is reused for a window without interpolation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 603
+}
