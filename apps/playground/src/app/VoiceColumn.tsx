@@ -8,7 +8,7 @@ import { underSpan } from '@pg/blits/groups';
 import { kitOf } from '@pg/blits/kit';
 import type { Player } from '@pg/blits/player';
 import type { Subject } from '@pg/blits/stage';
-import { Button, Input, MenuButton, type MenuButtonItem } from '@weasel-js/ui';
+import { Button, MenuButton, type MenuButtonItem } from '@weasel-js/ui';
 import type { RefObject } from 'react';
 import s from './App.module.css';
 import { LevelsPanel } from './CompositionControls';
@@ -19,6 +19,10 @@ import { MixPanel } from './MixPanel';
 import { PatchPanel } from './PatchPanel';
 import { RulesPanel } from './RulesPanel';
 import { VoicePanel } from './VoicePanel';
+
+export function selectLink(link: HTMLSpanElement): void {
+  link.ownerDocument.getSelection()?.selectAllChildren(link);
+}
 
 const GROUP_KINDS: MenuButtonItem<Group['kind']>[] = [
   { value: 'owner', label: 'owner' },
@@ -36,8 +40,7 @@ export interface VoiceColumnProps {
   subject: Subject | undefined;
   live: boolean;
   shared: { copied: boolean; url: string } | null;
-  /** The address holds a shared link that loads no composition. */
-  linkRef: RefObject<HTMLInputElement | null>;
+  linkRef: RefObject<HTMLSpanElement | null>;
   onAddVoice: () => void;
   onAddGroup: (kind: Group['kind']) => void;
   onDeleteVoice: (id: string) => void;
@@ -76,13 +79,17 @@ export function VoiceColumn(p: VoiceColumnProps) {
       </div>
       {p.shared && !p.shared.copied && (
         <div className={s.row} role="status">
-          <Input
-            label="copy this link"
-            readOnly
-            value={p.shared.url}
+          <span
+            aria-label="copy this link"
+            aria-readonly="true"
+            role="textbox"
+            tabIndex={0}
+            className={s.shareLink}
             ref={p.linkRef}
-            onFocus={(e) => (e.target as HTMLInputElement).select()}
-          />
+            onFocus={(e) => selectLink(e.currentTarget)}
+          >
+            {p.shared.url}
+          </span>
           <Button onClick={p.onCloseShare}>close</Button>
         </div>
       )}

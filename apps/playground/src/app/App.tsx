@@ -28,7 +28,7 @@ import { useCourses } from './useCourses';
 import { usePlayback } from './usePlayback';
 import { useScore } from './useScore';
 import { useTracksOpen } from './useTracksOpen';
-import { VoiceColumn } from './VoiceColumn';
+import { selectLink, VoiceColumn } from './VoiceColumn';
 
 /** How long "link copied" stays up. */
 const NOTICE_MS = 3000;
@@ -84,10 +84,10 @@ export function App() {
   useEffect(() => player.pick(shown), [player, shown]);
   // A link the clipboard took, or one it refused, left on screen to copy by hand.
   const [shared, setShared] = useState<{ copied: boolean; url: string } | null>(null);
-  const linkRef = useRef<HTMLInputElement>(null);
+  const linkRef = useRef<HTMLSpanElement>(null);
   const shareRequest = useRef(0);
   useEffect(() => {
-    linkRef.current?.select();
+    if (linkRef.current) selectLink(linkRef.current);
     if (!shared?.copied) return;
     const id = setTimeout(() => setShared(null), NOTICE_MS);
     return () => clearTimeout(id);
