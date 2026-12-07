@@ -78,7 +78,10 @@ export interface Setting<S = void, H = unknown> {
   readonly elapsed: number;
   /** The current pass on the voice clock, 0 first, negative for passes before the first. */
   readonly pass: number;
-  /** This voice's weight for this subject this frame, after fades and signals, before a role folds it. */
+  /**
+   * This voice's weight for a subject in a patch callback, after fades and signals, before a
+   * role folds it. A weight signal receives 0 here while the weight is being calculated.
+   */
   readonly weight: number;
   /** This subject's state, when the patch declares one. */
   readonly state: S;
