@@ -14,6 +14,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
+- Spatial queries exclude nonfinite positions on every axis, even after a move or in an unbounded ball.
+- Grid queries and rings include points accepted at rounded distance boundaries.
+- Spatial queries still find finite positions when the span of a plot exceeds the numeric range.
+- Custom affine tween easing can sample another affine motion without changing the tween’s endpoints.
+- Affine tweens between same-handed transforms keep their scales through a rotation.
+- Affine motion takes the same direction as channel interpolation on exact half turns.
+- An affine spring preserves the supplied x-axis velocity when released from a flattened transform.
+- Affine motion keeps finite angular rates for very small nonzero scales.
+- Motion velocity and trace comparisons distinguish a change to infinity from repeated identical values.
+- Reordering opposite angles within a role keeps the same blend direction.
+- Angle channels preserve the remainder of large finite angles and angles using tiny turns.
 - Closing a GPU mix releases its registered subjects and per-frame host allocations.
 - GPU shader fallbacks account for their channel masks before binding the values buffer.
 - GPU admission counts staggered fade curves against the device’s values buffer limit.

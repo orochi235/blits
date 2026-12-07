@@ -10,13 +10,13 @@ type Out = { [i: number]: number };
  * amount, not CSS's ratio to `scaleY`, so a y axis lying along x survives where `scaleY` is 0. A
  * flip lands in `scaleY`, and a matrix with no extent along x takes its rotation from its y axis.
  */
-export function parts<T extends Out>(out: T, m: ArrayLike<number>, i = 0): T {
+export function parts<T extends Out>(out: T, m: ArrayLike<number>, i = 0, flatAngle?: number): T {
   const a = m[i] as number;
   const b = m[i + 1] as number;
   const c = m[i + 2] as number;
   const d = m[i + 3] as number;
   const sx = Math.hypot(a, b);
-  const angle = sx === 0 ? Math.atan2(-c, d) : Math.atan2(b, a);
+  const angle = sx === 0 ? (flatAngle ?? Math.atan2(-c, d)) : Math.atan2(b, a);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   out[0] = m[i + 4] as number;
@@ -69,11 +69,13 @@ function partsRate(
   let turn: number;
   let grow: number;
   if (sx > 0) {
-    turn = (a * db - b * da) / (sx * sx);
-    grow = (a * da + b * db) / sx;
+    const ux = a / sx;
+    const uy = b / sx;
+    turn = (ux * db - uy * da) / sx;
+    grow = ux * da + uy * db;
   } else {
-    const r = c * c + d * d;
-    turn = r > 0 ? (c * dd - d * dc) / r : 0;
+    const r = Math.hypot(c, d);
+    turn = r > 0 ? ((c / r) * dd - (d / r) * dc) / r : 0;
     grow = cos * da + sin * db;
   }
   out[0] = dm[j + 4] as number;
@@ -117,14 +119,15 @@ function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
   const k = p[3] as number;
   const sx = p[4] as number;
   const sy = p[5] as number;
-  const as = shortWay((p[2] as number) - g, TURN);
-  const flipped = shortWay((p[2] as number) + Math.PI - g, TURN);
+  const as = -shortWay(g - (p[2] as number), TURN);
+  const flipped = -shortWay(g - ((p[2] as number) + Math.PI), TURN);
   const gk = goal[3] as number;
   const gx = goal[4] as number;
   const gy = goal[5] as number;
-  const kept = Math.abs(as) + Math.abs(k - gk) + Math.abs(sx - gx) + Math.abs(sy - gy);
-  const other = Math.abs(flipped) + Math.abs(k + gk) + Math.abs(sx + gx) + Math.abs(sy + gy);
-  if (other < kept) {
+  const kept = Math.abs(k - gk) + Math.abs(sx - gx) + Math.abs(sy - gy);
+  const other = Math.abs(k + gk) + Math.abs(sx + gx) + Math.abs(sy + gy);
+  const sameHand = sy !== 0 && Math.sign(sy) === Math.sign(gy);
+  if (!sameHand && (other < kept || (other === kept && Math.abs(flipped) < Math.abs(as)))) {
     p[2] = g + flipped;
     for (let i = 3; i < 6; i++) {
       p[i] = -(p[i] as number);
@@ -133,11 +136,18 @@ function nearer(p: Float64Array, dp: Float64Array, goal: Float64Array): void {
   } else p[2] = g + as;
 }
 
-const P0 = new Float64Array(6);
-const D0 = new Float64Array(6);
-const GOAL = new Float64Array(6);
-const PS = new Float64Array(6);
-const DS = new Float64Array(6);
+const scratch = [arrays()];
+let depth = 0;
+
+function arrays() {
+  return {
+    start: new Float64Array(6),
+    velocity: new Float64Array(6),
+    goal: new Float64Array(6),
+    pose: new Float64Array(6),
+    rate: new Float64Array(6),
+  };
+}
 
 /**
  * `closed` for a stretch of a 2D transform, solved on its parts as `affine`'s `lerp` goes between
@@ -160,26 +170,36 @@ export function closedParts(
   xo: Float64Array,
   vo: Float64Array,
 ): boolean {
-  parts(P0, x0, x);
-  partsRate(D0, x0, x, v0, v, P0);
-  const form = law[0];
-  if (form === COAST) {
-    const tau = law[2] as number;
-    for (let i = 0; i < 6; i++) GOAL[i] = (P0[i] as number) + (D0[i] as number) * tau;
-  } else if (form === DRIFT) GOAL.set(P0);
-  else {
-    parts(GOAL, to, g);
-    nearer(P0, D0, GOAL);
-  }
-  const still = closed(law, ease, 6, at, ms, P0, 0, D0, 0, GOAL, 0, t, PS, DS);
-  if (still && form !== COAST && form !== DRIFT) {
-    for (let i = 0; i < 6; i++) {
-      xo[i] = to[g + i] as number;
-      vo[i] = 0;
+  const slot = depth++;
+  scratch[slot] ??= arrays();
+  const { start, velocity, goal, pose, rate } = scratch[slot];
+  try {
+    let flatAngle: number | undefined;
+    if (x0[x] === 0 && x0[x + 1] === 0 && (v0[v] !== 0 || v0[v + 1] !== 0))
+      flatAngle = Math.atan2(v0[v + 1] as number, v0[v] as number);
+    parts(start, x0, x, flatAngle);
+    partsRate(velocity, x0, x, v0, v, start);
+    const form = law[0];
+    if (form === COAST) {
+      const tau = law[2] as number;
+      for (let i = 0; i < 6; i++) goal[i] = (start[i] as number) + (velocity[i] as number) * tau;
+    } else if (form === DRIFT) goal.set(start);
+    else {
+      parts(goal, to, g);
+      nearer(start, velocity, goal);
     }
-    return true;
+    const still = closed(law, ease, 6, at, ms, start, 0, velocity, 0, goal, 0, t, pose, rate);
+    if (still && form !== COAST && form !== DRIFT) {
+      for (let i = 0; i < 6; i++) {
+        xo[i] = to[g + i] as number;
+        vo[i] = 0;
+      }
+      return true;
+    }
+    compose(xo, pose);
+    composeRate(vo, pose, rate);
+    return still;
+  } finally {
+    depth--;
   }
-  compose(xo, PS);
-  composeRate(vo, PS, DS);
-  return still;
 }

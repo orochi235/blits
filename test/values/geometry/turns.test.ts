@@ -3,7 +3,7 @@ import { kit, type Vec, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Mix } from '../../../src/types.js';
 import { angle, quat } from '../../../src/values/geometry/rotation.js';
-import { shortWay } from '../../../src/values/geometry/turns.js';
+import { meanTurn, shortWay } from '../../../src/values/geometry/turns.js';
 import { tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -216,4 +216,17 @@ describe('an angle and a quat on a lane', () => {
     expect(shortWay(at[0] as number, 360)).toBeCloseTo(0, 9);
     expect(shortWay(at[1] as number, 360)).toBeCloseTo(0, 9);
   });
+});
+
+it('keeps the same direction when unequally weighted opposite angles switch order', () => {
+  const turn = 2 * Math.PI;
+  const forward = meanTurn([0, Math.PI], [1, 0.5], 0, 2, turn);
+  const backward = meanTurn([Math.PI, 0], [0.5, 1], 0, 2, turn);
+  expect(shortWay(forward, turn)).toBeCloseTo(-Math.PI / 3, 10);
+  expect(shortWay(backward, turn)).toBeCloseTo(-Math.PI / 3, 10);
+  const a = -4;
+  const b = a + Math.PI;
+  const rotated = meanTurn([a, b], [1, 0.7], 0, 2, turn);
+  const reversed = meanTurn([b, a], [0.7, 1], 0, 2, turn);
+  expect(shortWay(rotated - reversed, turn)).toBeCloseTo(0, 10);
 });

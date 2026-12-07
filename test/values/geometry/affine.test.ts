@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import { affine, matrix, partsOf } from '../../../src/values/geometry/affine.js';
+import { spring, tween } from '../../../src/values/motion/motion.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -168,4 +169,57 @@ describe('shear', () => {
   it('goes between transforms as an amount, not as CSS skew’s angle', () => {
     closeAll(affine().lerp([1, 0, 0, 1, 0, 0], [1, 0, 1, 2, 0, 0], 0.5), [1, 0, 0.5, 1.5, 0, 0]);
   });
+});
+
+it.each([1, 0.5])('takes the same half turn as the channel lerp at scale %s', (scale) => {
+  const ch = affine();
+  const from = matrix({ scale });
+  const to = matrix({ scale, rotate: Math.PI });
+  const m = mix<Part, Pose>(kit<Pose>({ at: ch }));
+  m.cue({ patch: tween<Part, Pose, number[]>('at', { from, to, ms: 1000, ease: 'linear' }) });
+  m.sync(0);
+  m.sync(500);
+  closeAll(m.probe({ id: 0 }).at, ch.lerp(from, to, 0.5));
+});
+
+it('preserves the initial velocity of a flattened transform', () => {
+  const m = mix<Part, Pose>(kit<Pose>({ at: affine() }));
+  const s = { id: 0 };
+  const movement = spring<Part, Pose, number[]>('at', {
+    from: matrix({ scaleX: 0 }),
+    to: matrix({}),
+    velocity: [0, 1, 0, 0, 0, 0],
+    settle: 0,
+  });
+  m.cue({ patch: movement });
+  m.sync(0);
+  m.probe(s);
+  closeAll(movement.read(s)?.velocity, [0, 1, 0, 0, 0, 0]);
+});
+
+it('does not exchange endpoints with a spring sampled inside easing', () => {
+  const s = { id: 0 };
+  const k = kit<Pose>({ at: affine() });
+  const inside = mix<Part, Pose>(k);
+  inside.cue({
+    patch: spring<Part, Pose, number[]>('at', { from: matrix({ x: 100 }), to: matrix({ x: 200 }) }),
+  });
+  inside.sync(0);
+  inside.sync(20);
+  const outside = mix<Part, Pose>(k);
+  outside.cue({
+    patch: tween<Part, Pose, number[]>('at', {
+      from: matrix({ x: 0 }),
+      to: matrix({ x: 10 }),
+      ms: 1000,
+      ease: (u) => {
+        inside.touch(s);
+        inside.probe(s);
+        return u;
+      },
+    }),
+  });
+  outside.sync(0);
+  outside.sync(500);
+  closeAll(outside.probe(s).at, matrix({ x: 5 }));
 });

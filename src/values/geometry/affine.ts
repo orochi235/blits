@@ -130,8 +130,9 @@ export function matrix(p: MatrixParts): Vec<6> {
 
 /**
  * The parts of an `affine` transform, as `matrix` takes them: `matrix(partsOf(m))` gives `m` back,
- * but for a transform whose y axis lies along a nonzero x axis, which no skew can give. A flip lands
- * in `scaleY`, and a transform with no extent along x takes its rotation from its y axis.
+ * within floating-point precision. When `scaleY` is zero or tiny compared with the shear, the skew
+ * angle cannot preserve the shear on the round trip. A flip lands in `scaleY`, and a transform with
+ * no extent along x takes its rotation from its y axis.
  *
  * @category channel
  */

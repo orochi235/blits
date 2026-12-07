@@ -77,14 +77,21 @@ export function around<I, O>(
         : (places.at.get(subject) ?? -1);
     if (i < 0 || !places.positioned(i)) return 0;
     const r = ball.r;
+    if (!(r > 0)) return 0;
+    const y = ball.y ?? 0;
+    const z = ball.z ?? 0;
+    if (r === Number.POSITIVE_INFINITY) return places.finite(i) ? shape(1) : 0;
     let d2: number;
     if (places.axes === 2) {
       const dx = (places.xy[2 * i] as number) - ball.x;
-      const dy = (places.xy[2 * i + 1] as number) - (ball.y ?? 0);
+      const dy = (places.xy[2 * i + 1] as number) - y;
       d2 = dx * dx + dy * dy;
-    } else d2 = places.d2(i, ball.x, ball.y ?? 0, ball.z ?? 0);
-    if (!(r > 0) || !(d2 <= r * r)) return 0;
-    return shape(1 - Math.sqrt(d2) / r);
+    } else d2 = places.d2(i, ball.x, y, z);
+    const r2 = r * r;
+    if (!(d2 <= r2)) return 0;
+    if (d2 < Number.POSITIVE_INFINITY) return shape(1 - Math.sqrt(d2) / r);
+    const distance = places.distance(i, ball.x, y, z);
+    return distance <= r ? shape(1 - distance / r) : 0;
   };
   balls.set(read, ball);
   return read as Signal<I>;

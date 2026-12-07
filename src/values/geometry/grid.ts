@@ -1,3 +1,5 @@
+import { cellOf, edgeOf, units } from './grid-geometry.js';
+
 /**
  * Positions side by side, `axes` numbers a place, `x`, then `y` and `z` where there are, and a
  * uniform grid over `x` and `y` built again at the first query after they move, so a ball finds the
@@ -49,10 +51,12 @@ export class Grid {
       this.dirty = true;
       return;
     }
-    const col = Math.floor((x - this.x0) / this.size);
-    const row = a === 1 ? 0 : Math.floor((y - this.y0) / this.size);
+    const col = Math.floor(units(x, this.x0, this.size));
+    const row = a === 1 ? 0 : Math.floor(units(y, this.y0, this.size));
     const c =
-      col >= 0 && col < this.cols && row >= 0 && row < this.rows ? row * this.cols + col : -2;
+      col >= 0 && col < this.cols && row >= 0 && row < this.rows && (a < 3 || Number.isFinite(z))
+        ? row * this.cols + col
+        : -2;
     if (c === this.home[i] || this.stray[i] === 1) return;
     this.stray[i] = 1;
     this.strays.push(i);
@@ -78,7 +82,7 @@ export class Grid {
       if (!this.positioned(i)) continue;
       const x = xy[a * i] as number;
       const y = a > 1 ? (xy[a * i + 1] as number) : 0;
-      if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+      if (!this.finite(i)) continue;
       if (x < x0) x0 = x;
       if (x > x1) x1 = x;
       if (y < y0) y0 = y;
@@ -89,18 +93,29 @@ export class Grid {
       this.rows = 0;
       return;
     }
+    const w = x1 - x0;
+    const h = y1 - y0;
+    const spread = (2 * Math.max(w, 1e-9) * Math.max(h, 1e-9)) / n;
     // Unasked, about two subjects a cell where they are spread evenly.
-    let size = !Number.isNaN(this.cell)
-      ? this.cell
-      : a === 1
-        ? (2 * Math.max(x1 - x0, 1e-9)) / n
-        : Math.sqrt((2 * Math.max(x1 - x0, 1e-9) * Math.max(y1 - y0, 1e-9)) / n);
+    let size = Number.isNaN(this.cell)
+      ? a === 1
+        ? 2 * (Math.max(w, 1e-9) / n)
+        : Number.isFinite(spread)
+          ? Math.sqrt(spread)
+          : Math.sqrt(Math.max(w, 1e-9)) * Math.sqrt(Math.max(h, 1e-9)) * Math.sqrt(2 / n)
+      : this.cell;
+    size = Math.min(size, Number.MAX_VALUE);
     // At most about four cells a subject: a few far-flung positions would otherwise ask for millions.
     const most = 4 * n + 64;
-    if ((Math.floor((x1 - x0) / size) + 1) * (Math.floor((y1 - y0) / size) + 1) > most)
-      size = Math.max(size, Math.sqrt(((x1 - x0) * (y1 - y0)) / n), (x1 - x0 + y1 - y0) / most);
-    const cols = Math.floor((x1 - x0) / size) + 1;
-    const rows = Math.floor((y1 - y0) / size) + 1;
+    const across = () => Math.floor(units(x1, x0, size)) + 1;
+    const down = () => Math.floor(units(y1, y0, size)) + 1;
+    if (across() * down() > most) {
+      const area = (w * h) / n;
+      const wide = Number.isFinite(area) ? Math.sqrt(area) : Math.sqrt(w) * Math.sqrt(h / n);
+      size = Math.min(Math.max(size, wide || 0, w / most + h / most), Number.MAX_VALUE);
+    }
+    const cols = across();
+    const rows = down();
     this.x0 = x0;
     this.y0 = y0;
     this.size = size;
@@ -119,7 +134,7 @@ export class Grid {
     const order = this.order;
     // A position that is not a finite number is in no cell, and no ball finds it.
     for (let i = 0; i < n; i++) {
-      const c = this.positioned(i) ? cellOf(xy, a, i, x0, y0, size, cols) : -1;
+      const c = this.positioned(i) && this.finite(i) ? cellOf(xy, a, i, x0, y0, size, cols) : -1;
       this.home[i] = c;
       if (c >= 0) starts[c + 1] = (starts[c + 1] as number) + 1;
     }
@@ -136,6 +151,17 @@ export class Grid {
     }
     for (let c = 0; c < cells; c++) starts[c] = starts[c + 1] as number;
     starts[cells] = placed;
+  }
+
+  /** Whether the registered coordinates are all finite. */
+  finite(i: number): boolean {
+    const { axes, xy } = this;
+    const k = i * axes;
+    return (
+      Number.isFinite(xy[k]) &&
+      (axes === 1 || Number.isFinite(xy[k + 1])) &&
+      (axes < 3 || Number.isFinite(xy[k + 2]))
+    );
   }
 
   private push(i: number, count: number): number {
@@ -164,6 +190,29 @@ export class Grid {
     return dx * dx + dy * dy + dz * dz;
   }
 
+  /** Distance from place `i` scaled before squaring, for radii whose squares overflow. */
+  distance(i: number, x: number, y: number, z: number): number {
+    const { axes, xy } = this;
+    const k = axes * i;
+    const dx = (xy[k] as number) - x;
+    if (axes === 1) return Math.abs(dx);
+    const dy = (xy[k + 1] as number) - y;
+    return axes === 2 ? Math.hypot(dx, dy) : Math.hypot(dx, dy, (xy[k + 2] as number) - z);
+  }
+
+  protected withinRadius(
+    i: number,
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    r2: number,
+  ): boolean {
+    const d2 = this.d2(i, x, y, z);
+    if (r2 !== Number.POSITIVE_INFINITY) return d2 <= r2;
+    return this.finite(i) && (d2 < r2 || this.distance(i, x, y, z) <= r);
+  }
+
   /**
    * Leaves in `found` the places within `r` of (`x`, `y`, `z`), by the test `inside` makes, `r2`
    * being `r * r`: the cells the ball touches, and one more where an edge falls a hair from one. An
@@ -175,14 +224,14 @@ export class Grid {
     if (this.cols === 0 || !(r >= 0)) return 0;
     const cy = this.axes === 1 ? 0 : y;
     const size = this.size;
-    const c0 = Math.max(0, edge((x - r - this.x0) / size, -1));
-    const c1 = Math.min(this.cols - 1, edge((x + r - this.x0) / size, 1));
-    const r0 = Math.max(0, edge((cy - r - this.y0) / size, -1));
-    const r1 = Math.min(this.rows - 1, edge((cy + r - this.y0) / size, 1));
+    const c0 = Math.max(0, edgeOf(x, r, this.x0, size, -1));
+    const c1 = Math.min(this.cols - 1, edgeOf(x, r, this.x0, size, 1));
+    const r0 = Math.max(0, edgeOf(cy, r, this.y0, size, -1));
+    const r1 = Math.min(this.rows - 1, edgeOf(cy, r, this.y0, size, 1));
     const order = this.order;
     const starts = this.starts;
     const any = this.strays.length > 0;
-    const flat = this.axes === 2;
+    const flat = this.axes === 2 && r2 < Number.POSITIVE_INFINITY;
     const xy = this.xy;
     let count = 0;
     for (let row = r0; row <= r1 && c0 <= c1; row++) {
@@ -195,10 +244,11 @@ export class Grid {
           const dx = (xy[2 * i] as number) - x;
           const dy = (xy[2 * i + 1] as number) - cy;
           if (dx * dx + dy * dy <= r2) count = this.push(i, count);
-        } else if (this.d2(i, x, cy, z) <= r2) count = this.push(i, count);
+        } else if (this.withinRadius(i, x, cy, z, r, r2)) count = this.push(i, count);
       }
     }
-    for (const i of this.strays) if (this.d2(i, x, cy, z) <= r2) count = this.push(i, count);
+    for (const i of this.strays)
+      if (this.withinRadius(i, x, cy, z, r, r2)) count = this.push(i, count);
     this.count = count;
     return count;
   }
@@ -217,15 +267,23 @@ export class Grid {
     const out = r + size;
     const r2 = r * r;
     const out2 = out * out;
-    const c0 = Math.max(0, Math.floor((x - out - this.x0) / size));
-    const c1 = Math.min(this.cols - 1, Math.floor((x + out - this.x0) / size));
-    const r0 = Math.max(0, Math.floor((cy - out - this.y0) / size));
-    const r1 = Math.min(this.rows - 1, Math.floor((cy + out - this.y0) / size));
+    const c0 = Math.max(0, edgeOf(x, out, this.x0, size, -1));
+    const c1 = Math.min(this.cols - 1, edgeOf(x, out, this.x0, size, 1));
+    const r0 = Math.max(0, edgeOf(cy, out, this.y0, size, -1));
+    const r1 = Math.min(this.rows - 1, edgeOf(cy, out, this.y0, size, 1));
+    const inRing = (i: number): boolean => {
+      const d2 = this.d2(i, x, cy, z);
+      if (out2 < Number.POSITIVE_INFINITY || d2 < Number.POSITIVE_INFINITY)
+        return d2 > r2 && d2 <= out2;
+      if (!this.finite(i)) return false;
+      const d = this.distance(i, x, cy, z);
+      return d > r && d <= out;
+    };
     let count = 0;
     for (let row = r0; row <= r1; row++)
       for (let col = c0; col <= c1; col++) {
         // A cell wholly inside the ball holds nothing beyond it; on 3 axes a cell holds every z.
-        if (a < 3) {
+        if (a < 3 && r2 < Number.POSITIVE_INFINITY) {
           const ax = this.x0 + col * size - x;
           const ay = this.y0 + row * size - cy;
           const farY = a === 1 ? 0 : Math.max(ay * ay, (ay + size) ** 2);
@@ -235,38 +293,11 @@ export class Grid {
         for (let k = this.starts[c] as number; k < (this.starts[c + 1] as number); k++) {
           const i = this.order[k] as number;
           if (this.stray[i] === 1) continue;
-          const d2 = this.d2(i, x, cy, z);
-          if (d2 > r2 && d2 <= out2) count = this.push(i, count);
+          if (inRing(i)) count = this.push(i, count);
         }
       }
-    for (const i of this.strays) {
-      const d2 = this.d2(i, x, cy, z);
-      if (d2 > r2 && d2 <= out2) count = this.push(i, count);
-    }
+    for (const i of this.strays) if (inRing(i)) count = this.push(i, count);
     this.count = count;
     return count;
   }
-}
-
-function cellOf(
-  xy: Float64Array,
-  a: number,
-  i: number,
-  x0: number,
-  y0: number,
-  size: number,
-  cols: number,
-): number {
-  const x = xy[a * i] as number;
-  const y = a > 1 ? (xy[a * i + 1] as number) : 0;
-  if (!(x >= x0) || !(y >= y0) || x === Number.POSITIVE_INFINITY || y === Number.POSITIVE_INFINITY)
-    return -1;
-  return Math.floor((x - x0) / size) + Math.floor((y - y0) / size) * cols;
-}
-
-/** The cell index `u` falls in, one further out toward `side` where it lies within 1e-6 of an edge. */
-function edge(u: number, side: number): number {
-  const c = Math.floor(u);
-  if (side < 0) return u - c < 1e-6 ? c - 1 : c;
-  return c + 1 - u < 1e-6 ? c + 1 : c;
 }

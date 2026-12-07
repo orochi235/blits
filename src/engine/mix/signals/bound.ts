@@ -294,10 +294,10 @@ export function inBound<I, O>(mix: Mixer<I, O>, b: Bound<I, O>, subject: I): boo
   }
   if (mix.projecting) {
     const a = b.area as Ball;
-    return places.inside(subject, a.x, a.y ?? 0, a.z ?? 0, a.r * a.r);
+    return places.inside(subject, a.x, a.y ?? 0, a.z ?? 0, a.r, a.r * a.r);
   }
   snap(b, mix);
-  return places.inside(subject, b.x, b.y, b.z, b.r2);
+  return places.inside(subject, b.x, b.y, b.z, b.r, b.r2);
 }
 
 /** Notes that the subject at `slot` may hold a weight other than 0 on the voice's lane. */

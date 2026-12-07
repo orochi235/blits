@@ -4,7 +4,8 @@ import { blendRuleOf } from '../color/blend-modes.js';
 
 /** `d` less whole turns, so within half a turn of 0: the short way round a circle of `turn`. */
 export function shortWay(d: number, turn: number): number {
-  return d - turn * Math.round(d / turn);
+  const r = Math.abs(d) < turn ? d : d % turn;
+  return r - turn * Math.round(r / turn);
 }
 
 /**
@@ -58,33 +59,42 @@ export function meanTurn(
   to: number,
   turn: number,
 ): number {
-  const k = (2 * Math.PI) / turn;
-  let first = Number.NaN;
+  let first = Number.POSITIVE_INFINITY;
   let total = 0;
+  let count = 0;
+  for (let i = from; i < to; i++) {
+    const w = ws[i] as number;
+    if (!(w > 0)) continue;
+    first = Math.min(first, vs[i] as number);
+    total += w;
+    count++;
+  }
+  if (count === 0) return 0;
+  if (count === 1) return first;
+  const anchor = shortWay(first, turn);
+  const tau = 2 * Math.PI;
   let sin = 0;
   let cos = 0;
   for (let i = from; i < to; i++) {
     const w = ws[i] as number;
     if (!(w > 0)) continue;
-    const v = vs[i] as number;
-    if (total === 0) first = v;
-    total += w;
-    // Measured from the first, so one member gives its own value to the bit.
-    const d = shortWay(v - first, turn) * k;
-    sin += w * Math.sin(d);
-    cos += w * Math.cos(d);
+    const fraction = shortWay(shortWay(vs[i] as number, turn) - anchor, turn) / turn;
+    if (fraction === -0.5) cos -= w;
+    else {
+      sin += w * Math.sin(fraction * tau);
+      cos += w * Math.cos(fraction * tau);
+    }
   }
-  if (total === 0) return 0;
   const cancels = Math.hypot(sin, cos) < 1e-9 * total;
-  const mean = cancels ? 0 : Math.atan2(sin, cos) / k;
+  const mean = cancels ? 0 : (Math.atan2(sin, cos) / tau) * turn;
   let sum = 0;
   for (let i = from; i < to; i++) {
     const w = ws[i] as number;
     if (!(w > 0)) continue;
     const v = vs[i] as number;
-    sum += w * (cancels ? shortWay(v, turn) : shortWay(v - first - mean, turn));
+    sum += w * (cancels ? shortWay(v, turn) : shortWay(shortWay(v, turn) - anchor - mean, turn));
   }
-  return cancels ? sum / total : first + mean + sum / total;
+  return cancels ? sum / total : anchor + mean + sum / total;
 }
 
 /** Keeps a role member's angle for the subject at `slot`, which `foldTurn` folds with the others. */
