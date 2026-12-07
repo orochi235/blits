@@ -9,7 +9,7 @@ import { schedule } from '../voice/due.js';
 import type { WholeRecord } from '../voice/records/record.js';
 import { type Controls, none, type Voice } from '../voice/voice.js';
 import type { Frames } from './frames.js';
-import { same } from './host-equal.js';
+import { same as sameFields } from './host-equal.js';
 import { packHeld } from './pack.js';
 import { pageOut } from './paging.js';
 import { beforeRead, type Cut, within } from './seek/cut.js';
@@ -41,6 +41,35 @@ export function lastWithin<T extends { seq: number; sync?: boolean }>(
 /** A voice's controls as they stood by frame `cut`: the first it had where none is that early. */
 export function controlsAt(log: readonly Controls[], cut: Cut): Controls {
   return lastWithin(log, cut) ?? (log[0] as Controls);
+}
+
+/** Deep equality over plain data, for telling whether a host field changed. */
+export function same(a: unknown, b: unknown): boolean {
+  return equal(a, b);
+}
+
+function equal(a: unknown, b: unknown, pairs?: Map<object, Set<object>>): boolean {
+  if (a === b || (Number.isNaN(a) && Number.isNaN(b))) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) ? !Array.isArray(b) || a.length !== b.length : Array.isArray(b))
+    return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  pairs ??= new Map();
+  let seen = pairs.get(a);
+  if (seen?.has(b)) return true;
+  if (seen === undefined) {
+    seen = new Set();
+    pairs.set(a, seen);
+  }
+  seen.add(b);
+  for (const k of ka)
+    if (
+      !Object.prototype.propertyIsEnumerable.call(b, k) ||
+      !equal((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k], pairs)
+    )
+      return false;
+  return true;
 }
 
 /** A voice's elapsed at an earlier mix time, by the controls it had then. */
@@ -235,7 +264,7 @@ export function recordHost<I, O>(mix: Mixer<I, O>, now: number): void {
   for (const v of mix.cued)
     for (const f of v.patch.reads ?? none)
       if (!Object.hasOwn(fields, f)) fields[f] = clone(host[f]);
-  if (prev !== undefined && same(prev.fields, fields)) return;
+  if (prev !== undefined && sameFields(prev.fields, fields)) return;
   if (prev !== undefined && prev.seq === seq) {
     prev.fields = fields;
     return;
