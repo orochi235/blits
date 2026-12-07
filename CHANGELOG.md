@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Folding rest-less typed-array channels copies the values before clamping, leaving the caller’s contributions intact.
+
 - The vector channel type preserves every length in a union of supported lengths.
 
 - Multiplicative channels preserve small nonzero factors at full weight.

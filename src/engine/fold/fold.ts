@@ -3,7 +3,7 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
-import { copy as copyValue, first } from '../mix/debug/clone.js';
+import { arrayCopy, copy as copyValue, first } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
@@ -105,7 +105,8 @@ export function axesRest(
  */
 export function merged(channel: Channel<unknown>, acc: unknown, b: unknown): unknown {
   const r = channel.merge(acc, b);
-  if (r !== b || !Array.isArray(r)) return r;
+  if (r !== b) return r;
+  if (!Array.isArray(r)) return arrayCopy(r);
   if (!Array.isArray(acc) || acc.length !== r.length) return [...r];
   for (let i = 0; i < r.length; i++) acc[i] = r[i];
   return acc;
