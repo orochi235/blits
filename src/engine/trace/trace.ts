@@ -1,5 +1,4 @@
 import type { Bend, NumberChannel, Projection, Run, Trace, TraceOptions } from '../../types.js';
-import { nearly } from '../../values/geometry/nearly.js';
 import type { Mixer } from '../mix/mixer.js';
 import { type Bent, bowsOver, fitBent } from './trace-fit.js';
 import { type Plan, planOf } from './trace-plan.js';
@@ -10,8 +9,9 @@ import { type Plan, planOf } from './trace-plan.js';
  */
 const NUDGE = 1e-6;
 
-/** Two values at one time this close are one point, not a jump. */
-const close = (a: number, b: number): boolean => nearly(a, b, 1e-6);
+/** Two samples of a continuous limit can differ by rounding. */
+const close = (a: number, b: number): boolean =>
+  Object.is(a, b) || Math.abs(a - b) <= 32 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b));
 
 /** The most points a trace reads on its grid: past it, a window and grid would run out of memory. */
 const MAX_POINTS = 1_000_000;
@@ -31,7 +31,7 @@ export function traceMix<I, O>(
   const bending = opts.bends === true;
   if (!(grid > 0 && grid < Number.POSITIVE_INFINITY))
     throw new RangeError(`blits: a trace's grid is a finite number of ms above 0, not ${grid}`);
-  if ((to - from) / grid > MAX_POINTS)
+  if (Math.ceil((to - from) / grid) + 1 > MAX_POINTS)
     throw new RangeError(
       `blits: a trace reads at most ${MAX_POINTS} points; ${to - from} ms on a ${grid} ms grid is more`,
     );
@@ -63,7 +63,7 @@ export function traceMix<I, O>(
     from,
     to,
     of(subject: I, channel: NumberChannel<O>): Run {
-      const name = channel as string;
+      const name = String(channel);
       const slot = mix.slotOf.get(name);
       if (slot === undefined) throw new Error(`blits: the mix has no channel ${name}`);
       const value = (t: number): number => {
@@ -138,6 +138,7 @@ export function traceMix<I, O>(
         }
         add(b, value(b === to ? b : b - e));
       }
+      if (exact) add(to, value(to));
       return bending ? { at, value: values, exact, bends } : { at, value: values, exact };
     },
   };

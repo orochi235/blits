@@ -397,3 +397,28 @@ describe('a point within rounding of the window', () => {
     expect(run.bends).toEqual([]);
   });
 });
+
+it('reads numeric channel keys and preserves tiny jumps through the end of the window', () => {
+  type Numeric = { 0: number };
+  const subject = {};
+  const m = mix<object, Numeric>(kit({ 0: sum() }));
+  m.sync(0);
+  m.cue({
+    patch: keys<object, Numeric>(100, [
+      { at: 0, delta: { 0: 0 } },
+      { at: 1, delta: { 0: 5e-7 } },
+    ]),
+    loop: true,
+  });
+  const interior = m.trace(0, 120).of(subject, 0);
+  expect(interior.exact).toBe(true);
+  expect(interior.at.filter((t) => t === 100)).toHaveLength(2);
+  const terminal = m.trace(0, 100).of(subject, 0);
+  expect(terminal.at.slice(-2)).toEqual([100, 100]);
+  expect(terminal.value.at(-1)).toBe(0);
+});
+
+it('counts both endpoints against the grid limit', () => {
+  const m = mix<Part, Pose>(K);
+  expect(() => m.trace(0, 1_000_000, { grid: 1 })).toThrow(/at most 1000000 points/);
+});

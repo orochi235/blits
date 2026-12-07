@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Traces accept numeric channel keys, include jumps at the window end, preserve small jumps, and
+  count both window endpoints toward the grid point limit.
+
 - Mix subject key and label callbacks are typed to receive the mix's subject. Blend specs disallow
   replacements.
 - Kits reject symbol channel names, and cues reject channels with a rest and no scaling operation.
