@@ -782,6 +782,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   close(): void {
+    this.unwait();
     unregister(this as unknown as Mixer<unknown, unknown>);
   }
 

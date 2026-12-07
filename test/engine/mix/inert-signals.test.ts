@@ -192,3 +192,17 @@ describe('inert under a signal weight', () => {
     expect(queue.length).toBe(1);
   });
 });
+
+describe('a mix closed while asleep on a signal weight', () => {
+  it('stops waiting for its inputs', () => {
+    const k = level<Part>(0.5);
+    const { m, frame } = rig(k);
+    frame(200);
+    expect(m.inert).toBe(true);
+    let woke = 0;
+    m.onWake(() => woke++);
+    m.close();
+    k.set(1);
+    expect(woke).toBe(0);
+  });
+});

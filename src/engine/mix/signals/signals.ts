@@ -96,10 +96,15 @@ interface Sleeper {
 }
 
 const sleepers = new Set<WeakRef<Sleeper>>();
+/** The sleepers' count after the last sweep for mixes collected while asleep. */
+let swept = 0;
 
 /** Wakes the mix behind `ref` at the next reported change, unless `stopWaiting` takes it off. */
 export const awaitInput = (ref: WeakRef<Sleeper>): void => {
   sleepers.add(ref);
+  if (sleepers.size < 2 * swept + 64) return;
+  for (const r of sleepers) if (r.deref() === undefined) sleepers.delete(r);
+  swept = sleepers.size;
 };
 
 export const stopWaiting = (ref: WeakRef<Sleeper>): void => {
@@ -179,6 +184,7 @@ const touch = (): void => {
   if (sleepers.size === 0) return;
   const waiting = [...sleepers];
   sleepers.clear();
+  swept = 0;
   for (const ref of waiting) ref.deref()?.nudge();
 };
 
