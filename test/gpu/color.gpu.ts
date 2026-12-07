@@ -1,6 +1,7 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
+import { OVER_WGSL } from '../../src/gpu/wgsl/over.js';
 import {
   add,
   type Channel,
@@ -256,3 +257,86 @@ for (const [name, make] of Object.entries(KEYED)) {
       axes,
     ));
 }
+
+test('a held folded color is reusable as a GPU layer', (d) =>
+  agreeArrays(
+    d,
+    () => color(add()),
+    (m, k) => {
+      m.cue({
+        patch: keys(1000, [{ at: 0, delta: { c: [0.2, 0.4, 0.1, -3] } }], { kit: k }),
+        subjects: cells,
+      });
+    },
+    [0, 400],
+    4,
+  ));
+
+for (const [name, channel] of [
+  ['color', () => color(add())],
+  ['ink', () => ink(add())],
+] as const)
+  test(`${name}: interpolate between a folded pose and an OKLab value`, (d) =>
+    agreeArrays(
+      d,
+      channel,
+      (m, k) => {
+        m.cue({
+          patch: keys(
+            1000,
+            [
+              { at: 0, delta: { c: [0.2, 0.4, 0.1, -3] } },
+              { at: 1, delta: { c: [0.6, 0.1, 0.1, 1] } },
+            ],
+            { kit: k },
+          ),
+          subjects: cells,
+        });
+      },
+      [500],
+      4,
+    ));
+
+for (const [name, channel, axes] of [
+  ['free', () => ink(add()), 4],
+  ['ordered', () => ink(difference()), 18],
+] as const) {
+  test(`${name} hue interpolation retains the f64 side of an antipodal key`, (d) =>
+    agreeArrays(
+      d,
+      channel,
+      (m, k) => {
+        m.cue({
+          patch: keys(
+            1000,
+            [
+              { at: 0, delta: { c: [0.6, 0.1, 0.1, 1] } },
+              { at: 0.5, delta: { c: [0.6, -0.1, -0.0999999999, 1] } },
+              { at: 1, delta: { c: [0.6, 0.1, 0.1000000001, 1] } },
+            ],
+            { kit: k },
+          ),
+          subjects: cells,
+        });
+      },
+      [250, 500, 750],
+      axes,
+    ));
+}
+
+test('the exported compositing helpers coexist with a free blend kernel', (d) =>
+  agreeArrays(
+    d,
+    () => color(add()),
+    (m) => {
+      const p = shaderPatch<C, P>(1000, {
+        helpers: OVER_WGSL,
+        wgsl: 'let rgb = blits_over_color(vec4f(0.5, 0.0, 0.0, 1.0), vec3f(0.0)); let lab = blits_lab(rgb); out.c = array<f32, 4>(lab.x, lab.y, lab.z, 1.0);',
+        at: () => ({ c: [0.5, 0, 0, 1] }),
+        writes: ['c'],
+      });
+      m.cue({ patch: p, subjects: cells });
+    },
+    [100],
+    4,
+  ));

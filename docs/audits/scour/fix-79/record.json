@@ -1,0 +1,273 @@
+{
+ "run": 79,
+ "area": "apps.playground.blits.score",
+ "commit": "437217629e4dfa180c9e5086375df720e800128c",
+ "on": "main",
+ "ledgerCommit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+ "size": 17,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T20:44:25.925Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "437217629e4dfa180c9e5086375df720e800128c",
+   "defects": [
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+      "apps/playground/src/widgets/ScoreLanes/drag.ts",
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts",
+      "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts",
+      "apps/playground/src/widgets/ScoreLanes/link.ts",
+      "apps/playground/src/blits/clip.ts",
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts",
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D39",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/index.ts",
+      "apps/playground/src/widgets/ScoreLanes/link.ts",
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+      "apps/playground/src/blits/score.ts",
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts",
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/score.ts",
+      "apps/playground/src/blits/scoreHeaders.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed cdb342dd8f (guided)",
+     "sha": "cdb342dd8f"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed cdb342dd8f (guided)",
+     "sha": "cdb342dd8f"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed cdb342dd8f (guided)",
+     "sha": "cdb342dd8f"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed cdb342dd8f (guided)",
+     "sha": "cdb342dd8f"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed cdb342dd8f (guided)",
+     "sha": "cdb342dd8f"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D39",
+     "verdict": "fixed",
+     "line": "[D39] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 4c09059506 (guided)",
+     "sha": "4c09059506"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed cdb342dd8f (guided)",
+     "sha": "cdb342dd8f"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 685a4721a2 (guided)",
+     "sha": "685a4721a2"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour79-apps.playground.blits.score-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 11,
+     "total": 11
+    },
+    "tip": "0868a1499a31a7a33cef3201a409c669bcea97b1"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.100133333333334,
+   "guided": true
+  }
+ ]
+}

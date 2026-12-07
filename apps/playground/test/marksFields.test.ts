@@ -1,6 +1,7 @@
 import { atIn, freeMarkName } from '@pg/app/MarksFields';
-import { inPass } from '@pg/blits/composition';
+import { inPass, passOf } from '@pg/blits/composition';
 import { describe, expect, it } from 'vitest';
+import { voice } from './helpers';
 
 describe('the marks and hits dialogs', () => {
   it("hold a typed time inside the voice's pass, which blits refuses one at its end", () => {
@@ -21,4 +22,11 @@ describe('the marks and hits dialogs', () => {
     expect(freeMarkName([[' mark2 ', 0]])).toBe('mark3');
     expect(freeMarkName([['peak', 0]])).toBe('mark2');
   });
+});
+
+it('does not clamp edits for a function patch with period zero', () => {
+  const v = voice({ id: 'signal', patch: { kind: 'fn', period: 0, writes: [], at: '() => ({})' } });
+  const at = atIn(passOf(v));
+  expect(at.clamp(100)).toBe(100);
+  expect(at.fault(100)).toBeNull();
 });

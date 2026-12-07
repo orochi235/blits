@@ -20,12 +20,16 @@ export interface ExplainerProps<I, O, C> {
   /** Builds the scene from the current config. Called again whenever a control moves. */
   scene: (config: C) => Scene<I, O, C>;
   schema?: Schema<C>;
+  /** Supplies control limits that depend on the current config. */
+  schemaFor?(config: C): Schema<C>;
   /** Applies constraints shared by several controls after a panel edit. */
   normalize?(config: C, edited: string): C;
   /** Explainer ms one play-through lasts before it repeats, or that worked out from the config. */
   duration: number | ((config: C) => number);
   /** Stage height as a fraction of its width, up to `MAX_STAGE_H`. */
   aspect?: number;
+  /** Minimum height in pixels for a stage with fixed-height rows. */
+  minHeight?: number;
   draw(
     ctx: CanvasRenderingContext2D,
     frame: Frame<I, O>,
@@ -100,9 +104,11 @@ export function Explainer<I, O, C>(props: ExplainerProps<I, O, C>) {
 function ExplainerBody<I, O, C>({
   scene,
   schema,
+  schemaFor,
   normalize,
   duration: length,
   aspect = 0.4,
+  minHeight,
   draw,
   format,
   caption,
@@ -112,8 +118,11 @@ function ExplainerBody<I, O, C>({
   names,
 }: ExplainerProps<I, O, C>) {
   const s = (schema ?? noConfig) as Schema<C>;
-  const resolved = useMemo(() => (schema ? resolveConfigSchema(schema) : null), [schema]);
   const [config, setConfig] = useState<C>(() => s.defaults());
+  const resolved = useMemo(() => {
+    const controls = schemaFor?.(config) ?? schema;
+    return controls ? resolveConfigSchema(controls) : null;
+  }, [schemaFor, config, schema]);
   const [switches, setSwitches] = useState<Record<string, boolean>>({});
   const built = useMemo(() => scene(config), [scene, config]);
   const duration = typeof length === 'function' ? length(config) : length;
@@ -153,7 +162,7 @@ function ExplainerBody<I, O, C>({
   // The frame shown, with the players that made it, so it is drawn with their scene and config.
   const [frame, setFrame] = useState<Shown<I, O, C> | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const size = useWidth(canvas, aspect);
+  const size = useWidth(canvas, aspect, minHeight);
   const visible = useVisible(canvas);
   const focused = useFocused();
   // Leaving the window, it settles to rest over the frame it stopped on, and rises from it.

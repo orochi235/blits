@@ -65,7 +65,7 @@ export interface LoopOptions {
  * from where it stood.
  */
 export function loop(
-  m: { rebase(): void },
+  m: { rebase(): void; readonly timestamp?: number },
   root: Element,
   frame: (now: number) => void,
   { focus = true, settle, sleep = true }: LoopOptions = {},
@@ -84,12 +84,29 @@ export function loop(
   const going = () => !away && !held;
   // What wakes it while it sleeps; empty while frames come.
   let wakers: (() => void)[] = [];
-  const wake = () => {
-    if (wakers.length === 0) return;
+  let stopped = false;
+  let id: number | null = null;
+  const clear = () => {
+    if (id === null) return;
+    cancelAnimationFrame(id);
+    id = null;
+  };
+  const request = (draw: FrameRequestCallback = tick) => {
+    if (stopped || id !== null) return;
+    id = requestAnimationFrame((now) => {
+      id = null;
+      if (!stopped) draw(now);
+    });
+  };
+  const unwake = () => {
     for (const off of wakers) off();
     wakers = [];
+  };
+  const wake = () => {
+    if (wakers.length === 0 || !going()) return;
+    unwake();
     m.rebase();
-    id = requestAnimationFrame(tick);
+    request();
   };
   const doze = (): boolean => {
     if (!sleep) return false;
@@ -102,8 +119,8 @@ export function loop(
     }
     return true;
   };
-  let stopped = false;
   const tick = (now: number) => {
+    if (!going() && !resting) return;
     if (resting && rest?.ends(now)) {
       resting = false;
       return;
@@ -116,37 +133,39 @@ export function loop(
     }
     // Paused by the frame itself, whose own request `change` could not cancel.
     if (!going() && !resting) return;
-    if (going() && doze()) return;
-    id = requestAnimationFrame(tick);
+    if (id === null && going() && doze()) return;
+    request();
   };
-  // Stopped to begin with, it draws one frame and waits.
-  let id = requestAnimationFrame(going() ? tick : frame);
+  // An initially held demo can draw its setup pose without playing time.
+  if (going()) request();
+  else
+    request((now) => {
+      const time = m.timestamp;
+      frame(held && time !== undefined && Number.isFinite(time) ? time : now);
+    });
   const rise = () => {
     rest?.rise();
     rest = undefined;
   };
   const change = (fn: () => void) => {
-    wake();
     const was = going();
-    const settling = resting;
     fn();
     if (was && !going()) {
+      unwake();
       if (away && !held && mixes().length > 0) {
         rest = fadeToRest(mixes, frameTime());
         resting = true;
-      } else cancelAnimationFrame(id);
+        request();
+      } else clear();
     } else if (!was && going()) {
       rise();
-      if (settling) resting = false;
-      else {
-        m.rebase();
-        // The one frame drawn while stopped may not have come yet.
-        cancelAnimationFrame(id);
-        id = requestAnimationFrame(tick);
-      }
-    } else if (held && settling) {
       resting = false;
-      cancelAnimationFrame(id);
+      m.rebase();
+      clear();
+      request();
+    } else if (held && resting) {
+      resting = false;
+      clear();
     }
   };
   const blur = () => change(() => (away = true));
@@ -158,9 +177,9 @@ export function loop(
   const unwatch = watchHeld(root, (h) => change(() => (held = h)));
   return () => {
     stopped = true;
-    for (const off of wakers) off();
-    wakers = [];
-    cancelAnimationFrame(id);
+    unwake();
+    clear();
+    rise();
     window.removeEventListener('blur', blur);
     window.removeEventListener('focus', regain);
     unwatch();

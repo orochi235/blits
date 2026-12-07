@@ -387,9 +387,11 @@ describe('a child cued into a span mid-frame', () => {
     m.cue({ patch: tens, owner: span, rank: 0, name: 'first' });
     const seq = m.seq;
     expect(m.probe(r).x).toBe(10);
-    expect(m.project({ frame: seq }).probe(r).x).toBe(10);
+    expect(m.project(m.now).probe(r).x).toBe(10);
+    expect(m.project({ frame: seq }).probe(r).x).toBe(1);
     m.sync(32);
     expect(m.probe(r).x).toBe(10.16);
+    expect(m.project({ frame: seq }).probe(r).x).toBe(1);
     expect(startOf(m, 'second')).toEqual([116]);
   });
 });

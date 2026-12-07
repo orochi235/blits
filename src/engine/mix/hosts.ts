@@ -260,7 +260,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     // A delta read before an owner's seek, or a hit booked, is not taken as standing after it.
     sought: (voice, rebuild, ahead) => {
-      if (ahead && voice.holding !== null && !mix.projecting) {
+      if (ahead && voice.holding !== null) {
         mix.leapt ??= new Set();
         if (!mix.leapt.has(voice) && mix.opts.history !== undefined) leap(mix, voice);
         mix.leapt.add(voice);

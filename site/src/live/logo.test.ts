@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { logoAt } from '../explainers/hues';
 import { SETTLE } from '../explainers/kit/settle-ms';
 import { fakeClock } from './test-clock';
 
@@ -9,7 +10,7 @@ const rig = vi.hoisted(() => ({
     layers: [string, boolean | number][];
     restarts: number;
     draws: number;
-    voices: { owner: unknown; state: string; fade: unknown; rise: unknown }[];
+    voices: { owner: unknown; state: string; fade: unknown; rise: unknown; elapsed: number }[];
   }[],
   near: [] as number[],
 }));
@@ -173,4 +174,70 @@ describe('the logo', () => {
     window.dispatchEvent(new Event('focus'));
     expect(hues.rise).toHaveBeenCalledWith({ over: SETTLE });
   });
+});
+
+it('wakes and disables the rainbow when reduced motion changes after idling', () => {
+  start();
+  link.focus();
+  vi.advanceTimersByTime(31_000);
+  const idle = last().draws;
+  vi.advanceTimersByTime(100);
+  expect(last().draws).toBe(idle);
+  setMedia('(prefers-reduced-motion: reduce)', true);
+  expect(rainbow()).toBe(false);
+  vi.advanceTimersByTime(100);
+  expect(last().draws).toBeGreaterThan(idle);
+});
+
+it('stops supplying a hue phase after teardown', () => {
+  start();
+  const voice = last().voices[0];
+  if (voice === undefined) throw new Error('expected a hue voice');
+  voice.elapsed = 123;
+  expect(logoAt()).toBe(123);
+  stop();
+  expect(logoAt()).toBe(0);
+});
+
+it('continues its focus fade when the first blur frame comes after the idle cutoff', () => {
+  start();
+  vi.advanceTimersByTime(100);
+  const draws = last().draws;
+  vi.spyOn(performance, 'now').mockReturnValue(31_000);
+  vi.mocked(document.hasFocus).mockReturnValue(false);
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(90);
+  expect(last().draws).toBeGreaterThan(draws);
+});
+
+it('wakes its idle canvas after the backing size changes', () => {
+  let resized: MutationCallback | undefined;
+  vi.stubGlobal(
+    'MutationObserver',
+    class {
+      constructor(callback: MutationCallback) {
+        resized = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+  start();
+  vi.advanceTimersByTime(31_000);
+  const draws = last().draws;
+  vi.advanceTimersByTime(100);
+  expect(last().draws).toBe(draws);
+  if (resized === undefined) throw new Error('expected a canvas resize observer');
+  resized([], {} as MutationObserver);
+  vi.advanceTimersByTime(100);
+  expect(last().draws).toBeGreaterThan(draws);
+});
+
+it('steps through a 70 Hz display without exceeding 30 frames a second', () => {
+  const frames: FrameRequestCallback[] = [];
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => frames.push(fn));
+  start();
+  for (let i = 0; i < 70; i++) frames.shift()?.((1000 * i) / 70);
+  expect(last().draws).toBeGreaterThan(0);
+  expect(last().draws).toBeLessThanOrEqual(30);
 });

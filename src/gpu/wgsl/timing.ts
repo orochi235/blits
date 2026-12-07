@@ -1,4 +1,5 @@
 import { Col } from '../columns.js';
+import { literal, MAX_F32 } from './literal.js';
 
 /** A voice's timing bits in its table row. */
 // biome-ignore lint/suspicious/noConstEnum: inlined by tsc, which builds the package; see `Row` in src/engine/lanes/lane.ts
@@ -47,14 +48,21 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
       if ((flags & ${Flag.FREEZES_AFTER}u) != 0u) { e = span; }
     }
   }
-  if (!(duration > 0.0)) { return BlitsClock(true, e, 0.0, 0i); }
+  if (!(duration > 0.0 && duration <= ${literal(MAX_F32)})) { return BlitsClock(true, e, 0.0, 0i); }
   if (finite && e >= span) { return BlitsClock(true, e, 1.0, last_pass); }
   // Voice time 0 exactly, which e - start in f32 can't promise once B is large.
   if (at_start) { return BlitsClock(true, e, 0.0, 0i); }
   var q = floor(e / duration);
   var r = e - q * duration;
   if (r < 0.0) { r += duration; q -= 1.0; }
-  if (r >= duration) { r -= duration; q += 1.0; }
+  if (r >= duration) {
+    let seam = (q + 1.0) * duration;
+    // At the row's origin, a sub-ULP offset may have rounded away even on the f64 clock.
+    let origin = abs(f32(pass_base) * duration);
+    let exponent = bitcast<f32>(bitcast<u32>(origin) & 0x7f800000u);
+    let half_ulp = exponent * 1.1102230246251565e-16;
+    if (e >= seam || (seam == 0.0 && abs(e) < half_ulp)) { r -= duration; q += 1.0; }
+  }
   let offset = i32(q);
   let low = -2147483647i - 1i;
   let high = 2147483647i;

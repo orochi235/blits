@@ -104,3 +104,11 @@ export function rowsOf(c: Composition): Row[] {
   emit(undefined, 0);
   return rows;
 }
+
+/** The voices and groups in the order their cues are submitted. */
+export function orderedItems(c: Composition) {
+  const items = [...c.voices, ...(c.groups ?? [])];
+  if (treeFault(c) !== null) return items;
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return rowsOf(c).flatMap(({ id }) => byId.get(id) ?? []);
+}

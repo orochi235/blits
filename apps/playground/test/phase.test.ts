@@ -1,4 +1,4 @@
-import { phaseOf } from '@pg/app/PatchPanel';
+import { elapsedForPhase, phaseOf } from '@pg/app/PatchPanel';
 import { compile } from '@pg/blits/compile';
 import type { Voice } from '@pg/blits/composition';
 import { describe, expect, it } from 'vitest';
@@ -69,5 +69,35 @@ describe("the keys timeline's playhead", () => {
 
   it('is 0 for a voice that is not cued', () => {
     expect(phaseOf(undefined, 1000, 1)).toBe(0);
+  });
+});
+
+describe('seeking within the current keys pass', () => {
+  it('keeps the forward pass’s last key when scrubbing to the right edge', () => {
+    const b = compile(comp([voice({ id: 'a', patch, loop: true })]), subjects, { listed: false });
+    b.transport.sync(1300);
+    const h = b.handles.get('a');
+    if (!h) throw new Error('missing voice');
+    h.seek(elapsedForPhase(1000, h.elapsed, 1000, h.rate, true));
+    expect(h.elapsed).toBeLessThan(2000);
+    expect(phaseOf(h.elapsed, 1000, h.rate, true)).toBeCloseTo(1000);
+    const subject = subjects[0];
+    if (!subject) throw new Error('missing subject');
+    expect(b.mix.probe(subject).turn).toBeCloseTo(90);
+  });
+
+  it('stays inside the current pass when scrubbing to either edge in reverse', () => {
+    const start = elapsedForPhase(0, 1300, 1000, -1, 2);
+    const end = elapsedForPhase(1000, 1300, 1000, -1, 2);
+    expect(start).toBeGreaterThan(1000);
+    expect(phaseOf(start, 1000, -1, 2)).toBeCloseTo(0);
+    expect(end).toBe(2000);
+    expect(phaseOf(end, 1000, -1, 2)).toBeCloseTo(1000);
+  });
+
+  it('does not seek beyond a fractional last pass', () => {
+    const t = elapsedForPhase(1000, 1300, 1000, 1, 1.5);
+    expect(t).toBeLessThan(1500);
+    expect(phaseOf(t, 1000, 1, 1.5)).toBeCloseTo(500);
   });
 });

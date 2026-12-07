@@ -1,0 +1,115 @@
+import type { Anchor, MarkName, Query } from '@msb235/blits';
+import { type Edge, type Link, linkKey } from '@pg/widgets/ScoreLanes';
+import { answers } from './anchor';
+import type { Built } from './compile';
+import type { Composition } from './composition';
+import { rowsOf } from './groups';
+import { timingOf } from './timing';
+
+const edgeOfMark = (m: MarkName): Edge => (m === 'start' || m === 'in' ? 'start' : 'end');
+/** The mark a link meets in place of an edge: any but the voice's start and end. */
+const innerMark = (m: MarkName) => (m === 'start' || m === 'end' ? {} : { mark: m });
+
+/** The voice or group name, score, and edge an anchor points at, when it selects by name alone. */
+function targetOf(
+  a: number | Anchor | undefined,
+): { name: string; score?: string; edge: Edge; mark?: string } | null {
+  if (a === undefined || typeof a === 'number') return null;
+  let q: unknown;
+  let edge: Edge;
+  if ('after' in a) [q, edge] = [a.after, 'end'];
+  else if ('with' in a) [q, edge] = [a.with, 'start'];
+  else if ('before' in a) [q, edge] = [a.before, 'start'];
+  else if ('of' in a) [q, edge] = [a.of, edgeOfMark(a.mark)];
+  // A join waits on several voices, so it points at no one of them; `joinedLinks` draws those.
+  else return null;
+  const x = typeof q === 'string' ? { name: q } : (q as Query);
+  const filtered = x.tag !== undefined || x.writes !== undefined || x.resolver !== undefined;
+  if (x.name === undefined || filtered) return null;
+  return {
+    name: x.name,
+    ...(x.score !== undefined ? { score: x.score } : {}),
+    edge,
+    ...('of' in a ? innerMark(a.mark) : {}),
+  };
+}
+
+export function linksOf(c: Composition, built?: Built): Link[] {
+  const authored = [...c.voices, ...(c.groups ?? [])];
+  const faulted = new Set(
+    built
+      ? authored
+          .filter(({ id }) => !built.handles.has(id) && !built.groupHandles.has(id))
+          .map(({ id }) => id)
+      : [],
+  );
+  const byId = new Map(authored.map((item) => [item.id, item]));
+  const named = rowsOf(c).flatMap(({ id }) => {
+    const item = byId.get(id);
+    return item === undefined || faulted.has(id) ? [] : [item];
+  });
+  const latestFirst = [...named].reverse();
+  const links: Link[] = [];
+  for (const v of named) {
+    for (const [edge, inside] of [
+      ['start', 'in'],
+      ['end', 'out'],
+    ] as const) {
+      const slot = v.anchor?.[edge] === undefined ? inside : edge;
+      const t = targetOf(v.anchor?.[slot]);
+      const to = t && latestFirst.find((x) => x.name === t.name && answers(v, x, t.score));
+      if (t && to)
+        links.push({
+          from: { clip: v.id, edge, ...innerMark(slot) },
+          to: { clip: to.id, edge: t.edge, ...(t.mark ? { mark: t.mark } : {}) },
+        });
+    }
+  }
+  return links.concat(joinedLinks(c, faulted));
+}
+
+/**
+ * A link from each voice an `all`, an `any`, or a query anchor could wait on, as the Timing tab
+ * resolves them: `all` when every step on some path from the anchor to that voice is an `all`,
+ * else `any`.
+ */
+function joinedLinks(c: Composition, faulted: ReadonlySet<string>): Link[] {
+  const t = timingOf(c, faulted);
+  const kinds = new Map(t.nodes.map((n) => [n.id, n]));
+  const into = new Map<string, typeof t.edges>();
+  for (const e of t.edges) into.set(e.to, [...(into.get(e.to) ?? []), e]);
+  const out = new Map<string, Link>();
+  const walk = (node: string, from: Link['from'], all: boolean) => {
+    const n = kinds.get(node);
+    const every = all && n?.kind === 'join' && n.label === 'all';
+    for (const e of into.get(node) ?? []) {
+      const item = /^(voice|group):(.*)$/.exec(e.from);
+      if (item) {
+        const to = {
+          clip: item[2] as string,
+          edge: edgeOfMark(e.mark),
+          ...innerMark(e.mark),
+        };
+        const link: Link = { from, to, join: every ? 'all' : 'any' };
+        const key = linkKey(link);
+        // A target some path requires is required, whichever path reaches it first.
+        if (to.clip !== from.clip && (every || !out.has(key))) out.set(key, link);
+      } else if (e.from.startsWith('join:') || e.from.startsWith('query:'))
+        walk(e.from, from, every);
+    }
+  };
+  const items = [
+    ...c.voices.map((v) => ['voice', v.id] as const),
+    ...(c.groups ?? []).map((g) => ['group', g.id] as const),
+  ];
+  for (const [kind, id] of items) {
+    if (faulted.has(id)) continue;
+    for (const e of into.get(`${kind}:${id}`) ?? []) {
+      if (e.sets === undefined || e.sets === 'turn') continue;
+      if (!e.from.startsWith('join:') && !e.from.startsWith('query:')) continue;
+      const edge: Edge = e.sets === 'start' || e.sets === 'in' ? 'start' : 'end';
+      walk(e.from, { clip: id, edge, ...innerMark(e.sets) }, true);
+    }
+  }
+  return [...out.values()];
+}

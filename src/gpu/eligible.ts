@@ -156,7 +156,7 @@ export function eligibility<I, O>(
 /**
  * Keeps on the CPU each angle channel that three or more members of one role write: there they
  * meet at their mean direction, which takes every member at once, where the kernel lerps them in
- * one by one. Two members meet the same either way.
+ * one by one. The kernel handles cancellation for a pair of opposite members explicitly.
  */
 function meanTurns<I, O>(
   mix: Mixer<I, O>,

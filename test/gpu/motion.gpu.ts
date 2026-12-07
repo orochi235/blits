@@ -446,3 +446,25 @@ test('motion: a glide with its rest exactly on the edge and release outside', (d
     TIMES,
     { near: true },
   ));
+
+test('motion: a spring whose near-critical roots coincide in f32', (d) =>
+  agree(
+    d,
+    'x',
+    () => spring<C, P>('x', { from: 0, to: 5, stiffness: 1, damping: 2.0000000000000004, mass: 1 }),
+    TIMES,
+  ));
+test('motion: a tween preserves a small value at release', (d) =>
+  agree(
+    d,
+    'x',
+    () => tween<C, P>('x', { from: 1, to: 1e8, ms: 1000, ease: 'linear' }),
+    [0, 500, 1000],
+  ));
+test('motion: a tween preserves both endpoints even if their difference exceeds f32', (d) =>
+  agree(
+    d,
+    'x',
+    () => tween<C, P>('x', { from: 2e38, to: -2e38, ms: 1000, ease: 'linear' }),
+    [0, 500, 1000],
+  ));

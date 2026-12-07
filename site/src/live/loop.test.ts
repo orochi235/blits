@@ -48,8 +48,8 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const looping = () => {
-  const m = mix<Dot, { x: number }>(DOT, { name: 'loop test' });
+const looping = (reduce = false) => {
+  const m = mix<Dot, { x: number }>(DOT, { name: 'loop test', reduce });
   m.sync(0);
   const h = m.cue({ patch: sweep, subjects: [{ i: 0 }], loop: true });
   return { m, h };
@@ -127,4 +127,98 @@ it('settles a frozen voice that is still showing its last frame on blur', () => 
     stop();
     m.close();
   }
+});
+
+it('keeps one request when a running frame holds and resumes the loop', () => {
+  const { m } = looping();
+  const stop = loop(
+    m,
+    root,
+    (now) => {
+      m.sync(now);
+      setHeld(root, true);
+      setHeld(root, false);
+    },
+    { sleep: false },
+  );
+  step(16);
+  expect(queue.size).toBe(1);
+  stop();
+  expect(queue.size).toBe(0);
+  m.close();
+});
+
+it('discards time spent blurred before the next frame', () => {
+  const { m, h } = looping();
+  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  step(16);
+  const elapsed = h.elapsed;
+  blur();
+  clock = 1500;
+  regain();
+  step(1516);
+  expect(h.elapsed).toBe(elapsed);
+  stop();
+  m.close();
+});
+
+it('restores voices when stopped during a blur fade', () => {
+  const { m, h } = looping();
+  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  step(16);
+  blur();
+  expect(h.state).toBe('fading');
+  stop();
+  expect(h.state).toBe('live');
+  m.close();
+});
+
+it('keeps voices alive when blur disables a reduced-motion loop', () => {
+  const { m, h } = looping(true);
+  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  step(16);
+  blur();
+  step(32);
+  expect(h.state).toBe('live');
+  regain();
+  step(1500);
+  expect(h.state).toBe('live');
+  stop();
+  m.close();
+});
+
+it('checks where an accelerating mix would land before drawing a blur frame', () => {
+  const { m, h } = looping();
+  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  step(16);
+  m.ramp(10, 100);
+  blur();
+  step(116);
+  expect(m.now).toBe(16);
+  expect(h.state).toBe('fading');
+  stop();
+  m.close();
+});
+
+it('can settle when blur lands before the first sync', () => {
+  const m = mix<Dot, { x: number }>(DOT, { name: 'unsynced loop' });
+  const h = m.cue({ patch: sweep, subjects: [{ i: 0 }], loop: true });
+  const stop = loop(m, root, (now) => m.sync(now), { sleep: false });
+  blur();
+  expect(() => step(16)).not.toThrow();
+  expect(h.state).toBe('fading');
+  stop();
+  m.close();
+});
+
+it('draws the held setup pose at the setup time', () => {
+  const { m } = looping();
+  const draw = vi.fn((now: number) => m.sync(now));
+  setHeld(root, true);
+  const stop = loop(m, root, draw, { sleep: false });
+  step(16);
+  expect(draw).toHaveBeenCalledWith(0);
+  expect(m.now).toBe(0);
+  stop();
+  m.close();
 });

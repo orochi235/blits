@@ -1,0 +1,1314 @@
+{
+ "area": "site.src.live.loop",
+ "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+ "files": [
+  "site/src/live/demo.ts",
+  "site/src/live/logo.ts",
+  "site/src/live/loop.ts",
+  "site/src/live/play.ts",
+  "site/src/live/settle.ts",
+  "site/src/live/sign.ts",
+  "site/src/live/start-canvas.ts",
+  "site/src/live/start-dom.ts",
+  "site/src/live/start/field.ts",
+  "site/src/live/start/row.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2698924,
+   "minutes": 2.22545,
+   "at": "2026-12-07T19:47:55.797Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.34382319999999994,
+   "minutes": 2.8003333333333336,
+   "at": "2026-12-07T19:50:44.634Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3062828,
+   "minutes": 2.6455833333333336,
+   "at": "2026-12-07T19:53:24.241Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 14
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Resuming an interrupted blur fade can freeze a demo on its next cue",
+   "where": "site/src/live/loop.ts:170 (change)",
+   "severity": "medium",
+   "scenario": "Switch away from the Get Started DOM demo and return before the settle finishes, then click a dot → the next tick treats its new pop voice as part of the old settle and passes NaN as the fade duration. Ramp validation throws a RangeError before tick can queue another frame, freezing the demo. The pop should play its full pass.",
+   "size": "function",
+   "cause": "cancelling settle clears the deadlines but leaves its clock active",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Focusing before the initial stopped frame queues two callbacks",
+   "where": "site/src/live/loop.ts:146 (loop)",
+   "severity": "medium",
+   "scenario": "Mount the demo while the window is unfocused and focus it before its first animation frame → the initial draw stays queued and the resume path queues a second draw for the same frame. If the demo is stopped in between, only the second callback is cancelled and the first can still run after teardown.",
+   "size": "function",
+   "cause": "resume overwrites the outstanding animation frame ID",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The logo's rainbow turns off while its link still has focus",
+   "where": "site/src/live/logo.ts:163 (start)",
+   "severity": "medium",
+   "scenario": "Tab to the logo link, move the pointer over it, and move it away while the link retains keyboard focus → pointerleave disables the rainbow. The logo should stay rainbow while focused, including when the pointer is elsewhere.",
+   "size": "function",
+   "cause": "pointer and focus events overwrite a shared flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Keyboard focus activates the pointer halo at stale coordinates",
+   "where": "site/src/live/logo.ts:159 (start)",
+   "severity": "low",
+   "scenario": "Tab to the logo link before ever hovering it → the halo rises around board coordinate (0,0), even though there is no pointer over the sign. After a previous hover, it instead rises around the last pointer position. Keyboard focus should enable the rainbow without lighting a pointer halo.",
+   "size": "function",
+   "cause": "focus and pointer presence control the same halo weight",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D4",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The logo can stop before painting its first frame",
+   "where": "site/src/live/logo.ts:181 (frame)",
+   "severity": "medium",
+   "scenario": "Let the logo module load after focus has moved to another window → bree reports the unsynced pass at time zero in scene 0, so the RAF takes the halt branch before invoking the drawing ticker. The rail has already hidden its fallback, leaving a blank logo until input resumes the loop. It should paint the standing wordmark once before stopping.",
+   "size": "function",
+   "cause": "idle detection mistakes the staged first scene for a painted frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D6",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Enabling reduced motion leaves the old animated logo program running",
+   "where": "site/src/live/logo.ts:129 (recolor)",
+   "severity": "medium",
+   "scenario": "Enable reduced motion while the logo runs an animated scene → setProgram stages the standing-only program for the next pass while the current pass still contains the remaining animated scenes with 14-second holds. The logo should switch to the reduced-motion program when the preference changes.",
+   "size": "line",
+   "cause": "program replacement is deferred until the current pass ends",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Rebuilding the logo for a theme change loses active hover and focus",
+   "where": "site/src/live/logo.ts:216 (rebuild)",
+   "severity": "low",
+   "scenario": "Leave keyboard focus on the wordmark while the system theme changes → the new sign starts with rainbow off. The link retains focus and dispatches no new focus event, so the rainbow stays off until the user triggers a new interaction. A rebuild should preserve the link's active interaction state.",
+   "size": "function",
+   "cause": "theme rebuild installs fresh listeners without restoring current interaction state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The logo mix has no history for panel scrubbing",
+   "where": "site/src/live/logo.ts:109 (start)",
+   "severity": "medium",
+   "scenario": "Open the site with ?panel and seek back on the logo mix → createMarquee builds the named mix without history or a tape, so the panel cannot seek it as CLAUDE.md requires for site demos. The marquee needs a way to pass history to its mix.",
+   "fix": [
+    "site/vendor/bree/marquee.ts",
+    "site/vendor/bree/marquee-api.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "design",
+   "cause": "the marquee does not pass history options to its mix",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D9",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D9",
+   "claim": "A long frame gap during blur settling permanently retires the demo's voices",
+   "where": "site/src/live/loop.ts:120 (tick)",
+   "severity": "medium",
+   "scenario": "Switch tabs on the Get Started DOM demo and come back after a second. If the browser delivers a resumed RAF before focus processing, or a frame stalls longer than the fade while blurred, tick syncs the full elapsed gap before checking the settle limit. That retires both repeating voices, so rise on focus cannot restore them and the row stays still. The settle should preserve the voices across missed frames.",
+   "size": "design",
+   "cause": "the settle cutoff is checked after advancing the clock past it",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D9",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D10",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "site/src/live/loop.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "The scrubber jumps from its rightmost value to its leftmost value while paused",
+   "where": "site/src/live/play.ts:60 (scrubbed)",
+   "severity": "low",
+   "scenario": "Use End on the threshold-wipe range input to choose its declared maximum of 6000 ms → the handler pauses and seeks to 6000, but the next frame writes 6000 modulo 6000 back to the input, making it jump to 0. While paused at the endpoint the thumb should remain at the selected end.",
+   "size": "function",
+   "cause": "unconditional modulo maps the inclusive slider endpoint to zero",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D11",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Example dot buttons submit their enclosing form",
+   "where": "site/src/live/start/row.ts:13 (row)",
+   "severity": "low",
+   "scenario": "Reuse the Get Started DOM example inside a form and click a dot or press Enter on it → the pop handler runs, then the button's default submit action can navigate away or trigger form validation. A dot button should only trigger its pop.",
+   "size": "line",
+   "cause": "generated button defaults to submit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D12",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A failed demo setup leaves its registered work running",
+   "where": "site/src/live/demo.ts:59 (demo)",
+   "severity": "medium",
+   "scenario": "A setup registers a window listener and starts a loop, then throws while setting up its renderer → the wrapper throws before returning its disposer, so the host has no way to remove the listener or cancel the loop. Already registered work should be unwound when setup fails.",
+   "size": "design",
+   "cause": "setup runs outside the cleanup path",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/threshold-wipe.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D12",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D13",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "One throwing demo disposer prevents the rest from running",
+   "where": "site/src/live/demo.ts:61 (demo)",
+   "severity": "medium",
+   "scenario": "A demo registers its mix and frame loop, then a renderer disposer that throws while freeing a resource → reverse-order teardown stops at the renderer, leaving the RAF active and the mix registered in the panel. The remaining disposers should still run.",
+   "size": "function",
+   "cause": "cleanup aborts on its first exception",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D14",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Blurring the logo bypasses the site's settle and rise behavior",
+   "where": "site/src/live/logo.ts:192 (playLogo)",
+   "severity": "medium",
+   "scenario": "Switch windows while the logo is standing or playing an effect → it either freezes at full brightness or plays through to another standing scene, and resumes at full brightness. CLAUDE.md requires the 400 ms voice fades on loss and return of focus.",
+   "size": "design",
+   "cause": "custom focus handling bypasses loop settling",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/logo.ts",
+    "site/src/live/loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D14",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D16",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Play discards the speed the clock had before pause",
+   "where": "site/src/live/play.ts:26 (playPause)",
+   "severity": "low",
+   "scenario": "Set a demo clock to half speed in the debugger, then pause and play using the demo button → the clock resumes at 1 instead of 0.5. Dragging a scrubbed demo's slider also loses the previously selected speed.",
+   "size": "function",
+   "cause": "resume hardcodes the default rate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D17",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The canvas demo can skip the start of its radial ripple",
+   "where": "site/src/live/start-canvas.ts:35 (run)",
+   "severity": "low",
+   "scenario": "Scroll to the demo several seconds after loading the page → the ripple is cued before the mix gets its first animation timestamp, so its start is zero on the page's clock. The first draw can already be several passes in, past the intended staggered entrance from the center.",
+   "size": "line",
+   "cause": "ripple is cued before the initial sync",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D18",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Pausing from inside a frame callback leaves the loop running",
+   "where": "site/src/live/loop.ts:142 (loop)",
+   "severity": "low",
+   "scenario": "A frame callback calls setHeld(root, true) when it reaches a stopping point → the hold listener cancels the RAF whose callback is already executing. When the callback returns, tick schedules another RAF anyway, so the supposedly held demo keeps syncing and drawing.",
+   "size": "function",
+   "cause": "tick requeues even when held and no settle is active",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/loop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D17",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D19",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "The canvas demo resets its backing bitmap on every frame.",
+   "where": "site/src/live/start/field.ts:51 (field)",
+   "severity": "low",
+   "scenario": "Run the getting-started canvas demo at a stable size → both canvas dimension assignments reset the bitmap and drawing state every frame even when each dimension is unchanged. On high-DPI displays this repeatedly resets a large pixel buffer twice per frame where clearing the existing buffer suffices.",
+   "size": "function",
+   "cause": "backing-store resizing doubles as the frame clear",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D20",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The logo stops updating while another mix is steering its hue",
+   "where": "site/src/live/logo.ts:181 (frame)",
+   "severity": "medium",
+   "scenario": "Leave the home page's hue explainer playing without input past the logo's idle cutoff → the logo halts at a standing scene even with a steering callback set, so it no longer follows the explainer's changing hue. It should keep redrawing while the steering source advances.",
+   "size": "design",
+   "cause": "idle stop ignores external hue steering",
+   "confidence": "sure",
+   "fix": [
+    "site/src/explainers/hues.ts",
+    "site/src/explainers/Home.tsx",
+    "site/src/live/logo.ts"
+   ],
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D27",
+    "sightings": [
+     1,
+     2
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D5",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D20",
+   "claim": "The coupled logo and homepage explainer advance on separate clocks",
+   "where": "site/src/live/logo.ts:187 (frame)",
+   "severity": "medium",
+   "scenario": "Pause the homepage hue explainer and leave the logo running → the logo seeks to the frozen explainer phase before bree syncs its separate mix, so the displayed hue also includes the logo's own time step, which varies with frame timing. Coupled demos must share a transport under CLAUDE.md and draw the same clock phase.",
+   "fix": [
+    "site/src/explainers/Home.tsx",
+    "site/src/explainers/hues.ts",
+    "site/vendor/bree/marquee.ts",
+    "site/vendor/bree/marquee-api.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "design",
+   "cause": "per-frame voice seeking between independent mixes",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D28",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.live.loop",
+     "commit": "15b8b28999c207a8b484f0feb0ecfb29da61cf62",
+     "id": "D15",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D21",
+   "claim": "The wordmark cannot react to reduced-motion changes while idle.",
+   "where": "site/src/live/logo.ts:134 (playLogo)",
+   "severity": "medium",
+   "scenario": "Let the wordmark stop drawing at an idle standing scene, then enable reduced motion while the browser remains focused. The media-query handler changes the program and hue weight but does not restart drawing, so the last colored frame stays on the canvas until unrelated input wakes it. The reduced-motion setting is supposed to take effect immediately.",
+   "size": "function",
+   "cause": "media-query change bypasses the idle wake path",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D29",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D22",
+   "claim": "Stopping a demo leaves its startup failure message mounted.",
+   "where": "site/src/live/demo.ts:77 (demo)",
+   "severity": "low",
+   "scenario": "Start a demo whose setup throws, call the returned stop function, and then start a working demo in the same root. The first demo's failure paragraph remains alongside the working demo if it appends its UI. Stopping the failed run should remove its own status element.",
+   "size": "line",
+   "cause": "startup error element has no registered cleanup",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D30",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Resuming before the next settle frame can count an entire background gap.",
+   "where": "site/src/live/loop.ts:138 (loop)",
+   "severity": "medium",
+   "scenario": "Blur a running demo, let the browser suspend animation frames, and return after several seconds before the pending settle frame has run. The focus handler sees resting still true, clears it and skips rebase. The next sync counts the background gap and can advance a looping demo or finish a one-shot immediately. Resume should discard the suspended time.",
+   "size": "function",
+   "cause": "pending settle is treated as proof that frames kept running",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D32",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Stopping a loop midway through a blur fade leaves its mix fading.",
+   "where": "site/src/live/loop.ts:159 (loop)",
+   "severity": "medium",
+   "scenario": "Use the wordmark loop with no recent input, then blur just as the pass enters its standing scene. The settle can begin, then the idle check stops the loop from inside a settle frame. On the next input a fresh loop resumes the same mix but has lost the old settle's rise callback, so the partially faded voices can finish fading and disappear.",
+   "fix": [
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "ongoing settle is discarded when its loop is stopped",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D33",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D25",
+   "claim": "The play button can restore a stale speed after a debug-panel pause.",
+   "where": "site/src/live/play.ts:25 (toggle)",
+   "severity": "medium",
+   "scenario": "Start at rate 1, set the clock to 2 in the debug panel, then pause there and resume from the demo button. The button writes 1 because it only saves a new speed when its own pause handler ran, even though relabel observed the clock playing at 2.",
+   "size": "design",
+   "cause": "the saved speed ignores externally observed rate changes",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/play.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D34",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D26",
+   "claim": "Stopping the canvas starter leaves its pointer listeners and callback active.",
+   "where": "site/src/live/start-canvas.ts:55 (run)",
+   "severity": "low",
+   "scenario": "Run the starter in a host that keeps its root mounted, call the returned stop function, and move the pointer over the canvas. The old canvas is still present and its listeners still call the signal's touch callback. Starting again appends another canvas and retains the old listener closures. The page wrapper happens to remove the canvas for its own runs, but the starter's stop function does not clear up what it installed.",
+   "fix": [
+    "site/src/live/start/field.ts"
+   ],
+   "size": "function",
+   "cause": "the field has no teardown",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D35",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D27",
+   "claim": "Stopping the DOM starter leaves a row of inert buttons.",
+   "where": "site/src/live/start-dom.ts:68 (run)",
+   "severity": "low",
+   "scenario": "Call the starter's returned stop function and run it again in the same root without clearing the root externally. The old nine buttons remain keyboard-focusable in their last animated poses but no longer pop, and the second run adds nine more. The stopped run should remove the row it mounted.",
+   "fix": [
+    "site/src/live/start/row.ts",
+    "site/src/live/start-canvas.ts",
+    "site/src/live/start-dom.ts",
+    "site/src/live/start/field.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup removes the delegated listener but leaves the mounted controls",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D36",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D28",
+   "claim": "Stopping the canvas starter leaves the stage it created in the root.",
+   "where": "site/src/live/start-canvas.ts:56 (run)",
+   "severity": "low",
+   "scenario": "Use either getting-started listing as a start/stop unit in an app. Call run, call its returned stop function, and call run again with the same root. The canvas version retains the old canvas and its pointer listeners, and the DOM version retains its inert row of buttons. The site component clears the root separately, but the exported stop functions alone leave a duplicate stage on restart.",
+   "fix": [
+    "site/src/live/start-canvas.ts",
+    "site/src/live/start-dom.ts",
+    "site/src/live/start/field.ts",
+    "site/src/live/start/row.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup closes the mix without removing owned elements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D37",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Resuming during a frame starts two animation chains, leaving a callback scheduled after teardown.",
+   "where": "site/src/live/loop.ts:120 (loop)",
+   "severity": "low",
+   "scenario": "A frame callback synchronously calls `setHeld(root, true)` and then `setHeld(root, false)`, for example when a frame-driven step briefly holds the stage → the resume handler schedules a callback and the running tick schedules another. Both keep drawing while active, and stop can cancel only the most recently stored ID, allowing a queued tick to draw once after teardown.",
+   "size": "function",
+   "cause": "resume and the active tick independently schedule the next frame",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D39",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D30",
+   "claim": "Focusing the logo starts a moving rainbow even when reduced motion is enabled.",
+   "where": "site/src/live/logo.ts:171 (playLogo)",
+   "severity": "medium",
+   "scenario": "Enable reduced motion and Tab to the rail logo → the program stands and the background hue voice has zero weight, but the focus handler still activates bree's looping hue-cycle layer. The wordmark keeps changing colors while focused.",
+   "size": "function",
+   "cause": "interaction layer ignores the motion preference",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D40",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "site/src/live/logo.ts"
+   ]
+  },
+  {
+   "id": "D31",
+   "claim": "The canvas starter keeps running an invisible demo when 2D context creation fails.",
+   "where": "site/src/live/start/field.ts:17 (field)",
+   "severity": "medium",
+   "scenario": "Open the canvas starter when the browser cannot allocate a 2D context → it silently leaves a blank canvas and the starter still creates a mix and probes 480 dots each animation frame.",
+   "fix": [
+    "site/src/live/start-canvas.ts"
+   ],
+   "size": "function",
+   "cause": "failed context creation becomes permanent no-op drawing",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D41",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D32",
+   "claim": "Blurring before the first sync can throw during settling",
+   "where": "site/src/live/settle.ts:66 (fadeToRest)",
+   "severity": "medium",
+   "scenario": "Switch windows after a focused logo starts but before its first animation frame. The initial mix time is NaN, so the settle deadline is NaN. The first frame starts the pending voices, then the post-frame settle attempts fade({ over: NaN }) on them. Blits throws a RangeError and the tick never reaches its reschedule.",
+   "size": "function",
+   "cause": "fade deadline derived from an unsynced mix",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "site/src/live/settle.ts"
+   ]
+  },
+  {
+   "id": "D33",
+   "claim": "The logo can discard a focus fade when it goes idle",
+   "where": "site/src/live/logo.ts:198 (playLogo)",
+   "severity": "medium",
+   "scenario": "Blur the page just before the 30-second idle threshold while the logo is in its standing scene. A settling frame can cross the threshold and stop the loop with the fade in progress. Focus creates a fresh loop with no reference to the old settle, allowing the program and hue voices to retire from the abandoned fade.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "idle shutdown tears down a settling loop",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The logo can revive a rainbow that was switched off during blur",
+   "where": "site/src/live/logo.ts:168 (playLogo)",
+   "severity": "medium",
+   "scenario": "Hover the logo, switch focus to another window, then move the pointer off the logo while it is settling. The layer's off path calls fade({ over: 0 }) on a voice that is already fading, which Blits ignores, and clears its handle. On focus, the settle revives that same voice even though the link is neither hovered nor focused. Bree no longer has the handle it would need to turn it off.",
+   "fix": [
+    "site/vendor/bree/layers.ts",
+    "site/src/live/settle.ts",
+    "site/src/live/logo.ts"
+   ],
+   "size": "function",
+   "cause": "layer off drops a handle still retained by the settle",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The idle logo can go blank when the pixel ratio changes.",
+   "where": "site/src/live/logo.ts:198 (playLogo)",
+   "severity": "medium",
+   "scenario": "After the logo goes idle, change the device pixel ratio without a pointer or keyboard event on the page. Bree's resolution listener resizes the backing canvas and resets the bitmap. The logo stopped drawing and never wakes for that event, while the rail still hides the fallback because the sign is marked lit.",
+   "fix": [
+    "site/src/live/logo.ts",
+    "site/vendor/bree/marquee-api.ts"
+   ],
+   "size": "function",
+   "cause": "backing-buffer reset has no draw wakeup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Composing demo options with a transport can throw on inherited history.",
+   "where": "site/src/live/demo.ts:40 (demo)",
+   "severity": "low",
+   "scenario": "Build standalone options with d.options('preview'), then reuse those options in d.options('preview on transport', { ...standalone, transport: show }). The helper promises that the transport supplies history, but spreads standalone.history into the result, and mix() rejects the resulting transport-plus-history options.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "line",
+   "cause": "options spread restores transport-incompatible history",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An accelerating clock can retire voices before the loop finishes settling.",
+   "where": "site/src/live/settle.ts:52 (fadeToRest)",
+   "severity": "medium",
+   "scenario": "Blur while the clock is ramping up. If a stalled frame lands in the remaining fade window at the current rate but crosses its end under the integrated ramp, ends() allows the sync. The sync retires the faded voices before over() can stop it, and focus cannot bring them back.",
+   "fix": [
+    "site/src/live/settle.ts"
+   ],
+   "size": "function",
+   "cause": "fade cutoff extrapolates the instant rate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "With reduced motion enabled, blur can retire voices that should remain available when focus returns.",
+   "where": "site/src/live/settle.ts:41 (fadeToRest)",
+   "severity": "medium",
+   "scenario": "Blur a demo whose mix honors reduced motion. Blits shortens the explicit fade to zero for that mix, so the blur retires the voices immediately. The later rise operates on handles that can no longer restore them.",
+   "size": "function",
+   "cause": "settling assumes an explicit fade duration survives motion reduction",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "Pointer swell clips the outermost canvas dots at ordinary viewport widths.",
+   "where": "site/src/live/start-canvas.ts:50 (run)",
+   "severity": "low",
+   "scenario": "In a 320 px canvas, the center of the first column is 4 px from the edge. Point at that dot during a ripple crest and its radius reaches 8 px, so about half of the dot is clipped by the canvas bitmap. The same issue occurs on the last column.",
+   "fix": [
+    "site/src/live/start/field.ts"
+   ],
+   "size": "function",
+   "cause": "drawing uses a grid inset smaller than the animated radius",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "A stopped logo still supplies a stale hue phase.",
+   "where": "site/src/live/logo.ts:96 (playLogo)",
+   "severity": "low",
+   "scenario": "Start a logo, let its hue advance, then call its returned stop function. A later explainer that uses logoAt() still starts from the removed logo's final phase even though there is no running logo, because teardown leaves the registered reader in place.",
+   "fix": [
+    "site/src/explainers/hues.ts"
+   ],
+   "size": "function",
+   "cause": "global phase reader has no matching unregister operation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "The logo exceeds its frame cap on a 70 Hz display.",
+   "where": "site/src/live/logo.ts:197 (playLogo)",
+   "severity": "low",
+   "scenario": "At 70 Hz, two frame intervals total about 28.57 ms and exceed the 28.33 ms threshold. The logo draws on every second frame, for 35 frames per second despite the documented cap of 30.",
+   "size": "line",
+   "cause": "fixed jitter allowance lowers the minimum frame interval",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The held loop can advance a freshly mounted demo.",
+   "where": "site/src/live/loop.ts:123 (loop)",
+   "severity": "low",
+   "scenario": "Pause the Get started demo and scroll it offscreen and back. Live remounts it while its root is still held. The DOM demo has already synced in setup, so the unconditional initial draw syncs again and advances the voices by the elapsed time before the first frame, even though the demo is paused.",
+   "fix": [
+    "site/src/live/start-dom.ts",
+    "site/src/live/start-canvas.ts"
+   ],
+   "size": "function",
+   "cause": "initial held paint uses an advancing frame callback",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2443532,
+    "minutes": 3.0189833333333334,
+    "at": "2026-12-07T17:23:31.241Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.268586,
+    "minutes": 2.6618666666666666,
+    "at": "2026-12-07T17:26:11.619Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.34206519999999996,
+    "minutes": 2.9793166666666666,
+    "at": "2026-12-07T17:29:10.982Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   }
+  ],
+  "after": 0
+ },
+ "lines": 919
+}

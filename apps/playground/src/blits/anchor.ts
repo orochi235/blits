@@ -1,6 +1,6 @@
 import type { Anchor, Mark, Placement, Query } from '@msb235/blits';
 import type { Composition, Group, Voice } from './composition';
-import { rowsOf } from './groups';
+import { orderedItems } from './groups';
 import { writesOf } from './writes';
 
 type Rec = Record<string, unknown>;
@@ -73,7 +73,9 @@ const matches = (asker: Item, y: Item, q: Query): boolean =>
   (q.tag === undefined || (y.tags ?? []).includes(q.tag)) &&
   (q.writes === undefined || ('patch' in y && (writesOf(y.patch) as string[]).includes(q.writes)));
 
-const itemsOf = (c: Composition): Item[] => [...c.voices, ...(c.groups ?? [])];
+export function matchingItems(c: Composition, asker: Item, q: Query): Item[] {
+  return orderedItems(c).filter((item) => item.id !== asker.id && matches(asker, item, q));
+}
 
 const announced = (c: Composition, asker: Item, q: Query): boolean =>
   hears(asker, q) &&
@@ -86,19 +88,23 @@ const announced = (c: Composition, asker: Item, q: Query): boolean =>
 
 /** Whether an unchanged anchor loses its available targets in the edited composition. */
 export function losesAnchor(c: Composition, next: Composition): boolean {
-  const before = itemsOf(c);
-  const after = itemsOf(next);
+  const before = orderedItems(c);
+  const after = orderedItems(next);
   const oldById = new Map(before.map((x) => [x.id, x]));
-  const finds = (items: Item[], asker: Item, a: Anchor): boolean => {
-    if ('all' in a) return a.all.every((member) => finds(items, asker, member));
-    if ('any' in a) return a.any.some((member) => finds(items, asker, member));
+  const finds = (composition: Composition, items: Item[], asker: Item, a: Anchor): boolean => {
+    if ('all' in a) return a.all.every((member) => finds(composition, items, asker, member));
+    if ('any' in a) return a.any.some((member) => finds(composition, items, asker, member));
     const { query, mark } = queried(a);
-    return (
-      items.some(
-        (y) =>
-          matches(asker, y, query) && (MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark)),
-      ) || announced(c, asker, query)
-    );
+    const met = items.filter((y) => matches(asker, y, query));
+    const hasMark = (y: Item) => MARKS.includes(mark) || Object.hasOwn(y.marks ?? {}, mark);
+    const heard = announced(composition, asker, query);
+    const resolver = query.resolver ?? 'last';
+    if (resolver === 'first' && heard) return true;
+    if (resolver === 'first' || resolver === 'last') {
+      const picked = resolver === 'first' ? met[0] : met.at(-1);
+      return picked === undefined ? heard : hasMark(picked);
+    }
+    return heard || met.some(hasMark);
   };
   return after.some((x) => {
     const old = oldById.get(x.id);
@@ -109,8 +115,8 @@ export function losesAnchor(c: Composition, next: Composition): boolean {
         return (
           typeof anchor === 'object' &&
           anchor === old.anchor?.[edge] &&
-          finds(before, old, anchor) &&
-          !finds(after, x, anchor)
+          finds(c, before, old, anchor) &&
+          !finds(next, after, x, anchor)
         );
       })
     );
@@ -123,9 +129,7 @@ type Side = 'start' | 'out';
 /** Whether an edited placement has no way to resolve without its own start or end. */
 export function waitsOnSelf(c: Composition, x: Item, placement: Placement): boolean {
   const self: Item = { ...x, anchor: placement };
-  const items = itemsOf(c).map((y) => (y.id === x.id ? self : y));
-  const order = new Map(rowsOf(c).map((r, i) => [r.id, i]));
-  const at = (y: Item) => order.get(y.id) ?? 0;
+  const items = orderedItems(c).map((y) => (y.id === x.id ? self : y));
   let from: Side = 'start';
   const seen = { start: new Map<Item, boolean>(), out: new Map<Item, boolean>() };
   const waits = (y: Item, side: Side): boolean => {
@@ -153,10 +157,8 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
       mark === 'out' || mark === 'end' || (mark === 'coast' && plainOwner(y)) ? 'out' : 'start';
     const resolver = query.resolver ?? 'last';
     if (resolver === 'first' || resolver === 'last') {
-      const picked = met.reduce((p, y) =>
-        (resolver === 'last' ? at(y) > at(p) : at(y) < at(p)) ? y : p,
-      );
-      return waits(picked, sideOf(picked));
+      const picked = resolver === 'first' ? met[0] : met.at(-1);
+      return picked !== undefined && waits(picked, sideOf(picked));
     }
     return !announced(c, asker, query) && met.every((y) => waits(y, sideOf(y)));
   };
@@ -213,12 +215,11 @@ const MAX_DEPTH = 32;
 const extra = (v: Rec, known: readonly string[]) => Object.keys(v).find((k) => !known.includes(k));
 
 function queryFault(q: unknown): string | null {
-  if (str(q)) return q === '' ? 'names no voice' : null;
+  if (str(q)) return null;
   if (!obj(q)) return 'selects by a name or a query such as {"tag": "lead"}';
   const odd = extra(q, QUERY);
   if (odd !== undefined) return `a query has no "${odd}"`;
   for (const k of QUERY) if (q[k] !== undefined && !str(q[k])) return `a query's ${k} is text`;
-  if (q.name === '') return 'names no voice';
   if (q.resolver !== undefined && !RESOLVERS.includes(q.resolver as string))
     return `a resolver is one of ${RESOLVERS.join(', ')}`;
   return null;

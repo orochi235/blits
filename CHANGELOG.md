@@ -27,6 +27,29 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Spring sampling preserves the release velocity at extreme damping and handles finite frequencies
   and roots without overflowing intermediate ratios. Zero-stiffness springs with an unrepresentably
   long time constant drift.
+- Read-ahead projections settle fades at rest in the paused frame where they would have settled live.
+
+- Projection assessments leave out uncertainty from voices whose weight band blocked their contribution.
+
+- Backward projections without history reject voices driven by live weight inputs or declared host fields.
+
+- Read-ahead projections complete pending forward seeks on reversed owners in the same order as a sync.
+
+- A nested projection during tape replay reads forward from the live mix without blocking the outer replay.
+
+- Projected slew and lag use the mix’s last wake time, including across read-ahead stages.
+
+- Backward projections sample reduced motion when requested, including changes made since the last sync.
+
+- Read-ahead steps for a delayed subject count from its updated start after a clock change.
+
+- A role stays switched on across projection stages until its weight falls below the off threshold.
+
+- Read-ahead stages retain the live pose history used by cues that start from the current pose.
+
+- A numbered projection keeps showing the frame that was read even when a handle changes during that frame.
+
+- Projecting a sleeping mix leaves its live cue controls intact.
 
 - Motion history under an owner retains stretches reached by rewinds. Owner weight signals restore
   their historical state, and frozen children finish stepping at their clock crossings.
@@ -79,6 +102,32 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A debugger hold can step a taped mix forward even while its own rate is zero.
 - A rate requested while the mix sleeps survives debugger seeks and takes effect when the hold is released.
 - A debugger hold defers each live driver call, including the voices it cues and the clock changes it makes, until release.
+- Keep GPU hue interpolation on the authored side of the antipode without shifting either keyframe.
+
+- Interpolate reusable folded free-blend colors on WebGPU without mixing their tags into coverage.
+
+- Reuse folded free-blend color poses as weighted layers on WebGPU.
+
+- Prevent a rounded staggered phase from advancing the GPU pass one sample early.
+
+- Return phase and pass zero for staggered GPU shaders with an infinite duration.
+
+- Match CPU role averaging for two GPU angles pointing in opposite directions.
+
+- Preserve GPU tween start and end values when subtracting their endpoints would lose precision or overflow.
+
+- Keep near-critically damped GPU springs finite when their two roots round to the same f32.
+
+- Keep representable GPU norm results finite even when the unscaled powers overflow.
+
+- Preserve small full-weight values when a GPU minimum has a large rest value.
+
+- Fold angles on the CPU when their turn is too small to survive f32 conversion.
+
+- Match the CPU hard-mix threshold for GPU inputs immediately below it.
+
+- Document how to avoid double-encoding sRGB in the WebGPU compositing helpers.
+
 - Very large finite ball radii use scaled distance tests for indexed queries, direct probes, and distance weights.
 - Spatial queries exclude nonfinite positions on every axis, even after a move or in an unbounded ball.
 - Grid queries and rings include points accepted at rounded distance boundaries.

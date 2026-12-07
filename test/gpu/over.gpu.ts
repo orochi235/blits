@@ -2,7 +2,7 @@ import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { OVER_WGSL } from '../../src/gpu/wgsl/over.js';
 import * as blits from '../../src/index.js';
 import { type Channel, color, oklab, toHex } from '../../src/index.js';
-import { readBack, test } from './harness.js';
+import { close, readBack, test } from './harness.js';
 
 const N = 400;
 /** A seeded random number, so a failure repeats. */
@@ -148,3 +148,33 @@ for (const name of ORDERED)
   }
   shown = blits_clip(shown);`,
     ));
+
+test('hard mix keeps f32 colors just below its binary threshold', async (device) => {
+  const code = `${OVER_WGSL}
+@group(0) @binding(0) var<storage, read_write> out: array<f32>;
+@compute @workgroup_size(1) fn main() {
+  let below = bitcast<f32>(0x3effffffu);
+  out[0] = blits_axis(-19.0, 0.5, below);
+  out[1] = blits_axis(-19.0, below, 0.5);
+  out[2] = blits_axis(-19.0, 0.5, 0.5);
+}`;
+  const buffer = device.createBuffer({ size: 12, usage: 0x80 | 0x04 });
+  const pipeline = await device.createComputePipelineAsync({
+    layout: 'auto',
+    compute: { module: device.createShaderModule({ code }), entryPoint: 'main' },
+  });
+  const group = device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [{ binding: 0, resource: { buffer } }],
+  });
+  const encoder = device.createCommandEncoder();
+  const pass = encoder.beginComputePass();
+  pass.setPipeline(pipeline);
+  pass.setBindGroup(0, group);
+  pass.dispatchWorkgroups(1);
+  pass.end();
+  device.queue.submit([encoder.finish()]);
+  const got = await readBack(device, buffer, 0, 12);
+  for (const [i, want] of [0, 0, 1].entries()) close(got[i] as number, want, `case ${i}`);
+  buffer.destroy();
+});

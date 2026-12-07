@@ -1,6 +1,6 @@
 import { Col, ROW } from './columns.js';
 import type { Runner } from './runner.js';
-import { type ChannelCode, helpersOf, lerpWgsl } from './wgsl/channels.js';
+import { type ChannelCode, helpersOf, roleLerpWgsl } from './wgsl/channels.js';
 import { EASING_WGSL } from './wgsl/easing.js';
 import { literal } from './wgsl/literal.js';
 import { shaderScope } from './wgsl/shader-scope.js';
@@ -192,7 +192,7 @@ export function kernel(
   add(
     arms(
       (n, c, axes) =>
-        `{ let v = ${arr(axes, `d.o_${n}`)}; let t = rt_${c}[r]; let total = t + w; if (t == 0.0) { rv_${c}[r] = v; } else { ${lerpWgsl(channels.get(n), axes, `rv_${c}[r]`, `rv_${c}[r]`, 'v', 'w / total')} } rt_${c}[r] = total; }`,
+        `{ let v = ${arr(axes, `d.o_${n}`)}; let t = rt_${c}[r]; let total = t + w; if (t == 0.0) { rv_${c}[r] = v; } else { ${roleLerpWgsl(channels.get(n), axes, `rv_${c}[r]`)} } rt_${c}[r] = total; }`,
     ),
   );
   add('      default: {}', '    }', '  }');

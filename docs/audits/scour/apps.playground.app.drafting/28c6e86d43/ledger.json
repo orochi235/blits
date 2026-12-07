@@ -1,0 +1,698 @@
+{
+ "area": "apps.playground.app.drafting",
+ "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+ "files": [
+  "apps/playground/src/app/FileButtons.tsx",
+  "apps/playground/src/app/FitSteps.tsx",
+  "apps/playground/src/app/RulesPanel.tsx",
+  "apps/playground/src/app/VoiceColumn.tsx",
+  "apps/playground/src/app/WeightField.tsx",
+  "apps/playground/src/app/drafting.ts",
+  "apps/playground/src/app/edits.ts",
+  "apps/playground/src/app/useComposition.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.39822319999999994,
+   "minutes": 2.8979,
+   "at": "2026-12-07T19:27:24.326Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2800832,
+   "minutes": 2.1870833333333333,
+   "at": "2026-12-07T19:29:36.256Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.34465359999999995,
+   "minutes": 2.7203166666666667,
+   "at": "2026-12-07T19:32:20.041Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An unreadable file produces an unhandled rejection",
+   "where": "apps/playground/src/app/FileButtons.tsx:27 (FileButtons)",
+   "severity": "medium",
+   "scenario": "Select a JSON file from removable or synchronized storage and have it become unavailable before the read completes → file.text() rejects, no refusal appears, and the void event handler leaves the rejection unhandled.",
+   "size": "function",
+   "cause": "file read failures bypass the refusal state",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "from": {
+     "area": "apps.playground.app.part1",
+     "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+     "id": "D8",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A slow first file open can overwrite a later successful open",
+   "where": "apps/playground/src/app/FileButtons.tsx:25 (FileButtons)",
+   "severity": "low",
+   "scenario": "Select a JSON file that takes time to read, then open a second small valid file before the first read completes → the second composition loads first, then the first completion silently replaces it.",
+   "size": "function",
+   "cause": "concurrent reads commit in completion order",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "from": {
+     "area": "apps.playground.app.part1",
+     "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+     "id": "D9",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Default fold rules can be marked as changed based on JSON key order",
+   "where": "apps/playground/src/app/RulesPanel.tsx:33 (same)",
+   "severity": "low",
+   "scenario": "Open a valid composition with opacity specified as {\"bounds\":[0,1],\"rule\":\"mul\"} → the opacity row reports a change from the default and reset treats the same rule as different because the default declares rule first.",
+   "size": "function",
+   "cause": "order-sensitive serialization used for rule equality",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Moving a blend into a group can reverse its stops",
+   "where": "apps/playground/src/app/VoiceColumn.tsx:99 (VoiceColumn)",
+   "severity": "medium",
+   "scenario": "Put voice C in group G, then add top-level voices A and B in that order and blend A and B. Use B's owner control to join G → joinGroup first sorts the voices as C, B, A while only B is in G. syncBlend then moves A into G without restoring the relative order. A blend signal of 0 now plays B instead of A even though the edit only changed placement.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "cue order computed before moving the other blend members",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D8",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The follow-a-level weight preset silently mutes voices without a mouse level",
+   "where": "apps/playground/src/app/WeightField.tsx:9 (WeightRow)",
+   "severity": "medium",
+   "scenario": "On the default stagger wave composition, switch a voice's weight to signal and insert “follow a level.” The composition has no `mouse` level, so the inserted expression compiles and returns zero indefinitely. It also ignores any level the user created under a different name. The preset should bind to an available level or require the user to choose one.",
+   "size": "function",
+   "cause": "hard-coded missing level resolves to zero",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/app/WeightField.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.SpecFields",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Unrelated release events split one spinner hold into multiple undo steps",
+   "where": "apps/playground/src/app/drafting.ts:41 (settleOnEnd)",
+   "severity": "medium",
+   "scenario": "Hold Arrow Up in a numeric field, briefly press and release another key, then keep holding Arrow Up. The other key's keyup settles the draft early, while subsequent Arrow Up repeats start another step. Undo once then restores an intermediate value rather than the value before the hold.",
+   "size": "design",
+   "cause": "global end events are unrelated to the originating gesture",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.SpecFields",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An active burst can leave another composition's draft unrecorded",
+   "where": "apps/playground/src/app/drafting.ts:28 (settleOnEnd)",
+   "severity": "low",
+   "scenario": "Start a burst using one Draftable, then start one using a second Draftable before the end event or timeout, such as two mounted playground instances with a paused numeric draft. Finishing refreshes only the first instance's callback. The second instance's next Undo drops the draft without allowing Redo, and its next regular edit can absorb the pending change.",
+   "size": "function",
+   "cause": "pending settlement is a singleton shared by independent histories",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/app/drafting.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.SpecFields",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D11",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Switching a numeric weight to signal resets it to full weight",
+   "where": "apps/playground/src/app/WeightField.tsx:37 (WeightRow)",
+   "severity": "medium",
+   "scenario": "Set a voice's numeric weight to 0.25 and select the signal form to begin editing. The row commits a constant 1 immediately, changing the mix before any signal is entered. A constant 0.25 signal would preserve the current weight through the form change.",
+   "size": "function",
+   "cause": "conversion uses a fixed default instead of the current value",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.SpecFields",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D12",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D9",
+   "claim": "The fit menu marks a saved default pipeline as custom when its steps contain extra fields.",
+   "where": "apps/playground/src/app/FitSteps.tsx:37 (same)",
+   "severity": "low",
+   "scenario": "Open a shared span whose fit is [{\"kind\":\"condense\",\"cap\":2},{\"kind\":\"shed\"}]. The loader accepts the extra property and the compiler executes the default pipeline, but the preset menu displays “custom”. Matching should use the fields the fit compiler reads.",
+   "size": "function",
+   "cause": "preset comparison includes fields ignored by the fit compiler",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.SpecFields",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D16",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Nested drafting records edits before the outer draft ends",
+   "where": "apps/playground/src/app/edits.ts:49 (createEdits)",
+   "severity": "low",
+   "scenario": "Call drafting with a callback that calls drafting and then calls set again. After the inner callback returns, the second set records an undo entry even though the outer callback is still active and promises to route every set to draft.",
+   "size": "function",
+   "cause": "nested call resets routing flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.VoicePanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Opening a link during a pending draft loses the visible edit from undo",
+   "where": "apps/playground/src/app/useComposition.ts:43 (useComposition)",
+   "severity": "low",
+   "scenario": "While a control draft is showing, navigate to a valid shared hash before the draft settles. The hash handler sends the replacement straight to edits.set, whose undo baseline is the state before the draft. Undoing the link therefore also undoes the draft that was visible when the link opened. Settle the draft first so undo restores the composition the link replaced.",
+   "size": "function",
+   "cause": "opening a link consumes the draft's undo baseline",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.VoicePanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D12",
+    "sightings": [
+     1,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Sharing from the debug view drops the flag that opens the debug panel.",
+   "where": "apps/playground/src/app/useComposition.ts:56 (useComposition)",
+   "severity": "low",
+   "scenario": "Copy a composition link while the page is open with ?panel and open that link in another tab → the composition opens but the debug panel is absent because the URL builder discards the query and main.tsx checks it to mount the panel. The shared URL should retain the page's debug flag.",
+   "size": "line",
+   "cause": "share URL omits the current query string",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.VoicePanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D14",
+    "sightings": [
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Opening a file can absorb the draft that was visible before it.",
+   "where": "apps/playground/src/app/VoiceColumn.tsx:78 (VoiceColumn)",
+   "severity": "medium",
+   "scenario": "A number control has a draft on screen when a file read completes → the raw composition setter consumes the draft's original undo baseline, so undoing the file open skips the composition that was visible just before it opened. Shared-link opens settle that draft first.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/useComposition.ts"
+   ],
+   "size": "function",
+   "cause": "file open uses the ordinary composition setter",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A bounds field that disappears can overwrite the composition opened from a link.",
+   "where": "apps/playground/src/app/RulesPanel.tsx:78 (RulesPanel)",
+   "severity": "medium",
+   "scenario": "Type a valid new offset bound without committing it, then let a shared hash open a composition with unbounded offset → the old bounds input unmounts and UnitField commits its pending text during cleanup. Its callback writes a whole composition built from the previous render, replacing the imported composition. Opening the link should leave the imported composition on screen.",
+   "fix": [
+    "apps/playground/src/app/useComposition.ts"
+   ],
+   "size": "design",
+   "cause": "numeric teardown writes a captured composition",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Removing a fit cap input can restore the previous pipeline.",
+   "where": "apps/playground/src/app/FitSteps.tsx:99 (FitRow)",
+   "severity": "medium",
+   "scenario": "Type an uncommitted cap, then open a shared hash with the same span ID and a fit that omits overrun → the disappearing UnitField commits on unmount, and put builds from the old step list. The old group write can bring back the overrun and replace the imported fit.",
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx",
+    "apps/playground/src/app/useComposition.ts"
+   ],
+   "size": "design",
+   "cause": "unmount commit uses a stale step list",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Tearing down the numeric weight field can undo the switch to a signal.",
+   "where": "apps/playground/src/app/WeightField.tsx:58 (WeightRow)",
+   "severity": "medium",
+   "scenario": "Leave a number typed in a voice's weight field and open a shared hash with the same voice ID and a signal weight before the text commits → switching forms removes UnitField, whose cleanup can send the old numeric edit through the old voice writer and replace the loaded signal. The composition that opened should retain its signal.",
+   "fix": [
+    "apps/playground/src/app/VoicePanel.tsx",
+    "apps/playground/src/app/GroupPanel.tsx",
+    "apps/playground/src/app/useComposition.ts"
+   ],
+   "size": "design",
+   "cause": "unmount commit carries the previous weight form and spec",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Seeking to the end of a looping keys timeline lands on its first key.",
+   "where": "apps/playground/src/app/VoiceColumn.tsx:146 (VoiceColumn)",
+   "severity": "medium",
+   "scenario": "Give a forward-playing keys patch a 1000 ms period, a loop, and different first and last keys, then scrub to 1000 ms → passing the patch position straight to the voice clock lands on elapsed 1000, phase 0 of the next pass, so the playhead and sampled value jump to the first key instead of showing the last key.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "patch position used as absolute voice elapsed time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A wheel step and a subsequent key press are grouped into the same undo burst.",
+   "where": "apps/playground/src/app/drafting.ts:52 (settleOnEnd)",
+   "severity": "medium",
+   "scenario": "Wheel a focused numeric weight up one notch, then tap ArrowUp twice within one second without moving focus → the wheel-created burst has no start key, so neither key release closes it and one undo removes all three increments. Each key release should finish its own burst.",
+   "size": "function",
+   "cause": "pending burst retains the first input's end condition",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Clearing the history leaves a draft undoable.",
+   "where": "apps/playground/src/app/edits.ts:82 (createEdits)",
+   "severity": "medium",
+   "scenario": "A caller drafts a new value and then clears the history to start afresh → canUndo still returns true and Undo restores the pre-clear value, because clear only empties the history stacks. The old draft baseline should cease to be undoable when history is cleared.",
+   "size": "function",
+   "cause": "clear ignores the pending draft baseline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Resetting an already-default fold rule consumes an undo step.",
+   "where": "apps/playground/src/app/RulesPanel.tsx:113 (RulesPanel.back)",
+   "severity": "low",
+   "scenario": "Change a voice and then click the reset button beside an untouched default fold rule → the panel writes a new composition with identical contents and Undo initially does nothing visible. A reset with no change should leave the previous edit at the top of Undo.",
+   "size": "line",
+   "cause": "reset submits a fresh object for a no-op",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "An interrupted pointer burst can merge with the next spinner gesture.",
+   "where": "apps/playground/src/app/drafting.ts:21 (settleOnEnd)",
+   "severity": "low",
+   "scenario": "On a touch device, step a number and let the browser cancel the pointer gesture when it takes over scrolling. Before the idle timer expires, step the still-focused control again → the second gesture extends the first draft and one Undo rolls back both. Pointer cancellation should close the first gesture.",
+   "size": "line",
+   "cause": "missing pointer cancellation boundary",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A second key's spinner burst can remain pending after release.",
+   "where": "apps/playground/src/app/drafting.ts:59 (settleOnEnd)",
+   "severity": "low",
+   "scenario": "Hold ArrowUp in a number field, press ArrowDown so it steps, then release ArrowDown first → the last stepping key's release leaves the edit as a draft until ArrowUp is released or the timer expires.",
+   "size": "function",
+   "cause": "burst tracks only the first key",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "The number field cannot author weights that change the shape of a fade.",
+   "where": "apps/playground/src/app/WeightField.tsx:55 (WeightRow)",
+   "severity": "medium",
+   "scenario": "Set a fading voice's steady weight to 2 in a composition file and open it, or use a constant signal returning 2. At half fade the voice contributes at full weight because blits clamps after multiplying. Entering 2 in the number form caps it at 1, leaving only half weight at the same point.",
+   "size": "line",
+   "cause": "editor clamps the raw weight before blits applies fades",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "A numeric rule with extra file metadata can lose its bounds editors.",
+   "where": "apps/playground/src/app/RulesPanel.tsx:86 (RulesPanel)",
+   "severity": "low",
+   "scenario": "Load a valid offset rule such as {\"rule\":\"sum\",\"bounds\":[-2,2],\"type\":\"numeric\"} → the kit applies the bounds and the row shows the bounds toggle on, but the lower and upper inputs never appear. The loader accepts extra keys, and the channel name already identifies which rules are numeric.",
+   "size": "line",
+   "cause": "metadata property used as a channel discriminator",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.app.EventsPanel",
+  "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.29281640000000003,
+    "minutes": 2.09445,
+    "at": "2026-12-07T01:29:56.256Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2427124,
+    "minutes": 1.534,
+    "at": "2026-12-07T01:31:29.418Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2291048,
+    "minutes": 1.88765,
+    "at": "2026-12-07T01:33:23.293Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.27983119999999995,
+    "minutes": 2.1740666666666666,
+    "at": "2026-12-07T01:35:34.255Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.23522959999999998,
+    "minutes": 1.9455,
+    "at": "2026-12-07T01:37:31.767Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   }
+  ],
+  "after": 0
+ },
+ "lines": 964
+}

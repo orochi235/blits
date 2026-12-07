@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { transport } from '@msb235/blits';
 import { describe, expect, it, vi } from 'vitest';
 import { demo } from './demo';
 
@@ -18,6 +19,7 @@ describe('a live demo whose setup throws', () => {
     expect(root.textContent).toContain('no WebGL');
     stop();
     expect(undone).toEqual(['canvas']);
+    expect(root.querySelector('.live-failed')).toBeNull();
     quiet.mockRestore();
   });
 });
@@ -38,4 +40,18 @@ describe('a live demo stopping', () => {
     expect(quiet).toHaveBeenCalledTimes(1);
     quiet.mockRestore();
   });
+});
+
+it('removes standalone history when an options object is reused on a transport', () => {
+  const clock = transport();
+  const root = document.createElement('div');
+  const stop = demo((d) => {
+    const standalone = d.options('demo');
+    expect(standalone.history).toBeDefined();
+    const shared = d.options('demo', { ...standalone, transport: clock });
+    expect(shared).not.toHaveProperty('history');
+    expect(shared.transport).toBe(clock);
+  })(root);
+  expect(root.querySelector('.live-failed')).toBeNull();
+  stop();
 });

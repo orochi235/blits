@@ -59,8 +59,8 @@ function hues(cols: number, rows: number) {
 /** Lights the dots round the pointer, turning their hue as they go; `around` shapes it into a halo. */
 const GLOW = patch<Subject, Pose>(1000, () => ({ lit: 0.5, hue: 60 }), { writes: ['lit', 'hue'] });
 
-/** The least time between two frames, ms: 30 a second, less some slack for display jitter. */
-const EVERY = 1000 / 30 - 5;
+/** The least time between two frames, ms. */
+const EVERY = 1000 / 30;
 
 /** How long the page may go without input before the sign rests, ms. */
 const IDLE = 30_000;
@@ -93,10 +93,10 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     const elapsed = turning?.elapsed ?? Number.NaN;
     return Number.isFinite(elapsed) ? ((elapsed % CYCLE) + CYCLE) % CYCLE : place;
   };
-  followLogo(at);
   // Where the pointer was last over the sign, in dots, kept for a sign made again.
   const pointer = { x: 0, y: 0, r: REACH };
   let stop = start();
+  const unfollow = followLogo(at);
 
   function start(): () => void {
     const fns = new Set<(now: number) => void>();
@@ -135,6 +135,8 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
       sign.setProgram(program(calm.matches));
       if (calm.matches) sign.restart();
       hue.weight = calm.matches ? 0 : 1;
+      lit();
+      awake();
     };
     calm.addEventListener('change', recolor);
     const host = canvas.parentElement ?? canvas;
@@ -165,7 +167,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     let pointed = host.matches(':hover');
     let focused = host.matches(':focus');
     const lit = () => {
-      sign.setLayer('rainbow', pointed || focused);
+      sign.setLayer('rainbow', !calm.matches && (pointed || focused));
       near.set(pointed ? 1 : 0);
     };
     const hovers = (
@@ -195,7 +197,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     };
     const frame = (now: number) => {
       if (now - drawn < EVERY) return;
-      if (performance.now() - there > IDLE && standing()) {
+      if (document.hasFocus() && performance.now() - there > IDLE && standing()) {
         halt?.();
         halt = null;
         return;
@@ -218,7 +220,12 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
     };
     for (const type of THERE) window.addEventListener(type, awake, { passive: true });
     go();
+    const resize = new MutationObserver(() => {
+      if (halt === null) awake();
+    });
+    resize.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
     return () => {
+      resize.disconnect();
       for (const type of THERE) window.removeEventListener(type, awake);
       place = at();
       turning = undefined;
@@ -237,6 +244,7 @@ export function playLogo(canvas: HTMLCanvasElement): () => void {
   dark.addEventListener('change', rebuild);
   return () => {
     dark.removeEventListener('change', rebuild);
+    unfollow();
     stop();
   };
 }

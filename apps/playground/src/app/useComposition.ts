@@ -1,6 +1,6 @@
 import type { Composition } from '@pg/blits/composition';
 import { fromHash, load, toHash } from '@pg/blits/load';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Draftable } from './drafting';
 import { createEdits } from './edits';
 
@@ -38,6 +38,8 @@ export function openLink(
 export const openAsEdit =
   (edits: { settle(): void; set(c: Composition): void }) =>
   (c: Composition): void => {
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement)
+      document.activeElement.blur();
     edits.settle();
     edits.set(c);
   };
@@ -53,18 +55,19 @@ export function useComposition(initial: Composition) {
   const [refusedLink, setRefusedLink] = useState(false);
   const [edits] = useState(() => createEdits(comp, setComp));
   const set = edits.set;
+  const open = useMemo(() => openAsEdit(edits), [edits]);
   // A shared link opens as an edit, so undo brings back the work it replaced, and leaves the
   // address bar, where it would overrule every edit on reload. One that fails stays to retry.
   useEffect(() => {
     const take = () => {
-      const how = openLink(location.hash, openAsEdit(edits));
+      const how = openLink(location.hash, open);
       setRefusedLink(how === 'refused');
       if (how === 'opened') history.replaceState(null, '', location.pathname + location.search);
     };
     take();
     window.addEventListener('hashchange', take);
     return () => window.removeEventListener('hashchange', take);
-  }, [edits]);
+  }, [open]);
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(comp));
@@ -74,6 +77,7 @@ export function useComposition(initial: Composition) {
   return {
     comp,
     set,
+    open,
     /** Edits shown but not yet recorded, for the controls that pass through values on the way to one. */
     drafts: edits satisfies Draftable,
     /** For `useTrialHistory`: the lab's Undo and Redo step it. */

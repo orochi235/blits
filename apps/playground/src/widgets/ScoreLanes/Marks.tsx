@@ -28,12 +28,20 @@ export function tickTimes(c: Clip, viewEnd: number): number[] {
   const ticks = c.ticks ?? [];
   const end = Math.min(shownEnd(c), passEnd(c), viewEnd);
   const out: number[] = [];
-  const first = bodyStart(c) - (c.into ?? 0);
-  const passes = c.pass > 0 ? Math.min(c.passes + 1, MAX_PASSES) : 1;
-  for (let i = 0; i < passes && first + i * c.pass <= end; i++)
+  const start = c.tickStart === undefined ? bodyStart(c) : c.start + c.tickStart;
+  const first = c.tickStart === undefined ? start - (c.into ?? 0) : start;
+  const firstPass =
+    c.tickStart !== undefined && c.pass > 0 ? Math.max(0, Math.floor(-first / c.pass)) : 0;
+  const passes =
+    c.pass <= 0
+      ? 1
+      : c.tickStart === undefined
+        ? Math.min(c.passes + 1, MAX_PASSES)
+        : firstPass + MAX_PASSES;
+  for (let i = firstPass; i < passes && first + i * c.pass <= end; i++)
     for (const at of ticks) {
       const t = first + i * c.pass + at;
-      if (t >= bodyStart(c) - 1e-9 && t < end - 1e-9 && out.length < MAX_PASSES) out.push(t);
+      if (t >= Math.max(0, start) - 1e-9 && t < end - 1e-9 && out.length < MAX_PASSES) out.push(t);
     }
   return out;
 }

@@ -11,15 +11,19 @@ export function turned(deg: number): number[] {
   return [L, a * Math.cos(r) - b * Math.sin(r), a * Math.sin(r) + b * Math.cos(r), 1];
 }
 
-let logo: () => number = () => 0;
+const zero = () => 0;
+let logo: () => number = zero;
 let steer: (() => number | null) | null = null;
 
 /** How far into a pass of its hues the logo is, ms: where another mix starts, to play in step. */
 export const logoAt = (): number => logo();
 
 /** Called by the logo with how it reads its place in the pass. */
-export function followLogo(at: () => number): void {
+export function followLogo(at: () => number): () => void {
   logo = at;
+  return () => {
+    if (logo === at) logo = zero;
+  };
 }
 
 /**

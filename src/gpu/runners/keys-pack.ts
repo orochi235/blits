@@ -1,4 +1,6 @@
 import type { Patch } from '../../types.js';
+import { asColor } from '../../values/color/blend-modes.js';
+import { lchPair } from '../../values/color/lch.js';
 import { CURVE_WIDTH, curveData } from '../../values/motion/easing/easing.js';
 import { builtOf } from '../../values/motion/patch.js';
 import { type ChannelLookup, EASING_FUNCTION, type Packed } from '../runner.js';
@@ -36,6 +38,8 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
     if (track.all.length === 0) return { why: `${track.channel} has no stops` };
     const width = widthOf(code);
     values.push(track.delay, track.all.length);
+    const pair = code.keyHue === undefined ? undefined : new Float64Array(8);
+    let prior: number[] | undefined;
     for (const [k, pt] of track.all.entries()) {
       // The first stop's easing shapes no segment, so the GPU never reads it.
       const curve = curveData(k === 0 ? undefined : pt.ease);
@@ -44,7 +48,14 @@ export function keysPack(patch: object, channels: ChannelLookup): Packed | undef
       if (v === undefined) return { why: 'a stop holds a value the GPU cannot read' };
       values.push(pt.at);
       if (curve.length > CURVE_WIDTH) tails.push([values.length, curve.slice(CURVE_WIDTH)]);
-      values.push(...curve.slice(0, CURVE_WIDTH), ...Array.from(v));
+      const stop = Array.from(v);
+      values.push(...curve.slice(0, CURVE_WIDTH), ...stop);
+      if (pair !== undefined) {
+        const current = code.keyHue === 'free' ? asColor(stop) : stop;
+        if (prior !== undefined) lchPair(prior, 0, current, 0, pair);
+        values.push(Math.sign((pair[6] as number) - (pair[2] as number)));
+        prior = current;
+      }
     }
     codes.push(code);
   }

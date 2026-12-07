@@ -155,15 +155,20 @@ export function clipOf(
     fadeIn: v.fade.in ?? 0,
     fadeOut: v.fade.out ?? 0,
     spread: spread.ms,
-    freezeBefore: freeze === 'before' || freeze === 'both',
-    freezeAfter: freeze === 'after' || freeze === 'both',
+    freezeBefore: freeze === (clock < 0 ? 'after' : 'before') || freeze === 'both',
+    freezeAfter: freeze === (clock < 0 ? 'before' : 'after') || freeze === 'both',
+    ...(clock < 0 && freeze !== null ? { hatch: freeze } : {}),
+    ...(freeze !== null && v.freeze === undefined ? { inheritedHatch: true } : {}),
     locked: v.anchor?.start !== undefined || v.anchor?.in !== undefined,
   };
   if (spread.at !== 0) clip.spreadAt = spread.at;
   if (startsPartway(v) && clip.pass > 0) clip.stops = stopsOf(v).map((s) => s.passes);
   if (v.role !== undefined) clip.group = v.role;
   // blits books no hit of a voice running backward.
-  if (v.hits?.length && clock > 0) clip.ticks = v.hits.map((h) => h.at / k);
+  if (v.hits?.length && clock > 0) {
+    clip.ticks = v.hits.map((h) => h.at / k);
+    if (v.seek !== undefined && v.seek > 0) clip.tickStart = -v.seek / k;
+  }
   return clip;
 }
 
@@ -176,6 +181,7 @@ function entryOf(
   h: Handle<Subject>,
   start: number,
   from?: number,
+  delays: readonly number[] = [],
 ): { at: number; end: number; local: number } | undefined {
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
@@ -183,20 +189,32 @@ function entryOf(
   const total = period * passesOf(v);
   const cued = v.seek ?? (v.rate < 0 ? total : 0);
   if (!Number.isFinite(cued)) return undefined;
-  const zero = start - cued / clock;
-  const last = start + (total - cued) / clock;
-  const first = Math.max(from ?? Number.NEGATIVE_INFINITY, Math.min(zero, last));
-  if (!Number.isFinite(first)) return undefined;
-  const end = Math.min(start, Math.max(zero, last));
-  const at = Math.min(first, end);
+  let first = Number.POSITIVE_INFINITY;
+  let last = Number.NEGATIVE_INFINITY;
+  for (const delay of delays.length > 0 ? delays : [0]) {
+    if (!Number.isFinite(delay)) continue;
+    const zero = start + (delay - cued) / clock;
+    const end = start + (total + delay - cued) / clock;
+    first = Math.min(first, zero, end);
+    last = Math.max(last, zero, end);
+  }
+  const at = Math.max(from ?? Number.NEGATIVE_INFINITY, Math.min(start, first));
+  if (!Number.isFinite(at)) return undefined;
+  const end = Math.max(at, Math.min(start, last));
   const local = Math.max(0, Math.min(total, cued + clock * (at - start)));
   return { at, end, local };
 }
 
 /** Loop stops measured by the part of each candidate that the reverse owner can play. */
-export const reverseStopsOf = (v: Voice, h: Handle<Subject>, start: number, from?: number) =>
+export const reverseStopsOf = (
+  v: Voice,
+  h: Handle<Subject>,
+  start: number,
+  from?: number,
+  delays?: readonly number[],
+) =>
   stopsOf(v, (loop) => {
-    const entry = entryOf({ ...v, loop }, h, start, from);
+    const entry = entryOf({ ...v, loop }, h, start, from, delays);
     const pass = (periodOf(v.patch) ?? 0) / Math.abs(clockOf(h));
     return entry === undefined ? 0 : (entry.end - entry.at) / pass;
   });
@@ -207,7 +225,8 @@ export const enteredAt = (
   h: Handle<Subject>,
   start: number,
   from?: number,
-): number | undefined => entryOf(v, h, start, from)?.at;
+  delays?: readonly number[],
+): number | undefined => entryOf(v, h, start, from, delays)?.at;
 
 /** `clip` playing as `play` says, dropping what an earlier play set that this one leaves unset. */
 function replay(clip: Clip, play: Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'>): void {
@@ -221,7 +240,15 @@ function replay(clip: Clip, play: Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'
  * group running back, its `start` mark is where it runs back to its start and leaves, so it is
  * drawn from where its group's clock comes back to its end, or from `from`, its group's start.
  */
-export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, from?: number) {
+export function placeFrom(
+  clip: Clip,
+  v: Voice,
+  h: Handle<Subject>,
+  p: Placed,
+  from?: number,
+  delays?: readonly number[],
+  shed = false,
+) {
   if (p.start === undefined) return;
   clip.start = p.start;
   const inner = innerOf(v.marks, p);
@@ -231,15 +258,15 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
   if (clockOf(h.owner) < 0) {
-    const entry = entryOf(v, h, p.start, from);
+    const entry = entryOf(v, h, p.start, from, delays);
     if (entry === undefined) return;
     const play = playOf(period, clock, passesOf(v), entry.local);
     replay(clip, { ...play, passes: (entry.end - entry.at) / play.pass });
     clip.start = entry.at;
-    clip.stops = reverseStopsOf(v, h, p.start, from).map((stop) => stop.passes);
+    clip.stops = reverseStopsOf(v, h, p.start, from, delays).map((stop) => stop.passes);
     return;
   }
-  if (p.end === p.start && period > 0 && v.rate > 0) {
+  if (shed && p.end === p.start && period > 0 && v.rate > 0) {
     clip.skipped = true;
     replay(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));
     return;

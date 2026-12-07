@@ -1,10 +1,12 @@
 import { fadeInAt, passAt, phaseOf } from '../../src/engine/time/clock.js';
 import { Voice } from '../../src/engine/voice/voice.js';
 import { passBits } from '../../src/gpu/columns.js';
+import { gpu, gpuOf } from '../../src/gpu/engine.js';
+import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { EASING_WGSL } from '../../src/gpu/wgsl/easing.js';
 import { CLOCK_WGSL, FADE_WGSL, Flag, NONE } from '../../src/gpu/wgsl/timing.js';
-import type { Easing } from '../../src/index.js';
+import { type Easing, kit, mix, sum } from '../../src/index.js';
 import {
   CURVE_WIDTH,
   type Curve,
@@ -230,6 +232,48 @@ test('blits_clock saturates the pass after applying a subject offset', async (de
     const pass = ((got[i * 2 + 1] as number) << 16) | (got[i * 2] as number);
     if (pass !== want) throw new Error(`case ${i}: GPU pass ${pass}, expected ${want}`);
   });
+});
+
+test('a rounded remainder does not carry a staggered subject over the seam', async (device) => {
+  const got = await run(
+    device,
+    Float32Array.of(-0.000001, 0).buffer,
+    1,
+    2,
+    `let c = blits_clock(ins[b], 0u, -100.0, 0.0, 100.0, 1i, 0i);
+      outs[o] = c.phase; outs[o + 1u] = f32(c.pass_index);`,
+    new Float32Array(2),
+    CLOCK_WGSL,
+  );
+  close(got[0] as number, 1, 'phase immediately before the seam');
+  close(got[1] as number, 0, 'pass immediately before the seam');
+  close(got[2] as number, 0, 'phase exactly at the seam');
+  close(got[3] as number, 1, 'pass exactly at the seam');
+});
+
+test('an indefinitely long staggered shader stays in its only pass', async (device) => {
+  const subjects = [{ delay: 5 }, { delay: 15 }];
+  const m = mix<{ delay: number }, { v: number }>(kit({ v: sum() }), {
+    engine: gpu({ device }),
+    name: 'infinite shader',
+  });
+  const p = shaderPatch<{ delay: number }, { v: number }>(Infinity, {
+    wgsl: 'out.v = 1.0 + phase + f32(pass_index);',
+    at: (phase) => ({ v: 1 + phase }),
+    writes: ['v'],
+  });
+  m.sync(0);
+  m.cue({ patch: p, subjects, stagger: (subject) => subject.delay });
+  const side = gpuOf(m);
+  side.subjects(subjects, () => ({}));
+  side.channel('v');
+  await side.ready;
+  m.sync(100);
+  const ch = side.channel('v');
+  if (!ch) throw new Error('missing gpu value');
+  const got = await readBack(device, ch.buffer, ch.offset, 8);
+  for (const v of got) close(v, 1, 'unbounded phase and pass');
+  m.close();
 });
 
 test('blits_fade_in matches fadeInAt', async (device) => {
