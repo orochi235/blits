@@ -466,6 +466,12 @@ built and what is deliberately not offered.
 
 ## Site and diagrams
 
+- **[maintainer] Explainers sync their mixes on the kit's fixed frame steps, not the frame's
+  timestamp** (2026-12-07, `site.src.explainers.kit.Explainer` D1, guided fix 11): the frame loop
+  now calls `Playhead.sync(now)` with the full gap since the last frame, but the mix still steps
+  in fixed frames because the kit's replay, `coursesOver`'s tracks, and the `syncing`/`probing`
+  callbacks depend on them. Syncing at the raw timestamp would make playback drift from its own
+  replay. Keep the fixed steps, or rework replay around raw time?
 - **[agent] `site/src/live/guides/three.ts` leaves the field's bounding sphere stale** (2026-12-07):
   it writes `instanceMatrix` without refreshing the bounds, the mistake guided fix 4 fixed in the
   three.js guide listing (`site.src.snippets.guides` D13).
