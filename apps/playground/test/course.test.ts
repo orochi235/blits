@@ -169,7 +169,7 @@ describe('coursesOf, for a group yet to start', () => {
 });
 
 describe('coursesOf, for a voice that writes a clear color', () => {
-  it('reads it as the same color as none, so draws no color track', () => {
+  it.each(['replace', 'multiply'] as const)('draws no color track under %s', (rule) => {
     const c = comp([
       voice({
         id: 'clear',
@@ -182,7 +182,8 @@ describe('coursesOf, for a voice that writes a clear color', () => {
         },
       }),
     ]);
-    expect(coursesOf(c, subjects, 0, 21).get('clear')?.channel).toBeUndefined();
+    const withRule = { ...c, rules: { color: { rule, type: 'color' as const } } };
+    expect(coursesOf(withRule, subjects, 0, 21).get('clear')?.channel).toBeUndefined();
   });
 });
 

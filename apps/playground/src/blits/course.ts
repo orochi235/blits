@@ -1,11 +1,13 @@
-import { css } from '@msb235/blits';
+import { css, toHex } from '@msb235/blits';
 import type { Track } from '@pg/widgets/ScoreLanes';
+import { hexOf } from './color';
 import { close, compile } from './compile';
 import type { Composition } from './composition';
 import { FRAME } from './frame';
 import type { Mixed } from './kit';
 import { Player, tryPull } from './player';
 import type { Subject } from './stage';
+import { DEFAULT_PALETTE } from './stages/draw';
 import { drawnWeight } from './weight';
 
 /** The channels a track can draw as a line, each read as one number off a pose. */
@@ -128,6 +130,15 @@ export function* tracing(
     };
     const one = subjects[subject] ?? subjects[0];
     if (one === undefined) return out;
+    const colorRule = c.rules?.color?.rule;
+    const hasBlend = colorRule !== undefined && colorRule !== 'replace' && colorRule !== 'average';
+    const base = Number.parseInt(DEFAULT_PALETTE.base.slice(1), 16);
+    const colorOf = (color: number[] | undefined) => {
+      if (color === undefined) return CLEAR;
+      if (!hasBlend) return css(color);
+      const blended = toHex(color, base);
+      return blended === base ? CLEAR : hexOf(blended);
+    };
     const poses = new Map<string, Mixed>();
     yield* frames(
       c,
@@ -153,7 +164,7 @@ export function* tracing(
             const v = pose === undefined ? Number.NaN : read(pose);
             rows?.[j]?.push(Number.isFinite(v) ? v : Number.NaN);
           });
-          out.colors.get(id)?.push(pose?.color ? css(pose.color) : CLEAR);
+          out.colors.get(id)?.push(colorOf(pose?.color));
         }
       },
     );
