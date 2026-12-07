@@ -67,15 +67,13 @@ function eased<I, O, H>(voice: KindVoice<I, O, H>, ease: Ease | undefined): Kind
 
 const isPatch = <I, O, H>(x: object): x is AnyPatch<I, O, H> => 'form' in x && 'at' in x;
 
-/** What a kind makes for `cue`, as voices with `ease` on each patch. `check` has found the kind. */
+/** What a kind makes for `cue`, as voices with `ease` on each patch. `check` has found the kind and length. */
 function voicesOf<I, O, H>(
   kinds: Kinds<I, O, H>,
   cue: KindCue | Piece,
   length: number | undefined,
   where: string,
 ): KindVoice<I, O, H>[] {
-  if (length !== undefined && !(length >= 0 && Number.isFinite(length)))
-    throw new RangeError(`blits: ${where} lasts 0 ms or more, not ${length}`);
   const made = (kinds[cue.kind] as Kind<I, O, H>)(cue.params ?? {}, { length, cue });
   const list: readonly KindVoice<I, O, H>[] = isPatch<I, O, H>(made)
     ? [{ patch: made }]
@@ -103,8 +101,26 @@ function known(x: object, allowed: ReadonlySet<string>, where: string, what: str
 
 const isKindCue = (cue: Cue): cue is KindCue => 'kind' in cue && cue.kind !== undefined;
 
+/** How long a kind cue lasts: its `length`, or to its numeric `end` or the show's end from a numeric start. */
+function lengthOf(cue: KindCue, show: Show): number | undefined {
+  const start = cue.start ?? 0;
+  if (cue.length !== undefined || typeof start !== 'number') return cue.length;
+  // An end before the start makes an instant, as an anchored end does.
+  if (typeof cue.end === 'number') return Math.max(0, cue.end - start);
+  if (cue.end === undefined && show.duration !== undefined)
+    return Math.max(0, show.duration - start);
+  return undefined;
+}
+
+function checkLength(length: number | undefined, where: string): void {
+  if (length !== undefined && !(length >= 0 && Number.isFinite(length)))
+    throw new RangeError(`blits: ${where} lasts 0 ms or more, not ${length}`);
+}
+
+const PARTS = ['enter', 'active', 'exit'] as const;
+
 /** Refuses a cue `play` would cue part of before failing, or play as something it is not. */
-function check<I, O, H>(cue: Cue, kinds: Kinds<I, O, H>, where: string): void {
+function check<I, O, H>(cue: Cue, show: Show, kinds: Kinds<I, O, H>, where: string): void {
   const kind = (k: string, at: string) => {
     if (!Object.hasOwn(kinds, k) || typeof kinds[k] !== 'function')
       throw new Error(`blits: ${at} plays kind "${k}", which kinds lacks`);
@@ -118,16 +134,19 @@ function check<I, O, H>(cue: Cue, kinds: Kinds<I, O, H>, where: string): void {
       throw new Error(
         `blits: ${where} freezes after, so it stays until the show stops and takes no end`,
       );
+    checkLength(lengthOf(cue, show), where);
     return;
   }
   const arc = cue as ArcCue;
-  if (arc.enter === undefined && arc.active === undefined && arc.exit === undefined)
+  // An empty part is no part, as `playArc` plays it.
+  if (!PARTS.some((part) => listOf(arc[part])?.length))
     throw new Error(`blits: ${where} names no kind, and no enter, active or exit`);
   known(cue, ARC_KEYS, where, 'an arc cue');
-  for (const part of ['enter', 'active', 'exit'] as const)
+  for (const part of PARTS)
     listOf(arc[part])?.forEach((piece, i) => {
       known(piece, PIECE_KEYS, `${where}'s ${part} ${i}`, 'a piece');
       kind(piece.kind, `${where}'s ${part} ${i}`);
+      checkLength(piece.length, `${where}'s ${part} ${i}`);
     });
 }
 
@@ -140,13 +159,7 @@ function playKind<I, O, H>(
   where: string,
 ): Handle<I>[] {
   const start = cue.start ?? 0;
-  let length = cue.length;
-  if (length === undefined && typeof start === 'number') {
-    // An end before the start makes an instant, as an anchored end does.
-    if (typeof cue.end === 'number') length = Math.max(0, cue.end - start);
-    else if (cue.end === undefined && show.duration !== undefined)
-      length = Math.max(0, show.duration - start);
-  }
+  const length = lengthOf(cue, show);
   const voices = voicesOf(kinds, cue, length, where);
   const anchor: Placement = { start };
   const frozen = cue.freeze === 'after' || cue.freeze === 'both';
@@ -219,28 +232,45 @@ export function play<I, O, H = unknown>(
   const label = (cue: Cue, i: number) =>
     `cue ${i}${cue.name === undefined ? '' : ` ("${cue.name}")`} of show${show.name === undefined ? '' : ` "${show.name}"`}`;
   show.cues.forEach((cue, i) => {
-    check(cue, kinds, label(cue, i));
+    check(cue, show, kinds, label(cue, i));
   });
   const name = spec.name ?? show.name;
   let longest = 0;
   for (const c of show.cues) longest = Math.max(longest, c.fade?.out ?? 0);
   const out = spec.fade?.out ?? longest;
-  const owner = mix.owns({
-    ...spec,
-    ...(name !== undefined && { name }),
-    ...(out > 0 && { fade: { ...spec.fade, out } }),
+  return whole(mix, () => {
+    const owner = mix.owns({
+      ...spec,
+      ...(name !== undefined && { name }),
+      ...(out > 0 && { fade: { ...spec.fade, out } }),
+    });
+    let cues: (Handle<I>[] | [ArcHandle<I>])[];
+    try {
+      cues = show.cues.map((cue, i) =>
+        isKindCue(cue)
+          ? playKind(mix, owner, cue, show, kinds, label(cue, i))
+          : [playArc(mix, owner, cue as ArcCue, kinds, label(cue, i))],
+      );
+    } catch (e) {
+      owner.fade({ over: 0 });
+      throw e;
+    }
+    if (cues.length === 0) owner.fade({ over: 0 });
+    return Object.assign(owner, { cues });
   });
-  let cues: (Handle<I>[] | [ArcHandle<I>])[];
+}
+
+/**
+ * `fn` run as one host call: a stock mix's `onWake` listeners hear of it once it is whole, as they
+ * do of a `blend`. Its transport is not part of `Mix`, so a mix another engine made runs `fn` as is.
+ */
+function whole<T>(mix: object, fn: () => T): T {
+  const transport = (mix as { transport?: { hushed: number; unhush(): void } }).transport;
+  if (typeof transport?.unhush !== 'function' || typeof transport.hushed !== 'number') return fn();
+  transport.hushed++;
   try {
-    cues = show.cues.map((cue, i) =>
-      isKindCue(cue)
-        ? playKind(mix, owner, cue, show, kinds, label(cue, i))
-        : [playArc(mix, owner, cue as ArcCue, kinds, label(cue, i))],
-    );
-  } catch (e) {
-    owner.fade({ over: 0 });
-    throw e;
+    return fn();
+  } finally {
+    transport.unhush();
   }
-  if (cues.length === 0) owner.fade({ over: 0 });
-  return Object.assign(owner, { cues });
 }

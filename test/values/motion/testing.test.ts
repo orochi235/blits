@@ -92,10 +92,10 @@ describe('checkPatch', () => {
       'reads host.scroll, which the host given lacks',
       'at() writes gain, which is not in writes',
       'at() gives a different delta for the same phase, subject and state',
-      'at() or step() changed the subject',
       'step() lands somewhere else from the same start and steps',
       'clone() hands back the state itself, not a copy',
       'pack and unpack come as a pair',
+      'at(), step() or state() changed the subject',
     ]);
   });
 
@@ -104,6 +104,7 @@ describe('checkPatch', () => {
     expect(checkPatch(integrator({ state: () => one }), { subject })).toEqual([
       'state() hands every subject the same object, so they share state',
       'at() gives a different delta for the same phase, subject and state',
+      'step() lands somewhere else from the same start and steps',
     ]);
   });
 
@@ -176,7 +177,7 @@ describe('checkPatch on what a mix allows', () => {
       (s: typeof rich) => s.at.setTime(s.at.getTime() + 1),
     ])
       expect(checkPatch(p(touch), { subject: rich })).toEqual([
-        'at() or step() changed the subject',
+        'at(), step() or state() changed the subject',
       ]);
   });
 

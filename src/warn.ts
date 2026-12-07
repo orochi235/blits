@@ -11,6 +11,7 @@ export function production(): boolean {
 }
 
 const warned = new WeakSet<object>();
+const errored = new WeakSet<object>();
 
 /** Warns outside production, once for each `about`. */
 export function warnOnce(about: object, message: string): void {
@@ -21,7 +22,7 @@ export function warnOnce(about: object, message: string): void {
 
 /** Reports an error outside production, once for each `about`. */
 export function errorOnce(about: object, message: string): void {
-  if (warned.has(about) || production()) return;
-  warned.add(about);
+  if (errored.has(about) || production()) return;
+  errored.add(about);
   console.error(`blits: ${message}`);
 }

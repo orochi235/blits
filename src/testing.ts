@@ -57,7 +57,8 @@ export interface CheckOptions<I, O, H = unknown> {
 
 /**
  * What a patch does that a mix cannot rely on, one sentence per problem; empty when none. It reads
- * `at` across its phase, twice from fresh state, and checks that it writes only its `writes`, gives
+ * `at` across its phase, twice from fresh state, after the steps and with the timestamp running on
+ * from the last step's (at phase 0 alone for a patch with no duration), and checks that it writes only its `writes`, gives
  * the same delta each time, and leaves the subject alone; that `state` makes a new value per call,
  * that `step` lands the same from the same start, that `clone` gives back an equal state of its
  * own and `pack`/`unpack` an equal one through `structuredClone`, neither changing the state it is
@@ -92,7 +93,9 @@ export function checkPatch<I, O, S = void, H = unknown>(
       return failed;
     }
   };
-  const writes = new Set((patch.writes as readonly PropertyKey[]).map(String));
+  const writes = new Set<PropertyKey>(
+    (patch.writes as readonly PropertyKey[]).map((w) => (typeof w === 'symbol' ? w : String(w))),
+  );
 
   if (opts.kit !== undefined)
     try {
@@ -104,12 +107,16 @@ export function checkPatch<I, O, S = void, H = unknown>(
     if (typeof host !== 'object' || host === null || !(field in host))
       note(`reads host.${field}, which the host given lacks`);
 
+  const before = snapshot(subject);
   const fresh = (): S => (patch.state ? patch.state(subject) : (undefined as S));
   if (patch.state)
     attempt('state()', () => {
       const a = fresh();
-      if (typeof a === 'object' && a !== null && a === fresh())
-        note('state() hands every subject the same object, so they share state');
+      const b = fresh();
+      const at = sharedIn(b, a, 'state');
+      if (at === 'state') note('state() hands every subject the same object, so they share state');
+      else if (at !== undefined)
+        note(`state() hands every subject the same ${at}, so they share state`);
     });
 
   /** Fresh state after `steps` steps, and the setting that keeps for it, as a mix keeps per voice. */
@@ -117,44 +124,49 @@ export function checkPatch<I, O, S = void, H = unknown>(
     const state = attempt('state()', fresh);
     if (state === failed) return failed;
     const base = setting<S, H>({ state, host, dt: tick });
-    const step = patch.step;
-    if (step) {
+    if (patch.step) {
       const done = attempt('step()', () => {
         for (let n = 1; n <= steps; n++)
-          step(state, tick, subject, { ...base, timestamp: n * tick, elapsed: n * tick });
+          patch.step?.(state, tick, subject, { ...base, timestamp: n * tick, elapsed: n * tick });
       });
       if (done === failed) return failed;
     }
     return { state, base };
   };
 
-  const before = snapshot(subject);
-  const phases = [0, 0.25, 0.5, 0.75, 1];
+  // A patch with no passes is only ever read at phase 0.
+  const phases = patch.duration > 0 ? [0, 0.25, 0.5, 0.75, 1] : [0];
   const read = () => {
     const r = run();
     if (r === failed) return failed;
     return attempt('at()', () =>
-      phases.map((phase) =>
-        snapshot(patch.at(phase, subject, { ...r.base, elapsed: phase * patch.duration })),
-      ),
+      phases.map((phase) => {
+        const elapsed = phase === 0 ? 0 : phase * patch.duration;
+        const timestamp = steps * tick + elapsed;
+        return snapshot(patch.at(phase, subject, { ...r.base, timestamp, elapsed }));
+      }),
     );
   };
   const first = read();
   const second = read();
-  if (first !== failed) {
-    const stray = new Set<string>();
-    for (const delta of first)
-      for (const key of Object.keys(delta)) if (!writes.has(key)) stray.add(key);
-    for (const key of stray) note(`at() writes ${key}, which is not in writes`);
-    if (second !== failed && !equal(first, second))
-      note('at() gives a different delta for the same phase, subject and state');
-  }
-  if (!equal(subject, before)) note('at() or step() changed the subject');
+  const stray = new Set<PropertyKey>();
+  for (const deltas of [first, second] as (typeof first)[])
+    if (deltas !== failed)
+      for (const delta of deltas)
+        if (typeof delta !== 'object' || delta === null)
+          note(`at() gives ${String(delta)}, not an object of channels`);
+        else
+          for (const key of Reflect.ownKeys(delta as object)) if (!writes.has(key)) stray.add(key);
+  for (const key of stray) note(`at() writes ${String(key)}, which is not in writes`);
+  if (first !== failed && second !== failed && !equal(first, second))
+    note('at() gives a different delta for the same phase, subject and state');
 
   if (patch.step || patch.state) {
     const a = run();
+    // Copied before the second run, which may reach the first's state through a shared part.
+    const landed = a === failed ? failed : snapshot(a.state);
     const b = run();
-    if (a !== failed && b !== failed && !equal(a.state, b.state))
+    if (landed !== failed && b !== failed && !equal(landed, b.state))
       note('step() lands somewhere else from the same start and steps');
     if (a !== failed && patch.clone) checkClone(patch.clone.bind(patch), a.state, note, attempt);
     if ((patch.pack === undefined) !== (patch.unpack === undefined))
@@ -162,6 +174,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
     else if (b !== failed && patch.pack && patch.unpack)
       checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), b.state, note, attempt);
   }
+  if (!equal(subject, before)) note('at(), step() or state() changed the subject');
   return problems;
 }
 
