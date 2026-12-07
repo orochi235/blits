@@ -27,6 +27,24 @@ function nearest(c: Clip, x: number): number {
   return c.stops.reduce((best, s) => (Math.abs(s - x) < Math.abs(best - x) ? s : best));
 }
 
+/** The group's cut as a position in passes, or Infinity for a clip without one. */
+const endRoom = (c: Clip): number =>
+  c.cut ? (c.cut.at - bodyStart(c)) / c.pass : Number.POSITIVE_INFINITY;
+
+function atCut(c: Clip, room: number): number {
+  return c.stops
+    ? (c.stops.find((s) => s >= room) ?? (c.stops.at(-1) as number))
+    : Math.min(MAX_PASSES, Math.ceil(room));
+}
+
+/** The control's numeric position and range, from the same stops that a drag can reach. */
+export function endRange(c: Clip): { min: number; max: number; value: number } {
+  const room = endRoom(c);
+  const min = c.stops?.[0] ?? 1;
+  const max = Math.max(min, atCut(c, room));
+  return { min, max, value: Math.min(max, Math.max(min, Math.min(c.passes, room))) };
+}
+
 /**
  * The end dragged `dt` from where it is drawn (its own end, its group's cut, or `viewEnd`), snapped
  * to whole passes, or to the clip's `stops`. Under a group's cut it snaps to the cut too, and no
@@ -35,7 +53,7 @@ function nearest(c: Clip, x: number): number {
 function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (c.pass <= 0 || c.stops?.length === 0) return null;
   const passes = (n: number): ClipEdit => ({ clip: c.id, kind: 'passes', passes: n });
-  const room = c.cut ? (c.cut.at - bodyStart(c)) / c.pass : Number.POSITIVE_INFINITY;
+  const room = endRoom(c);
   const from = Math.min(c.passes, room, (viewEnd - bodyStart(c)) / c.pass);
   if (!Number.isFinite(from)) return passes(c.stops?.[0] ?? 1);
   const target = from + dt / c.pass;
@@ -44,16 +62,13 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (near !== from && Math.sign(near - from) !== Math.sign(dt)) return null;
   if (near < room && Math.abs(target - near) <= room - target) return passes(near);
   if (c.passes >= room) return null;
-  const up = c.stops
-    ? (c.stops.find((s) => s >= room) ?? (c.stops.at(-1) as number))
-    : Math.min(MAX_PASSES, Math.ceil(room));
-  return passes(up);
+  return passes(atCut(c, room));
 }
 
 /** The end stepped by key to the next of its stops, or whole passes, in direction `dir`. */
 export function stepEnd(c: Clip, dir: 1 | -1): ClipEdit | null {
   if (c.pass <= 0) return null;
-  const room = c.cut ? (c.cut.at - bodyStart(c)) / c.pass : Number.POSITIVE_INFINITY;
+  const room = endRoom(c);
   const from = Math.min(c.passes, room);
   if (!Number.isFinite(from)) return null;
   const eps = 1e-9;

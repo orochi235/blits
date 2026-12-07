@@ -1,28 +1,27 @@
 import { hueColor } from '@msb235/blits-panel';
-import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
+import { Glyph } from '@pg/widgets/Glyph';
 import { MenuButton, type MenuButtonItem } from '@weasel-js/ui';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { endLoop, fadeRoom, type Handle, hatchOf } from './drag';
+import { ClipHandles } from './ClipHandles';
+import { type Handle, hatchOf } from './drag';
 import {
   bodyStart,
   clipPolygon,
   cutOf,
   factorText,
   INDENT,
-  MAX_PASSES,
   passLines,
   type Scale,
   shownEnd,
   WIDTH,
 } from './geometry';
 import type { Clip, ClipEdit, Hatch, Track } from './index';
-import { activates, seconds } from './keys';
+import { seconds } from './keys';
 import { ClipTicks, InnerMarks } from './Marks';
 import s from './ScoreLanes.module.css';
 import { TrackLayers } from './TrackLayers';
 
 const MENU_W = 28;
-const fadeMax = (room: number, length: number) => Math.round(Math.min(room, length));
 
 const HATCHES: [Hatch, string][] = [
   ['before', 'Hatch before'],
@@ -99,7 +98,6 @@ export function ClipLane(p: ClipLaneProps) {
   const cut = cutOf(c);
   const open = !Number.isFinite(shownEnd(c));
   const end = Math.min(shownEnd(c), duration);
-  const length = open ? duration : end - bodyStart(c);
   const fill = hueColor(c.hue);
   const factor = factorText(c.factor);
   const points = clipPolygon(c, scale, top, h, duration);
@@ -207,89 +205,7 @@ export function ClipLane(p: ClipLaneProps) {
           mask={hatchMask}
         />
       )}
-      <circle
-        className={s.handle}
-        cx={scale.x(bodyStart(c) + c.fadeIn)}
-        cy={top}
-        r={4}
-        role="slider"
-        tabIndex={0}
-        aria-label={`${c.label} fade in`}
-        aria-valuemin={0}
-        aria-valuemax={fadeMax(fadeRoom(c, 'fadeIn'), length)}
-        aria-valuenow={Math.round(c.fadeIn)}
-        aria-valuetext={`${Math.round(c.fadeIn)} ms`}
-        onPointerDown={(e) => p.onBegin(e, raw, 'fadeIn')}
-        onKeyDown={(e) => p.onKeyEdit(e, raw, 'fadeIn')}
-      />
-      {!open && !cut && shownEnd(c) <= duration && (
-        <circle
-          className={s.handle}
-          cx={scale.x(shownEnd(c))}
-          cy={top}
-          r={4}
-          role="slider"
-          tabIndex={0}
-          aria-label={`${c.label} fade out`}
-          aria-valuemin={0}
-          aria-valuemax={fadeMax(fadeRoom(c, 'fadeOut'), length)}
-          aria-valuenow={Math.round(c.fadeOut)}
-          aria-valuetext={`${Math.round(c.fadeOut)} ms`}
-          onPointerDown={(e) => p.onBegin(e, raw, 'fadeOut')}
-          onKeyDown={(e) => p.onKeyEdit(e, raw, 'fadeOut')}
-        />
-      )}
-      {!open && c.pass > 0 && (
-        <rect
-          className={s.edge}
-          x={scale.x(end) - 3}
-          y={top}
-          width={6}
-          height={h}
-          role="slider"
-          tabIndex={0}
-          aria-label={`${c.label} passes`}
-          aria-valuemin={1}
-          aria-valuemax={MAX_PASSES}
-          aria-valuenow={Number.isFinite(c.passes) ? c.passes : undefined}
-          aria-valuetext={
-            cut
-              ? `cut at ${seconds(cut.at)} by its group`
-              : `${c.passes} ${c.passes === 1 ? 'pass' : 'passes'}`
-          }
-          onPointerDown={(e) => p.onBegin(e, raw, 'end')}
-          onKeyDown={(e) => p.onKeyEdit(e, raw, 'end')}
-        />
-      )}
-      {open && c.pass > 0 && (
-        // biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button>
-        <g
-          className={s.arrow}
-          transform={`translate(${WIDTH - 18} ${top + h / 2 - GLYPH_PX / 2})`}
-          role="button"
-          tabIndex={0}
-          aria-label={`end ${c.label}'s loop`}
-          onPointerDown={(e) => p.onBegin(e, raw, 'end')}
-          onKeyDown={(e) => {
-            if (!activates(e)) return;
-            e.preventDefault();
-            const edit = endLoop(raw);
-            if (edit) p.onEdit(edit);
-          }}
-        >
-          <rect className={s.hit} width={GLYPH_PX} height={GLYPH_PX} />
-          <Glyph name="ui:arrowRight" />
-        </g>
-      )}
-      {open && c.pass <= 0 && (
-        <g
-          className={s.arrowStill}
-          transform={`translate(${WIDTH - 18} ${top + h / 2 - GLYPH_PX / 2})`}
-          aria-hidden
-        >
-          <Glyph name="ui:arrowRight" />
-        </g>
-      )}
+      <ClipHandles {...p} top={top} height={h} />
     </g>
   );
 }
