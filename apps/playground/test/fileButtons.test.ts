@@ -13,7 +13,7 @@ afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
   document.body.innerHTML = '';
-  localStorage.clear();
+  globalThis.localStorage?.clear();
 });
 
 function buttons() {
