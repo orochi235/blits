@@ -15,34 +15,46 @@ const SAMPLES = 16;
 export interface Sample {
   readonly picks: readonly number[];
   readonly cpu: readonly Record<string, unknown>[];
-  /** The runners not checked before, the first of them the one warnings are about. */
   readonly fresh: readonly Runner[];
 }
 
-/**
- * The CPU's values for a sample of `list`'s subjects. Taken before the fold, since probing commits
- * a motion's changes, and a fold made before that would be out of date as soon as it was made.
- */
 function sample<I>(mix: Mixer<I, unknown>, list: readonly I[], fresh: readonly Runner[]): Sample {
   const n = list.length;
-  const picks = [
-    ...new Set(
-      Array.from({ length: Math.min(SAMPLES, n) }, (_, j) =>
-        Math.floor((j * (n - 1)) / Math.max(1, SAMPLES - 1)),
-      ),
-    ),
-  ];
-  const cpu = picks.map((i) => ({ ...(mix.probe(list[i] as I) as Record<string, unknown>) }));
+  const count = Math.min(SAMPLES, n);
+  const picks = Array.from({ length: count }, (_, j) =>
+    Math.floor((j * (n - 1)) / Math.max(1, count - 1)),
+  );
+  // Read the current pose on copies, without stepping the live CPU voices.
+  const frame = mix.project(mix.now);
+  const cpu = picks.map((i) => ({ ...(frame.probe(list[i] as I) as Record<string, unknown>) }));
   return { picks, cpu, fresh };
 }
 
+function differs(gpu: number, cpu: number): boolean {
+  if (Object.is(gpu, cpu)) return false;
+  if (!Number.isFinite(gpu) || !Number.isFinite(cpu)) return true;
+  return Math.abs(gpu - cpu) > ABSOLUTE + RELATIVE * Math.abs(cpu);
+}
+
+function report(fresh: readonly Runner[], error: unknown): void {
+  for (const runner of fresh)
+    errorOnce(runner, `a gpu twin check could not read its values back: ${error}`);
+}
+
 /** Compares `s` with the fold `k` wrote to `out`, warning where they disagree. */
-function compare(device: GpuDevice, k: Kernel, out: GpuBuffer, s: Sample): void {
-  const about = s.fresh[0] as Runner;
+function compare(
+  device: GpuDevice,
+  k: Kernel,
+  out: GpuBuffer,
+  s: Sample,
+  done: (checked: boolean) => void,
+): void {
   const read = staging(device, k.size * 4, 'blits gpu twins');
   const check = () => {
-    const got = new Float32Array(read.getMappedRange().slice(0));
-    for (const o of k.outputs)
+    const got = new Float32Array(read.getMappedRange());
+    for (const o of k.outputs) {
+      const about = s.fresh.find((r) => r.writes.includes(o.name));
+      if (about === undefined) continue;
       s.picks.forEach((i, j) => {
         const want = s.cpu[j]?.[o.name];
         const wants =
@@ -50,41 +62,69 @@ function compare(device: GpuDevice, k: Kernel, out: GpuBuffer, s: Sample): void 
         for (let a = 0; a < o.axes; a++) {
           const g = got[o.offset + i * o.axes + a] as number;
           const w = wants[a] ?? Number.NaN;
-          if (Math.abs(g - w) > ABSOLUTE + RELATIVE * Math.abs(w))
+          if (differs(g, w))
             warnOnce(
               about,
               `the GPU runner writing ${o.name} gives ${g} on the GPU and ${w} on the CPU for subject ${i}; the runner and the patch's JS disagree`,
             );
         }
       });
-  };
-  // A device lost before the map settles refuses it; the check is dropped.
-  mapCopy(device, read, [{ from: out, offset: 0, at: 0, bytes: k.size * 4 }], (mapped) => {
-    try {
-      if (mapped) check();
-    } catch (err) {
-      errorOnce(about, `a gpu twin check could not read its values back: ${err}`);
-    } finally {
-      read.destroy();
     }
-  });
+  };
+  try {
+    mapCopy(device, read, [{ from: out, offset: 0, at: 0, bytes: k.size * 4 }], (mapped) => {
+      let checked = false;
+      try {
+        if (mapped) {
+          check();
+          checked = true;
+        }
+      } catch (error) {
+        report(s.fresh, error);
+      } finally {
+        read.destroy();
+        done(checked);
+      }
+    });
+  } catch (error) {
+    read.destroy();
+    throw error;
+  }
 }
 
 /** Checks, in development, the first fold of each runner against the CPU. */
 export class Twins {
   private readonly checked = new Set<string>();
+  private readonly pending = new Set<string>();
 
-  /** The CPU's sample for a fold of `runners`, before it is made; null where none is new. */
+  /** The CPU's sample for a fold of `runners`, before it is made. */
   before<I>(mix: Mixer<I, unknown>, list: readonly I[], runners: readonly Runner[]): Sample | null {
-    if (production()) return null;
-    const fresh = runners.filter((r) => !this.checked.has(r.key));
-    return fresh.length === 0 ? null : sample(mix, list, fresh);
+    if (production() || !Number.isFinite(mix.now)) return null;
+    const fresh = runners.filter((r) => !this.checked.has(r.key) && !this.pending.has(r.key));
+    if (fresh.length === 0) return null;
+    try {
+      return sample(mix, list, fresh);
+    } catch (error) {
+      report(fresh, error);
+      return null;
+    }
   }
 
   /** Checks the fold `k` wrote to `out` against `s`. */
   after(device: GpuDevice, k: Kernel, out: GpuBuffer, s: Sample | null): void {
     if (s === null) return;
-    for (const r of s.fresh) this.checked.add(r.key);
-    compare(device, k, out, s);
+    for (const r of s.fresh) this.pending.add(r.key);
+    const done = (checked: boolean) => {
+      for (const r of s.fresh) {
+        this.pending.delete(r.key);
+        if (checked) this.checked.add(r.key);
+      }
+    };
+    try {
+      compare(device, k, out, s, done);
+    } catch (error) {
+      done(false);
+      report(s.fresh, error);
+    }
   }
 }

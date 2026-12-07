@@ -530,6 +530,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A GPU fold that fails can be retried in the same frame. Its voices count as seen after a
   successful submission.
 - A typed browser WebGPU device can be passed directly to the GPU engine.
+- GPU development checks sample every subject in small lists, report non-finite disagreements
+  by runner, and retry refused readbacks. They leave live CPU patch state untouched.
 
 ## 1.8.2
 
