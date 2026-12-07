@@ -200,6 +200,34 @@ test('blits_clock matches before, shownAt, phaseAt, passAt and phaseBefore', asy
   if (failures > 0) throw new Error(`${failures}/${samples.length} wrong:\n${errors.join('\n')}`);
 });
 
+test('blits_clock saturates the pass after applying a subject offset', async (device) => {
+  const input = new ArrayBuffer(4 * 2 * 4);
+  const f = new Float32Array(input);
+  const u = new Uint32Array(input);
+  const cases = [
+    [0x7fffffff, 2, 0x7fffffff],
+    [0x7ffffffe, 2, 0x7fffffff],
+    [-0x80000000, -2, -0x80000000],
+    [0x7ffffffe, -2, 0x7ffffffc],
+  ] as const;
+  cases.forEach(([base, offset], i) => {
+    u[i * 2] = passBits(base);
+    f[i * 2 + 1] = offset;
+  });
+  const got = await run(
+    device,
+    input,
+    2,
+    1,
+    `let c = blits_clock(ins[b + 1u], ${Flag.BEGINLESS}u, 0.0, 0.0, 1.0, bitcast<i32>(ins[b]), 0i);
+  outs[o] = bitcast<f32>(c.pass_index);`,
+    new Float32Array(1),
+    CLOCK_WGSL,
+  );
+  const passes = new Int32Array(got.buffer, got.byteOffset, got.length);
+  cases.forEach(([, , want], i) => close(passes[i] as number, want, `pass at case ${i}`));
+});
+
 test('blits_fade_in matches fadeInAt', async (device) => {
   const eases: { name: string; curve: Curve | undefined; branchy: boolean }[] = [
     { name: 'linear', curve: undefined, branchy: false },

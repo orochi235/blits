@@ -20,14 +20,8 @@ const voiceWith = (wgsl = 'out.x = 1.0;', fields: Record<string, 'f32'> = {}) =>
 
 function choose(kernels: Kernels, voices: Voice<unknown, unknown>[], count: number) {
   return (
-    kernels.choose(
-      voices,
-      runnersOf(voices, channels),
-      channels,
-      count,
-      channels,
-      () => false,
-    )[0] ?? null
+    kernels.choose(voices, runnersOf(voices, channels), channels, count, channels, () => false)
+      .choices[0] ?? null
   );
 }
 
