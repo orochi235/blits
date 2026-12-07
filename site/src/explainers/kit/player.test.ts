@@ -205,4 +205,22 @@ describe('the explainer player', () => {
     expect(runs).toBe(1);
     p.close();
   });
+
+  it('rebases again when it plays across a hidden stretch after a seek back before it', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 600,
+      events: () => [{ at: 600, run: (m) => m.rebase(), replays: true }],
+    };
+    const p = new Player(hiding, {}, { name: 'player-rebase-replay', duration: 1000 });
+    const m = mixOf(p);
+    for (let t = 0; t <= 800; t += FRAME) p.at(t);
+    p.at(800);
+    const first = m.now;
+    for (let t = 800; t >= 100; t -= FRAME) p.at(t);
+    for (let t = 100; t <= 800; t += FRAME) p.at(t);
+    expect(p.at(800).t).toBeCloseTo(800, -1);
+    expect(m.now).toBeCloseTo(first, 3);
+    p.close();
+  });
 });

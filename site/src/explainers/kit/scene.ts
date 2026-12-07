@@ -18,6 +18,11 @@ export interface SceneEvent<I, O> {
    * index; there `handles` holds that voice's handle at its own index and inert ones elsewhere.
    */
   run(mix: Mix<I, O>, handles: Handle[], solo?: number): void;
+  /**
+   * True for a call the mix's tape does not keep, such as `rebase()`, so it runs again each time a
+   * replay after a seek back passes `at`.
+   */
+  replays?: true;
 }
 
 /** Everything an explainer declares; the kit owns the mix, the clock and the replay. */

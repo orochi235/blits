@@ -203,22 +203,7 @@ export class Player<I, O, C> {
     const { scene, config } = this;
     const k = this.k + 1;
     const t = k * FRAME;
-    let ran = false;
-    if (k > this.reached) {
-      // From the furthest frame played, so an event a debugger's seek jumped over runs late rather
-      // than never; that bound is the top an earlier frame used, so no event runs twice.
-      const from = this.reached * FRAME;
-      for (const e of this.events) {
-        if (e.at > from && e.at <= t) {
-          ran = true;
-          e.run(this.main.mix, this.main.handles);
-          this.solos.forEach((solo, i) => {
-            const only = this.main.handles.map((_, j) => (j === i ? solo.handles[0] : inert));
-            e.run(solo.mix, only as Handle[], i);
-          });
-        }
-      }
-    }
+    const ran = this.due(k);
     this.k = k;
     this.reached = Math.max(this.reached, k);
     // A hidden frame passes on the host's clock too; only the sync is missing.
@@ -246,6 +231,29 @@ export class Player<I, O, C> {
     this.read(t);
     this.keep(t);
     return true;
+  }
+
+  /**
+   * Runs the events due before frame `k` syncs; true where any ran. Past the furthest frame
+   * played, that is every event since it, so one a debugger's seek jumped over runs late rather than
+   * never; that bound is the top an earlier frame used, so none runs twice. On a frame played
+   * before, the tape replays the rest, and only those it does not keep run again.
+   */
+  private due(k: number): boolean {
+    const t = k * FRAME;
+    const first = k > this.reached;
+    const from = (first ? this.reached : k - 1) * FRAME;
+    let ran = false;
+    for (const e of this.events) {
+      if (e.at <= from || e.at > t || !(first || e.replays)) continue;
+      ran = true;
+      e.run(this.main.mix, this.main.handles);
+      this.solos.forEach((solo, i) => {
+        const only = this.main.handles.map((_, j) => (j === i ? solo.handles[0] : inert));
+        e.run(solo.mix, only as Handle[], i);
+      });
+    }
+    return ran;
   }
 
   /**
