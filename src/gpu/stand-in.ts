@@ -2,6 +2,15 @@ import type { Voice } from '../engine/voice/voice.js';
 import type { Built } from './compile.js';
 import type { Runner } from './runner.js';
 
+/** A row that places its role for visible subjects without supplying channel values. */
+export const ROLE_PLACEHOLDER: Runner = {
+  key: 'role-placeholder',
+  fields: [],
+  writes: [],
+  helpers: '',
+  wgsl: '',
+};
+
 /** A compiled kernel, with what it was built for. */
 export interface Ready {
   readonly built: Built;
@@ -52,13 +61,21 @@ export function standIn<I>(
   if (folds.size === 0) return null;
   const out: Voice<I, unknown>[] = [];
   const run: Runner[] = [];
+  const gives = (v: Voice<I, unknown>) =>
+    (v.patch.writes as readonly string[]).some((name) => folds.has(name));
+  const roles = new Set(voices.filter(gives).map((v) => v.spec.role));
   voices.forEach((v, k) => {
-    if (!(v.patch.writes as readonly string[]).some((name) => folds.has(name))) {
-      hosted.delete(v);
+    if (gives(v)) {
+      out.push(v);
+      run.push(hosted.has(v) ? host : (runners[k] as Runner));
       return;
     }
-    out.push(v);
-    run.push(hosted.has(v) ? host : (runners[k] as Runner));
+    hosted.delete(v);
+    const role = v.spec.role;
+    if (role !== undefined && roles.has(role)) {
+      out.push(v);
+      run.push(ROLE_PLACEHOLDER);
+    }
   });
   return {
     built: ready.built,

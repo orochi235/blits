@@ -3,12 +3,13 @@ import type { Voice } from '../src/engine/voice/voice.js';
 import { overBinding } from '../src/gpu/bounds.js';
 import { Kernels, runnersOf } from '../src/gpu/kernels.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { standIn } from '../src/gpu/stand-in.js';
+import { ROLE_PLACEHOLDER, standIn } from '../src/gpu/stand-in.js';
 import { fakeDevice } from './gpu-device.js';
 
 const channels = new Map([['x', { axes: 1, rest: [0], fold: '' }]]);
 const voiceWith = (wgsl = 'out.x = 1.0;', fields: Record<string, 'f32'> = {}) =>
   ({
+    spec: {},
     patch: shaderPatch<unknown, { x: number }>(100, {
       wgsl,
       fields,
@@ -102,16 +103,19 @@ it('excludes retired subject fields from the current layout and binding check', 
   expect(overBinding(channels, runnersOf([voiceWith()], channels).layout, 8, 32)).toBeNull();
 });
 
-it('does not charge a stand-in for a hostable voice it leaves on the CPU', async () => {
+it('keeps the position of a role member whose channel is on the CPU', async () => {
   const x = voiceWith();
-  const y = {
+  const member = { ...x, spec: { role: 'role' } } as Voice<unknown, unknown>;
+  const leader = {
+    spec: { role: 'role' },
     patch: shaderPatch<unknown, { y: number }>(100, {
       wgsl: 'out.y = 1.0;',
       at: () => ({ y: 1 }),
       writes: ['y'],
     }),
   } as Voice<unknown, unknown>;
-  const { host, index, runners } = runnersOf([x, y], channels);
+  const voices = [leader, x, member];
+  const { host, runners } = runnersOf(voices, channels);
   const d = fakeDevice();
   const kernels = new Kernels(d.device, () => {});
   choose(kernels, [x], 1);
@@ -120,7 +124,35 @@ it('does not charge a stand-in for a hostable voice it leaves on the CPU', async
   if (choice === null) throw new Error('no compiled kernel');
   const ready = {
     built: { kernel: choice.kernel, pipeline: choice.pipeline, failed: false },
-    index: new Map([...index].filter(([key]) => key !== runners[1]?.key)),
+    index: choice.index,
+    channels: new Set(['x']),
+    n: 1,
+  };
+  const picked = standIn(ready, voices, runners, ['x', 'y'], 1, host, () => false);
+  expect(picked?.voices).toEqual(voices);
+  expect(picked?.runners).toEqual([ROLE_PLACEHOLDER, runners[1], runners[2]]);
+});
+
+it('does not charge a stand-in for a hostable voice it leaves on the CPU', async () => {
+  const x = voiceWith();
+  const y = {
+    spec: {},
+    patch: shaderPatch<unknown, { y: number }>(100, {
+      wgsl: 'out.y = 1.0;',
+      at: () => ({ y: 1 }),
+      writes: ['y'],
+    }),
+  } as Voice<unknown, unknown>;
+  const { host, runners } = runnersOf([x, y], channels);
+  const d = fakeDevice();
+  const kernels = new Kernels(d.device, () => {});
+  choose(kernels, [x], 1);
+  await kernels.ready;
+  const choice = choose(kernels, [x], 1);
+  if (choice === null) throw new Error('no compiled kernel');
+  const ready = {
+    built: { kernel: choice.kernel, pipeline: choice.pipeline, failed: false },
+    index: choice.index,
     channels: new Set(['x']),
     n: 1,
   };

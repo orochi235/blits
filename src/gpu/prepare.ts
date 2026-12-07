@@ -8,10 +8,15 @@ import type { Mirrors } from './mirrors.js';
 import type { Reads } from './reads.js';
 import type { Entry, Placement, Regions } from './region.js';
 import { type ChannelLookup, type Packed, packOf, type Runner, unpack } from './runner.js';
+import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { elapsedOf, type Slot, type Table, voiceTable } from './table.js';
 import { sizeOf, type Timings } from './timings.js';
 import { unreadOf } from './unread.js';
 import { perSubject, type Weighs, weighsOf } from './weight.js';
+
+const NO_VALUES = new Float32Array();
+// The table stores a runner's number as f32. This exact integer has no kernel switch case.
+const NO_RUNNER = 0x1000000;
 
 export interface Preparing<I> {
   readonly mix: Mixer<I, unknown>;
@@ -57,6 +62,10 @@ export function prepare<I>(
   const mirrors: (Mirror<unknown> | undefined)[] = [];
   const weighs = voices.map((v) => weighsOf(mix, v));
   const entries: Entry[] = voices.map((v, k) => {
+    if (runners[k] === ROLE_PLACEHOLDER) {
+      mirrors.push(undefined);
+      return { owner: v, values: NO_VALUES };
+    }
     if (hosting.has(v)) {
       mirrors.push(undefined);
       return { owner: v, values: p.hosted.maskOf(v, codes) };
@@ -103,7 +112,8 @@ export function prepare<I>(
   );
   if (host === null || (from + p.hosted.length) * 4 > p.limit) return 'unhosted';
   // Each fade curve's entry after every voice's, at `curves[k]` for voice k.
-  const curves = voices.map((v) => {
+  const curves = voices.map((v, k) => {
+    if (runners[k] === ROLE_PLACEHOLDER) return undefined;
     const c = timings.curveOf(v as Voice<unknown, unknown>);
     if (c === undefined) return undefined;
     entries.push(c);
@@ -114,7 +124,7 @@ export function prepare<I>(
     const c = curves[k];
     const w = read[k];
     return {
-      runner: p.index.get(r.key) as number,
+      runner: r === ROLE_PLACEHOLDER ? NO_RUNNER : (p.index.get(r.key) as number),
       values: placed.offsets[k] as number,
       sub: host[k] ?? (subs[k] as number),
       timing: timing[k],

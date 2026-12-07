@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A GPU stand-in keeps a role in voice order when one member writes only channels on the CPU.
+
 - While a GPU kernel compiles, a stand-in is ranked by its actual CPU work.
 
 - Retired shaders no longer widen later GPU kernels or prevent them from compiling. A mix
