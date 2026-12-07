@@ -1,8 +1,9 @@
 import { glide, keys, mix, patch, spring, toHex, tween, watched, wave } from '@msb235/blits';
-import { compile, mixOptionsOf } from '@pg/blits/compile';
+import { close, compile, mixOptionsOf } from '@pg/blits/compile';
 import type { PatchSource, Voice } from '@pg/blits/composition';
 import { FRAME } from '@pg/blits/frame';
 import { KIT, kitOf, type Mixed } from '@pg/blits/kit';
+import { load } from '@pg/blits/load';
 import { placedOf } from '@pg/blits/placed';
 import { Pointer } from '@pg/blits/pointer';
 import { mixedStop } from '@pg/blits/spec';
@@ -715,4 +716,99 @@ it('plots subjects for a pointer weight written with an escaped identifier', () 
   built.pointer.move(0, 0);
   built.transport.sync(0);
   expect(built.mix.probe(subjects[0] as never).glow).toBe(1);
+});
+
+const functionVoice = (
+  id: string,
+  writes: Extract<PatchSource, { kind: 'fn' }>['writes'],
+  at: string,
+  role?: string,
+) =>
+  voice({
+    id,
+    patch: { kind: 'fn', period: 1000, writes, at },
+    ...(role === undefined ? {} : { role }),
+  });
+
+it('retains an explicitly empty role for authored voices', () => {
+  const c = comp([
+    functionVoice('a', ['scale'], '() => ({ scale: 2 })', ''),
+    functionVoice('b', ['scale'], '() => ({ scale: 2 })', ''),
+  ]);
+  const built = compile(c, subjects);
+  try {
+    built.transport.sync(0);
+    expect(built.mix.probe(subjects[0] as (typeof subjects)[number]).scale).toBe(2);
+  } finally {
+    close(built);
+  }
+});
+
+it('loads a function patch with no written channels', () => {
+  const c = comp([functionVoice('silent', [], '() => ({})')]);
+  const loaded = load(JSON.parse(JSON.stringify(c)));
+  expect(loaded).toEqual(c);
+  const built = compile(loaded ?? c, subjects);
+  try {
+    expect(built.errors).toEqual([]);
+  } finally {
+    close(built);
+  }
+});
+
+it('folds duplicate imported writes only once', () => {
+  const c = comp([functionVoice('spin', ['turn', 'turn'], '() => ({ turn: 30 })')]);
+  const built = compile(load(JSON.parse(JSON.stringify(c))) ?? c, subjects);
+  try {
+    built.transport.sync(0);
+    expect(built.mix.probe(subjects[0] as (typeof subjects)[number]).turn).toBe(30);
+  } finally {
+    close(built);
+  }
+});
+
+it('records a fault for a function patch that writes an authored color array', () => {
+  const c = comp([functionVoice('color', ['color'], '() => ({ color: [0, 0, 0, 1] })')]);
+  const built = compile(c, subjects);
+  try {
+    built.transport.sync(0);
+    built.mix.probe(subjects[0] as (typeof subjects)[number]);
+    expect(built.faults.get('color')?.first).toContain('takes an integer');
+  } finally {
+    close(built);
+  }
+});
+
+it('continues reading declared channels after an output getter throws', () => {
+  const c = comp([
+    functionVoice(
+      'getter',
+      ['glow', 'scale'],
+      '() => ({ get glow() { throw new Error("missing glow"); }, scale: 2 })',
+    ),
+  ]);
+  const built = compile(c, subjects);
+  try {
+    built.transport.sync(0);
+    const pose = built.mix.probe(subjects[0] as (typeof subjects)[number]);
+    expect(pose.scale).toBe(2);
+    expect(built.faults.get('getter')?.first).toBe('at glow: missing glow');
+  } finally {
+    close(built);
+  }
+});
+
+it('keeps an invalid function output out of its role handoff', () => {
+  const c = comp([
+    functionVoice('good', ['scale'], '() => ({ scale: 3 })', 'role'),
+    functionVoice('invalid', ['scale'], '() => ({ scale: "bad" })', 'role'),
+  ]);
+  const built = compile(c, subjects);
+  try {
+    built.transport.sync(0);
+    expect(built.mix.probe(subjects[0] as (typeof subjects)[number]).scale).toBe(3);
+    expect(built.faults.get('invalid')?.first).toBe('at scale takes a number');
+  } finally {
+    close(built);
+  }
 });

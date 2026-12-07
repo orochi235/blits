@@ -38,6 +38,7 @@ export interface Weighed {
 export interface Traced {
   comp: Composition;
   subject: number;
+  at: number[];
   values: Map<string, number[][]>;
   colors: Map<string, string[]>;
 }
@@ -53,7 +54,8 @@ function* frames(
   sample: (host: number) => void,
 ): Generator<void, void> {
   // A length that ends partway through a frame is sampled at its end, too.
-  const last = Math.max(0, Math.ceil(c.length / FRAME - 1e-9));
+  const whole = Math.floor(c.length / FRAME);
+  const last = whole * FRAME < c.length ? whole + 1 : whole;
   const frameOf = (k: number) => {
     const time = (k / Math.max(1, n - 1)) * c.length;
     const before = Math.min(last, Math.floor(time / FRAME));
@@ -98,7 +100,7 @@ export function* weighing(
       (host) => {
         out.at.push(host);
         for (const [id, h] of weighed) {
-          let w = 0;
+          let w = pulled ? 0 : Number.NaN;
           // An owner's weight reads its envelope even before it starts, when it shows nothing.
           if (pulled && h.state !== 'pending')
             for (const s of subjects) w = Math.max(w, drawnWeight(h.weightOf(s)));
@@ -118,6 +120,7 @@ export function* tracing(
   subjects: readonly Subject[],
   subject = 0,
   n = SAMPLES,
+  backdrop = DEFAULT_PALETTE.base,
 ): Generator<void, Traced> {
   const built = compile(c, subjects, { solos: true, listed: false, name: 'score tracks' });
   try {
@@ -125,6 +128,7 @@ export function* tracing(
     const out: Traced = {
       comp: c,
       subject,
+      at: [],
       values: new Map([...solos.keys()].map((id) => [id, NUMBERS.map(() => [])])),
       colors: new Map([...solos.keys()].map((id) => [id, []])),
     };
@@ -132,7 +136,7 @@ export function* tracing(
     if (one === undefined) return out;
     const colorRule = c.rules?.color?.rule;
     const hasBlend = colorRule !== undefined && colorRule !== 'replace' && colorRule !== 'average';
-    const base = Number.parseInt(DEFAULT_PALETTE.base.slice(1), 16);
+    const base = Number.parseInt(backdrop.slice(1), 16);
     const colorOf = (color: number[] | undefined) => {
       if (color === undefined) return CLEAR;
       if (!hasBlend) return css(color);
@@ -155,7 +159,8 @@ export function* tracing(
           }
         }
       },
-      () => {
+      (host) => {
+        out.at.push(host);
         for (const id of solos.keys()) {
           const pose = poses.get(id);
           const rows = out.values.get(id);
@@ -174,19 +179,39 @@ export function* tracing(
   }
 }
 
+function unwrapTurn(row: readonly number[]): number[] {
+  let previous = Number.NaN;
+  let offset = 0;
+  return row.map((turn) => {
+    if (Number.isFinite(previous) && Number.isFinite(turn)) {
+      const changed = turn - previous;
+      if (changed > 180) offset -= 360;
+      if (changed < -180) offset += 360;
+    } else offset = 0;
+    previous = turn;
+    return turn + offset;
+  });
+}
+
 /**
  * Each voice's and group's track: its weight, and for a voice, the channel of its own that moves
  * most, or its color where it moves only that.
  */
 export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
   const out = new Map<string, Track>();
+  const traces =
+    t?.comp === w.comp && t.at.length === w.at.length && t.at.every((at, k) => at === w.at[k])
+      ? t
+      : null;
   for (const [id, weights] of w.weights) {
     const track: Track = { at: w.at, length: w.comp.length, weights };
     let range = 1e-9;
-    const rows = t?.values.get(id);
+    const rows = traces?.values.get(id);
     NUMBERS.forEach(([name], j) => {
-      const row = rows?.[j];
-      if (!row || row.length === 0) return;
+      const sampled = rows?.[j];
+      if (!sampled || sampled.length === 0) return;
+      const row =
+        name === 'turn' && w.comp.rules?.turn?.rule === 'angle' ? unwrapTurn(sampled) : sampled;
       let min = Infinity;
       let max = -Infinity;
       for (const v of row) {
@@ -200,7 +225,7 @@ export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
       track.channel = name;
       track.values = row;
     });
-    const tint = t?.colors.get(id);
+    const tint = traces?.colors.get(id);
     if (track.channel === undefined && tint && new Set(tint).size > 1) {
       track.channel = 'color';
       track.colors = tint;

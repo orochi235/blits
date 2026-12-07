@@ -1,5 +1,5 @@
 import type { Composition } from '@pg/blits/composition';
-import { type Traced, tracing, tracksOf, type Weighed, weighing } from '@pg/blits/course';
+import { SAMPLES, type Traced, tracing, tracksOf, type Weighed, weighing } from '@pg/blits/course';
 import type { Subject } from '@pg/blits/stage';
 import type { Track } from '@pg/widgets/ScoreLanes';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -47,6 +47,7 @@ export function useCourses(
   subjects: readonly Subject[],
   subject: number,
   open: boolean,
+  backdrop?: string,
 ): Map<string, Track> {
   const [weighed, setWeighed] = useState<Weighed | null>(null);
   const [traced, setTraced] = useState<Traced | null>(null);
@@ -55,8 +56,9 @@ export function useCourses(
     [comp, subjects, open],
   );
   useEffect(
-    () => (open ? drive(tracing(comp, subjects, subject), setTraced) : undefined),
-    [comp, subjects, subject, open],
+    () =>
+      open ? drive(tracing(comp, subjects, subject, SAMPLES, backdrop), setTraced) : undefined,
+    [comp, subjects, subject, open, backdrop],
   );
   const last = useRef(NONE);
   return useMemo(() => {

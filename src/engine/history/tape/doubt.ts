@@ -1,5 +1,6 @@
 import type { Doubt } from '../../../types.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import { stepOf } from '../../time/clock.js';
 import { heldByInput } from '../../time/owner.js';
@@ -29,7 +30,7 @@ export function doubts<I, O>(mix: Mixer<I, O>, subject: I): { [K in keyof O]-?: 
     if (voice.state === 'done' || held.weight <= 0) return;
     const d = doubtOf(mix, voice, held);
     const delta = held.delta;
-    const role = voice.spec.role;
+    const role = roleKey(voice);
     const bands = role === undefined ? held.bands : head?.roles?.get(role);
     for (const slot of voice.slots) {
       const name = mix.names[slot] as string;

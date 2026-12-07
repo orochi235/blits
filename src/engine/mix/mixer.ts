@@ -124,7 +124,7 @@ import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
 import { around } from './signals/around.js';
-import { blended, blendOf, laneRead, shareKept } from './signals/blend.js';
+import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
 import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
 import { wokenAt } from './signals/signals.js';
 import { stopWaiting } from './signals/sleepers.js';
@@ -157,7 +157,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   /** Set on a projection reading back: a subject it has nothing on starts from its voice's start. */
   backward = false;
   /** On a read ahead's copy: the live mix's role band state for a subject, which its chain starts from. */
-  rolesAhead: ((subject: I) => Map<string, Uint8Array> | null | undefined) | null = null;
+  rolesAhead: ((subject: I) => Map<RoleKey, Uint8Array> | null | undefined) | null = null;
   /**
    * Set on a read ahead's copy at a known event on the way that was not a frame, as a mark, or a
    * call made after its frame's read: a subject resting there has not met a resting frame, so no

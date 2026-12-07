@@ -1,6 +1,6 @@
 import { keys, mix } from '@msb235/blits';
 import { setBlend, stopOf, syncBlend, withVoice } from '@pg/blits/blend';
-import { compile } from '@pg/blits/compile';
+import { close, compile } from '@pg/blits/compile';
 import type { Composition, PatchSource, Voice } from '@pg/blits/composition';
 import { flowOf } from '@pg/blits/flow';
 import { FRAME } from '@pg/blits/frame';
@@ -301,4 +301,67 @@ describe('a blend elsewhere', () => {
       ['level:k', 'step:voice:m1:blend'],
     ]);
   });
+});
+
+it('counts a missing blend selector result as a runtime fault', () => {
+  const built = compile(blended([member(0), member(1)], '(s) => { s.col / 4 }'), subjects);
+  try {
+    built.transport.sync(100);
+    built.mix.probe(subjects[0] as Subject);
+    expect(built.blendFaults.get('tone')?.first).toBe('blend takes a number');
+  } finally {
+    close(built);
+  }
+});
+
+const constant = (scale: number, period = 400): Extract<PatchSource, { kind: 'keys' }> => ({
+  kind: 'keys',
+  period,
+  stops: [{ at: 0, delta: { scale } }],
+});
+
+it.each([true, false])(
+  'keeps a generated blend separate from the same authored role, lanes %s',
+  (lanes) => {
+    const c = {
+      ...blended(
+        [
+          member(0, { patch: constant(2) }),
+          member(1, { patch: constant(3) }),
+          voice({ id: 'ordinary', role: 'blend:1', patch: constant(5) }),
+        ],
+        '() => 0',
+      ),
+      mix: { lanes },
+    };
+    const built = compile(c, subjects);
+    try {
+      built.transport.sync(0);
+      expect(built.mix.probe(subjects[0] as Subject).scale).toBe(10);
+    } finally {
+      close(built);
+    }
+  },
+);
+
+it('plays the same blend share in the full mix and the member solo with different patch periods', () => {
+  const c = blended(
+    [
+      member(0, { patch: constant(2, 400), loop: true }),
+      member(1, { patch: constant(3, 800), loop: true }),
+    ],
+    '(s, set) => set.timestamp >= 500 && set.pass === 0 && set.state === undefined ? 1 : 0',
+  );
+  const built = compile(c, subjects, { solos: true });
+  try {
+    const subject = subjects[0] as Subject;
+    built.transport.sync(0);
+    built.mix.probe(subject);
+    built.solos.get('m1')?.probe(subject);
+    built.transport.sync(500);
+    expect(built.mix.probe(subject).scale).toBe(3);
+    expect(built.solos.get('m1')?.probe(subject).scale).toBe(3);
+  } finally {
+    close(built);
+  }
 });

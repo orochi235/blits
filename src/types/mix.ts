@@ -157,9 +157,9 @@ export interface Mix<I, O, H = unknown> {
   cue(spec: VoiceSpec<I, O, H>): Handle<I>;
   /**
    * Cues N voices into one role, their weights split from one signal. They fold as alternatives.
-   * The signal is read once per subject per frame, with the first member's setting, and every
-   * member takes its share of that one reading, which `share` reads outside the blend; a signal
-   * keeping state keeps it once, not per member. One `spec` cues them all, and a member given as a
+   * The signal is read once per subject per frame on the mix clock: `elapsed` is the mix time,
+   * `pass` is zero, and `state` is undefined. Each member takes its share of that reading. A
+   * signal keeping state keeps it once for the blend. One `spec` cues them all, and a member given as a
    * `BlendMember` carries its own {@link BlendMember.name | `name`}, {@link BlendMember.tags | `tags`}, {@link BlendMember.hits | `hits`},
    * and {@link BlendMember.track | `track`} in place of the spec's.
    */

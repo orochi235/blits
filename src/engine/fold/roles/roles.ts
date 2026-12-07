@@ -3,6 +3,7 @@ import { recordBands, roleKept } from '../../history/history.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import { first } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { type RoleKey, roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Share } from '../../voice/records/everyone.js';
 import type { Voice } from '../../voice/voice.js';
@@ -73,7 +74,7 @@ export function foldRoles<I, O>(
       const delta = this.read(voice, subject, now, dry, held);
       if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
       if (!mine) q = this.shared(voice, head.slot, held, q);
-      const role = voice.spec.role;
+      const role = roleKey(voice);
       if (delta === null) {
         if (role === undefined && !(held.weight > 0) && unband(held))
           recordBands(this, subject, held);
@@ -128,7 +129,7 @@ export function foldRoles<I, O>(
         continue;
       }
       const weight = this.foldRole(k, group);
-      const name = k.names[group] as string;
+      const name = k.names[group] as RoleKey;
       // The role's first member, which keeps the role's band state for a seek back to put back.
       const lead = k.helds[n] as Subject<unknown>;
       // Lost with the chain by a seek, and new on a read back's copy: as the first member kept it.
@@ -197,8 +198,8 @@ export function foldRoles<I, O>(
 
 /** A role's band state as its first member last kept it, set on the chain; undefined for none. */
 function seeded(
-  bands: Map<string, Uint8Array>,
-  name: string,
+  bands: Map<RoleKey, Uint8Array>,
+  name: RoleKey,
   lead: Subject<unknown>,
 ): Uint8Array | undefined {
   const kept = roleKept(lead);

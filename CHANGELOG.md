@@ -38,6 +38,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Instant spill jumps a child past an occupied queue without removing a nested span from the layout or waiting for a floor beyond the budget.
 
 - Span fitting handles sub-millisecond budgets, paused children running together, and unlimited overrun without producing invalid times.
+- A blend selector reads a shared setting on the mix clock without a member’s pass or patch state.
+
+- Blends fold independently of authored roles with the same displayed name.
 
 - Reversing a fade preserves the current weight, clears completed rest handovers, and restores the voice's automatic exit schedule. A NaN fade time is rejected.
 

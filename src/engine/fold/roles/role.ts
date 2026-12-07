@@ -1,6 +1,7 @@
 import type { Channel } from '../../../types.js';
 import { first } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
+import type { RoleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
 import { markAxial, resolve, together } from '../vec/axes.js';
@@ -20,7 +21,7 @@ export interface RoleScratch<I, O> {
   weights: number[];
   /** Per contribution, -1 for a voice's own, or which of `names` it is. */
   groups: number[];
-  names: string[];
+  names: RoleKey[];
   m: number;
   mVoices: (Voice<I, O> | null)[];
   mDeltas: (Record<string, unknown> | null)[];

@@ -15,6 +15,7 @@ export interface StageProps {
   frame: number;
   picked: number | null;
   onPick(i: number | null): void;
+  onAccent?(color: string): void;
   /** The pointer moved over the stage, to (`x`, `y`) in dots. */
   onPoint?(x: number, y: number): void;
 }
@@ -47,6 +48,7 @@ export function Stage({
   frame,
   picked,
   onPick,
+  onAccent,
   onPoint,
 }: StageProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -55,7 +57,11 @@ export function Stage({
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    const update = () => setBox(measure(el));
+    const update = () => {
+      const next = measure(el);
+      setBox(next);
+      onAccent?.(next.palette.base);
+    };
     const ro = new ResizeObserver(update);
     ro.observe(el);
     const scheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -64,7 +70,7 @@ export function Stage({
       ro.disconnect();
       scheme.removeEventListener('change', update);
     };
-  }, []);
+  }, [onAccent]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: frame stands in for the in-place column writes
   useEffect(() => {
