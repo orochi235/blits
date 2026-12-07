@@ -16,6 +16,10 @@ Owner tags:
 
 ## Engine
 
+- **[maintainer] A span with `freeze: 'after'` never resolves its `played`** (2026-12-07, found by
+  guided fix 4): each child's `played` resolves true, the span's stays pending. Bug, or does a frozen
+  span count as never finished? The in-order guide listing waits on each line's `played` meanwhile.
+
 - **[agent] A spring on a vec with a quat member costs 3.2× a plain vec** (2026-12-02; re-measured
   2026-12-03). At 10,000 subjects on teitou, `vec([sum(), sum(), quat(), sum(), angle(), sum()])`
   takes 2.29 ms a frame under a spring each against 0.72 for nine sums; keys are within 3× since
@@ -440,6 +444,12 @@ built and what is deliberately not offered.
   `watch/2`.
 
 ## Site and diagrams
+
+- **[agent] `site/src/live/guides/three.ts` leaves the field's bounding sphere stale** (2026-12-07):
+  it writes `instanceMatrix` without refreshing the bounds, the mistake guided fix 4 fixed in the
+  three.js guide listing (`site.src.snippets.guides` D13).
+- **[agent] The three.js guide listing's `stop()` leaves the field's mix open** (2026-12-07): the
+  field listing's mix `f` isn't exported, so `stop()` closes only the meshes' mix.
 
 - **[maintainer] light-board still schedules from the frame loop** (2026-11-21): "Run the show"
   cues each look as the frame loop finds fewer than two cued ahead (`while (running && ahead() < 2)
