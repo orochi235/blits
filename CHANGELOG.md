@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A rate change on a mix without history keeps the earlier marks of voices still playing, and of
+  announced marks, at the host times they fell at, where `marks` used to list them as though the new
+  rate had always held.
 - A mix with history reads its clock as standing still across the hold a `rebase` puts in, where a
   read back inside it ran on and then jumped back where the clock resumed.
 - A booker books a hit a voice crosses before a ramp through rate 0 turns its clock back, where it

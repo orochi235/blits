@@ -22,7 +22,7 @@ import {
   retime,
 } from '../clock.js';
 import { pin } from '../place.js';
-import { type Announced, announce, landAnnounced } from './announce.js';
+import { type Announced, announce, landAnnounced, markedFrom } from './announce.js';
 import { dozing } from './doze.js';
 import { type Drive, driveFloor, driven, drivenWhen, steer, steerable } from './drive.js';
 import { Pace } from './pace.js';
@@ -670,7 +670,7 @@ export class Transport implements TransportApi {
     }
     // The host's latest rate stands over one it asked for in a sleep.
     if (!this.replaying) this.dozedRamp = null;
-    const reach = this.history === undefined ? Number.NEGATIVE_INFINITY : this.keepsFrom();
+    const reach = this.history === undefined ? markedFrom(this, this.now) : this.keepsFrom();
     this.paced().change(this.u, rate, over, reach, this.seq);
     this.hushed++;
     try {

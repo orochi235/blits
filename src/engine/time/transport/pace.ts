@@ -32,7 +32,7 @@ export interface Paced extends Clock {
  * A mix's own rate, as a clock: mix time as a function of host time, which here means the host's
  * timestamp less what `rebase` took out. Each entry is the clock from the host time it took effect,
  * oldest first, and the last is in force; under `history` the entries a read back may reach are
- * kept, and without it only the last. Entries are never changed once logged, so a copy of the log
+ * kept, and without it those back to the earliest mark the mix still lists. Entries are never changed once logged, so a copy of the log
  * stays as it was.
  */
 export class Pace {
@@ -134,8 +134,8 @@ export class Pace {
 
   /**
    * Sets the rate from host time `u`, in frame `seq`, at once or over `over` host ms, the way a
-   * handle sets a voice's. Under history, lets go of the entries a read no longer reaches: those
-   * over before mix time `reach`.
+   * handle sets a voice's. Lets go of the entries a read no longer reaches: those over before mix
+   * time `reach`.
    */
   change(u: number, rate: number, over: number, reach: number, seq: number): void {
     const was = this.clock;
@@ -150,7 +150,7 @@ export class Pace {
     }
     retime(next, u, rate, over);
     const log = this.log;
-    if (this.keeps && was.anchorNow < u) log.push(next);
+    if (was.anchorNow < u) log.push(next);
     else log[log.length - 1] = next;
     this.shed(reach);
   }

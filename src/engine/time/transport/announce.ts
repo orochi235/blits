@@ -1,4 +1,5 @@
 import { record } from '../../history/tape/tape.js';
+import { startOf } from '../place.js';
 import { markAt } from './pace.js';
 import type { Transport } from './transport.js';
 
@@ -62,4 +63,24 @@ export function landAnnounced(transport: Transport, reach: number | null): void 
   transport.announced = transport.announced.filter(
     (a) => markAt(transport.pace, a, transport.u) >= reach,
   );
+}
+
+/**
+ * The earliest mix time a mark still listed falls at, no later than `now`: the start of a voice
+ * still in a mix on `transport`, or a mark announced on it. A clock change keeps the clocks back
+ * to there without history, so those marks keep their host times.
+ */
+export function markedFrom(transport: Transport, now: number): number {
+  let from = now;
+  for (const m of transport.members)
+    for (const v of m.cued)
+      if (v.state !== 'done') {
+        const s = startOf(v);
+        if (s < from) from = s;
+      }
+  for (const a of transport.announced) {
+    const t = markAt(transport.pace, a, transport.u);
+    if (t < from) from = t;
+  }
+  return from;
 }
