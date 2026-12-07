@@ -1,6 +1,6 @@
 import type { SpringOptions } from '../../../types/motion.js';
 import { COAST, closed, coastRest, DRIFT, landsAfter, SPEED, velocityFor } from './closed.js';
-import { coastCutoff, coastDistance, coastShare } from './coast.js';
+import { coastCutoff, coastDistance } from './coast.js';
 import { springLaw } from './laws.js';
 
 /**
@@ -71,11 +71,7 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
   const coast = law[0] === COAST;
   const speedOnly = coast && law[3] === SPEED;
   const by = law[1] as number;
-  const speedShare = speedOnly
-    ? by < 0
-      ? v0.map(() => Math.max(0, 1 - coastCutoff(-by, v0, 0, n)))
-      : v0.map((vi) => coastShare(Math.abs(vi), by))
-    : null;
+  const sharedCutoff = speedOnly && by < 0 ? coastCutoff(-by, v0, 0, n) : undefined;
   const solved = Float64Array.from(law);
   const free = Float64Array.from(law);
   free[1] = 0;
@@ -107,8 +103,13 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
         const decay = Math.exp(exponent);
         for (let i = 0; i < n; i++) {
           const vi = v0[i] as number;
-          const share = speedShare?.[i];
-          const stopped = share !== undefined && by !== 0 && fraction >= share;
+          const stopped =
+            speedOnly &&
+            (sharedCutoff !== undefined
+              ? decay <= sharedCutoff
+              : by === 0
+                ? vi === 0
+                : Math.abs(vi) * decay <= by);
           xo[i] = stopped
             ? (to[i] as number)
             : (x0[i] as number) + coastDistance(tau, vi, fraction);
@@ -145,7 +146,8 @@ function landing(
 ): number {
   let before = Number.NaN;
   let t = 0;
-  for (let i = 0; i < STEPS; i++) {
+  let step = STEP;
+  for (let i = 0; Number.isFinite(t); i++) {
     if (still(t)) {
       if (Number.isNaN(before)) return t;
       let lo = before;
@@ -160,7 +162,8 @@ function landing(
     const d = landsAfter(law, n, y, v);
     if (!(d < Number.POSITIVE_INFINITY)) return Number.POSITIVE_INFINITY;
     before = t;
-    t += Math.max(d, STEP);
+    if (i >= STEPS) step *= 2;
+    t += Math.max(d, step, t * Number.EPSILON);
   }
   return Number.POSITIVE_INFINITY;
 }

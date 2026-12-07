@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Spring and coast landing estimates stay finite with very large displacements, very small
+  settle thresholds, and slow overdamped motion.
+
 - Speed-settled coasts preserve finite displacement and use the combined speed even when its
   initial length overflows. A zero speed threshold keeps moving runs exact.
 - Solved coasts preserve the release position, and trajectories with no finite landing keep

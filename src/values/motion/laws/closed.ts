@@ -445,37 +445,47 @@ export function landsAfter(
   const length = by < 0;
   const settle = length ? -by : by;
   if (form === BOUND || form === REFLECT || form === EASED) return 0;
+  if (settle === 0) return Number.POSITIVE_INFINITY;
   if (form === COAST || form === DRIFT) {
-    let far = length ? lengthOf(y, 0, n) : 0;
-    let fast = length ? lengthOf(v, 0, n) : 0;
-    if (!length)
-      for (let i = 0; i < n; i++) {
-        far = Math.max(far, Math.abs(y[i] as number));
-        fast = Math.max(fast, Math.abs(v[i] as number));
-      }
-    // A coast on speed alone is still once slow; under reach, its distance left falls with it.
-    const top = law[3] === SPEED ? fast : Math.max(far, fast);
-    if (top <= settle) return 0;
+    const fast = logSize(v, n, length);
+    const top = law[3] === SPEED ? fast : Math.max(logSize(y, n, length), fast);
+    const remaining = top - Math.log(settle);
+    if (remaining <= 0) return 0;
     if (form === DRIFT) return Number.POSITIVE_INFINITY;
-    return 1000 * (law[2] as number) * Math.log(top / settle) * SOONER;
+    return (law[2] as number) * (1000 * remaining) * SOONER;
   }
-  let w2: number;
-  let rate: number;
-  if (form === OVER) {
-    w2 = (law[2] as number) * (law[3] as number);
-    rate = -2 * ((law[2] as number) + (law[3] as number));
-  } else {
-    const w0 = law[3] as number;
-    w2 = w0 * w0;
-    rate = 4 * (form === UNDER ? (law[2] as number) : 1) * w0;
-  }
+  const w0 = law[3] as number;
+  const r1 = law[2] as number;
+  const w2 = form === OVER ? r1 * w0 : w0 * w0;
+  const rate = form === OVER ? -(r1 * 0.002 + w0 * 0.002) : 0.004 * (form === UNDER ? r1 : 1) * w0;
+  if (!(rate > 0)) return everStill(w2, settle, length, n, y, v) ? 0 : Number.POSITIVE_INFINITY;
+  const axes = length ? 1 : n;
   let energy = 0;
   for (let i = 0; i < n; i++) energy += w2 * (y[i] as number) ** 2 + (v[i] as number) ** 2;
-  // Still, every axis is within settle in both, or with `length` each length is.
-  const still = (w2 + 1) * settle * settle * (length ? 1 : n);
-  if (!(rate > 0)) return everStill(w2, settle, length, n, y, v) ? 0 : Number.POSITIVE_INFINITY;
-  if (!(energy > still)) return 0;
-  return ((1000 * Math.log(energy / still)) / rate) * SOONER;
+  const still = (w2 + 1) * settle * settle * axes;
+  if (Number.isFinite(energy) && still > 0 && Number.isFinite(still)) {
+    if (energy <= still) return 0;
+    const ratio = energy / still;
+    if (Number.isFinite(ratio)) return (Math.log(ratio) / rate) * SOONER;
+  }
+  const logW = form === OVER ? (Math.log(-r1) + Math.log(-w0)) / 2 : Math.log(w0);
+  const logDistance = logSize(y, n, true);
+  const position = logDistance === Number.NEGATIVE_INFINITY ? logDistance : logW + logDistance;
+  const current = logHypot(position, logSize(v, n, true));
+  const threshold = logHypot(logW, 0) + Math.log(settle) + Math.log(axes) / 2;
+  return ((2 * Math.max(0, current - threshold)) / rate) * SOONER;
+}
+
+function logSize(a: ArrayLike<number>, n: number, length: boolean): number {
+  const peak = peakOf(a, 0, n);
+  if (!length || peak === 0 || !Number.isFinite(peak)) return Math.log(peak);
+  return Math.log(peak) + Math.log(scaledLength(a, 0, n, peak));
+}
+
+/** Logarithm of a two-component norm with each magnitude already expressed as a logarithm. */
+function logHypot(a: number, b: number): number {
+  const high = Math.max(a, b);
+  return Number.isFinite(high) ? high + Math.log1p(Math.exp(-2 * Math.abs(a - b))) / 2 : high;
 }
 
 /**
