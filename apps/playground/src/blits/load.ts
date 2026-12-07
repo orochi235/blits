@@ -262,26 +262,28 @@ export function load(raw: unknown): Composition | null {
   if (!opt(groups, (g) => Array.isArray(g) && g.length <= MAX_GROUPS && g.every(group)))
     return null;
   if (!groupsOk(raw as unknown as Composition)) return null;
-  // Saved and shared before blits split color into `color` and `ink`, as a `path` or a `lerp`.
-  const color = (raw.rules as Rec | undefined)?.color as Rec | undefined;
-  if (color !== undefined) {
-    const path = color.path ?? (color.lerp === 'oklch' ? 'hue' : 'linear');
-    color.type ??= path === 'hue' ? 'ink' : 'color';
-    delete color.path;
-    delete color.lerp;
+  return migrated(raw, voices as Rec[]) as unknown as Composition;
+}
+
+/** `raw` with the names saved and shared before blits renamed them, leaving `raw` as it was. */
+function migrated(raw: Rec, voices: Rec[]): Rec {
+  const out: Rec = { ...raw };
+  // Saved before blits split color into `color` and `ink`, as a `path` or a `lerp`.
+  const rules = raw.rules as Rec | undefined;
+  const color = rules?.color as Rec | undefined;
+  if (color !== undefined && ('path' in color || 'lerp' in color)) {
+    const { path: was, lerp, ...rest } = color;
+    const path = was ?? (lerp === 'oklch' ? 'hue' : 'linear');
+    out.rules = { ...rules, color: { type: path === 'hue' ? 'ink' : 'color', ...rest } };
   }
-  // Saved and shared before blits named them `freeze` and `role`.
-  for (const v of voices as Rec[]) {
-    if ('hold' in v) {
-      v.freeze ??= v.hold;
-      delete v.hold;
-    }
-    if ('locus' in v) {
-      v.role ??= v.locus;
-      delete v.locus;
-    }
-  }
-  return raw as unknown as Composition;
+  // Saved before blits named them `freeze` and `role`.
+  if (voices.some((v) => 'hold' in v || 'locus' in v))
+    out.voices = voices.map(({ hold, locus, ...v }) => ({
+      ...v,
+      ...(v.freeze === undefined && hold !== undefined ? { freeze: hold } : {}),
+      ...(v.role === undefined && locus !== undefined ? { role: locus } : {}),
+    }));
+  return out;
 }
 
 // base64url of the UTF-8 bytes: plain base64's `+` would come back from URLSearchParams as a space.

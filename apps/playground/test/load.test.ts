@@ -135,6 +135,16 @@ describe('load', () => {
     expect(load(withVoice({ hold: 'after', freeze: 'before' }))?.voices[0]?.freeze).toBe('before');
   });
 
+  it('reads old names into a new composition, leaving the one it was given as it was', () => {
+    const color = Object.freeze({ rule: 'replace', path: 'hue' });
+    const raw = { ...withVoice({ hold: 'after' }), rules: { color } };
+    const before = JSON.stringify(raw);
+    const c = load(raw);
+    expect(c?.voices[0]?.freeze).toBe('after');
+    expect(c?.rules?.color).toEqual({ rule: 'replace', type: 'ink' });
+    expect(JSON.stringify(raw)).toBe(before);
+  });
+
   it('reads a voice saved with locus as role', () => {
     const v = load(withVoice({ locus: 'tone' }))?.voices[0];
     expect(v?.role).toBe('tone');
