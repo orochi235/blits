@@ -1,4 +1,5 @@
 import { css, layersOf, type Pulled, partsOf, type Watched } from '@msb235/blits';
+import { sameSubject } from './ids.js';
 
 const DEPTH = 3;
 
@@ -65,7 +66,7 @@ export function pulledPose(
   for (const { columns, axes, subjects } of pulls) {
     if (axes === undefined) continue;
     let at = subjects.length - 1;
-    while (at >= 0 && !(subjects[at] === subject || Object.is(subjects[at], subject))) at--;
+    while (at >= 0 && !sameSubject(subjects[at], subject)) at--;
     if (at < 0) continue;
     for (const [name, column] of Object.entries(columns)) {
       const width = axes[name];

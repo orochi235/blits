@@ -1,3 +1,5 @@
+export const sameSubject = (a: unknown, b: unknown): boolean => a === b || Object.is(a, b);
+
 /** Numbers subjects as they cross the seam, holding the objects weakly. */
 export class Ids {
   private weak = new WeakMap<object, number>();

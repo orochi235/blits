@@ -1,20 +1,20 @@
 import { type Finder, type Hold, type Watched, type WatchedFrame, watched } from '@msb235/blits';
 import { Circles, type Ring, type Screen } from './circles.js';
-import { Ids } from './ids.js';
+import { Ids, sameSubject } from './ids.js';
 import { marksOf } from './marks.js';
 import { offered } from './offer.js';
 import { picking } from './picking.js';
-import { pulledPose, readPose } from './pose.js';
 import type {
   Command,
   Event,
   HoldInfo,
   MixInfo,
-  Sample,
   Source,
   SubjectInfo,
   VoiceInfo,
 } from './protocol.js';
+
+import { BACKFILL_MS, backfill, sampleOf } from './samples.js';
 
 /** What the page side of the panel can be told about the app; `offer()` tells it the same from afar. */
 export interface AgentOptions {
@@ -40,11 +40,6 @@ function ringOf(
     : { x: within.x, y: within.y ?? 0, r: within.r };
 }
 
-/** How far back a newly picked subject's plot is filled from history, ms. */
-const BACKFILL_MS = 10_000;
-const BACKFILL_STEP_MS = 100;
-
-const sameSubject = (a: unknown, b: unknown): boolean => a === b || Object.is(a, b);
 const knows = (e: Watched, subject: unknown): boolean =>
   e.knows?.(subject) ?? e.subjects().includes(subject);
 /** How often the subject list and the voices' weights are sent, ms. */
@@ -200,48 +195,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     if (text === lastList) return;
     lastList = text;
     emit({ kind: 'subjects', subjects: list });
-  };
-
-  const sampleOf = (
-    e: Watched,
-    frame: WatchedFrame<unknown, unknown>,
-    subject: unknown,
-  ): Sample | null => {
-    let pose: unknown;
-    for (const p of frame.probed) if (sameSubject(p.subject, subject)) pose = p.pose;
-    pose ??= pulledPose(e, frame.pulled, subject);
-    const read = pose === undefined;
-    if (read)
-      try {
-        pose = e.read(subject);
-      } catch {
-        return null;
-      }
-    const weights: Record<number, number> = {};
-    for (const h of frame.voices)
-      try {
-        weights[h.id] = h.weightOf(subject);
-      } catch {}
-    return { now: frame.now, ...readPose(pose, e), weights, read };
-  };
-
-  const backfill = (e: Watched, subject: unknown): Sample[] => {
-    const h = e.history;
-    const now = e.mix.now;
-    if (h === undefined || !Number.isFinite(now)) return [];
-    const out: Sample[] = [];
-    const from = Math.max(e.reach, now - Math.min(BACKFILL_MS, h.ms));
-    let prev = Number.NEGATIVE_INFINITY;
-    for (let i = 0; i <= BACKFILL_MS / BACKFILL_STEP_MS; i++) {
-      const t = from + i * BACKFILL_STEP_MS;
-      if (!(t < now)) break;
-      if (t === prev) continue;
-      prev = t;
-      try {
-        out.push({ now: t, ...readPose(e.read(subject, t), e), weights: {}, read: true });
-      } catch {}
-    }
-    return out;
   };
 
   const onFrame = (frame: WatchedFrame<unknown, unknown>) => {
