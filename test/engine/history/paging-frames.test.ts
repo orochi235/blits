@@ -24,7 +24,7 @@ it('prepares paged frames even when their paused time is still in memory', async
   await m.prepare(100);
   expect(m.project({ frame }).timestamp).toBe(100);
   m.seek({ frame });
-  expect(m.seq).toBe(frame);
+  expect(m.now).toBe(100);
 });
 
 it('prepares frames paged after the store took its asynchronous snapshot', async () => {
