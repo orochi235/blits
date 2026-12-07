@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { loop } from '../loop';
+import { frameTime, loop } from '../loop';
 
 interface CardPose {
   y: number;
@@ -55,6 +55,8 @@ function StageProvider({
       name: 'cards',
       history: { ms: 10_000, tape: createHistory },
     });
+    // Synced before anyone can cue on it, or a cue starts at 0 and the first frame finds its fade over.
+    m.sync(frameTime());
     setMix(m);
     const pose = { y: 0, scale: 1 };
     const stop = loop(m, root, (now) => {
