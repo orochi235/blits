@@ -67,7 +67,6 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
   const rate = (def: number) =>
     v ? f.number(def).step(0.05) : f.number(def).range(-1000, 1000).input().step(0.05);
 
-  const rated = `rate · now ${handle.rate.toFixed(2)}`;
   const schema = resolveConfigSchema(
     f.schema({
       weight: f
@@ -113,6 +112,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
             doubt: f.label(`doubt: ${doubt}`).section('seek', ONE_UP),
           }
         : {}),
+      currentRate: f.label(`now ${handle.rate.toFixed(2)}`).section('rate', ONE_UP),
       rate: f
         .group({
           to: rate(HELD.rate.to)
@@ -127,7 +127,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
             .label('set'),
         })
         .as('bar')
-        .section(rated, ONE_UP),
+        .section('rate', ONE_UP),
       ramp: f
         .group({
           to: rate(HELD.ramp.to)
@@ -144,7 +144,7 @@ export function LivePanel({ player, comp, id, subject, onActed }: LivePanelProps
           go: f.action(() => act(id, (h) => h.ramp(held.ramp.to, held.ramp.over))).label('ramp'),
         })
         .as('bar')
-        .section(rated, ONE_UP),
+        .section('rate', ONE_UP),
       ...(v && isMotion(v.patch)
         ? {
             aim: f
