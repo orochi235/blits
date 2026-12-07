@@ -33,10 +33,13 @@ describe('the voice panel', () => {
     expect(enabled('repeat', config(voice({ id: 'a', patch: keys, loop: true }), true))).toBe(true);
   });
 
-  it.each(['target', 'stagger'])('clears an optional %s containing only whitespace', (field) => {
-    const v = voice({ id: 'a', [field]: { code: '() => 1' } });
-    expect(written(v, field, '   ', new Map())[field as 'target' | 'stagger']).toBeUndefined();
-  });
+  it.each(['target', 'stagger'] as const)(
+    'clears an optional %s containing only whitespace',
+    (field) => {
+      const v = voice({ id: 'a', patch: keys, [field]: { code: '() => 1' } });
+      expect(written(v, field, '   ', new Map())[field]).toBeUndefined();
+    },
+  );
 
   it('holds the pass count while it repeats, and brings it back with Repeat off', () => {
     const kept = new Map<string, number>();
