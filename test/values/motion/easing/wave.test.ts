@@ -116,3 +116,9 @@ describe('wave', () => {
     expect(m.probe(subject).x).toBeCloseTo(3 * Math.sin(2 * Math.PI * 0.125), 9);
   });
 });
+
+it('ignores undefined depths when declaring and reading channels', () => {
+  const p = wave<unknown, Bob>(1000, { shape: 'square', depth: { x: undefined, y: 2 } });
+  expect(p.writes).toEqual(['y']);
+  expect(read(p, 0.25)).toEqual({ y: 2 });
+});

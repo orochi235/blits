@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A wave skips a channel whose optional depth is undefined.
+
 - Child marks on an owner’s remap land at the start of a final plateau.
 
 - Owner remaps reject backwards segments in easing data even when they fall between the samples used to check function easings.
