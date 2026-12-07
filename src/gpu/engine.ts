@@ -26,8 +26,9 @@ export interface GpuOptions {
  * An engine that folds `keys`, `wave`, `tween`, `spring`, `glide` and shader patch voices on the
  * GPU, into buffers a host draws from, and runs everything else as the stock `mixer` does. Each
  * frame, `gpuOf(m).channel(name)` gives the buffer for a channel the GPU folded, and
- * `gpuOf(m).read(name)` its values in JS from the previous frame; `probe`, `pull`, `project`, and
- * `seek` run on the CPU, through each shader patch's `at`.
+ * `gpuOf(m).read(name)` its values in JS, normally from the previous frame. The first successful
+ * read can wait for the current fold when no previous fold is available. `probe`, `pull`,
+ * `project`, and `seek` run on the CPU, through each shader patch's `at`.
  *
  * @category gpu
  */
@@ -37,12 +38,12 @@ export function gpu(opts: GpuOptions): Engine {
     runs: new Set<'fn' | 'keys' | 'motion'>(['fn', 'keys', 'motion']),
     create<I, O, H = unknown>(kit: Kit<O>, mixOpts: MixOptions<H>): Mix<I, O, H> {
       const m = made<I, O, H>(kit, mixOpts, Lanes);
-      const side = new GpuSide<I>(mixerOf(m) as never, opts.device);
-      sides.set(m, side as GpuSide<unknown>);
+      sides.set(m, new GpuSide<I>(mixerOf(m) as never, opts.device) as GpuSide<unknown>);
       const close = m.close.bind(m);
       m.close = () => {
-        side.close();
+        const side = sides.get(m);
         sides.delete(m);
+        side?.close();
         close();
       };
       return m;

@@ -36,6 +36,12 @@ export class Regions {
     return this.end;
   }
 
+  clear(): void {
+    this.held.clear();
+    this.store = new Float32Array(16);
+    this.end = 0;
+  }
+
   /** Places this frame's entries; past `cap` f32s, all of them afresh, holes dropped. */
   frame(entries: readonly Entry[], cap = Number.POSITIVE_INFINITY): Placement {
     const live = entries.reduce((n, e) => n + e.values.length, 0);

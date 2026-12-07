@@ -95,16 +95,18 @@ describe('gpu stand-in kernel', () => {
     await side.ready;
 
     z.fade({ over: 0 });
+    const at = vi.fn(() => ({ y: 1 }));
     m.cue({
       patch: shaderPatch<C, Values>(1000, {
         wgsl: 'out.y = 1.0;',
-        at: () => ({ y: 1 }),
+        at,
         writes: ['y'],
       }),
     });
     m.sync(32);
     expect(side.channel('x')).not.toBeNull();
     expect(side.channel('y')).toBeNull();
+    expect(at).not.toHaveBeenCalled();
     expect(side.reasons()).toEqual([
       {
         voice: undefined,
@@ -176,4 +178,99 @@ describe('gpu stand-in kernel', () => {
     expect(warn.mock.calls[0]?.[0]).toMatch(/wave's patch returns why from at\(\)/);
     warn.mockRestore();
   });
+});
+
+it('samples only reached and audible subjects with their effective shader weight', async () => {
+  const { d, m, side } = await compiled();
+  const reached = { x: 0 };
+  const muted = { x: 1 };
+  const excluded = { x: 2 };
+  side.subjects([reached, muted, excluded], () => ({}));
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  const at = vi.fn((_phase: number, _c: C, setting: { weight: number }) => ({ y: setting.weight }));
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      wgsl: 'out.y = 1.0;',
+      at,
+      writes: ['y'],
+    }),
+    target: (c) => c !== excluded,
+    weight: (c) => (c === reached ? 0.5 : 0),
+  });
+  m.sync(32);
+  expect(side.channel('y')).not.toBeNull();
+  expect(at.mock.calls.map(([, c, s]) => [c, s.weight])).toEqual([[reached, 0.5]]);
+  expect(Array.from(d.written('persub') as Float32Array)).toEqual([1, 0.5, 0, 0, 0, 0]);
+});
+
+it('keeps unrelated channels when a stand-in shader requires state', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  const m = mix<C, { x: number; y: number }>(kit({ x: sum(), y: sum() }), {
+    engine: gpu({ device: d.device }),
+  });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  m.cue({
+    patch: shaderPatch<C, { x: number; y: number }>(1000, {
+      wgsl: 'out.x = 1.0;',
+      at: (_time, _subject, s) => ({ x: s.keep(m, () => 1) }),
+      writes: ['x'],
+    }),
+  });
+  m.sync(16);
+  expect(side.channel('x')).toBeNull();
+  expect(side.channel('y')).not.toBeNull();
+});
+
+function fullSizeShader(width: number) {
+  return shaderPatch<C, P, Record<never, never>, 'values'>(1000, {
+    wgsl: 'out.y = table_values(0.0, 0.0);',
+    tables: { values: { width, height: 1 } },
+    at: () => ({ y: 1 }),
+    writes: ['y'],
+  }).with({ values: new Float32Array(width).fill(1) });
+}
+
+it('does not bind an oversized values buffer while hosting a shader', async () => {
+  const d = fakeDevice({ compile: 'held' });
+  Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
+  const m = mix<C, P>(kit({ y: sum() }), { engine: gpu({ device: d.device }) });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  m.cue({ patch: fullSizeShader(128) });
+  side.channel('y');
+  d.compiled();
+  await side.ready;
+  expect(side.channel('y')).not.toBeNull();
+  const at = vi.fn(() => ({ y: 1 }));
+  m.cue({ patch: shaderPatch<C, P>(1000, { wgsl: 'out.y = 1.0;', at, writes: ['y'] }) });
+  m.sync(16);
+  expect(side.channel('y')).toBeNull();
+  expect(at).not.toHaveBeenCalled();
+});
+
+it('keeps a staggered shader on the CPU when its fade curve exceeds the values budget', async () => {
+  const d = fakeDevice();
+  Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
+  const m = mix<C, P>(kit({ y: sum() }), { engine: gpu({ device: d.device }) });
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(0);
+  m.cue({
+    patch: fullSizeShader(124),
+    subjects: cells,
+    stagger: (c) => c.x * 100,
+    fade: { in: 100, ease: 'ease-in' },
+  });
+  expect(side.channel('y')).toBeNull();
+  await side.ready;
+  expect(side.channel('y')).toBeNull();
+  expect(side.reasons()[0]?.why).toContain('values buffer past the largest the device binds');
 });

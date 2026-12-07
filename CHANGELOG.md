@@ -14,6 +14,15 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Closing a GPU mix releases its registered subjects and per-frame host allocations.
+- GPU shader fallbacks account for their channel masks before binding the values buffer.
+- GPU admission counts staggered fade curves against the device’s values buffer limit.
+- When a shader fallback needs state or sends an event, unrelated channels can keep folding on the GPU.
+- GPU shader fallbacks check the device’s per-subject buffer limit before allocating rows or calling patches.
+- While a GPU shader compiles, its JavaScript fallback samples only reached, audible subjects and receives their effective weight.
+- GPU motion patches initialize only the subjects their voices reach.
+- GPU motion patches release their mirrors when the mix stops folding on the GPU.
+- GPU shader subject fields that are omitted upload as zero, including names inherited from Object.prototype.
 - Debugger snapshots retain shared channel values and read each ordinary output getter once.
 - Driver checks catch events emitted on the first paused frame, even in nested logs, and
   preserve array holes and named fields in their comparisons.

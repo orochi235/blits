@@ -63,6 +63,7 @@ export class Mirrors {
     packed: Float32Array,
     list: readonly I[],
     delays: Float64Array | null,
+    reach: Uint32Array | null = null,
   ): Mirror<I> {
     if (list !== this.list) {
       this.clear();
@@ -70,7 +71,13 @@ export class Mirrors {
     }
     this.asked.add(voice);
     let m = this.by.get(voice);
-    if (m === undefined || m.motions !== p.motions || m.packed !== packed || m.delays !== delays) {
+    if (
+      m === undefined ||
+      m.motions !== p.motions ||
+      m.packed !== packed ||
+      m.delays !== delays ||
+      m.reach !== reach
+    ) {
       // A patch has room for one watch: a voice cued again on it hands it over.
       for (const [v, other] of this.by)
         if (other.motions === p.motions) {
@@ -78,7 +85,7 @@ export class Mirrors {
           other.detach();
           this.by.delete(v);
         }
-      m = new Mirror(p.motions, list, packed, delays);
+      m = new Mirror(p.motions, list, packed, delays, reach);
       this.by.set(voice, m);
     }
     return m as Mirror<I>;
@@ -122,7 +129,9 @@ export class Mirrors {
     this.asked.clear();
     for (const m of this.by.values()) m.detach();
     this.by.clear();
+    this.list = [];
     this.placed = [];
+    this.length = 0;
     this.moved = true;
   }
 }

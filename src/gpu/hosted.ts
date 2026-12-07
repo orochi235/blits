@@ -1,5 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
-import { passAt, phaseAt, phaseBefore } from '../engine/time/clock.js';
+import { passAt, phaseAt, phaseBefore, silent, weighed } from '../engine/time/clock.js';
 import { checkWrites, type Voice } from '../engine/voice/voice.js';
 import { type Answers, varies } from './answers.js';
 import { type Laid, lay } from './lay.js';
@@ -8,7 +8,9 @@ import { widthOf } from './runners/keys.js';
 import { numbersOf } from './runners/keys-pack.js';
 import { gpuDescriptor } from './shader-patch.js';
 import { elapsedOf } from './table.js';
+import { reaches } from './unread.js';
 import type { GpuBuffer, GpuDevice } from './webgpu.js';
+import type { Weighs } from './weight.js';
 
 /** Where each channel sits in a hosted voice's numbers for one subject: a flag, then its value. */
 interface Slot {
@@ -59,6 +61,14 @@ export function hostRunner(codes: ChannelLookup): Runner {
 export function hostable<I>(voice: Voice<I, unknown>, answers: Answers<I>): boolean {
   if (gpuDescriptor(voice.patch) === undefined) return false;
   return !varies(voice as Voice<unknown, unknown>) || answers.of(voice).delays === null;
+}
+
+/** What the fold knows about a hosted voice's reach and weight. */
+export interface HostVoice<I> {
+  readonly voice: Voice<I, unknown>;
+  readonly reach: Uint32Array | null;
+  readonly weigh: Weighs;
+  readonly reads: Float32Array | null;
 }
 
 /** The setting `at` is handed here: its own, so `keep` and `send` reach nothing on the CPU. */
@@ -115,34 +125,37 @@ export class Hosted {
 
   /**
    * Works out each hosted voice's values for every subject in `list` and lays them from `from`; each
-   * voice's offset, undefined for one not hosted. Null where an `at` gave a value the GPU cannot
-   * read, or kept state or sent.
+   * voice's offset, undefined for one not hosted. A refusal names the voices that cannot be
+   * sampled here. Null means the rows do not fit.
    */
   place<I>(
     mix: Mixer<I, unknown>,
-    voices: readonly (Voice<I, unknown> | undefined)[],
+    voices: readonly (HostVoice<I> | undefined)[],
     list: readonly I[],
     codes: ChannelLookup,
     from: number,
-  ): (number | undefined)[] | null {
+    limit: number,
+  ): { offsets: (number | undefined)[] } | { refused: Voice<I, unknown>[] } | null {
     const layout = slotsOf(codes);
-    const rows = voices.map((v) =>
-      v === undefined ? undefined : this.values(mix, v, list, layout),
-    );
-    if (rows.includes(null)) return null;
-    const { placed, offsets, end } = lay(
-      rows as (Float32Array | undefined)[],
-      from,
-      (r) => r.length,
-    );
+    const count = voices.filter((v) => v !== undefined).length;
+    if ((from + count * list.length * layout.stride) * 4 > limit) return null;
+    const refused: Voice<I, unknown>[] = [];
+    const rows = voices.map((v) => {
+      if (v === undefined) return undefined;
+      const values = this.values(mix, v, list, layout);
+      if (values === null) refused.push(v.voice);
+      return values ?? undefined;
+    });
+    if (refused.length > 0) return { refused };
+    const { placed, offsets, end } = lay(rows, from, (r) => r.length);
     this.placed = placed;
     this.length = end - from;
-    return offsets;
+    return { offsets };
   }
 
   private values<I>(
     mix: Mixer<I, unknown>,
-    voice: Voice<I, unknown>,
+    { voice, reach, weigh, reads }: HostVoice<I>,
     list: readonly I[],
     layout: { slots: Slot[]; stride: number },
   ): Float32Array | null {
@@ -162,6 +175,10 @@ export class Hosted {
     const writes = voice.patch.writes as readonly string[];
     const slots = layout.slots.filter((slot) => writes.includes(slot.name));
     for (let i = 0; i < list.length; i++) {
+      if (!reaches(reach, i)) continue;
+      const weight = weighed(weigh.base * (reads?.[i] ?? 1), weigh.faded, 1);
+      if (silent(voice, weight)) continue;
+      s.weight = weight;
       const delta = voice.patch.at(phase, list[i] as I, s as never) as Record<string, unknown>;
       if (voice.unchecked) checkWrites(voice, delta);
       for (const slot of slots) {
@@ -174,6 +191,12 @@ export class Hosted {
       }
     }
     return this.refused ? null : out;
+  }
+
+  clear(): void {
+    this.placed = [];
+    this.length = 0;
+    this.setting.host = undefined;
   }
 
   /** Writes every hosted voice's values to `buffer`. */

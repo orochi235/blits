@@ -24,6 +24,15 @@ export interface TimingSlot {
   readonly latest: number;
 }
 
+/** A staggered fade's optional curve, stored in the values buffer beside the voice. */
+export function fadeCurve<I>(
+  voice: Voice<I, unknown>,
+  answer: Answer,
+): readonly number[] | undefined {
+  if (answer.delays === null || (voice.fade.in ?? 0) <= 0 || straight(voice.ease)) return undefined;
+  return curveData(voice.ease);
+}
+
 /**
  * f32s a voice's timing block takes: a delay per level, its reach mask where some registered
  * subject is not reached, a fade-in origin per level where it `fades` in, and each subject's level.
@@ -96,7 +105,7 @@ class Block {
     if (levels !== null) this.data.set(levels.values);
     if (reach !== null) new Uint32Array(this.data.buffer).set(reach, k);
     this.at = levels !== null && fades ? k + words : -1;
-    const curve = this.at >= 0 && !straight(voice.ease) ? curveData(voice.ease) : undefined;
+    const curve = fadeCurve(voice, answer);
     this.curve = curve === undefined ? null : Float32Array.from(curve);
     this.anchor = now;
     if (this.at < 0 || levels === null) {

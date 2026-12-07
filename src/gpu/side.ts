@@ -53,6 +53,7 @@ export class GpuSide<I> {
   private rested = false;
   private readonly kernels: Kernels;
   private readonly hosted = new Hosted();
+  private readonly unhostable = new WeakSet<Voice<I, unknown>>();
   private readonly twins = new Twins();
   private readonly regions = new Regions();
   private readonly mirrors = new Mirrors();
@@ -124,7 +125,6 @@ export class GpuSide<I> {
     this.readback.close(true);
     this.release();
     this.buffers.destroy();
-    this.answers = new Answers(this.mix);
     this.kernels.clear();
   }
 
@@ -132,6 +132,11 @@ export class GpuSide<I> {
   private release(): void {
     this.off = true;
     this.outputs.clear();
+    this.list = [];
+    this.fieldsOf = () => ({});
+    this.hosted.clear();
+    this.regions.clear();
+    this.answers = new Answers(this.mix);
     this.mirrors.clear();
     this.timings.close();
     this.reads.clear();
@@ -151,6 +156,7 @@ export class GpuSide<I> {
    * Call again when the list changes.
    */
   subjects(list: readonly I[], fieldsOf: (subject: I) => Record<string, number>): void {
+    if (this.off) return;
     const was = this.list;
     this.list = Object.freeze(list.slice());
     this.reads.relist(was, this.list);
@@ -250,7 +256,10 @@ export class GpuSide<I> {
       this.stale = true;
       throw error;
     }
-    if (this.outputs.size === 0) this.readback.forget();
+    if (this.outputs.size === 0) {
+      this.readback.forget();
+      this.mirrors.clear();
+    }
     this.rested = this.mix.restful();
   }
 
@@ -283,12 +292,12 @@ export class GpuSide<I> {
       channels,
       n,
       codes,
-      (v) => hostable(v, this.answers),
+      (v) => !this.unhostable.has(v) && hostable(v, this.answers),
     );
     let picked:
       | {
           choice: Choice<I>;
-          prepared: Exclude<ReturnType<typeof prepare<I>>, string>;
+          prepared: Extract<ReturnType<typeof prepare<I>>, { table: unknown }>;
           sample: Sample | null;
         }
       | undefined;
@@ -315,10 +324,14 @@ export class GpuSide<I> {
         this.dispatch();
         return;
       }
-      if (prepared !== 'unhosted') {
-        picked = { choice, prepared, sample };
-        break;
+      if (prepared === 'unhosted') continue;
+      if ('refused' in prepared) {
+        for (const v of prepared.refused) this.unhostable.add(v);
+        this.dispatch();
+        return;
       }
+      picked = { choice, prepared, sample };
+      break;
     }
     if (picked === undefined) {
       this.waiting = true;

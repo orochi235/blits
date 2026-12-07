@@ -10,7 +10,7 @@ import type { Entry, Placement, Regions } from './region.js';
 import { type ChannelLookup, type Packed, packOf, type Runner, unpack } from './runner.js';
 import { ROLE_PLACEHOLDER } from './stand-in.js';
 import { elapsedOf, type Slot, type Table, voiceTable } from './table.js';
-import { sizeOf, type Timings } from './timings.js';
+import { fadeCurve, sizeOf, type Timings } from './timings.js';
 import { unreadOf } from './unread.js';
 import { perSubject, type Weighs, weighsOf } from './weight.js';
 
@@ -45,19 +45,21 @@ export function roomOf<I>(
 ): Room {
   const p = packOf(v.patch, codes) as Extract<Packed, { runner: Runner }>;
   const rows = p.perSubject === undefined ? 0 : n * (p.runner.stride ?? 0);
-  const asks = varies(v as Voice<unknown, unknown>);
-  const block = asks ? sizeOf(answers.of(v), (v.fade.in ?? 0) > 0) : 0;
+  const answer = varies(v as Voice<unknown, unknown>) ? answers.of(v) : null;
+  const block = answer === null ? 0 : sizeOf(answer, (v.fade.in ?? 0) > 0);
+  const curve = answer === null ? 0 : (fadeCurve(v, answer)?.length ?? 0);
   const reads = perSubject(v) ? n : 0;
-  return { values: p.values.length, persub: rows + block + reads };
+  return { values: p.values.length + curve, persub: rows + block + reads };
 }
 
 /**
  * The frame's table and placement; 'unfit' where a mirror's stride disagreed and was unpacked, and
- * 'unhosted' where a hosted voice's values could not be worked out or would not fit.
+ * 'unhosted' where hosted values would not fit. Returns the refused voices where the host
+ * runner cannot sample their patches.
  */
 export function prepare<I>(
   p: Preparing<I>,
-): { table: Table; placed: Placement } | 'unfit' | 'unhosted' {
+): { table: Table; placed: Placement } | { refused: Voice<I, unknown>[] } | 'unfit' | 'unhosted' {
   const { mix, voices, runners, codes, list, answers, mirrors: all, timings, reads, hosting } = p;
   const mirrors: (Mirror<unknown> | undefined)[] = [];
   const weighs = voices.map((v) => weighsOf(mix, v));
@@ -76,8 +78,9 @@ export function prepare<I>(
       return { owner: v, values: packed.values };
     }
     const u = v as Voice<I, unknown>;
-    const delays = varies(u as Voice<unknown, unknown>) ? answers.of(u).delays : null;
-    const m = all.of(v, packed.perSubject, packed.values, list, delays);
+    const answer = varies(u as Voice<unknown, unknown>) ? answers.of(u) : null;
+    const delays = answer?.delays ?? null;
+    const m = all.of(v, packed.perSubject, packed.values, list, delays, answer?.reach ?? null);
     // A host reading only these buffers never samples, so the changes it made are committed here.
     const now = mix.now;
     const horizon = mix.horizonFor(v, 0, now);
@@ -103,14 +106,6 @@ export function prepare<I>(
   const timing = timings.place(mix, voices, answers, all.length);
   const read = reads.place(voices, all.length + timings.length);
   const from = all.length + timings.length + reads.length;
-  const host = p.hosted.place(
-    mix,
-    voices.map((v) => (hosting.has(v) ? v : undefined)),
-    list,
-    codes,
-    from,
-  );
-  if (host === null || (from + p.hosted.length) * 4 > p.limit) return 'unhosted';
   // Each fade curve's entry after every voice's, at `curves[k]` for voice k.
   const curves = voices.map((v, k) => {
     if (runners[k] === ROLE_PLACEHOLDER) return undefined;
@@ -119,6 +114,26 @@ export function prepare<I>(
     entries.push(c);
     return entries.length - 1;
   });
+  if (entries.reduce((n, e) => n + e.values.length, 0) * 4 > p.limit) return 'unhosted';
+  const host = p.hosted.place(
+    mix,
+    voices.map((voice, k) =>
+      hosting.has(voice)
+        ? {
+            voice,
+            reach: varies(voice as Voice<unknown, unknown>) ? answers.of(voice).reach : null,
+            weigh: weighs[k] as Weighs,
+            reads: reads.of(voice),
+          }
+        : undefined,
+    ),
+    list,
+    codes,
+    from,
+    p.limit,
+  );
+  if (host === null) return 'unhosted';
+  if ('refused' in host) return host;
   const placed = p.regions.frame(entries, p.limit / 4);
   const slots: Slot[] = runners.map((r, k) => {
     const c = curves[k];
@@ -126,7 +141,7 @@ export function prepare<I>(
     return {
       runner: r === ROLE_PLACEHOLDER ? NO_RUNNER : (p.index.get(r.key) as number),
       values: placed.offsets[k] as number,
-      sub: host[k] ?? (subs[k] as number),
+      sub: host.offsets[k] ?? (subs[k] as number),
       timing: timing[k],
       ...(c === undefined ? {} : { ease: placed.offsets[c] as number }),
       ...(w === undefined ? {} : { weights: w }),

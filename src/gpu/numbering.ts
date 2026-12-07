@@ -1,6 +1,7 @@
 import { absent } from '../engine/subject/numbers.js';
 import type { Segment } from '../values/motion/laws/stretch.js';
 import type { Motions } from '../values/motion/motions.js';
+import { reaches } from './unread.js';
 
 /** A run the patch has not made: a subject's first stretch, and its flags. */
 export interface Unmet {
@@ -25,9 +26,11 @@ export class Numbering<I> {
   constructor(
     private readonly motions: Motions<I>,
     private readonly list: readonly I[],
+    private readonly reach: Uint32Array | null = null,
   ) {
     this.slots = new Int32Array(list.length).fill(-1);
     list.forEach((subject, i) => {
+      if (!reaches(reach, i)) return;
       this.bySubject.set(subject, i);
       const s = motions.known(subject);
       if (s === undefined) {
@@ -67,7 +70,8 @@ export class Numbering<I> {
   }
 
   /** Unmet row `row`'s first stretch, worked out the first time it is asked. */
-  unmetAt(row: number): Unmet {
+  unmetAt(row: number): Unmet | undefined {
+    if (!reaches(this.reach, row)) return undefined;
     let u = this.unmet[row];
     if (u === undefined) {
       const run = this.motions.freshRun(this.list[row] as I);
