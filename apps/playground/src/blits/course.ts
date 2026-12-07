@@ -17,6 +17,9 @@ const NUMBERS: readonly [string, (p: Mixed) => number][] = [
   ['glow', (p) => p.glow],
 ];
 
+/** An unwritten color, spelled as `css` spells any color that shows nothing, so the two match. */
+const CLEAR = css([0, 0, 0, 0]);
+
 /**
  * Each voice's and group's track over `c`'s whole length, `n` samples spread across it, each on the
  * frame nearest its share of the length, or the length's end, and placed where that is: its
@@ -63,7 +66,7 @@ export function coursesOf(
           NUMBERS.forEach(([, read], j) => {
             rows?.[j]?.push(read(pose));
           });
-          colors.get(id)?.push(pose.color ? css(pose.color) : 'transparent');
+          colors.get(id)?.push(pose.color ? css(pose.color) : CLEAR);
         }
       }
       mix.drain();

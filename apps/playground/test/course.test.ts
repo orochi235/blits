@@ -141,3 +141,21 @@ describe('coursesOf, for a group yet to start', () => {
     expect(w.at(-1)).toBe(1);
   });
 });
+
+describe('coursesOf, for a voice that writes a clear color', () => {
+  it('reads it as the same color as none, so draws no color track', () => {
+    const c = comp([
+      voice({
+        id: 'clear',
+        start: 500,
+        patch: {
+          kind: 'fn',
+          period: 1000,
+          writes: ['color'],
+          at: '() => ({ color: [0, 0, 0, 0] })',
+        },
+      }),
+    ]);
+    expect(coursesOf(c, subjects, 0, 21).get('clear')?.channel).toBeUndefined();
+  });
+});
