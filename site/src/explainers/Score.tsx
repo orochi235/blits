@@ -50,8 +50,14 @@ function scene(c: Config): Scene<Syllable, Pose, Config> {
     attach: (m) => (c.sound ? choir(m, c.singers) : { close() {} }),
     events: () => {
       if (!Number.isFinite(c.cut)) return [];
-      const i = voices(c).findIndex((v) => v.name === CUT);
-      return [{ at: c.cut, afterSync: true, run: (_m, handles) => handles[i]?.fade() }];
+      const cut = voices(c).flatMap((v, i) => (v.name === CUT || v.name === 'chords 2' ? [i] : []));
+      return [{
+        at: c.cut,
+        afterSync: true,
+        run: (_m, handles) => {
+          for (const i of cut) handles[i]?.fade();
+        },
+      }];
     },
   };
 }
@@ -70,7 +76,7 @@ export default function Score() {
           the tracks below give each part one row. Each answer hangs from its line's{' '}
           <code>end</code>, each line from the answer before it, and each run of chords starts{' '}
           <code>with</code> what it plays under. Cut line 2 short and it fades out there with{' '}
-          <code>fade()</code>, and its answer, its chords, and everything after come in early.
+          <code>fade()</code>, Its backing chord fades with it, and the answer and everything after come in early.
         </>
       }
       draw={(ctx, frame, size, ink, c) => {
