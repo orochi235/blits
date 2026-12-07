@@ -168,6 +168,25 @@ describe('slopePolygon', () => {
   });
 });
 
+describe('a bar the view cuts or its fades overlap', () => {
+  const s = scaleOf(1000, 1000, 0);
+  it('cuts a bar starting before 0 at 0, partway up its fade in', () => {
+    const e = { start: -200, end: 800, fadeIn: 400, fadeOut: 0 };
+    expect(slopePolygon(e, s, 0, 8, 1000)).toBe('0,8 0,4 200,0 800,0 800,8');
+  });
+  it('closes at the view end partway up a fade in', () => {
+    const e = { start: 900, end: 2000, fadeIn: 200, fadeOut: 0 };
+    expect(slopePolygon(e, s, 0, 8, 1000)).toBe('900,8 1000,4 1000,8');
+  });
+  it('peaks where overlapping fades meet', () => {
+    const e = { start: 0, end: 1000, fadeIn: 800, fadeOut: 800 };
+    expect(slopePolygon(e, s, 0, 8, 1000)).toBe('0,8 500,3 1000,8');
+  });
+  it('draws nothing for a clip its group cuts before it starts', () => {
+    expect(clipPolygon(clip({ start: 3000, cut: { at: 2000, fade: 0 } }), s, 0, 8, 5000)).toBe('');
+  });
+});
+
 describe('rulerTicks', () => {
   it('labels every second where they fit', () => {
     expect(rulerTicks(3000, 860)).toEqual([0, 1000, 2000, 3000]);

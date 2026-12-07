@@ -59,19 +59,31 @@ export interface Extent {
   fadeOut: number;
 }
 
-/** A bar over `e` with its fades as slopes; an end past `viewEnd` is cut there at the height the
- *  bar has reached, so an open end runs flat to it. */
+/** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut
+ *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
+ *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view. */
 export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEnd: number): string {
-  const end = Math.min(e.end, viewEnd);
-  const outAt = Math.min(e.end - e.fadeOut, end);
-  const left = e.end > end ? Math.min(1, e.fadeOut > 0 ? (e.end - end) / e.fadeOut : 1) : 0;
-  const fmt = (x: number, y: number) => `${Math.round(x * 100) / 100},${y}`;
+  const lo = Math.max(0, e.start);
+  const hi = Math.min(e.end, viewEnd);
+  if (!(hi >= lo)) return '';
+  const fadeIn = Math.max(0, e.fadeIn);
+  const fadeOut = Math.max(0, e.fadeOut);
+  const level = (t: number) =>
+    Math.max(
+      0,
+      Math.min(1, fadeIn > 0 ? (t - e.start) / fadeIn : 1, fadeOut > 0 ? (e.end - t) / fadeOut : 1),
+    );
+  const overlap = e.start + fadeIn > e.end - fadeOut;
+  const meet = (e.start * fadeOut + e.end * fadeIn) / (fadeIn + fadeOut);
+  const times = (overlap ? [lo, meet, hi] : [lo, e.start + fadeIn, e.end - fadeOut, hi])
+    .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
+    .sort((a, b) => a - b);
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const fmt = (t: number, y: number) => `${round(s.x(t))},${round(y)}`;
   const points = [
-    fmt(s.x(e.start), top + h),
-    fmt(s.x(e.start + e.fadeIn), top),
-    fmt(s.x(outAt), top),
-    fmt(s.x(end), top + h * (1 - left)),
-    fmt(s.x(end), top + h),
+    fmt(lo, top + h),
+    ...times.map((t) => fmt(t, top + h * (1 - level(t)))),
+    fmt(hi, top + h),
   ];
   return points.filter((x, i) => x !== points[i - 1]).join(' ');
 }
