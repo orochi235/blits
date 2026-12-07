@@ -52,13 +52,13 @@ describe('voiceParams', () => {
       ['passes', '∞'],
       ['start', '200 ms'],
       ['rate', '0.5×'],
-      ['weight', '0.25'],
       ['fade in', '400 ms'],
       ['freeze', 'after'],
       ['role', 'r (blend)'],
       ['mark · peak', '300 ms'],
       ['tags', 'a, b'],
     ]);
+    expect(voiceParams(v, false)).toContainEqual(['weight', '0.25']);
   });
 
   it("shows a fn patch's step beside its state", () => {

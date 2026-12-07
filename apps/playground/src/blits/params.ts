@@ -57,8 +57,11 @@ function patchParams(p: PatchSource): Param[] {
   return out;
 }
 
-/** What a voice and a group both carry: when, how fast, from where, how it fades and holds. */
-function clockParams(x: Voice | Group): Param[] {
+/**
+ * What a voice and a group both carry: when, how fast, from where, how it fades and holds. A blend's
+ * member takes its weight from the blend's signal, so `blended` leaves out its own.
+ */
+function clockParams(x: Voice | Group, blended = false): Param[] {
   const out: Param[] = [];
   if (x.anchor !== undefined) {
     for (const key of ['start', 'in', 'out', 'end'] as const) {
@@ -69,7 +72,8 @@ function clockParams(x: Voice | Group): Param[] {
   if (x.start !== 0 && !placesStart(x.anchor)) out.push(['start', ms(x.start)]);
   if (x.rate !== 1) out.push(['rate', `${x.rate}×`]);
   if (x.seek !== undefined) out.push(['seek', ms(x.seek)]);
-  if (typeof x.weight === 'number' && x.weight !== 1) out.push(['weight', String(x.weight)]);
+  if (!blended && typeof x.weight === 'number' && x.weight !== 1)
+    out.push(['weight', String(x.weight)]);
   if (x.fade.in) out.push(['fade in', ms(x.fade.in)]);
   if (x.fade.out) out.push(['fade out', ms(x.fade.out)]);
   if (x.fade.ease !== undefined) out.push(['fade ease', easeName(x.fade.ease)]);
@@ -114,7 +118,7 @@ function spanParams(s: SpanSettings | undefined): Param[] {
 /** Every parameter a voice sets away from its default, the patch's first. Its `stagger`, `target`
  *  and `weight` expressions are steps of their own, and its owner an edge, so none is here. */
 export function voiceParams(v: Voice, blended: boolean): Param[] {
-  const out = [...patchParams(v.patch), ...passes(v.loop), ...clockParams(v)];
+  const out = [...patchParams(v.patch), ...passes(v.loop), ...clockParams(v, blended)];
   if (v.stepMs !== undefined) out.push(['step', ms(v.stepMs)]);
   if (v.catchUp !== undefined && v.catchUp !== 'exact') out.push(['catch-up', v.catchUp]);
   if (v.role !== undefined) out.push(['role', blended ? `${v.role} (blend)` : v.role]);
