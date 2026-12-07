@@ -15,15 +15,21 @@ const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), {
   history: { ms: 10_000, tape: createHistory },
 });
 
-let frame = 0;
+// The frame asked for, or undefined while the loop sleeps.
+let frame: number | undefined;
 
 function tick(now: number) {
-  m.sync(now);
-  draw();
-  frame = m.inert ? 0 : requestAnimationFrame(tick);
+  frame = undefined;
+  try {
+    m.sync(now);
+    draw();
+  } finally {
+    // A frame that throws still asks for the next, as `ticker` does.
+    if (!m.inert) frame = requestAnimationFrame(tick);
+  }
 }
 
 m.onWake(() => {
-  if (frame === 0) frame = requestAnimationFrame(tick);
+  frame ??= requestAnimationFrame(tick);
 });
 frame = requestAnimationFrame(tick);
