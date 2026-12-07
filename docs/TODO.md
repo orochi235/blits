@@ -343,6 +343,13 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
     and the renderer reads a negative value as the blend tag. Hold coverage at or above 0 (overshoot
     stops subtracting from the voices it folds with), or move the tag where coverage can't reach (the
     pose shape `toHex`, `css`, hosts, and the GPU path decode changes)?
+  - `core` D1: `track<number[]>().velocity()` read before the first sample returns the number 0, since the
+    track learns its width from its first sample (`fling` always samples first, so only direct `track`
+    users see it). Document the scalar 0, add a `width` option so it answers a zero array, or throw?
+  - `core.history.seek.restored` D13: a seek or read back undoes drops but not `mix.place` calls made after
+    the moment, so a subject placed later keeps its index and position at a frame where it had none, and
+    an `around` voice reading that frame finds it. Rewind `place` too, or are indices host bookkeeping
+    that, like the values a host writes, a seek never rewinds?
 
 The goal is to offer everything in blits it feasibly can (2026-10-09); the README lists what is
 built and what is deliberately not offered.

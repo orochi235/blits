@@ -70,10 +70,13 @@ answer whichever ones we can".
 - My calls over the ruling agents' proposals: the playground counts as a site demo (it mounts in the
   docs site), so App D21 is `fix` with `settle: false`; the ScoreLanes stories D9 is dismissed rather
   than copying the engine's anchoring into a story.
-- Next: the Codex delve kept filing while this ran. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists
-  what is still open beyond the TODO's questions (stress timeline, `core`, `core.fold.*` when written):
-  rule those the same way, reading the ledger at `~/.local/state/skulkr/blits/scour/<area>/ledger.json`
-  and the code at HEAD. Engine defects that change public behavior go to Mike as questions.
+- The second ingest (2026-12-06, late) ruled every open defect through `core.history.tape.tape`: 82
+  `fix`, 5 dismissed, and two more questions for Mike in `docs/TODO.md` (`core` D1, `restored` D13).
+  Overlapping fixes say so in their `why` (long-stagger f32 delays, the `Kernels.known` caches, pack-time
+  turn direction, leaving expiry, the `Numbering` reach mask): a fix run should batch each set together.
+- Next: the delve is still filing. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists what arrived
+  since; rule it the same way (ledger at `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, code at
+  HEAD), and send engine defects that change public behavior to Mike as questions.
 - Fix runs here ran their fixers on this Mac ("on local" in the log), not the fleet; check the config
   before starting the queued ones. The Codex delve (`scripts/skulkr-delve.mjs`) ran ~300 `codex exec`
   processes locally and pinned the machine.
