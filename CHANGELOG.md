@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A debugger hold's `step` and `seek` hand a watcher the frame read before them, as a sync does,
+  where it used to wait for the next sync or read.
 - Taking a debugger hold calls each held mix's `onWake` listeners, as the hold's rate and its free
   do, where it used to call only the transport's.
 - A debugger's `hold` through the entry of a mix dropped from its transport throws, where it used to

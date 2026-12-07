@@ -41,17 +41,27 @@ export function fit(t: Transport): void {
     c.unsync = swap(t, 'sync', (ts: number) => {
       // Refused before the frame is handed over, which a sync that throws does not end.
       checkHostTime(ts);
-      // A copy, as a watcher may drop its mix from the transport.
-      for (const m of [...t.members]) flush(m);
+      flushEach(t);
       const held = c.held;
       if (held === null) sync.call(t, ts);
       else held.sync(ts);
-      for (const m of t.members) age(m);
+      ageEach(t);
     });
   } else if (!wants && c.unsync !== null) {
     c.unsync();
     c.unsync = null;
   }
+}
+
+/** Hands each watcher the frame its mix read, as one begins: a sync, or a hold's seek or step. */
+export function flushEach(t: Transport): void {
+  // A copy, as a watcher may drop its mix from the transport.
+  for (const m of [...t.members]) flush(m);
+}
+
+/** Lets go of the subjects each mix read that the frame just begun leaves behind. */
+export function ageEach(t: Transport): void {
+  for (const m of t.members) age(m);
 }
 
 /**

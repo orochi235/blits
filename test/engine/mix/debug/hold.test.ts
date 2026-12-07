@@ -37,4 +37,22 @@ describe('holding', () => {
     h.free();
     m.close();
   });
+
+  it('hands a watcher the frame read before a step or a seek begins the next', () => {
+    const { m, e } = setup();
+    const seqs: number[] = [];
+    const off = e.watch((f) => seqs.push(f.seq));
+    const h = e.hold();
+    m.probe(a);
+    const read = m.seq;
+    h.step(50);
+    expect(seqs).toEqual([read]);
+    m.probe(a);
+    const stepped = m.seq;
+    h.seek(20);
+    expect(seqs).toEqual([read, stepped]);
+    h.free();
+    off();
+    m.close();
+  });
 });
