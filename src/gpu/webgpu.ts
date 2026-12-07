@@ -10,6 +10,7 @@ export interface GpuBuffer {
 }
 
 export interface GpuBindGroupLayout {
+  readonly label?: string;
   readonly __brand?: 'GPUBindGroupLayout';
 }
 
@@ -18,6 +19,7 @@ export interface GpuComputePipeline {
 }
 
 export interface GpuBindGroup {
+  readonly label?: string;
   readonly __brand?: 'GPUBindGroup';
 }
 
@@ -41,6 +43,7 @@ export interface GpuCommandEncoder {
 }
 
 export interface GpuShaderModule {
+  readonly label?: string;
   getCompilationInfo?(): Promise<{
     readonly messages: readonly {
       readonly type: string;
