@@ -241,7 +241,7 @@ const LAYER =
  */
 function travel(
   rule: NonNullable<ReturnType<typeof blendRuleOf>>,
-): Pick<ChannelCode, 'lerp' | 'lerpAll' | 'helpers'> {
+): Pick<ChannelCode, 'lerp' | 'lerpAll' | 'helpers' | 'keyHue'> {
   const held = rule.kind === 'stack';
   if (!held && rule.round !== undefined)
     return {
