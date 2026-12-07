@@ -1,4 +1,4 @@
-import { placementFault } from './anchor';
+import { MARKS, placementFault } from './anchor';
 import {
   type Composition,
   type Level,
@@ -14,8 +14,10 @@ import {
   MAX_TAGS,
   MAX_TEXT,
   MAX_VOICES,
+  type PatchSource,
+  periodOf,
 } from './composition';
-import { CSS } from './easing';
+import { isEase } from './easing';
 import { levelsOk } from './edit';
 import { parentOf, treeFault } from './groups';
 import { CHANNELS, COLOR_RULES, rulesFor, SWINGS, UNBOUNDED } from './kit';
@@ -36,18 +38,12 @@ const oneOf =
   (v: unknown) =>
     xs.includes(v);
 
-const easing = (v: unknown) =>
-  v === 'linear' ||
-  (str(v) && Object.hasOwn(CSS, v)) ||
-  (obj(v) && Array.isArray(v.bezier) && v.bezier.length === 4 && v.bezier.every(num)) ||
-  (obj(v) && count(v.steps) && opt(v.jump, oneOf('start', 'end')));
-
 const byChannel = (ok: (v: unknown) => boolean) => (v: unknown) =>
   obj(v) && Object.entries(v).every(([k, x]) => channel(k) && ok(x));
 const pair = (v: unknown) => Array.isArray(v) && v.length === 2 && v.every(num);
 const delta = (v: unknown) =>
   obj(v) && Object.entries(v).every(([k, x]) => channel(k) && (k === 'offset' ? pair(x) : num(x)));
-const stop = (v: unknown) => obj(v) && num(v.at) && delta(v.delta) && opt(v.ease, easing);
+const stop = (v: unknown) => obj(v) && num(v.at) && delta(v.delta) && opt(v.ease, isEase);
 const option = (v: unknown) => num(v) || (Array.isArray(v) && v.every(num)) || expr(v);
 
 function patch(p: unknown): boolean {
@@ -58,14 +54,15 @@ function patch(p: unknown): boolean {
         positive(p.period) &&
         Array.isArray(p.stops) &&
         p.stops.every(stop) &&
-        opt(p.ease, easing) &&
-        opt(p.easeBy, byChannel(easing)) &&
+        opt(p.ease, isEase) &&
+        opt(p.easeBy, byChannel(isEase)) &&
         opt(p.delayBy, byChannel(num))
       );
     case 'fn':
       return (
         positive(p.period) &&
         Array.isArray(p.writes) &&
+        p.writes.length > 0 &&
         p.writes.every(channel) &&
         str(p.at) &&
         opt(p.state, str) &&
@@ -87,17 +84,20 @@ function patch(p: unknown): boolean {
         channel(p.channel) &&
         obj(p.opts) &&
         Object.values(p.opts).every(option) &&
-        opt(p.ease, easing)
+        (p.kind === 'tween' ? opt(p.ease, isEase) : p.ease === undefined)
       );
     default:
       return false;
   }
 }
 
-const fade = (v: unknown) => obj(v) && opt(v.in, num) && opt(v.out, num) && opt(v.ease, easing);
+const fade = (v: unknown) => obj(v) && opt(v.in, num) && opt(v.out, num) && opt(v.ease, isEase);
 const placement = (v: unknown) => placementFault(v) === null;
 const texts = (max: number) => (v: unknown) => Array.isArray(v) && v.length <= max && v.every(str);
-const hit = (v: unknown) => obj(v) && num(v.at) && v.at >= 0 && str(v.event);
+/** Whether ms `at` falls in a pass `pass` long, as blits checks a hit or a mark; 0 or on without one. */
+const inPass = (at: unknown, pass: number | undefined) =>
+  num(at) && at >= 0 && (pass === undefined || at < pass);
+const hit = (pass?: number) => (v: unknown) => obj(v) && inPass(v.at, pass) && str(v.event);
 const announced = (v: unknown) =>
   obj(v) && str(v.name) && num(v.at) && opt(v.score, str) && opt(v.tags, texts(MAX_TAGS));
 
@@ -112,17 +112,20 @@ const hints = (v: unknown) =>
   opt(v.ballast, bool) &&
   opt(v.priority, strength);
 
-/** A voice's or group's `tags`, `score`, `hits`, and `marks`. */
-const marked = (v: Rec) =>
+/**
+ * A voice's or group's `tags`, `score`, `hits`, and `marks`, each hit and mark inside a pass `pass`
+ * long where it has one, and no mark under one of a voice's own five names.
+ */
+const marked = (v: Rec, pass?: number) =>
   opt(v.tags, texts(MAX_TAGS)) &&
   opt(v.score, str) &&
-  opt(v.hits, (x) => Array.isArray(x) && x.length <= MAX_HITS && x.every(hit)) &&
+  opt(v.hits, (x) => Array.isArray(x) && x.length <= MAX_HITS && x.every(hit(pass))) &&
   opt(
     v.marks,
     (x) =>
       obj(x) &&
       Object.keys(x).length <= MAX_MARKS &&
-      Object.values(x).every((at) => num(at) && at >= 0),
+      Object.entries(x).every(([name, at]) => !MARKS.includes(name) && inPass(at, pass)),
   );
 
 const voice = (v: unknown) =>
@@ -135,7 +138,7 @@ const voice = (v: unknown) =>
   opt(v.seek, num) &&
   opt(v.stepMs, (x) => num(x) && x >= 0) &&
   opt(v.catchUp, oneOf('exact', 'fresh')) &&
-  (bool(v.loop) || num(v.loop)) &&
+  (bool(v.loop) || count(v.loop)) &&
   (num(v.weight) || expr(v.weight)) &&
   fade(v.fade) &&
   patch(v.patch) &&
@@ -149,7 +152,7 @@ const voice = (v: unknown) =>
   opt(v.anchor, placement) &&
   opt(v.owner, str) &&
   opt(v.hints, hints) &&
-  marked(v);
+  marked(v, periodOf(v.patch as PatchSource));
 
 const fitStep = (v: unknown) =>
   obj(v) &&
@@ -233,7 +236,10 @@ const RULE_CHECKS: Record<string, (v: unknown) => boolean> = {
         : oneOf('oklch', 'oklab')(v.lerp)),
 };
 const rules = (v: unknown) =>
-  obj(v) && Object.entries(v).every(([ch, r]) => RULE_CHECKS[ch]?.(r) === true);
+  obj(v) &&
+  Object.entries(v).every(
+    ([ch, r]) => Object.hasOwn(RULE_CHECKS, ch) && RULE_CHECKS[ch]?.(r) === true,
+  );
 
 /** `raw` as a composition when it is a version 1 one of the right shape, else null. */
 export function load(raw: unknown): Composition | null {
@@ -256,26 +262,28 @@ export function load(raw: unknown): Composition | null {
   if (!opt(groups, (g) => Array.isArray(g) && g.length <= MAX_GROUPS && g.every(group)))
     return null;
   if (!groupsOk(raw as unknown as Composition)) return null;
-  // Saved and shared before blits split color into `color` and `ink`, as a `path` or a `lerp`.
-  const color = (raw.rules as Rec | undefined)?.color as Rec | undefined;
-  if (color !== undefined) {
-    const path = color.path ?? (color.lerp === 'oklch' ? 'hue' : 'linear');
-    color.type ??= path === 'hue' ? 'ink' : 'color';
-    delete color.path;
-    delete color.lerp;
+  return migrated(raw, voices as Rec[]) as unknown as Composition;
+}
+
+/** `raw` with the names saved and shared before blits renamed them, leaving `raw` as it was. */
+function migrated(raw: Rec, voices: Rec[]): Rec {
+  const out: Rec = { ...raw };
+  // Saved before blits split color into `color` and `ink`, as a `path` or a `lerp`.
+  const rules = raw.rules as Rec | undefined;
+  const color = rules?.color as Rec | undefined;
+  if (color !== undefined && ('path' in color || 'lerp' in color)) {
+    const { path: was, lerp, ...rest } = color;
+    const path = was ?? (lerp === 'oklch' ? 'hue' : 'linear');
+    out.rules = { ...rules, color: { type: path === 'hue' ? 'ink' : 'color', ...rest } };
   }
-  // Saved and shared before blits named them `freeze` and `role`.
-  for (const v of voices as Rec[]) {
-    if ('hold' in v) {
-      v.freeze ??= v.hold;
-      delete v.hold;
-    }
-    if ('locus' in v) {
-      v.role ??= v.locus;
-      delete v.locus;
-    }
-  }
-  return raw as unknown as Composition;
+  // Saved before blits named them `freeze` and `role`.
+  if (voices.some((v) => 'hold' in v || 'locus' in v))
+    out.voices = voices.map(({ hold, locus, ...v }) => ({
+      ...v,
+      ...(v.freeze === undefined && hold !== undefined ? { freeze: hold } : {}),
+      ...(v.role === undefined && locus !== undefined ? { role: locus } : {}),
+    }));
+  return out;
 }
 
 // base64url of the UTF-8 bytes: plain base64's `+` would come back from URLSearchParams as a space.

@@ -1,11 +1,12 @@
 import type { FlowPortTone } from '@pg/widgets/FlowDiagram/types';
-import { answers, waitOn } from './anchor';
+import { findsOnly, markQueryFor, waitOn, waitsOnSelfIn } from './anchor';
 import { blendOf, setBlend, withVoice } from './blend';
 import { type Composition, type Group, isExpr, type Voice } from './composition';
 import { setGroup } from './groupEdits';
 import { underSpan } from './groups';
 import { load } from './load';
 import { sameJson } from './same';
+import { markOf } from './timing';
 
 /**
  * What a port of a diagram node does when dragged in the Both tab. A voice or group takes a weight
@@ -66,27 +67,33 @@ function placed(
   c: Composition,
   node: string,
   slot: 'start' | 'end',
-  from: { name: string; score?: string; owner?: string },
+  from: Voice | Group | { mark: string; score?: string },
   edge: 'start' | 'end',
 ): Composition {
   const id = idOf(node);
   const item = itemOf(c, node);
-  if (!item || item.name === from.name || (slot === 'start' && underSpan(c, id))) return c;
-  // blits looks for a name only among the asker's siblings on its score.
-  if ('id' in from && !answers(item, from)) return c;
-  const { name } = from;
-  const anchor = waitOn(item.anchor, slot, name, edge);
+  const name = 'mark' in from ? from.mark : from.name;
+  if (!item || item.name === name || (slot === 'start' && underSpan(c, id))) return c;
+  // blits looks for a name only among the asker's siblings on its score, where another sharing it
+  // may answer instead, and for the host's mark only there or under a query naming its score.
+  const q =
+    'mark' in from ? markQueryFor(item, name, from.score) : findsOnly(c, item, from) && name;
+  if (!q) return c;
+  const anchor = waitOn(item.anchor, slot, q, edge);
   if (sameJson(anchor, item.anchor)) return c;
-  if ('patch' in item) return withVoice(c, { ...item, anchor });
-  return setGroup(c, { ...item, anchor });
+  const next =
+    'patch' in item ? withVoice(c, { ...item, anchor }) : setGroup(c, { ...item, anchor });
+  // A blend passes the anchor to every member, the source among them; a loop closes on itself.
+  return waitsOnSelfIn(c, next) ? c : next;
 }
 
 /**
  * `c` with the edge a drag from port `a` to port `b` describes, or null when it describes none,
- * changes nothing, or leaves something `load` refuses. A signal dropped on a voice's or group's top
- * becomes its `weight`, or a blend's signal for a voice in one. From a start or end, or a mark, to
- * a start or end anchors the second to the first: `{ with }` its start or a mark, `{ after }` its
- * end. A drag the other way, from a top or a start onto a signal or a mark, is read in reverse.
+ * changes nothing, leaves something `load` refuses, or leaves a voice or group waiting on itself.
+ * A signal dropped on a voice's or group's top becomes its `weight`, or a blend's signal for a
+ * voice in one. From a start or end, or a mark, to a start or end anchors the second to the first:
+ * `{ with }` its start or a mark, `{ after }` its end. A drag the other way, from a top or a start
+ * onto a signal or a mark, is read in reverse.
  * Under a span, a start is the span's to place and is refused.
  */
 export function wired(
@@ -103,7 +110,9 @@ export function wired(
   if (rf === 'signal') {
     if (rt === 'weight') next = weighted(c, to.node, code.get(from.node) ?? '');
   } else if (rf !== 'weight' && (rt === 'start' || rt === 'end')) {
-    const source = rf === 'mark' ? { name: idOf(from.node) } : itemOf(c, from.node);
+    const mark = markOf(from.node);
+    const source =
+      rf === 'mark' ? mark && { mark: mark.name, score: mark.score } : itemOf(c, from.node);
     if (source !== undefined) next = placed(c, to.node, rt, source, rf === 'end' ? 'end' : 'start');
   }
   return next !== c && load(next) !== null ? next : null;

@@ -1,4 +1,4 @@
-import type { Easing } from '@msb235/blits';
+import type { Ease } from '@pg/blits/easing';
 import { toBlits, toWeasel } from '@pg/blits/easing';
 import { EasingPicker, PropertyControl, PropertyRow } from '@weasel-js/ui';
 import { useBurst } from './drafting';
@@ -12,22 +12,21 @@ const JUMPS: { value: Jump; label: string }[] = [
   { value: 'start', label: 'jump at start' },
 ];
 
-const isSteps = (e: Easing | undefined): e is Steps =>
+const isSteps = (e: Ease | undefined): e is Steps =>
   typeof e === 'object' && e !== null && 'steps' in e;
 
 /** A blits ease in a word or two, for a cell too small for the curve. */
-export function easeName(e: Easing | undefined): string {
+export function easeName(e: Ease | undefined): string {
   if (e === undefined) return 'linear';
   if (typeof e === 'string') return e;
-  if (typeof e === 'function') return 'function';
-  return isSteps(e) ? `${e.steps} steps` : 'bezier';
+  return isSteps(e) ? `${e.steps} steps` : 'bezier' in e ? 'bezier' : 'linear points';
 }
 
 export interface EaseFieldProps {
   label: string;
   /** Undefined leaves blits' default for the field. */
-  value: Easing | undefined;
-  onChange(e: Easing | undefined): void;
+  value: Ease | undefined;
+  onChange(e: Ease | undefined): void;
   /** What an unset value follows instead, offered as a toggle rather than shown as linear. */
   inherit?: string;
   /** The row's help text, such as the blits doc comment of the field it writes. */

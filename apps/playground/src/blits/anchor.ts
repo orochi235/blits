@@ -25,7 +25,39 @@ export const answers = (
   x.score === (score ?? asker.score) &&
   (score !== undefined || x.owner === asker.owner);
 
+/**
+ * Whether blits reads the host's announced marks for `asker`'s query `q`, as `timeOf` does: never
+ * for a `writes` query, else for one naming a score, or an asker no group holds.
+ */
+export const hears = (asker: { owner?: string }, q: Query): boolean =>
+  q.writes === undefined && (q.score !== undefined || asker.owner === undefined);
+
+/**
+ * How `asker` names the mark the host announces as `name` on `score`: by the name alone where blits
+ * looks for it on the asker's own score, by a query naming the score where it does not, and
+ * undefined where no query of the asker's can hear an unscored mark.
+ */
+export function markQueryFor(
+  asker: { score?: string; owner?: string },
+  name: string,
+  score: string | undefined,
+): string | Query | undefined {
+  if (score === asker.score && hears(asker, { name })) return name;
+  return score === undefined ? undefined : { name, score };
+}
+
 type Item = Voice | Group;
+
+/**
+ * Whether a name query of `asker`'s finds `x` and nothing else: no other voice or group it could
+ * pick shares `x`'s name, so no resolver can land on another.
+ */
+export const findsOnly = (c: Composition, asker: Item, x: Item): boolean =>
+  answers(asker, x) &&
+  ![...c.voices, ...(c.groups ?? [])].some(
+    (y) => y.id !== x.id && y.id !== asker.id && y.name === x.name && answers(asker, y),
+  );
+
 /** A side of a placement: its start (`start` or `in`) or its out (`out` or `end`). */
 type Side = 'start' | 'out';
 interface Wait {
@@ -57,6 +89,13 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
         (q.writes === undefined ||
           ('patch' in y && (writesOf(y.patch) as string[]).includes(q.writes))),
     );
+    // As blits refuses it: its own name, with no other item answering to it.
+    if (asker === self && met.length === 0 && q.name === self.name)
+      if ((q.score ?? self.score) === self.score)
+        return [
+          { x: self, side: 'start' },
+          { x: self, side: 'out' },
+        ];
     const resolver = q.resolver ?? 'last';
     const picked =
       met.length > 1 && (resolver === 'first' || resolver === 'last')
@@ -86,6 +125,18 @@ export function waitsOnSelf(c: Composition, x: Item, placement: Placement): bool
   return false;
 }
 
+/** Whether a voice or group whose anchor `next` changed from `c`'s waits on itself in `next`. */
+export function waitsOnSelfIn(c: Composition, next: Composition): boolean {
+  const all = (k: Composition) => [...k.voices, ...(k.groups ?? [])];
+  const was = new Map(all(c).map((x) => [x.id, JSON.stringify(x.anchor)]));
+  return all(next).some(
+    (x) =>
+      x.anchor !== undefined &&
+      was.get(x.id) !== JSON.stringify(x.anchor) &&
+      waitsOnSelf(next, x, x.anchor),
+  );
+}
+
 /**
  * The first voice `x` can wait on by a plain name: a sibling on its score, the only voices blits
  * looks among for a name. Undefined when there is none.
@@ -98,7 +149,8 @@ export const MARKS: readonly string[] = ['start', 'in', 'coast', 'out', 'end'] s
 const RESOLVERS = ['last', 'first', 'next', 'earliest', 'latest'];
 const QUERY = ['score', 'name', 'tag', 'writes', 'resolver'];
 const SUGAR = ['after', 'with', 'before'];
-const MAX_DEPTH = 4;
+// blits nests joins without limit; this only bounds the recursion a pasted or loaded anchor drives.
+const MAX_DEPTH = 32;
 
 const extra = (v: Rec, known: readonly string[]) => Object.keys(v).find((k) => !known.includes(k));
 
@@ -108,6 +160,7 @@ function queryFault(q: unknown): string | null {
   const odd = extra(q, QUERY);
   if (odd !== undefined) return `a query has no "${odd}"`;
   for (const k of QUERY) if (q[k] !== undefined && !str(q[k])) return `a query's ${k} is text`;
+  if (q.name === '') return 'names no voice';
   if (q.resolver !== undefined && !RESOLVERS.includes(q.resolver as string))
     return `a resolver is one of ${RESOLVERS.join(', ')}`;
   return null;
@@ -159,7 +212,7 @@ export function placementFault(p: unknown): string | null {
 export function waitOn(
   p: Placement | undefined,
   slot: 'start' | 'end',
-  name: string,
+  name: string | Query,
   edge: 'start' | 'end',
 ): Placement {
   const { [slot === 'start' ? 'in' : 'out']: _, ...rest } = p ?? {};
@@ -180,27 +233,50 @@ export function parsePlacement(text: string): { placement?: Placement } | { erro
   return Object.keys(raw as Rec).length > 0 ? { placement: raw as Placement } : {};
 }
 
-/** Placements to start from, by what each does; `name` is another voice's. */
-export const PLACEMENTS: Record<string, (name: string) => Placement> = {
-  'start after it ends': (name) => ({ start: { after: name } }),
-  'start with it': (name) => ({ start: { with: name } }),
-  'start 200 ms before it': (name) => ({ start: { before: name, by: 200 } }),
-  'start when its last pass ends': (name) => ({ start: { of: name, mark: 'coast' } }),
-  'be fully in 100 ms after it is': (name) => ({ in: { of: name, mark: 'in', by: 100 } }),
-  'start at the mark "peak" it places inside itself': (name) => ({
-    start: { of: name, mark: 'peak' },
-  }),
-  'fade out when it starts': (name) => ({ out: { with: name } }),
-  'start at 1 s, be gone by 3 s': () => ({ start: 1000, end: 3000 }),
-  'start with the mark "beat"': () => ({ start: { with: 'beat' } }),
-  'start after the first voice tagged "lead"': () => ({
-    start: { after: { tag: 'lead', resolver: 'first' } },
-  }),
-  'start after the last voice writing glow': () => ({ start: { after: { writes: 'glow' } } }),
-  'start after it and "beat" both': (name) => ({
-    start: { all: [{ after: name }, { with: 'beat' }] },
-  }),
-  'start after it or "beat", whichever is first': (name) => ({
-    start: { any: [{ after: name }, { with: 'beat' }] },
-  }),
+/** A placement to start from: `make` it from another voice's name. */
+export interface Preset {
+  make(name: string): Placement;
+  /** It waits on the mark "beat" the host announces with no score. */
+  beat?: true;
+}
+
+/** Placements to start from, by what each does. */
+export const PLACEMENTS: Record<string, Preset> = {
+  'start after it ends': { make: (name) => ({ start: { after: name } }) },
+  'start with it': { make: (name) => ({ start: { with: name } }) },
+  'start 200 ms before it': { make: (name) => ({ start: { before: name, by: 200 } }) },
+  'start when its last pass ends': { make: (name) => ({ start: { of: name, mark: 'coast' } }) },
+  'be fully in 100 ms after it is': {
+    make: (name) => ({ in: { of: name, mark: 'in', by: 100 } }),
+  },
+  'start at the mark "peak" it places inside itself': {
+    make: (name) => ({ start: { of: name, mark: 'peak' } }),
+  },
+  'fade out when it starts': { make: (name) => ({ out: { with: name } }) },
+  'start at 1 s, be gone by 3 s': { make: () => ({ start: 1000, end: 3000 }) },
+  'start with the mark "beat"': { make: () => ({ start: { with: 'beat' } }), beat: true },
+  'start after the first voice tagged "lead"': {
+    make: () => ({ start: { after: { tag: 'lead', resolver: 'first' } } }),
+  },
+  'start after the last voice writing glow': {
+    make: () => ({ start: { after: { writes: 'glow' } } }),
+  },
+  'start after it and "beat" both': {
+    make: (name) => ({ start: { all: [{ after: name }, { with: 'beat' }] } }),
+    beat: true,
+  },
+  'start after it or "beat", whichever is first': {
+    make: (name) => ({ start: { any: [{ after: name }, { with: 'beat' }] } }),
+    beat: true,
+  },
 };
+
+/** Why `x` cannot use `preset`, or null when it can: one waiting on an unscored "beat" needs an
+ *  asker that hears it. */
+export const presetFault = (
+  x: { score?: string; owner?: string },
+  preset: Preset,
+): string | null =>
+  preset.beat && markQueryFor(x, 'beat', undefined) !== 'beat'
+    ? 'in a group or on a score, an unscored "beat" is never heard'
+    : null;

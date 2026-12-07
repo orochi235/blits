@@ -73,6 +73,47 @@ describe('load', () => {
     expect(load({ ...copy(), rules: blend })?.rules).toEqual(blend);
   });
 
+  it('accepts every ease blits builds as data, and refuses one it would throw on', () => {
+    const fadeWith = (ease: unknown) => withVoice({ fade: { in: 100, ease } });
+    for (const ease of [
+      'easeInQuad',
+      'easeOutBounce',
+      { linear: [0, 0.2, 1] },
+      { linear: [0, [0.5, 0.2, 0.8]] },
+      { steps: 4, jump: 'both' },
+      { steps: 2, jump: 'none' },
+    ])
+      expect(load(fadeWith(ease)), JSON.stringify(ease)).not.toBeNull();
+    for (const ease of [
+      'easeInWobble',
+      'toString',
+      { linear: [0] },
+      { linear: [0, 'x'] },
+      { steps: 1, jump: 'none' },
+      { steps: 2, jump: 'sideways' },
+      { bezier: [1.5, 0, 1, 1] },
+    ])
+      expect(load(fadeWith(ease)), JSON.stringify(ease)).toBeNull();
+  });
+
+  it('types every ease as data, so a function, which no file carries, does not compile', () => {
+    const fade: Composition['voices'][number]['fade'] = {
+      // @ts-expect-error a function ease would be lost on export
+      ease: (u: number) => u * u,
+    };
+    expect(fade.ease).toBeTypeOf('function');
+  });
+
+  it('refuses a mark or hit blits would not cue: a reserved name, or past the pass', () => {
+    const keys = { kind: 'keys', period: 500, stops: [] };
+    const at = (over: Record<string, unknown>) => load(withVoice({ patch: keys, ...over }));
+    expect(at({ marks: { peak: 499 }, hits: [{ at: 499, event: 'x' }] })).not.toBeNull();
+    expect(at({ marks: { end: 200 } })).toBeNull();
+    expect(at({ marks: { peak: 600 } })).toBeNull();
+    expect(at({ marks: { peak: 500 } })).toBeNull();
+    expect(at({ hits: [{ at: 600, event: 'x' }] })).toBeNull();
+  });
+
   it('reads a color rule saved with a path or a lerp as its type', () => {
     for (const [old, type] of [
       [{ path: 'hue' }, 'ink'],
@@ -92,6 +133,16 @@ describe('load', () => {
     expect(v?.freeze).toBe('after');
     expect(v).not.toHaveProperty('hold');
     expect(load(withVoice({ hold: 'after', freeze: 'before' }))?.voices[0]?.freeze).toBe('before');
+  });
+
+  it('reads old names into a new composition, leaving the one it was given as it was', () => {
+    const color = Object.freeze({ rule: 'replace', path: 'hue' });
+    const raw = { ...withVoice({ hold: 'after' }), rules: { color } };
+    const before = JSON.stringify(raw);
+    const c = load(raw);
+    expect(c?.voices[0]?.freeze).toBe('after');
+    expect(c?.rules?.color).toEqual({ rule: 'replace', type: 'ink' });
+    expect(JSON.stringify(raw)).toBe(before);
   });
 
   it('reads a voice saved with locus as role', () => {
@@ -135,6 +186,8 @@ describe('load', () => {
       { ...copy(), voices: [voice(), voice()] },
       withVoice({ hue: '210' }),
       withVoice({ loop: 'yes' }),
+      withVoice({ loop: 1.5 }),
+      withVoice({ loop: 0 }),
       withVoice({ weight: 'level("lift")' }),
       withVoice({ weight: {} }),
       withVoice({ stagger: '(s) => 1' }),
@@ -150,9 +203,11 @@ describe('load', () => {
       withVoice({ patch: { kind: 'keys', period: 1200, stops: [{ at: 0 }] } }),
       withVoice({ patch: { kind: 'keys', period: 1200, stops: [], ease: 'wobbly' } }),
       withVoice({ patch: { kind: 'fn', period: 1, writes: ['size'], at: '() => ({})' } }),
-      withVoice({ patch: { kind: 'fn', period: 1, writes: [] } }),
+      withVoice({ patch: { kind: 'fn', period: 1, writes: [], at: '(p) => ({ glow: p })' } }),
       withVoice({ patch: { kind: 'spring', channel: 'size', opts: {} } }),
       withVoice({ patch: { kind: 'spring', channel: 'turn', opts: { to: 'far' } } }),
+      withVoice({ patch: { kind: 'spring', channel: 'turn', opts: {}, ease: 'ease-in' } }),
+      withVoice({ patch: { kind: 'glide', channel: 'turn', opts: {}, ease: 'linear' } }),
       withVoice({ patch: { kind: 'shake', period: 1 } }),
       withVoice({ patch: { kind: 'keys', period: 1, stops: [], easeBy: { size: 'ease' } } }),
       withVoice({ patch: { kind: 'keys', period: 1, stops: [], delayBy: { scale: '200' } } }),
@@ -221,6 +276,12 @@ describe('the share hash', () => {
     const hash = toHash(c);
     expect(hash).toMatch(/^c=[\w-]+$/);
     expect(fromHash(`#${hash}`)).toEqual(c);
+  });
+
+  it('gives null for a rule on a channel named after an Object property', () => {
+    const raw = `{"rules":{"__proto__":{}},${JSON.stringify(copy()).slice(1)}`;
+    expect(load(JSON.parse(raw))).toBeNull();
+    expect(load({ ...copy(), rules: { constructor: { rule: 'sum' } } })).toBeNull();
   });
 
   it('gives null for garbage, a missing key, or an invalid composition', () => {

@@ -1,11 +1,9 @@
-import { PLACEMENTS, parsePlacement, waitableOf } from '@pg/blits/anchor';
+import { PLACEMENTS, parsePlacement, presetFault, waitableOf } from '@pg/blits/anchor';
 import type { LeafRenderer } from '@weasel-js/labkit';
 import { Button, type LeafContext, MenuButton } from '@weasel-js/ui';
 import { useState } from 'react';
 import g from './Group.module.css';
 import { ExprRow, Row, useSpec } from './SpecFields';
-
-const INSERTS = Object.keys(PLACEMENTS).map((k) => ({ value: k, label: k }));
 
 /**
  * The anchor, blits' `Placement` typed as JSON, with a menu of ones to start from that point at
@@ -17,6 +15,12 @@ function AnchorRow({ row }: { row: LeafContext }) {
   const { x, comp, spanned } = useSpec();
   const [error, setError] = useState<string | null>(null);
   const it = waitableOf(comp, x)?.name;
+  const inserts = Object.entries(PLACEMENTS).map(([k, preset]) => {
+    const fault = presetFault(x, preset);
+    return fault === null
+      ? { value: k, label: k }
+      : { value: k, label: k, disabled: true, disabledReason: fault };
+  });
   const commit = (text: string) => {
     const r = parsePlacement(text);
     setError('error' in r ? r.error : null);
@@ -39,13 +43,13 @@ function AnchorRow({ row }: { row: LeafContext }) {
         <MenuButton
           label="insert…"
           aria-label="insert an anchor"
-          items={INSERTS}
+          items={inserts}
           disabled={it === undefined}
           disabledReason="no voice to wait on"
           onAction={(k) => {
-            const make = PLACEMENTS[k];
-            if (it === undefined) return;
-            if (make) commit(JSON.stringify(make(it)));
+            const preset = PLACEMENTS[k];
+            if (it === undefined || !preset || presetFault(x, preset) !== null) return;
+            commit(JSON.stringify(preset.make(it)));
           }}
         />
         {x.anchor && (

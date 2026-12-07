@@ -52,13 +52,25 @@ describe('voiceParams', () => {
       ['passes', '∞'],
       ['start', '200 ms'],
       ['rate', '0.5×'],
-      ['weight', '0.25'],
       ['fade in', '400 ms'],
       ['freeze', 'after'],
       ['role', 'r (blend)'],
       ['mark · peak', '300 ms'],
       ['tags', 'a, b'],
     ]);
+    expect(voiceParams(v, false)).toContainEqual(['weight', '0.25']);
+  });
+
+  it("shows a fn patch's step beside its state", () => {
+    const patch = {
+      kind: 'fn' as const,
+      period: 500,
+      writes: ['glow' as const],
+      at: '(p, s, st) => ({ glow: st })',
+      state: '() => 0',
+      step: '(st) => st + 1',
+    };
+    expect(voiceParams(voice({ patch }), false)).toContainEqual(['state step', '(st) => st + 1']);
   });
 
   it('shows an anchored start as anchored, not as its unused number', () => {
@@ -91,12 +103,25 @@ describe('groupParams', () => {
   });
 });
 
+describe('groupParams marks', () => {
+  it('shows a mark placed on a group, as on a voice', () => {
+    expect(groupParams(group({ id: 'g', marks: { chorus: 300 } }))).toContainEqual([
+      'mark · chorus',
+      '300 ms',
+    ]);
+  });
+});
+
 describe('levelParams and paramLine', () => {
   it('shows an emptied fit list as no fit, apart from the unset default', () => {
     const span = (fit?: FitStep[]) =>
       groupParams(group({ id: 's', kind: 'span', span: fit === undefined ? {} : { fit } }));
     expect(span([])).toContainEqual(['fit', 'none']);
     expect(span().find(([k]) => k === 'fit')).toBeUndefined();
+    expect(span([{ kind: 'shed' }, { kind: 'overrun', cap: 1.1 }])).toContainEqual([
+      'fit',
+      'shed → overrun cap 1.1',
+    ]);
   });
 
   it('gives a level its value and range, and a line of params', () => {

@@ -1,6 +1,16 @@
-import type { Easing, Hit, Placement } from '@msb235/blits';
+import type { Hit, Placement } from '@msb235/blits';
 import { placesStart } from './anchor';
-import type { Expr, Group, Hints, Level, PatchSource, SpanSettings, Voice } from './composition';
+import type {
+  Expr,
+  FitStep,
+  Group,
+  Hints,
+  Level,
+  PatchSource,
+  SpanSettings,
+  Voice,
+} from './composition';
+import type { Ease } from './easing';
 
 /** One parameter as a node shows it: its name, then its value. */
 export type Param = readonly [label: string, value: string];
@@ -8,7 +18,7 @@ export type Param = readonly [label: string, value: string];
 const MAX_VALUE = 24;
 const clip = (s: string) => (s.length > MAX_VALUE ? `${s.slice(0, MAX_VALUE - 1)}…` : s);
 const ms = (n: number) => `${n} ms`;
-const easeName = (e: Easing) => (typeof e === 'string' ? e : 'custom');
+const easeName = (e: Ease) => (typeof e === 'string' ? e : 'custom');
 const code = (e: Expr) => clip(e.code.replace(/\s+/g, ' ').trim());
 const placed = (p: Placement[keyof Placement]) =>
   p === undefined ? undefined : typeof p === 'number' ? ms(p) : 'anchored';
@@ -31,6 +41,7 @@ function patchParams(p: PatchSource): Param[] {
   } else if (p.kind === 'fn') {
     out.push(['period', ms(p.period)], ['writes', p.writes.join(', ') || 'nothing']);
     if (p.state !== undefined) out.push(['state', clip(p.state)]);
+    if (p.step !== undefined) out.push(['state step', clip(p.step)]);
   } else if (p.kind === 'wave') {
     out.push(['period', ms(p.period)], ['shape', p.shape]);
     if (p.cycles !== 1) out.push(['cycles', String(p.cycles)]);
@@ -46,8 +57,11 @@ function patchParams(p: PatchSource): Param[] {
   return out;
 }
 
-/** What a voice and a group both carry: when, how fast, from where, how it fades and holds. */
-function clockParams(x: Voice | Group): Param[] {
+/**
+ * What a voice and a group both carry: when, how fast, from where, how it fades and holds. A blend's
+ * member takes its weight from the blend's signal, so `blended` leaves out its own.
+ */
+function clockParams(x: Voice | Group, blended = false): Param[] {
   const out: Param[] = [];
   if (x.anchor !== undefined) {
     for (const key of ['start', 'in', 'out', 'end'] as const) {
@@ -58,13 +72,17 @@ function clockParams(x: Voice | Group): Param[] {
   if (x.start !== 0 && !placesStart(x.anchor)) out.push(['start', ms(x.start)]);
   if (x.rate !== 1) out.push(['rate', `${x.rate}×`]);
   if (x.seek !== undefined) out.push(['seek', ms(x.seek)]);
-  if (typeof x.weight === 'number' && x.weight !== 1) out.push(['weight', String(x.weight)]);
+  if (!blended && typeof x.weight === 'number' && x.weight !== 1)
+    out.push(['weight', String(x.weight)]);
   if (x.fade.in) out.push(['fade in', ms(x.fade.in)]);
   if (x.fade.out) out.push(['fade out', ms(x.fade.out)]);
   if (x.fade.ease !== undefined) out.push(['fade ease', easeName(x.fade.ease)]);
   if (x.freeze !== undefined) out.push(['freeze', x.freeze]);
   return out;
 }
+
+const markParams = (marks: Record<string, number> | undefined): Param[] =>
+  Object.entries(marks ?? {}).map(([name, at]) => [`mark · ${name}`, ms(at)]);
 
 function hintParams(h: Hints | undefined): Param[] {
   if (h === undefined) return [];
@@ -85,6 +103,9 @@ function scoreParams(x: { tags?: string[]; score?: string; hits?: Hit<string>[] 
   return out;
 }
 
+const fitText = (f: FitStep) =>
+  f.kind === 'overrun' && f.cap !== undefined ? `overrun cap ${f.cap}` : f.kind;
+
 function spanParams(s: SpanSettings | undefined): Param[] {
   if (s === undefined) return [];
   const out: Param[] = [];
@@ -93,25 +114,30 @@ function spanParams(s: SpanSettings | undefined): Param[] {
   if (s.share !== undefined) out.push(['share', String(s.share)]);
   if (s.priority !== undefined) out.push(['priority', String(s.priority)]);
   if (s.spill !== undefined) out.push(['spill', s.spill]);
-  if (s.fit) out.push(['fit', s.fit.map((f) => f.kind).join(' → ') || 'none']);
+  if (s.fit) out.push(['fit', s.fit.map(fitText).join(' → ') || 'none']);
   return out;
 }
 
 /** Every parameter a voice sets away from its default, the patch's first. Its `stagger`, `target`
  *  and `weight` expressions are steps of their own, and its owner an edge, so none is here. */
 export function voiceParams(v: Voice, blended: boolean): Param[] {
-  const out = [...patchParams(v.patch), ...passes(v.loop), ...clockParams(v)];
+  const out = [...patchParams(v.patch), ...passes(v.loop), ...clockParams(v, blended)];
   if (v.stepMs !== undefined) out.push(['step', ms(v.stepMs)]);
   if (v.catchUp !== undefined && v.catchUp !== 'exact') out.push(['catch-up', v.catchUp]);
   if (v.role !== undefined) out.push(['role', blended ? `${v.role} (blend)` : v.role]);
   if (v.from !== undefined) out.push(['from', v.from]);
-  for (const [name, at] of Object.entries(v.marks ?? {})) out.push([`mark · ${name}`, ms(at)]);
-  return [...out, ...hintParams(v.hints), ...scoreParams(v)];
+  return [...out, ...markParams(v.marks), ...hintParams(v.hints), ...scoreParams(v)];
 }
 
 /** Every parameter a group sets away from its default, a span's own first. */
 export function groupParams(g: Group): Param[] {
-  return [...spanParams(g.span), ...clockParams(g), ...hintParams(g.hints), ...scoreParams(g)];
+  return [
+    ...spanParams(g.span),
+    ...clockParams(g),
+    ...markParams(g.marks),
+    ...hintParams(g.hints),
+    ...scoreParams(g),
+  ];
 }
 
 export function levelParams(l: Level): Param[] {
