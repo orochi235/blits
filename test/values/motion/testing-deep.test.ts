@@ -23,7 +23,7 @@ const touching = <I>(touch: (s: I) => void = () => {}) =>
 const cloning = <S>(state: () => S, clone: (s: S) => S) =>
   patch<object, Pose, S>(100, () => ({ x: 1 }), { writes: ['x'], state, clone });
 
-const changed = 'at() or step() changed the subject';
+const changed = 'at(), step() or state() changed the subject';
 
 describe('checkPatch on the subject', () => {
   it('sees a byte changed in a Node Buffer', () => {

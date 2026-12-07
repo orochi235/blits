@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { checkPatch } from '../../../src/testing.js';
+import { patch } from '../../../src/values/motion/patch.js';
+
+interface Pose {
+  x: number;
+}
+interface Part {
+  id: string;
+  ready?: boolean;
+  seed?: number;
+}
+
+const changed = 'at(), step() or state() changed the subject';
+
+describe('checkPatch on the subject', () => {
+  it('sees a state factory change the subject on its first call', () => {
+    const p = patch<Part, Pose, { n: number }>(100, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: (s) => {
+        s.ready = true;
+        return { n: 0 };
+      },
+    });
+    expect(checkPatch(p, { subject: { id: 'a' } })).toEqual([changed]);
+  });
+
+  it('sees a change made only by the last fresh runs', () => {
+    let runs = 0;
+    const p = patch<Part, Pose, { run: number }>(100, () => ({ x: 1 }), {
+      writes: ['x'],
+      state: () => ({ run: runs++ }),
+      step: (st, _dt, s) => {
+        if (st.run >= 4) s.seed = st.run;
+      },
+    });
+    expect(checkPatch(p, { subject: { id: 'a' } })).toContain(changed);
+  });
+});

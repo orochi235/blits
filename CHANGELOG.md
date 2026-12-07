@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   getter, where it used to miss a changed byte, flag an unchanged subclass, or throw.
 - `checkPatch` sees a clone that shares anything of its state: a map key, a view's bytes, a
   symbol-keyed object, or a mutable object behind a frozen one.
+- `checkPatch` takes its copy of the subject before calling anything and compares it after the last
+  call, so a change `state()` makes, or one made only in the last runs, is reported, as
+  `at(), step() or state() changed the subject`.
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
 - `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate

@@ -104,6 +104,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
     if (typeof host !== 'object' || host === null || !(field in host))
       note(`reads host.${field}, which the host given lacks`);
 
+  const before = snapshot(subject);
   const fresh = (): S => (patch.state ? patch.state(subject) : (undefined as S));
   if (patch.state)
     attempt('state()', () => {
@@ -128,7 +129,6 @@ export function checkPatch<I, O, S = void, H = unknown>(
     return { state, base };
   };
 
-  const before = snapshot(subject);
   const phases = [0, 0.25, 0.5, 0.75, 1];
   const read = () => {
     const r = run();
@@ -149,7 +149,6 @@ export function checkPatch<I, O, S = void, H = unknown>(
     if (second !== failed && !equal(first, second))
       note('at() gives a different delta for the same phase, subject and state');
   }
-  if (!equal(subject, before)) note('at() or step() changed the subject');
 
   if (patch.step || patch.state) {
     const a = run();
@@ -162,6 +161,7 @@ export function checkPatch<I, O, S = void, H = unknown>(
     else if (b !== failed && patch.pack && patch.unpack)
       checkPack(patch.pack.bind(patch), patch.unpack.bind(patch), b.state, note, attempt);
   }
+  if (!equal(subject, before)) note('at(), step() or state() changed the subject');
   return problems;
 }
 
