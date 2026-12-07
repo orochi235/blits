@@ -16,9 +16,14 @@ import type { Flow, FlowBox, FlowEnd, FlowNode, FlowPortTone } from './types';
 
 // diagramScene sets text in sans-serif and title bars in Oswald; text paints blank in a family
 // that isn't registered.
-registerCanvasFont('sans-serif');
-registerCanvasFont('Oswald');
-registerOutline('card', roundRectOutline(5));
+const releases = [
+  registerCanvasFont('sans-serif'),
+  registerCanvasFont('Oswald'),
+  registerOutline('card', roundRectOutline(5)),
+];
+import.meta.hot?.dispose(() => {
+  for (const release of releases) release();
+});
 
 const COMPASS = ['n', 'e', 's', 'w'] as const;
 
