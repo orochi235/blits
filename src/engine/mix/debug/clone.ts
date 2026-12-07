@@ -14,9 +14,7 @@ export function clone<T>(v: T): T {
   s.busy = true;
   try {
     const quick = copied(v, 2, s);
-    if (quick === slow) return structuredClone(v);
-    // Its leaves copied over what was read once, so a getter runs once, as under structuredClone.
-    return s.leaves ? structuredClone(quick as T) : (quick as T);
+    return quick === slow ? structuredClone(v) : (quick as T);
   } finally {
     for (let i = 0; i < s.count; i++) {
       s.from[i] = undefined;
@@ -24,7 +22,6 @@ export function clone<T>(v: T): T {
     }
     s.count = 0;
     s.index = null;
-    s.leaves = false;
     s.busy = false;
   }
 }
@@ -40,8 +37,6 @@ interface Scratch {
   count: number;
   /** The same pairs by object, once there are too many to scan: a long log would take n² looks. */
   index: Map<object, unknown> | null;
-  /** Whether the copy holds a leaf `structuredClone` has still to copy. */
-  leaves: boolean;
   busy: boolean;
 }
 
@@ -50,7 +45,6 @@ const fresh = (): Scratch => ({
   to: [],
   count: 0,
   index: null,
-  leaves: false,
   busy: false,
 });
 
@@ -76,20 +70,16 @@ function met(s: Scratch, v: object): unknown {
 
 const none: unique symbol = Symbol('none');
 
-/** A value holding no other object `copied` might meet elsewhere, kept as is for `structuredClone`. */
-function leaf(v: object): boolean {
-  return v instanceof Date || ArrayBuffer.isView(v) || v instanceof ArrayBuffer;
-}
-
 function copied(v: unknown, depth: number, s: Scratch): unknown {
   if (typeof v === 'symbol' || typeof v === 'function') return slow;
   if (typeof v !== 'object' || v === null) return v;
   const had = met(s, v);
   if (had !== none) return had;
-  if (leaf(v)) {
-    s.leaves = true;
-    meet(s, v, v);
-    return v;
+  if (ArrayBuffer.isView(v)) return clonedView(v, s);
+  if (v instanceof Date || isBuffer(v)) {
+    const out = structuredClone(v);
+    meet(s, v, out);
+    return out;
   }
   if (depth === 0) return slow;
   if (Array.isArray(v)) {
@@ -152,13 +142,48 @@ function getter<T>(proto: object, key: PropertyKey): (this: object) => T {
   return Object.getOwnPropertyDescriptor(proto, key)?.get as (this: object) => T;
 }
 
-type TypedArrayConstructor = new (source: ArrayBufferView) => ArrayBufferView;
+interface TypedArrayConstructor {
+  new (source: ArrayBufferView): ArrayBufferView;
+  new (buffer: ArrayBufferLike, offset: number, length: number): ArrayBufferView;
+}
 const typedArrayName = getter<string | undefined>(typedArray, Symbol.toStringTag);
 const typedArrayKinds = globalThis as unknown as Record<string, TypedArrayConstructor>;
 
 const dataViewBuffer = getter<ArrayBufferLike>(DataView.prototype, 'buffer');
 const dataViewLength = getter<number>(DataView.prototype, 'byteLength');
 const dataViewOffset = getter<number>(DataView.prototype, 'byteOffset');
+
+const typedArrayBuffer = getter<ArrayBufferLike>(typedArray, 'buffer');
+const typedArrayLength = getter<number>(typedArray, 'length');
+const typedArrayOffset = getter<number>(typedArray, 'byteOffset');
+
+function isBuffer(v: object): v is ArrayBufferLike {
+  return (
+    v instanceof ArrayBuffer ||
+    (typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer)
+  );
+}
+
+function clonedView(v: ArrayBufferView, s: Scratch): unknown {
+  const name = typedArrayName.call(v);
+  const buffer = name === undefined ? dataViewBuffer.call(v) : typedArrayBuffer.call(v);
+  // Only the native clone can preserve whether a view tracks a resizable buffer's length.
+  const flexible = buffer as ArrayBufferLike & { resizable?: boolean; growable?: boolean };
+  if (flexible.resizable || flexible.growable) return slow;
+  const had = met(s, buffer);
+  const outBuffer = had === none ? structuredClone(buffer) : (had as ArrayBufferLike);
+  if (had === none) meet(s, buffer, outBuffer);
+  const out =
+    name === undefined
+      ? new DataView(outBuffer, dataViewOffset.call(v), dataViewLength.call(v))
+      : new (typedArrayKinds[name] as TypedArrayConstructor)(
+          outBuffer,
+          typedArrayOffset.call(v),
+          typedArrayLength.call(v),
+        );
+  meet(s, v, out);
+  return out;
+}
 
 function viewCopy(v: ArrayBufferView): unknown {
   const name = typedArrayName.call(v);

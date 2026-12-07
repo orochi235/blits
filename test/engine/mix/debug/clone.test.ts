@@ -88,6 +88,24 @@ describe('clone copies what structuredClone copies', () => {
     }
   });
 
+  it('copies a buffer when first read and keeps views sharing that copy', () => {
+    const bytes = new Uint8Array([1, 2, 3]);
+    const tail = new DataView(bytes.buffer, 1);
+    const record = clone({
+      bytes,
+      get change() {
+        bytes.fill(4);
+        return true;
+      },
+      tail,
+      buffer: bytes.buffer,
+    });
+    expect([...record.bytes]).toEqual([1, 2, 3]);
+    expect(record.tail.getUint8(0)).toBe(2);
+    expect(record.bytes.buffer).toBe(record.buffer);
+    expect(record.tail.buffer).toBe(record.buffer);
+  });
+
   it('leaves out an element hidden from enumeration, as structuredClone does', () => {
     const hidden = Object.assign([1, 2], { tag: 'x' });
     Object.defineProperty(hidden, 0, { enumerable: false });

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Debugger snapshots keep the bytes they first read when another property changes a shared buffer.
+
 - Folds get independent copies of typed arrays, including views backed by shared memory.
 
 - Driver checks compare the keys and lengths of outputs and handle cycles and matching NaN values.
