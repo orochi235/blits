@@ -41,8 +41,9 @@ it('prepares frames paged after the store took its asynchronous snapshot', async
     },
   };
   const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
-  for (const t of [0, 100, 200, 300]) m.sync(t);
+  for (const t of [0, 100, 200]) m.sync(t);
   const frame = m.seq;
+  m.sync(300);
   await expect(m.prepare(Number.NaN)).rejects.toThrow(RangeError);
   const pending = m.prepare(100);
   await Promise.resolve();
@@ -51,7 +52,7 @@ it('prepares frames paged after the store took its asynchronous snapshot', async
   expect([...disk.held.values()].some((p) => p.stream === 'frame' && p.seq === frame)).toBe(true);
   finish(snapshot);
   await pending;
-  expect(m.project({ frame }).timestamp).toBe(300);
+  expect(m.project({ frame }).timestamp).toBe(200);
 });
 
 it('keeps outgoing frames when the store rejects a page', () => {
