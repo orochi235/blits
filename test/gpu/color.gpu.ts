@@ -1,6 +1,7 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
 import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
+import { OVER_WGSL } from '../../src/gpu/wgsl/over.js';
 import {
   add,
   type Channel,
@@ -322,3 +323,20 @@ for (const [name, channel, axes] of [
       axes,
     ));
 }
+
+test('the exported compositing helpers coexist with a free blend kernel', (d) =>
+  agreeArrays(
+    d,
+    () => color(add()),
+    (m) => {
+      const p = shaderPatch<C, P>(1000, {
+        helpers: OVER_WGSL,
+        wgsl: 'let rgb = blits_over_color(vec4f(0.5, 0.0, 0.0, 1.0), vec3f(0.0)); let lab = blits_lab(rgb); out.c = array<f32, 4>(lab.x, lab.y, lab.z, 1.0);',
+        at: () => ({ c: [0.5, 0, 0, 1] }),
+        writes: ['c'],
+      });
+      m.cue({ patch: p, subjects: cells });
+    },
+    [100],
+    4,
+  ));
