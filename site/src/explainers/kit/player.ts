@@ -81,10 +81,17 @@ export class Player<I, O, C> {
    */
   private held = false;
   /**
-   * Explainer ms from the first frame to where the run ends, which the main mix announces then as
-   * `end`; null once announced, and for an unlisted run.
+   * Explainer ms from the first frame to where the run ends, which the main mix announces as `end`;
+   * null for an unlisted run.
    */
-  private end: number | null;
+  private readonly end: number | null;
+  /**
+   * The frame `end` is announced on: the one the last event runs on, so the mark is placed through
+   * every rebase an event makes.
+   */
+  private endFrame = 0;
+  /** Set until the mix is seen to hold the `end` mark, and again by a seek back that may lose it. */
+  private unmarked: boolean;
   private readonly attached: Attached | null;
 
   constructor(
@@ -94,6 +101,7 @@ export class Player<I, O, C> {
   ) {
     const listed = opts.listed ?? true;
     this.end = listed ? opts.duration : null;
+    this.unmarked = listed;
     const options = {
       ...scene.options?.(config),
       ...(listed
@@ -134,6 +142,8 @@ export class Player<I, O, C> {
     });
     if (!listed) for (const p of [this.main, ...this.solos]) p.mix.close();
     this.events = [...(scene.events?.(config) ?? [])].sort((a, b) => a.at - b.at);
+    const lastAt = this.events[this.events.length - 1]?.at ?? 0;
+    this.endFrame = Math.max(0, Math.ceil(lastAt / FRAME - 1e-6));
     this.poses = this.subjects.map(() => ({}) as O);
     this.alone = this.voices.map(() => ({}) as O);
   }
@@ -242,10 +252,11 @@ export class Player<I, O, C> {
     const moved = this.main.mix.now !== was;
     if (moved) this.held = false;
     else if (!Number.isNaN(was)) this.held = true;
-    // Announced once, in the first frame, so every seek back keeps it and nothing plays it twice.
-    if (this.end !== null) {
-      this.main.mix.announce('end', { at: this.wall + this.end - t });
-      this.end = null;
+    // The tape replays the mark where a seek back went before it; announced again only where a
+    // later call cut that branch off.
+    if (this.unmarked && this.end !== null && k >= this.endFrame) {
+      this.unmarked = false;
+      if (!this.marked()) this.main.mix.announce('end', { at: this.wall + this.end - t });
     }
     const now = this.main.mix.now;
     const lead = this.nows[k]?.lead ?? (ran || before === undefined ? now - t : before.lead);
@@ -259,6 +270,13 @@ export class Player<I, O, C> {
     this.read(t);
     this.keep(t);
     return true;
+  }
+
+  /** Whether the main mix holds the `end` mark this player announces. */
+  private marked(): boolean {
+    return this.main.mix
+      .marks(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY)
+      .some((m) => m.voice === undefined && m.name === 'end');
   }
 
   /**
@@ -356,6 +374,7 @@ export class Player<I, O, C> {
       if (s !== undefined) p.mix.seek({ frame: s });
     }
     this.forget(last.k);
+    if (this.end !== null) this.unmarked = true;
     this.wall = main.timestamp + (k - last.k) * FRAME;
     this.k = k;
     this.hidden = this.hiddenAt(k);

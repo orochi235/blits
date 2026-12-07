@@ -427,4 +427,23 @@ describe('the explainer player', () => {
     p.close();
     expect(names()).not.toContain('player-solos: rise alone');
   });
+
+  it('places the end mark where the run ends on the mix clock, through a rebase and a replay', () => {
+    const rebased: Scene<string, Pose, object> = {
+      ...scene,
+      syncing: (t) => t < 200 || t >= 600,
+      events: () => [{ at: 600, run: (m) => m.rebase(), replays: true }],
+    };
+    const duration = 1000;
+    const p = new Player(rebased, {}, { name: 'player-end-rebase', duration });
+    const m = mixOf(p);
+    for (let k = 0; k <= 60; k++) p.at(k * FRAME);
+    expect(ends(p)).toHaveLength(1);
+    expect(ends(p)[0]).toBeCloseTo(m.now);
+    for (let k = 60; k >= 6; k--) p.at(k * FRAME);
+    for (let k = 6; k <= 60; k++) p.at(k * FRAME);
+    expect(ends(p)).toHaveLength(1);
+    expect(ends(p)[0]).toBeCloseTo(m.now);
+    p.close();
+  });
 });
