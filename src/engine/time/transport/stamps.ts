@@ -35,6 +35,8 @@ export interface Stamp {
   jump: boolean;
   /** Made in a frame a rebase held the clock a step for, which a replay holds it for again. */
   held?: boolean;
+  /** False for a call made once every mix it was made on had been read that frame. */
+  early?: boolean;
 }
 
 /** Before the first sync there is no host time; calls made then play again before any other. */

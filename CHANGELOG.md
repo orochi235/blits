@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read ahead through a frame whose read fell between its calls reads the frame before the calls
+  made after the read, so a voice cued and faded at rest after it is not taken out there, where the
+  read ahead took it out.
 - A call made in the frame a `rebase` resumed on replays after a seek back at the mix time it was
   made at, and the clock keeps the step the rebase held, where both read a held step later.
 - `assess` reports a fixed-step voice read back on a mix with `maxDt` as `stepped`, as a seek there

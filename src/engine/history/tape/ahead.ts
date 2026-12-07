@@ -7,7 +7,7 @@ import { held, type Stamp } from '../../time/transport/stamps.js';
 import { Transport } from '../../time/transport/transport.js';
 import { Store } from '../seek/store.js';
 import { copyAhead, standIn } from './copy.js';
-import { hostAhead, nextStamp, replay, takeFramed } from './tape.js';
+import { hostAhead, nextStamp, replay, takeFramed, takeLate } from './tape.js';
 
 /** A live mix's copies at each known event a read ahead stopped at, and the subjects read there. */
 export interface Stages {
@@ -36,10 +36,18 @@ export function playAhead(
   try {
     for (;;) {
       const e = nextEvent(transport, c, t);
-      if (!(e < t)) break;
-      playTo(transport, c, copies, e);
-      // Where a call there came before its frame's read, `e` was a frame of its mix.
+      // At `t` itself, a frame's read between its calls stops too.
+      const to = e < t ? e : t;
+      const short = playTo(transport, c, copies, to);
+      // Where a call there came before its frame's read, `to` was a frame of its mix.
       const frame = takeFramed();
+      const late = takeLate();
+      if (to === t && !short) {
+        // Read at `t` after calls made there once the frame was read, it is no frame of their mix.
+        for (const [mix, copy] of copies)
+          if (late.get(mix) === t && !frame.has(mix)) copy.stop = true;
+        break;
+      }
       if (!carries(c) && !(frame.size > 0 && resting(c))) continue;
       // Placed now, as the next move would place them, while a target that has just left is here.
       for (const m of c.members) if (m.anchored > 0) place(m);
@@ -58,12 +66,12 @@ export function playAhead(
       }
       c = next;
     }
-    playTo(transport, c, copies, t);
   } finally {
     // A call that throws partway has moved the tape already, so this asks the tape, not `playTo`.
     if (tape !== undefined && tape.undoDepth() !== depth) tape.goto(depth);
     // Let go of the live mixes the last calls named, which would otherwise wait for the next read.
     takeFramed();
+    takeLate();
   }
   return c;
 }
@@ -122,14 +130,14 @@ function nextEvent(transport: Transport, c: Transport, t: number): number {
 
 /**
  * Makes the calls the tape holds up to mix time `to` on a read ahead's copies and moves them
- * there.
+ * there, stopping short where `replay` with `stops` does. Answers whether it stopped short.
  */
 function playTo(
   transport: Transport,
   c: Transport,
   copies: Map<Mixer<unknown, unknown>, Mixer<unknown, unknown>>,
   to: number,
-): void {
+): boolean {
   const due = (s: Stamp) => s.at <= to;
   const next = nextStamp(transport);
   const u = hostAhead(c, to);
@@ -141,10 +149,12 @@ function playTo(
         if (v.parts !== null) v.parts = new Map(v.parts);
         if (v.parted !== null) v.parted = new Map(v.parted);
       }
-    const last = replay(transport, due, c, {
+    const stage = {
       transport: () => c,
-      mix: (of) => copies.get(of as unknown as Mixer<unknown, unknown>) as typeof of | undefined,
-    });
+      mix: <I, O>(of: Mixer<I, O>) =>
+        copies.get(of as unknown as Mixer<unknown, unknown>) as Mixer<I, O> | undefined,
+    };
+    const last = replay(transport, due, c, stage, false, true);
     c.lag = 0;
     // A rate the calls set moves a start pinned to host time now, so the next stop is found there.
     for (const m of c.members) if (m.pins !== null && m.pins.size > 0) repin(m);
@@ -159,6 +169,8 @@ function playTo(
   }
   // A call played at `to` itself moved the copies there before it, as a sync does.
   if (!(c.now >= to)) moveEach(c.members, to);
+  const rest = nextStamp(transport);
+  return rest !== undefined && due(rest);
 }
 
 /** A transport for a read ahead's copies to go on from where those on `c` stand. */

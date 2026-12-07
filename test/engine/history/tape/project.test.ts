@@ -756,3 +756,29 @@ describe('assess under maxDt', () => {
     expect(m.project(100).assess(a).x).toBe('stepped');
   });
 });
+
+describe('a read ahead through a frame read between its calls', () => {
+  it('reads the frame before the calls made after its read', () => {
+    const a = { id: 'a' };
+    const b = { id: 'b' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    // At rest where it starts, so a fade at rest read there takes it out.
+    const rise = patch<Part, Pose>(1000, (p) => ({ x: 10 * p }), { writes: ['x'] });
+    const m = mix<Part, Pose>(K, { name: 'm', history: { ms: 10_000, tape } });
+    const seen = new Map<number, number>();
+    for (let t = 0; t <= 400; t += 20) {
+      m.sync(t);
+      if (t === 200) {
+        m.cue({ patch: still, subjects: [b] });
+        m.probe(a);
+        m.cue({ patch: rise, subjects: [a] }).fade({ at: 'rest' });
+        // Not read again this frame, so the voice first meets its subject next frame.
+        continue;
+      }
+      seen.set(t, m.probe(a).x);
+    }
+    expect(seen.get(300)).toBeGreaterThan(0);
+    m.seek(100);
+    expect(m.project(300).probe(a).x).toBeCloseTo(seen.get(300) as number, 9);
+  });
+});
