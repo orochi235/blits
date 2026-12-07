@@ -350,7 +350,7 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
     the moment, so a subject placed later keeps its index and position at a frame where it had none, and
     an `around` voice reading that frame finds it. Rewind `place` too, or are indices host bookkeeping
     that, like the values a host writes, a seek never rewinds?
-  - `core.history.unpage` D13: when the clock pauses at one mix time for several frames and they all page
+  - `core.history.unpage` D13 and `core.types.voice` D1: when the clock pauses at one mix time for several frames and they all page
     out, a store keeping the documented `load` contract returns only the last, so seeking to the earlier
     ones always throws. Widen `load` to return every record at that time (stores written to the old
     wording fall short silently), add a load by frame number (new public API), or document that such
@@ -374,6 +374,14 @@ Measure every change on the fleet before the next starts; `bench/README.md` has 
     runtime, with a clear error? That is an arc cue with no parts (D10), and a kind cue with both `length`
     and `end` (D14) or with `end` and `freeze: 'after'` (D20). Each needs `ArcCue`/`KindCue` to become a
     union, which breaks `extends ArcCue`/`KindCue` and building a cue field by field.
+  - `core.time.place` D16: a voice's `out` anchored to a follower that starts at the same voice's `coast`
+    is accepted on purpose (`CHANGELOG.md`, the cycle-check entry). With an offset, the coast vanishes
+    once the follower is placed, and the follower keeps the old time. Keep accepting it and document that
+    the follower keeps the time the coast last gave, or refuse it at cue (which also refuses the no-offset
+    case you accepted)?
+  - `core.types.voice` D4: on a nested span, one `priority` field sets both how firmly its own budget
+    holds and how firmly it holds against its parent's. Split it into two fields (a new public field:
+    what name?), or keep one?
   - `rapier` D3: after a seek back, a replayed frame with no taped call reads the controls live and
     overwrites the recording, so live input (a keyboard) steers the world off its recorded path. Keep
     reading live input during replay (and say so in the README), or play the recorded samples until the

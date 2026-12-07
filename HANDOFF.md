@@ -78,6 +78,8 @@ answer whichever ones we can".
   transport's booking and the public types, and filed five more questions in `docs/TODO.md`.
 - A fourth ingest ruled 83 more (75 `fix`, 8 dismissed) across the voice internals, the panel, quarks,
   rapier, and the site's explainers and live examples, and filed three more questions.
+- A fifth ingest ruled 36 more (25 `fix`, 11 dismissed) across devtools, the mixer, placement, trace and
+  the site's GPU grid and snippets, and filed two more questions (`place` D16, `types.voice` D4).
 - Next: the delve is still filing. `node ~/src/skulkr/bin/skulkr.mjs scour rule` lists what arrived
   since; rule it the same way (ledger at `~/.local/state/skulkr/blits/scour/<area>/ledger.json`, code at
   HEAD), and send engine defects that change public behavior to Mike as questions.
