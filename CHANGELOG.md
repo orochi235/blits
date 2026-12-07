@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Watching a mix no longer reads the whole of an iterable `pull` is given: it reads as far as
+  `pull` does, one past the room there is, so a long or endless generator throws the capacity error
+  as it does unwatched.
 - A watcher that stops watching when a host read hands it the last frame, as one after a seek
   does, no longer makes that `probe` or `pull` throw.
 - A watcher that drops its own mix from a shared transport no longer keeps the next mix's watcher

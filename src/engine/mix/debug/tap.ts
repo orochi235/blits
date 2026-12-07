@@ -96,8 +96,9 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
         return pose;
       }),
       swap(mix, 'pull', (subjects: Iterable<unknown>, into: Record<string, Float64Array>) => {
-        const list = Array.isArray(subjects) ? subjects : [...subjects];
-        pull.call(mix, list, into);
+        // Read only as far as pull reads it, which stops one past the room there is.
+        const list: unknown[] = Array.isArray(subjects) ? subjects : [];
+        pull.call(mix, list === subjects ? list : recorded(subjects, list), into);
         const columns: Record<string, Float64Array> = {};
         for (const [k, v] of Object.entries(into)) if (v !== undefined) columns[k] = v.slice();
         const t = readyFrame(mix);
@@ -127,6 +128,13 @@ export function tap(mix: Any, fn: (frame: WatchedFrame<unknown, unknown>) => voi
   }
   t.fns.add(fn);
   return stopper(new WeakRef(mix), fn);
+}
+
+function* recorded<T>(from: Iterable<T>, into: T[]): Generator<T> {
+  for (const v of from) {
+    into.push(v);
+    yield v;
+  }
 }
 
 /**

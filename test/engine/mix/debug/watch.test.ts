@@ -235,6 +235,31 @@ describe('watching', () => {
     expect(() => m.pull([a], { x: new Float64Array(1) })).not.toThrow();
   });
 
+  it('reads an iterable pull is given no further than pull does', () => {
+    const m = mix<Part, Pose>(K);
+    m.cue({ patch: clock, start: 0 });
+    m.sync(0);
+    const frames: WatchedFrame<Part, Pose>[] = [];
+    const off = entryOf(m).watch((f) => frames.push(f));
+    let made = 0;
+    let closed = false;
+    function* many() {
+      try {
+        while (made < 1000) yield { id: String(made++) };
+      } finally {
+        closed = true;
+      }
+    }
+    expect(() => m.pull(many(), { x: new Float64Array(10) })).toThrow(RangeError);
+    expect(made).toBe(11);
+    expect(closed).toBe(true);
+    const parts = [a, { id: 'b' }];
+    m.pull(new Set(parts), { x: new Float64Array(2) });
+    m.sync(16);
+    expect(frames[0]?.pulled.map((p) => p.subjects)).toEqual([parts]);
+    off();
+  });
+
   it('puts the methods back once the last watcher stops', () => {
     const m = mix<Part, Pose>(K);
     const e = entryOf(m);
