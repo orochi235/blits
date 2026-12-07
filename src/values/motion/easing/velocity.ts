@@ -86,7 +86,8 @@ function fnRead<I, O>(
   const source = remap === null ? elapsed : sourceOf(remap, u);
   const phase = remap === null ? u : sourcePhase(source, patch.duration);
   // How many ms of the patch's own time one ms of voice time plays: none while it is frozen.
-  let speed = elapsed === raw || voice.beginless ? 1 : 0;
+  const frozenEnd = voice.freezesAfter && raw >= voice.span;
+  let speed = !frozenEnd && elapsed === raw ? 1 : 0;
   if (remap !== null && speed !== 0) {
     const pinned = patch.duration > 0 && (source < 0 || source > patch.duration);
     speed = pinned || !(duration > 0) ? 0 : remapSlope(remap, u) / duration;

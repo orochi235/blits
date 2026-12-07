@@ -253,3 +253,13 @@ it('reads the frozen start of a function patch at negative voice time', () => {
   frame(m, 0, a);
   expect(h.read(a, -50)).toEqual({ value: 0, velocity: 0 });
 });
+
+it('stops reporting velocity exactly where a function patch freezes after its pass', () => {
+  const m = mix<Part, Pose>(K);
+  const a = { id: 'frozen-last' };
+  const h = m.cue({ patch: ramp(1000), subjects: [a], freeze: 'after' });
+  frame(m, 0, a);
+  frame(m, 1000, a);
+  expect(h.read(a)).toEqual({ value: 100, velocity: 0 });
+  expect(h.read(a, 999)).toEqual({ value: 99.9, velocity: 100 });
+});
