@@ -168,11 +168,14 @@ export function ownersWeight<I, O>(
   now: number,
   reduced: boolean,
   base: (owner: Voice<I, O>) => number,
+  used?: (owner: Voice<I, O>, weight: number) => void,
 ): number {
   let w = 1;
   let child = voice;
   for (let o = voice.owner; o !== null; child = o, o = o.owner) {
-    w *= ownWeight(o, now, reduced, base);
+    const weight = ownWeight(o, now, reduced, base);
+    used?.(o, weight);
+    w *= weight;
     if (o.arc !== null) w *= arcShare(o, child, now, reduced);
   }
   return w;

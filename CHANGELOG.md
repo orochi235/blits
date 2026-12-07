@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owner’s weightOf returns the last weight used for the subject without reading its signal.
+
 - A scheduled fade before a pending voice’s start begins at the requested time.
 
 - A nested probe no longer gives the outer patch’s newly kept state to the inner subject.

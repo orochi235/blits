@@ -1,6 +1,7 @@
 import type { Channel, Columns } from '../../../types.js';
 import { axesOf } from '../../fold/channels.js';
 import type { Values } from '../../fold/fold.js';
+import { laneOwnerWeights } from '../../fold/weigh.js';
 import { copy } from '../../mix/debug/clone.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
@@ -150,6 +151,9 @@ export function pull<I, O>(mix: Mixer<I, O>, subjects: Iterable<I>, into: Column
       lanes.pulls.flush(lanes);
     }
   }
+  if (mix.owners !== null && lanes !== null)
+    for (let i = 0; i < list.length; i++)
+      laneOwnerWeights(mix, list[i] as I, mix.pulledSlots[i] as number);
   // Until a retarget asks for poses, none are kept, so the columns are, to give it a speed.
   if (live && !mix.wantsPose && !mix.projecting) {
     mix.pullTrail ??= new Trail();

@@ -97,10 +97,19 @@ describe('mix.owns', () => {
   it('multiplies its weight, a number or a signal, and its fade into each child’s', () => {
     const m = mix<Part, Pose>(K);
     m.sync(0);
-    const o = m.owns({ weight: (s) => (s.id === 'a' ? 0.5 : 0.25), fade: { out: 100 } });
+    let reads = 0;
+    const o = m.owns({
+      weight: (s) => {
+        reads++;
+        return s.id === 'a' ? 0.5 : 0.25;
+      },
+      fade: { out: 100 },
+    });
     m.cue({ patch: ten, owner: o, weight: 0.8 });
     m.sync(10);
     expect(m.probe(a).y).toBeCloseTo(4);
+    expect(o.weightOf(b)).toBe(0);
+    expect(reads).toBe(1);
     expect(m.probe(b).y).toBeCloseTo(2);
     expect(o.weightOf(a)).toBeCloseTo(0.5);
     o.fade();
@@ -114,8 +123,11 @@ describe('mix.owns', () => {
     n.sync(1);
     expect(n.probe(a).y).toBeCloseTo(5);
     p.weight = 0.2;
+    expect(p.weightOf(a)).toBeCloseTo(0.5);
+    expect(p.weightOf(b)).toBe(0);
     n.sync(2);
     expect(n.probe(a).y).toBeCloseTo(2);
+    expect(p.weightOf(a)).toBeCloseTo(0.2);
   });
 
   it('gives its hold to each child that has none of its own', () => {

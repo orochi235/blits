@@ -17,7 +17,7 @@ import {
   descendants,
   heldByInput,
   ownerReading,
-  ownWeight,
+  ownersWeight,
   signalled,
   starts,
 } from '../time/owner.js';
@@ -108,7 +108,8 @@ export function laneHost<I, O>(mix: Mixer<I, O>): LaneHost<I, O> {
     envelope: (voice, since) =>
       voice.owner === null
         ? mix.envelope(voice, mix.now, since)
-        : mix.envelope(voice, mix.now, since) * mix.ownedBy(voice, undefined as I),
+        : mix.envelope(voice, mix.now, since) *
+          ownersWeight(voice, mix.now, mix.reducedNow, (o) => mix.ownerBase(o, undefined as I)),
     parting: (voice, subject) => mix.parting(voice, subject, mix.now),
     ready: (voice, subject, held) => {
       const arg = (mix.lanes as Lanes<I, O>).arg;
@@ -291,8 +292,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     release: (voice) => release(mix, voice),
     weightOf: (voice, subject) => {
       if (voice.state === 'done') return 0;
-      if (voice.holding !== null)
-        return ownWeight(voice, mix.now, mix.reducedNow, (o) => mix.ownerBase(o, subject));
+      if (voice.holding !== null) return voice.subjects.get(subject)?.weight ?? 0;
       const slot = mix.lanes === null ? -1 : slotOf(mix, subject);
       if (voice.laned && mix.lanes !== null) {
         const w = mix.lanes.weightOf(voice.id, slot);
