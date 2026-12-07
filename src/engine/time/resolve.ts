@@ -6,6 +6,7 @@ import { departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
 import { nowSoFar } from './now.js';
 import { ownerReading } from './owner.js';
+import type { Announced } from './transport/announce.js';
 import { markAt } from './transport/pace.js';
 
 /** What a voice's own owner's clock reads now: the mix clock for a voice no owner holds. */
@@ -285,16 +286,32 @@ function timeOf<I, O>(
     picked.merge(fold.pick);
     for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark));
   }
-  if (q.writes === undefined && (anywhere || self.owner === null))
-    for (const a of mix.announced)
-      if (
-        a.score === score &&
-        (score !== undefined || a.slot === mix.slot) &&
-        (q.name === undefined || a.name === q.name) &&
-        (q.tag === undefined || a.tags.includes(q.tag))
-      )
-        picked.take(a.order, Number.isNaN(a.at) ? undefined : markAt(mix.pace, a, mix.u));
+  for (const a of mix.announced)
+    if (hears(a, q, score, anywhere, self.owner === null, mix.slot))
+      picked.take(a.order, Number.isNaN(a.at) ? undefined : markAt(mix.pace, a, mix.u));
   return (picked.any ? picked : forgotten).answer();
+}
+
+/**
+ * Whether a mark the host announced answers `q` on `score`, asked from the mix in `slot` by a voice
+ * no owner holds (`unowned`): a query naming no score hears only its own mix's.
+ */
+export function hears(
+  a: Announced,
+  q: Query,
+  score: string | undefined,
+  anywhere: boolean,
+  unowned: boolean,
+  slot: number,
+): boolean {
+  return (
+    q.writes === undefined &&
+    (anywhere || unowned) &&
+    a.score === score &&
+    (score !== undefined || a.slot === slot) &&
+    (q.name === undefined || a.name === q.name) &&
+    (q.tag === undefined || a.tags.includes(q.tag))
+  );
 }
 
 /** `self`'s read of `m`'s gone voices for one query, started over where the list has changed under it. */

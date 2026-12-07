@@ -8,6 +8,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A cue's check for a placement that waits on itself refuses only what can never be placed. It
+  takes a voice whose own name an announced mark answers, a query whose tag or channel the voice
+  lacks, a loop through a voice whose start or out is already fixed, and a `next`, `earliest` or
+  `latest` query, or an `any` join, that has a way out of the loop. It now refuses a child that
+  waits on its plain owner's end, and no longer lets another mix's forgotten voice answer a query
+  that names no score.
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
 - `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate
