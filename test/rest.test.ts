@@ -334,7 +334,8 @@ it('rejects a channel with a rest and no scaling operation', () => {
 
 it('rejects symbol channels', () => {
   const symbol = Symbol('hidden');
-  const channels = kit({ [symbol]: sum() });
   // @ts-expect-error Symbol channels are unsupported.
-  expect(() => mix<object, { [symbol]: number }>(channels)).toThrow(/symbol channel names/);
+  expect(() => mix<object, { [symbol]: number }>({ [symbol]: sum() })).toThrow(
+    /symbol channel names/,
+  );
 });

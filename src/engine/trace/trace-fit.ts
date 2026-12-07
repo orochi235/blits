@@ -68,7 +68,7 @@ export function fitBent(
   b: number,
   bows: readonly ((u: number) => number)[],
   value: (t: number) => number,
-): { va: number; vb: number; off: (u: number) => number; flat: boolean } | null {
+): { va: number; vb: number; off: (u: number) => number; flat: boolean; tol: number } | null {
   const span = b - a;
   const k = bows.length;
   const n = k + 2;
@@ -98,7 +98,7 @@ export function fitBent(
   if (!(Math.abs(check - fitted) <= tol)) return null;
   let most = 0;
   for (let j = 0; j < k; j++) most = Math.max(most, Math.abs(x[2 + j] as number));
-  return { va, vb, off, flat: most <= tol };
+  return { va, vb, off, flat: most <= tol, tol };
 }
 
 /** Solves `m x = rhs` by elimination with partial pivoting; null where `m` is near singular. */

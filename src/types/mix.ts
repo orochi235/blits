@@ -18,6 +18,10 @@ import type {
   VoiceSpec,
 } from './voice.js';
 
+// Options declared without a subject can still be shared across different mixes.
+// biome-ignore lint/suspicious/noExplicitAny: the legacy options type erased the subject
+type MixSubject<I> = [I] extends [never] ? any : I;
+
 /**
  * How a mix is built. It names the engine, reduced motion, the host, and the mix's limits.
  *
@@ -70,12 +74,12 @@ export interface MixOptions<H = unknown, I = never> {
    * A subject's key, for a history {@link HistoryOptions.store | `store`}. It is unique among this mix's subjects for the session.
    * A string or number subject is its own key; with a store, an object subject needs this.
    */
-  keyOf?: (subject: I) => string | number;
+  keyOf?: (subject: MixSubject<I>) => string | number;
   /**
    * What a debugger calls a subject (see `watched`). Where it gives nothing, the debugger uses the
    * subject's own `name` or `id`, a DOM element's tag, id and classes, or its class and a number.
    */
-  labelOf?: (subject: I) => string | undefined;
+  labelOf?: (subject: MixSubject<I>) => string | undefined;
   /**
    * Whether a channel may run as a lane. A lane computes every subject at once in flat arrays, when
    * every voice writing the channel can run that way. On by default; what a host reads is the same

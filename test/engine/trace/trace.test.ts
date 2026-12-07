@@ -377,7 +377,7 @@ describe('a point within rounding of the window', () => {
     m.sync(0);
     // The loop's end at 1500, and a window ending a hair past it, as a rebased clock lands.
     const run = m.trace(1450, 1500 + 1e-12).of(p, 'x');
-    expect(run.at.filter((t) => Math.abs(t - 1500) < 1e-9)).toHaveLength(1);
+    expect(run.at.filter((t) => Math.abs(t - 1500) < 1e-9)).toEqual([1500 + 1e-12, 1500 + 1e-12]);
   });
 
   it('does not bend the stretch before it with the bend that starts there', () => {

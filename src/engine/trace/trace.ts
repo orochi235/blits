@@ -9,10 +9,6 @@ import { type Plan, planOf } from './trace-plan.js';
  */
 const NUDGE = 1e-6;
 
-/** Two samples of a continuous limit can differ by rounding. */
-const close = (a: number, b: number): boolean =>
-  Object.is(a, b) || Math.abs(a - b) <= 32 * Number.EPSILON * Math.max(Math.abs(a), Math.abs(b));
-
 /** The most points a trace reads on its grid: past it, a window and grid would run out of memory. */
 const MAX_POINTS = 1_000_000;
 /** The most bends one stretch may fit, each a read, before it is read on the grid instead. */
@@ -97,13 +93,21 @@ export function traceMix<I, O>(
       const values: number[] = [];
       const bends: Bend[] = [];
       let exact = true;
-      const add = (t: number, v: number): void => {
+      let priorError = 0;
+      const add = (t: number, v: number, error = 0): void => {
         const n = at.length;
-        if (n > 0 && at[n - 1] === t && close(values[n - 1] as number, v)) values[n - 1] = v;
+        const prior = values[n - 1] as number;
+        if (
+          n > 0 &&
+          at[n - 1] === t &&
+          (Object.is(prior, v) || Math.abs(prior - v) <= priorError + error)
+        )
+          values[n - 1] = v;
         else {
           at.push(t);
           values.push(v);
         }
+        priorError = error;
       };
       const knots = [from, ...(plan.knots.get(slot) ?? []), to];
       for (let i = 0; i + 1 < knots.length; i++) {
@@ -115,17 +119,19 @@ export function traceMix<I, O>(
           const t1 = a + (b - a) / 3;
           const t2 = b - (b - a) / 3;
           const v1 = value(t1);
-          const slope = (value(t2) - v1) / (t2 - t1);
-          add(a, v1 - slope * (t1 - a));
-          add(b, v1 + slope * (b - t1));
+          const v2 = value(t2);
+          const slope = (v2 - v1) / (t2 - t1);
+          const error = 32 * Number.EPSILON * Math.max(Math.abs(v1), Math.abs(v2));
+          add(a, v1 - slope * (t1 - a), error);
+          add(b, v1 + slope * (b - t1), error);
           continue;
         }
         // A stretch that could bend but fits a line is a line, bends asked for or not.
         const fit = bows !== null && bows.length <= MOST_BENDS ? fitBent(a, b, bows, value) : null;
         if (fit !== null && (bending || fit.flat)) {
-          add(a, fit.va);
+          add(a, fit.va, fit.tol);
           if (!fit.flat) bends.push({ index: at.length - 1, off: fit.off });
-          add(b, fit.vb);
+          add(b, fit.vb, fit.tol);
           continue;
         }
         exact = false;
