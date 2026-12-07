@@ -66,7 +66,8 @@ export interface GridSpec<I> {
   bases: ArrayLike<number>;
   /**
    * WGSL setting `shown` (linear sRGB) for cell `i` from `under` (its base, linear sRGB).
-   * `c_<name>(i, a)` reads axis `a` of a channel's value and `c4_<name>(i)` its first four.
+   * `c_<name>(i, a)` reads axis `a` of a channel's value and `c4_<name>(i)` its first four, 0 past
+   * the cell's last.
    */
   body: string;
   /** Fills channels' values for every cell, probed on the CPU. */
@@ -126,7 +127,7 @@ export function gpuGrid<I>(spec: GridSpec<I>): Grid {
   const decls = channels
     .map(
       (c, k) => `@group(0) @binding(${2 + k}) var<storage, read> ch_${k}: array<f32>;
-fn c_${c.as ?? c.name}(i: u32, a: u32) -> f32 { return ch_${k}[grid.at[${k}].x + i * grid.at[${k}].y + a]; }
+fn c_${c.as ?? c.name}(i: u32, a: u32) -> f32 { if (a >= grid.at[${k}].y) { return 0.0; } return ch_${k}[grid.at[${k}].x + i * grid.at[${k}].y + a]; }
 fn c4_${c.as ?? c.name}(i: u32) -> vec4f { return vec4f(c_${c.as ?? c.name}(i, 0u), c_${c.as ?? c.name}(i, 1u), c_${c.as ?? c.name}(i, 2u), c_${c.as ?? c.name}(i, 3u)); }`,
     )
     .join('\n');
