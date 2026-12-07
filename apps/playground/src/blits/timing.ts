@@ -14,6 +14,8 @@ export interface TimingEdge extends FlowEdge {
   mark: MarkName;
   /** What of `to` it sets: one of its marks, or its turn in a span. Unset into a join or a query. */
   sets?: Slot | 'turn';
+  /** How far past the mark it waits on the anchor answers, ms; negative for one before it. */
+  by?: number;
 }
 /** How a query node picks: its resolver, and the nodes it picks among, announcements first. */
 export interface QueryPick {
@@ -30,6 +32,8 @@ export interface Timing extends Flow {
    * time order, as the mix lists them.
    */
   ranks: Record<string, number>;
+  /** How far before the mark it waits on any anchor answers, ms: the `ahead` its `Live` reads. */
+  lead: number;
 }
 
 type Item = Voice | Group;
@@ -175,9 +179,18 @@ class Builder {
       });
       return;
     }
-    const leaf = leafOf(a as Leaf);
+    const one = a as Leaf;
+    const leaf = leafOf(one);
     const from = this.source(leaf.q, asker, leaf.mark, path);
-    this.edge({ from, to, mark: leaf.mark, label: said(leaf.text), ...(sets ? { sets } : {}) });
+    const by = 'before' in one ? -(one.by ?? 0) : (one.by ?? 0);
+    this.edge({
+      from,
+      to,
+      mark: leaf.mark,
+      label: said(leaf.text),
+      ...(sets ? { sets } : {}),
+      ...(by ? { by } : {}),
+    });
   }
 }
 
@@ -287,11 +300,13 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
       });
     }
   }
+  const all = [...b.edges.values()];
   return {
     nodes: [...b.nodes.values()],
-    edges: [...b.edges.values()],
+    edges: all,
     boxes,
     picks: b.picks,
     ranks: b.ranks,
+    lead: Math.max(0, ...all.map((e) => -(e.by ?? 0))),
   };
 }
