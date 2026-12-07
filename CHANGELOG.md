@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A copied wave with new depth channels must declare them in writes before it can be cued.
+
 - A wave skips a channel whose optional depth is undefined.
 
 - Child marks on an owner’s remap land at the start of a final plateau.

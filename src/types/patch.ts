@@ -251,8 +251,8 @@ export interface Patch<I, O, S = void, H = unknown> {
   delayBy?(channel: keyof O): number;
   lerpBy?(channel: keyof O): ((a: never, b: never, u: number) => unknown) | undefined;
   /**
-   * What `wave` took, present on a `wave` patch. A copy may replace these options. To change the
-   * channels or kit, call `wave` again so it also builds the matching `writes` and `kit`.
+   * What `wave` took, present on a `wave` patch. If a copy changes which channels have a depth,
+   * its `writes` must match. Calling `wave` again sets the matching `writes` and `kit` for you.
    */
   readonly wave?: WaveOptions<O>;
   /**

@@ -122,3 +122,13 @@ it('ignores undefined depths when declaring and reading channels', () => {
   expect(p.writes).toEqual(['y']);
   expect(read(p, 0.25)).toEqual({ y: 2 });
 });
+
+it('refuses to cue a copied wave whose depths no longer match its declared writes', () => {
+  const first = wave<unknown, Bob>(1000, { shape: 'square', depth: { x: 1 } });
+  const moved = { ...first, wave: { shape: 'square' as const, depth: { y: 2 } } };
+  const m = mix<unknown, Bob>(kit<Bob>({ x: sum(), y: sum() }));
+  expect(() => m.cue({ patch: moved })).toThrow(/wave has depth for y.*writes/);
+  m.cue({ patch: { ...moved, writes: ['y'] } });
+  m.sync(0);
+  expect(m.probe({})).toEqual({ x: 0, y: 2 });
+});
