@@ -65,21 +65,22 @@ export function hold(t: Transport): Hold {
 
   /**
    * Where a host's seek made now goes once it is made: a frame the hold's own seek let go
-   * meanwhile is gone, or numbers another, so it is sought by its time instead.
+   * meanwhile is gone, or numbers another, so it is sought by its time instead. A time outside
+   * the history still kept when the hold is freed lands at the earliest reachable time.
    */
   const pin = (to: number | { readonly frame: number }) => {
     // Refused now, as an unheld seek is, rather than from `free`, where it would stop the rest.
     checkSeek(t, to);
     if (typeof to === 'number') {
       seekable(t, to);
-      return () => to;
+      return () => Math.max(to, reachOf(t, true));
     }
     // Its number read now: the host may reuse the object it gave before the hold is freed.
     const frame = { frame: to.frame };
     seekableFrame(t, frame.frame);
     const f = t.frames.numbered(frame.frame);
     if (f === undefined) return () => frame;
-    return () => (t.frames.numbered(f.seq) === f ? frame : f.at);
+    return () => (t.frames.numbered(f.seq) === f ? frame : Math.max(f.at, reachOf(t, true)));
   };
 
   const puts: (() => void)[] = [];

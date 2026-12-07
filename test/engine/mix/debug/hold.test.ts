@@ -144,3 +144,18 @@ describe('holding', () => {
     m.close();
   });
 });
+
+it('lands a queued seek at the reach once its target has expired during a hold', () => {
+  const m = mix<object, Pose>(K, { history: { ms: 200, tape } });
+  m.cue({ patch: clock });
+  m.sync(0);
+  m.sync(100);
+  const h = entryOf(m).hold();
+  m.seek(0);
+  h.step(500);
+  const reachable = h.reach;
+  expect(reachable).toBeGreaterThan(0);
+  h.free();
+  expect(m.now).toBe(reachable);
+  m.close();
+});

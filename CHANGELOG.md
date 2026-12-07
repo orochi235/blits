@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A seek queued by the host while the debugger holds the clock lands at the earliest reachable time if its target has expired when the hold ends.
+
 - A GPU kernel can run shader patches whose private helpers use the same names.
 
 - Shader table calls accept template constructors, trailing commas, and surrounding comments.
