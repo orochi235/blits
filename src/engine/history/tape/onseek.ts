@@ -29,8 +29,10 @@ export function onSeek<I, O>(this: Mixer<I, O>, fn: (s: Sought) => void): () => 
  */
 export function told(transport: Transport, s: Sought): void {
   const n = transport.seeks;
+  // Taken first: a mix a transport listener joins took no part in the seek.
+  const members = [...transport.members];
   if (!tell(transport.seekFns, s, transport, n)) return;
-  for (const m of [...transport.members]) {
+  for (const m of members) {
     const fns = m.seekFns;
     if (fns !== null && !tell(fns, s, transport, n)) return;
   }

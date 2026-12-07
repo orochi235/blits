@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A mix that joins a transport inside one of its `onSeek` listeners is no longer told of the seek
+  that landed before it joined.
 - Calling the function `onSeek` or `onWake` answers a second time no longer takes off
   another registration of the same listener.
 - A rate written inside `Mix.call` acts as one written outside it: a negative rate on a mix without
