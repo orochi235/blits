@@ -24,6 +24,20 @@ const fixture = vi.hoisted(() => {
       comment: category('voice'),
       children: [method(4, 'push', 2)],
     },
+    // Channel.scale, and an unrelated export named scale
+    {
+      id: 5,
+      name: 'Channel',
+      kind: 256,
+      comment: category('channel'),
+      children: [method(6, 'scale')],
+    },
+    {
+      id: 7,
+      name: 'scale',
+      kind: 64,
+      signatures: [{ name: 'scale', comment: category('signal'), parameters: [], type: num }],
+    },
   ];
 });
 
@@ -37,5 +51,10 @@ describe('links', () => {
   it('links an inherited member by name to the row it inherits', () => {
     expect(target('Glide.push')?.anchor).toBe('api-Moving.push');
     expect(resolve('Glide.push')?.anchor).toBe('api-Moving.push');
+  });
+
+  it("resolves a bare name in a member's doc to its owner's member before a same-named export", () => {
+    expect(resolve('scale(v, w)', 'Channel')?.anchor).toBe('api-Channel.scale');
+    expect(resolve('scale(v, w)')?.anchor).toBe('api-scale');
   });
 });

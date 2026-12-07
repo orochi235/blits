@@ -40,8 +40,8 @@ const member = (entry: Entry, key: string) =>
 
 /**
  * What a code span names, if it names an export: `Mix`, `cue()`, `Mix.cue`, or `mix.cue` for an
- * instance. A bare member name resolves against `owner`, the entry whose doc it appears in, then
- * as a method only one entry has. Anything else takes an explicit link: `{@link Mix.seek | seek}`
+ * instance. A bare member name resolves against `owner`, the entry whose doc it appears in, ahead
+ * of an export by that name, then as a method only one entry has. Anything else takes an explicit link: `{@link Mix.seek | seek}`
  * in a doc comment, ``[`seek`](Mix.seek)`` on a page.
  */
 export function resolve(
@@ -49,12 +49,13 @@ export function resolve(
   owner?: string,
 ): { entry: Entry; anchor: string } | undefined {
   const text = code.trim().replace(/\(.*\)$/, '');
+  const bare = /^\w+$/.test(text);
+  const own = bare && owner ? byName.get(owner) : undefined;
+  const mine = own && member(own, text);
+  if (mine) return mine;
   const whole = byName.get(text);
   if (whole) return { entry: whole, anchor: `api-${whole.name}` };
-  if (/^\w+$/.test(text)) {
-    const own = owner ? byName.get(owner) : undefined;
-    const hit = own && member(own, text);
-    if (hit) return hit;
+  if (bare) {
     const has = methods.get(text) ?? [];
     return has.length === 1 && has[0] ? member(has[0], text) : undefined;
   }
