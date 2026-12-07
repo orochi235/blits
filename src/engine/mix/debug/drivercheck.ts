@@ -146,8 +146,13 @@ export function checkDriver(scene: DriverScene): string[] {
     return [`threw playing alone: ${describe(e)}`];
   }
   /** The first frame `play` puts out other than `expected` says, as a sentence's end. */
-  const first = (play: (f: number) => unknown, from: number, expected: (f: number) => unknown) => {
-    for (let f = from; f <= frames; f++) {
+  const first = (
+    play: (f: number) => unknown,
+    from: number,
+    expected: (f: number) => unknown,
+    to = frames,
+  ) => {
+    for (let f = from; f <= to; f++) {
       const got = play(f);
       if (!same(got, expected(f))) return `${show(got)} at frame ${f}, where ${show(expected(f))}`;
     }
@@ -193,11 +198,15 @@ export function checkDriver(scene: DriverScene): string[] {
     for (let f = 0; f <= half; f++) hidden.frame(f);
     hidden.skip(5000);
     hidden.rebase();
-    // The sync after a rebase moves the mix clock nothing, so it plays a frame behind from there.
+    // The sync after a rebase moves the mix clock nothing, so it plays a frame behind from there,
+    // to the last frame played straight. That sync itself is not compared: what a frame puts out
+    // may differ in one that moved the clock nothing.
+    hidden.frame(half + 1);
     const off = first(
       (f) => hidden.frame(f),
-      half + 1,
+      half + 2,
       (f) => want.at(f - 1),
+      frames + 1,
     );
     if (off !== undefined)
       problems.push(`after a rebase over a hidden tab it puts out ${off} played straight through`);
@@ -253,6 +262,7 @@ type First = (
   play: (f: number) => unknown,
   from: number,
   expected: (f: number) => unknown,
+  to?: number,
 ) => string | undefined;
 
 /**

@@ -147,6 +147,40 @@ describe('checkDriver', () => {
     expect(problems).toEqual([expect.stringMatching(/^at rate 0 it puts out /)]);
   });
 
+  it('across a rebase, passes what a frame that moved nothing puts out, and checks the last frame', () => {
+    const perFrame = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        let was = Number.NaN;
+        let out = 0;
+        return {
+          mix: m,
+          frame() {
+            out = m.now !== was ? 1 : 0;
+            was = m.now;
+          },
+          output: () => out,
+        };
+      },
+    });
+    expect(perFrame).toEqual([]);
+    const lastWrong = checkDriver({
+      tape,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        return {
+          mix: m,
+          frame() {},
+          output: () => (m.played >= 240 * 16 ? m.timestamp : m.played),
+        };
+      },
+    });
+    expect(lastWrong).toEqual([expect.stringMatching(/^after a rebase .* at frame 241,/)]);
+  });
+
   it('passes a restoring driver whose mix runs at rate 2, or plays past a minute', () => {
     const doubled = {
       tape,

@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- `checkDriver`'s rebase check plays on to the last frame of the straight run and leaves out the
+  sync that resumes, which moves the mix clock nothing, so it no longer skips the scene's last frame
+  or rejects a driver putting out what that sync itself put out.
 - `checkDriver` catches a driver whose log of all it put out gains an entry on the first frame at
   rate 0, which it used to take as what the paused driver holds.
 - `checkDriver` keeps a driver's output once a run where it is a log each frame extends, where it
