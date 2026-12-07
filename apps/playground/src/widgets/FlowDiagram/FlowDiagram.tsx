@@ -91,7 +91,7 @@ export function FlowDiagram({
   const specs = useMemo(() => {
     const byId = new Map(flow.nodes.map((n) => [n.id, n]));
     const boxes = new Map((flow.boxes ?? []).map((b) => [b.id, b]));
-    const edges = edgesOf(flow.edges, direction);
+    const edges = edgesOf(flow.edges, direction, [...byId.keys(), ...boxes.keys()]);
     const built = diagramScene(
       {
         nodes: flow.nodes.map((n) => {

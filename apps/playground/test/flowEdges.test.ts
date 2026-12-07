@@ -13,6 +13,18 @@ describe('FlowDiagram edges', () => {
     );
     expect(specs.map(styleOf)).toEqual([edgeStyleOf({}), edgeStyleOf({ timing: true })]);
   });
+  it('keeps edges and their labels out of participant and edge id namespaces', () => {
+    const { specs } = edgesOf(
+      [
+        { id: 'x', from: 'source', to: 'edge:x' },
+        { id: 'x/label', from: 'source', to: 'edge:x' },
+      ],
+      'down',
+      ['source', 'edge:x', 'edge:edge:x'],
+    );
+    expect(specs.map((edge) => edge.id)).toEqual(['edge:edge:edge:x', 'edge:edge:edge:x%2Flabel']);
+  });
+
   it('gives each edge an id no picker reads as a node', () => {
     const { specs } = edgesOf([{ id: 'voice:a->b', from: 'voice:a', to: 'b' }], 'down');
     expect(specs[0]?.id?.startsWith('voice:')).toBe(false);

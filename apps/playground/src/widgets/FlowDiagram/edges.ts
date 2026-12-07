@@ -15,11 +15,20 @@ const portsOf = (direction: LayoutDirection, e: Pick<FlowEdge, 'param' | 'port'>
   return { fromPort: a.out, toPort: e.port ?? (e.param ? a.param : a.in) };
 };
 
-// Prefixed so an edge's id never reads as a node's, as `voice:a->b` would to a picker.
-const idOf = (e: FlowEdge) => `edge:${e.id}`;
+function edgePrefix(ids: readonly string[]): string {
+  let prefix = 'edge:';
+  while (ids.some((id) => id.startsWith(prefix))) prefix = `edge:${prefix}`;
+  return prefix;
+}
 
 /** The scene's edges for a flow's, and each one's style, found by the edge's own id. */
-export function edgesOf(edges: readonly FlowEdge[], direction: LayoutDirection) {
+export function edgesOf(
+  edges: readonly FlowEdge[],
+  direction: LayoutDirection,
+  participantIds: readonly string[] = [],
+) {
+  const prefix = edgePrefix(participantIds);
+  const idOf = (edge: FlowEdge) => prefix + edge.id.replaceAll('%', '%25').replaceAll('/', '%2F');
   const byId = new Map(edges.map((e) => [idOf(e), e]));
   return {
     specs: edges.map(
