@@ -1,0 +1,294 @@
+{
+ "run": 1,
+ "area": "apps.devtools",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "on": "main",
+ "ledgerCommit": "15dd256157aef8b9beeb69329093834aad8ea441",
+ "size": 16,
+ "started": "2026-12-07T01:37:02.937Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/worker.ts",
+      "apps/devtools/src/page.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/worker.ts",
+      "apps/devtools/src/relay.ts",
+      "apps/devtools/src/page.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/names.ts",
+      "apps/devtools/src/start.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/devtools/src/page.ts",
+      "apps/devtools/src/worker.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/relay.ts",
+      "apps/devtools/src/page.ts",
+      "apps/devtools/src/panel.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/panel.tsx",
+      "apps/devtools/src/relay.ts",
+      "apps/devtools/src/names.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/worker.ts",
+      "apps/devtools/src/panel.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/panel.tsx",
+      "apps/devtools/src/names.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/worker.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/devtools/src/link.ts",
+      "apps/devtools/src/pair.ts",
+      "apps/devtools/src/names.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/panel.tsx"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/link.ts",
+      "apps/devtools/src/panel.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "apps/devtools/src/pair.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/agent.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] scour — an older attach could replace the live agent: fixed 7054c035",
+     "sha": "7054c035"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] scour — a navigation mid-attach left the relay and the agent in different documents: fixed 7054c035",
+     "sha": "7054c035"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] scour — the history indicator accepted marks that startup ignored: fixed 80f91b18",
+     "sha": "80f91b18"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] scour — closing an old connection stopped the replacement agent: fixed 7054c035",
+     "sha": "7054c035"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] scour — a failed tab connection skipped attach cleanup: fixed 7054c035",
+     "sha": "7054c035"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] scour — the panel still showed attached after the tab port closed: fixed 7054c035 (worker now sends `detached`) and fa7a5d5f (panel clears its controls on it)",
+     "sha": "7054c035"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] scour — the history button could change another origin's setting: fixed 3a68ebf3",
+     "sha": "3a68ebf3"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] scour — a failed reload left the changed mark in effect: fixed 3a68ebf3 (the mark is put back if the reload throws)",
+     "sha": "3a68ebf3"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] scour — the write and the reload could hit different documents: fixed 3a68ebf3",
+     "sha": "3a68ebf3"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] scour — the first attach status could arrive before React listened: fixed fa7a5d5f",
+     "sha": "fa7a5d5f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] scour — the last page's controls stayed after an unreachable navigation: fixed fa7a5d5f",
+     "sha": "fa7a5d5f"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] scour — repeated clicks queued separate reloads: fixed 3a68ebf3 (worker drops a second request) and fa7a5d5f (button disabled until answered)",
+     "sha": "3a68ebf3"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] scour — malformed relay messages threw in the panel's port listener: fixed c0b3dc89",
+     "sha": "c0b3dc89"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] scour — a mark of \"Infinity\" kept history without bound: fixed 80f91b18",
+     "sha": "80f91b18"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] scour — a page with no answer was taken as a successful write: fixed 3a68ebf3 (anything but an explicit `true` is refused)",
+     "sha": "3a68ebf3"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] scour — a failed agent start left watch hooks in the page: fixed 582837a1",
+     "sha": "582837a1"
+    }
+   ],
+   "commits": 7,
+   "branch": "scour1-apps.devtools-b1",
+   "verify": {
+    "ok": false,
+    "why": "unhandled errors outside the test files",
+    "files": 18,
+    "testFiles": {
+     "failed": 1,
+     "passed": 21,
+     "total": 22
+    },
+    "baseline": [
+     "apps/fireworks/test/main.test.ts"
+    ],
+    "repairs": 2
+   },
+   "repairs": 2,
+   "costUsd": 2.4678636,
+   "minutes": 12.038283333333334
+  },
+  {
+   "n": 2,
+   "on": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+   "defects": [
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/panel/src/ui/panel.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] docked panel clipped in short DevTools panes (scour): fixed 79ebe182. Docked panels now get `min-height: 0`, and the change has a line under \"Unreleased\" in `packages/panel/CHANGELOG.md`. I added no test because this is a one-line CSS layout fix with no test harness for it.",
+     "sha": "79ebe182"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour1-apps.devtools-b2",
+   "verify": {
+    "ok": true,
+    "files": 2,
+    "repairs": 0
+   },
+   "repairs": 0,
+   "costUsd": 0.201449,
+   "minutes": 2.62155
+  }
+ ],
+ "landing": "left out: scour1-apps.devtools-b2 is not in main; red: batch/2026-12-07-scour1 and its branches kept; worktree /Users/mike/src/blits/.worktrees/batch-2026-12-07-scour1; logs in /Users/mike/.local/state/skulkr/blits/scour/fix-1",
+ "finished": "2026-12-07T02:21:59.339Z",
+ "relanded": "2026-12-07T02:24:27.353Z"
+}
