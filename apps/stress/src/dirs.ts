@@ -1,4 +1,4 @@
-import { readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** What a run directory is named for. */
@@ -15,7 +15,9 @@ const IN_FLIGHT_MS = 10 * 60_000;
 
 /** Removes `name`'s runs under `root` past the newest few, leaving any still in flight. */
 export function prune(root: string, name: string): void {
-  const mine = new RegExp(`^\\d{4}-\\d\\d-\\d\\d-\\d{6}-${name}(-s[\\d.e+-]+(-off)?)?-\\d+$`);
+  const mine = new RegExp(
+    `^\\d{4}-\\d\\d-\\d\\d-\\d{6}-${name}(-s[\\d.e+-]+(-off)?)?-\\d+(~\\d+)?$`,
+  );
   const now = Date.now();
   const dirs = readdirSync(root)
     .filter((d) => mine.test(d))
@@ -28,6 +30,23 @@ export function prune(root: string, name: string): void {
   for (const { d, t } of dirs.slice(KEEP - 1)) {
     if (now - t < IN_FLIGHT_MS) continue;
     rmSync(join(root, d), { recursive: true, force: true });
+  }
+}
+
+/**
+ * Creates `o`'s run directory under `root` and returns its path. A run that would share another's
+ * name, started the same second, takes `~2`, `~3`, and so on after it.
+ */
+export function claim(root: string, o: RunName, started: Date): string {
+  const base = join(root, dirName(o, started));
+  for (let n = 1; ; n++) {
+    const dir = n === 1 ? base : `${base}~${n}`;
+    try {
+      mkdirSync(dir);
+      return dir;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+    }
   }
 }
 

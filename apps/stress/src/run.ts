@@ -4,7 +4,7 @@ import { cpus, hostname, loadavg } from 'node:os';
 import { join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { fileURLToPath } from 'node:url';
-import { dirName, prune, type RunName } from '@stress/dirs';
+import { claim, prune, type RunName } from '@stress/dirs';
 import { parse, USAGE } from '@stress/flags';
 import { isKnown } from '@stress/known';
 import { defaultFrames, playable, scenarios } from '@stress/registry';
@@ -47,8 +47,7 @@ export async function run(o: RunOptions): Promise<string> {
   mkdirSync(root, { recursive: true });
   prune(root, o.name);
   const started = new Date();
-  const dir = join(root, dirName(o, started));
-  mkdirSync(dir, { recursive: true });
+  const dir = claim(root, o, started);
 
   const out = createWriteStream(join(dir, 'frames.jsonl'));
   let bytes = 0;

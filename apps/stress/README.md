@@ -29,8 +29,8 @@ npm run stress -- digest apps/stress/runs/<run>
 npm run stress:dev    # the page, on port 4885
 ```
 
-A run prints its progress, then the run directory, `<stamp>-<name>-s<size>[-off]-<seed>`. That
-directory holds `frames.jsonl` (a header naming the machine, its load, and the revision, then one
+A run prints its progress, then the run directory, `<stamp>-<name>-s<size>[-off]-<seed>[~n]`, where
+`~n` sets apart a run started in the same second under the same name. That directory holds `frames.jsonl` (a header naming the machine, its load, and the revision, then one
 record per frame, or per `--window` frames) and `findings.json`. The command exits 1 when a `fail`
 is not a known one, and 2 when it cannot read its flags.
 

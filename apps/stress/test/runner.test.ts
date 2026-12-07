@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { digest } from '@stress/digest';
 import { parse } from '@stress/flags';
 import { main, run } from '@stress/run';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -71,6 +71,23 @@ test('names a run by size and lanes, so variants run at once land apart', async 
   });
   expect(on).toMatch(/-idle-s2-3$/);
   expect(off).toMatch(/-idle-s2-off-3$/);
+});
+
+test('gives runs of one name started in one second directories of their own', async () => {
+  const root = scratch();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 0, 1, 12));
+  try {
+    const o = { name: 'idle', size: 1, seed: 1, root, quiet: true };
+    const [a, b] = await Promise.all([run({ ...o, frames: 2 }), run({ ...o, frames: 3 })]);
+    expect(a).not.toBe(b);
+    expect(b).toMatch(/-idle-s1-1~2$/);
+    const records = (d: string) => readFileSync(join(d, 'frames.jsonl'), 'utf8').trim().split('\n');
+    expect(records(a)).toHaveLength(3);
+    expect(records(b as string)).toHaveLength(4);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test('refuses flags it does not know or cannot read', async () => {
