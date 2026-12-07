@@ -63,7 +63,7 @@ function patch(seed: number, i: number, ms: number, rest: number) {
  */
 export function build(seed: number, size: number, lanes: boolean | undefined): Deck {
   const slides = Math.max(2, Math.round(size * SLIDES));
-  const m = mix<Elem, Pose>(BUILD, { name: 'deck', lanes, history: { ms: HISTORY_MS, tape } });
+  const m = mix<Elem, Pose>(BUILD, { name: 'deck', lanes, history: { ms: Math.max(HISTORY_MS, slides * SLIDE_MS), tape } });
   const builds: Build[] = [];
   const elems: Elem[] = [];
   const handles: Handle<Elem>[] = [];
