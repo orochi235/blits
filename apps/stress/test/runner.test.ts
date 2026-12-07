@@ -276,3 +276,38 @@ test('keeps a scenario’s window stats apart from the runner’s own fields', a
     delete scenarios.counts;
   }
 });
+
+test('verifies each frame after reading it and before checking the run', async () => {
+  const order: string[] = [];
+  scenarios.verifyOrder = {
+    size: 1,
+    frames: 2,
+    blurb: 'verify order',
+    make: () => ({
+      name: 'verifyOrder',
+      frameMs: 1,
+      width: 1,
+      step: (f) => {
+        order.push(`step ${f}`);
+      },
+      read: () => {
+        order.push('read');
+      },
+      verify: (f) => {
+        order.push(`verify ${f}`);
+      },
+      stats: () => ({}),
+      check: () => {
+        order.push('check');
+        return [];
+      },
+      close: () => {},
+    }),
+  };
+  try {
+    await run({ name: 'verifyOrder', size: 1, frames: 2, seed: 1, root: scratch(), quiet: true });
+    expect(order).toEqual(['step 0', 'read', 'verify 0', 'step 1', 'read', 'verify 1', 'check']);
+  } finally {
+    delete scenarios.verifyOrder;
+  }
+});

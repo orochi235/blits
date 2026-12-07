@@ -149,7 +149,7 @@ test('the cue desk can seek in its history', () => {
     const watchedCue = watched()
       .entries()
       .find((entry) => entry.name === 'cues');
-    expect(watchedCue?.mix.opts.history?.tape).toBeTypeOf('function');
+    expect(watchedCue?.history?.tape).toBe(true);
     watchedCue?.mix.seek(200);
     expect(watchedCue?.mix.now).toBe(200);
   } finally {
