@@ -21,11 +21,12 @@ export interface Syllable {
 
 /**
  * `lit` is 1 once a syllable is sung; `hop` runs 0 to 1 across the syllable, carrying the ball on to
- * the next. Both are scaled by the voice's weight, so a fade dims them together.
+ * the next. `lift` is its curved rise, and the voice's weight dims all three together.
  */
 export interface Pose {
   lit: number;
   hop: number;
+  lift: number;
 }
 
 export type Part = 'count' | 'lead' | 'chorus' | 'chords';
@@ -160,7 +161,7 @@ export const LINES: Line[] = [
 
 export const SUBJECTS: Syllable[] = LINES.flatMap((l) => l.syllables);
 
-export const K = kit<Pose>({ lit: sum(), hop: sum() });
+export const K = kit<Pose>({ lit: sum(), hop: sum(), lift: sum() });
 
 /** The line a voice sings, as a patch: each syllable lights on its beat and hops on to the next. */
 function sung(l: Line, beat: number) {
@@ -168,10 +169,11 @@ function sung(l: Line, beat: number) {
     l.beats * beat,
     (phase, s) => {
       const t = phase * l.beats;
-      if (t < s.onset) return { lit: 0, hop: 0 };
-      return { lit: 1, hop: Math.min(1, (t - s.onset) / s.beats) };
+      if (t < s.onset) return { lit: 0, hop: 0, lift: 0 };
+      const hop = Math.min(1, (t - s.onset) / s.beats);
+      return { lit: 1, hop, lift: Math.sin(hop * Math.PI) };
     },
-    { writes: ['lit', 'hop'] },
+    { writes: ['lit', 'hop', 'lift'] },
   );
 }
 
