@@ -126,7 +126,14 @@ const modifier = (m: string | undefined, text: string): string =>
   m === '+' ? text : m === '-' ? `-${text}` : '';
 
 function object(d: Node): Tok[] {
-  if (d.signatures?.length && !d.children?.length) return arrow(d.signatures[0] as Signature);
+  if (d.signatures?.length && !d.children?.length && !d.indexSignatures?.length)
+    return arrow(d.signatures[0] as Signature);
+  const indexes = (d.indexSignatures ?? []).map((s) => [
+    p(s.flags?.isReadonly ? 'readonly [' : '['),
+    ...join((s.parameters ?? []).map(param), ', '),
+    p(']: '),
+    ...type(s.type),
+  ]);
   const fields = (d.children ?? []).map((c) => {
     const ro = c.flags?.isReadonly ? 'readonly ' : '';
     const opt = c.flags?.isOptional ? '?' : '';
@@ -134,7 +141,7 @@ function object(d: Node): Tok[] {
     return [p(ro), tok('param', `${c.name}${opt}`), p(': '), ...type(c.type)];
   });
   const calls = (d.signatures ?? []).map(call);
-  return [p('{ '), ...join([...calls, ...fields], '; '), p(' }')];
+  return [p('{ '), ...join([...calls, ...indexes, ...fields], '; '), p(' }')];
 }
 
 export function generics(tp: TypeParam[] | undefined): Tok[] {

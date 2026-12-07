@@ -67,4 +67,25 @@ describe('type', () => {
     };
     expect(text(t)).toBe('T extends [infer H, ...infer R] ? [...H, ...VecOf<R>] : []');
   });
+
+  it("prints an object type's index signature", () => {
+    // Json's dictionary arm: { readonly [key: string]: Json }
+    const t: Type = {
+      type: 'reflection',
+      declaration: {
+        id: 1,
+        name: '__type',
+        kind: 65536,
+        indexSignatures: [
+          {
+            name: '__index',
+            flags: { isReadonly: true },
+            parameters: [{ name: 'key', type: { type: 'intrinsic', name: 'string' } }],
+            type: ref('Json'),
+          },
+        ],
+      },
+    };
+    expect(text(t)).toBe('{ readonly [key: string]: Json }');
+  });
 });
