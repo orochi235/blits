@@ -56,7 +56,7 @@ test('the playhead reads the reel before zero without treating it as the first f
   try {
     t.m.sync(0);
     t.reel.seek(-5);
-    expect(timelineBuild.playhead(t, t.m.pose())).toBe(-5);
+    expect(timelineBuild.playhead(t)).toBe(-5);
   } finally {
     t.m.close();
   }

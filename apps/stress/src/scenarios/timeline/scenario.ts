@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, FRAME_MS, type Pose, playhead, readInto, where } from './build';
+import { build, FRAME_MS, playhead, readInto, where } from './build';
 import { editor } from './script';
 import { draw } from './view';
 
@@ -26,15 +26,15 @@ export const timeline: Make = ({ seed, size, lanes }) => {
   const ed = editor(seed, t);
   const width = t.clips.length * 6;
   const pick = rng(seed + 0x2545f491);
-  const pose: Pose = t.m.pose();
   const kept: Checkpoint[] = [];
   let seen = 0;
-  let at = 0;
   let checked = 0;
   let framedAt = 0;
 
   /** Keeps a uniform sample of `CHECKPOINTS` frames out of however many play. */
   function sample(f: number): void {
+    const at = playhead(t);
+    if (!Number.isFinite(at) || (f > 0 && at <= 0)) return;
     seen++;
     const slot = kept.length < CHECKPOINTS ? kept.length : pick.int(seen);
     if (slot >= CHECKPOINTS) return;
@@ -50,9 +50,8 @@ export const timeline: Make = ({ seed, size, lanes }) => {
   }
 
   function step(f: number): void {
-    ed.act(f, at);
+    ed.act(f, playhead(t));
     t.m.sync(f * FRAME_MS);
-    at = playhead(t, pose);
     sample(f);
   }
 
@@ -136,13 +135,13 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     stats: () => ({
       voices: t.m.voices().length,
       now: t.m.now,
-      reel: at,
+      reel: playhead(t),
       checked,
       framedAt,
       ...ed.stats(),
     }),
     check,
-    draw: (ctx, w, h) => draw(t, ctx, w, h, at),
+    draw: (ctx, w, h) => draw(t, ctx, w, h, playhead(t)),
     close: () => t.m.close(),
   };
   return scenario;
