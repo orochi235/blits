@@ -1,6 +1,6 @@
 import { mix, watched } from '@msb235/blits';
 import type { Voice } from '@pg/blits/composition';
-import { coursesOf, tracing, tracksOf, weighing } from '@pg/blits/course';
+import { coursesOf, finish, tracing, tracksOf, weighing } from '@pg/blits/course';
 import { FRAME } from '@pg/blits/frame';
 import { KIT } from '@pg/blits/kit';
 import { area, curve, spread, stops } from '@pg/widgets/ScoreLanes/track';
@@ -115,7 +115,7 @@ describe('coursesOf, when a mix throws', () => {
     probe.close();
     try {
       const c = { ...comp([held('a')]), length: FRAME };
-      expect(coursesOf(c, subjects, 0, 2).get('a')?.weights).toEqual([1, 0]);
+      expect(coursesOf(c, subjects, 0, 2).get('a')?.weights).toEqual([1, Number.NaN]);
     } finally {
       pull.mockRestore();
     }
@@ -178,7 +178,7 @@ describe('coursesOf, for a voice that writes a clear color', () => {
           kind: 'fn',
           period: 1000,
           writes: ['color'],
-          at: '() => ({ color: [0, 0, 0, 0] })',
+          at: '() => ({})',
         },
       }),
     ]);
@@ -272,8 +272,56 @@ it('finds a moving channel in a track with more samples than call arguments', ()
   const c = comp([]);
   const values = Array.from({ length: 200_000 }, (_, i) => i);
   const tracks = tracksOf(
-    { comp: c, at: [], weights: new Map([['a', []]]) },
-    { comp: c, subject: 0, values: new Map([['a', [values]]]), colors: new Map() },
+    { comp: c, at: values, weights: new Map([['a', []]]) },
+    { comp: c, subject: 0, at: values, values: new Map([['a', [values]]]), colors: new Map() },
   );
   expect(tracks.get('a')?.values).toBe(values);
+});
+
+it('samples a length just beyond a frame at its exact endpoint', () => {
+  const c = { ...comp([held('late')]), length: 1000.00000001 };
+  expect(coursesOf(c, subjects, 0, 2).get('late')?.at).toEqual([0, c.length]);
+});
+
+it('keeps course weights without traces sampled on another grid', () => {
+  const c = comp([held('a')]);
+  const w = finish(weighing(c, subjects, 241));
+  const t = finish(tracing(c, subjects, 0, 2));
+  const track = tracksOf(w, t).get('a');
+  expect(track?.weights).toHaveLength(241);
+  expect(track?.values).toBeUndefined();
+});
+
+it('traces the short path of a rotation across the angle wrap', () => {
+  const c = {
+    ...comp([
+      held('spin', {
+        patch: {
+          kind: 'keys',
+          period: 1000,
+          stops: [
+            { at: 0, delta: { turn: 170 } },
+            { at: 1, delta: { turn: 190 } },
+          ],
+        },
+      }),
+    ]),
+    rules: { turn: { rule: 'angle' as const } },
+  };
+  const track = coursesOf(c, subjects, 0, 5).get('spin');
+  expect(track?.channel).toBe('turn');
+  expect(track?.values?.[0]).toBeCloseTo(170);
+  expect(track?.values?.at(-1)).toBeCloseTo(190);
+});
+
+it('composites blend-mode color traces over the supplied stage accent', () => {
+  const c = {
+    ...comp([warm]),
+    rules: { color: { rule: 'multiply' as const, type: 'color' as const } },
+  };
+  const red = finish(tracing(c, subjects, 0, 9, '#fe2030')).colors.get('warm');
+  const teal = finish(tracing(c, subjects, 0, 9, '#21feca')).colors.get('warm');
+  expect(red).toHaveLength(9);
+  expect(teal).toHaveLength(9);
+  expect(red).not.toEqual(teal);
 });
