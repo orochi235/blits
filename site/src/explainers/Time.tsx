@@ -153,7 +153,7 @@ export function CatchUp() {
       scene={catchUpScene}
       schema={catching}
       duration={CATCH}
-      aspect={0.8}
+      aspect={0.9}
       caption={
         <>
           Each subject counts the seconds its <code>step</code> has been handed, and its dial shows
@@ -241,7 +241,7 @@ type HideConfig = ReturnType<typeof hiding.defaults>;
 
 const hiddenOf = (c: HideConfig) => ({ from: c.hideAt, to: c.hideAt + c.hideFor });
 
-const hideScene =
+export const hideScene =
   (rebase: boolean) =>
   (c: HideConfig): Scene<typeof tab, Pose, HideConfig> => ({
     kit: makeKit<Pose>({ sweep: last(), level: sum() }),
@@ -291,6 +291,7 @@ function sweeper(
   ink: Ink,
   pose: Pose | undefined,
   hidden: boolean,
+  over: boolean,
   name: string,
 ): void {
   const from = 72;
@@ -308,7 +309,7 @@ function sweeper(
     if (!hidden)
       label(
         ctx,
-        sweep === undefined ? 'Waiting for the first frame' : 'The pass is over: no sweep',
+        over ? 'The pass is over: no sweep' : 'Waiting for the first frame',
         (from + to) / 2,
         y - 6,
         ink.soft,
@@ -355,7 +356,7 @@ export default function HideTab() {
       names={{ main: 'without rebase()', twin: 'with rebase()' }}
       schema={hiding}
       duration={HIDE}
-      aspect={0.8}
+      aspect={0.9}
       caption={
         <>
           The same two voices, played twice on one clock. The lamp rides the sweep, a single 4 s
@@ -369,10 +370,28 @@ export default function HideTab() {
         const span = hiddenOf(c);
         const lane = Math.max(54, Math.round(size.h * 0.13));
         const hidden = frame.t >= span.from && frame.t < span.to;
-        sweeper(ctx, size.w, lane, ink, frame.poses[0], hidden, 'Without rebase()');
+        sweeper(
+          ctx,
+          size.w,
+          lane,
+          ink,
+          frame.poses[0],
+          hidden,
+          frame.handles[0]?.state === 'done',
+          'Without rebase()',
+        );
         ctx.save();
         ctx.translate(0, lane);
-        sweeper(ctx, size.w, lane, ink, twin?.poses[0], hidden, 'With rebase()');
+        sweeper(
+          ctx,
+          size.w,
+          lane,
+          ink,
+          twin?.poses[0],
+          hidden,
+          twin?.handles[0]?.state === 'done',
+          'With rebase()',
+        );
         ctx.restore();
         const top = lane * 2 + 16;
         const gap = 36;
