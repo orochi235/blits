@@ -256,7 +256,7 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
       [by.fn],
     );
     try {
-      const handles = cueBlend(m, members, selector, blend.role, cx.only);
+      const handles = cueBlend(m, members, selector, cx.only);
       out.blendMembers.set(
         blend.role,
         members.map((member) => member.id),
