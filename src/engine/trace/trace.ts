@@ -120,6 +120,13 @@ export function traceMix<I, O>(
           // Read inside, so a jump at either end is not read; the line reaches each end exactly.
           const t1 = a + (b - a) / 3;
           const t2 = b - (b - a) / 3;
+          if (!(a < t1 && t1 < t2 && t2 < b)) {
+            add(a, value(a));
+            if (t1 > a && t1 < b) add(t1, value(t1));
+            if (t2 > t1 && t2 < b) add(t2, value(t2));
+            add(b, value(b));
+            continue;
+          }
           const v1 = value(t1);
           const v2 = value(t2);
           const slope = (v2 - v1) / (t2 - t1);
