@@ -85,13 +85,13 @@ export default demo((d) => {
 
       // Each box's tidy place plays in the simulation's role, so the two crossfade by weight.
       const spots = spotsFor(width, boxes.length, SIZE, FLOOR);
-      boxes.forEach((box, i) =>
+      boxes.forEach((box, i) => {
         box.cue({
           patch: rest(spots[i] as [number, number]),
           role: sim.role,
           weight: share(toward, 1, 2),
-        }),
-      );
+        });
+      });
       // Keep the command on the tape, even while the authored weight is still changing.
       const target = patch<object, Pose2>(0, () => ({}), { writes: [] });
       const tidy = () => sim.mix.voices('tidy-target').find((h) => h.state !== 'fading');
