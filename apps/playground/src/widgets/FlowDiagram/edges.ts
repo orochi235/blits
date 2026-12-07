@@ -1,5 +1,5 @@
 import type { DataEdge, EdgeStyle, LayoutDirection } from '@weasel-js/diagram';
-import { edgeStyleOf } from './style';
+import { edgeStyleOf, inputPortId } from './style';
 import type { FlowEdge } from './types';
 
 /** Where a flow edge leaves and meets its nodes: what a node acts on runs along the flow's axis, in
@@ -12,7 +12,10 @@ const AXIS: Record<LayoutDirection, { out: string; in: string; param: string }> 
 };
 const portsOf = (direction: LayoutDirection, e: Pick<FlowEdge, 'param' | 'port'>) => {
   const a = AXIS[direction];
-  return { fromPort: a.out, toPort: e.port ?? (e.param ? a.param : a.in) };
+  return {
+    fromPort: a.out,
+    toPort: e.port === undefined ? (e.param ? a.param : a.in) : inputPortId(e.port),
+  };
 };
 
 function edgePrefix(ids: readonly string[]): string {
@@ -36,7 +39,11 @@ export function edgesOf(
         id: idOf(e),
         from: e.from,
         to: e.to,
-        ...(e.timing ? (e.port === undefined ? {} : { toPort: e.port }) : portsOf(direction, e)),
+        ...(e.timing
+          ? e.port === undefined
+            ? {}
+            : { toPort: inputPortId(e.port) }
+          : portsOf(direction, e)),
         ...(e.label ? { label: e.label } : {}),
       }),
     ),

@@ -18,8 +18,13 @@ describe('FlowDiagram edges', () => {
       [{ id: 'a', from: 'a', to: 'b', timing: true, port: 'limit' }],
       'down',
     );
-    expect(specs[0]).toHaveProperty('toPort', 'limit');
+    expect(specs[0]).toHaveProperty('toPort', 'input:limit');
     expect(specs[0]).not.toHaveProperty('fromPort');
+  });
+
+  it('does not mistake a named input for a compass midpoint', () => {
+    const { specs } = edgesOf([{ id: 'a', from: 'a', to: 'b', port: 'n' }], 'down');
+    expect(specs[0]).toHaveProperty('toPort', 'input:n');
   });
 
   it('keeps edges and their labels out of participant and edge id namespaces', () => {

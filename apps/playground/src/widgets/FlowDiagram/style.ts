@@ -62,6 +62,8 @@ const gridRow = (g: NonNullable<FlowNode['grid']>) =>
 const stampRow = (rule: NumberRule, weight = 1) =>
   picture(stampUrl({ rule, weight, size: STAMP_DRAWN }));
 
+export const inputPortId = (name: string) => `input:${name}`;
+
 /** A named node's name in its title bar over each line of the detail; any other's label first. */
 export function rowsOf(n: FlowNode): Row[] {
   const params = (n.params ?? []).map(([label, value]): Row => ({ kind: 'field', label, value }));
@@ -73,7 +75,7 @@ export function rowsOf(n: FlowNode): Row[] {
     ...(n.grid === undefined ? [] : [gridRow(n.grid)]),
   ];
   const inputs: Row[] = n.inputs?.length
-    ? [{ kind: 'ports', left: n.inputs.map((id) => ({ id, label: id })) }]
+    ? [{ kind: 'ports', left: n.inputs.map((id) => ({ id: inputPortId(id), label: id })) }]
     : [];
   const detail = [...inputs, ...stamp, ...params, ...lines];
   if (!NAMED.has(n.kind)) return [{ kind: 'label', text: n.label }, ...detail];
