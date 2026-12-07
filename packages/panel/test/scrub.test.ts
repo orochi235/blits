@@ -109,6 +109,27 @@ describe('the scrub bar', () => {
     await act(async () => root.unmount());
   });
 
+  it('clears the previous mix’s clock and its queued readings on a mix switch', async () => {
+    const { root, emit, scrub } = await mount();
+    await act(async () => {
+      emit(held(1000, 0));
+      await frame();
+    });
+    const step = document.querySelector<HTMLButtonElement>('[title="step one frame"]');
+    expect(step?.disabled).toBe(false);
+    await act(async () => {
+      emit(held(2000, 0));
+      emit({ kind: 'picked', mix: 2, subject: null });
+    });
+    expect(step?.disabled).toBe(true);
+    expect(scrub.disabled).toBe(true);
+    await act(async () => {
+      await frame();
+    });
+    expect(step?.disabled).toBe(true);
+    await act(async () => root.unmount());
+  });
+
   it('reaches as far as any reading went, even one drawn over in the same frame', async () => {
     const { root, emit, scrub } = await mount();
     await act(async () => {

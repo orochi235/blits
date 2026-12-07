@@ -43,7 +43,16 @@ export function reduce(s: State, a: Action): State {
     case 'mixes':
       return { ...s, mixes: a.mixes };
     case 'picked':
-      return { ...s, mix: a.mix, subject: a.subject, subjects: a.mix === s.mix ? s.subjects : [] };
+      return a.mix === s.mix
+        ? { ...s, subject: a.subject }
+        : {
+            ...s,
+            mix: a.mix,
+            subject: a.subject,
+            subjects: [],
+            hold: initial.hold,
+            frontier: initial.frontier,
+          };
     case 'subjects':
       return { ...s, subjects: a.subjects };
     case 'voices':

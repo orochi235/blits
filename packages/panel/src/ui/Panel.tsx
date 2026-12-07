@@ -50,13 +50,19 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     samples.current.reset();
     dispatch({ kind: 'forget' });
     observe(initial.hold);
-    let picked: string | null = null;
+    let mix: number | null = null;
+    let subject: number | null = null;
     const off = source.subscribe((e) => {
       if (e.kind === 'picked') {
         // The samples of another pick are not this one's, whether or not a reset follows.
-        const now = `${e.mix}:${e.subject}`;
-        if (picked !== null && now !== picked) samples.current.reset();
-        picked = now;
+        if (e.mix !== mix || e.subject !== subject) samples.current.reset();
+        if (e.mix !== mix) {
+          hold = null;
+          frontier = initial.frontier;
+          observe(initial.hold);
+        }
+        mix = e.mix;
+        subject = e.subject;
         dispatch(e);
         dispatch({ kind: 'drawn' });
       } else if (e.kind === 'samples') {

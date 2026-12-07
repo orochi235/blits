@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Clear the old clock controls immediately when switching mixes.
+
 - Disable the frame-step button while the mix cannot advance.
 
 - Concurrent panels keep their pending scrubs until the agent acknowledges their own request. Wire peers may include a viewer identifier and echo it in seekAck.
