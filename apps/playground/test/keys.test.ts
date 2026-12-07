@@ -85,7 +85,7 @@ describe('easing', () => {
     expect(toBlits(resolveEasing('easeOutQuad'))).toBeNull();
   });
 
-  it('keeps the old ease when the timeline picks a refused curve, and stays JSON', () => {
+  it('leaves a key no ease when the timeline picks a curve blits cannot hold, and stays JSON', () => {
     const before: Stop[] = [
       { at: 0, delta: { scale: 1 } },
       { at: 1, delta: { scale: 2 }, ease: 'ease-out' },
@@ -94,7 +94,7 @@ describe('easing', () => {
     const key = tracks[0]?.keys[1];
     if (key) key.easing = resolveEasing('easeOutBounce');
     const after = stopsOf(tracks, 400, before);
-    expect(after[1]?.ease).toBe('ease-out');
+    expect(after[1]).not.toHaveProperty('ease');
     expect(JSON.parse(JSON.stringify(after))).toEqual(after);
   });
 });
@@ -128,5 +128,24 @@ describe('a key set to linear', () => {
     const key = tracks[0]?.keys[1];
     if (key) key.easing = 'linear';
     expect(stopsOf(tracks, 400, before)[1]?.ease).toBe('linear');
+  });
+});
+
+describe('a moved key', () => {
+  it('keeps an ease the timeline cannot show as data', () => {
+    const before: Stop[] = [
+      { at: 0, delta: { scale: 1 } },
+      { at: 0.5, delta: { scale: 2 }, ease: { steps: 4 } },
+      { at: 1, delta: { scale: 1 } },
+    ];
+    const tracks = tracksOf(before, 1000);
+    const key = tracks[0]?.keys[1];
+    if (key) key.t = 550;
+    const after = stopsOf(tracks, 1000, before);
+    expect(after.map((x) => [x.at, x.ease])).toEqual([
+      [0, undefined],
+      [0.55, { steps: 4 }],
+      [1, undefined],
+    ]);
   });
 });

@@ -37,13 +37,16 @@ export function tracksOf(stops: readonly Stop[], period: number): SampledTrack<u
   });
 }
 
+/**
+ * The stops `tracks` hold. A key keeps the time of the stop in `previous` it came from, and an ease
+ * blits cannot hold as data, a function of your own, leaves its key with none.
+ */
 export function stopsOf(
   tracks: readonly SampledTrack<unknown>[],
   period: number,
   previous: readonly Stop[] = [],
 ): Stop[] {
   const byAt = new Map<number, Stop>();
-  const refused = new Set<number>();
   // A key keeps the time of the stop it came from, so float error in ms never moves or merges one.
   const atOf = (t: number) =>
     previous.find((p) => p.at * period === t)?.at ?? (period > 0 ? t / period : 0);
@@ -54,17 +57,9 @@ export function stopsOf(
       const stop = byAt.get(at) ?? { at, delta: {} };
       (stop.delta as Record<string, unknown>)[ch] = key.value;
       const ease = toBlits(key.easing);
-      if (ease === null) refused.add(at);
-      else if (ease !== undefined) stop.ease = ease;
+      if (ease !== undefined && ease !== null) stop.ease = ease;
       byAt.set(at, stop);
     }
-  }
-  for (const stop of byAt.values()) {
-    if (stop.ease !== undefined) continue;
-    const kept = previous.find((p) => Math.abs(p.at - stop.at) < 1e-6)?.ease;
-    // A curve blits cannot keep as data leaves the stop's old ease in place.
-    if (kept !== undefined && (refused.has(stop.at) || toWeasel(kept) === undefined))
-      stop.ease = kept;
   }
   return [...byAt.values()].sort((a, b) => a.at - b.at);
 }
