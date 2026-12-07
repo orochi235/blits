@@ -43,7 +43,7 @@ function curve(c: Config, role: boolean): [number, number][] {
   const points: [number, number][] = [];
   for (let n = 0; n <= 50; n++) {
     const k = n / 50;
-    const m = mix<typeof subject, Pose>(build(c));
+    const m = mix<typeof subject, Pose>(build(c), { name: 'Role: curve sample' });
     const spot = role ? 'handover' : undefined;
     m.cue({ patch: hold(c.gain), weight: 1 - k, role: spot });
     m.cue({ patch: hold(c.gain), weight: k, role: spot });
