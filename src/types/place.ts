@@ -164,6 +164,7 @@ export interface BookOptions<E = unknown, I = unknown> {
    * range. A take that throws stops neither the sync nor the takes after it,
    * and its item is not taken again; its error is thrown again on a microtask.
    */
+  // biome-ignore lint/suspicious/noConfusingVoidType: separately typed callbacks can return void.
   take(item: Marked | BookedHit<E, I>, when: number, lateBy: number): Taken | void;
   /** Book only the voices, and announced marks, carrying this tag. */
   tag?: string;
