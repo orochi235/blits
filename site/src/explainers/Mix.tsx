@@ -22,6 +22,9 @@ interface Pose {
 
 const COUNT = 12;
 const DURATION = 8000;
+const MUTE_OVER = 1500;
+const MUTE_STEP = 100;
+const LAST_MUTE = DURATION - MUTE_OVER;
 const subjects: Subject[] = Array.from({ length: COUNT }, (_, i) => ({ i }));
 
 const config = f.schema({
@@ -37,8 +40,8 @@ const config = f.schema({
   flicker: f.number(1).range(0, 1).step(0.05).label('Weight of flicker'),
   muteAt: f
     .number(5000)
-    .range(0, DURATION)
-    .step(100)
+    .range(0, LAST_MUTE + MUTE_STEP)
+    .step(MUTE_STEP)
     .suffix('ms')
     .endless('never')
     .label('Mute at'),
@@ -50,7 +53,6 @@ const RIPPLE_AT = 1500;
 /** The stage's margin each side of the columns. */
 const EDGE = 16;
 const flickering = new Set([2, 7, 8]);
-const MUTE_OVER = 1500;
 /** The folded height at which a lamp reads fully lit; past it, the lamp glows. */
 const FULL = 0.8;
 
@@ -173,7 +175,7 @@ function scene(c: Config): Scene<Subject, Pose, Config> {
       },
     ],
     events: () =>
-      c.muteAt < DURATION ? [{ at: c.muteAt, run: (m) => m.mute({ over: MUTE_OVER }) }] : [],
+      c.muteAt <= LAST_MUTE ? [{ at: c.muteAt, run: (m) => m.mute({ over: MUTE_OVER }) }] : [],
     ledger: { subject: (s) => (s[c.focus] ?? s[0]) as Subject, channels: ['height'] },
   };
 }
@@ -261,7 +263,7 @@ export default function Mix() {
 
         const live = frame.handles.some((h) => h.state !== 'done');
         const when =
-          c.muteAt >= DURATION
+          c.muteAt > LAST_MUTE
             ? 'never muted'
             : frame.handles.some((h) => h.state === 'fading')
               ? 'muting'
