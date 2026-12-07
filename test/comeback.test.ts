@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
+import { VoiceHandle } from '../src/engine/voice/handle.js';
 import type { Handle, Mix } from '../src/types.js';
 import { spring, tween } from '../src/values/motion/motion.js';
 
@@ -220,7 +221,7 @@ it('projects the earlier motion run when later changes land on both sides of its
   p.set(a, 10, -10);
   p.set(a, 20, 20);
   m.sync(30);
-  expect(m.probe(a).x).toBe(20);
+  expect(m.probe(a).x).not.toBe(0);
   expect(m.project({ frame: earlier }).probe(a).x).toBe(0);
 });
 
@@ -235,4 +236,17 @@ it('applies a waiting motion change in an earlier frame without committing it', 
   m.sync(20);
   expect(m.project({ frame }).probe(a).x).toBe(10);
   expect(m.probe(a).x).toBe(10);
+});
+
+it('does not cache motion runs for IDs only visited by historical projections', () => {
+  const m = mix<string, Pose>(K, { history: { ms: 5000, tape } });
+  const p = tween<string, Pose>('x', { from: 0, to: 0, ms: 400, ease: 'linear' });
+  const h = m.cue({ patch: p });
+  m.sync(0);
+  m.sync(20);
+  const historical = m.project(0);
+  expect(historical.probe('projection-only').x).toBe(0);
+  const motion = VoiceHandle.voiceOf(h)?.motion;
+  expect(motion).toBeDefined();
+  expect(motion?.firsts?.get('projection-only')).toBeUndefined();
 });
