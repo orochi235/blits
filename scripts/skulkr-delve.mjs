@@ -1,0 +1,144 @@
+import { execFileSync, spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const script = fileURLToPath(import.meta.url);
+const root = fileURLToPath(new URL('../', import.meta.url));
+const config = fileURLToPath(new URL('./skulkr-delve.config.mjs', import.meta.url));
+const bin = process.env.SKULKR_BIN ?? join(root, '../skulkr/bin/skulkr.mjs');
+const runs = join(homedir(), '.local/state/skulkr/blits/delve-batches');
+const [command, id, ...args] = process.argv.slice(2);
+const usage =
+  'Usage: node scripts/skulkr-delve.mjs start [--parallel N] [--passes N] | status <batch-id> | stop <batch-id>';
+
+function start(parallel, passes) {
+  const areas = execFileSync(process.execPath, [bin, 'scour', 'areas'], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.split(/\s+/)[0]);
+  if (!areas.length) throw new Error('Skulkr reported no audit areas');
+
+  const batchId = randomUUID();
+  const dir = join(runs, batchId);
+  mkdirSync(dir, { recursive: true });
+  const log = join(dir, 'run.log');
+  const fd = openSync(log, 'wx');
+  try {
+    const lanes = Math.min(parallel, areas.length);
+    const supervisor = spawn(
+      process.execPath,
+      [script, 'supervise', batchId, String(lanes), passes ?? '', ...areas],
+      {
+        cwd: root,
+        detached: true,
+        stdio: ['ignore', fd, fd],
+      },
+    );
+    supervisor.unref();
+  } finally {
+    closeSync(fd);
+  }
+  console.log(
+    `Batch ${batchId} queued for ${areas.length} areas, up to ${Math.min(parallel, areas.length)} at once\n${log}`,
+  );
+}
+
+async function supervise(dir, parallel, passes, areas) {
+  const stop = join(dir, 'stop');
+  const result = join(dir, 'result.json');
+  if (existsSync(stop)) {
+    writeFileSync(result, JSON.stringify({ state: 'stopped' }));
+    return;
+  }
+
+  const groups = Array.from({ length: parallel }, () => []);
+  for (const [index, area] of areas.entries()) groups[index % parallel].push(area);
+  const passArgs = passes ? ['--by', 'spread', '--passes', passes, '--force'] : [];
+  const children = groups.map((group) =>
+    spawn(
+      process.execPath,
+      [bin, 'scour', 'run', '--root', root, '--config', config, ...passArgs, ...group],
+      {
+        cwd: root,
+        stdio: 'inherit',
+      },
+    ),
+  );
+  let stopRequested = false;
+  const poll = setInterval(() => {
+    if (!stopRequested && existsSync(stop)) {
+      stopRequested = true;
+      for (const child of children) child.kill('SIGTERM');
+    }
+  }, 250);
+  const outcomes = await Promise.all(
+    children.map(
+      (child) =>
+        new Promise((resolve) => {
+          child.once('close', (code, signal) => resolve({ code, signal }));
+          child.once('error', (error) => console.error(error.message));
+        }),
+    ),
+  );
+  clearInterval(poll);
+  const state = stopRequested
+    ? 'stopped'
+    : outcomes.every(({ code }) => code === 0)
+      ? 'completed'
+      : 'failed';
+  writeFileSync(result, JSON.stringify({ state, outcomes }));
+}
+
+try {
+  if (command === 'start') {
+    const { values } = parseArgs({
+      args: process.argv.slice(3),
+      options: { parallel: { type: 'string', default: '1' }, passes: { type: 'string' } },
+    });
+    for (const value of Object.values(values)) {
+      if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1) {
+        throw new Error(usage);
+      }
+    }
+    start(Number(values.parallel), values.passes);
+  } else {
+    if (!id || !/^[0-9a-f-]{36}$/.test(id)) throw new Error(usage);
+    const dir = join(runs, id);
+    const log = join(dir, 'run.log');
+    if (!existsSync(log)) throw new Error(`Unknown batch ${id}`);
+    const result = join(dir, 'result.json');
+    const stop = join(dir, 'stop');
+    switch (command) {
+      case 'supervise':
+        await supervise(dir, Number(args[0]), args[1], args.slice(2));
+        break;
+      case 'status': {
+        const state = existsSync(result)
+          ? JSON.parse(readFileSync(result, 'utf8')).state
+          : existsSync(stop)
+            ? 'stop requested'
+            : 'running';
+        const lines = readFileSync(log, 'utf8').trim().split('\n').slice(-8).join('\n');
+        console.log(`Batch ${id} is ${state}\n${log}\n${lines}`);
+        break;
+      }
+      case 'stop':
+        if (!existsSync(result)) writeFileSync(stop, '');
+        console.log(existsSync(result) ? 'Batch has ended' : 'Batch stop requested');
+        break;
+      default:
+        throw new Error(usage);
+    }
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

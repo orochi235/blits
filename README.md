@@ -157,6 +157,16 @@ seek replays the world exactly. Its README says how.
 mix, its voices and subjects, channels plotted over time, and a clock to pause, step and scrub. It
 releases at the engine's version.
 
+## Local Skulkr delves
+
+From the Blits checkout, run `node scripts/skulkr-delve.mjs start` to review all Skulkr areas on this Mac. Add `--parallel 4` to delve up to four areas at a time. The preset uses Codex for reviews and matching, and holds spot fixes for manual action. It resumes existing ledgers.
+
+The launcher prints a batch ID and log path. Run `node scripts/skulkr-delve.mjs status <batch-id>` to read progress or `node scripts/skulkr-delve.mjs stop <batch-id>` to stop the whole batch.
+
+Add `--passes 3` to bring each area's ledger to three completed passes. Areas that already have three or more passes are skipped.
+
+The launcher expects a sibling Skulkr checkout. Set `SKULKR_BIN` to the absolute path of `bin/skulkr.mjs` if yours is elsewhere. Codex CLI must be signed in and able to initialize from the launch context. For a Codex session that can request approval for the launch, open Blits with `codex -a on-request -C /path/to/blits` where your workspace policy permits it.
+
 ## Status
 
 v1.4.0. magicsmoke runs every fault on it, wod its wheel, tricks and
