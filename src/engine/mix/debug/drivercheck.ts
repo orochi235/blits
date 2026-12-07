@@ -158,11 +158,12 @@ export function checkDriver(scene: DriverScene): string[] {
 
 function checks(scene: DriverScene): string[] {
   const problems: string[] = [];
-  const frames = scene.frames ?? 240;
-  if (!(Number.isInteger(frames) && frames > 0))
+  const configured = scene.frames ?? 240;
+  if (!(Number.isSafeInteger(configured) && configured > 0))
     throw new RangeError(
-      `blits: checkDriver plays a whole number of frames above 0, not ${frames}`,
+      `blits: checkDriver plays a safe whole number of frames above 0, not ${configured}`,
     );
+  const frames = Math.max(2, configured);
   const half = Math.floor(frames / 2);
 
   let want: Baseline;
