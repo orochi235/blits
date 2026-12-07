@@ -23,6 +23,27 @@ Owner tags:
   `hold()` calls `transport.woke()`, not `mix.wake()`, so a page learns it is held only when a sync
   leaves the clock unmoved, and an event due on the first held frame can run early. The explainer
   player's `onWoken` and play-on-wake describe a case that never fires.
+- **[maintainer] Should `book` refuse an `ahead` that isn't finite?** (2026-12-07,
+  `core.time.transport.book` D17, guided fix 19): with `ahead: Infinity` and a voice that loops
+  forever, the booking scan never ends. Refusing a non-finite `ahead` throws for today's working case
+  (`ahead: Infinity` with finite voices); the alternative skips endless voices when the window has no end.
+- **[agent] A mix without history keeps every clock change back to its oldest live voice's start**
+  (2026-12-07, `core.time.transport.book` D8, guided fix 19): a voice that loops forever while the
+  rate changes every frame keeps that list growing, so D8's memory bound holds only for finite voices.
+- **[maintainer] Should blits refuse a blend under a span that plays its children in sequence?**
+  (2026-12-07, `apps.playground.blits.groupEdits` D12): `checkPatchChild` accepts blend members as a
+  span's children, and a `queue` span plays them one after another, so the blend never mixes. Options:
+  give a blend's members one shared slot in a span (changes span layout), refuse it in the engine, or
+  refuse it only in the playground.
+- **[maintainer] Should the `blend:` role prefix be reserved?** (2026-12-07,
+  `apps.playground.blits.groupEdits` D13): `mix.blend` names its members' role `blend:<n>` in the
+  namespace authors write roles in, so an authored role "blend:1" silently joins a blend. Reserve the
+  prefix and refuse it at cue (breaks such roles), or make generated roles uncollidable (a non-string
+  key, which changes what the panel and `describe` show)?
+- **[maintainer] May a blend's `by` read member state?** (2026-12-07, `apps.playground.blits.kit`
+  D5): the engine reads `by` with the setting of whichever member asks first, so even the full mix
+  depends on order, and a solo can't reproduce it. Document that `by` must not read member state, or
+  have the engine always read it as member 0 and say so?
 - **[maintainer] May an owned voice's start mark fall before its owner opens?** (2026-12-07,
   `core.time.resolve` D23 and D32, guided fix 12): keeping it at or after the owner's opening breaks
   `test/span-floors.test.ts` "starts before its span began where its floor says", which requires a

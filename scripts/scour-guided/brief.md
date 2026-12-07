@@ -15,6 +15,8 @@ ruling's direction ("cleared to fix, the ruling's direction: …"), which you fo
 - Read in few, targeted calls: the defects and the code they cite together, a function rather than a whole file, and a
   check's verdict rather than its log (`… | tail -5`, or `grep -E "Tests |×|error"`).
 - Leave `.skulkr/` alone and out of every commit.
+- Scratch scripts and logs go in a directory of your own, `<your scratchpad>/g__RUN__/`, never at the
+  scratchpad's top level: fixers share it, and a same-named script there overwrites another's.
 
 ## Writing
 
