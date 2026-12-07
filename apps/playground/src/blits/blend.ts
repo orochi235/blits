@@ -64,7 +64,7 @@ const follow = (v: Voice, lead: Voice): Voice => {
 };
 
 /** `c` with every blend's members holding voice `from`'s shared fields, and no blend left without voices. */
-export function syncBlend(c: Composition, from: string): Composition {
+export function syncBlend(c: Composition, from?: string): Composition {
   const lead = c.voices.find((v) => v.id === from);
   const blend = lead && blendOf(c, lead);
   let voices = c.voices;
@@ -89,7 +89,7 @@ export function setBlend(c: Composition, role: string, by: Expr | undefined): Co
     ...(by === undefined ? [] : [[role, by] as const]),
   ]);
   const lead = c.voices.find((v) => v.role === role);
-  return syncBlend({ ...c, blends }, lead?.id ?? '');
+  return syncBlend({ ...c, blends }, lead?.id);
 }
 
 /**
