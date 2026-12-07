@@ -37,7 +37,8 @@ export function fit(t: Transport): void {
   if (wants && c.unsync === null) {
     const sync = proto(t).sync as (ts: number) => void;
     c.unsync = swap(t, 'sync', (ts: number) => {
-      for (const m of t.members) flush(m);
+      // A copy, as a watcher may drop its mix from the transport.
+      for (const m of [...t.members]) flush(m);
       const held = c.held;
       if (held === null) sync.call(t, ts);
       else held.sync(ts);

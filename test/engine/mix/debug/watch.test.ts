@@ -197,6 +197,27 @@ describe('watching', () => {
       good();
     });
 
+  it("hands over each mix's frame at the sync, though a watcher drops its own mix", () => {
+    const t = transport();
+    const one = mix<Part, Pose>(K, { transport: t });
+    const two = mix<Part, Pose>(K, { transport: t });
+    for (const m of [one, two]) m.cue({ patch: clock, start: 0 });
+    t.sync(0);
+    const got: string[] = [];
+    const offs = [
+      entryOf(one).watch(() => {
+        got.push('one');
+        t.drop(one);
+      }),
+      entryOf(two).watch(() => got.push('two')),
+    ];
+    one.probe(a);
+    two.probe(a);
+    t.sync(16);
+    expect(got).toEqual(['one', 'two']);
+    for (const off of offs) off();
+  });
+
   it('puts the methods back once the last watcher stops', () => {
     const m = mix<Part, Pose>(K);
     const e = entryOf(m);
