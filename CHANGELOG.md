@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Rest checks compare copied plain objects and cyclic arrays without mistaking them for activity.
+
 - An unchanged infinite numeric rest reports as at rest.
 
 - Folding rest-less typed-array channels copies the values before clamping, leaving the caller’s contributions intact.

@@ -10,6 +10,7 @@ import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 import { ownProto } from './blank.js';
 import { foldNumber, isVec, numericOf } from './channels.js';
+import { indexed, near } from './rest-equality.js';
 import { foldAxesApart } from './vec/axes.js';
 import { restsIn } from './vec/members.js';
 
@@ -23,24 +24,6 @@ function bandsFor(held: Subject<unknown>, n: number): Uint8Array {
   const bands = new Uint8Array(n);
   held.bands = bands;
   return bands;
-}
-
-/** An array of numbers a fold can read and write by index: a plain array or a typed one. */
-type Indexed = ArrayLike<unknown> & { [i: number]: unknown };
-
-function indexed(v: unknown): v is Indexed {
-  return Array.isArray(v) || (ArrayBuffer.isView(v) && !(v instanceof DataView));
-}
-
-export function near(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
-  if (indexed(a) && indexed(b)) {
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (!near(a[i], b[i])) return false;
-    return true;
-  }
-  return a === b;
 }
 
 /**
