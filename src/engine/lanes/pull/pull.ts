@@ -202,15 +202,14 @@ function readAll<I, O>(
   // Every subject read from the lanes, at the positions it had last time, goes in one run.
   const runs = live && whole;
   for (let n = 0; n < list.length; n++) {
-    const ready = runs && !mix.wantsPose;
+    const ready = runs && !mix.wantsPose && version === mix.version && relinks === mix.relinks;
     if (ready) {
-      const stillCurrent = version === mix.version && relinks === mix.relinks;
       n = (lanes as Lanes<I, O>).pulls.pullRun(
         lanes as Lanes<I, O>,
         slots,
         list,
         was,
-        stillCurrent ? since : mix.version === version ? mix.pulledRelinks : -1,
+        since,
         n,
         columns,
         now,
@@ -255,7 +254,12 @@ function readAll<I, O>(
         slots[n] = slot;
       }
     }
-    const laned = live && lanes?.prepare(slot, subject, mix.version, heads[n] ?? null) === true;
+    const stable = mix.version === version && mix.relinks === relinks;
+    const prepared =
+      live && stable && lanes?.prepare(slot, subject, version, heads[n] ?? null) === true;
+    const changed = mix.version !== version || mix.relinks !== relinks;
+    // A patch can cue or drop a voice while filling; use current chains for the rest of that pull.
+    const laned = prepared && !changed;
     if (
       laned &&
       ready &&
@@ -265,7 +269,8 @@ function readAll<I, O>(
       (lanes as Lanes<I, O>).pulls.writeLater(lanes as Lanes<I, O>, slot, columns, n, slots);
       continue;
     }
-    const head = live ? (heads[n] as Subject<unknown>) : null;
+    const head = live ? (changed ? mix.chain(subject) : (heads[n] as Subject<unknown>)) : null;
+    if (changed && head !== null) lanes?.general(head.slot);
     // A general-path patch can drop a subject or change the lanes while it runs.
     if (lanes !== null && lanes.queued > 0) lanes.pulls.flush(lanes);
     const folded = mix.foldWith(subject, scratch, head, laned, false);

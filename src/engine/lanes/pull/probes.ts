@@ -95,6 +95,18 @@ export class Probes {
     return this.rows;
   }
 
+  /** Keeps a row when the subject's next chain begins at a different record. */
+  move(from: Subject<unknown>, to: Subject<unknown>): void {
+    const row = from.probeRow;
+    if (row < 0) return;
+    this.collected.unregister(from);
+    from.probeRow = -1;
+    if (from.probeEpoch !== this.epoch) return;
+    to.probeRow = row;
+    to.probeEpoch = this.epoch;
+    this.collected.register(to, { row, epoch: this.epoch }, to);
+  }
+
   /** Gives a dropped subject's row back. */
   release(head: Subject<unknown>): void {
     this.collected.unregister(head);
