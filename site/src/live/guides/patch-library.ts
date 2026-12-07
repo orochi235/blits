@@ -105,26 +105,39 @@ export default demo((d) => {
   m.cue({ patch: pulse, subjects: bulbs, loop: true, weight: 0.5, name: 'pulse' });
   m.cue({ patch: near, subjects: bulbs, name: 'near' });
 
-  // Every place is measured from the stage's center, the lamps' from where the layout put them.
+  let pointer: { x: number; y: number } | null = null;
+  // Keep client coordinates so a layout change can update the distance without a pointer move.
   const measure = () => {
     const box = stage.getBoundingClientRect();
+    const cx = box.left + box.width / 2;
+    const cy = box.top + box.height / 2;
     for (const b of bulbs) {
       const r = b.el.getBoundingClientRect();
-      b.x = r.left + r.width / 2 - box.left - box.width / 2;
-      b.y = r.top + r.height / 2 - box.top - box.height / 2;
+      b.x = r.left + r.width / 2 - cx;
+      b.y = r.top + r.height / 2 - cy;
     }
-    return box;
+    const inside =
+      pointer &&
+      pointer.x >= box.left &&
+      pointer.x <= box.right &&
+      pointer.y >= box.top &&
+      pointer.y <= box.bottom;
+    host.pointer = inside ? { x: pointer.x - cx, y: pointer.y - cy } : { x: FAR, y: 0 };
+    m.touch();
   };
+  const resize = new ResizeObserver(measure);
+  resize.observe(stage);
+  for (const b of bulbs) resize.observe(b.el);
+  d.stops(() => resize.disconnect());
+  d.on(window, 'resize', measure);
   measure();
   d.on(stage, 'pointermove', (e) => {
-    const box = measure();
-    host.pointer.x = e.clientX - box.left - box.width / 2;
-    host.pointer.y = e.clientY - box.top - box.height / 2;
-    m.touch();
+    pointer = { x: e.clientX, y: e.clientY };
+    measure();
   });
   d.on(stage, 'pointerleave', () => {
-    host.pointer.x = FAR;
-    m.touch();
+    pointer = null;
+    measure();
   });
 
   const faults = new Set<Fault>();
