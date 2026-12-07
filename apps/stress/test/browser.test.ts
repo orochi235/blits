@@ -47,12 +47,6 @@ it('runs completions between catch-up frames and replays accepted settings', asy
   `;
   const ctx = { setTransform() {}, clearRect() {} } as unknown as CanvasRenderingContext2D;
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx);
-  vi.stubGlobal('Option', (label: string, value: string) => {
-    const option = document.createElement('option');
-    option.textContent = label;
-    option.value = value;
-    return option;
-  });
   let next: FrameRequestCallback | undefined;
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
     next = callback;

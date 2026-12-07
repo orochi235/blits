@@ -36,7 +36,12 @@ let ms = 0;
 let buffer = new Float64Array(0);
 let range = createRange();
 
-for (const name of Object.keys(scenarios)) pick.add(new Option(name, name));
+for (const name of Object.keys(scenarios)) {
+  const option = document.createElement('option');
+  option.value = name;
+  option.textContent = name;
+  pick.add(option);
+}
 pick.value = new URLSearchParams(location.search).get('s') ?? 'heatmap';
 if (!(pick.value in scenarios)) pick.value = 'heatmap';
 
