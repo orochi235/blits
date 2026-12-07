@@ -187,6 +187,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
   at the end of the fade in, which it never reaches.
 - A child whose owner runs back lists no mark placed inside it, as a child running back by its own
   rate does, where it used to list one at the time its owner brings it back to its start.
+- A score anchor that names a voice another mix on the transport let go of after it left still finds
+  it after a query on the same score for some other name found nothing, where that query used to
+  take the mix off the score's list.
 
 ## 1.8.2
 
