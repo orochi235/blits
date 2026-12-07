@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A role stays switched on across projection stages until its weight falls below the off threshold.
+
 - Read-ahead stages retain the live pose history used by cues that start from the current pose.
 
 - A numbered projection keeps showing the frame that was read even when a handle changes during that frame.

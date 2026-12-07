@@ -187,7 +187,7 @@ function empty(voice: Voice<unknown, unknown>, link: Link): boolean {
  * the record there again. Not one a voice shares among subjects, or one the live mix holds.
  */
 function handable<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, h: Subject<unknown>): boolean {
-  return mix.projecting && h.reaches && !voice.sharing && h !== voice.unreached;
+  return mix.projecting && h.reaches && !voice.sharing && h !== voice.unreached && h.roles === null;
 }
 
 /** A record handed on as `copyHeld` would copy it, its place in the stop's chain let go. */
