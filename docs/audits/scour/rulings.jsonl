@@ -568,3 +568,4 @@
 {"area":"core.mix.debug","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D55","ruling":"fixed","why":"The driver retains each growing output once per run rather than once per frame.","in":"ea86def4","date":"2026-12-07T16:59:55.412Z"}
 {"area":"core.mix.debug","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D1","ruling":"fixed","why":"The debug tap records array inputs by index, matching pull and bypassing custom iterators.","in":"a6774b82","date":"2026-12-07T16:59:56.196Z"}
 {"area":"core.mix.debug","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D8","ruling":"fixed","why":"The debug tap releases a collected mix's transport subscription.","in":"f70a6eeb","date":"2026-12-07T16:59:57.087Z"}
+{"area":"core.mix.debug","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D9","ruling":"fixed","why":"Registry dispatch queues changes raised during a broadcast.","in":"e2470fcb","date":"2026-12-07T16:59:58.088Z"}
