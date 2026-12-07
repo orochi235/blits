@@ -1,5 +1,5 @@
 import { kit, patch, sum } from '@msb235/blits';
-import { FRAME, type VoiceDef } from '../kit/scene';
+import type { VoiceDef } from '../kit/scene';
 
 /**
  * One sung syllable or played chord: a subject, carrying where it falls in its line and how long it
@@ -247,12 +247,16 @@ const OUT = 120;
 const OPEN = 300;
 
 /** How long the song runs at this config, its last note's ring included. */
-export function songMs(c: Pick<SongConfig, 'tempo' | 'lag'>): number {
+export function songMs(c: Pick<SongConfig, 'tempo' | 'lag'> & { cut?: number }): number {
   const beat = 60_000 / c.tempo;
   const sung = LINES.filter((l) => l.part !== 'chords');
   const answers = sung.filter((l) => l.part === 'chorus').length;
   const beats = sung.reduce((n, l) => n + l.beats, 0) + answers * c.lag;
-  return OPEN + beats * beat + (sung.length - 1) * OUT + TAIL;
+  const end = cutEnd(c);
+  const line = sung.find((l) => l.name === 'line 2');
+  const cut = c.cut ?? Number.POSITIVE_INFINITY;
+  const saved = line && cut >= end - line.beats * beat && cut < end ? end - cut : 0;
+  return OPEN + beats * beat + sung.length * OUT - saved + TAIL;
 }
 
 /** The natural fade-out time of line 2, after the count, first line, and first answer. */
