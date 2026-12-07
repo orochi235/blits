@@ -57,7 +57,7 @@ export class Kernels {
     n: number,
     codes: ChannelLookup,
     hostable: (voice: Voice<I, unknown>) => boolean,
-  ): Choice<I> | null {
+  ): Choice<I>[] {
     const names = [...channels.keys()];
     const key = JSON.stringify([layout.map((r) => r.key), names, n]);
     let entry = this.built.get(key);
@@ -78,33 +78,33 @@ export class Kernels {
       if (oldest !== undefined) this.built.delete(oldest);
     }
     const b = entry.built;
-    if (b.failed) return null;
+    if (b.failed) return [];
     if (b.pipeline !== null)
-      return {
-        kernel: b.kernel,
-        pipeline: b.pipeline,
-        voices,
-        runners,
-        index: entry.index,
-        hosting: NONE,
-        gives: null,
-      };
-    let s: StandIn<I> | null = null;
+      return [
+        {
+          kernel: b.kernel,
+          pipeline: b.pipeline,
+          voices,
+          runners,
+          index: entry.index,
+          hosting: NONE,
+          gives: null,
+        },
+      ];
+    const candidates: StandIn<I>[] = [];
     for (const r of this.built.values()) {
-      const t = standIn(r, voices, runners, names, n, host, hostable);
-      if (t !== null && (s === null || better(t, s))) s = t;
+      const candidate = standIn(r, voices, runners, names, n, host, hostable);
+      if (candidate !== null) candidates.push(candidate);
     }
-    if (s === null) return null;
-    const { kernel, pipeline } = s.built;
-    return {
-      kernel,
-      pipeline: pipeline as GpuComputePipeline,
+    return candidates.sort(rank).map((s) => ({
+      kernel: s.built.kernel,
+      pipeline: s.built.pipeline as GpuComputePipeline,
       voices: s.voices,
       runners: s.runners,
       index: s.index,
       hosting: s.hosted,
       gives: s.channels,
-    };
+    }));
   }
 
   /** Forgets every kernel. */
@@ -114,9 +114,11 @@ export class Kernels {
   }
 }
 
-/** Whether `a` stands in better than `b`: more channels, then fewer hosted voices, then a smaller output. */
-function better<I>(a: StandIn<I>, b: StandIn<I>): boolean {
-  if (a.channels.size !== b.channels.size) return a.channels.size > b.channels.size;
-  if (a.hosted.size !== b.hosted.size) return a.hosted.size < b.hosted.size;
-  return a.built.kernel.size < b.built.kernel.size;
+/** More channels, then fewer hosted voices, then a smaller output. */
+function rank<I>(a: StandIn<I>, b: StandIn<I>): number {
+  return (
+    b.channels.size - a.channels.size ||
+    a.hosted.size - b.hosted.size ||
+    a.built.kernel.size - b.built.kernel.size
+  );
 }

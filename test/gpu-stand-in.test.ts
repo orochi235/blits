@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { Col, ROW } from '../src/gpu/columns.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
-import { kit, mix, spring, sum } from '../src/index.js';
+import { kit, mix, patch, spring, sum } from '../src/index.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {
@@ -69,6 +69,42 @@ describe('gpu stand-in kernel', () => {
     m.cue({ patch: wave, subjects: cells, loop: true });
     m.sync(16);
     expect(side.channel('y')).not.toBeNull();
+  });
+
+  it('tries a narrower stand-in when the wider one cannot host its voices', async () => {
+    type Values = { x: number; y: number; z: number };
+    const d = fakeDevice({ compile: 'held' });
+    Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
+    const cells = Array.from({ length: 40 }, (_, i) => ({ x: i }));
+    const m = mix<C, Values>(kit<Values>({ x: sum(), y: sum(), z: sum() }), {
+      engine: gpu({ device: d.device }),
+    });
+    const side = gpuOf(m);
+    side.subjects(cells, () => ({}));
+    m.sync(0);
+    const y = m.cue({ patch: patch<C, Values>(1000, () => ({ y: 1 }), { writes: ['y'] }) });
+    const z = m.cue({ patch: patch<C, Values>(1000, () => ({ z: 1 }), { writes: ['z'] }) });
+    side.channel('x');
+    d.compiled();
+    await side.ready;
+
+    y.fade({ over: 0 });
+    m.sync(16);
+    side.channel('x');
+    d.compiled();
+    await side.ready;
+
+    z.fade({ over: 0 });
+    m.cue({
+      patch: shaderPatch<C, Values>(1000, {
+        wgsl: 'out.y = 1.0;',
+        at: () => ({ y: 1 }),
+        writes: ['y'],
+      }),
+    });
+    m.sync(32);
+    expect(side.channel('x')).not.toBeNull();
+    expect(side.channel('y')).toBeNull();
   });
 
   it('waits where the new voice staggers', async () => {

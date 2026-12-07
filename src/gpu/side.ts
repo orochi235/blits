@@ -7,7 +7,7 @@ import { Buffers } from './buffers.js';
 import { codesOf, eligibility, within } from './eligible.js';
 import { Hosted, hostable } from './hosted.js';
 import { MAX_ROLES } from './kernel.js';
-import { Kernels, runnersOf } from './kernels.js';
+import { type Choice, Kernels, runnersOf } from './kernels.js';
 import { Met } from './met.js';
 import { Mirrors } from './mirrors.js';
 import { prepare, roomOf } from './prepare.js';
@@ -17,7 +17,7 @@ import { type GpuReason, Reasons } from './reasons.js';
 import { Regions } from './region.js';
 import { submit } from './submit.js';
 import { Timings } from './timings.js';
-import { Twins } from './twins.js';
+import { type Sample, Twins } from './twins.js';
 import { type GpuBuffer, type GpuDevice, STORAGE_LIMIT } from './webgpu.js';
 import type { ChannelCode } from './wgsl/channels.js';
 
@@ -262,7 +262,7 @@ export class GpuSide<I> {
       this.why.all([...channels.keys()], over);
       return;
     }
-    const c = this.kernels.choose(
+    const candidates = this.kernels.choose(
       e.voices as Voice<I, unknown>[],
       runners,
       channels,
@@ -270,37 +270,51 @@ export class GpuSide<I> {
       codes,
       (v) => hostable(v, this.answers),
     );
-    if (c === null) {
+    let picked:
+      | {
+          choice: Choice<I>;
+          prepared: Exclude<ReturnType<typeof prepare<I>>, string>;
+          sample: Sample | null;
+        }
+      | undefined;
+    for (const choice of candidates) {
+      const { voices, gives } = choice;
+      const sample = gives === null ? this.twins.before(mix, this.list, choice.runners) : null;
+      const prepared = prepare({
+        mix,
+        voices,
+        runners: choice.runners,
+        index: choice.index,
+        codes,
+        list: this.list,
+        answers: this.answers,
+        mirrors: this.mirrors,
+        timings: this.timings,
+        reads: this.reads,
+        regions: this.regions,
+        limit,
+        hosted: this.hosted,
+        hosting: choice.hosting,
+      });
+      if (prepared === 'unfit') {
+        this.dispatch();
+        return;
+      }
+      if (prepared !== 'unhosted') {
+        picked = { choice, prepared, sample };
+        break;
+      }
+    }
+    if (picked === undefined) {
       this.waiting = true;
       return;
     }
+    const {
+      choice: c,
+      prepared: { table, placed },
+      sample,
+    } = picked;
     const { voices, gives } = c;
-    const sample = gives === null ? this.twins.before(mix, this.list, c.runners) : null;
-    const prepared = prepare({
-      mix,
-      voices,
-      runners: c.runners,
-      index: c.index,
-      codes,
-      list: this.list,
-      answers: this.answers,
-      mirrors: this.mirrors,
-      timings: this.timings,
-      reads: this.reads,
-      regions: this.regions,
-      limit,
-      hosted: this.hosted,
-      hosting: c.hosting,
-    });
-    if (prepared === 'unfit') {
-      this.dispatch();
-      return;
-    }
-    if (prepared === 'unhosted') {
-      this.waiting = true;
-      return;
-    }
-    const { table, placed } = prepared;
     const refused =
       table.roles > MAX_ROLES
         ? `the gpu engine folds at most ${MAX_ROLES} roles a frame, so in a frame with more every channel stays on the CPU`

@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- While a GPU kernel compiles, a smaller stand-in can run if a larger one cannot fit
+  the voices it needs to host.
+
 - A GPU stand-in keeps a role in voice order when one member writes only channels on the CPU.
 
 - While a GPU kernel compiles, a stand-in is ranked by its actual CPU work.
