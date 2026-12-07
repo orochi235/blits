@@ -82,7 +82,9 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         style={{ left: place.x, top: place.y }}
         onPointerDown={drag}
       >
-        <span className="bp-name">{mix?.name ?? 'blits'}</span>
+        <span className="bp-name" title={mix?.name}>
+          {mix?.name ?? 'blits'}
+        </span>
         {clock}
         <button type="button" title="open" onClick={() => move(true)}>
           ⤢

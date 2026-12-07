@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The collapsed panel shortens long mix names to keep its Open button on screen.
+
 - The floating panel can start a new drag after collapsing or docking during a previous drag.
 
 - Dragging respects viewport and panel size changes and never reverts the open state.
