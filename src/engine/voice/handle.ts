@@ -9,7 +9,7 @@ import type {
 import { type Motion, motionOf, type Value } from '../../values/motion/motion.js';
 import { rampTime, retime } from '../time/clock.js';
 import { leave } from '../time/origin.js';
-import { replacing } from '../time/spans.js';
+import { replacing } from '../time/span-clock.js';
 import type { Voice } from './voice.js';
 
 /** What a voice's handle asks of the mix that cued it: one per mix, shared by every handle. */

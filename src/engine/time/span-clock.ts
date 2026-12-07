@@ -1,0 +1,92 @@
+import { childTimeFor } from '../../values/motion/easing/remap.js';
+import { noted } from '../history/history.js';
+import type { Mixer } from '../mix/mixer.js';
+import { nextFrame } from '../mix/move.js';
+import { reorigin } from '../voice/records/held.js';
+import type { Earlier, Voice } from '../voice/voice.js';
+import { elapsedWith } from './clock.js';
+import { MOST } from './origin.js';
+import { ownerReading } from './owner.js';
+
+/**
+ * Puts a child whose owner's clock ran back to before a fit or its handle changed its rate, or a fit
+ * skipped it, back on the clock it ran on before, so it reads, run back over, what it read going
+ * forward; and once the owner's clock reaches that change again, takes the change again.
+ */
+export function unfit<I, O>(mix: Mixer<I, O>, child: Voice<I, O>, now: number): void {
+  const t = ownerReading(child.owner as Voice<I, O>, now);
+  let moved = false;
+  for (let e = child.earlier; e !== null && t < child.anchorNow; e = child.earlier) {
+    child.later = { ...standing(child), prev: child.later };
+    take(child, e);
+    child.earlier = e.prev;
+    moved = true;
+  }
+  for (let e = child.later; e !== null && t >= e.anchorNow; e = child.later) {
+    child.earlier = { ...standing(child), prev: child.earlier };
+    take(child, e);
+    child.later = e.prev;
+    moved = true;
+  }
+  if (!moved) return;
+  mix.frame = nextFrame();
+  reorigin(mix, child, now);
+  noted(mix, child);
+  mix.lanes?.refill();
+}
+
+/**
+ * Keeps a child's clock as it stands, `skipped` as a fit had it, for its owner's clock to run back
+ * to before the change about to replace it, and lets go of the changes it would take again.
+ */
+export function replacing<I, O>(c: Voice<I, O>, skipped = c.skipped): void {
+  c.earlier = { ...standing(c), skipped, prev: c.earlier };
+  c.later = null;
+  // An owner that runs back before the oldest kept clock runs the child on that one.
+  let n = 0;
+  for (let e: Earlier | null = c.earlier; e !== null && n <= MOST; e = e.prev) n++;
+  if (n <= MOST) return;
+  // Down to half, so the copy comes once every MOST / 2 writes, not on each.
+  const kept: Earlier[] = [];
+  for (let e: Earlier | null = c.earlier; kept.length < MOST / 2; e = (e as Earlier).prev)
+    kept.push(e as Earlier);
+  let out: Earlier | null = null;
+  for (let i = kept.length - 1; i >= 0; i--) out = { ...(kept[i] as Earlier), prev: out };
+  c.earlier = out;
+}
+
+/** A child's clock as it stands, and whether a fit skipped it. */
+function standing<I, O>(c: Voice<I, O>): Omit<Earlier, 'prev'> {
+  const { anchorNow, anchorElapsed, rate, ramp, skipped, rateWritten } = c;
+  return { anchorNow, anchorElapsed, rate, ramp, skipped, rateWritten };
+}
+
+/** Puts a child on a clock it had, which jumps where a fit skipped it on one and not the other. */
+function take<I, O>(c: Voice<I, O>, e: Earlier): void {
+  c.anchorNow = e.anchorNow;
+  c.anchorElapsed = e.anchorElapsed;
+  c.rate = e.rate;
+  c.ramp = e.ramp;
+  c.rateWritten = e.rateWritten ?? false;
+  if (c.skipped !== e.skipped) c.seeks++;
+  c.skipped = e.skipped;
+}
+
+/** A span's own clock at mix time `at`, from 0 while it has not started. */
+export function clockOf<I, O>(span: Voice<I, O>, at: number): number {
+  const t = Number.isNaN(at) ? span.anchorElapsed : readingAt(span, at);
+  return Math.max(0, Number.isFinite(t) ? t : span.anchorElapsed);
+}
+
+/**
+ * What a voice's clock reads at mix time `at` through its owners' clocks as they stand, inverting
+ * `mixTime`: -Infinity where one yet to start has not reached its start. Unlike `ownerReading`, an
+ * owner that has started reads on its clock before its start, where a seek of the owner put a time
+ * its children left at.
+ */
+function readingAt<I, O>(voice: Voice<I, O>, at: number): number {
+  const t = voice.owner === null ? at : childTimeFor(voice.owner, readingAt(voice.owner, at));
+  if (t === Number.NEGATIVE_INFINITY || (voice.state === 'pending' && !(t >= voice.start)))
+    return Number.NEGATIVE_INFINITY;
+  return elapsedWith(voice, t);
+}
