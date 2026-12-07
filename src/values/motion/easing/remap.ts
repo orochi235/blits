@@ -1,6 +1,7 @@
 import { passesOf, phaseOf } from '../../../engine/time/clock.js';
 import type { Remap } from '../../../types.js';
 import { type Curve, curve } from './easing.js';
+import { forwardCurve } from './monotone.js';
 
 /** A `Remap` checked and filled in: its window's ends, a pass's length, and its curve, null for straight. */
 export interface Remapped {
@@ -43,18 +44,25 @@ export function remapFor(remap: Remap, duration: number, owner: boolean): Remapp
 function forward(from: number, to: number, length: number, ease: Curve | null): void {
   let ok = to > from && length > 0;
   if (ok && ease !== null) {
-    let last = ease(0);
-    ok = Math.abs(last) < 1e-9 && Math.abs(ease(1) - 1) < 1e-9;
-    for (let i = 1; ok && i <= LOOKS; i++) {
-      const at = ease(i / LOOKS);
-      ok = at >= last - 1e-12;
-      last = at;
-    }
+    ok =
+      Math.abs(ease(0)) < 1e-9 &&
+      Math.abs(ease(1) - 1) < 1e-9 &&
+      (forwardCurve(ease) ?? sampledForward(ease));
   }
   if (!ok)
     throw new RangeError(
       "blits: an owner's remap runs its children forward: a window from a lower time to a higher, a length above 0, and a curve from 0 to 1 that may stand still but never turns back; an owner runs back by its rate",
     );
+}
+
+function sampledForward(ease: Curve): boolean {
+  let last = ease(0);
+  for (let i = 1; i <= LOOKS; i++) {
+    const at = ease(i / LOOKS);
+    if (!(at >= last - 1e-12)) return false;
+    last = at;
+  }
+  return true;
 }
 
 /** The source time a remap reads `u` of the way through a pass. */

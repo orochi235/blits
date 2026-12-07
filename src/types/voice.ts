@@ -326,7 +326,8 @@ export interface Remap {
   window?: readonly [from: number, to: number];
   /**
    * How a pass runs through the window: 0 at `from`, 1 at `to`. Any easing, one that turns back or
-   * holds included, so a curve sampled from keyframes scrubs. Default: straight.
+   * holds included, so a curve sampled from keyframes scrubs. An owner’s curve must run from 0 to 1
+   * without turning back. For a function easing this is checked by sampling. Default: straight.
    */
   curve?: Easing;
   /** How long a pass lasts on its own clock, ms. Default: the window's width. */
