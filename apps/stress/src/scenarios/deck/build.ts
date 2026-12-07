@@ -29,6 +29,10 @@ export interface Build {
   start: number;
 }
 
+export function buildEnd(b: Build): number {
+  return b.start + b.ms;
+}
+
 export interface Deck {
   m: Mix<Elem, Pose>;
   builds: Build[];

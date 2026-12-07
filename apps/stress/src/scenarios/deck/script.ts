@@ -1,6 +1,5 @@
 import { rng } from '@stress/rng';
-import type { Build, Deck } from './build';
-import { FRAME_MS } from './build';
+import { type Build, buildEnd, type Deck } from './build';
 
 const RECENT = 5;
 const MAX_ERRORS = 40;
@@ -12,8 +11,6 @@ const MID_SPREAD = 12;
 
 export interface Target {
   build: Build;
-  /** Frame the deck has settled at: the build has played out. */
-  settleAt: number;
   recent: string[];
 }
 
@@ -67,7 +64,6 @@ export function presenter(seed: number, d: Deck) {
     at = to;
     pending = {
       build: b,
-      settleAt: f + Math.ceil(b.ms / FRAME_MS) + 1,
       recent: recent.slice(),
     };
     latest = { ...pending, at: f };
@@ -105,9 +101,9 @@ export function presenter(seed: number, d: Deck) {
     }
   }
 
-  /** The press that has settled by frame `f`, handed over once. */
-  function settled(f: number): Target | undefined {
-    if (!pending || f < pending.settleAt) return undefined;
+  /** The press whose entrance has played out, handed over once. */
+  function settled(): Target | undefined {
+    if (!pending || d.m.now < buildEnd(pending.build)) return undefined;
     const t = pending;
     pending = undefined;
     return t;

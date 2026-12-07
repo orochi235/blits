@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, FRAME_MS, readInto, where } from './build';
+import { build, buildEnd, FRAME_MS, readInto, where } from './build';
 import { doneWatch } from './done';
 import { presenter, type Target } from './script';
 import { draw } from './view';
@@ -52,14 +52,14 @@ export const deck: Make = ({ seed, size, lanes }) => {
       now: d.m.now,
       start: t.build.start,
       label: `slide ${t.build.slide} build ${t.build.build}`,
-      mid: f < t.settleAt,
+      mid: d.m.now < buildEnd(t.build),
       values,
       recent: t.recent,
     };
   }
 
   function record(f: number): void {
-    const t = pres.settled(f);
+    const t = pres.settled();
     if (t) keep(kept, CHECKPOINTS, ++seen, f, t);
     const l = pres.latest();
     if (l) keep(anytime, ANYTIME, ++seenAny, f, l);

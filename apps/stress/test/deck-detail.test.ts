@@ -26,10 +26,10 @@ test('a press settles once after the mix reaches the build end', () => {
     if (!target) throw new Error('missing first press');
     d.m.rate = 0;
     d.m.sync(100 * FRAME_MS);
-    expect(p.settled(100)).toBeUndefined();
+    expect(p.settled()).toBeUndefined();
     d.m.seek(target.start + target.ms);
-    expect(p.settled(101)?.build).toBe(target);
-    expect(p.settled(102)).toBeUndefined();
+    expect(p.settled()?.build).toBe(target);
+    expect(p.settled()).toBeUndefined();
   } finally {
     d.m.close();
   }
