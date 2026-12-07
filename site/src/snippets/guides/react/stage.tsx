@@ -42,6 +42,8 @@ export function StageProvider({ children }: { children: ReactNode }) {
       name: 'cards',
       history: { ms: 10_000, tape: createHistory },
     });
+    // Synced before a component can cue on it, so a voice cued now starts now, not at time 0.
+    m.sync(performance.now());
     setMix(m);
     const pose = { y: 0, scale: 1 };
     let id = requestAnimationFrame(function frame(now) {
