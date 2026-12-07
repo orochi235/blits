@@ -1,0 +1,583 @@
+{
+ "area": "apps.devtools",
+ "commit": "15dd256157aef8b9beeb69329093834aad8ea441",
+ "files": [
+  "apps/devtools/src/devtools.ts",
+  "apps/devtools/src/link.ts",
+  "apps/devtools/src/names.ts",
+  "apps/devtools/src/page.ts",
+  "apps/devtools/src/pair.ts",
+  "apps/devtools/src/panel.css",
+  "apps/devtools/src/panel.tsx",
+  "apps/devtools/src/relay.ts",
+  "apps/devtools/src/start.ts",
+  "apps/devtools/src/worker.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1635188,
+   "minutes": 1.3889833333333332,
+   "at": "2026-12-06T23:45:51.157Z",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.11593959999999999,
+   "minutes": 1.3361166666666666,
+   "at": "2026-12-06T23:47:11.426Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.17336839999999998,
+   "minutes": 1.5925166666666668,
+   "at": "2026-12-06T23:48:47.214Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1169036,
+   "minutes": 1.1636333333333333,
+   "at": "2026-12-06T23:49:57.125Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.1468392,
+   "minutes": 1.3845833333333335,
+   "at": "2026-12-06T23:51:20.373Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Closing an old connection can dispose the replacement agent",
+   "where": "apps/devtools/src/pair.ts:76 (pair/attach)",
+   "severity": "medium",
+   "scenario": "The panel reconnects while the old pair is waiting for its history read. If the replacement injects and the old pair then runs its cleanup, the cleanup calls the replacement's stop function from the shared page slot. The new panel can show as attached with no running agent. Cleanup should stop only the agent owned by that attach.",
+   "fix": [
+    "apps/devtools/src/page.ts",
+    "apps/devtools/src/worker.ts"
+   ],
+   "size": "design",
+   "cause": "cleanup resolves an unowned global stop function",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "An older attach can replace the live agent during a newer attach",
+   "where": "apps/devtools/src/pair.ts:55 (pair/attach)",
+   "severity": "medium",
+   "scenario": "A navigation overlaps initial attachment. If the older run's relay injection completes late and its page injection lands in the new document after the newer run has connected, page startup disposes the live agent. The older run then sees its stale generation and returns, leaving the replacement without the live port's initial handshake. The stale run should never replace an agent serving a newer run.",
+   "fix": [
+    "apps/devtools/src/worker.ts",
+    "apps/devtools/src/page.ts"
+   ],
+   "size": "design",
+   "cause": "attach generation checked after page-side effects",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A failed tab connection bypasses attachment cleanup",
+   "where": "apps/devtools/src/pair.ts:82 (pair/attach)",
+   "severity": "medium",
+   "scenario": "If the tab disappears between the history read and opening its port, a thrown connect rejects the fire-and-forget attach promise. If Chrome instead returns a port with no receiver, the code reports attached and silently clears the dead port. The panel should report the connection failure and dispose any agent left running.",
+   "fix": [
+    "apps/devtools/src/relay.ts",
+    "apps/devtools/src/page.ts",
+    "apps/devtools/src/panel.tsx"
+   ],
+   "size": "design",
+   "cause": "opening a port treated as proof of attachment",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Two viewers of the same tab share and disrupt one agent",
+   "where": "apps/devtools/src/relay.ts:13 (runtime onConnect)",
+   "severity": "medium",
+   "scenario": "Open two panel pages for the same inspected tab using the supported standalone panel entry point. The second injects over the first agent, and both relay ports forward commands to the same replacement and receive its events. Closing the second viewer then disposes the agent while the first viewer is still connected. Each viewer needs its own session or a clear single-viewer handoff.",
+   "fix": [
+    "apps/devtools/src/page.ts",
+    "apps/devtools/src/pair.ts",
+    "apps/devtools/src/relay.ts"
+   ],
+   "size": "design",
+   "cause": "shared unaddressed messages and last-port ownership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The initial attach status can arrive before React listens",
+   "where": "apps/devtools/src/panel.tsx:22 (App)",
+   "severity": "medium",
+   "scenario": "If the worker answers while the panel's initial React render or passive effects are delayed, the control message has no listener. An existing history mark then leaves the button on “Reload with history”, or a failed attachment leaves the error hidden, until another attach occurs. The panel should receive the latest status regardless of when it mounts.",
+   "fix": [
+    "apps/devtools/src/link.ts",
+    "apps/devtools/src/pair.ts",
+    "apps/devtools/src/names.ts"
+   ],
+   "size": "design",
+   "cause": "asynchronous subscription to one-shot connection status",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The panel keeps the previous page's controls after an unreachable navigation",
+   "where": "apps/devtools/src/panel.tsx:31 (App)",
+   "severity": "medium",
+   "scenario": "Inspect a running mix and then navigate the same tab to a restricted URL such as chrome://settings. The worker reports unreachable and clears its page port, but the panel still renders the previous mix and its working-looking controls. Commands sent from those controls have no receiver. Losing the inspected page should clear or disable its controls.",
+   "size": "function",
+   "cause": "unreachable status only updates the banner",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The history indicator accepts values that startup ignores",
+   "where": "apps/devtools/src/pair.ts:62 (pair/attach)",
+   "severity": "low",
+   "scenario": "If a page's stored history mark is a negative numeric string, the panel reads it as active and offers “Stop history”. Startup adds history only for values greater than zero. Both should interpret the same stored mark consistently.",
+   "fix": [
+    "apps/devtools/src/names.ts",
+    "apps/devtools/src/start.ts"
+   ],
+   "size": "function",
+   "cause": "different validity rules for the same storage value",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Failed agent startup can leave watch hooks in the inspected page",
+   "where": "apps/devtools/src/page.ts:18 (start)",
+   "severity": "medium",
+   "scenario": "A page already has a sole mix with a subject whose naming callback throws. Agent construction registers its registry listener and hooks the mix before enumerating subject labels. The throw prevents startup from publishing a stop function, so closing or reopening DevTools cannot remove the partially installed hooks. Startup should roll back subscriptions and hooks when initialization fails.",
+   "fix": [
+    "packages/panel/src/agent.ts"
+   ],
+   "size": "function",
+   "cause": "cleanup only available after fallible initialization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Repeated clicks queue separate history reloads",
+   "where": "apps/devtools/src/panel.tsx:36 (App)",
+   "severity": "low",
+   "scenario": "Double-click “Reload with history” before the new page attaches. Both clicks send the same history request and each successful write calls tabs.reload, so the second reload can restart the first navigation and repeat page startup. The button should treat the in-flight change as a single operation.",
+   "fix": [
+    "apps/devtools/src/pair.ts"
+   ],
+   "size": "function",
+   "cause": "no pending history operation state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The docked panel clips its lower content in short DevTools panes",
+   "where": "apps/devtools/src/panel.css:1 (.dt-root)",
+   "severity": "low",
+   "scenario": "Dock DevTools at the bottom and reduce its content pane below 200 px. The docked panel inherits the floating panel's 200 px minimum height and the extension page hides overflow. The lists and plots therefore extend below the viewport, where their lower content is clipped instead of fitting the pane and scrolling inside it.",
+   "fix": [
+    "packages/panel/src/ui/panel.css"
+   ],
+   "size": "line",
+   "cause": "docked layout inherits floating minimum height",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The panel still reports a working attachment after the tab port disconnects.",
+   "where": "apps/devtools/src/pair.ts:84 (attach)",
+   "severity": "medium",
+   "scenario": "The inspected frame goes away after the panel connects and before a replacement page finishes loading. The disconnect callback only clears the worker's port. The panel keeps displaying its last state and accepts controls that the worker silently drops, even if no load completion follows.",
+   "fix": [
+    "apps/devtools/src/panel.tsx",
+    "apps/devtools/src/relay.ts",
+    "apps/devtools/src/names.ts"
+   ],
+   "size": "design",
+   "cause": "tab-port loss does not invalidate panel state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Navigation during attachment can leave the relay and agent in different documents.",
+   "where": "apps/devtools/src/pair.ts:55 (attach)",
+   "severity": "medium",
+   "scenario": "Open the panel as the tab navigates. If navigation commits between the successful relay injection and page injection, the relay is gone with the old document and the agent runs in the new one. The worker announces attached immediately after opening the port, even though the new document has no receiver. Until another attach succeeds, commands cannot reach the agent and there is no relay to send its cleanup notification.",
+   "fix": [
+    "apps/devtools/src/worker.ts",
+    "apps/devtools/src/relay.ts",
+    "apps/devtools/src/page.ts"
+   ],
+   "size": "design",
+   "cause": "attachment uses a frame ID across awaits and has no receiver acknowledgment",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A failed reload can leave a history setting change in effect for the next navigation.",
+   "where": "apps/devtools/src/pair.ts:104 (panel message handler)",
+   "severity": "medium",
+   "scenario": "Enable or stop history and let the storage write succeed while the reload fails. The panel reports that history could not be changed and retains its old toggle state, but the changed mark persists. A later same-origin reload applies the setting the panel reported as refused.",
+   "size": "function",
+   "cause": "the history marker and reload are treated as one operation without rollback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   },
+   "fix": [
+    "apps/devtools/src/panel.tsx",
+    "apps/devtools/src/names.ts"
+   ]
+  },
+  {
+   "id": "D14",
+   "claim": "Reloading with history enabled leaves mixes that share a transport unable to scrub.",
+   "where": "apps/devtools/src/start.ts:9 (document-start initialization)",
+   "severity": "medium",
+   "scenario": "Inspect an app with two mixes on an explicit transport created without history and click Reload with history. The extension sets the watch registry fallback, but resolveHistory returns the original mix history whenever opts.transport is set. The shared clock still has no tape after reload even though the panel offers Stop history, and scrubbing back cannot use the advertised ten seconds.",
+   "fix": [
+    "src/transport.ts"
+   ],
+   "size": "design",
+   "cause": "the injected history default applies only to standalone mixes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The tab can reload even when page storage rejects the history setting write.",
+   "where": "apps/devtools/src/worker.ts:21 (real.run)",
+   "severity": "medium",
+   "scenario": "Click Reload with history on a reachable page where accessing sessionStorage throws. The injected setter has no explicit success result. When Chrome returns an injection result without a script value for the page exception, the adapter resolves undefined, indistinguishable from a successful setter. Pairing reloads the tab instead of sending the refusal.",
+   "fix": [
+    "apps/devtools/src/pair.ts"
+   ],
+   "size": "function",
+   "cause": "the page callback has no explicit success or failure result",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A same-origin tab opened with an opener inherits the opener's history opt-in.",
+   "where": "apps/devtools/src/start.ts:8 (startup script)",
+   "severity": "low",
+   "scenario": "Turn on history, then open a same-origin document in a new tab with window.open and retain the opener → the new tab starts with a copy of the opener's session storage, so its mixes get debugger history without that tab opting in. The document-start check should honor the inspected tab's preference.",
+   "fix": [
+    "apps/devtools/src/pair.ts",
+    "apps/devtools/src/worker.ts"
+   ],
+   "size": "design",
+   "cause": "copied session storage used as tab identity",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "The history button can change the history setting for a different origin during navigation.",
+   "where": "apps/devtools/src/pair.ts:95 (pair history message handler)",
+   "severity": "medium",
+   "scenario": "Enable history at origin A, then navigate to origin B, where an earlier visit also left history enabled. Click the still-visible Stop history button after B commits but before the worker reattaches on load completion → the write runs against B and clears B's setting, then reloads B. The action should apply to the document whose history state the button represents or be refused if that document has changed.",
+   "fix": [
+    "apps/devtools/src/worker.ts",
+    "apps/devtools/src/panel.tsx"
+   ],
+   "size": "design",
+   "cause": "history request targets the tab without binding it to a document",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Navigation between the history setting write and the reload can cause the request to reload a different page from the one it marked.",
+   "where": "apps/devtools/src/pair.ts:104 (pair)",
+   "severity": "low",
+   "scenario": "The user clicks Reload with history and immediately navigates to another origin. If the script writes the old origin's mark before navigation commits and the reload runs after the commit, the worker reloads the new origin without enabling history there. The old origin retains the mark and activates history on a later visit.",
+   "fix": [
+    "apps/devtools/src/worker.ts"
+   ],
+   "size": "design",
+   "cause": "history write and reload target different document lifetimes",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "A nonfinite history marker can make the recorder retain unbounded history.",
+   "where": "apps/devtools/src/start.ts:9 (document-start initialization)",
+   "severity": "low",
+   "scenario": "The stored duration is \"Infinity\". The positive-number check accepts it as the default duration for mixes and transports. Their retention cutoff becomes negative infinity, so recorded history can accumulate for the lifetime of a long-running app. The history marker should accept only positive finite durations.",
+   "fix": [
+    "apps/devtools/src/pair.ts"
+   ],
+   "size": "line",
+   "cause": "duration check does not require a finite value",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The window relay forwards malformed protocol messages that trigger uncaught exceptions.",
+   "where": "apps/devtools/src/relay.ts:14 (up)",
+   "severity": "low",
+   "scenario": "A page script or a mismatched bridge version emits a tagged upward message whose string is not valid panel protocol JSON. The relay passes it to the panel, where wireSource parses it synchronously and throws in the port listener. Invalid bridge traffic should be dropped without throwing in the panel.",
+   "fix": [
+    "apps/devtools/src/link.ts",
+    "apps/devtools/src/panel.tsx"
+   ],
+   "size": "function",
+   "cause": "the relay checks the string type without validating the envelope",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 380
+}
