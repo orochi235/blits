@@ -121,6 +121,23 @@ export function readInto(t: Timeline, out: Float64Array): void {
   out.set(t.tint, t.clips.length * 2);
 }
 
+/** Reads an exact reel time without changing the reference timeline's cadence. */
+export function readAt(t: Timeline, at: number, out: Float64Array): void {
+  if (at === t.m.now) {
+    readInto(t, out);
+    return;
+  }
+  const projection = t.m.project(at);
+  const pose = t.m.pose();
+  const n = t.clips.length;
+  for (let i = 0; i < n; i++) {
+    const { x, opacity, tint } = projection.probe(t.clips[i] as Clip, pose);
+    out[i] = x;
+    out[n + i] = opacity;
+    out.set(tint, 2 * n + 4 * i);
+  }
+}
+
 /** Names the clip and channel a position in `readInto`'s output belongs to. */
 export function where(n: number, k: number): { clip: number; field: string } {
   if (k < n) return { clip: k, field: 'x' };

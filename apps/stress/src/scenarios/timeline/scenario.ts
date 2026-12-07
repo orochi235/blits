@@ -1,6 +1,6 @@
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
-import { build, FRAME_MS, playhead, readInto, where } from './build';
+import { build, FRAME_MS, playhead, readAt, readInto, where } from './build';
 import { editor } from './script';
 import { draw } from './view';
 
@@ -63,32 +63,25 @@ export const timeline: Make = ({ seed, size, lanes }) => {
     sample(f);
   }
 
-  /**
-   * Plays fresh timelines forward at rate 1, each sync landing exactly on a checkpoint's reel time:
-   * one at the live frame rate, the rest at others. Numbers on which they disagree depend on the
-   * frame rate alone, so a live mismatch there says nothing about seeks or rates.
-   */
+  /** Runs fresh references on their own frame grids and projects the checkpoints between syncs. */
   function check(): Finding[] {
     const found: Finding[] = [...ed.findings()];
     const order = kept.slice().sort((a, b) => a.at - b.at || a.frame - b.frame);
     const runs = STEPS.map((ms) => {
       const fresh = build(seed, size, lanes);
       fresh.m.sync(0);
-      return { ms, fresh, time: 0, got: new Float64Array(width) };
+      return { ms, fresh, frame: 0, got: new Float64Array(width) };
     });
     try {
       const n0 = t.clips.length;
       let framed: Finding | undefined;
       for (const cp of order) {
         for (const run of runs) {
-          const from = run.time;
-          const n = Math.ceil((cp.at - from) / run.ms - 1e-9);
-          for (let j = 1; j <= n; j++) {
-            run.time = j === n ? cp.at : from + ((cp.at - from) * j) / n;
-            run.fresh.m.sync(run.time);
+          while ((run.frame + 1) * run.ms <= cp.at) {
+            run.fresh.m.sync(++run.frame * run.ms);
             readInto(run.fresh, run.got);
           }
-          readInto(run.fresh, run.got);
+          readAt(run.fresh, cp.at, run.got);
         }
         checked++;
         const base = runs[0] as (typeof runs)[number];
