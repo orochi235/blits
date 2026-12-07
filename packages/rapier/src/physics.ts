@@ -279,9 +279,19 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     const seq = m.seq;
     const was = taped;
     taped = standOf(m.tape);
-    const made = was === undefined || taped === undefined ? 'none' : madeSince(was, taped);
-    // A host call since the last frame starts a future the frames logged ahead are not from.
-    if (made === 'host') frames.cut(from);
+    const since =
+      was === undefined || taped === undefined || m.tape === undefined
+        ? { made: 'none' as const }
+        : madeSince(m.tape, was, taped, (first) => frames.kept(was.last, first));
+    const made = since.made;
+    // A host call since the last frame starts a future the frames logged ahead are not from, and
+    // picking another branch brings that branch's back. Those ahead go aside with the branch they
+    // came from, for `switchBranch` to bring back; a future with no calls has no branch.
+    if (was !== undefined && (made === 'host' || since.to !== undefined)) {
+      if (was.next === undefined) frames.cut(from);
+      else frames.stash(was.last, was.next, from);
+      if (since.to !== undefined) frames.unstash(was.last, since.to, from);
+    }
     // On a frame where the tape made calls again, the world takes what the frame read first.
     const again = made === 'tape' ? frames.list.findIndex((f) => Math.abs(f.at - at) < EPS) : -1;
     let pushes: Pushes = {};
@@ -315,6 +325,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
     // Stepped before older frames are paged, since a world behind after a seek steps through them.
     read();
     const gone = frames.takeBefore(at - keep);
+    frames.forget(at - keep);
     if (gone !== undefined && store !== undefined)
       store.page(
         gone.map(({ at, seq, pushes, holds, goals }) => ({

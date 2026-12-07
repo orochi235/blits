@@ -27,6 +27,11 @@ export interface Frame {
 export class FrameLog implements Pages {
   /** Earliest first. */
   list: Frame[] = [];
+  /**
+   * The frames of each branch the tape keeps aside, logged after `from`, by the host times of the
+   * call it forks after and its first call. `switchBranch` brings a branch's back.
+   */
+  private readonly aside = new Map<string, { from: number; frames: Frame[] }>();
 
   constructor(readonly name: string) {}
 
@@ -70,10 +75,41 @@ export class FrameLog implements Pages {
 
   /** Lets go of every frame after `from`, which is from a future the host has left. */
   cut(from: number): void {
+    this.list.length = this.after(from);
+  }
+
+  /** Moves the frames after `from` aside, as the branch forking after `fork` and starting at `first`. */
+  stash(fork: number | undefined, first: number, from: number): void {
+    const frames = this.list.splice(this.after(from));
+    if (frames.length > 0) this.aside.set(`${fork}:${first}`, { from, frames });
+  }
+
+  /** Whether the branch forking after `fork` and starting at `first` has frames aside. */
+  kept(fork: number | undefined, first: number): boolean {
+    return this.aside.has(`${fork}:${first}`);
+  }
+
+  /** Puts back the frames after `from` of the branch forking after `fork` and starting at `first`. */
+  unstash(fork: number | undefined, first: number, from: number): void {
+    const key = `${fork}:${first}`;
+    const kept = this.aside.get(key);
+    if (kept === undefined) return;
+    this.aside.delete(key);
+    this.cut(from);
+    for (const f of kept.frames) if (f.at > from) this.list.push(f);
+  }
+
+  /** Lets go of the branches aside that forked before `t`, which a seek from memory no longer reaches. */
+  forget(t: number): void {
+    for (const [key, kept] of this.aside) if (kept.from < t) this.aside.delete(key);
+  }
+
+  /** How many frames are logged at or before `t`. */
+  private after(t: number): number {
     const list = this.list;
     let n = list.length;
-    while (n > 0 && (list[n - 1] as Frame).at > from) n--;
-    list.length = n;
+    while (n > 0 && (list[n - 1] as Frame).at > t) n--;
+    return n;
   }
 
   /**
@@ -104,5 +140,6 @@ export class FrameLog implements Pages {
 
   clear(): void {
     this.list = [];
+    this.aside.clear();
   }
 }

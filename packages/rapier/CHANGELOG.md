@@ -45,6 +45,11 @@ section here.
   the body went to free simulation for a step and lost the speed of its hold.
 - With a history store, a seek past memory back into an authored voice that had finished holds
   the body again, where the world had let go of the voice and simulated the body freely.
+- A branch `tape.switchBranch` picks again replays with the pushes, holds and goals its own frames
+  read, where a host call that started another branch threw them away and the frames the tape
+  makes calls in read the other branch's.
+- Replaying a long tape no longer costs each frame time and memory in proportion to the calls
+  still ahead.
 
 ## 0.7.13
 
