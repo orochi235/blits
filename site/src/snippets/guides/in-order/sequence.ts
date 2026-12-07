@@ -10,15 +10,24 @@ declare const shine: Patch<HTMLElement, Pose>;
 declare const heading: HTMLElement;
 declare const lines: HTMLElement[];
 declare const badge: HTMLElement;
+declare function draw(): void;
 
 // ---
-import { kit, mix, sum } from '@msb235/blits';
+import { kit, mix, sum, ticker } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 
 const m = mix<HTMLElement, Pose>(kit<Pose>({ reveal: sum(), glow: sum() }), {
   name: 'heading',
   history: { ms: 10_000, tape: createHistory },
 });
+
+// A ticker syncs the mix every frame, then draws.
+const loop = ticker();
+loop.add(m);
+loop.after(draw);
+
+// Synced before the first cue, so the title types in from now and not from when the page loaded.
+m.sync(performance.now());
 
 // At a time: now, unless the spec gives a `start` on the host's clock. `freeze` holds the typed
 // text once it ends.
