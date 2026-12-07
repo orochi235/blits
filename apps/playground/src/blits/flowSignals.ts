@@ -99,6 +99,8 @@ function argText(n: AstNode, code: string): string {
   if (n.type !== 'ObjectExpression') return code.slice(n.start, n.end);
   return (n.properties as AstNode[])
     .map((p) => {
+      if (p.type === 'SpreadElement') return code.slice(p.start, p.end);
+
       const key = isAst(p.key) ? code.slice(p.key.start, p.key.end) : '';
       const value = isAst(p.value) ? code.slice(p.value.start, p.value.end) : '';
       return `${key} ${value}`;
