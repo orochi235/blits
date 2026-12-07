@@ -90,6 +90,48 @@ describe('type', () => {
   });
 });
 
+describe('type grouping', () => {
+  const callback: Type = {
+    type: 'reflection',
+    declaration: {
+      id: 2,
+      name: '__type',
+      kind: 65536,
+      signatures: [
+        {
+          name: '__type',
+          parameters: [{ name: 'u', type: { type: 'intrinsic', name: 'number' } }],
+          type: { type: 'intrinsic', name: 'number' },
+        },
+      ],
+    },
+  };
+
+  it('parenthesizes a function arm of a union', () => {
+    // Easing: string | ((u: number) => number)
+    const t: Type = { type: 'union', types: [{ type: 'intrinsic', name: 'string' }, callback] };
+    expect(text(t)).toBe('string | ((u: number) => number)');
+  });
+
+  it('parenthesizes a type operator as an array element', () => {
+    // Patch.writes: readonly (keyof O)[]
+    const t: Type = {
+      type: 'typeOperator',
+      operator: 'readonly',
+      target: { type: 'array', elementType: keyof(ref('O')) },
+    };
+    expect(text(t)).toBe('readonly (keyof O)[]');
+  });
+
+  it('parenthesizes a union inside an intersection', () => {
+    const t: Type = {
+      type: 'intersection',
+      types: [ref('A'), { type: 'union', types: [ref('B'), ref('C')] }],
+    };
+    expect(text(t)).toBe('A & (B | C)');
+  });
+});
+
 describe('generics', () => {
   const print = (tp: TypeParam[]) =>
     generics(tp)

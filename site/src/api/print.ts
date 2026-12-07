@@ -39,17 +39,17 @@ export function type(t: Type | undefined): Tok[] {
       return [tok(exported.has(name) ? 'ref' : 'type', name), ...args];
     }
     case 'union':
-      return join((t.types ?? []).map(type), ' | ');
+      return join(
+        (t.types ?? []).map((u) => at(u, 1)),
+        ' | ',
+      );
     case 'intersection':
-      return join((t.types ?? []).map(type), ' & ');
-    case 'array': {
-      const inner = type(t.elementType);
-      const bare =
-        t.elementType?.type === 'union' ||
-        t.elementType?.type === 'intersection' ||
-        t.elementType?.type === 'reflection';
-      return bare ? [p('('), ...inner, p(')[]')] : [...inner, p('[]')];
-    }
+      return join(
+        (t.types ?? []).map((u) => at(u, 2)),
+        ' & ',
+      );
+    case 'array':
+      return [...at(t.elementType, 4), p('[]')];
     case 'literal':
       return [tok('lit', typeof t.value === 'string' ? `'${t.value}'` : String(t.value))];
     case 'tuple':
@@ -57,9 +57,9 @@ export function type(t: Type | undefined): Tok[] {
     case 'namedTupleMember':
       return [tok('param', `${t.name}${t.isOptional ? '?' : ''}`), p(': '), ...type(t.element)];
     case 'typeOperator':
-      return [tok('kw', t.operator ?? ''), p(' '), ...type(t.target as Type)];
+      return [tok('kw', t.operator ?? ''), p(' '), ...at(t.target as Type, 3)];
     case 'indexedAccess':
-      return [...type(t.objectType), p('['), ...type(t.indexType), p(']')];
+      return [...at(t.objectType, 4), p('['), ...type(t.indexType), p(']')];
     case 'reflection':
       return t.declaration ? object(t.declaration) : [p('{}')];
     case 'mapped':
@@ -77,11 +77,11 @@ export function type(t: Type | undefined): Tok[] {
       return [tok('kw', 'typeof'), p(' '), ...type(t.target as Type)];
     case 'conditional':
       return [
-        ...type(t.checkType),
+        ...at(t.checkType, 1),
         p(' '),
         tok('kw', 'extends'),
         p(' '),
-        ...type(t.extendsType),
+        ...at(t.extendsType, 1),
         p(' ? '),
         ...type(t.trueType),
         p(' : '),
@@ -97,7 +97,7 @@ export function type(t: Type | undefined): Tok[] {
     case 'rest':
       return [p('...'), ...type(t.elementType)];
     case 'optional':
-      return [...type(t.elementType), p('?')];
+      return [...at(t.elementType, 4), p('?')];
     case 'templateLiteral': {
       const raw = (s: string) => s.replace(/[`\\]|\$\{/g, '\\$&');
       return [
@@ -121,13 +121,42 @@ export function type(t: Type | undefined): Tok[] {
   }
 }
 
+/** A function type with nothing else in its object: printed as an arrow. */
+const isArrow = (d: Node | undefined): boolean =>
+  !!d?.signatures?.length && !d.children?.length && !d.indexSignatures?.length;
+
+/** How tightly a printed type binds: 0 for arrows and conditionals, up to 4 for postfix and primary types. */
+function binding(t: Type): number {
+  switch (t.type) {
+    case 'conditional':
+    case 'predicate':
+      return 0;
+    case 'reflection':
+      return isArrow(t.declaration) ? 0 : 4;
+    case 'union':
+      return 1;
+    case 'intersection':
+      return 2;
+    case 'typeOperator':
+    case 'inferred':
+      return 3;
+    default:
+      return 4;
+  }
+}
+
+/** `t`, parenthesized where it sits somewhere that binds tighter than it does. */
+function at(t: Type | undefined, min: number): Tok[] {
+  const inner = type(t);
+  return t && binding(t) < min ? [p('('), ...inner, p(')')] : inner;
+}
+
 /** A mapped type's `+`/`-` modifier on `readonly` or `?`, as TypeScript writes it. */
 const modifier = (m: string | undefined, text: string): string =>
   m === '+' ? text : m === '-' ? `-${text}` : '';
 
 function object(d: Node): Tok[] {
-  if (d.signatures?.length && !d.children?.length && !d.indexSignatures?.length)
-    return arrow(d.signatures[0] as Signature);
+  if (isArrow(d)) return arrow(d.signatures?.[0] as Signature);
   const indexes = (d.indexSignatures ?? []).map((s) => [
     p(s.flags?.isReadonly ? 'readonly [' : '['),
     ...join((s.parameters ?? []).map(param), ', '),
@@ -189,5 +218,5 @@ export function arrow(s: Signature): Tok[] {
 export function body(t: Type | undefined, lead: number): Tok[] {
   const flat = type(t);
   if (t?.type !== 'union' || lead + width(flat) <= WIDE) return flat;
-  return (t.types ?? []).flatMap((arm) => [p('\n  | '), ...type(arm)]);
+  return (t.types ?? []).flatMap((arm) => [p('\n  | '), ...at(arm, 1)]);
 }
