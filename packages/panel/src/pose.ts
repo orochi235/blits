@@ -1,4 +1,5 @@
-import { css, layersOf, partsOf, type Watched } from '@msb235/blits';
+import { css, layersOf, type Pulled, partsOf, type Watched } from '@msb235/blits';
+import { sameSubject } from './ids.js';
 
 const DEPTH = 3;
 
@@ -54,3 +55,29 @@ export function readPose(
 
 const isNumbers = (v: unknown): v is ArrayLike<number> =>
   Array.isArray(v) || (ArrayBuffer.isView(v) && !(v instanceof DataView));
+
+/** The latest host read of each column for this subject, without assuming buffers are full. */
+export function pulledPose(
+  entry: Pick<Watched, 'channels' | 'kinds'>,
+  pulls: readonly Pulled<unknown>[],
+  subject: unknown,
+): Record<string, unknown> | undefined {
+  const fields: Record<string, unknown> = Object.create(null);
+  for (const { columns, axes, subjects } of pulls) {
+    if (axes === undefined) continue;
+    let at = subjects.length - 1;
+    while (at >= 0 && !sameSubject(subjects[at], subject)) at--;
+    if (at < 0) continue;
+    for (const [name, column] of Object.entries(columns)) {
+      const width = axes[name];
+      if (width === undefined || width <= 0 || (at + 1) * width > column.length) continue;
+      const start = at * width;
+      const kind = entry.kinds[entry.channels.indexOf(name)];
+      fields[name] =
+        width === 1 && !kind?.startsWith('vec(')
+          ? column[start]
+          : column.subarray(start, start + width);
+    }
+  }
+  return Object.keys(fields).length === 0 ? undefined : fields;
+}

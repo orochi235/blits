@@ -171,6 +171,9 @@ export function register(mix: Any): void {
       mix.dropped && at === mix.now
         ? (proto(mix).probe as Any['probe']).call(mix, subject)
         : mix.project(at).probe(subject),
+    get held() {
+      return ctlOf(transport).held !== null;
+    },
     hold: () => {
       open();
       // Its clock no longer moves with the transport's, so a hold there would not move it.

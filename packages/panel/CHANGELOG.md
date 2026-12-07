@@ -10,6 +10,44 @@ section here.
 
 ### Fixed
 
+- Bounds overlays follow the horizontal and vertical scales of the host’s screen coordinates.
+
+- Custom outlines display across the full rectangle even when a projected axis is flipped.
+
+- A throwing custom picker disarms and leaves the original click available to the page.
+
+- Moving the pointer onto the panel clears the page picker’s hover outline.
+
+- Page picking finds tracked elements inside open shadow roots.
+
+- A disposed panel no longer keeps subjects from its last scene alive.
+
+- Disposing the panel releases its clock, watchers, and overlays even when a subscriber throws.
+
+- A throwing subject label leaves an automatic mix selection untouched.
+
+- A panel subscription that throws during initialization no longer receives later updates.
+
+- Page picking still finds a subject after its previous mix closes.
+
+- A delayed subject command from another mix no longer selects a subject the current mix has never met.
+
+- Plots use host pull rows when a subject was read through pull, including when a host pulls channels separately.
+
+- Selecting a subject at a very large mix timestamp no longer stalls the panel’s history backfill.
+
+- The panel recognizes host probes for NaN subjects and keeps their selection IDs after the list expires.
+
+- A mix can list, select, sample, and outline an undefined subject.
+
+- The panel reports the current clock rate if a rate command is rejected.
+
+- Function subjects keep their IDs while they live, including when they temporarily leave a mix’s subject list.
+
+- Editing tags in one panel subscriber’s event no longer changes another subscriber’s voice metadata.
+
+- The panel shows when another debugger frees a mix’s clock.
+
 - The panel's scrub bar stays where it was dragged until the page answers that seek: over a slow
   connection, such as the DevTools extension's, a clock reading sent before the seek arrived no
   longer snaps it back. The `seek` command takes an optional `seq`, which `agent()` echoes in

@@ -18,12 +18,14 @@ export function picking(
   hooks: Hooks,
 ) {
   const box = new Outline();
-  const outline = (s: unknown) => {
+  const outline = (selected: { subject: unknown } | null) => {
     let rect: DOMRect | undefined;
-    if (s !== undefined)
+    if (selected !== null) {
+      const { subject } = selected;
       rect =
-        (opts.outline ?? offered().outline)?.(s) ??
-        (s instanceof Element ? s.getBoundingClientRect() : undefined);
+        (opts.outline ?? offered().outline)?.(subject) ??
+        (subject instanceof Element ? subject.getBoundingClientRect() : undefined);
+    }
     box.show(rect);
   };
 
@@ -31,11 +33,19 @@ export function picking(
     opts.ignore !== undefined && ev.composedPath().includes(opts.ignore);
 
   /** The subject under a point, and the mix that lists it. */
-  const at = (x: number, y: number): [unknown, number] | undefined => {
+  const at = (ev: MouseEvent): [unknown, number] | undefined => {
+    const { clientX: x, clientY: y } = ev;
     const custom = (opts.pick ?? offered().pick)?.(x, y);
     if (custom !== undefined) {
       const e = hooks.owner(custom);
       if (e !== undefined) return [custom, e];
+    }
+    // The event path reaches inside an open shadow root even when document hit testing
+    // returns its host.
+    for (const el of ev.composedPath()) {
+      if (!(el instanceof Element) || !(el.getRootNode() instanceof ShadowRoot)) continue;
+      const e = hooks.owner(el);
+      if (e !== undefined) return [el, e];
     }
     const els =
       typeof document.elementsFromPoint === 'function'
@@ -52,14 +62,21 @@ export function picking(
   };
 
   const onMove = (ev: PointerEvent) => {
-    if (inPanel(ev)) return;
-    outline(at(ev.clientX, ev.clientY)?.[0]);
+    if (inPanel(ev)) return outline(null);
+    const hit = at(ev);
+    outline(hit === undefined ? null : { subject: hit[0] });
   };
   const onClick = (ev: MouseEvent) => {
     if (inPanel(ev)) return;
+    let hit: ReturnType<typeof at>;
+    try {
+      hit = at(ev);
+    } catch {
+      arm(false);
+      return;
+    }
     ev.preventDefault();
     ev.stopPropagation();
-    const hit = at(ev.clientX, ev.clientY);
     arm(false);
     if (hit !== undefined) hooks.picked(hit[0], hit[1]);
   };
@@ -78,7 +95,7 @@ export function picking(
       document.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
-      outline(undefined);
+      outline(null);
     }
     hooks.arming(on);
   };

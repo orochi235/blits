@@ -1,3 +1,5 @@
+export const sameSubject = (a: unknown, b: unknown): boolean => a === b || Object.is(a, b);
+
 /** Numbers subjects as they cross the seam, holding the objects weakly. */
 export class Ids {
   private weak = new WeakMap<object, number>();
@@ -6,7 +8,8 @@ export class Ids {
   private next = 1;
 
   of(subject: unknown): number {
-    const object = typeof subject === 'object' && subject !== null;
+    const object =
+      (typeof subject === 'object' && subject !== null) || typeof subject === 'function';
     let id = object ? this.weak.get(subject) : this.strong.get(subject);
     if (id !== undefined) return id;
     id = this.next++;
@@ -32,6 +35,11 @@ export class Ids {
         this.back.delete(id);
         this.strong.delete(b.value);
       }
+  }
+
+  has(id: number): boolean {
+    const b = this.back.get(id);
+    return b instanceof WeakRef ? b.deref() !== undefined : b !== undefined;
   }
 
   get(id: number): unknown {

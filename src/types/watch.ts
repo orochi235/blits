@@ -89,6 +89,8 @@ export interface Watched<I = unknown, O = unknown> {
    * dropped from its transport, whose clock a hold there would not move.
    */
   hold(): Hold;
+  /** Whether a debugger holds this mix’s transport clock. Older copies of blits may omit this. */
+  readonly held: boolean;
 }
 
 /**
@@ -161,6 +163,8 @@ export interface Pulled<I> {
   subjects: I[];
   /** Copies of the columns it wrote, by channel. */
   columns: Record<string, Float64Array>;
+  /** Numbers per subject in each column. Older copies of blits may omit this. */
+  axes?: Record<string, number>;
 }
 
 /**

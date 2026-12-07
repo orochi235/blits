@@ -1,20 +1,20 @@
 import { type Finder, type Hold, type Watched, type WatchedFrame, watched } from '@msb235/blits';
 import { Circles, type Ring, type Screen } from './circles.js';
-import { Ids } from './ids.js';
+import { Ids, sameSubject } from './ids.js';
 import { marksOf } from './marks.js';
 import { offered } from './offer.js';
 import { picking } from './picking.js';
-import { readPose } from './pose.js';
 import type {
   Command,
   Event,
   HoldInfo,
   MixInfo,
-  Sample,
   Source,
   SubjectInfo,
   VoiceInfo,
 } from './protocol.js';
+
+import { BACKFILL_MS, backfill, sampleOf } from './samples.js';
 
 /** What the page side of the panel can be told about the app; `offer()` tells it the same from afar. */
 export interface AgentOptions {
@@ -40,9 +40,8 @@ function ringOf(
     : { x: within.x, y: within.y ?? 0, r: within.r };
 }
 
-/** How far back a newly picked subject's plot is filled from history, ms. */
-const BACKFILL_MS = 10_000;
-const BACKFILL_STEP_MS = 100;
+const knows = (e: Watched, subject: unknown): boolean =>
+  e.knows?.(subject) ?? e.subjects().includes(subject);
 /** How often the subject list and the voices' weights are sent, ms. */
 const LIST_MS = 500;
 const VOICES_MS = 250;
@@ -56,10 +55,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const registry = watched();
   // The picked mix by id, looked up each time: holding its entry would keep it alive.
   let curId: number | null = null;
-  let subject: unknown;
+  let picked: { subject: unknown } | null = null;
   let unwatch: (() => void) | null = null;
   let hold: Hold | null = null;
-  let elsewhere = false;
   /** The highest `seq` of the seeks handled. */
   let sought = 0;
   let lastList = '';
@@ -78,9 +76,15 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   >();
   const circles = new Circles();
   let circling = false;
+  let disposed = false;
 
   const emit = (event: Event) => {
-    for (const fn of [...fns]) fn(event);
+    for (const fn of [...fns])
+      fn(
+        event.kind === 'voices'
+          ? { ...event, voices: event.voices.map((voice) => ({ ...voice, tags: [...voice.tags] })) }
+          : event,
+      );
   };
   const entries = () => registry.entries();
   const byId = (id: number) => entries().find((e) => e.id === id);
@@ -98,8 +102,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const holdInfo = (): HoldInfo => {
     if (hold !== null)
       return { state: 'held', rate: hold.rate, now: hold.now, reach: hold.reach, seek: sought };
-    const now = current()?.mix.now ?? Number.NaN;
-    return { state: elsewhere ? 'elsewhere' : 'free', rate: 1, now, reach: now, seek: sought };
+    const entry = current();
+    const now = entry?.mix.now ?? Number.NaN;
+    return { state: entry?.held ? 'elsewhere' : 'free', rate: 1, now, reach: now, seek: sought };
   };
   const sendHold = () => emit({ kind: 'hold', hold: holdInfo() });
 
@@ -125,14 +130,14 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         v.within = e.voice(h)?.within;
       }
       let weight = Number.NaN;
-      if (subject !== undefined)
+      if (picked !== null)
         try {
-          weight = h.weightOf(subject);
+          weight = h.weightOf(picked.subject);
         } catch {}
       return {
         id: h.id,
         name: v.name,
-        tags: v.tags,
+        tags: [...v.tags],
         track: v.track,
         state: h.state,
         weight,
@@ -177,57 +182,26 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
     e.subjects().map((s) => ({ id: ids.of(s), label: e.label(s) }));
 
   /** Sends the subject list where it changed, and notes which mix lists each subject. */
-  const sendSubjects = () => {
+  const sendSubjects = (prepared?: SubjectInfo[]) => {
     const next = new Map<unknown, number>();
     const e = current();
     for (const x of entries()) for (const s of x.subjects()) if (!next.has(s)) next.set(s, x.id);
     if (e !== null) for (const s of e.subjects()) next.set(s, e.id);
     owners = next;
-    ids.prune((s) => next.has(s) || s === subject);
+    ids.prune((s) => next.has(s) || (picked !== null && sameSubject(s, picked.subject)));
     if (e === null) return;
-    const list = subjectList(e);
+    const list = prepared ?? subjectList(e);
     const text = JSON.stringify(list);
     if (text === lastList) return;
     lastList = text;
     emit({ kind: 'subjects', subjects: list });
   };
 
-  const sampleOf = (e: Watched, frame: WatchedFrame<unknown, unknown>): Sample | null => {
-    let pose: unknown;
-    for (const p of frame.probed) if (p.subject === subject) pose = p.pose;
-    const read = pose === undefined;
-    if (read)
-      try {
-        pose = e.read(subject);
-      } catch {
-        return null;
-      }
-    const weights: Record<number, number> = {};
-    for (const h of frame.voices)
-      try {
-        weights[h.id] = h.weightOf(subject);
-      } catch {}
-    return { now: frame.now, ...readPose(pose, e), weights, read };
-  };
-
-  const backfill = (e: Watched): Sample[] => {
-    const h = e.history;
-    const now = e.mix.now;
-    if (h === undefined || !Number.isFinite(now)) return [];
-    const out: Sample[] = [];
-    const from = Math.max(e.reach, now - Math.min(BACKFILL_MS, h.ms));
-    for (let t = from; t < now; t += BACKFILL_STEP_MS)
-      try {
-        out.push({ now: t, ...readPose(e.read(subject, t), e), weights: {}, read: true });
-      } catch {}
-    return out;
-  };
-
   const onFrame = (frame: WatchedFrame<unknown, unknown>) => {
     const e = current();
     if (e === null) return;
-    if (subject !== undefined) {
-      const s = sampleOf(e, frame);
+    if (picked !== null) {
+      const s = sampleOf(e, frame, picked.subject);
       if (s !== null) emit({ kind: 'samples', samples: [s], reset: false });
     }
     if (Date.now() - voicesAt >= VOICES_MS) sendVoices();
@@ -244,44 +218,45 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   const pickMix = (id: number | null) => {
     const e = id === null ? undefined : byId(id);
+    const prepared = e === undefined ? undefined : subjectList(e);
     if (hold !== null && (e === undefined || !hold.mixes.includes(e.mix))) freeHold();
     unwatch?.();
     unwatch = null;
     curId = e?.id ?? null;
-    subject = undefined;
+    picked = null;
     lastList = '';
     lastMarks = '';
-    elsewhere = false;
     named.clear();
     if (e !== undefined) unwatch = e.watch(onFrame);
     emit({ kind: 'picked', mix: curId, subject: null });
     emit({ kind: 'samples', samples: [], reset: true });
-    sendSubjects();
+    sendSubjects(prepared);
     sendVoices();
     drawCircles();
     sendHold();
   };
 
   const pickSubject = (id: number | null) => {
-    subject = id === null ? undefined : ids.get(id);
     const e = current();
-    emit({ kind: 'picked', mix: e?.id ?? null, subject: subject === undefined ? null : id });
+    const candidate = id === null || !ids.has(id) ? null : { subject: ids.get(id) };
+    picked = e !== null && candidate !== null && knows(e, candidate.subject) ? candidate : null;
+    emit({ kind: 'picked', mix: e?.id ?? null, subject: picked === null ? null : id });
     emit({
       kind: 'samples',
-      samples: e !== null && subject !== undefined ? backfill(e) : [],
+      samples: e !== null && picked !== null ? backfill(e, picked.subject) : [],
       reset: true,
     });
     sendVoices();
   };
 
   const page = picking(opts, {
-    // A mix knows subjects it reads unwatched, through pull, that its subject list leaves out.
     owner: (subject) => {
-      const listed = owners.get(subject);
-      if (listed !== undefined) return listed;
       const e = current();
-      if (e?.knows?.(subject)) return e.id;
-      return entries().find((x) => x.knows?.(subject))?.id;
+      if (e !== null && knows(e, subject)) return e.id;
+      const live = entries();
+      const listed = live.find((x) => x.id === owners.get(subject));
+      if (listed !== undefined && knows(listed, subject)) return listed.id;
+      return live.find((x) => knows(x, subject))?.id;
     },
     arming: (on) => {
       if (on) sendSubjects();
@@ -296,6 +271,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const { arm, outline } = page;
 
   const send = (c: Command) => {
+    if (disposed) return;
     switch (c.kind) {
       case 'mix':
         pickMix(c.id);
@@ -305,17 +281,16 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         return;
       case 'hold':
         if (!c.on) freeHold();
-        else if (hold === null && current() !== null)
+        else if (hold === null)
           try {
-            hold = (current() as Watched).hold();
-            elsewhere = false;
-          } catch {
-            elsewhere = true;
-          }
+            hold = current()?.hold() ?? null;
+          } catch {}
         sendHold();
         return;
       case 'rate':
-        if (hold !== null) hold.rate = c.rate;
+        try {
+          if (hold !== null) hold.rate = c.rate;
+        } catch {}
         sendHold();
         return;
       case 'step':
@@ -338,7 +313,7 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         circle(c.on);
         return;
       case 'outline':
-        outline(c.subject === null ? undefined : ids.get(c.subject));
+        outline(c.subject === null || !ids.has(c.subject) ? null : { subject: ids.get(c.subject) });
         return;
     }
   };
@@ -352,19 +327,38 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   const offRegistry = registry.on((change) => {
     sendMixes();
     if (change.kind === 'gone' && curId === change.id) pickMix(null);
-    pickOnly();
+    try {
+      pickOnly();
+    } catch {}
   });
   const timer = setInterval(sendSubjects, LIST_MS);
   const dispose = () => {
-    arm(false);
-    freeHold();
-    unwatch?.();
-    unwatch = null;
+    if (disposed) return;
+    disposed = true;
     clearInterval(timer);
     offRegistry();
-    outline(undefined);
-    circles.clear();
+    const stop = unwatch;
+    unwatch = null;
+    const errors: unknown[] = [];
+    for (const clean of [
+      () => arm(false),
+      freeHold,
+      stop,
+      () => outline(null),
+      () => circles.clear(),
+    ])
+      try {
+        clean?.();
+      } catch (err) {
+        errors.push(err);
+      }
     fns.clear();
+    owners.clear();
+    named.clear();
+    ids.prune(() => false);
+    picked = null;
+    curId = null;
+    if (errors.length > 0) throw errors[0];
   };
   // Picking the sole mix runs the app's code, its `labelOf` among it: a throw takes back every
   // hook made so far, since no one gets a dispose to call.
@@ -377,22 +371,29 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
 
   return {
     subscribe(fn) {
-      fns.add(fn);
-      fn({ kind: 'mixes', mixes: entries().map(mixInfo) });
-      fn({
-        kind: 'picked',
-        mix: curId,
-        subject: subject === undefined ? null : ids.of(subject),
-      });
-      fn({ kind: 'hold', hold: holdInfo() });
-      fn({ kind: 'circles', on: circling });
-      fn({ kind: 'arming', on: page.armed() });
-      const e = current();
-      if (e !== null) fn({ kind: 'subjects', subjects: subjectList(e) });
-      fn({ kind: 'voices', voices: voices() });
-      fn({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
+      if (disposed) return () => {};
+      const sub = (event: Event) => fn(event);
+      fns.add(sub);
+      try {
+        fn({ kind: 'mixes', mixes: entries().map(mixInfo) });
+        fn({
+          kind: 'picked',
+          mix: curId,
+          subject: picked === null ? null : ids.of(picked.subject),
+        });
+        fn({ kind: 'hold', hold: holdInfo() });
+        fn({ kind: 'circles', on: circling });
+        fn({ kind: 'arming', on: page.armed() });
+        const e = current();
+        if (e !== null) fn({ kind: 'subjects', subjects: subjectList(e) });
+        fn({ kind: 'voices', voices: voices() });
+        fn({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
+      } catch (err) {
+        fns.delete(sub);
+        throw err;
+      }
       return () => {
-        fns.delete(fn);
+        fns.delete(sub);
       };
     },
     send,

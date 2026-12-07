@@ -6,6 +6,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Added
+
+- Mix registry entries report whether a debugger holds their transport clock.
+
+- Watched pull records report the width of their columns.
+
 ### Fixed
 
 - An anchor can still find a departed child after its owner seeks or pauses, and no longer finds a

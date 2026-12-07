@@ -2,7 +2,7 @@
 
 import { kit, mix, patch, sum, transport, vec } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { agent } from '../src/agent.js';
 import { flatten } from '../src/pose.js';
 import type { Event } from '../src/protocol.js';
@@ -206,6 +206,9 @@ describe('the agent', () => {
     a.send({ kind: 'hold', on: true });
     expect(last('hold')?.hold.state).toBe('elsewhere');
     b.send({ kind: 'hold', on: false });
+    m.probe('s');
+    m.sync(16);
+    expect(last('hold')?.hold.state).toBe('free');
     a.send({ kind: 'hold', on: true });
     expect(last('hold')?.hold.state).toBe('held');
   });
@@ -281,7 +284,7 @@ describe('the agent', () => {
     m.cue({ patch: clock, weight: () => 1, within: area });
     m.cue({ patch: clock, subjects: [dot] });
     m.cue({ patch: clock, weight: () => 1, within: { find: () => 0 } });
-    const { a, last } = setup({ screen: (x, y) => ({ x: x * 2, y: y * 2 }) });
+    const { a, last } = setup({ screen: (x, y) => ({ x: x * 2, y: y * 3 }) });
     a.send({
       kind: 'mix',
       id: last('mixes')?.mixes.find((x) => x.name === 'agent-h')?.id as number,
@@ -292,13 +295,14 @@ describe('the agent', () => {
     expect(svg()).toBeNull();
     a.send({ kind: 'circles', on: true });
     expect(last('circles')?.on).toBe(true);
-    const c = () => svg()?.querySelector('circle');
-    expect([c()?.getAttribute('cx'), c()?.getAttribute('cy'), c()?.getAttribute('r')]).toEqual([
-      '20',
-      '40',
-      '10',
-    ]);
-    expect(svg()?.querySelectorAll('circle').length).toBe(1);
+    const c = () => svg()?.querySelector('ellipse');
+    expect([
+      c()?.getAttribute('cx'),
+      c()?.getAttribute('cy'),
+      c()?.getAttribute('rx'),
+      c()?.getAttribute('ry'),
+    ]).toEqual(['20', '60', '10', '15']);
+    expect(svg()?.querySelectorAll('ellipse').length).toBe(1);
     area.x = 15;
     m.sync(0);
     m.probe(dot);
@@ -323,4 +327,273 @@ describe('the agent', () => {
     const voices = seen.find((e) => e.kind === 'voices') as Extract<Event, { kind: 'voices' }>;
     expect(voices.voices.map((v) => v.bounded)).toEqual([true]);
   });
+});
+
+it('keeps voice tags independent between subscribers and refreshes', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-tags' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, tags: ['first', 'second'] });
+  const { a, last } = setup();
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-tags')?.id as number;
+  a.send({ kind: 'mix', id });
+  a.subscribe((e) => {
+    if (e.kind === 'voices') e.voices[0]?.tags.splice(0);
+  });
+  const tags: string[][] = [];
+  a.subscribe((e) => {
+    if (e.kind === 'voices' && e.voices[0]) tags.push(e.voices[0].tags);
+  });
+  a.send({ kind: 'circles', on: false });
+  expect(tags).toEqual([
+    ['first', 'second'],
+    ['first', 'second'],
+  ]);
+});
+
+it('reports the held rate after rejecting a negative rate command', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-rate-rejection' });
+  disposers.push(() => m.close());
+  m.sync(0);
+  const { a, events, last } = setup();
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-rate-rejection')?.id as number;
+  a.send({ kind: 'mix', id });
+  a.send({ kind: 'hold', on: true });
+  events.length = 0;
+  expect(() => a.send({ kind: 'rate', rate: -1 })).not.toThrow();
+  expect(last('hold')?.hold).toMatchObject({ state: 'held', rate: 0 });
+});
+
+it('selects and samples an undefined subject from the mix list', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-undefined' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [undefined] });
+  const { a, last } = setup();
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-undefined')?.id as number,
+  });
+  const id = last('subjects')?.subjects.find((x) => x.label === 'undefined')?.id as number;
+  a.send({ kind: 'subject', id });
+  expect(last('picked')?.subject).toBe(id);
+  m.sync(0);
+  m.probe(undefined);
+  m.sync(16);
+  expect(last('samples')?.samples[0]?.read).toBe(false);
+  const seen: Event[] = [];
+  a.subscribe((e) => seen.push(e))();
+  expect(seen.find((e) => e.kind === 'picked')).toMatchObject({ subject: id });
+});
+
+it('keeps a picked NaN subject’s ID and recognizes its host probes', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-nan' });
+  disposers.push(() => m.close());
+  vi.useFakeTimers();
+  try {
+    const { a, last } = setup();
+    a.send({
+      kind: 'mix',
+      id: last('mixes')?.mixes.find((x) => x.name === 'agent-nan')?.id as number,
+    });
+    m.sync(0);
+    m.probe(NaN);
+    vi.advanceTimersByTime(500);
+    const id = last('subjects')?.subjects.find((x) => x.label === 'NaN')?.id as number;
+    a.send({ kind: 'subject', id });
+    m.sync(16);
+    expect(last('samples')?.samples[0]?.read).toBe(false);
+    for (const t of [32, 48, 64, 80]) m.sync(t);
+    vi.advanceTimersByTime(500);
+    const seen: Event[] = [];
+    a.subscribe((e) => seen.push(e))();
+    expect(seen.find((e) => e.kind === 'picked')).toMatchObject({ subject: id });
+    a.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('finishes backfilling when consecutive desired sample times round to the same number', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-wide-time', history: { ms: 1000, tape } });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: ['s'], loop: true });
+  m.sync(0);
+  m.sync(2 ** 60);
+  const { a, last } = setup();
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-wide-time')?.id as number,
+  });
+  a.send({ kind: 'subject', id: last('subjects')?.subjects[0]?.id as number });
+  expect(last('samples')?.samples.map((s) => s.now)).toContain(2 ** 60 - 1024);
+});
+
+it('uses recorded host pull rows from oversized and partial column buffers', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-pull-rows' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: ['left', 'right'] });
+  const { a, last } = setup();
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-pull-rows')?.id as number,
+  });
+  const id = last('subjects')?.subjects.find((x) => x.label === 'right')?.id as number;
+  a.send({ kind: 'subject', id });
+  m.sync(0);
+  m.pull(['left', 'right'], { x: new Float64Array(6).fill(-1) });
+  m.pull(['left', 'right'], { at: new Float64Array(12).fill(-2) });
+  m.sync(16);
+  expect(last('samples')?.samples[0]).toMatchObject({
+    read: false,
+    values: { x: 0, 'at[0]': 1, 'at[1]': 2 },
+  });
+});
+
+it('clears a delayed subject command from a mix that is no longer selected', () => {
+  const aMix = mix<unknown, Pose>(K, { name: 'agent-former-mix' });
+  const bMix = mix<unknown, Pose>(K, { name: 'agent-current-mix' });
+  disposers.push(
+    () => aMix.close(),
+    () => bMix.close(),
+  );
+  aMix.cue({ patch: clock, subjects: [{ name: 'former subject' }] });
+  const { a, last } = setup();
+  const mixId = (name: string | undefined) =>
+    last('mixes')?.mixes.find((x) => x.name === name)?.id as number;
+  a.send({ kind: 'mix', id: mixId('agent-former-mix') });
+  const old = last('subjects')?.subjects.find((s) => s.label === 'former subject')?.id as number;
+  a.send({ kind: 'mix', id: mixId('agent-current-mix') });
+  a.send({ kind: 'subject', id: old });
+  expect(last('picked')).toMatchObject({ mix: mixId('agent-current-mix'), subject: null });
+});
+
+it('picks from the current live mix when the old listed owner closes', () => {
+  const el = document.createElement('i');
+  document.body.appendChild(el);
+  const old = mix<unknown, Pose>(K, { name: 'agent-closed-owner' });
+  const live = mix<unknown, Pose>(K, { name: 'agent-live-owner' });
+  disposers.push(
+    () => old.close(),
+    () => live.close(),
+  );
+  old.cue({ patch: clock, subjects: [el] });
+  live.sync(0);
+  live.pull([el], { x: new Float64Array(1) });
+  const { a, last } = setup({ pick: () => el });
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-live-owner')?.id as number;
+  a.send({ kind: 'mix', id });
+  a.send({ kind: 'arm', on: true });
+  old.close();
+  el.click();
+  expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
+});
+
+it('removes a subscriber when its initial snapshot fails', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-subscribe-fail' });
+  disposers.push(() => m.close());
+  const { a, last } = setup();
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-subscribe-fail')?.id as number,
+  });
+  let initial = true;
+  const callback = vi.fn(() => {
+    if (initial) throw new Error('snapshot');
+  });
+  expect(() => a.subscribe(callback)).toThrow('snapshot');
+  initial = false;
+  a.send({ kind: 'arm', on: true });
+  expect(callback).toHaveBeenCalledTimes(1);
+});
+
+it('completes disposal when a disarming subscriber throws', () => {
+  const m = mix<unknown, Pose>(K, { name: 'agent-dispose-throws' });
+  disposers.push(() => m.close());
+  m.sync(0);
+  const { a, last } = setup();
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-dispose-throws')?.id as number,
+  });
+  a.send({ kind: 'hold', on: true });
+  a.send({ kind: 'arm', on: true });
+  a.send({ kind: 'circles', on: true });
+  a.subscribe((e) => {
+    if (e.kind === 'arming' && !e.on) throw new Error('disarm');
+  });
+  expect(() => a.dispose()).toThrow('disarm');
+  expect(m.probe).toBe(Object.getPrototypeOf(m).probe);
+  expect(document.querySelector('[data-blits-panel="circles"]')).toBeNull();
+  expect(last('hold')?.hold.state).toBe('held');
+  m.sync(16);
+  m.sync(32);
+  expect(m.now).toBeGreaterThan(0);
+  expect(() => a.dispose()).not.toThrow();
+});
+
+it('picks a registered child in an open shadow root', () => {
+  const host = document.createElement('div');
+  const shadow = host.attachShadow({ mode: 'open' });
+  const button = document.createElement('button');
+  shadow.append(button);
+  document.body.append(host);
+  const m = mix<unknown, Pose>(K, { name: 'agent-shadow' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [button] });
+  const { a, last } = setup();
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-shadow')?.id as number;
+  a.send({ kind: 'mix', id });
+  a.send({ kind: 'arm', on: true });
+  const hit = vi.spyOn(document, 'elementsFromPoint').mockReturnValue([host]);
+  try {
+    button.dispatchEvent(new MouseEvent('click', { composed: true, bubbles: true }));
+    expect(last('picked')).toMatchObject({ mix: id, subject: expect.any(Number) });
+  } finally {
+    hit.mockRestore();
+  }
+});
+
+it('clears the page hover outline on entering the panel', () => {
+  const el = document.createElement('span');
+  const panel = document.createElement('div');
+  document.body.append(el, panel);
+  const m = mix<unknown, Pose>(K, { name: 'agent-panel-hover' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [el] });
+  const { a } = setup({ ignore: panel, pick: () => el });
+  a.send({ kind: 'arm', on: true });
+  el.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+  const outline = () => document.querySelector('[data-blits-panel="outline"]');
+  expect(outline()).not.toBeNull();
+  panel.dispatchEvent(new PointerEvent('pointermove', { bubbles: true }));
+  expect(outline()).toBeNull();
+});
+
+it('disarms and leaves the click alone if custom picking throws', () => {
+  const el = document.createElement('button');
+  document.body.appendChild(el);
+  const pick = vi.fn(() => {
+    throw new Error('pick failed');
+  });
+  const { a, last } = setup({ pick });
+  a.send({ kind: 'arm', on: true });
+  const click = vi.fn();
+  el.addEventListener('click', click);
+  expect(el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))).toBe(true);
+  expect(last('arming')?.on).toBe(false);
+  el.click();
+  expect(click).toHaveBeenCalledTimes(2);
+  expect(pick).toHaveBeenCalledTimes(1);
+});
+
+it('outlines a projected rectangle with flipped axes', () => {
+  const s = { name: 'flipped' };
+  const m = mix<unknown, Pose>(K, { name: 'agent-outline-flipped' });
+  disposers.push(() => m.close());
+  m.cue({ patch: clock, subjects: [s] });
+  const { a, last } = setup({ outline: () => new DOMRect(100, 50, -20, -30) });
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-outline-flipped')?.id as number;
+  a.send({ kind: 'mix', id });
+  a.send({ kind: 'outline', subject: last('subjects')?.subjects[0]?.id ?? null });
+  const box = document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
+  expect([box?.style.width, box?.style.height]).toEqual(['20px', '30px']);
 });
