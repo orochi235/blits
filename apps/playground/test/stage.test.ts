@@ -13,6 +13,10 @@ describe('subjectsOf', () => {
     expect(s.map((x) => x.char)).toEqual(['a', ' ', 'b']);
     expect(s[2]).toMatchObject({ index: 2, row: 0, col: 2, x: 1, y: 0 });
   });
+  it('keeps a combining accent with its letter, in one cell', () => {
+    const s = subjectsOf({ kind: 'letters', text: 'café' });
+    expect(s.map((x) => x.char)).toEqual(['c', 'a', 'f', 'é']);
+  });
   it('a single column or row sits at 0', () => {
     expect(subjectsOf({ kind: 'dots', cols: 1, rows: 1 })[0]).toMatchObject({ x: 0, y: 0 });
   });

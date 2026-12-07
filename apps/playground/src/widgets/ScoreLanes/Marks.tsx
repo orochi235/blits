@@ -1,4 +1,4 @@
-import { MAX_PASSES, marksIn, type Scale, shownEnd } from './geometry';
+import { bodyStart, MAX_PASSES, marksIn, passEnd, type Scale, shownEnd } from './geometry';
 import type { Clip, ScoreMark } from './index';
 import s from './ScoreLanes.module.css';
 
@@ -26,14 +26,14 @@ export function MarkLines(p: {
 /** When each of a clip's ticks falls, every pass, up to `viewEnd`. */
 export function tickTimes(c: Clip, viewEnd: number): number[] {
   const ticks = c.ticks ?? [];
-  const end = Math.min(shownEnd(c), viewEnd);
+  const end = Math.min(shownEnd(c), passEnd(c), viewEnd);
   const out: number[] = [];
-  const first = c.start - (c.into ?? 0);
+  const first = bodyStart(c) - (c.into ?? 0);
   const passes = c.pass > 0 ? Math.min(c.passes + 1, MAX_PASSES) : 1;
   for (let i = 0; i < passes && first + i * c.pass <= end; i++)
     for (const at of ticks) {
       const t = first + i * c.pass + at;
-      if (t >= c.start - 1e-9 && t < end - 1e-9 && out.length < MAX_PASSES) out.push(t);
+      if (t >= bodyStart(c) - 1e-9 && t < end - 1e-9 && out.length < MAX_PASSES) out.push(t);
     }
   return out;
 }

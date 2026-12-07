@@ -1,28 +1,36 @@
 import type { Handle } from '@msb235/blits';
 import { type Clip, type Hatch, MAX_PASSES } from '@pg/widgets/ScoreLanes';
-import { clipEnd } from '@pg/widgets/ScoreLanes/geometry';
-import { periodOf, type Voice } from './composition';
-import { compileExpr, type Scope } from './expr';
+import { clipEnd, outOf } from '@pg/widgets/ScoreLanes/geometry';
+import { type Composition, isMotion, periodOf, type Voice } from './composition';
+import type { Scope } from './expr';
 import { builtInOf, clockOf, innerOf, type Placed } from './placed';
 import type { Subject } from './stage';
+import { delaysIn } from './stagger';
 
-/** When the first subject starts after the voice's start, and how long until the last does. */
+/**
+ * When the first subject the voice reaches starts, score ms after the voice's start at `clock`
+ * voice ms per score ms, and how long until the last does. A subject starts once the voice's own
+ * time reaches its delay: at once where it already has at the cue, as every delay up to where a
+ * voice running back starts from has, and never where a voice running back starts short of it.
+ */
 function spreadOf(
   v: Voice,
   subjects: readonly Subject[],
   scope: Scope,
+  clock: number,
 ): { at: number; ms: number } {
   const none = { at: 0, ms: 0 };
-  if (!v.stagger) return none;
-  const r = compileExpr<(s: Subject) => number>(v.stagger, scope, 0);
-  if ('error' in r) return none;
+  const delays = delaysIn(v, subjects, scope);
+  if (delays === null) return none;
+  const from = v.seek ?? (clock < 0 ? (periodOf(v.patch) ?? 0) * passesOf(v) : 0);
   let first = Number.POSITIVE_INFINITY;
   let last = Number.NEGATIVE_INFINITY;
-  for (const s of subjects) {
-    const d = Number(r.fn(s));
-    if (!Number.isFinite(d)) continue;
-    first = Math.min(first, d);
-    last = Math.max(last, d);
+  for (const d of delays) {
+    if (Number.isNaN(d)) continue;
+    const at = d <= from ? 0 : clock > 0 ? (d - from) / clock : Number.NaN;
+    if (Number.isNaN(at)) continue;
+    first = Math.min(first, at);
+    last = Math.max(last, at);
   }
   return Number.isFinite(first) ? { at: first, ms: last - first } : none;
 }
@@ -30,37 +38,66 @@ function spreadOf(
 export const passesOf = (v: Voice) =>
   v.loop === true ? Number.POSITIVE_INFINITY : v.loop === false ? 1 : v.loop;
 
+/** The freeze voice `v` was given itself; `heldIn` is the one blits plays. */
 export const freezeOf = (v: Voice): Hatch => v.freeze ?? null;
+
+/**
+ * The freeze blits plays voice `v` with in `c`: none for a motion patch, which keeps its target
+ * already, else its own, else the nearest group's above it that has one.
+ */
+export function heldIn(c: Composition, v: Voice): Hatch {
+  if (isMotion(v.patch)) return null;
+  if (v.freeze) return v.freeze;
+  const groups = new Map((c.groups ?? []).map((g) => [g.id, g]));
+  for (let g = groups.get(v.owner ?? ''); g; g = groups.get(g.owner ?? ''))
+    if (g.freeze) return g.freeze;
+  return null;
+}
 
 /** Whether the voice plays from somewhere other than its start: a `seek`, or a rate below 0. */
 export const startsPartway = (v: Voice) => v.seek !== undefined || v.rate < 0;
 
 /**
  * What a voice of `period` plays on the score at `clock` voice ms per score ms: how long a pass
- * lasts, how many are left from where it starts, and how far into a pass that is. Forward it
- * starts at `seek` or 0 and ends with its last pass; backward it starts at `seek` or its end and
- * ends at 0. At rate 0, and backward with no end to start from, it never ends.
+ * lasts, how many are left from where it starts, how far into a pass that is, and how long blits
+ * hides it first. Forward it starts at `seek` or 0 and ends with its last pass; backward it starts
+ * at `seek` or its end and ends at 0. A seek outside its passes is a lead: before 0 forward, or
+ * past its end backward, it shows once its clock comes back to them. At rate 0 it never ends, and
+ * backward with no end to start from it runs back for ever.
  */
 export function playOf(
   period: number,
   clock: number,
   passes: number,
   seek?: number,
-): Pick<Clip, 'pass' | 'passes' | 'into'> {
-  const open = { pass: 0, passes: Number.POSITIVE_INFINITY };
-  if (clock === 0 || period <= 0) return open;
+): Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'> {
+  if (clock === 0 || period <= 0) return { pass: 0, passes: Number.POSITIVE_INFINITY };
   const pass = period / Math.abs(clock);
   const total = period * passes;
+  const speed = Math.abs(clock);
   if (clock < 0) {
-    if (!Number.isFinite(total)) return open;
-    const from = Math.min(Math.max(seek ?? total, 0), total);
-    const behind = from % period;
-    return { pass, passes: from / period, ...(behind > 0 ? { into: pass - behind / -clock } : {}) };
+    const from = Math.max(seek ?? total, 0);
+    if (!Number.isFinite(from)) return { pass, passes: Number.POSITIVE_INFINITY };
+    const ahead = Math.max(from - total, 0);
+    const at = from - ahead;
+    const behind = at % period;
+    return {
+      pass,
+      passes: Number.isFinite(total) ? at / period : Number.POSITIVE_INFINITY,
+      ...(behind > 0 ? { into: pass - behind / speed } : {}),
+      ...(ahead > 0 ? { lead: ahead / speed } : {}),
+    };
   }
-  const from = Math.max(seek ?? 0, 0);
-  const into = (from % period) / clock;
-  const left = Number.isFinite(total) ? Math.max(total - from, 0) / period : passes;
-  return { pass, passes: left, ...(into > 0 ? { into } : {}) };
+  const from = seek ?? 0;
+  const at = Math.max(from, 0);
+  const into = (at % period) / clock;
+  const left = Number.isFinite(total) ? Math.max(total - at, 0) / period : passes;
+  return {
+    pass,
+    passes: left,
+    ...(into > 0 ? { into } : {}),
+    ...(from < 0 ? { lead: -from / clock } : {}),
+  };
 }
 
 /**
@@ -80,16 +117,16 @@ export function stopsOf(v: Voice): { loop: number; passes: number }[] {
   return out;
 }
 
-/** Voice `v`'s clip, its voice ms drawn as score ms at `clock` voice ms per score ms. */
+/** Voice `v`'s clip, its voice ms drawn as score ms at `clock` voice ms per score ms, held by `freeze`. */
 export function clipOf(
   v: Voice,
   lane: number,
   subjects: readonly Subject[],
   scope: Scope,
   clock: number,
+  freeze: Hatch = freezeOf(v),
 ): Clip {
-  const freeze = freezeOf(v);
-  const spread = spreadOf(v, subjects, scope);
+  const spread = spreadOf(v, subjects, scope, clock);
   const k = clock !== 0 ? Math.abs(clock) : 1;
   const clip: Clip = {
     id: v.id,
@@ -100,12 +137,12 @@ export function clipOf(
     ...playOf(periodOf(v.patch) ?? 0, clock, passesOf(v), v.seek),
     fadeIn: v.fade.in ?? 0,
     fadeOut: v.fade.out ?? 0,
-    spread: spread.ms / k,
+    spread: spread.ms,
     freezeBefore: freeze === 'before' || freeze === 'both',
     freezeAfter: freeze === 'after' || freeze === 'both',
     locked: v.anchor?.start !== undefined || v.anchor?.in !== undefined,
   };
-  if (spread.at !== 0) clip.spreadAt = spread.at / k;
+  if (spread.at !== 0) clip.spreadAt = spread.at;
   if (startsPartway(v) && clip.pass > 0) clip.stops = stopsOf(v).map((s) => s.passes);
   if (v.role !== undefined) clip.group = v.role;
   // blits books no hit of a voice running backward.
@@ -114,22 +151,42 @@ export function clipOf(
 }
 
 /**
- * Score ms a finite voice `v` under a group running back is drawn from, its `start` mark at
- * `start`: where its group's clock comes back to its end, or `from`, its group's start. Undefined
- * when it is not drawn so.
+ * Where voice `v` under a group running back is drawn from, score ms, and its own time there, its
+ * `start` mark at `start`. Back from that mark, where the group's clock reaches its cue, its own
+ * time runs from where it was cued toward 0 at a clock above 0, or toward its end below, until it
+ * gets there or meets `from`, its group's start. Undefined when it is not drawn so.
  */
-export function enteredAt(
+function entryOf(
   v: Voice,
   h: Handle<Subject>,
   start: number,
   from?: number,
-): number | undefined {
+): { at: number; local: number } | undefined {
   const period = periodOf(v.patch) ?? 0;
-  if (clockOf(h.owner) >= 0 || !(period > 0)) return undefined;
-  const { pass, passes } = playOf(period, clockOf(h), passesOf(v), v.seek);
-  const length = pass * passes;
-  if (!Number.isFinite(length)) return undefined;
-  return Math.max(from ?? Number.NEGATIVE_INFINITY, start - length);
+  const clock = clockOf(h);
+  if (clockOf(h.owner) >= 0 || !(period > 0) || clock === 0) return undefined;
+  const total = period * passesOf(v);
+  const cued = Math.min(Math.max(v.seek ?? (v.rate < 0 ? total : 0), 0), total);
+  if (!Number.isFinite(cued)) return undefined;
+  const length = clock > 0 ? cued / clock : (total - cued) / -clock;
+  const at = Math.max(from ?? Number.NEGATIVE_INFINITY, start - length);
+  if (!Number.isFinite(at)) return undefined;
+  return { at, local: cued - clock * (start - at) };
+}
+
+/** Score ms voice `v` under a group running back is drawn from, as `entryOf` finds it. */
+export const enteredAt = (
+  v: Voice,
+  h: Handle<Subject>,
+  start: number,
+  from?: number,
+): number | undefined => entryOf(v, h, start, from)?.at;
+
+/** `clip` playing as `play` says, dropping what an earlier play set that this one leaves unset. */
+function replay(clip: Clip, play: Pick<Clip, 'pass' | 'passes' | 'into' | 'lead'>): void {
+  delete clip.into;
+  delete clip.lead;
+  Object.assign(clip, play);
 }
 
 /**
@@ -147,20 +204,24 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
   const period = periodOf(v.patch) ?? 0;
   const clock = clockOf(h);
   if (clockOf(h.owner) < 0) {
-    const enter = enteredAt(v, h, p.start, from);
-    if (enter === undefined) return;
-    Object.assign(clip, playOf(period, clock, passesOf(v), (p.start - enter) * Math.abs(clock)));
-    clip.start = enter;
+    const entry = entryOf(v, h, p.start, from);
+    if (entry === undefined) return;
+    const play = playOf(period, clock, passesOf(v), entry.local);
+    // It leaves at its start mark, where its group's clock comes back to its cue.
+    replay(clip, { ...play, passes: (p.start - entry.at) / play.pass });
+    clip.start = entry.at;
     return;
   }
   if (p.end === p.start && period > 0 && v.rate > 0) {
     clip.skipped = true;
-    Object.assign(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));
+    replay(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));
     return;
   }
-  // An anchored end before its last pass is over stops it there, fading from its out.
+  // An anchored end before its fade out is over stops it there, fading from its out; a later end
+  // than its own, after an out blits put past its last pass, is where its fade out ends.
   if (p.end !== undefined && p.end < clipEnd(clip) - 1e-6)
     clip.cut = { at: p.end, fade: p.end - (p.out ?? p.end) };
+  else if (p.end !== undefined && p.end > clipEnd(clip) + 1e-6) clip.fadeOut = p.end - outOf(clip);
   const factor = h.rate / v.rate;
   if (Number.isFinite(factor) && Math.abs(factor - 1) > 1e-9) clip.factor = factor;
 }

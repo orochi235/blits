@@ -25,6 +25,8 @@ export interface Scope {
   level(name: string): Signal<Subject>;
   /** The mix's `around` over a circle `r` dots wide that follows the stage's pointer; see `pointer.ts`. */
   around?(r: number, opts?: { ease?: Easing }): Signal<Subject>;
+  /** Every level `level` reads, so code calling it is an input a read back replays. */
+  levels?: ReadonlyMap<string, Signal<Subject>>;
 }
 
 /** Functions compiled code may return as they are, so the mix still knows them: `around`'s signals. */
@@ -40,7 +42,15 @@ export function scopeOf(list: readonly Level[]): Scope & { levels: Map<string, L
 
 export type Compiled<F> = { fn: F; faults: Faults } | { error: string; line: number | null };
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+/** What `err` says; a thrown value with no conversion to text still gets its kind named. */
+function message(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  try {
+    return String(err);
+  } catch {
+    return Object.prototype.toString.call(err);
+  }
+}
 
 /** The line `new Function` reports, less the three it adds above the author's code. */
 function lineOf(err: unknown): number | null {
@@ -68,21 +78,32 @@ function compileIn<F extends (...args: never[]) => unknown>(
   code: string,
   scope: Record<string, unknown>,
   fallback: (...args: Parameters<F>) => ReturnType<F>,
+  reads: readonly object[] = [],
 ): Compiled<F> {
+  let body: (...args: unknown[]) => unknown;
+  try {
+    body = new Function(...Object.keys(scope), bodyOf(code)) as typeof body;
+  } catch (err) {
+    return { error: message(err), line: syntaxLineOf(code) };
+  }
   let made: unknown;
   try {
-    made = new Function(...Object.keys(scope), bodyOf(code))(...Object.values(scope));
+    made = body(...Object.values(scope));
   } catch (err) {
-    const line = err instanceof SyntaxError ? syntaxLineOf(code) : lineOf(err);
-    return { error: message(err), line };
+    return { error: message(err), line: lineOf(err) };
   }
   if (typeof made !== 'function') return { error: 'must be a function', line: null };
+  if (made.constructor !== Function)
+    return { error: 'must not be async or a generator', line: null };
   const faults: Faults = { count: 0, first: null };
   if (bare.has(made)) return { fn: made as F, faults };
   const inner = made as (...args: unknown[]) => unknown;
   const fn = ((...args: Parameters<F>) => {
     try {
-      return inner(...args);
+      const out = inner(...args);
+      if (!(out instanceof Promise)) return out;
+      out.catch(() => {});
+      throw new Error('must answer now, not with a promise');
     } catch (err) {
       faults.count++;
       faults.first ??= message(err);
@@ -91,7 +112,10 @@ function compileIn<F extends (...args: never[]) => unknown>(
   }) as unknown as F;
   // The wrapper has to stay an input where `inner` is one, or a read back trusts it.
   return {
-    fn: input(fn as unknown as Signal<unknown>, [inner as Signal<unknown>]) as unknown as F,
+    fn: input(
+      fn as unknown as Signal<unknown>,
+      [inner, ...reads] as Signal<unknown>[],
+    ) as unknown as F,
     faults,
   };
 }
@@ -118,7 +142,21 @@ export const compileExpr = <F extends (...args: never[]) => unknown>(
   expr: Expr,
   scope: Scope,
   fallback: ReturnType<F>,
-): Compiled<F> => compileIn<F>(expr.code, namesOf(scope), () => fallback);
+): Compiled<F> =>
+  compileIn<F>(expr.code, namesOf(scope), () => fallback, levelsReadBy(expr.code, scope));
+
+/** A stand-in for the levels code reads when its scope does not list them. */
+const SOME_LEVEL = level<Subject>(0);
+
+/**
+ * The levels `code` may read: it can call `level` when it runs, as `s => level("a")(s)` does, which
+ * its function's own input mark never shows.
+ */
+function levelsReadBy(code: string, scope: Scope): readonly object[] {
+  if (!/\blevel\s*\(/.test(code)) return [];
+  const levels = [...(scope.levels?.values() ?? [])];
+  return levels.length > 0 ? levels : [SOME_LEVEL];
+}
 
 /** A plan with the fields blits reads off what a fit returns. */
 const isPlan = (x: unknown): x is ReturnType<Fit> => {

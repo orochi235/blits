@@ -62,8 +62,16 @@ describe('geometry', () => {
   it('slopes the fades', () => {
     const s = scaleOf(1000, 1000, 0);
     expect(clipPolygon(clip({ fadeIn: 100, fadeOut: 200 }), s, 10, 20, 1000)).toBe(
-      '0,30 100,10 800,10 1000,30',
+      '0,30 100,10 1000,10 1000,30',
     );
+  });
+  it('fades a finite clip out after its last pass, from its out', () => {
+    const s = scaleOf(2000, 2000, 0);
+    const faded = clip({ fadeOut: 200 });
+    expect(clipEnd(faded)).toBe(1200);
+    expect(clipPolygon(faded, s, 10, 20, 2000)).toBe('0,30 0,10 1000,10 1200,30');
+    expect(passLines(faded, 2000)).toEqual([500]);
+    expect(clipEnd(clip({ fadeOut: 200, marks: { out: 1100 } }))).toBe(1300);
   });
   it('draws an open clip to the view end', () => {
     const s = scaleOf(1000, 1000, 0);
@@ -74,6 +82,13 @@ describe('geometry', () => {
   it('puts dividers between passes, none for an aperiodic clip', () => {
     expect(passLines(clip({ passes: 3 }), 5000)).toEqual([500, 1000]);
     expect(passLines(clip({ pass: 0, passes: 1 }), 5000)).toEqual([]);
+  });
+  it('draws a clip with a lead from where its first pass begins', () => {
+    const led = clip({ start: 100, lead: 200, passes: 2 });
+    expect(clipEnd(led)).toBe(1300);
+    expect(passLines(led, 5000)).toEqual([800]);
+    const s = scaleOf(2000, 2000, 0);
+    expect(clipPolygon(led, s, 0, 10, 2000)).toBe('300,10 300,0 1300,0 1300,10');
   });
   it('brackets groups of two or more, hued by their first clip', () => {
     const clips = [
@@ -139,12 +154,12 @@ describe('a clip cut short by its group', () => {
     );
   });
   it('keeps its own fade out where that starts sooner', () => {
-    const own = clip({ passes: 2, fadeOut: 400, cut: { at: 900, fade: 100 } });
-    expect(clipPolygon(own, s, 0, 10, 1000)).toBe('0,10 0,0 600,0 900,10');
+    const own = clip({ passes: 1, fadeOut: 400, cut: { at: 800, fade: 100 } });
+    expect(clipPolygon(own, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 800,10');
   });
   it('ignores a cut it ends before', () => {
     const early = clip({ passes: 1, fadeOut: 100, cut: { at: 800, fade: 300 } });
-    expect(clipPolygon(early, s, 0, 10, 1000)).toBe('0,10 0,0 400,0 500,10');
+    expect(clipPolygon(early, s, 0, 10, 1000)).toBe('0,10 0,0 500,0 600,10');
   });
 });
 

@@ -31,9 +31,24 @@ describe('compileExpr', () => {
     expect(r).toEqual({ error: 'early', line: 2 });
   });
 
+  it('reports the author line of a SyntaxError thrown while evaluating', () => {
+    const r = compileExpr({ code: '(\n(() => { JSON.parse("{"); })())' }, scope, 0);
+    expect('error' in r && r.line).toBe(2);
+  });
+
   it('reports code that is not a function', () => {
     const r = compileExpr({ code: '42' }, scope, 0);
     expect(r).toEqual({ error: 'must be a function', line: null });
+  });
+
+  it('refuses an async function, and counts a promise returned as a fault', async () => {
+    const a = compileExpr({ code: 'async () => { throw new Error("bad weight"); }' }, scope, 0);
+    expect(a).toEqual({ error: 'must not be async or a generator', line: null });
+    const p = compileExpr<() => number>({ code: '() => Promise.reject(new Error("x"))' }, scope, 0);
+    if ('error' in p) throw new Error(p.error);
+    expect(p.fn()).toBe(0);
+    expect(p.faults.count).toBe(1);
+    await new Promise((r) => setTimeout(r, 0));
   });
 
   it('rests a call that throws, counts it, and keeps the first message', () => {
@@ -75,5 +90,11 @@ describe('compileExpr', () => {
     if ('error' in marked || 'error' in plain) throw new Error('did not compile');
     expect((marked.fn as { input?: boolean }).input).toBe(true);
     expect((plain.fn as { input?: boolean }).input).toBeUndefined();
+  });
+
+  it('marks an expression that reads a level inline as an input', () => {
+    const inline = compileExpr({ code: '(s) => level("amount")(s)' }, scope, 0);
+    if ('error' in inline) throw new Error(inline.error);
+    expect((inline.fn as { input?: boolean }).input).toBe(true);
   });
 });

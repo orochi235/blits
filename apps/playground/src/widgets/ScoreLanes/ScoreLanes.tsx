@@ -65,10 +65,7 @@ function Lanes(props: ScoreLanesProps) {
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
     const dt = nudge(e);
     if (dt === null) return;
-    const edit =
-      handle === 'end'
-        ? stepEnd(clip, dt > 0 ? 1 : -1)
-        : dragEdit(clip, handle, handle === 'fadeOut' ? -dt : dt);
+    const edit = handle === 'end' ? stepEnd(clip, dt > 0 ? 1 : -1) : dragEdit(clip, handle, dt);
     if (edit) onEdit(edit);
   };
   const keyBody = (e: KeyboardEvent, clip: Clip) => {

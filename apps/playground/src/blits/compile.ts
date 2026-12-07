@@ -4,6 +4,7 @@ import {
   type MixOptions,
   mix,
   type Patch,
+  type Placement,
   type Transport,
   transport,
 } from '@msb235/blits';
@@ -11,7 +12,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import type { Composition, MixSettings } from './composition';
 import { cueAll, type Voices } from './cueGroups';
 import { AHEAD } from './events';
-import { type Faults, scopeOf } from './expr';
+import { type Faults, type Scope, scopeOf } from './expr';
 import { FRAME } from './frame';
 import { colorAxesOf, kitOf, type Mixed } from './kit';
 import { Pointer, usesAround, xyOf } from './pointer';
@@ -39,6 +40,8 @@ export interface Built {
   colorAxes: number;
   /** The stage's pointer, which every `around` circle in every mix follows. */
   pointer: Pointer;
+  /** What the full mix's expressions read: the levels, and its `around`. */
+  scope: Scope;
 }
 
 /** History kept past the composition's length, ms, so a seek to its end never falls short. */
@@ -58,12 +61,13 @@ export function compile(
   c: Composition,
   subjects: readonly Subject[],
   /**
-   * `name` names the full mix and, after it, each solo, so the debug panel lists them. `listed:
+   * `name`, default the title, names the full mix and, after it, each solo, so the debug panel lists them. `listed:
    * false` keeps them off the panel, for a compile that is only read, never played.
    */
   opts: { solos?: boolean; name?: string; listed?: boolean } = {},
 ): Built {
   const scope = scopeOf(c.levels);
+  const base = opts.name ?? (c.title || 'composition');
   const kit = kitOf(c.rules);
   const errors: FieldError[] = [];
   const faults = new Map<string, Faults>();
@@ -77,16 +81,21 @@ export function compile(
   // Specs are built afresh per mix: a motion patch keeps its state on itself and plays on one voice.
   const make = (only: string | null, cued?: ReadonlySet<string>) => {
     const voice = only === null ? undefined : c.voices.find((v) => v.id === only);
-    const name = opts.name && (voice ? `${opts.name} · solo ${voice.name}` : opts.name);
+    const name = voice ? `${base} · solo ${voice.name}` : base;
     const m = mix<Subject, Mixed>(kit, {
       ...mixOptionsOf(c.mix),
-      ...(name ? { name } : {}),
+      name,
       transport: clock,
     });
     if (xy !== null) m.plot(subjects, xy);
-    for (const { name, at, ...opts } of c.announced ?? []) m.announce(name, { at, ...opts });
+    const own = only === null ? c : soloScoresOf(c, only);
+    for (const { name, at, ...opts } of own.announced ?? []) m.announce(name, { at, ...opts });
     const mixScope = { ...scope, around: pointer.aroundIn(m) };
-    return { m, ...cueAll(c, m, { scope: mixScope, kit, only, errors, faults, cued }) };
+    return {
+      m,
+      scope: mixScope,
+      ...cueAll(own, m, { scope: mixScope, kit, only, errors, faults, cued }),
+    };
   };
   const full = make(null);
   const solos = new Map<string, Mix<Subject, Mixed>>();
@@ -112,9 +121,44 @@ export function compile(
     ahead: c.book?.ahead ?? AHEAD,
     colorAxes: colorAxesOf(kit.color.rest),
     pointer,
+    scope: full.scope,
   };
   if (opts.listed === false) close(built);
   return built;
+}
+
+/**
+ * `c` with every score it names made the solo `id`'s own. A transport shares a named score across
+ * its mixes, so a solo's copies would otherwise answer the full mix's queries, and its announced
+ * marks would be heard there too.
+ */
+export function soloScoresOf(c: Composition, id: string): Composition {
+  const own = (score: string) => `${score} · solo ${id}`;
+  const anchored = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(anchored);
+    if (typeof x !== 'object' || x === null) return x;
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(x))
+      out[k] = k === 'score' && typeof v === 'string' ? own(v) : anchored(v);
+    return out;
+  };
+  const item = <T extends { score?: string; anchor?: Placement }>(x: T): T => ({
+    ...x,
+    ...(x.score !== undefined ? { score: own(x.score) } : {}),
+    ...(x.anchor !== undefined ? { anchor: anchored(x.anchor) as Placement } : {}),
+  });
+  return {
+    ...c,
+    voices: c.voices.map(item),
+    ...(c.groups ? { groups: c.groups.map(item) } : {}),
+    ...(c.announced
+      ? {
+          announced: c.announced.map((a) =>
+            a.score === undefined ? a : { ...a, score: own(a.score) },
+          ),
+        }
+      : {}),
+  };
 }
 
 /** Takes every mix of `b` off the debug panel's list, for a compile the app is done with. */

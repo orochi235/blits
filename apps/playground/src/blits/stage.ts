@@ -9,11 +9,17 @@ export interface Subject {
   char: string;
 }
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
+/** The letters of `text` as a reader sees them, each with its combining marks: one per cell. */
+export const lettersIn = (text: string): string[] =>
+  Array.from(graphemes.segment(text), (g) => g.segment);
+
 const unit = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
 
 export function subjectsOf(stage: StageSpec): Subject[] {
   if (stage.kind === 'letters') {
-    const chars = [...stage.text];
+    const chars = lettersIn(stage.text);
     return chars.map((char, i) => ({
       index: i,
       row: 0,

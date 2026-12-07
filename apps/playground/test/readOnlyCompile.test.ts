@@ -41,7 +41,7 @@ it('compiles unlisted for courses, the outline and the flow', () => {
     expect.objectContaining({ solos: true, listed: false }),
   ]);
   outlineOf(c);
-  expect(calls.splice(0)).toEqual([{ listed: false }]);
+  expect(calls.splice(0)).toEqual([{ listed: false, name: 'flow outline' }]);
   flowOf(c);
   expect(calls.length).toBeGreaterThan(0);
   expect(calls.every((o) => (o as { listed?: boolean }).listed === false)).toBe(true);

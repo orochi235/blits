@@ -70,6 +70,59 @@ describe('clipsOf', () => {
       { from: { clip: 'x', edge: 'start' }, to: { clip: 'y', edge: 'end' } },
     ]);
   });
+  it('a spread covers only the subjects the target reaches', () => {
+    const x = v({
+      id: 'x',
+      target: { code: '(s) => s.col === 0' },
+      stagger: { code: '(s) => s.col * 100' },
+    });
+    expect(clipsOf({ ...c, voices: [x] }, subjects).clips[0]?.spread).toBe(0);
+  });
+  it('a spread starts where the voice starts from: a seek reaches some delays at the cue', () => {
+    const fwd = v({ id: 'x', seek: 200, stagger: { code: '(s) => (s.col ? 300 : 100)' } });
+    const clip = clipsOf({ ...c, voices: [fwd] }, subjects).clips[0];
+    expect(clip?.spread).toBe(100);
+    expect(clip).not.toHaveProperty('spreadAt');
+  });
+  it('a voice running back starts every delay it has already reached at the cue', () => {
+    const back = v({
+      id: 'x',
+      rate: -1,
+      loop: false,
+      stagger: { code: '(s) => (s.col ? 100 : 0)' },
+    });
+    expect(clipsOf({ ...c, voices: [back] }, subjects).clips[0]?.spread).toBe(0);
+  });
+  it('a stagger answering what is not a number spreads as the mix runs it, from 0', () => {
+    const x = v({ id: 'x', stagger: { code: '(s) => (s.col ? Symbol() : 100)' } });
+    expect(clipsOf({ ...c, voices: [x] }, subjects).clips[0]).toMatchObject({ spread: 100 });
+  });
+  it('a stagger reading around spreads as the player reads it, with the pointer centered', () => {
+    const code = '(() => { const near = around(3); return (s) => 100 * near(s); })()';
+    const d = { ...c, voices: [v({ id: 'x', stagger: { code } })] };
+    const clip = clipsOf(d, subjects, { built: compile(d, subjects, { listed: false }) }).clips[0];
+    expect(clip?.spread).toBeGreaterThan(0);
+  });
+  it('hatches the freeze a voice takes from its group, and none on a motion patch', () => {
+    const g = group({ id: 'g', freeze: 'both' });
+    const spring = v({
+      id: 'y',
+      owner: 'g',
+      freeze: 'both',
+      patch: { kind: 'spring', channel: 'scale', opts: { to: 2 } },
+    });
+    const d = { ...c, groups: [g], voices: [v({ id: 'x', owner: 'g' }), spring] };
+    const [x, y] = clipsOf(d, subjects).clips;
+    expect(x).toMatchObject({ freezeBefore: true, freezeAfter: true });
+    expect(y).toMatchObject({ freezeBefore: false, freezeAfter: false });
+  });
+  it('draws no fades when the composition reduces motion, as blits snaps them', () => {
+    const g = group({ id: 'g', fade: { in: 300, out: 300 } });
+    const d = { ...c, mix: { reduce: true }, groups: [g], voices: [v({ id: 'x', owner: 'g' })] };
+    const score = clipsOf(d, subjects);
+    expect(score.clips[0]).toMatchObject({ fadeIn: 0, fadeOut: 0 });
+    expect(score.headers[0]).not.toHaveProperty('fadeIn');
+  });
   it('a stagger that fails to compile spreads nothing', () => {
     const d = { ...c, voices: [v({ id: 'x', stagger: { code: '(s) =>' } })] };
     expect(clipsOf(d, subjects).clips[0]?.spread).toBe(0);
@@ -192,12 +245,12 @@ describe('clipsOf', () => {
 });
 
 describe('a clip’s rate', () => {
-  it('divides its length', () => {
+  it('divides its length, its fade out following', () => {
     const d = {
       ...c,
       voices: [v({ id: 'x', start: 100, rate: 2, patch: { ...KEYS, period: 500 } })],
     };
-    expect(clipEnd(clipsOf(d, subjects).clips[0] as Clip)).toBe(600);
+    expect(clipEnd(clipsOf(d, subjects).clips[0] as Clip)).toBe(600 + 50);
   });
   // blits runs `fade.in` and `fade.out` on mix time whatever the voice's or its owners' rates, so
   // the score draws and drags them in score ms as they are.
@@ -222,14 +275,13 @@ describe('a clip’s rate', () => {
       300,
     );
   });
-  it('at 0, or backward with no end to start from, never ends and has no passes', () => {
-    for (const over of [{ rate: 0 }, { rate: -1, loop: true }]) {
-      const d = { ...c, voices: [v({ id: 'x', ...over })] };
-      expect(clipsOf(d, subjects).clips[0]).toMatchObject({
-        pass: 0,
-        passes: Number.POSITIVE_INFINITY,
-      });
-    }
+  it('at 0 never ends and has no passes; backward for ever it keeps its passes', () => {
+    const still = { ...c, voices: [v({ id: 'x', rate: 0 })] };
+    expect(clipsOf(still, subjects).clips[0]).toMatchObject({ pass: 0, passes: Infinity });
+    const back = { ...c, voices: [v({ id: 'x', rate: -1, loop: true })] };
+    const clip = clipsOf(back, subjects).clips[0];
+    expect(clip).toMatchObject({ pass: 400, passes: Infinity });
+    expect(clip?.stops?.slice(0, 2)).toEqual([1, 2]);
   });
 });
 
@@ -481,7 +533,7 @@ describe('voice → clip → edit → voice', () => {
       { clip: 'b', kind: 'passes', passes: 4 },
       { clip: 'd', kind: 'fadeIn', ms: 30 },
       { clip: 'a', kind: 'fadeOut', ms: 10 },
-      { clip: 'c', kind: 'hatch', hatch: 'before' },
+      { clip: 'd', kind: 'hatch', hatch: 'before' },
       { clip: 'c', kind: 'group', with: 'b' },
     ];
     let d = c;
@@ -489,7 +541,7 @@ describe('voice → clip → edit → voice', () => {
     const [a, b, cc, dd] = clipsOf(d, subjects).clips;
     expect(a).toMatchObject({ start: 120, fadeOut: 10 });
     expect(b).toMatchObject({ passes: 4, group: cc?.group });
-    expect(cc).toMatchObject({ freezeBefore: true, freezeAfter: false });
+    expect(dd).toMatchObject({ freezeBefore: true, freezeAfter: false });
     expect(cc?.group).toBeDefined();
     expect(dd).toMatchObject({ fadeIn: 30 });
   });

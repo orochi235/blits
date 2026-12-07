@@ -83,8 +83,8 @@ describe('Player', () => {
     const want = [...replay.columns.offset];
     const got = [...seeker.columns.offset];
     for (let i = 0; i < want.length; i++) expect(got[i]).toBeCloseTo(want[i] as number, 6);
-    // The spring and the slewed weight carry state, which blits steps across the gap.
-    expect(seeker.doubts()).toMatchObject({ offset: 'stepped', scale: 'exact' });
+    // The weight reads a level when it runs, so it is an input, whose value blits holds.
+    expect(seeker.doubts()).toMatchObject({ offset: 'held', scale: 'exact' });
     for (let f = 41; f <= 90; f++) seeker.seek(f * FRAME);
     const back = [...seeker.columns.offset];
     for (let i = 0; i < at90.length; i++) expect(back[i]).toBeCloseTo(at90[i] as number, 6);

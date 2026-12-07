@@ -1,4 +1,4 @@
-import { clipEnd, MAX_PASSES } from './geometry';
+import { bodyStart, MAX_PASSES, outOf } from './geometry';
 import type { Clip, ClipEdit, Hatch } from './index';
 
 export type Handle = 'body' | 'fadeIn' | 'fadeOut' | 'end';
@@ -14,7 +14,7 @@ export function dragEdit(
     return c.locked ? null : { clip: c.id, kind: 'move', start: Math.max(0, c.start + dt) };
   if (handle === 'end') return endEdit(c, dt, viewEnd);
   const was = handle === 'fadeIn' ? c.fadeIn : c.fadeOut;
-  const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + (handle === 'fadeIn' ? dt : -dt)));
+  const ms = Math.min(fadeRoom(c, handle), Math.max(0, was + dt));
   return { clip: c.id, kind: handle, ms };
 }
 
@@ -35,8 +35,8 @@ function nearest(c: Clip, x: number): number {
 function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
   if (c.pass <= 0 || c.stops?.length === 0) return null;
   const passes = (n: number): ClipEdit => ({ clip: c.id, kind: 'passes', passes: n });
-  const room = c.cut ? (c.cut.at - c.start) / c.pass : Number.POSITIVE_INFINITY;
-  const from = Math.min(c.passes, room, (viewEnd - c.start) / c.pass);
+  const room = c.cut ? (c.cut.at - bodyStart(c)) / c.pass : Number.POSITIVE_INFINITY;
+  const from = Math.min(c.passes, room, (viewEnd - bodyStart(c)) / c.pass);
   if (!Number.isFinite(from)) return passes(c.stops?.[0] ?? 1);
   const target = from + dt / c.pass;
   const near = nearest(c, target);
@@ -53,7 +53,7 @@ function endEdit(c: Clip, dt: number, viewEnd: number): ClipEdit | null {
 /** The end stepped by key to the next of its stops, or whole passes, in direction `dir`. */
 export function stepEnd(c: Clip, dir: 1 | -1): ClipEdit | null {
   if (c.pass <= 0) return null;
-  const room = c.cut ? (c.cut.at - c.start) / c.pass : Number.POSITIVE_INFINITY;
+  const room = c.cut ? (c.cut.at - bodyStart(c)) / c.pass : Number.POSITIVE_INFINITY;
   const from = Math.min(c.passes, room);
   if (!Number.isFinite(from)) return null;
   const eps = 1e-9;
@@ -67,11 +67,11 @@ export function stepEnd(c: Clip, dir: 1 | -1): ClipEdit | null {
   return next === undefined ? null : endEdit(c, (next - from) * c.pass, Number.POSITIVE_INFINITY);
 }
 
-/** The longest a fade can be: the clip's length less the other fade. */
+/** The longest a fade can be: a fade in, the clip up to its out; a fade out, which follows it, any. */
 export function fadeRoom(c: Clip, handle: 'fadeIn' | 'fadeOut'): number {
-  const end = clipEnd(c);
-  if (!Number.isFinite(end)) return Number.POSITIVE_INFINITY;
-  return Math.max(0, end - c.start - (handle === 'fadeIn' ? c.fadeOut : c.fadeIn));
+  const out = outOf(c);
+  if (handle === 'fadeOut' || !Number.isFinite(out)) return Number.POSITIVE_INFINITY;
+  return Math.max(0, out - bodyStart(c));
 }
 
 export function hatchOf(c: Clip): Hatch {
