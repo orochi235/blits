@@ -35,6 +35,7 @@ function BlendRow({ row }: { row: LeafContext }) {
     <Row
       row={row}
       label="blend by"
+      hint="clear to unblend"
       wide
       readout={i < 0 ? 'not cued' : `stop ${i + 1} of ${n}: full at ${stopOf(i, n).toFixed(2)}`}
     >
@@ -43,9 +44,7 @@ function BlendRow({ row }: { row: LeafContext }) {
         placeholder={FRESH}
         value={blend.by.code}
         error={error?.error ?? null}
-        onCommit={(code) => {
-          if (code.trim() !== '') row.setValue({ code });
-        }}
+        onCommit={(code) => row.setValue(code.trim() === '' ? undefined : { code })}
       />
       <FaultLine faults={blendFaults?.get(blend.role)} />
       <div className={g.actions}>
