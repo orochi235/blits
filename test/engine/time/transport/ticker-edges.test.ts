@@ -86,4 +86,18 @@ describe('ticker', () => {
     for (const cb of queued.splice(0)) cb(16);
     expect(a.synced).toEqual([16]);
   });
+
+  it('takes off only the after callback an unsubscribe came from, however often it is called', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    t.add(busy());
+    const seen: number[] = [];
+    const render = (at: number) => seen.push(at);
+    const off = t.after(render);
+    t.after(render);
+    off();
+    off();
+    for (const cb of queued.splice(0)) cb(16);
+    expect(seen).toEqual([16]);
+  });
 });

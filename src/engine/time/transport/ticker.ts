@@ -109,7 +109,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   const mixes: Ticked[] = [];
   /** Each mix's registration, which only the removes `add` handed out for it undo. */
   const unwakes = new Map<Ticked, { unwake: () => void }>();
-  const fns: ((timestamp: number) => void)[] = [];
+  /** One entry a call to `after`, so its unsubscribe takes that one off and no other. */
+  const fns: { fn: (timestamp: number) => void }[] = [];
   let holds = 0;
   let pending: unknown = null;
   let last = Number.NaN;
@@ -168,7 +169,7 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       } catch (err) {
         throwLater(err);
       }
-    for (const fn of [...fns])
+    for (const { fn } of [...fns])
       try {
         fn(t);
       } catch (err) {
@@ -195,9 +196,10 @@ export function ticker(opts: TickerOptions = {}): Ticker {
       };
     },
     after(fn) {
-      fns.push(fn);
+      const entry = { fn };
+      fns.push(entry);
       return () => {
-        const i = fns.indexOf(fn);
+        const i = fns.indexOf(entry);
         if (i >= 0) fns.splice(i, 1);
       };
     },

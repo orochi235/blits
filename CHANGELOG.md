@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An unsubscribe returned by a ticker's `after` takes off only the registration it came from, so
+  calling it twice no longer removes a second registration of the same callback.
 - A remove returned by a ticker's `add` undoes only the registration it came from, where calling it
   again after the mix was added anew removed the new registration.
 - A ticker capped by `fps` starts its grid again when its clock goes back, as a reset `now` does,
