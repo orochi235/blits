@@ -159,6 +159,7 @@ export class Player {
    * time, which leaves the score where it was.
    */
   seek(t: number): boolean {
+    if (!Number.isFinite(t) || t < 0) return false;
     const { transport } = this.built;
     if (t === transport.now) return true;
     let ok = true;
@@ -186,12 +187,12 @@ export class Player {
     const t = this.t % length;
     const kept = this.samples;
     const rate = this.rate;
-    const ramp = this.ramping();
+    const ramp = this.built.transport.ramping;
     this.lapped += Math.floor(this.t / length) * length;
     this.seek(t);
     // Even unchanged: the seek back restored the rate recorded there, and this one plays the tape on.
     this.apply({ kind: 'rate', rate, over: 0 });
-    if (ramp !== null) this.apply({ kind: 'rate', rate: ramp.rate, over: ramp.left });
+    if (ramp !== null) this.apply({ kind: 'rate', rate: ramp.to, over: ramp.left });
     const first = this.samples[0]?.t ?? Number.POSITIVE_INFINITY;
     this.samples = [...kept.filter((s) => s.t < first), ...this.samples];
     const last = this.samples.at(-1)?.t ?? 0;
@@ -462,25 +463,6 @@ export class Player {
     this.lastNow = this.built.transport.now;
     this.shown();
     return true;
-  }
-
-  /**
-   * The rate the last rate change ramps to and the host ms it has left, counted as the transport
-   * counts them, without the gaps a rebase took out; null once it has arrived.
-   */
-  private ramping(): { rate: number; left: number } | null {
-    let ramp: { rate: number; left: number } | null = null;
-    let host = Number.NaN;
-    for (const op of this.ops) {
-      if (op.kind === 'rate') ramp = { rate: op.rate, left: op.over };
-      else if (op.kind === 'rebase') host = Number.NaN;
-      else if (op.kind === 'land') host = op.at;
-      else if (op.kind === 'sync') {
-        if (ramp !== null && !Number.isNaN(host)) ramp.left -= op.at - host;
-        host = op.at;
-      }
-    }
-    return ramp !== null && ramp.left > 0 ? ramp : null;
   }
 
   /** Drops the ops from the first that left the clock past `t`: what a seek back to `t` undoes. */
