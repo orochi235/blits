@@ -1,5 +1,5 @@
-import type { Easing, Patch as P, Setting } from '@msb235/blits';
-import { keys, kit, patch, sum } from '@msb235/blits';
+import type { Easing, Setting } from '@msb235/blits';
+import { curve, keys, kit, patch, sum } from '@msb235/blits';
 import { f } from '@weasel-js/labkit';
 import { label, lamp } from './kit/draw';
 import { Explainer } from './kit/Explainer';
@@ -78,12 +78,6 @@ const STOPS = [
   { at: 0, delta: { keys: 0 } },
   { at: 0.5, delta: { keys: 1 } },
   { at: 1, delta: { keys: 0 } },
-];
-
-/** One eased segment from 0 to 1, so sampling it draws the easing itself. */
-const RAMP = [
-  { at: 0, delta: { keys: 0 } },
-  { at: 1, delta: { keys: 1 } },
 ];
 
 const fnPatch = patch<object, Pose>(DURATION, (phase) => ({ fn: Math.sin(Math.PI * phase) ** 2 }), {
@@ -270,7 +264,7 @@ export default function Patch() {
         const fnAt = phaseOf(0);
         const keysAt = phaseOf(1);
         const pad = 12;
-        const kp: P<object, Pose, void> = keysPatch(c);
+        const kp = keysPatch(c);
         const pose = frame.poses[0];
         const ago = (phase: number, k: number) => (((phase - (k * TRAIL) / GHOSTS) % 1) + 1) % 1;
         const railH = Math.max(28, Math.min(44, size.w * 0.055));
@@ -315,8 +309,7 @@ export default function Patch() {
           stops: STOPS.map((s) => ({ at: s.at, value: s.delta.keys })),
         });
 
-        const ramp = keys<object, Pose>(1, RAMP, { ease: easingOf(c) });
-        const ease = (u: number) => ramp.at(u, subject, stub).keys ?? 0;
+        const ease = curve(easingOf(c));
         const seg = keysAt < 0.5 ? keysAt / 0.5 : (keysAt - 0.5) / 0.5;
         const box = { x: size.w - side - pad, y: top, w: side, h: side };
         plot(ctx, box, ink, {
