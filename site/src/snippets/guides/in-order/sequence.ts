@@ -39,16 +39,23 @@ m.cue({
   patch: underline,
   subjects: [heading],
   anchor: { start: { of: 'title', mark: 'coast', by: 200 } },
+  freeze: 'after',
 });
 
-// A span fits what it holds into a budget, one after another by default.
-const intro = m.span({ name: 'intro', duration: 2000, anchor: { start: { with: 'title' } } });
+// A span fits what it holds into a budget, one after another by default. Its `freeze` is the one
+// each line takes, so a typed line stays typed.
+const intro = m.span({
+  name: 'intro',
+  duration: 2000,
+  anchor: { start: { with: 'title' } },
+  freeze: 'after',
+});
 for (const line of lines) m.cue({ patch: typeIn, owner: intro, subjects: [line], faster: 3 });
 
 // Against a moment only the host knows.
 m.cue({ patch: shine, subjects: [badge], anchor: { start: { with: 'loaded' } } });
 fetch('/data.json').then(() => m.announce('loaded'));
 
-// When it has finished.
+// When it has finished: its last pass played, since a frozen voice stays on.
 if (await title.played) heading.dataset.shown = '';
-await intro.done;
+await intro.played;
