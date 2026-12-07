@@ -1,11 +1,11 @@
 import type { Mark, MarkName } from '../../types.js';
-import { defaults, type Mixer } from '../mix/mixer.js';
+import type { Mixer } from '../mix/mixer.js';
 import { fadeMsFor } from '../time/clock.js';
 import { turnedBack } from '../time/owner.js';
 import { startOf } from '../time/place.js';
-import { inPass, type Listed } from '../time/transport/book.js';
+import { inPass } from '../time/transport/book.js';
 import type { Transport } from '../time/transport/transport.js';
-import { none, type Voice } from '../voice/voice.js';
+import type { Voice } from '../voice/voice.js';
 import { arcMark, partEnd } from './arcs.js';
 
 /** A voice's marks, in the order `marks` lists those at one time. */
@@ -39,123 +39,6 @@ export function hostOf(clock: Clocked, t: number): number {
 /** What the mix clock reads at host time `u`, by the clock in force then. */
 export function readingAt(clock: Clocked, u: number): number {
   return clock.pace === null ? u : clock.pace.reading(u);
-}
-
-/** Every mark between two host timestamps, earliest first, with the order that tells each apart. */
-export function listed<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
-  const out = marksOf(mix, from, to);
-  for (const a of announcedMarks(mix.transport, from, to))
-    if (a.score !== undefined || a.slot === mix.slot) out.push(a.listed);
-  return sorted(out);
-}
-
-/** Every mark of every mix on a transport and every one announced on it, earliest first. */
-export function listedAll(transport: Transport, from: number, to: number): Listed[] {
-  const out: Listed[] = [];
-  // One at a time: a spread of a mix's marks can pass the engine's limit on arguments.
-  for (const m of transport.members) for (const k of marksOf(m, from, to)) out.push(k);
-  // A mix's announcements leave with it; a read back to before its drop has it on again.
-  for (const a of announcedMarks(transport, from, to))
-    if (a.slot < 0 || transport.members.some((m) => m.slot === a.slot)) out.push(a.listed);
-  return sorted(out);
-}
-
-function sorted(out: Listed[]): Listed[] {
-  return out.sort((a, b) => a.timestamp - b.timestamp || a.order - b.order);
-}
-
-function announcedMarks(
-  transport: Transport,
-  from: number,
-  to: number,
-): { score: string | undefined; slot: number; listed: Listed }[] {
-  const lo = from - transport.offset;
-  const hi = to - transport.offset;
-  const out: { score: string | undefined; slot: number; listed: Listed }[] = [];
-  for (const a of transport.announced)
-    if (a.at >= lo && a.at <= hi)
-      out.push({
-        score: a.score,
-        slot: a.slot,
-        listed: {
-          timestamp: a.at + transport.offset,
-          mark: undefined,
-          voice: undefined,
-          score: a.score,
-          name: a.name,
-          tags: a.tags,
-          track: undefined,
-          mix: a.mix,
-          order: a.order,
-        },
-      });
-  return out;
-}
-
-/**
- * The marks of `mix`'s voices between two host timestamps: searched in its mark index, at a cost
- * that grows with what lies between them, or found by visiting every voice where the index cannot
- * answer (a projection, a mix clock that can run back).
- */
-function marksOf<I, O>(mix: Mixer<I, O>, from: number, to: number): Listed[] {
-  const lo = from - mix.offset;
-  const hi = to - mix.offset;
-  if (mix.projecting || mix.walkAll) return visited(mix, lo, hi);
-  const out: Listed[] = [];
-  if (!mix.markIx.query(mix, lo, hi, out)) return visited(mix, lo, hi);
-  if (defaults.checkMarks) checkIndexed(mix, out, visited(mix, lo, hi));
-  return out;
-}
-
-/** Throws where the index and a visit to every voice disagree, for the suite. */
-function checkIndexed<I, O>(mix: Mixer<I, O>, indexed: Listed[], all: Listed[]): void {
-  const key = (m: Listed) => `${m.timestamp} ${m.voice} ${m.mark}`;
-  const a = sorted([...indexed])
-    .map(key)
-    .join('\n');
-  const b = sorted([...all])
-    .map(key)
-    .join('\n');
-  if (a !== b)
-    throw new Error(
-      `blits: ${mix.name ?? 'a mix'}'s mark index answered\n${a}\nwhere its voices list\n${b}`,
-    );
-}
-
-/** Every voice's marks in the window, by visiting each. */
-function visited<I, O>(mix: Mixer<I, O>, lo: number, hi: number): Listed[] {
-  const out: Listed[] = [];
-  for (const voice of [...mix.cued, ...mix.gone]) {
-    for (const mark of voiceMarks) listOne(mix, voice, mark, lo, hi, out);
-    const inner = voice.spec.marks;
-    if (inner !== undefined)
-      for (const mark of Object.keys(inner)) listOne(mix, voice, mark, lo, hi, out);
-  }
-  return out;
-}
-
-function listOne<I, O>(
-  mix: Mixer<I, O>,
-  voice: Voice<I, O>,
-  mark: MarkName,
-  lo: number,
-  hi: number,
-  out: Listed[],
-): void {
-  const m = markOf(mix, voice, mark);
-  const t = m === undefined ? m : hostOf(mix, m) - mix.offset;
-  if (t === undefined || t < lo || t > hi || t === Number.POSITIVE_INFINITY) return;
-  out.push({
-    timestamp: t + mix.offset,
-    mark,
-    voice: voice.id,
-    score: voice.spec.score,
-    name: voice.spec.name,
-    tags: voice.spec.tags ?? none,
-    track: voice.spec.track,
-    mix: mix.name,
-    order: voice.id,
-  });
 }
 
 /** When a voice reaches a mark, mix time, or undefined while nothing has fixed it. */
