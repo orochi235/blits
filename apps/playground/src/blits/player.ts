@@ -5,7 +5,7 @@ import { EventLog } from './events';
 import { movedElsewhere } from './follow';
 import type { Mixed } from './kit';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
-import { type Act, coalesceHold, foldHistory, type Op } from './playerOps';
+import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
 
 export { type Columns, copied, tryPull } from './playerColumns';
@@ -483,7 +483,7 @@ export class Player {
 
   /** Drops the trailing ops after `t`, keeping any earlier branch the host played through. */
   private cutOps(t: number): void {
-    this.ops.length = this.ops.findLastIndex((o) => o.now <= t) + 1;
+    this.ops.length = prefixThrough(this.ops, t);
   }
 
   /**
@@ -492,7 +492,7 @@ export class Player {
    * last synced at, which the replay leaves the clock standing at, so the next frame plays on.
    */
   private replay(ops: readonly Op[], t: number, host = this.lastHost): void {
-    const kept = ops.slice(0, ops.findLastIndex((o) => o.now <= t) + 1);
+    const kept = ops.slice(0, prefixThrough(ops, t));
     const cut = kept.length < ops.length;
     this.built = this.fresh();
     for (const { now: _, host: __, rateAfter: ___, rampAfter: ____, held: _____, ...op } of kept)

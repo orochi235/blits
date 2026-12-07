@@ -56,3 +56,12 @@ export function coalesceHold(ops: Op[], now: number): void {
     ops.splice(start, i - start + 1);
   }
 }
+
+/** The length of the retained prefix, including its last frame at or before `t`. */
+export function prefixThrough(ops: readonly Op[], t: number): number {
+  for (let n = ops.length; n > 0; n--) {
+    const op = ops[n - 1] as Op;
+    if (op.now <= t) return n;
+  }
+  return 0;
+}
