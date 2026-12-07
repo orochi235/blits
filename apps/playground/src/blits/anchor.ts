@@ -108,6 +108,7 @@ function queryFault(q: unknown): string | null {
   const odd = extra(q, QUERY);
   if (odd !== undefined) return `a query has no "${odd}"`;
   for (const k of QUERY) if (q[k] !== undefined && !str(q[k])) return `a query's ${k} is text`;
+  if (q.name === '') return 'names no voice';
   if (q.resolver !== undefined && !RESOLVERS.includes(q.resolver as string))
     return `a resolver is one of ${RESOLVERS.join(', ')}`;
   return null;

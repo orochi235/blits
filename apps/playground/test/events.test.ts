@@ -49,6 +49,8 @@ describe('a placement typed as JSON', () => {
     ['{"start": {"after": "a", "with": "b"}}', 'takes one of'],
     ['{"start": {"after": {"tagged": "x"}}}', '"tagged"'],
     ['{"start": {"all": []}}', 'a list of anchors'],
+    ['{"start": {"with": ""}}', 'names no voice'],
+    ['{"start": {"with": {"name": ""}}}', 'names no voice'],
     ['{"start": {"after": "a", "by": "soon"}}', 'by is a number'],
     ['{start: 1}', 'JSON'],
   ])('refuses %s', (text, why) => {
