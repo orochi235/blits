@@ -14,6 +14,7 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An affine spring preserves the supplied x-axis velocity when released from a flattened transform.
 - Affine motion keeps finite angular rates for very small nonzero scales.
 - Motion velocity and trace comparisons distinguish a change to infinity from repeated identical values.
 - Reordering opposite angles within a role keeps the same blend direction.

@@ -10,13 +10,13 @@ type Out = { [i: number]: number };
  * amount, not CSS's ratio to `scaleY`, so a y axis lying along x survives where `scaleY` is 0. A
  * flip lands in `scaleY`, and a matrix with no extent along x takes its rotation from its y axis.
  */
-export function parts<T extends Out>(out: T, m: ArrayLike<number>, i = 0): T {
+export function parts<T extends Out>(out: T, m: ArrayLike<number>, i = 0, flatAngle?: number): T {
   const a = m[i] as number;
   const b = m[i + 1] as number;
   const c = m[i + 2] as number;
   const d = m[i + 3] as number;
   const sx = Math.hypot(a, b);
-  const angle = sx === 0 ? Math.atan2(-c, d) : Math.atan2(b, a);
+  const angle = sx === 0 ? (flatAngle ?? Math.atan2(-c, d)) : Math.atan2(b, a);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   out[0] = m[i + 4] as number;
@@ -162,7 +162,10 @@ export function closedParts(
   xo: Float64Array,
   vo: Float64Array,
 ): boolean {
-  parts(P0, x0, x);
+  const da = v0[v] as number;
+  const db = v0[v + 1] as number;
+  const flatAngle = da === 0 && db === 0 ? undefined : Math.atan2(db, da);
+  parts(P0, x0, x, flatAngle);
   partsRate(D0, x0, x, v0, v, P0);
   const form = law[0];
   if (form === COAST) {
