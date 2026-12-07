@@ -60,9 +60,11 @@ function registry(): Shared {
       return out;
     },
     on(fn) {
-      fns.add(fn);
+      // Its own function, so a stop called twice cannot take off a later subscription of `fn`.
+      const sub = (change: Change) => fn(change);
+      fns.add(sub);
       return () => {
-        fns.delete(fn);
+        fns.delete(sub);
       };
     },
   };

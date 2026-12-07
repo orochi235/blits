@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A registry listener's stop, called again after the same callback subscribed anew, no longer takes
+  off the new subscription.
 - A watched mix dropped from a shared transport and collected without its watch stopped lets go of
   the transport, which used to keep running the debugger's sync wrapper every frame.
 - Probing a watched mix into an object with a property that throws when read no longer throws: the
