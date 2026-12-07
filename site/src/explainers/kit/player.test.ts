@@ -339,21 +339,24 @@ describe('the explainer player', () => {
   });
 
   it('announces the end only after the final event frame moves', () => {
+    let runs = 0;
     const p = new Player(
-      { ...scene, events: () => [{ at: 300, run: () => {} }] },
+      { ...scene, events: () => [{ at: 300, run: () => runs++ }] },
       {},
       { name: 'player-held-mark', duration: 1000 },
     );
-    p.at(250);
+    p.at(17 * FRAME);
     const h = watched()
       .entries()
       .find((entry) => entry.name === 'player-held-mark')
       ?.hold();
     expect(h).toBeDefined();
-    p.at(350);
+    p.at(18 * FRAME);
+    expect(runs).toBe(0);
     expect(ends(p)).toHaveLength(0);
     h?.free();
-    p.at(350);
+    for (let k = 18; k <= 30; k++) p.at(k * FRAME);
+    expect(runs).toBe(1);
     expect(ends(p)).toHaveLength(1);
     p.close();
   });
