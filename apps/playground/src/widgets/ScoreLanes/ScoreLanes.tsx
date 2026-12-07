@@ -1,19 +1,11 @@
 import { hueColor } from '@msb235/blits-panel';
-import { type KeyboardEvent, type PointerEvent, useId, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
-import { dragEdit, groupDrop, type Handle } from './drag';
-import {
-  blockEnd,
-  groupBrackets,
-  laneCount,
-  RULER,
-  scaleOf,
-  shownEnd,
-  timeAt,
-  WIDTH,
-} from './geometry';
+import { dragEdit, type Handle } from './drag';
+import { blockEnd, groupBrackets, laneCount, RULER, scaleOf, shownEnd, WIDTH } from './geometry';
+import { useGesture } from './gesture';
 import { HeaderLane } from './HeaderLane';
-import type { Clip, ClipEdit, Edge, ScoreLanesProps } from './index';
+import type { Clip, Edge, ScoreLanesProps } from './index';
 import { activates, nudge } from './keys';
 import { linkKey, markAt } from './link';
 import { MarkLines } from './Marks';
@@ -22,12 +14,6 @@ import s from './ScoreLanes.module.css';
 import { Strips } from './Strips';
 
 const BRACKET_STEP = 5;
-
-type Drag =
-  | { clip: Clip; handle: Handle; x0: number }
-  | { link: { clip: string; edge: Edge }; x: number; y: number }
-  | { scrub: true }
-  | { group: string; label: string; x: number; y: number };
 
 /** The score, a lane per clip and header; closed, a thin strip per lane that scrubs. */
 export function ScoreLanes(props: ScoreLanesProps) {
@@ -44,17 +30,20 @@ function Lanes(props: ScoreLanesProps) {
   const scale = useMemo(() => scaleOf(duration, WIDTH, labelW), [duration, labelW]);
   const svg = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/[^\w-]/g, '');
-  const [drag, setDrag] = useState<Drag | null>(null);
-  const [preview, setPreview] = useState<ClipEdit | null>(null);
+  const g = useGesture({
+    svg,
+    clips,
+    scale,
+    duration,
+    height,
+    labelW,
+    laneH,
+    onSelect,
+    onEdit,
+    onScrub,
+  });
+  const { drag, preview } = g;
 
-  const local = (e: PointerEvent) => {
-    const box = svg.current?.getBoundingClientRect();
-    if (!box) return { x: 0, y: 0 };
-    return {
-      x: ((e.clientX - box.left) / box.width) * WIDTH,
-      y: ((e.clientY - box.top) / box.height) * height,
-    };
-  };
   const shown = (c: Clip): Clip => {
     if (!preview || preview.clip !== c.id) return c;
     if (preview.kind === 'move') return { ...c, start: preview.start };
@@ -62,76 +51,6 @@ function Lanes(props: ScoreLanesProps) {
     if (preview.kind === 'fadeIn') return { ...c, fadeIn: preview.ms };
     if (preview.kind === 'fadeOut') return { ...c, fadeOut: preview.ms };
     return c;
-  };
-  const scrubTo = (x: number) => onScrub(timeAt(scale, x, duration));
-
-  // The score holds the pointer, not the handle pressed: a drag can unmount that handle.
-  const capture = (e: PointerEvent) => svg.current?.setPointerCapture(e.pointerId);
-  const begin = (e: PointerEvent, clip: Clip, handle: Handle) => {
-    e.stopPropagation();
-    capture(e);
-    onSelect(clip.id);
-    const p = local(e);
-    if (e.altKey && (handle === 'body' || handle === 'end'))
-      setDrag({
-        link: { clip: clip.id, edge: handle === 'end' ? 'end' : 'start' },
-        x: p.x,
-        y: p.y,
-      });
-    else setDrag({ clip, handle, x0: p.x });
-  };
-  const beginScrub = (e: PointerEvent) => {
-    e.stopPropagation();
-    capture(e);
-    setDrag({ scrub: true });
-    scrubTo(local(e).x);
-  };
-  const onMove = (e: PointerEvent) => {
-    if (!drag) return;
-    const p = local(e);
-    if ('scrub' in drag) scrubTo(p.x);
-    else if ('link' in drag) setDrag({ ...drag, x: p.x, y: p.y });
-    else if ('group' in drag) setDrag({ ...drag, x: p.x, y: p.y });
-    else setPreview(dragEdit(drag.clip, drag.handle, scale.t(p.x) - scale.t(drag.x0)));
-  };
-  const onUp = (e: PointerEvent) => {
-    if (drag && 'link' in drag) {
-      const p = local(e);
-      const lane = laneAt(p.y);
-      const t = scale.t(p.x);
-      const hit = clips.find(
-        (c) =>
-          c.lane === lane &&
-          c.id !== drag.link.clip &&
-          t >= c.start &&
-          t <= Math.min(shownEnd(c), duration),
-      );
-      if (hit) {
-        const edge: Edge = t - hit.start < Math.min(shownEnd(hit), duration) - t ? 'start' : 'end';
-        onEdit({
-          clip: drag.link.clip,
-          kind: 'link',
-          link: { from: drag.link, to: { clip: hit.id, edge } },
-        });
-      }
-    } else if (drag && 'group' in drag) {
-      const p = local(e);
-      const edit = p.x < labelW ? groupDrop(clips, drag.group, laneAt(p.y)) : null;
-      if (edit) onEdit(edit);
-    } else if (preview) onEdit(preview);
-    reset();
-  };
-  const reset = () => {
-    setDrag(null);
-    setPreview(null);
-  };
-  const laneAt = (y: number) => Math.floor((y - RULER) / laneH);
-  const beginGroup = (e: PointerEvent, clip: Clip) => {
-    e.stopPropagation();
-    capture(e);
-    onSelect(clip.id);
-    const p = local(e);
-    setDrag({ group: clip.id, label: clip.label, x: p.x, y: p.y });
   };
 
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
@@ -167,10 +86,7 @@ function Lanes(props: ScoreLanesProps) {
   const menuRight = labelW - 4 - depths * BRACKET_STEP;
   const hatchMask = `url(#${uid}-hatch)`;
   const played = `url(#${uid}-played)`;
-  const dropLane =
-    groupDrag && groupDrag.x < labelW && groupDrop(clips, groupDrag.group, laneAt(groupDrag.y))
-      ? laneAt(groupDrag.y)
-      : null;
+  const dropLane = g.dropLane;
 
   return (
     // biome-ignore lint/a11y/useSemanticElements: an <svg> cannot be a <fieldset>
@@ -180,10 +96,10 @@ function Lanes(props: ScoreLanesProps) {
       viewBox={`0 0 ${WIDTH} ${height}`}
       role="group"
       aria-label="score"
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={reset}
-      onLostPointerCapture={reset}
+      onPointerMove={g.onMove}
+      onPointerUp={g.onUp}
+      onPointerCancel={g.reset}
+      onLostPointerCapture={g.reset}
       onPointerDown={() => onSelect(null)}
     >
       <defs>
@@ -216,7 +132,7 @@ function Lanes(props: ScoreLanesProps) {
         scale={scale}
         labelW={labelW}
         height={RULER}
-        onBeginScrub={beginScrub}
+        onBeginScrub={g.beginScrub}
         onScrub={onScrub}
       />
       {Array.from({ length: lanes }, (_, i) => (
@@ -262,8 +178,8 @@ function Lanes(props: ScoreLanesProps) {
           hatchMask={hatchMask}
           track={props.tracks?.get(raw.id)}
           played={played}
-          onBegin={begin}
-          onBeginGroup={beginGroup}
+          onBegin={g.begin}
+          onBeginGroup={g.beginGroup}
           onKeyEdit={keyEdit}
           onKeyBody={keyBody}
           onEdit={onEdit}

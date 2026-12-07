@@ -1,0 +1,126 @@
+import { type PointerEvent, type RefObject, useState } from 'react';
+import { dragEdit, groupDrop, type Handle } from './drag';
+import { RULER, type Scale, shownEnd, timeAt, WIDTH } from './geometry';
+import type { Clip, ClipEdit, Edge } from './index';
+
+export type Drag =
+  | { clip: Clip; handle: Handle; x0: number }
+  | { link: { clip: string; edge: Edge }; x: number; y: number }
+  | { scrub: true }
+  | { group: string; label: string; x: number; y: number };
+
+export interface GestureOptions {
+  svg: RefObject<SVGSVGElement | null>;
+  clips: readonly Clip[];
+  scale: Scale;
+  duration: number;
+  height: number;
+  labelW: number;
+  laneH: number;
+  onSelect(id: string | null): void;
+  onEdit(edit: ClipEdit): void;
+  onScrub(t: number): void;
+}
+
+/** The open score's pointer gestures: clip edits, links, group drops, and scrubbing. */
+export function useGesture(o: GestureOptions) {
+  const { clips, scale, duration, labelW, laneH } = o;
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [preview, setPreview] = useState<ClipEdit | null>(null);
+
+  const local = (e: PointerEvent) => {
+    const box = o.svg.current?.getBoundingClientRect();
+    if (!box) return { x: 0, y: 0 };
+    return {
+      x: ((e.clientX - box.left) / box.width) * WIDTH,
+      y: ((e.clientY - box.top) / box.height) * o.height,
+    };
+  };
+  const scrubTo = (x: number) => o.onScrub(timeAt(scale, x, duration));
+  const laneAt = (y: number) => Math.floor((y - RULER) / laneH);
+
+  // The score holds the pointer, not the handle pressed: a drag can unmount that handle.
+  const capture = (e: PointerEvent) => o.svg.current?.setPointerCapture(e.pointerId);
+  const begin = (e: PointerEvent, clip: Clip, handle: Handle) => {
+    e.stopPropagation();
+    capture(e);
+    o.onSelect(clip.id);
+    const p = local(e);
+    if (e.altKey && (handle === 'body' || handle === 'end'))
+      setDrag({
+        link: { clip: clip.id, edge: handle === 'end' ? 'end' : 'start' },
+        x: p.x,
+        y: p.y,
+      });
+    else setDrag({ clip, handle, x0: p.x });
+  };
+  const beginScrub = (e: PointerEvent) => {
+    e.stopPropagation();
+    capture(e);
+    setDrag({ scrub: true });
+    scrubTo(local(e).x);
+  };
+  const beginGroup = (e: PointerEvent, clip: Clip) => {
+    e.stopPropagation();
+    capture(e);
+    o.onSelect(clip.id);
+    const p = local(e);
+    setDrag({ group: clip.id, label: clip.label, x: p.x, y: p.y });
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!drag) return;
+    const p = local(e);
+    if ('scrub' in drag) scrubTo(p.x);
+    else if ('link' in drag) setDrag({ ...drag, x: p.x, y: p.y });
+    else if ('group' in drag) setDrag({ ...drag, x: p.x, y: p.y });
+    else setPreview(dragEdit(drag.clip, drag.handle, scale.t(p.x) - scale.t(drag.x0)));
+  };
+  const onUp = (e: PointerEvent) => {
+    if (drag && 'link' in drag) {
+      const p = local(e);
+      const lane = laneAt(p.y);
+      const t = scale.t(p.x);
+      const hit = clips.find(
+        (c) =>
+          c.lane === lane &&
+          c.id !== drag.link.clip &&
+          t >= c.start &&
+          t <= Math.min(shownEnd(c), duration),
+      );
+      if (hit) {
+        const edge: Edge = t - hit.start < Math.min(shownEnd(hit), duration) - t ? 'start' : 'end';
+        o.onEdit({
+          clip: drag.link.clip,
+          kind: 'link',
+          link: { from: drag.link, to: { clip: hit.id, edge } },
+        });
+      }
+    } else if (drag && 'group' in drag) {
+      const p = local(e);
+      const edit = p.x < labelW ? groupDrop(clips, drag.group, laneAt(p.y)) : null;
+      if (edit) o.onEdit(edit);
+    } else if (preview) o.onEdit(preview);
+    reset();
+  };
+  const reset = () => {
+    setDrag(null);
+    setPreview(null);
+  };
+  const groupDrag = drag && 'group' in drag ? drag : null;
+  const dropLane =
+    groupDrag && groupDrag.x < labelW && groupDrop(clips, groupDrag.group, laneAt(groupDrag.y))
+      ? laneAt(groupDrag.y)
+      : null;
+
+  return {
+    drag,
+    preview,
+    dropLane,
+    begin,
+    beginScrub,
+    beginGroup,
+    onMove,
+    onUp,
+    reset,
+  };
+}
