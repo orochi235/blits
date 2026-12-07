@@ -1,9 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { type Channel, kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
+import { kit, last, sum, vec } from '../../../../src/engine/fold/channels.js';
 import type { Column } from '../../../../src/engine/lanes/pull/layout.js';
 import { Probes, Trail } from '../../../../src/engine/lanes/pull/trail.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
 import type { Subject } from '../../../../src/engine/subject/subject.js';
+import type { Channel } from '../../../../src/types.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 type Part = { id: number };
