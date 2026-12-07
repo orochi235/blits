@@ -411,7 +411,12 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         fn({ kind: 'circles', on: circling });
         fn({ kind: 'arming', on: page.armed() });
         const e = current();
-        if (e !== null) fn({ kind: 'subjects', subjects: subjectList(e) });
+        fn({
+          kind: 'samples',
+          samples: e !== null && picked !== null ? backfill(e, picked.subject) : [],
+          reset: true,
+        });
+        fn({ kind: 'subjects', subjects: e === null ? [] : subjectList(e) });
         fn({ kind: 'voices', voices: voices() });
         fn({ kind: 'marks', marks: e === null ? [] : marksOf(e, BACKFILL_MS) });
       } catch (err) {

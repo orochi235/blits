@@ -10,6 +10,7 @@ section here.
 
 ### Fixed
 
+- Refreshing a panel clears old plot samples and backfills from the current page.
 - Additional subscribers to a wire source immediately receive the mix and selection state.
 - Wire receivers ignore malformed and non-object messages on shared channels.
 - The wire codec preserves records with dollar-prefixed keys, including literal number-marker records.
