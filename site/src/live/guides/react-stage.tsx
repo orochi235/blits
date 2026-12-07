@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { frameTime, loop } from '../loop';
+import { redraws } from './redraw';
 
 interface CardPose {
   y: number;
@@ -59,17 +60,22 @@ function StageProvider({
     m.sync(frameTime());
     setMix(m);
     const pose = { y: 0, scale: 1 };
-    const stop = loop(m, root, (now) => {
-      m.sync(now);
+    const draw = () => {
       for (const el of elements) {
         m.probe(el, pose);
         el.style.transform = `translateY(${pose.y}px) scale(${pose.scale})`;
       }
       for (const fn of frames) fn();
       frameFn.current();
+    };
+    const redraw = redraws(m, draw);
+    const stop = loop(m, root, (now) => {
+      m.sync(now);
+      draw();
     });
     return () => {
       stop();
+      redraw.stop();
       m.close();
     };
   }, [elements, frames, root]);
@@ -82,6 +88,7 @@ function StageProvider({
         elements.add(el);
         return () => {
           elements.delete(el);
+          el.style.removeProperty('transform');
           m?.drop(el);
         };
       },
@@ -181,8 +188,11 @@ function Breathe() {
     if (mix === null) return;
     mounted.current = true;
     // A seek back may have put a breathe voice back already; that one plays on.
-    if (!breathingIn(mix))
-      mix.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
+    if (!breathingIn(mix)) {
+      const fading = mix.voices('breathe').find((voice) => voice.state === 'fading');
+      if (fading) fading.rise({ over: 400 });
+      else mix.cue({ patch: breathe, loop: true, fade: { in: 400, out: 400 }, tags: ['breathe'] });
+    }
     return () => {
       mounted.current = false;
       // StrictMode's rehearsal unmount runs the effect again before this; a fade there would

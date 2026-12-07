@@ -1,17 +1,4 @@
-import {
-  color,
-  kit,
-  mix,
-  mul,
-  oklab,
-  patch,
-  quat,
-  sum,
-  toHex,
-  transport,
-  type Vec,
-  vec,
-} from '@msb235/blits';
+import { color, kit, mix, mul, oklab, patch, quat, sum, transport, vec } from '@msb235/blits';
 import { offer } from '@msb235/blits-panel';
 import {
   AmbientLight,
@@ -31,24 +18,12 @@ import {
   WebGLRenderer,
 } from 'three';
 import { demo } from '../demo';
-import { createFit } from './three-fit';
+import { frameTime } from '../loop';
+import { redraws } from './redraw';
+import { type Dot, drawThree, type Part, type Pose } from './three-render';
 
 const HEIGHT = 360;
-const BASE = 0x8899aa;
-
-// Meshes as subjects: a part is a mesh, where it rests, and its place in the row.
-interface Part {
-  mesh: Mesh<IcosahedronGeometry | BoxGeometry, MeshStandardMaterial>;
-  home: Vec<3>;
-  index: number;
-}
-
-interface Pose {
-  offset: Vec<3>;
-  turn: Vec<4>;
-  size: number;
-  tint: number[];
-}
+let pickingOwner: symbol | undefined;
 
 const PART = kit<Pose>({
   offset: vec(3, sum()),
@@ -71,12 +46,6 @@ const spin = patch<Part, Pose>(
 
 const warm = oklab(0xff8a3d);
 const glow = patch<Part, Pose>(0, () => ({ tint: warm }), { writes: ['tint'] });
-
-// Instances as subjects: the indices of an InstancedMesh, read with pull.
-interface Dot {
-  offset: Vec<3>;
-  size: number;
-}
 
 const DOT = kit<Dot>({ offset: vec(3, sum()), size: mul() });
 
@@ -102,7 +71,6 @@ export default demo((d) => {
   const camera = new PerspectiveCamera(40, 2, 0.1, 50);
   camera.position.set(0, 2.8, 6.2);
   camera.lookAt(0, 0.2, 0);
-  const fit = createFit(renderer, camera, HEIGHT);
   const sun = new DirectionalLight(0xffffff, 2.4);
   sun.position.set(3, 6, 4);
   scene.add(new AmbientLight(0xffffff, 0.9), sun);
@@ -126,6 +94,7 @@ export default demo((d) => {
     dotMaterial.dispose();
     field.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
     canvas.remove();
   });
 
@@ -133,57 +102,86 @@ export default demo((d) => {
   const show = transport({ history: { ...d.history(), every: 250 } });
 
   const m = mix<Part, Pose>(PART, d.options('meshes', { transport: show }));
-  m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150, name: 'bob' });
-  m.cue({ patch: spin, loop: true, name: 'spin' });
-
   const instances = Array.from({ length: field.count }, (_, i) => i);
   const f = mix<number, Dot>(DOT, d.options('field', { transport: show }));
   d.closes(m, f);
+  show.sync(frameTime());
+  m.cue({ patch: bob, loop: true, stagger: (part) => part.index * 150, name: 'bob' });
+  m.cue({ patch: spin, loop: true, name: 'spin' });
   f.cue({ patch: wave, loop: true, stagger: (i) => (grid(i).x + grid(i).z) * 60, name: 'wave' });
-
-  const pose: Pose = { offset: [0, 0, 0], turn: [0, 0, 0, 1], size: 1, tint: [0, 0, 0, 0] };
-  const offset = new Float64Array(instances.length * 3);
-  const size = new Float64Array(instances.length);
 
   // Glow while the pointer is over a part: cue on enter, fade on leave.
   const ray = new Raycaster();
   const at = new Vector2();
   const under = (x: number, y: number) => {
     const box = canvas.getBoundingClientRect();
-    if (x < box.left || x > box.right || y < box.top || y > box.bottom) return undefined;
+    if (
+      box.width <= 0 ||
+      box.height <= 0 ||
+      x < box.left ||
+      x > box.right ||
+      y < box.top ||
+      y > box.bottom
+    )
+      return undefined;
     at.set(((x - box.left) / box.width) * 2 - 1, -((y - box.top) / box.height) * 2 + 1);
     ray.setFromCamera(at, camera);
     return ray.intersectObjects([...parts.map((p) => p.mesh), field], false)[0];
   };
   const partOf = (hit: ReturnType<typeof under>) => parts.find((p) => p.mesh === hit?.object);
 
-  let hovered: Part | undefined;
-  let release = () => {};
-  // Where the pointer rests, so a part that moves under or away from it lights or dims each frame.
+  const glows = 'hover glow';
+  const tag = (part: Part) => `glow ${part.index}`;
+  // Where the pointer rests, so a part moving under it can light.
   let pointer: { x: number; y: number } | undefined;
+  let stale = false;
+  let focused = document.hasFocus();
+  d.stops(
+    m.onSeek(() => {
+      stale = true;
+      canvas.classList.remove('three-over');
+    }),
+  );
   const hover = () => {
+    if (stale) return;
     const part = pointer === undefined ? undefined : partOf(under(pointer.x, pointer.y));
-    if (part === hovered) return;
-    release();
-    hovered = part;
+    const keep = part === undefined ? undefined : m.voices(tag(part))[0];
+    for (const voice of m.voices(glows))
+      if (voice !== keep && voice.state !== 'fading') voice.fade();
     canvas.classList.toggle('three-over', part !== undefined);
-    if (part === undefined) {
-      release = () => {};
-      return;
-    }
-    const h = m.cue({ patch: glow, subjects: [part], fade: { in: 200, out: 400 }, name: 'glow' });
-    release = () => h.fade();
+    if (part === undefined) return;
+    if (keep?.state === 'fading') keep.rise({ over: 200 });
+    else if (keep === undefined)
+      m.cue({
+        patch: glow,
+        subjects: [part],
+        fade: { in: 200, out: 400 },
+        name: 'glow',
+        tags: [glows, tag(part)],
+      });
   };
   const point = (ev: PointerEvent) => {
+    if (!focused) return;
+    stale = false;
     pointer = { x: ev.clientX, y: ev.clientY };
     hover();
   };
   const leave = () => {
+    stale = false;
     pointer = undefined;
     hover();
   };
   d.on(canvas, 'pointermove', point);
   d.on(canvas, 'pointerleave', leave);
+  // Focus settles the scene, while the pointer alone controls hover glows.
+  d.on(window, 'blur', () => {
+    focused = false;
+    pointer = undefined;
+    hover();
+  });
+  d.on(window, 'focus', () => {
+    focused = true;
+  });
 
   // Lets the debug panel's pick find a part, or an instance by its index, under the pointer.
   const matrix = new Matrix4();
@@ -210,6 +208,8 @@ export default demo((d) => {
     }
     return new DOMRect(left, top, right - left, bottom - top);
   };
+  const owner = Symbol();
+  pickingOwner = owner;
   offer({
     pick: (x, y) => {
       const hit = under(x, y);
@@ -226,47 +226,49 @@ export default demo((d) => {
       return part === undefined ? undefined : screenBox(new Box3().setFromObject(part.mesh));
     },
   });
-  d.stops(() => offer({}));
+  d.stops(() => {
+    if (pickingOwner !== owner) return;
+    pickingOwner = undefined;
+    offer({});
+  });
 
-  d.stops(() => release());
-
+  const draw = drawThree({
+    renderer,
+    scene,
+    camera,
+    meshes: m,
+    dots: f,
+    parts,
+    field,
+    instances,
+    grid,
+    height: HEIGHT,
+  });
+  const redraw = redraws(show, draw);
+  d.stops(redraw.stop);
+  const resize = new ResizeObserver(redraw.request);
+  resize.observe(canvas);
+  d.stops(() => resize.disconnect());
+  const meshesAtRest = {
+    get now() {
+      return m.now;
+    },
+    get rate() {
+      return m.rate;
+    },
+    voices() {
+      const hovered = new Set(m.voices(glows));
+      return m.voices().filter((h) => !hovered.has(h));
+    },
+  };
   d.frame(
     show,
     (now) => {
       show.sync(now);
-
-      for (const part of parts) {
-        m.probe(part, pose);
-        const [x, y, z] = pose.offset;
-        part.mesh.position.set(part.home[0] + x, part.home[1] + y, part.home[2] + z);
-        const [qx, qy, qz, qw] = pose.turn;
-        part.mesh.quaternion.set(qx, qy, qz, qw);
-        part.mesh.scale.setScalar(pose.size);
-        part.mesh.material.color.setHex(toHex(pose.tint, BASE));
-      }
-
-      f.pull(instances, { offset, size });
-      const out = field.instanceMatrix.array;
-      for (const i of instances) {
-        const { x, z } = grid(i);
-        const s = size[i] ?? 1;
-        const o = i * 16;
-        out.fill(0, o, o + 16);
-        out[o] = out[o + 5] = out[o + 10] = s;
-        out[o + 12] = x + (offset[i * 3] ?? 0);
-        out[o + 13] = offset[i * 3 + 1] ?? 0;
-        out[o + 14] = z + (offset[i * 3 + 2] ?? 0);
-        out[o + 15] = 1;
-      }
-      field.instanceMatrix.needsUpdate = true;
-      // The wave moves the instances, so the bounds a pick tests first move with them.
-      field.computeBoundingSphere();
-
-      fit(canvas.clientWidth, devicePixelRatio);
-      renderer.render(scene, camera);
+      draw();
       // After the render, which moves each mesh's world matrix to the pose just drawn.
       hover();
     },
-    { settle: [m, f] },
+    { settle: [meshesAtRest, f] },
   );
 });

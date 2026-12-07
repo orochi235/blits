@@ -11,6 +11,7 @@ export function createFit(
 ): (width: number, ratio: number) => void {
   let fitted = '';
   return (width, ratio) => {
+    if (!(width > 0)) return;
     const key = `${width} ${ratio}`;
     if (key === fitted) return;
     fitted = key;

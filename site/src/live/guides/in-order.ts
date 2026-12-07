@@ -1,6 +1,7 @@
 import { kit, mix, patch, sum } from '@msb235/blits';
 import { demo } from '../demo';
 import { frameTime } from '../loop';
+import { redraws } from './redraw';
 
 interface Part {
   el: HTMLElement;
@@ -92,6 +93,7 @@ export default demo((d) => {
   load.textContent = 'Data loaded';
   const scrub = document.createElement('input');
   scrub.type = 'range';
+  scrub.step = 'any';
   scrub.ariaLabel = 'Time';
   controls.append(load, scrub);
   const read = document.createElement('p');
@@ -155,33 +157,39 @@ export default demo((d) => {
     read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
   };
 
+  let far = start;
+  const earliest = () => Math.max(start, m.horizon);
+  const refresh = () => {
+    far = Math.max(far, m.now);
+    scrub.min = String(earliest());
+    scrub.max = String(far);
+    scrub.value = String(m.now);
+    draw();
+  };
+  d.stops(redraws(m, refresh).stop);
+
   // Scrubbing holds the mix by not syncing it, and seeks it; letting go rebases and plays on.
   let held = false;
   const onInput = () => {
     held = true;
-    m.seek(Number(scrub.value));
-    // Drawn here too, since a paused stage draws no frames.
-    draw();
+    m.seek(Math.max(earliest(), Math.min(far, Number(scrub.value))));
+    refresh();
   };
   const onRelease = () => {
+    if (!held) return;
     held = false;
     m.rebase();
   };
   d.on(scrub, 'input', onInput);
   d.on(scrub, 'change', onRelease);
+  d.on(scrub, 'pointercancel', onRelease);
+  d.on(scrub, 'blur', onRelease);
 
-  let far = start;
   d.frame(
     m,
     (now) => {
-      if (!held) {
-        m.sync(now);
-        far = Math.max(far, m.now);
-        scrub.min = String(Math.max(start, far - KEPT));
-        scrub.max = String(far);
-        scrub.value = String(m.now);
-      }
-      draw();
+      if (!held) m.sync(now);
+      refresh();
     },
     { settle: false },
   );

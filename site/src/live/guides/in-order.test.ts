@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { watched } from '@msb235/blits';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
@@ -44,4 +45,39 @@ describe('the in-order guide', () => {
     scrubTo(before);
     expect(load().disabled).toBe(false);
   });
+});
+
+it('allows arbitrary fractional scrub endpoints', () => {
+  expect(scrub().step).toBe('any');
+});
+
+it('resumes the clock when the browser cancels a scrub', () => {
+  vi.advanceTimersByTime(1000);
+  scrubTo(scrub().min);
+  expect(heading()).toBe('');
+  scrub().dispatchEvent(new Event('pointercancel', { bubbles: true }));
+  vi.advanceTimersByTime(1000);
+  expect(heading()).toBe('Quarterly report');
+});
+
+it('follows a panel seek and updates the retained range on a paused stage', () => {
+  vi.advanceTimersByTime(2500);
+  setHeld(root, true);
+  const entry = watched()
+    .entries()
+    .find((item) => item.name === 'in-order');
+  if (!entry) throw new Error('missing in-order mix');
+  const hold = entry.hold();
+  try {
+    hold.seek(Number(scrub().min));
+    vi.advanceTimersByTime(32);
+    expect(heading()).toBe('');
+    hold.step(61_000);
+    vi.advanceTimersByTime(32);
+    expect(Number(scrub().min)).toBeCloseTo(entry.mix.horizon);
+    expect(Number(scrub().value)).toBeCloseTo(entry.mix.now);
+    expect(() => scrubTo(scrub().min)).not.toThrow();
+  } finally {
+    hold.free();
+  }
 });
