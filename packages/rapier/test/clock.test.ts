@@ -1,5 +1,5 @@
 import R2 from '@dimforge/rapier2d-compat';
-import { kit, patch } from '@msb235/blits';
+import { kit, patch, transport } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it, vi } from 'vitest';
 import { channels2, type Pose2, physics } from '../src/index.js';
@@ -106,4 +106,56 @@ it('replays a frame maxDt capped the same way on a seek', () => {
     got.push(s.x());
   }
   expect(got).toEqual(want.slice(51));
+});
+
+/** A 1 kg ball with gravity off, on 16 ms steps, synced at the mix times given. */
+function stepped() {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    stepMs: 16,
+    history: { ms: 10_000, every: 250, tape },
+  });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1));
+  const vx = () => (sim.world() as unknown as R2.World).getRigidBody(0).linvel().x;
+  return { sim, ball, vx, sync: (t: number) => sim.sync(1000 + t) };
+}
+
+it('applies an impulse on the first step ending after the call', () => {
+  const { ball, vx, sync } = stepped();
+  sync(0);
+  sync(12);
+  ball.impulse([1, 0]);
+  sync(16);
+  expect(vx()).toBeCloseTo(1, 6);
+});
+
+it('pushes each step by the frame that takes it, not one before it', () => {
+  const { ball, vx, sync } = stepped();
+  sync(0);
+  const h = ball.drive({
+    patch: patch<object, Pose2>(0, () => ({ force: [10, 0] }), { writes: ['force'] }),
+  });
+  sync(9);
+  h.weight = 0;
+  sync(16);
+  expect(vx()).toBe(0);
+});
+
+it("applies an impulse made before the world's first step once", () => {
+  const t = transport({ history: { ms: 10_000, every: 250, tape } });
+  t.sync(1000);
+  const sim = physics<Pose2>(kit<Pose2>(channels2), {
+    rapier: R2,
+    gravity: [0, 0],
+    stepMs: 16,
+    name: 'first',
+    transport: t,
+  });
+  sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5).setMass(1)).impulse([1, 0]);
+  for (const ms of [4, 20, 36]) {
+    t.sync(1000 + ms);
+    sim.step();
+  }
+  expect((sim.world() as unknown as R2.World).getRigidBody(0).linvel().x).toBeCloseTo(1, 6);
 });

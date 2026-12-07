@@ -32,6 +32,10 @@ section here.
   the body in the world as one cued with `role` does, where only the display moved.
 - A voice cued on a body's `controls` through `sim.mix.cue` pushes the body, as one cued with
   `drive` does, where the world never read it.
+- A step takes the calls made and the controls read up to its own end. An `impulse`, `drop` or
+  `body` made in the second half of a step's stretch waited a step longer, a step read the
+  controls of an earlier frame that took no step, and an impulse made before the world's first
+  step could apply twice.
 
 ## 0.7.13
 

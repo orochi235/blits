@@ -144,7 +144,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       if (closed) return {};
       // A world first read before it has stepped holds the bodies added before then.
       if (Number.isNaN(s.t)) {
-        applyLog(s, worlds.of(s), log, setting.timestamp, 0, dims);
+        applyLog(s, worlds.of(s), log, setting.timestamp, EPS, dims);
         s.t = setting.timestamp;
       }
       seen = s;
@@ -157,8 +157,10 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
         if (closed) return;
         const w = worlds.of(s);
         w.timestep = dt / 1000;
-        applyLog(s, w, log, setting.timestamp, dt / 2, dims);
-        const frame = frames.at(setting.timestamp - dt / 2);
+        // Within rounding of where it ends, since replayed times can round apart; any more and a call
+        // or a frame's reading before the end of the step goes to the one after.
+        applyLog(s, w, log, setting.timestamp, EPS, dims);
+        const frame = frames.at(setting.timestamp - EPS);
         const pushes = frame?.pushes ?? {};
         const holds = frame?.holds ?? {};
         for (const k in holds) {

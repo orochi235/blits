@@ -129,7 +129,8 @@ export function insert(log: Entry[], entry: Entry): void {
  * Applies the entries a step from the state's time to `to` passes: those at or after the state's
  * time and before `to`, or every one before `to` on a state never stepped. An entry logged at the
  * time the world last stepped to applies on the step after. Both ends are taken `slack` early: a
- * replayed step's times can differ from the first pass's by rounding.
+ * replayed step's times can differ from the first pass's by rounding. Steps taking the same
+ * `slack` take each entry once.
  */
 export function applyLog(
   state: State,
