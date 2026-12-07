@@ -12,3 +12,9 @@ dist
 
 # Profiles bench/stopprof.sh writes, one directory a size, replaced each run.
 bench/out/
+
+.DS_Store
+# skulkr's index, rebuilt from the committed record.
+docs/audits/cache/
+# A Codex session's local permissions, with this machine's paths.
+.codex/
