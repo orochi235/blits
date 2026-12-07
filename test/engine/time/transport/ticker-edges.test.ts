@@ -74,4 +74,16 @@ describe('ticker', () => {
     vi.advanceTimersByTime(17);
     expect(b.synced).toEqual([10000, 0, 17]);
   });
+
+  it('keeps a mix added again when the remove from before is called again', () => {
+    const queued: ((t: number) => void)[] = [];
+    const t = ticker({ raf: (cb) => queued.push(cb) });
+    const a = busy();
+    const first = t.add(a);
+    first();
+    t.add(a);
+    first();
+    for (const cb of queued.splice(0)) cb(16);
+    expect(a.synced).toEqual([16]);
+  });
 });

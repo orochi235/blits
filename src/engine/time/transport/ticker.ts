@@ -107,7 +107,8 @@ export function ticker(opts: TickerOptions = {}): Ticker {
   const interval = fps === undefined ? 0 : 1000 / fps;
 
   const mixes: Ticked[] = [];
-  const unwakes = new Map<Ticked, () => void>();
+  /** Each mix's registration, which only the removes `add` handed out for it undo. */
+  const unwakes = new Map<Ticked, { unwake: () => void }>();
   const fns: ((timestamp: number) => void)[] = [];
   let holds = 0;
   let pending: unknown = null;
@@ -178,15 +179,17 @@ export function ticker(opts: TickerOptions = {}): Ticker {
 
   return {
     add(mix) {
-      if (!unwakes.has(mix)) {
+      let held = unwakes.get(mix);
+      if (held === undefined) {
         mixes.push(mix);
-        unwakes.set(mix, mix.onWake(wake));
+        held = { unwake: mix.onWake(wake) };
+        unwakes.set(mix, held);
       }
       wake();
+      const mine = held;
       return () => {
-        const unwake = unwakes.get(mix);
-        if (unwake === undefined) return;
-        unwake();
+        if (unwakes.get(mix) !== mine) return;
+        mine.unwake();
         unwakes.delete(mix);
         mixes.splice(mixes.indexOf(mix), 1);
       };

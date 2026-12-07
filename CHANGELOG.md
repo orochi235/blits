@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A remove returned by a ticker's `add` undoes only the registration it came from, where calling it
+  again after the mix was added anew removed the new registration.
 - A ticker capped by `fps` starts its grid again when its clock goes back, as a reset `now` does,
   where it skipped every frame, or waited out the old grid under a timer, until the clock caught up.
 - A ticker given a `raf` but no `caf` runs no frame it asked for before `stop`, where that frame
