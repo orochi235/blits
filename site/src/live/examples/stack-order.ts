@@ -318,7 +318,13 @@ export default demo((d) => {
   let ea = round(blits_encode(a) * 255.0);
   let eb = round(blits_encode(b) * 255.0);
   if (any(abs(ea - eb) > vec3f(2.0))) { shown = blits_decode(vec3f(236.0, 64.0, 122.0) / 255.0); }
-  else { shown = blits_decode(vec3f(floor((ea.x + ea.y + ea.z) / 6.0)) / 255.0); }`,
+  else {
+    let sum = u32(ea.x + ea.y + ea.z);
+    let whole = sum / 6u;
+    let part = sum % 6u;
+    let gray = whole + select(0u, 1u, part > 3u || (part == 3u && whole % 2u == 1u));
+    shown = blits_decode(vec3f(f32(gray)) / 255.0);
+  }`,
         cpu: probed(left as Mix<Cell, Tint>, CELLS),
       });
 
