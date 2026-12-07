@@ -25,14 +25,13 @@ function reference(
   },
   base?: Partial<Pose>,
 ): Partial<Pose> {
-  const lerp = (x: unknown, y: unknown, u: number): unknown =>
-    typeof x === 'number' && typeof y === 'number'
-      ? x + (y - x) * u
-      : Array.isArray(x) && Array.isArray(y)
-        ? x.map((v, i) => lerp(v, y[i], u))
-        : u < 0.5
-          ? x
-          : y;
+  const lerp = (x: unknown, y: unknown, u: number): unknown => {
+    if (u === 0) return x;
+    if (u === 1) return y;
+    if (typeof x === 'number' && typeof y === 'number') return x + (y - x) * u;
+    if (Array.isArray(x) && Array.isArray(y)) return x.map((v, i) => lerp(v, y[i], u));
+    return u < 0.5 ? x : y;
+  };
   const out: Record<string, unknown> = {};
   for (const channel of writes) {
     const delay = opts.delayBy?.(channel) ?? 0;

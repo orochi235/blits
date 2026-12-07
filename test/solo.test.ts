@@ -92,8 +92,7 @@ describe('a subject one voice reaches folds as it would beside others', () => {
     m.cue({ patch: all });
     m.sync(0);
     const pose = m.probe({ id: 'a' });
-    expect(Object.is(pose.gain, 1 * (1 + (0.1 - 1) * 1))).toBe(true);
-    expect(pose.gain).not.toBe(0.1);
+    expect(pose.gain).toBe(0.1);
     expect(Object.is(pose.crawl, 0)).toBe(true);
     expect(pose.dark).toBe(0);
     expect(pose.color).toBe(0x336699);
