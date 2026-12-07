@@ -31,20 +31,20 @@ export interface Settling {
 }
 
 /**
- * Fades every live or frozen voice of `mixes` out over `SETTLE`, for a demo losing focus, timed on the first
- * mix's clock, which last synced at frame time `from`. Frames should keep coming until `ends` or
+ * Fades every live or frozen voice of `mixes` on its own clock, for a demo losing focus.
+ * Frames should keep coming until `ends` or
  * `over` says stop: a voice whose fade ends is done, and cannot rise.
  */
 export function fadeToRest(mixes: () => readonly Settles[], from: number): Settling {
   const faded = new Set<Handle<never>>();
   const clocks = new Map<Settles, { until: number; synced: number; last: number }>();
   const latest = performance.now() + 2 * SETTLE;
-  const add = (now: number, synced = now): void => {
+  const add = (now: number): void => {
     for (const mix of mixes()) {
       if (mix.reduced || !Number.isFinite(mix.now)) continue;
       let clock = clocks.get(mix);
       if (clock === undefined) {
-        clock = { until: mix.now + SETTLE, synced, last: mix.now };
+        clock = { until: mix.now + SETTLE, synced: now, last: mix.now };
         clocks.set(mix, clock);
       }
       const over = clock.until - mix.now;

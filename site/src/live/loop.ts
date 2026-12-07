@@ -133,7 +133,7 @@ export function loop(
     }
     // Paused by the frame itself, whose own request `change` could not cancel.
     if (!going() && !resting) return;
-    if (going() && doze()) return;
+    if (id === null && going() && doze()) return;
     request();
   };
   // An initially held demo can draw its setup pose without playing time.
