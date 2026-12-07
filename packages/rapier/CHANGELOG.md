@@ -8,6 +8,9 @@ section here.
 
 ### Fixed
 
+- Impulses survive authored hand-back and are applied only once if creating a collider
+  interrupts a step that is later retried.
+
 - Reduced motion honors the physics catch-up limit, waits for each full fixed step, and can be
   turned off without integrating the same steps again. Invalid physics step intervals throw at
   construction. Calls and controls just before a step boundary apply to the expected step.

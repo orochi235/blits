@@ -21,6 +21,7 @@ import {
   copy,
   createWorlds,
   type Entry,
+  finish,
   insert,
   pack,
   type State,
@@ -150,7 +151,7 @@ export function physics<O extends Pose2 | Pose3, H extends object = Record<strin
       // A world first read before it has stepped holds the bodies added before then.
       if (Number.isNaN(s.t)) {
         applyLog(s, worlds.of(s), log, setting.timestamp, EPS, dims);
-        s.t = setting.timestamp;
+        finish(s, setting.timestamp);
       }
       if (setting.timestamp === m.now) {
         seen = s;
