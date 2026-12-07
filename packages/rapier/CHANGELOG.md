@@ -17,6 +17,8 @@ section here.
 - A physics mix closed while its store loads frames for a seek takes none of them in.
 - A closed physics mix on a shared transport stops listening for its seeks, and the calls the
   transport's tape makes again no longer refill its log. Closing also lets go of its bodies' records.
+- `world()` after a seek to before the physics mix's first step returns undefined, where it
+  returned the world from before the seek, future bodies included.
 
 ## 0.7.13
 
