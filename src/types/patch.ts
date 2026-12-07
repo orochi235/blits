@@ -70,11 +70,13 @@ export interface Setting<S = void, H = unknown> {
    */
   readonly dt: number;
   /**
-   * Milliseconds this voice has been playing, rate applied. Below 0 only for a voice with no end
-   * cued backward, which plays into the passes before its first.
+   * Milliseconds of patch time at the sample. Without a remap this is voice time, with the voice's
+   * rate applied, and can be below 0 for a backward voice with no end. With a remap it is the
+   * mapped source time, which can also be negative. Fixed steps use the same sample's elapsed
+   * time for each interval, while their timestamps mark the individual interval ends.
    */
   readonly elapsed: number;
-  /** Which pass this is, 0 first; below 0 where `elapsed` is. */
+  /** The current pass on the voice clock, 0 first, negative for passes before the first. */
   readonly pass: number;
   /** This voice's weight for this subject this frame, after fades and signals, before a role folds it. */
   readonly weight: number;
