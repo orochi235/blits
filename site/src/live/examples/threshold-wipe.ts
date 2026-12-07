@@ -205,6 +205,16 @@ export default demo((d) => {
     let sweep: Handle | undefined;
     type Pick = { at: number; seq: number; mode: Mode; mix: Mix<Cell, Wipe>; sweep: Handle };
     const picks: Pick[] = [];
+    // History restores old mixes to the transport. Some future mixes can still be on it as well.
+    const detach = (mix: Mix<Cell, Wipe>) => {
+      try {
+        show.drop(mix);
+      } catch {
+        // It was already dropped in the history that is being shown.
+      } finally {
+        mix.close();
+      }
+    };
     let current: Pick | undefined;
     const restore = (pick: Pick) => {
       if (pick === current) return;
@@ -238,7 +248,8 @@ export default demo((d) => {
       const voice = next.cue({ patch: level, subjects: cells, loop: true, seek: at });
       const then = current;
       // A pick made after seeking back replaces the future picks the tape cuts.
-      if (then !== undefined) picks.length = picks.indexOf(then) + 1;
+      if (then !== undefined)
+        for (const discarded of picks.splice(picks.indexOf(then) + 1)) detach(discarded.mix);
       if (previous !== undefined) {
         show.drop(previous);
         previous.close();
@@ -255,10 +266,6 @@ export default demo((d) => {
 
     let drawn = -1;
     choose();
-    const unseek = show.onSeek(({ at, frame }) => {
-      const pick = pickAt(at, frame);
-      if (pick !== undefined) restore(pick);
-    });
     let draw: () => void;
     if (ctx === null) draw = () => grid?.draw();
     else {
@@ -273,28 +280,35 @@ export default demo((d) => {
         ctx.putImageData(image, 0, 0);
       };
     }
+    const render = () => {
+      scrub.value = String(place());
+      if (show.seq === drawn) return;
+      drawn = show.seq;
+      draw();
+    };
+    const unseek = show.onSeek(({ at, frame }) => {
+      const pick = pickAt(at, frame);
+      if (pick !== undefined) restore(pick);
+      render();
+    });
     d.stops(() => {
       onMap = () => {};
       onMode = () => {};
       unseek();
       grid?.destroy();
-      if (m !== undefined) {
-        show.drop(m);
-        m.close();
-      }
+      for (const pick of picks) detach(pick.mix);
+      picks.length = 0;
     });
     d.frame(
       show,
       (t) => {
         show.sync(t);
         const pick = pickAt(show.now, show.seq);
-        if (pick !== undefined) restore(pick);
+        if (pick?.mix.now === show.now && pick.mix.voices().some((h) => h.id === pick.sweep.id))
+          restore(pick);
         const earliest = pickAt(show.horizon, Number.POSITIVE_INFINITY);
         if (earliest !== undefined) picks.splice(0, picks.indexOf(earliest));
-        scrub.value = String(place());
-        if (show.seq === drawn) return;
-        drawn = show.seq;
-        draw();
+        render();
       },
       { settle: () => (m ? [m] : []) },
     );
