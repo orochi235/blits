@@ -23,6 +23,7 @@ interface PackedVoice {
   anchorNow: number;
   anchorElapsed: number;
   rate: number;
+  rateWritten?: boolean;
   ramp: { from: number; to: number; over: number } | null;
   weight: number;
   out: Ramp | null;
@@ -197,6 +198,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     anchorNow: voice.anchorNow,
     anchorElapsed: voice.anchorElapsed,
     rate: voice.rate,
+    rateWritten: voice.rateWritten,
     ramp: voice.ramp,
     weight: voice.weight,
     out: voice.out,
