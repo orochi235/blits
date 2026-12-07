@@ -1,0 +1,431 @@
+{
+ "area": "core.voice.cue",
+ "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+ "files": [
+  "src/engine/voice/bind.ts",
+  "src/engine/voice/cue.ts",
+  "src/engine/voice/due.ts",
+  "src/engine/voice/handle.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.37882920000000003,
+   "minutes": 2.8312333333333335,
+   "at": "2026-12-07T04:14:43.247Z",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.5099768,
+   "minutes": 3.783733333333333,
+   "at": "2026-12-07T04:18:31.325Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.4394176,
+   "minutes": 3.21685,
+   "at": "2026-12-07T04:21:45.291Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A bound cue accepts a target predicate in its type and then always rejects it",
+   "where": "src/engine/voice/bind.ts:10 (Binding.cue)",
+   "severity": "medium",
+   "scenario": "Call `bind(m, subject).cue({ patch, target: () => true })`. The signature accepts the predicate, but the wrapper adds `subjects` and the mix rejects the combination. The bound cue's public type should match the supported inputs.",
+   "size": "line",
+   "cause": "only subjects omitted from the bound spec type",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.voice.fade",
+    "id": "D14"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The due heap retains replaced voices until their original fade would have ended",
+   "where": "src/engine/voice/due.ts:172 (DueQueue.prune)",
+   "severity": "medium",
+   "scenario": "On a synced mix, fade a tagged single-subject voice over a long duration, then cue a spring on that subject with `replaces` naming the tag. Replacement retires the fading voice directly without invalidating its scheduled fade-end entry. Repeating the handoff retains every replaced voice until its original fade deadline, and heap pruning keeps those entries as though the voices still needed a visit.",
+   "size": "line",
+   "cause": "pruning checks the token but ignores the done state",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/fade.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Motion writes through a parked handle mutate the patch before its cue",
+   "where": "src/engine/voice/handle.ts:269 (VoiceHandle.to, push, set)",
+   "severity": "medium",
+   "scenario": "Cue a spring under history, seek to before its cue, then call `h.set(subject, value, 0)`. The seek leaves the handle's voice pending and parked, but the method dispatches to the patch, whose motion owner was cleared when the voice was parked. The write can change the spring's state outside the tape and be seen when the cue returns. Other handle writes ignore the handle until the cue is reached again.",
+   "size": "function",
+   "cause": "motion mutators bypass the parked-voice guard",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Reusing a handle options object changes history replay",
+   "where": "src/engine/voice/handle.ts:228 (VoiceHandle.fade, rise, seek)",
+   "severity": "medium",
+   "scenario": "With a tape, call `h.fade(opts)` with `opts.over = 1000`, then reuse the object for another call after setting `opts.over = 0`. On replay the first call cuts the original voice immediately. The original call read 1000 ms, which replay should preserve. The same reference capture applies to rise duration and seek's state mode.",
+   "size": "function",
+   "cause": "replay closures retain mutable options objects",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An explicit infinite start can become the next sync's time",
+   "where": "src/engine/voice/cue.ts:91 (cue)",
+   "severity": "low",
+   "scenario": "On an ordinary mix with no pace, cue a voice with `start: Infinity` and then sync. Instead of rejecting the nonfinite timestamp or leaving the voice pending, the cue sets the wake flag and the sync starts the voice. That wake flag should only apply to an omitted start when the mix is asleep.",
+   "size": "line",
+   "cause": "explicit start and asleep default share the infinity sentinel",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A replacement can remove the previous voice before its own scheduled start",
+   "where": "src/engine/voice/cue.ts:59 (cue)",
+   "severity": "medium",
+   "scenario": "Before the first sync, cue a tagged voice on a subject, then cue a spring with that subject, `replaces` set to its tag, and `start: 500`. The check compares 500 with the mix's NaN clock and accepts the delayed replacement. The old voice is retired at the cue, while the new voice remains pending on a first sync at time 0. A future start also passes on an already synced mix paused at rate 0, because the check exempts a start mapped to Infinity. Both cues should be refused.",
+   "size": "function",
+   "cause": "start comparison conflates unknown or unreachable starts with immediate starts",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A patch can pass kit validation on an inherited property and then crash constructing the voice",
+   "where": "src/engine/voice/cue.ts:129 (fitsKit)",
+   "severity": "low",
+   "scenario": "Cue a custom patch declaring a write to `constructor` against an ordinary kit containing only `x`. The inherited property makes the channel existence check pass, but the mix's slot map has no such channel. Voice construction then dereferences the missing slot's channel. The library should report that the kit lacks the declared channel.",
+   "size": "line",
+   "cause": "prototype-chain membership used for a channel lookup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "An unsuccessful cue can reconfigure a spring already playing in another mix",
+   "where": "src/engine/voice/cue.ts:227 (playable)",
+   "severity": "medium",
+   "scenario": "Play a scalar spring on a channel made with `sum()`, then try cueing the same patch in another mix whose channel uses `sum({ turn: 360 })`, giving the new cue both `target` and `subjects`. The second cue throws, but the earlier validation already installed angular wrapping on the shared spring. A subsequent retarget on the first mix can take the short angular path instead of the ordinary scalar path.",
+   "size": "design",
+   "cause": "patch configuration is mutated before cue validation completes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An owned cue enters live at the exact start of a backward-running owner clock",
+   "where": "src/engine/voice/cue.ts:66 (cue)",
+   "severity": "medium",
+   "scenario": "At a synced frame, use an owner running backward whose clock reads 100, then cue a child at `start: 100` on that owner. The new voice is constructed live and can be probed that frame. The engine's pending-start predicate refuses equality on a backward-running owner, so a child already pending at the same boundary would never start on that pass.",
+   "fix": [
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "function",
+   "cause": "equality at cue bypasses the direction-aware start predicate",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A stagger callback can drop a binding and leave its in-flight cue playing",
+   "where": "src/engine/voice/bind.ts:30 (bind)",
+   "severity": "medium",
+   "scenario": "Cue a looping voice through a binding and have its stagger callback call the binding's `drop()`. The callback runs during voice construction, before the new handle appears in `mix.voices()` or the binding's set. The cue then enters the mix and a second drop returns immediately, leaving the voice playing on a dropped binding.",
+   "size": "function",
+   "cause": "no dropped-state check after a reentrant cue",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ],
+   "movedTo": {
+    "area": "core.voice.fade",
+    "id": "D15"
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A done motion handle can still read a value at an explicit time",
+   "where": "src/engine/voice/handle.ts:288 (VoiceHandle.read)",
+   "severity": "medium",
+   "scenario": "Probe a spring on a subject, cut the voice, and call `h.read(subject, 0)` while the motion patch still has its subject record. The method forwards the explicit time through `readOf` to the patch and can return the old sample even though the handle is done. The handle API says the reading is undefined once the voice is gone.",
+   "size": "line",
+   "cause": "handle reads only guard the paged-out case",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "The due queue retains an entire retired batch after a mix settles.",
+   "where": "src/engine/voice/due.ts:81 (DueQueue.takeEvery)",
+   "severity": "medium",
+   "scenario": "Fade a large batch of independent voices at rest with a deadline, then sync through the deadline so all are retired and the mix becomes inert. The last due batch stays in the queue's spare array after ordinary retirement removes the voices from the mix. Their records stay reachable until another due pass even if the mix remains idle indefinitely.",
+   "fix": [
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "reusable work array retains voice references after consumption",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Handle writes made from onWake replay out of order.",
+   "where": "src/engine/voice/handle.ts:146 (VoiceHandle.weight setter)",
+   "severity": "medium",
+   "scenario": "With history and after a sync, install a one-shot onWake listener that sets h.weight to 0.25, then set h.weight to 0.5 on a live voice. The outer write wakes the listener in changed(), after setting the value but before recording it. Live weight ends at 0.25, while the tape records 0.25 before 0.5, so replay ends at 0.5.",
+   "fix": [
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "function",
+   "cause": "reentrant wake fires before a handle write is recorded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A completed rate ramp keeps a frozen voice due on every frame.",
+   "where": "src/engine/voice/due.ts:221 (dueOf)",
+   "severity": "low",
+   "scenario": "Cue a finite voice with freeze: 'after', ramp its rate from 1 to 2 before it ends, and continue syncing because other voices are playing. After the ramp and the final pass are over, the positive-rate voice stays frozen at its end, but its retained ramp object sends it through visitOne and schedule every frame. An equivalent voice with a constant positive rate drops out of the due queue once frozen.",
+   "size": "line",
+   "cause": "due calculation treats a retained ramp as an active ramp",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A pending rate ramp reports NaN while its start anchor is unresolved.",
+   "where": "src/engine/voice/handle.ts:160 (VoiceHandle.rate)",
+   "severity": "medium",
+   "scenario": "On a synced mix, cue a voice whose start waits on a mark that has yet to appear and call `h.ramp(2, 100)`. Reading `h.rate` gets the fallback start of Infinity and passes it to a ramp anchored at Infinity, so the rate calculation evaluates Infinity minus Infinity and returns NaN. The ramp applies from the start, where the rate is still its initial value.",
+   "size": "function",
+   "cause": "pending rate uses a possibly infinite clock time",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Reusing a cue spec changes which new subjects an existing voice reaches.",
+   "where": "src/engine/voice/cue.ts:31 (cue)",
+   "severity": "medium",
+   "scenario": "Cue with a spec whose `target` selects one group, probe a subject in that group, then assign a different predicate to the spec and cue again. When the first voice meets a new subject it uses the second predicate, while its previously met subject keeps its old answer. The public contract fixes each voice's predicate at its cue.",
+   "size": "line",
+   "cause": "voice keeps caller's mutable spec by reference",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A blend can leave its first member running when a later member's anchor is refused.",
+   "where": "src/engine/voice/cue.ts:187 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Blend two patches with member names `first` and `second` and a shared `anchor: { start: { after: 'second' } }` in a mix without those names. The blend preflight passes. The first cue enters and waits for the second; the second cue fails placement validation because it waits on itself. The caller gets an exception and no handles, but the first member remains in the mix despite the blend's all-member preflight.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "blend preflight omits member placement validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 989
+}
