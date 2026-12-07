@@ -1,4 +1,4 @@
-import { type Handle, keys, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
+import { keys, kit, type Mix, mix, mul, patch, sum } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
 import {
   createContext,
@@ -109,8 +109,8 @@ const raised = patch<HTMLElement, CardPose>(0, () => ({ y: -6, scale: 1.03 }), {
 
 function Card({ title }: { title: string }) {
   const stage = useStage();
-  const hover = useRef<Handle | undefined>(undefined);
   const lifts = `lift ${title}`;
+  const hovers = `hover ${title}`;
   const [lifted, setLifted] = useState(false);
   useRendered();
   // Read from every lift on this card in the mix each frame, so a seek into any of them, or one
@@ -130,13 +130,23 @@ function Card({ title }: { title: string }) {
         className="card"
         ref={stage.track}
         onPointerEnter={(e) => {
-          hover.current = stage.mix?.cue({
-            patch: raised,
-            subjects: [e.currentTarget],
-            fade: { in: 150, out: 300 },
-          });
+          const m = stage.mix;
+          if (m === null) return;
+          const raises = m.voices(hovers);
+          // Back during the fade out, it turns that fade around rather than adding a second raise.
+          const fading = raises.find((v) => v.state === 'fading');
+          if (fading !== undefined) fading.rise({ over: 150 });
+          else if (raises.length === 0)
+            m.cue({
+              patch: raised,
+              subjects: [e.currentTarget],
+              fade: { in: 150, out: 300 },
+              tags: [hovers],
+            });
         }}
-        onPointerLeave={() => hover.current?.fade()}
+        onPointerLeave={() => {
+          for (const v of stage.mix?.voices(hovers) ?? []) if (v.state !== 'fading') v.fade();
+        }}
         onClick={(e) => {
           stage.mix?.cue({ patch: lift, subjects: [e.currentTarget], tags: [lifts] });
         }}
