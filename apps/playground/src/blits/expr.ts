@@ -13,6 +13,7 @@ import {
   slew,
 } from '@msb235/blits';
 import { parse } from 'acorn';
+import { expressionBody } from './ast';
 import type { Expr, Level } from './composition';
 import type { Subject } from './stage';
 
@@ -58,13 +59,10 @@ function lineOf(err: unknown): number | null {
   return at ? Math.max(1, Number(at[1]) - 3) : null;
 }
 
-const PRELUDE = '"use strict";\n';
-const bodyOf = (code: string) => `${PRELUDE}return (${code}\n);`;
-
 /** The author line of a syntax error, which V8's stack does not carry; acorn's parse does. */
 function syntaxLineOf(code: string): number | null {
   try {
-    parse(bodyOf(code), { ecmaVersion: 'latest', allowReturnOutsideFunction: true });
+    parse(expressionBody(code), { ecmaVersion: 'latest', allowReturnOutsideFunction: true });
     return null;
   } catch (err) {
     const loc = (err as { loc?: { line: number } }).loc;
@@ -82,7 +80,7 @@ function compileIn<F extends (...args: never[]) => unknown>(
 ): Compiled<F> {
   let body: (...args: unknown[]) => unknown;
   try {
-    body = new Function(...Object.keys(scope), bodyOf(code)) as typeof body;
+    body = new Function(...Object.keys(scope), expressionBody(code)) as typeof body;
   } catch (err) {
     return { error: message(err), line: syntaxLineOf(code) };
   }

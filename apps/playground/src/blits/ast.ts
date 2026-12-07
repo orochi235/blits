@@ -1,8 +1,30 @@
+import { parse } from 'acorn';
+
 /** A node of acorn's syntax tree, read loosely. */
 export type AstNode = { type: string; start: number; end: number; [k: string]: unknown };
 
 export const isAst = (v: unknown): v is AstNode =>
   typeof v === 'object' && v !== null && typeof (v as AstNode).type === 'string';
+
+export const STRICT = '"use strict";\n';
+export const expressionBody = (code: string) => `${STRICT}return (${code}\n);`;
+
+export function parseExpression(code: string): { root: AstNode; source: string } | null {
+  const source = `function expression() { ${expressionBody(code)} }`;
+  try {
+    const tree = parse(source, { ecmaVersion: 'latest', preserveParens: true });
+    const [wrapper] = tree.body;
+    if (wrapper?.type !== 'FunctionDeclaration' || tree.body.length !== 1) return null;
+    const [directive, returned] = wrapper.body.body;
+    if (directive?.type !== 'ExpressionStatement' || returned?.type !== 'ReturnStatement')
+      return null;
+    const root: unknown = returned.argument;
+    if (wrapper.body.body.length !== 2 || !isAst(root) || !isAst(root.expression)) return null;
+    return { root: root.expression, source };
+  } catch {
+    return null;
+  }
+}
 
 const FUNCTIONS = new Set(['FunctionExpression', 'ArrowFunctionExpression', 'FunctionDeclaration']);
 const KEYED = new Set(['Property', 'PropertyDefinition', 'MethodDefinition']);

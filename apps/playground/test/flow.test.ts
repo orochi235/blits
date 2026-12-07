@@ -324,3 +324,9 @@ describe('foldOf', () => {
     expect(fold.nodes.find((n) => n.kind === 'rest')?.detail).toBe('[0, 0]');
   });
 });
+
+it('rejects weight source that only parses in sloppy mode', () => {
+  const flow = flowOf(comp([voice({ weight: { code: 'function (s, s) { return 1; }' } })]));
+  expect(flow.nodes.find((n) => n.id === 'expr:voice:v:weight')?.faulted).toBe(true);
+  expect(flow.code.has('expr:voice:v:weight')).toBe(false);
+});

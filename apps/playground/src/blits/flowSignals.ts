@@ -1,6 +1,5 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { parseExpressionAt, tokenizer, tokTypes } from 'acorn';
-import { type AstNode, freeOf, isAst } from './ast';
+import { type AstNode, freeOf, isAst, parseExpression } from './ast';
 import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
 import { levelParams } from './params';
@@ -41,19 +40,6 @@ function argText(n: AstNode, code: string): string {
       return `${key} ${value}`;
     })
     .join(', ');
-}
-
-/** The expression `code` is, or null when it is not one: what `compileExpr` compiles, so a
- *  comment after it or parentheses around it are still the expression. */
-function parse(code: string): AstNode | null {
-  try {
-    const opts = { ecmaVersion: 'latest', preserveParens: true } as const;
-    const root = parseExpressionAt(code, 0, opts) as unknown as AstNode;
-    const rest = tokenizer(code.slice(root.end), opts).getToken();
-    return rest.type === tokTypes.eof ? root : null;
-  } catch {
-    return null;
-  }
 }
 
 /** A flow, with the source of each node that stands for a signal: a level, a signal call that
@@ -149,17 +135,19 @@ export class Builder {
   /** The node of `expr`, which `field` of `owner` is: a voice's, a group's or a blend's node id. */
   field(owner: string, field: (typeof STEPS)[number], expr: Expr): string {
     const path = `${owner}:${field}`;
-    const root = parse(expr.code);
-    const whole = root && this.signal(root, expr.code, `${path}:0`);
+    const parsed = parseExpression(expr.code);
+    const whole = parsed && this.signal(parsed.root, parsed.source, `${path}:0`);
     if (whole) return whole;
     const id = this.node({
       id: `expr:${path}`,
       kind: 'expr',
       label: clip(bodyOf(expr.code)),
-      ...(root ? {} : { faulted: true }),
+      ...(parsed ? {} : { faulted: true }),
     });
-    if (root && field === 'weight') this.code.set(id, expr.code);
-    if (root) for (const input of this.inputs(root, expr.code, `${path}:e`)) this.edge(input, id);
+    if (parsed && field === 'weight') this.code.set(id, expr.code);
+    if (parsed)
+      for (const input of this.inputs(parsed.root, parsed.source, `${path}:e`))
+        this.edge(input, id);
     return id;
   }
 }
