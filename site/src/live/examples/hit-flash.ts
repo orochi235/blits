@@ -144,13 +144,14 @@ export default demo((d) => {
     const ctx = device === null ? (el.getContext('2d') as CanvasRenderingContext2D) : undefined;
     const image = ctx?.createImageData(COLS, ROWS);
     const pose: Flash = {};
+    const layers = 8;
     const choose = (mode: Mode) => {
       const on = m === undefined || autoOn();
       m?.close();
       grid?.destroy();
       // Room for eight flashes laid on one cell at once.
       const made = mix<Cell, Flash>(
-        kit<Flash>({ hit: color(MODES[mode]({ layers: 8 })) }),
+        kit<Flash>({ hit: color(MODES[mode]({ layers })) }),
         d.options('hit-flash', {
           transport: show,
           ...(device === null ? {} : { engine: gpu({ device }) }),
@@ -191,8 +192,11 @@ export default demo((d) => {
     // the pass ends. A later `start` is on the host's clock, not the mix's.
     const hit = (who: number, after = 0) => {
       if (m === undefined) return;
+      const active = m.voices('hit').filter((voice) => voice.state !== 'done');
+      for (const oldest of active.slice(0, Math.max(0, active.length - (layers - 2))))
+        oldest.fade({ over: 0 });
       const at = after > 0 ? { start: show.timestamp + after } : {};
-      m.cue({ patch: flash.with({ who }), subjects: cells, ...at });
+      m.cue({ patch: flash.with({ who }), subjects: cells, tags: ['hit'], ...at });
     };
     for (const { n, b } of modeButtons) d.on(b, 'click', () => choose(n));
     d.on(double, 'click', () => {
@@ -203,6 +207,7 @@ export default demo((d) => {
     // mix, which a seek back puts as it was.
     const autoOn = () => m?.voices('auto').some((v) => v.state !== 'fading') ?? false;
     const autoHits = () => {
+      for (const voice of m?.voices('auto') ?? []) voice.fade({ over: 0 });
       m?.cue({
         patch: rounds,
         subjects: cells,
