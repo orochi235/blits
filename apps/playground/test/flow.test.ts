@@ -40,7 +40,7 @@ describe('flowOf', () => {
       new Set([
         'level:mix',
         'voice:warm',
-        'expr:voice:warm:weight',
+        'sig:voice:warm:weight:0',
         'step:voice:warm:weight',
         'voice:cool',
         'step:voice:cool:weight',
@@ -51,9 +51,9 @@ describe('flowOf', () => {
     );
     expect(new Set(edges(crossfade))).toEqual(
       new Set([
-        ['level:mix', 'expr:voice:warm:weight', ''],
+        ['level:mix', 'sig:voice:warm:weight:0', ''],
         ['voice:warm', 'step:voice:warm:weight', ''],
-        ['expr:voice:warm:weight', 'step:voice:warm:weight', ''],
+        ['sig:voice:warm:weight:0', 'step:voice:warm:weight', ''],
         ['voice:cool', 'step:voice:cool:weight', ''],
         ['level:mix', 'step:voice:cool:weight', ''],
         ['step:voice:warm:weight', 'ch:color', ''],
@@ -294,7 +294,7 @@ describe('foldOf', () => {
         'voice:cool',
         'step:voice:warm:weight',
         'step:voice:cool:weight',
-        'expr:voice:warm:weight',
+        'sig:voice:warm:weight:0',
         'level:mix',
         'rest:scale',
       ]),
