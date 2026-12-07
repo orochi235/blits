@@ -13,8 +13,9 @@ const HEIGHT = 260;
 /** A canvas in `root` with a `COLS` × `ROWS` grid of dots, and where the pointer is over it. */
 export function field(root: HTMLElement) {
   const canvas = document.createElement('canvas');
-  root.append(canvas);
   const ctx = canvas.getContext('2d');
+  if (ctx === null) throw new Error('Unable to create a 2D canvas context.');
+  root.append(canvas);
 
   const dots: Dot[] = [];
   for (let j = 0; j < ROWS; j++)
@@ -32,21 +33,28 @@ export function field(root: HTMLElement) {
     pointer.y = y;
     for (const f of moved) f();
   };
-  canvas.addEventListener('pointermove', (e) => {
+  const move = (e: PointerEvent) => {
     const box = canvas.getBoundingClientRect();
     at((e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
-  });
-  canvas.addEventListener('pointerleave', () => at(-1, -1));
+  };
+  const leave = () => at(-1, -1);
+  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerleave', leave);
 
   let width = 0;
   return {
     dots,
     pointer,
+    stop() {
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerleave', leave);
+      moved.length = 0;
+      canvas.remove();
+    },
     /** Calls `f` whenever the pointer moves. */
     onPointer: (f: () => void) => moved.push(f),
     /** Clears the canvas for a new frame. */
     clear() {
-      if (ctx === null) return;
       width = canvas.clientWidth;
       const dpr = devicePixelRatio;
       // Setting a canvas's size resets its bitmap, so it is set only when it changes.
@@ -60,7 +68,6 @@ export function field(root: HTMLElement) {
     },
     /** Draws one dot, raised by `lift` and as faint as `alpha`, with radius `size`. */
     dot(dot: Dot, lift: number, size: number, alpha: number) {
-      if (ctx === null) return;
       ctx.globalAlpha = alpha;
       ctx.beginPath();
       ctx.arc(dot.x * width, dot.y * HEIGHT - lift, size, 0, 2 * Math.PI);

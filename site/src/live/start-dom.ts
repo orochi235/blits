@@ -35,7 +35,7 @@ const pop = keys<Dot, DotPose>(
 );
 
 export default function run(root: HTMLElement): () => void {
-  const dots = row(root, 9);
+  const { el, dots } = row(root, 9);
 
   // A mix plays voices: each one a patch on its own clock. These two run for good. Its history
   // keeps the last 10 s, so it can seek back.
@@ -69,5 +69,6 @@ export default function run(root: HTMLElement): () => void {
     stop();
     root.removeEventListener('click', click);
     m.close();
+    el.remove();
   };
 }

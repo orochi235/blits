@@ -5,11 +5,11 @@ export interface Dot {
 }
 
 /** Puts a row of `n` dots in `root`, each a button the page styles as `.dot`. */
-export function row(root: HTMLElement, n: number): Dot[] {
+export function row(root: HTMLElement, n: number): { el: HTMLElement; dots: Dot[] } {
   const box = document.createElement('div');
   box.className = 'dots';
   root.append(box);
-  return Array.from({ length: n }, (_, index) => {
+  const dots = Array.from({ length: n }, (_, index) => {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'dot';
@@ -17,4 +17,5 @@ export function row(root: HTMLElement, n: number): Dot[] {
     box.append(el);
     return { el, index };
   });
+  return { el: box, dots };
 }

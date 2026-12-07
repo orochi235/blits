@@ -56,5 +56,6 @@ export default function run(root: HTMLElement): () => void {
   return () => {
     stop();
     m.close();
+    stage.stop();
   };
 }
