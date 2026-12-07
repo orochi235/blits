@@ -181,7 +181,7 @@ describe('copy and arrayCopy', () => {
   });
 
   it('copies a subclass backed by shared memory onto independent bytes', () => {
-    class Bytes extends Uint8Array {}
+    class Bytes extends Uint8Array<SharedArrayBuffer> {}
     const source = new Bytes(new SharedArrayBuffer(2), 1);
     source[0] = 1;
     for (const copied of [copy(source), arrayCopy(source)] as Uint8Array[]) {
