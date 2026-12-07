@@ -1,0 +1,90 @@
+import { keys, kit, mix, sum, transport } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
+import { expect, it } from 'vitest';
+import { HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
+
+function setup() {
+  const show = transport({ history: { ms: 4 * HOLD, tape: createHistory } });
+  const board = mix<null, { color: number }>(kit({ color: sum() }), {
+    transport: show,
+    name: 'light board test',
+  });
+  const solid = keys<null, { color: number }>(0, [{ at: 0, delta: { color: 1 } }]);
+  const spot = keys<null, { color: number }>(1000, [{ at: 0, delta: { color: 1 } }]);
+  const looks = playLooks(
+    board,
+    [
+      { name: 'Warm', spots: [spot, spot], gel: solid },
+      { name: 'Cool', spots: [spot], gel: solid },
+      { name: 'Chase', spots: [spot, spot, spot], gel: solid },
+      { name: 'Blackout', spots: [], blackout: true },
+    ],
+    [null],
+    solid,
+  );
+  show.sync(0);
+  return {
+    board,
+    show,
+    looks,
+    sync(at: number) {
+      show.sync(at);
+      board.probe(null);
+    },
+  };
+}
+
+it('rewinds the run mode and ignores parked show cues after a manual branch', () => {
+  const { board, show, looks, sync } = setup();
+  try {
+    looks.read();
+    sync(1000);
+    const automatic = show.now;
+    expect(looks.read().running).toBe(true);
+    sync(2000);
+    looks.select(2);
+    expect(looks.read().running).toBe(false);
+    show.seek(automatic);
+    expect(looks.read().running).toBe(true);
+    looks.select(1);
+    expect(looks.read().running).toBe(false);
+  } finally {
+    board.close();
+  }
+});
+
+it('starts the automatic show once and preserves the same queue on another click', () => {
+  const { board, looks, sync } = setup();
+  try {
+    looks.select(0);
+    sync(1000);
+    looks.run();
+    const voices = board.voices();
+    looks.run();
+    expect(board.voices()).toEqual(voices);
+    expect(looks.read().running).toBe(true);
+  } finally {
+    board.close();
+  }
+});
+
+it('preserves old looks across a burst of paused choices without keeping each choice active', () => {
+  const { board, show, looks, sync } = setup();
+  try {
+    looks.select(0);
+    sync(1000);
+    expect(looks.read().selected).toBe(0);
+    const before = show.now;
+    sync(1200);
+    show.rate = 0;
+    for (let i = 0; i < 24; i++) looks.select(2);
+    expect(board.voices().length).toBeLessThanOrEqual(SPOT_LAYERS + 3);
+    show.rate = 1;
+    sync(2500);
+    expect(looks.read().selected).toBe(2);
+    show.seek(before);
+    expect(looks.read().selected).toBe(0);
+  } finally {
+    board.close();
+  }
+});
