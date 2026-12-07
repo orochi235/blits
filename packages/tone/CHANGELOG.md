@@ -4,6 +4,13 @@ This package follows [semver](https://semver.org). Below 1.0.0, a breaking chang
 version and everything else the patch. The release workflow refuses a `tone-v*` tag with no
 section here.
 
+## Unreleased
+
+### Fixed
+
+- A hold uses the closest scheduled breakpoint, and short eased curves are subdivided to the
+  same accuracy as longer curves.
+
 ## 0.12.14
 
 ### Changed
