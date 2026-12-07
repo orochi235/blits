@@ -344,3 +344,8 @@ it('does not treat a callback-local helper as a composition signal', () => {
   const flow = flowOf(comp([voice({ weight: { code } })]));
   expect(flow.nodes.some((n) => n.id === 'level:gain')).toBe(false);
 });
+
+it('shows the level inside a weight’s arithmetic', () => {
+  const flow = comp([voice({ weight: { code: '(s) => level("amount")(s) * 0.5' } })]);
+  expect(edges(flow)).toContainEqual(['level:amount', 'expr:voice:v:weight', '']);
+});

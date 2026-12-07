@@ -1,5 +1,5 @@
 import type { Flow, FlowEdge, FlowNode } from '@pg/widgets/FlowDiagram/types';
-import { type AstNode, freeReferences, isAst, parseExpression } from './ast';
+import { type AstNode, childrenOf, freeReferences, isAst, parseExpression } from './ast';
 import type { Expr, Level } from './composition';
 import { EXPR_NAMES } from './expr';
 import { levelParams } from './params';
@@ -126,10 +126,7 @@ export class Builder {
         if (!found.includes(id)) found.push(id);
         return;
       }
-      for (const v of Object.values(n)) {
-        if (Array.isArray(v)) for (const c of v) isAst(c) && walk(c);
-        else if (isAst(v)) walk(v);
-      }
+      for (const child of childrenOf(n)) walk(child);
     };
     walk(root);
     return found;
