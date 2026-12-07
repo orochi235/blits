@@ -179,6 +179,10 @@ export interface Pulled<I> {
  * @category mix
  */
 export interface Hold {
+  /**
+   * Mixes on the clock. Their timestamps and the host times of marks and bookings follow the
+   * hold's clock, which stands still at rate 0. Freeing it rebases to the host.
+   */
   readonly mixes: Mix<unknown, unknown>[];
   /** The mix clock. */
   readonly now: number;

@@ -382,7 +382,10 @@ export interface Mix<I, O, H = unknown> {
    * the first sync. Host time at the mix's rate, less what `rebase` took out and `seek` moved.
    */
   readonly now: number;
-  /** Host time: the host's timestamp at the last sync; NaN before the first. */
+  /**
+   * The timestamp at the last sync, NaN before the first. Under a debugger hold this is the
+   * hold's host time, which stands still at rate 0. Releasing the hold rebases it to the host.
+   */
   readonly timestamp: number;
   /**
    * Mix time played by syncs since the mix began, each sync counting what it moved the clock on,
