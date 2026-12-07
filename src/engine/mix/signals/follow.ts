@@ -166,7 +166,8 @@ export function lag<I, H = unknown>(
     if (!at && !Number.isNaN(held.seen)) {
       const ms = target > held.value ? riseMs : fallMs;
       const gap = gapOf(f, held.seen, setting);
-      next = held.value + (target - held.value) * (1 - Math.exp(-gap / ms));
+      // From the target, so a tail too small to add back to the start still shows.
+      next = target - (target - held.value) * Math.exp(-gap / ms);
       if (Math.abs(target - next) <= floor) next = target;
     }
     held.value = next;
