@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { kit, mix, sum, watched } from '@msb235/blits';
+import { kit, mix, patch, sum, watched } from '@msb235/blits';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mount } from '../src/mount.js';
@@ -132,8 +132,10 @@ it('removes its host and restores history when agent setup throws', () => {
       throw new Error('broken subject label');
     },
   });
-  m.sync(0);
-  m.probe('subject');
+  m.cue({
+    patch: patch<string, { x: number }>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    subjects: ['subject'],
+  });
   try {
     expect(() => mount({ history: 5000 })).toThrow('broken subject label');
     expect(watched().history).toBe(history);

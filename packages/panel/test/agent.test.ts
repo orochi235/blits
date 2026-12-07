@@ -90,6 +90,11 @@ describe('the agent', () => {
     const s = last('samples')?.samples[0];
     expect(s?.read).toBe(true);
     expect(s?.values.x).toBe(500);
+    const snapshot: Event[] = [];
+    a.subscribe((event) => snapshot.push(event))();
+    const replay = snapshot.find((event) => event.kind === 'samples');
+    expect(replay?.reset).toBe(true);
+    expect(replay?.samples.map((sample) => sample.values.x)).toEqual([0, 100, 200, 300, 400, 500]);
   });
 
   it('holds, steps and frees the clock, and frees it on a switch to another mix', () => {

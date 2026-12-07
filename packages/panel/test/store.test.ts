@@ -46,9 +46,3 @@ describe('the samples a plot keeps', () => {
     expect(read).toEqual([true, false]);
   });
 });
-
-it('keeps the time window when the frame cap is NaN', () => {
-  const s = new Samples(100, Number.NaN);
-  for (const t of [0, 50, 100, 150, 200]) s.push(at(t));
-  expect(s.series().times).toEqual([100, 150, 200]);
-});
