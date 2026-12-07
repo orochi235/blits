@@ -16,6 +16,7 @@ import {
 } from '@msb235/blits/gpu';
 import { demo } from '../demo';
 import { type Grid, gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 import { scrubbed } from '../play';
 
 interface Cell {
@@ -195,6 +196,7 @@ export default demo((d) => {
 
     // Pausing stops the transport; dragging seeks the level's voice.
     const show = transport({ history: d.history(2 * PERIOD) });
+    show.sync(frameTime());
     let m: Mix<Cell, Wipe> | undefined;
     let sweep: Handle | undefined;
     const place = scrubbed(d, show, play, scrub, PERIOD, () => [sweep]);
