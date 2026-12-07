@@ -69,8 +69,9 @@ export const enum Law {
 }
 const HEAD = Law.HEAD;
 
-/** Where `Motions.read` leaves a position and velocity, grown to the widest patch read. */
-export let readScratch = { x: new Float64Array(4), v: new Float64Array(4) };
+/** Each nested read keeps its own evaluation buffers until it returns. */
+const readScratch: { x: Float64Array; v: Float64Array }[] = [];
+let readDepth = 0;
 
 /**
  * Where each field of a subject's run sits from the run's start: its release time, its flags, a
@@ -658,30 +659,35 @@ export class Motions<I> {
   }
 
   /**
-   * Position and velocity at `at`, default the latest frame, into `read`'s scratch, which the next
-   * read overwrites; the subject's number, or -1 until there is a frame. A subject playing its
-   * latest stretch with nothing waiting is read from its run, as a live sample reads it.
+   * Position and velocity at `at`, default the latest frame, or undefined until there is a frame.
+   * A subject playing its latest stretch with nothing waiting is read from its run.
    */
-  read(subject: I, at?: number): number {
+  read(subject: I, at?: number): { value: number | number[]; velocity: number | number[] } | undefined {
     const s = this.known(subject);
-    if (s === undefined) return -1;
+    if (s === undefined) return undefined;
     const when = at ?? this.frame(subject);
-    if (Number.isNaN(when)) return -1;
-    if (readScratch.x.length < this.n)
-      readScratch = { x: new Float64Array(this.n), v: new Float64Array(this.n) };
-    const { x, v } = readScratch;
+    if (Number.isNaN(when)) return undefined;
+    const depth = readDepth;
+    let scratch = readScratch[depth];
+    if (scratch === undefined || scratch.x.length < this.n) {
+      scratch = { x: new Float64Array(Math.max(4, this.n)), v: new Float64Array(Math.max(4, this.n)) };
+      readScratch[depth] = scratch;
+    }
+    const { x, v } = scratch;
     const b = this.base(s);
     const flags = this.runs[b + RunField.FLAGS] as number;
     const at0 = this.runs[b + RunField.AT] as number;
     const was = sloped(true);
+    readDepth++;
     try {
       if ((flags & PENDING) === 0 && this.dueTo(s) === undefined && !(flags & OLDER && when < at0))
         this.evaluateRun(at0, this.runs[b + RunField.MS] as number, b + RunField.X0, when, x, v);
       else this.peek(s, when, x, v);
+      return { value: this.value(s, x), velocity: this.value(s, v) };
     } finally {
+      readDepth--;
       sloped(was);
     }
-    return s;
   }
 
   check(a: readonly number[] | undefined, n: number): void {

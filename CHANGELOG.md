@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reading another motion inside an easing cannot replace the outer motion’s position or velocity.
+
 - Motion reads inside a custom easing preserve the outer tween’s velocity calculation.
 
 - CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.

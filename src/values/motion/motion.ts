@@ -30,7 +30,7 @@ import {
 } from './laws/closed.js';
 import { settleLaw, slowing, springLaw } from './laws/laws.js';
 import type { Bounds, Shape } from './laws/stretch.js';
-import { Motions, readScratch } from './motions.js';
+import { Motions } from './motions.js';
 
 export type {
   Glide,
@@ -104,13 +104,7 @@ class MotionPatch<I, O, V extends Value> {
     this.motions.change(subject, { at, x: axes(value) });
   }
   read(subject: I, at?: number): Motion<V> | undefined {
-    const state = this.motions;
-    const s = state.read(subject, at);
-    if (s < 0) return undefined;
-    return {
-      value: state.value(s, readScratch.x) as V,
-      velocity: state.value(s, readScratch.v) as V,
-    };
+    return this.motions.read(subject, at) as Motion<V> | undefined;
   }
 }
 
