@@ -82,6 +82,7 @@ function StageProvider({
         elements.add(el);
         return () => {
           elements.delete(el);
+          el.style.removeProperty('transform');
           m?.drop(el);
         };
       },
