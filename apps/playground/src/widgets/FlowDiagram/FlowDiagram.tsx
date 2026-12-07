@@ -191,6 +191,7 @@ export function FlowDiagram({
             portOptions,
           }
         : {})}
+      {...(!onConnect && portTone ? { ports: 'show' as const, portOptions } : {})}
       onHeaderClick={toggle}
       enableKeybindings={false}
     />
