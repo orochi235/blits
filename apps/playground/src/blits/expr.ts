@@ -209,8 +209,10 @@ export function compileFit(code: string): Compiled<Fit> {
   if ('error' in r) return r;
   const fit: Fit = (span, kids, plan) => {
     try {
-      const out: unknown = r.fn(span, kids, plan);
-      if (out === plan) return plan;
+      const draft = { ...plan, rate: [...plan.rate], skip: [...plan.skip] };
+      const faults = r.faults.count;
+      const out: unknown = r.fn(span, kids, draft);
+      if (r.faults.count !== faults) return plan;
       const valid = fitPlanOf(out, kids.length);
       if (valid !== null) return valid;
       throw new TypeError('a fit returns a plan');
