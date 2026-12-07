@@ -822,7 +822,7 @@ export class Motions<I> {
    */
   ahead(subject: I, t: number): Segment | undefined {
     const s = this.known(subject);
-    if (s === undefined) return this.firsts?.get(subject)?.stretches[0] ?? this.fresh(subject).stretches[0];
+    if (s === undefined) return this.freshRun(subject).stretches[0];
     const b = this.base(s);
     if (
       ((this.runs[b + RunField.FLAGS] as number) & OLDER) !== 0 &&
