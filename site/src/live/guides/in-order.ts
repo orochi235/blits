@@ -122,7 +122,7 @@ export default demo((d) => {
   });
   for (const line of lines)
     m.cue({ patch: typeIn(line.text), owner: intro, subjects: [line.part], faster: 3 });
-  m.cue({
+  const shone = m.cue({
     patch: shine,
     subjects: [flagged],
     anchor: { start: { with: 'loaded' } },
@@ -131,7 +131,7 @@ export default demo((d) => {
 
   const onLoad = () => {
     m.announce('loaded');
-    load.disabled = true;
+    draw();
   };
   d.on(load, 'click', onLoad);
 
@@ -148,6 +148,8 @@ export default demo((d) => {
     m.probe(flagged, pose);
     badge.style.setProperty('--show', String(pose.reveal));
     badge.style.setProperty('--glow', String(pose.glow));
+    // Read from the mix, so a seek to before the announcement offers it again.
+    load.disabled = shone.state !== 'pending';
     const r = intro.result;
     read.textContent = `budget ${pad(r.budget)} ms  length ${pad(r.length)} ms  over ${pad(r.over)} ms  skipped ${r.skipped}`;
   };
