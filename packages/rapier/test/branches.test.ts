@@ -51,8 +51,9 @@ function ball(kicks: Record<number, number[]>) {
 it('pushes a branch picked again by the frames it logged, not those of the branch it left', () => {
   const kicks = { 20: [0, 1], 30: [0, 1] };
   const want = ball(kicks);
-  // Back on the first branch, a frame the tape makes a call in reads what that branch read.
-  want.play(40, (f) => (f <= 10 || f === 20 || f === 30 ? 1 : 0));
+  // Back on the first branch, the frame the tape makes a call again in, the one after the frame
+  // it was made in, reads what that branch read.
+  want.play(40, (f) => (f <= 10 || f === 21 || f === 31 ? 1 : 0));
 
   const got = ball(kicks);
   got.play(40, () => 1);
