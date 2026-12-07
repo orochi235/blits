@@ -85,9 +85,9 @@ function keeping() {
   let host = 0;
   m.sync(host);
   keepLaunching(m);
-  const run = (ms: number) => {
+  const run = (ms: number, frame = 16) => {
     for (const end = host + ms; host < end; ) {
-      host += 16;
+      host += frame;
       m.sync(host);
       launcher.tend();
     }
@@ -105,6 +105,12 @@ describe('keeping launching', () => {
     const before = shells.length;
     run(6400);
     expect(shells.length - before).toBeLessThanOrEqual(2);
+  });
+
+  it('launches for every beat when frames are nearly a pass apart', () => {
+    const { m, shells, run } = keeping();
+    run(20 * 790, 790);
+    expect(shells.length).toBeGreaterThanOrEqual(Math.floor(m.now / 800) - 1);
   });
 
   it('launches no second shell for a beat a seek back plays again', () => {

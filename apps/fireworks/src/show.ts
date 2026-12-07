@@ -89,12 +89,21 @@ const beat = (pass: number): number => {
   return 0.15 + 0.7 * (x - Math.floor(x));
 };
 
-/** Sends its pass number once a pass, at that pass's beat: one launch each. */
-const pace = patch<Shell, Pose, { sent: number }>(PACE_MS, () => ({}), {
+/**
+ * Sends its pass number once a pass, at that pass's beat: one launch each. A frame that crosses
+ * into the next pass before the last one's beat sends that one too.
+ */
+const pace = patch<Shell, Pose, { sent: number; seen: number }>(PACE_MS, () => ({}), {
   writes: [],
-  state: () => ({ sent: Number.NaN }),
+  state: () => ({ sent: Number.NaN, seen: Number.NaN }),
   step: (state, _dt, _shell, setting) => {
     const { pass } = setting;
+    const last = state.seen;
+    state.seen = pass;
+    if (last === pass - 1 && state.sent !== last) {
+      state.sent = last;
+      setting.send(last);
+    }
     if (state.sent === pass || setting.elapsed - pass * PACE_MS < beat(pass) * PACE_MS) return;
     state.sent = pass;
     setting.send(pass);
