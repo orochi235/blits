@@ -4,7 +4,7 @@ import { Samples } from '../store.js';
 import { Clock, RateSelect, useScrub } from './Clock.js';
 import { Plots } from './Plots.js';
 import { usePlace } from './place.js';
-import { Side } from './Side.js';
+import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
 import { clockText } from './time.js';
 
@@ -22,14 +22,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const samples = useRef(new Samples());
   const { place, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
-  const [hovered, setHovered] = useState<number | null>(null);
-  // A row can vanish under the pointer, which then never leaves it: clear its outline here.
-  useEffect(() => {
-    if (hovered !== null && !s.subjects.some((x) => x.id === hovered)) {
-      setHovered(null);
-      source.send({ kind: 'outline', subject: null });
-    }
-  }, [hovered, s.subjects, source]);
+  const shown = s.subjects.filter((x) => x.label.toLowerCase().includes(query.toLowerCase()));
+  const hover = useOutline(source, docked || place.open ? shown : []);
 
   useEffect(() => {
     // Samples and the clock come every frame of the mix; both are drawn at most once a frame here.
@@ -64,10 +58,6 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const mix = s.mixes.find((m) => m.id === s.mix);
   const scrub = useScrub(s.hold, send);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
-  const hover = (id: number | null) => {
-    setHovered(id);
-    send({ kind: 'outline', subject: id });
-  };
 
   if (!docked && !place.open)
     return (
@@ -86,7 +76,6 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       </div>
     );
 
-  const shown = s.subjects.filter((x) => x.label.toLowerCase().includes(query.toLowerCase()));
   return (
     <div
       ref={docked ? undefined : ref}

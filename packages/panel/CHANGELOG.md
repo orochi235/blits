@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The outline the panel draws around a hovered subject on the page clears when its row goes away
+  under the pointer: filtered out, collapsed with the window, or unmounted with the panel.
 - Dragging the floating panel follows only the finger or pointer that started the drag: a second
   touch no longer pulls it elsewhere or ends the drag when it lifts.
 - The floating panel keeps all of its pill or window on screen, measuring it, rather than only a

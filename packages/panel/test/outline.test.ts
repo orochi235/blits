@@ -1,0 +1,85 @@
+// @vitest-environment happy-dom
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Command, Event, Source } from '../src/protocol.js';
+import { Panel } from '../src/ui/Panel.js';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+afterEach(() => {
+  document.body.innerHTML = '';
+  localStorage.clear();
+});
+
+async function open(docked: boolean) {
+  const fns = new Set<(e: Event) => void>();
+  const sent: Command[] = [];
+  const source: Source = {
+    subscribe(fn) {
+      fns.add(fn);
+      return () => fns.delete(fn);
+    },
+    send: (c) => sent.push(c),
+  };
+  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: true }));
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(Panel, { source, docked })));
+  await act(async () => {
+    for (const fn of fns) {
+      fn({
+        kind: 'mixes',
+        mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+      });
+      fn({ kind: 'picked', mix: 1, subject: null });
+      fn({
+        kind: 'subjects',
+        subjects: [
+          { id: 7, label: 'ball' },
+          { id: 8, label: 'box' },
+        ],
+      });
+    }
+  });
+  const row = [...host.querySelectorAll('.bp-item')].find((b) => b.textContent === 'ball');
+  await act(async () => {
+    row?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+  });
+  expect(sent.at(-1)).toEqual({ kind: 'outline', subject: 7 });
+  return { host, root, sent };
+}
+
+const lastOutline = (sent: Command[]) => sent.filter((c) => c.kind === 'outline').at(-1);
+
+describe("a hovered subject's outline", () => {
+  it('clears when the filter hides its row', async () => {
+    const { host, root, sent } = await open(true);
+    const filter = host.querySelector('.bp-search') as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+        filter,
+        'box',
+      );
+      filter.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+    await act(async () => root.unmount());
+  });
+
+  it('clears when the window collapses', async () => {
+    const { host, root, sent } = await open(false);
+    await act(async () => {
+      (host.querySelector('button[title="collapse"]') as HTMLButtonElement).click();
+    });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+    await act(async () => root.unmount());
+  });
+
+  it('clears when the panel unmounts', async () => {
+    const { root, sent } = await open(true);
+    await act(async () => root.unmount());
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+  });
+});

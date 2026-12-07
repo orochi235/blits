@@ -1,5 +1,39 @@
-import type { Command, SubjectInfo } from '../protocol.js';
+import { useEffect, useRef, useState } from 'react';
+import type { Command, Source, SubjectInfo } from '../protocol.js';
 import type { State } from './state.js';
+
+/**
+ * Outlines on the page the subject whose row is under the pointer. A row can vanish under the
+ * pointer, which then never leaves it: filtered out, its list collapsed, or the panel gone. Its
+ * outline is cleared then too.
+ */
+export function useOutline(
+  source: Source,
+  listed: readonly SubjectInfo[],
+): (id: number | null) => void {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const outlined = useRef<number | null>(null);
+  const hover = (id: number | null) => {
+    outlined.current = id;
+    setHovered(id);
+    source.send({ kind: 'outline', subject: id });
+  };
+  useEffect(() => {
+    if (hovered !== null && !listed.some((x) => x.id === hovered)) {
+      outlined.current = null;
+      setHovered(null);
+      source.send({ kind: 'outline', subject: null });
+    }
+  });
+  useEffect(
+    () => () => {
+      if (outlined.current !== null) source.send({ kind: 'outline', subject: null });
+      outlined.current = null;
+    },
+    [source],
+  );
+  return hover;
+}
 
 /** The sidebar: the pick button, the subjects with their filter, and the voices. */
 export function Side({
