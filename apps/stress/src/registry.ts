@@ -55,7 +55,7 @@ export const scenarios: Record<string, Entry> = {
     size: 72,
     frames: 15_552_000,
     window: 3600,
-    framesFor: (size) => Math.round(size * 216_000),
+    framesFor: (size) => Math.max(1, Math.round(size * 216_000)),
     blurb:
       'A signage wall left on for days: 2,000 subjects under looping patterns, crossfaded and burst, with the clock slept through hourly, checked for drift, growth, and return to rest.',
   },
