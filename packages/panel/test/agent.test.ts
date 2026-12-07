@@ -355,7 +355,7 @@ it('reports the held rate after rejecting a negative rate command', () => {
   disposers.push(() => m.close());
   m.sync(0);
   const { a, events, last } = setup();
-  const id = last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number;
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-rate-rejection')?.id as number;
   a.send({ kind: 'mix', id });
   a.send({ kind: 'hold', on: true });
   events.length = 0;
@@ -368,7 +368,10 @@ it('selects and samples an undefined subject from the mix list', () => {
   disposers.push(() => m.close());
   m.cue({ patch: clock, subjects: [undefined] });
   const { a, last } = setup();
-  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-undefined')?.id as number,
+  });
   const id = last('subjects')?.subjects.find((x) => x.label === 'undefined')?.id as number;
   a.send({ kind: 'subject', id });
   expect(last('picked')?.subject).toBe(id);
@@ -387,7 +390,10 @@ it('keeps a picked NaN subject’s ID and recognizes its host probes', () => {
   vi.useFakeTimers();
   try {
     const { a, last } = setup();
-    a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+    a.send({
+      kind: 'mix',
+      id: last('mixes')?.mixes.find((x) => x.name === 'agent-nan')?.id as number,
+    });
     m.sync(0);
     m.probe(NaN);
     vi.advanceTimersByTime(500);
@@ -413,7 +419,10 @@ it('finishes backfilling when consecutive desired sample times round to the same
   m.sync(0);
   m.sync(2 ** 60);
   const { a, last } = setup();
-  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-wide-time')?.id as number,
+  });
   a.send({ kind: 'subject', id: last('subjects')?.subjects[0]?.id as number });
   expect(last('samples')?.samples.map((s) => s.now)).toContain(2 ** 60 - 1024);
 });
@@ -423,7 +432,10 @@ it('uses recorded host pull rows from oversized and partial column buffers', () 
   disposers.push(() => m.close());
   m.cue({ patch: clock, subjects: ['left', 'right'] });
   const { a, last } = setup();
-  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-pull-rows')?.id as number,
+  });
   const id = last('subjects')?.subjects.find((x) => x.label === 'right')?.id as number;
   a.send({ kind: 'subject', id });
   m.sync(0);
@@ -447,11 +459,11 @@ it('clears a delayed subject command from a mix that is no longer selected', () 
   const { a, last } = setup();
   const mixId = (name: string | undefined) =>
     last('mixes')?.mixes.find((x) => x.name === name)?.id as number;
-  a.send({ kind: 'mix', id: mixId(aMix.name) });
+  a.send({ kind: 'mix', id: mixId('agent-former-mix') });
   const old = last('subjects')?.subjects.find((s) => s.label === 'former subject')?.id as number;
-  a.send({ kind: 'mix', id: mixId(bMix.name) });
+  a.send({ kind: 'mix', id: mixId('agent-current-mix') });
   a.send({ kind: 'subject', id: old });
-  expect(last('picked')).toMatchObject({ mix: mixId(bMix.name), subject: null });
+  expect(last('picked')).toMatchObject({ mix: mixId('agent-current-mix'), subject: null });
 });
 
 it('picks from the current live mix when the old listed owner closes', () => {
@@ -467,7 +479,7 @@ it('picks from the current live mix when the old listed owner closes', () => {
   live.sync(0);
   live.pull([el], { x: new Float64Array(1) });
   const { a, last } = setup({ pick: () => el });
-  const id = last('mixes')?.mixes.find((x) => x.name === live.name)?.id as number;
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-live-owner')?.id as number;
   a.send({ kind: 'mix', id });
   a.send({ kind: 'arm', on: true });
   old.close();
@@ -479,7 +491,10 @@ it('removes a subscriber when its initial snapshot fails', () => {
   const m = mix<unknown, Pose>(K, { name: 'agent-subscribe-fail' });
   disposers.push(() => m.close());
   const { a, last } = setup();
-  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-subscribe-fail')?.id as number,
+  });
   let initial = true;
   const callback = vi.fn(() => {
     if (initial) throw new Error('snapshot');
@@ -495,7 +510,10 @@ it('completes disposal when a disarming subscriber throws', () => {
   disposers.push(() => m.close());
   m.sync(0);
   const { a, last } = setup();
-  a.send({ kind: 'mix', id: last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number });
+  a.send({
+    kind: 'mix',
+    id: last('mixes')?.mixes.find((x) => x.name === 'agent-dispose-throws')?.id as number,
+  });
   a.send({ kind: 'hold', on: true });
   a.send({ kind: 'arm', on: true });
   a.send({ kind: 'circles', on: true });
@@ -522,7 +540,7 @@ it('picks a registered child in an open shadow root', () => {
   disposers.push(() => m.close());
   m.cue({ patch: clock, subjects: [button] });
   const { a, last } = setup();
-  const id = last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number;
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-shadow')?.id as number;
   a.send({ kind: 'mix', id });
   a.send({ kind: 'arm', on: true });
   const hit = vi.spyOn(document, 'elementsFromPoint').mockReturnValue([host]);
@@ -573,7 +591,7 @@ it('outlines a projected rectangle with flipped axes', () => {
   disposers.push(() => m.close());
   m.cue({ patch: clock, subjects: [s] });
   const { a, last } = setup({ outline: () => new DOMRect(100, 50, -20, -30) });
-  const id = last('mixes')?.mixes.find((x) => x.name === m.name)?.id as number;
+  const id = last('mixes')?.mixes.find((x) => x.name === 'agent-outline-flipped')?.id as number;
   a.send({ kind: 'mix', id });
   a.send({ kind: 'outline', subject: last('subjects')?.subjects[0]?.id ?? null });
   const box = document.querySelector<HTMLElement>('[data-blits-panel="outline"]');
