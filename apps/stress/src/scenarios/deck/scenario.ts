@@ -85,12 +85,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
       ...pres.errors().map((what) => ({ kind: 'fail' as const, what })),
       ...watch.findings(),
     ];
-    if (!d.marked) {
-      found.push({
-        kind: 'gap',
-        what: 'marks did not list every build’s start, so the scenario computed those starts itself',
-      });
-    }
+    if (d.markIssue) found.push(d.markIssue);
     let framed: Finding | undefined;
     const sampled = new Map(kept.map((cp) => [cp.frame, cp]));
     for (const cp of anytime) sampled.set(cp.frame, cp);

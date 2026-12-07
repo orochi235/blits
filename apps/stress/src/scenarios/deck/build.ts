@@ -25,7 +25,7 @@ export interface Build {
   /** Its element's index, which is also its place in `deck.handles`. */
   i: number;
   ms: number;
-  /** Mix time its `start` mark falls at, from `marks`. */
+  /** Scheduled mix time its start mark should match. */
   start: number;
 }
 
@@ -38,8 +38,7 @@ export interface Deck {
   builds: Build[];
   elems: Elem[];
   handles: Handle<Elem>[];
-  /** Whether `marks` knew every build's start; false means `start` was computed instead. */
-  marked: boolean;
+  markIssue?: { kind: 'gap' | 'fail'; what: string };
   x: Float64Array;
   opacity: Float64Array;
 }
@@ -100,31 +99,40 @@ export function build(seed: number, size: number, lanes: boolean | undefined): D
     }
   }
   m.sync(0);
-  const marked = markStarts(m, builds, slides);
+  const markIssue = checkStartMarks(m, builds, slides);
   return {
     m,
     builds,
     elems,
     handles,
-    marked,
+    ...(markIssue ? { markIssue } : {}),
     x: new Float64Array(elems.length),
     opacity: new Float64Array(elems.length),
   };
 }
 
-/** Takes each build's start from the score's marks, as a presenter's NEXT would. */
-function markStarts(m: Mix<Elem, Pose>, builds: Build[], slides: number): boolean {
+function checkStartMarks(
+  m: Mix<Elem, Pose>,
+  builds: Build[],
+  slides: number,
+): Deck['markIssue'] {
   const byName = new Map<string, number>();
   for (const k of m.marks(0, slides * SLIDE_MS + 1)) {
     if (k.mark === 'start' && k.name) byName.set(k.name, k.timestamp);
   }
-  let all = true;
+  let missing: Deck['markIssue'];
   for (const b of builds) {
     const t = byName.get(`s${b.slide}b${b.build}`);
-    if (t === undefined) all = false;
-    else b.start = t;
+    if (t === undefined) {
+      missing ??= { kind: 'gap', what: `missing start mark for slide ${b.slide} build ${b.build}` };
+    } else if (t !== b.start) {
+      return {
+        kind: 'fail',
+        what: `start mark for slide ${b.slide} build ${b.build} is at ${t}, expected ${b.start}`,
+      };
+    }
   }
-  return all;
+  return missing;
 }
 
 /** Writes every element's pose into `out`: all `x`, then all `opacity`. */
