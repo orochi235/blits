@@ -70,7 +70,19 @@ export default demo((d) => {
   };
   let m = run(frameTime());
   let opening = m.now;
-  d.stops(() => m.close());
+  const pose = { x: 0 };
+  const draw = () => {
+    scrub.value = String(m.now - opening);
+    for (const bar of bars) {
+      m.probe(bar, pose);
+      bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
+    }
+  };
+  let unseek = m.onSeek(draw);
+  d.stops(() => {
+    unseek();
+    m.close();
+  });
 
   // Played, the mix syncs each frame and seeks back to 0 at the end of the run. Held, it isn't
   // synced, so nothing is recorded over the run, and the slider seeks it anywhere in it.
@@ -84,7 +96,6 @@ export default demo((d) => {
     m.rebase();
   });
 
-  const pose = { x: 0 };
   // A seek back asked this pass, which a debugger holding the clock keeps waiting.
   let asked = false;
   d.frame(
@@ -95,20 +106,18 @@ export default demo((d) => {
         if (m.now < opening + LENGTH) asked = false;
         else if (m.horizon > opening) {
           // A debugger played the run on past where its history reaches back to 0: cue it again.
+          unseek();
           m.close();
           m = run(now);
           opening = m.now;
+          unseek = m.onSeek(draw);
           asked = false;
         } else if (!asked) {
           asked = true;
           m.seek(opening);
         }
-        scrub.value = String(m.now - opening);
       }
-      for (const bar of bars) {
-        m.probe(bar, pose);
-        bar.el.style.left = `calc(${pose.x} * (100% - 6rem))`;
-      }
+      draw();
     },
     { settle: false, sleep: false },
   );
