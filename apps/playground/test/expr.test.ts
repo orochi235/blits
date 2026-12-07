@@ -108,3 +108,11 @@ it.each([
   if ('error' in made) throw new Error(made.error);
   expect((made.fn as { input?: boolean }).input).toBe(true);
 });
+
+it('returns the fallback when the thrown error’s message getter also throws', () => {
+  const code = '() => { throw new (class extends Error { get message() { throw 1; } })(); }';
+  const made = compileExpr<() => number>({ code }, scope, 0);
+  if ('error' in made) throw new Error(made.error);
+  expect(made.fn()).toBe(0);
+  expect(made.faults).toEqual({ count: 1, first: '[object Error]' });
+});

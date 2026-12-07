@@ -45,18 +45,25 @@ export type Compiled<F> = { fn: F; faults: Faults } | { error: string; line: num
 
 /** What `err` says; a thrown value with no conversion to text still gets its kind named. */
 function message(err: unknown): string {
-  if (err instanceof Error) return err.message;
   try {
-    return String(err);
+    return err instanceof Error ? err.message : String(err);
   } catch {
-    return Object.prototype.toString.call(err);
+    try {
+      return Object.prototype.toString.call(err);
+    } catch {
+      return 'expression threw';
+    }
   }
 }
 
 /** The line `new Function` reports, less the three it adds above the author's code. */
 function lineOf(err: unknown): number | null {
-  const at = err instanceof Error ? /<anonymous>:(\d+):\d+/.exec(err.stack ?? '') : null;
-  return at ? Math.max(1, Number(at[1]) - 3) : null;
+  try {
+    const at = err instanceof Error ? /<anonymous>:(\d+):\d+/.exec(err.stack ?? '') : null;
+    return at ? Math.max(1, Number(at[1]) - 3) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The author line of a syntax error, which V8's stack does not carry; acorn's parse does. */
