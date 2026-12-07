@@ -218,15 +218,17 @@ test('blits_clock saturates the pass after applying a subject offset', async (de
     device,
     input,
     2,
-    1,
+    2,
     `let c = blits_clock(ins[b + 1u], ${Flag.BEGINLESS}u, 0.0, 0.0, 1.0, bitcast<i32>(ins[b]), 0i);
-  outs[o] = bitcast<f32>(c.pass_index);`,
-    new Float32Array(1),
+  let bits = bitcast<u32>(c.pass_index);
+  outs[o] = f32(bits & 0xffffu);
+  outs[o + 1u] = f32(bits >> 16u);`,
+    new Float32Array(2),
     CLOCK_WGSL,
   );
-  const passes = new Int32Array(got.buffer, got.byteOffset, got.length);
   cases.forEach(([, , want], i) => {
-    close(passes[i] as number, want, `pass at case ${i}`);
+    const pass = ((got[i * 2 + 1] as number) << 16) | (got[i * 2] as number);
+    if (pass !== want) throw new Error(`case ${i}: GPU pass ${pass}, expected ${want}`);
   });
 });
 

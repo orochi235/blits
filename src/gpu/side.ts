@@ -352,7 +352,7 @@ export class GpuSide<I> {
     );
     if (gives !== null) {
       const missing = [...channels.keys()].filter((name) => !gives.has(name));
-      for (const name of missing) this.outputs.delete(name);
+      for (const name of this.outputs.keys()) if (!gives.has(name)) this.outputs.delete(name);
       if (missing.length > 0)
         this.why.unavailable(
           missing,

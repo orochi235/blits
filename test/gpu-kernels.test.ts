@@ -16,7 +16,7 @@ const voiceWith = (wgsl = 'out.x = 1.0;', fields: Record<string, 'f32'> = {}) =>
       at: () => ({ x: 1 }),
       writes: ['x'],
     }),
-  }) as Voice<unknown, unknown>;
+  }) as unknown as Voice<unknown, unknown>;
 
 function choose(kernels: Kernels, voices: Voice<unknown, unknown>[], count: number) {
   return (
@@ -101,7 +101,7 @@ it('excludes retired subject fields from the current layout and binding check', 
 
 it('keeps the position of a role member whose channel is on the CPU', async () => {
   const x = voiceWith();
-  const member = { ...x, spec: { role: 'role' } } as Voice<unknown, unknown>;
+  const member = { ...x, spec: { role: 'role' } } as unknown as Voice<unknown, unknown>;
   const leader = {
     spec: { role: 'role' },
     patch: shaderPatch<unknown, { y: number }>(100, {
@@ -109,7 +109,7 @@ it('keeps the position of a role member whose channel is on the CPU', async () =
       at: () => ({ y: 1 }),
       writes: ['y'],
     }),
-  } as Voice<unknown, unknown>;
+  } as unknown as Voice<unknown, unknown>;
   const voices = [leader, x, member];
   const { host, runners } = runnersOf(voices, channels);
   const d = fakeDevice();
@@ -138,7 +138,7 @@ it('does not charge a stand-in for a hostable voice it leaves on the CPU', async
       at: () => ({ y: 1 }),
       writes: ['y'],
     }),
-  } as Voice<unknown, unknown>;
+  } as unknown as Voice<unknown, unknown>;
   const { host, runners } = runnersOf([x, y], channels);
   const d = fakeDevice();
   const kernels = new Kernels(d.device, () => {});

@@ -5,7 +5,7 @@ import { Reasons } from '../src/gpu/reasons.js';
 it('warns once for each distinct CPU fallback reason for a voice', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   try {
-    const voice = { spec: {}, patch: { writes: ['x'] } } as Voice<unknown, unknown>;
+    const voice = { spec: {}, patch: { writes: ['x'] } } as unknown as Voice<unknown, unknown>;
     const reasons = new Reasons();
     reasons.note([{ voice, why: 'first reason' }]);
     reasons.note([{ voice, why: 'second reason' }]);
