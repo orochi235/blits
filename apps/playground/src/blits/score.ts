@@ -18,6 +18,7 @@ import {
   passesOf,
   placeFrom,
   playOf,
+  reverseStopsOf,
   startsPartway,
   stopsOf,
 } from './clip';
@@ -208,6 +209,23 @@ function edited(
       return start === v.start ? v : { ...v, start };
     }
     case 'passes': {
+      const h = built?.handles.get(v.id);
+      if (built && h && clockOf(h.owner) < 0) {
+        const placed = placedOf(built);
+        const start = placed.get(v.id)?.start;
+        if (start === undefined) return v;
+        const g = c.groups?.find((group) => group.id === v.owner);
+        const from = g && (placed.get(g.id)?.start ?? g.start);
+        const stops = reverseStopsOf(v, h, start, from);
+        if (v.loop !== true) {
+          // Every loop whose interval is clipped to the same size shares one stop.
+          const loop = passesOf(v);
+          const current = [...stops].reverse().find((stop) => stop.loop <= loop);
+          if (current && Math.abs(current.passes - edit.passes) < 1e-9) return v;
+        }
+        const stop = stops.find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
+        return stop ? { ...v, loop: stop.loop } : v;
+      }
       if (!startsPartway(v)) {
         if (edit.passes === passesOf(v)) return v;
         return { ...v, loop: Number.isFinite(edit.passes) ? edit.passes : true };

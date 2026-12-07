@@ -119,12 +119,15 @@ export function playOf(
  * `MAX_PASSES`, as `playOf` counts it: the passes its right edge snaps to. Two loops that leave
  * the same give one stop.
  */
-export function stopsOf(v: Voice): { loop: number; passes: number }[] {
+export function stopsOf(
+  v: Voice,
+  visiblePasses?: (loop: number) => number,
+): { loop: number; passes: number }[] {
   const period = periodOf(v.patch) ?? 0;
   const out: { loop: number; passes: number }[] = [];
   if (period <= 0 || v.rate === 0) return out;
   for (let loop = 1; loop <= MAX_PASSES; loop++) {
-    const { passes } = playOf(period, v.rate, loop, v.seek);
+    const passes = visiblePasses?.(loop) ?? playOf(period, v.rate, loop, v.seek).passes;
     const last = out.at(-1)?.passes ?? 0;
     if (passes > last + 1e-9) out.push({ loop, passes });
   }
@@ -190,6 +193,14 @@ function entryOf(
   return { at, end, local };
 }
 
+/** Loop stops measured by the part of each candidate that the reverse owner can play. */
+export const reverseStopsOf = (v: Voice, h: Handle<Subject>, start: number, from?: number) =>
+  stopsOf(v, (loop) => {
+    const entry = entryOf({ ...v, loop }, h, start, from);
+    const pass = (periodOf(v.patch) ?? 0) / Math.abs(clockOf(h));
+    return entry === undefined ? 0 : (entry.end - entry.at) / pass;
+  });
+
 /** Score ms voice `v` under a group running back is drawn from, as `entryOf` finds it. */
 export const enteredAt = (
   v: Voice,
@@ -225,6 +236,7 @@ export function placeFrom(clip: Clip, v: Voice, h: Handle<Subject>, p: Placed, f
     const play = playOf(period, clock, passesOf(v), entry.local);
     replay(clip, { ...play, passes: (entry.end - entry.at) / play.pass });
     clip.start = entry.at;
+    clip.stops = reverseStopsOf(v, h, p.start, from).map((stop) => stop.passes);
     return;
   }
   if (p.end === p.start && period > 0 && v.rate > 0) {
