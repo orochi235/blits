@@ -164,7 +164,7 @@ describe('arcs', () => {
     const m = make();
     m.arc({
       name: 'word',
-      enter: { patch: part('a', 100), remap: { window: { length: 200 } } },
+      enter: { patch: part('a', 100), remap: { length: 200 } },
       active: { patch: part('b', 100) },
       fade: { in: 250 },
       hold: 400,
