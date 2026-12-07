@@ -81,7 +81,7 @@ export function put<I, O>(this: Mixer<I, O>, subject: I, x: number, y = 0, z = 0
   const i = places === null ? undefined : places.at.get(subject);
   if (places === null || i === undefined)
     throw new Error('blits: put takes a subject with an index: place or plot it first');
-  if (!places.has(i))
+  if (!places.hasRoom(i))
     throw new RangeError(
       `blits: put's subject is at index ${i}, past the positions plot was given: plot again with room for it`,
     );

@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A subject placed past the plotted list has no position until it is given one.
+
 - A finder uses the new plot’s subject indices immediately, including before the next sync.
 
 - Replacing a plot releases the old subject registrations even when the same objects stay live.

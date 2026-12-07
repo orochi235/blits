@@ -59,6 +59,10 @@ export class Grid {
     if (this.strays.length > Math.max(32, this.n >> 4)) this.dirty = true;
   }
 
+  protected positioned(_i: number): boolean {
+    return true;
+  }
+
   private build(): void {
     this.dirty = false;
     for (const i of this.strays) this.stray[i] = 0;
@@ -71,6 +75,7 @@ export class Grid {
     let x1 = Number.NEGATIVE_INFINITY;
     let y1 = Number.NEGATIVE_INFINITY;
     for (let i = 0; i < n; i++) {
+      if (!this.positioned(i)) continue;
       const x = xy[a * i] as number;
       const y = a > 1 ? (xy[a * i + 1] as number) : 0;
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
@@ -113,7 +118,7 @@ export class Grid {
     const order = this.order;
     // A position that is not a finite number is in no cell, and no ball finds it.
     for (let i = 0; i < n; i++) {
-      const c = cellOf(xy, a, i, x0, y0, size, cols);
+      const c = this.positioned(i) ? cellOf(xy, a, i, x0, y0, size, cols) : -1;
       this.home[i] = c;
       if (c >= 0) starts[c + 1] = (starts[c + 1] as number) + 1;
     }
@@ -122,7 +127,7 @@ export class Grid {
     const placed = starts[cells] as number;
     // Filled from each cell's end back to its start: `starts[c + 1]`, the end of cell c, ends at its start.
     for (let i = n - 1; i >= 0; i--) {
-      const c = cellOf(xy, a, i, x0, y0, size, cols);
+      const c = this.home[i] as number;
       if (c < 0) continue;
       const k = (starts[c + 1] as number) - 1;
       starts[c + 1] = k;
