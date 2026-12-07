@@ -1,5 +1,5 @@
 import type { Curve } from '../motion/easing/easing.js';
-import { COAST, closed } from '../motion/laws/closed.js';
+import { COAST, closed, EASED } from '../motion/laws/closed.js';
 
 /** Below this chroma a color is gray and its hue is noise, so it takes the other end's. */
 export const GRAY = 1e-4;
@@ -69,11 +69,62 @@ export function lchPair(
   out[7] = yw;
 }
 
-const PAIR = new Float64Array(8);
-const RATES = new Float64Array(4);
-const REST = new Float64Array(4);
-const XS = new Float64Array(4);
-const VS = new Float64Array(4);
+const scratch: {
+  pair: Float64Array;
+  rates: Float64Array;
+  rest: Float64Array;
+  xs: Float64Array;
+  vs: Float64Array;
+}[] = [];
+let depth = 0;
+
+/** Set the starting direction without letting a nearly gray start borrow the target hue. */
+function startHue(pair: Float64Array, hue: number): void {
+  shortWay(hue, GRAY, pair[6] as number, pair[5] as number);
+  pair[2] = hue;
+  pair[6] = hue + (HUES[1] as number);
+}
+
+/** Convert a premultiplied velocity to polar rates, preserving the direction at launch. */
+function startRates(
+  pair: Float64Array,
+  rates: Float64Array,
+  x0: ArrayLike<number>,
+  x: number,
+  v0: ArrayLike<number>,
+  v: number,
+): void {
+  const w = pair[3] as number;
+  const dw = v0[v + 3] as number;
+  rates.fill(0);
+  rates[3] = dw;
+  if (w === 0 && dw !== 0) {
+    // At zero coverage, color emerges with the ratio of color velocity to coverage velocity.
+    const a = (v0[v + 1] as number) / dw;
+    const b = (v0[v + 2] as number) / dw;
+    pair[0] = (v0[v] as number) / dw;
+    pair[1] = Math.hypot(a, b);
+    if (pair[1] > 0) startHue(pair, Math.atan2(b, a));
+  }
+  if (!(w > 0)) return;
+  const a = (x0[x + 1] as number) / w;
+  const b = (x0[x + 2] as number) / w;
+  const da = ((v0[v + 1] as number) - dw * a) / w;
+  const db = ((v0[v + 2] as number) - dw * b) / w;
+  const chroma = Math.hypot(a, b);
+  rates[0] = ((v0[v] as number) - dw * (pair[0] as number)) / w;
+  pair[1] = chroma;
+  if (chroma > 0) {
+    startHue(pair, Math.atan2(b, a));
+    const cos = a / chroma;
+    const sin = b / chroma;
+    rates[1] = da * cos + db * sin;
+    rates[2] = (db * cos - da * sin) / chroma;
+  } else if (da !== 0 || db !== 0) {
+    startHue(pair, Math.atan2(db, da));
+    rates[1] = Math.hypot(da, db);
+  }
+}
 
 /**
  * `closed` for a stretch of a color traveling round the hue, as `ink` does: its ends and velocity,
@@ -99,65 +150,62 @@ export function closedLch(
   xo: Float64Array,
   vo: Float64Array,
 ): boolean {
-  const p = PAIR;
-  lchPair(x0, x, to, g, p);
-  const L = p[0] as number;
-  const C = p[1] as number;
-  const h = p[2] as number;
-  const w = p[3] as number;
-  // OKLab's rates of change at the start, its coverage's share divided out, turned onto L, C and h.
-  const dw = v0[v + 3] as number;
-  let dL = 0;
-  let dC = 0;
-  let dh = 0;
-  if (w > 0) {
-    const cos = Math.cos(h);
-    const sin = Math.sin(h);
-    dL = ((v0[v] as number) - dw * L) / w;
-    const da = ((v0[v + 1] as number) - dw * C * cos) / w;
-    const db = ((v0[v + 2] as number) - dw * C * sin) / w;
-    dC = da * cos + db * sin;
-    dh = C < GRAY ? 0 : (db * cos - da * sin) / C;
-  }
-  RATES[0] = dL;
-  RATES[1] = dC;
-  RATES[2] = dh;
-  RATES[3] = dw;
-  let goal: Float64Array = p;
-  let o = 4;
-  if (law[0] === COAST) {
-    const tau = law[2] as number;
-    for (let i = 0; i < 4; i++) REST[i] = (p[i] as number) + (RATES[i] as number) * tau;
-    goal = REST;
-    o = 0;
-  }
-  const still = closed(law, ease, 4, at, ms, p, 0, RATES, 0, goal, o, t, XS, VS);
-  if (still && o === 4) {
-    for (let i = 0; i < 4; i++) {
-      xo[i] = to[g + i] as number;
-      vo[i] = 0;
+  // An easing can probe another hue-space motion before this stretch has read its ends.
+  const level = depth++;
+  const {
+    pair: p,
+    rates,
+    rest,
+    xs,
+    vs,
+  } = (scratch[level] ??= {
+    pair: new Float64Array(8),
+    rates: new Float64Array(4),
+    rest: new Float64Array(4),
+    xs: new Float64Array(4),
+    vs: new Float64Array(4),
+  });
+  try {
+    lchPair(x0, x, to, g, p);
+    if (law[0] !== EASED) startRates(p, rates, x0, x, v0, v);
+    let goal: Float64Array = p;
+    let o = 4;
+    if (law[0] === COAST) {
+      const tau = law[2] as number;
+      for (let i = 0; i < 4; i++) rest[i] = (p[i] as number) + (rates[i] as number) * tau;
+      goal = rest;
+      o = 0;
     }
-    return true;
+    const still = closed(law, ease, 4, at, ms, p, 0, rates, 0, goal, o, t, xs, vs);
+    if (still && o === 4) {
+      for (let i = 0; i < 4; i++) {
+        xo[i] = to[g + i] as number;
+        vo[i] = 0;
+      }
+      return true;
+    }
+    const nL = xs[0] as number;
+    const nC = xs[1] as number;
+    const nh = xs[2] as number;
+    const nw = xs[3] as number;
+    const cos = Math.cos(nh);
+    const sin = Math.sin(nh);
+    const a = nC * cos;
+    const b = nC * sin;
+    const rL = vs[0] as number;
+    const rC = vs[1] as number;
+    const rh = vs[2] as number;
+    const rw = vs[3] as number;
+    xo[0] = nL * nw;
+    xo[1] = a * nw;
+    xo[2] = b * nw;
+    xo[3] = nw;
+    vo[0] = rL * nw + nL * rw;
+    vo[1] = (rC * cos - nC * rh * sin) * nw + a * rw;
+    vo[2] = (rC * sin + nC * rh * cos) * nw + b * rw;
+    vo[3] = rw;
+    return still;
+  } finally {
+    depth--;
   }
-  const nL = XS[0] as number;
-  const nC = XS[1] as number;
-  const nh = XS[2] as number;
-  const nw = XS[3] as number;
-  const cos = Math.cos(nh);
-  const sin = Math.sin(nh);
-  const a = nC * cos;
-  const b = nC * sin;
-  const rL = VS[0] as number;
-  const rC = VS[1] as number;
-  const rh = VS[2] as number;
-  const rw = VS[3] as number;
-  xo[0] = nL * nw;
-  xo[1] = a * nw;
-  xo[2] = b * nw;
-  xo[3] = nw;
-  vo[0] = rL * nw + nL * rw;
-  vo[1] = (rC * cos - nC * rh * sin) * nw + a * rw;
-  vo[2] = (rC * sin + nC * rh * cos) * nw + b * rw;
-  vo[3] = rw;
-  return still;
 }
