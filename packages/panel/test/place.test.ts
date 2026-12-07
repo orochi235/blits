@@ -84,3 +84,87 @@ describe('where the floating panel sits', () => {
     await act(async () => root.unmount());
   });
 });
+
+it('lets a host link in the floating bar keep its pointer events', async () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: true }));
+  await act(async () =>
+    root.render(
+      createElement(Panel, {
+        source: quiet,
+        bar: createElement('a', { href: '#help' }, 'Help'),
+      }),
+    ),
+  );
+  try {
+    const link = host.querySelector('a') as HTMLAnchorElement;
+    const bar = host.querySelector('.bp-bar') as HTMLElement;
+    const capture = vi.spyOn(bar, 'setPointerCapture');
+    await act(async () => {
+      link.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1, bubbles: true }));
+    });
+    expect(capture).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it('keeps the panel open and uses its new bounds when the viewport changes mid-drag', async () => {
+  viewport(300, 400);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 120, 40),
+  );
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () => root.render(createElement(Panel, { source: quiet })));
+  try {
+    const pill = host.querySelector('.bp-pill') as HTMLElement;
+    await act(async () => {
+      pill.dispatchEvent(
+        new PointerEvent('pointerdown', { pointerId: 1, clientX: 20, bubbles: true }),
+      );
+    });
+    await act(async () => {
+      (pill.querySelector('[title="open"]') as HTMLButtonElement).click();
+      viewport(1000, 400);
+    });
+    await act(async () => {
+      pill.dispatchEvent(
+        new PointerEvent('pointermove', { pointerId: 1, clientX: 800, bubbles: true }),
+      );
+    });
+    const floating = host.querySelector('.bp-window') as HTMLElement;
+    expect(floating.style.left).toBe('796px');
+    expect(JSON.parse(localStorage.getItem('blits-panel:place') as string).open).toBe(true);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it('can drag again after its previous capture surface was removed', async () => {
+  viewport(1200, 800);
+  localStorage.setItem('blits-panel:place', JSON.stringify({ x: 16, y: 16, open: true }));
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  const render = (docked: boolean) =>
+    act(async () => root.render(createElement(Panel, { source: quiet, docked })));
+  const pointer = (target: Element, kind: string, pointerId: number, clientX: number) =>
+    target.dispatchEvent(new PointerEvent(kind, { pointerId, clientX, bubbles: true }));
+  try {
+    await render(false);
+    await act(async () => {
+      pointer(host.querySelector('.bp-bar') as Element, 'pointerdown', 1, 20);
+    });
+    await render(true);
+    await render(false);
+    const bar = host.querySelector('.bp-bar') as Element;
+    await act(async () => {
+      pointer(bar, 'pointerdown', 2, 20);
+      pointer(bar, 'pointermove', 2, 120);
+    });
+    expect((host.querySelector('.bp-window') as HTMLElement).style.left).toBe('116px');
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

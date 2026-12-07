@@ -77,6 +77,10 @@ export interface HoldInfo {
   reach: number;
   /** The highest `seq` of the seeks handled so far, so a panel knows its seek was answered. */
   seek?: number;
+  /** Whether a held clock can step forward. Older agents omit this. */
+  canStep?: boolean;
+  /** The most recently answered viewer seek. Null when the agent has no viewer to report. */
+  seekAck?: { viewer: string; seq: number } | null;
 }
 
 export type Event =
@@ -99,8 +103,8 @@ export type Command =
   | { kind: 'hold'; on: boolean }
   | { kind: 'rate'; rate: number }
   | { kind: 'step'; ms: number }
-  /** `seq`: numbers the seek, echoed in `HoldInfo.seek` once it is handled. */
-  | { kind: 'seek'; to: number; seq?: number }
+  /** `seq` numbers the seek, and `viewer` lets its sender recognize the acknowledgment. */
+  | { kind: 'seek'; to: number; seq?: number; viewer?: string }
   | { kind: 'arm'; on: boolean }
   | { kind: 'circles'; on: boolean }
   | { kind: 'outline'; subject: number | null };

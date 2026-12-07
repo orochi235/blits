@@ -8,6 +8,9 @@ import { Side, useOutline } from './Side.js';
 import { initial, reduce } from './state.js';
 import { clockText } from './time.js';
 
+/** Matches the two lowercase Greek sigmas and composed or decomposed accents. */
+const folded = (label: string) => label.normalize('NFC').toLowerCase().replaceAll('ς', 'σ');
+
 export interface PanelProps {
   source: Source;
   /** Fills its container, with no pill and no dragging: for a host such as a DevTools tab. */
@@ -22,8 +25,11 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
   const samples = useRef(new Samples());
   const { place, move, drag, ref } = usePlace();
   const [query, setQuery] = useState('');
-  const shown = s.subjects.filter((x) => x.label.toLowerCase().includes(query.toLowerCase()));
+  const find = folded(query);
+  const shown = s.subjects.filter((x) => folded(x.label).includes(find));
   const hover = useOutline(source, docked || place.open ? shown : []);
+  const scrub = useScrub(s.hold, s.frontier, source);
+  const { observe } = scrub;
 
   useEffect(() => {
     // Samples and the clock come every frame of the mix; both are drawn at most once a frame here.
@@ -43,13 +49,20 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
     // A new source starts from nothing: what the last one sent, its samples above all, is not its.
     samples.current.reset();
     dispatch({ kind: 'forget' });
-    let picked: string | null = null;
+    observe(initial.hold);
+    let mix: number | null = null;
+    let subject: number | null = null;
     const off = source.subscribe((e) => {
       if (e.kind === 'picked') {
         // The samples of another pick are not this one's, whether or not a reset follows.
-        const now = `${e.mix}:${e.subject}`;
-        if (picked !== null && now !== picked) samples.current.reset();
-        picked = now;
+        if (e.mix !== mix || e.subject !== subject) samples.current.reset();
+        if (e.mix !== mix) {
+          hold = null;
+          frontier = initial.frontier;
+          observe(initial.hold);
+        }
+        mix = e.mix;
+        subject = e.subject;
         dispatch(e);
         dispatch({ kind: 'drawn' });
       } else if (e.kind === 'samples') {
@@ -60,6 +73,8 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         hold = e.hold;
         if (hold.state !== 'held') frontier = Number.NEGATIVE_INFINITY;
         else if (hold.now > frontier) frontier = hold.now;
+        // Acknowledgments and releases cannot wait behind the ordinary sample batch.
+        if (observe(hold)) dispatch({ kind: 'hold', hold, frontier });
         later();
       } else dispatch(e);
     });
@@ -67,11 +82,10 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
       off();
       if (queued !== 0) cancelAnimationFrame(queued);
     };
-  }, [source]);
+  }, [source, observe]);
 
   const send = source.send.bind(source);
   const mix = s.mixes.find((m) => m.id === s.mix);
-  const scrub = useScrub(s.hold, s.frontier, source);
   const clock = <Clock hold={s.hold} scrub={scrub} mix={mix !== undefined} send={send} />;
 
   if (!docked && !place.open)
@@ -82,7 +96,9 @@ export function Panel({ source, docked = false, bar }: PanelProps) {
         style={{ left: place.x, top: place.y }}
         onPointerDown={drag}
       >
-        <span className="bp-name">{mix?.name ?? 'blits'}</span>
+        <span className="bp-name" title={mix?.name}>
+          {mix?.name ?? 'blits'}
+        </span>
         {clock}
         <button type="button" title="open" onClick={() => move(true)}>
           ⤢

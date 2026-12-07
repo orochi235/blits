@@ -114,3 +114,26 @@ it('lets an armed pick be turned off with no mix left on the page', async () => 
   expect(pick.disabled).toBe(false);
   await act(async () => root.unmount());
 });
+
+it('clears only the previous source’s outline when switching pages', async () => {
+  const { root, sent } = await open(true);
+  const fresh: Command[] = [];
+  const replacement: Source = {
+    subscribe(fn) {
+      fn({ kind: 'subjects', subjects: [{ id: 42, label: 'new subject' }] });
+      return () => {};
+    },
+    send(c) {
+      fresh.push(c);
+    },
+  };
+  try {
+    await act(async () => {
+      root.render(createElement(Panel, { docked: true, source: replacement }));
+    });
+    expect(lastOutline(sent)).toEqual({ kind: 'outline', subject: null });
+    expect(fresh).toEqual([]);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});

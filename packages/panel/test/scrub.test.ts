@@ -61,7 +61,7 @@ describe('the scrub bar', () => {
     await act(async () => {
       slide(scrub, '100', ['input', 'change']);
     });
-    expect(sent).toEqual([{ kind: 'seek', to: 100, seq: 1 }]);
+    expect(sent).toEqual([{ kind: 'seek', to: 100, seq: 1, viewer: expect.any(String) }]);
     expect(scrub.value).toBe('100');
     await act(async () => {
       emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 100, reach: 100 } });
@@ -109,6 +109,27 @@ describe('the scrub bar', () => {
     await act(async () => root.unmount());
   });
 
+  it('clears the previous mix’s clock and its queued readings on a mix switch', async () => {
+    const { root, emit, scrub } = await mount();
+    await act(async () => {
+      emit(held(1000, 0));
+      await frame();
+    });
+    const step = document.querySelector<HTMLButtonElement>('[title="step one frame"]');
+    expect(step?.disabled).toBe(false);
+    await act(async () => {
+      emit(held(2000, 0));
+      emit({ kind: 'picked', mix: 2, subject: null });
+    });
+    expect(step?.disabled).toBe(true);
+    expect(scrub.disabled).toBe(true);
+    await act(async () => {
+      await frame();
+    });
+    expect(step?.disabled).toBe(true);
+    await act(async () => root.unmount());
+  });
+
   it('reaches as far as any reading went, even one drawn over in the same frame', async () => {
     const { root, emit, scrub } = await mount();
     await act(async () => {
@@ -121,6 +142,18 @@ describe('the scrub bar', () => {
       await frame();
     });
     expect(Number(scrub.max)).toBe(1016);
+    await act(async () => root.unmount());
+  });
+
+  it('disables stepping when the held clock cannot advance', async () => {
+    const { root, emit, scrub } = await mount();
+    await act(async () => {
+      emit({ kind: 'hold', hold: { ...held(1000, 0).hold, canStep: false } });
+      await frame();
+    });
+    const step = document.querySelector<HTMLButtonElement>('[title="step one frame"]');
+    expect(step?.disabled).toBe(true);
+    expect(scrub.disabled).toBe(false);
     await act(async () => root.unmount());
   });
 
@@ -156,7 +189,7 @@ describe('the scrub bar', () => {
     await act(async () => {
       slide(scrub, '100', ['input']);
     });
-    expect(sent.at(-1)).toEqual({ kind: 'seek', to: 100, seq: 1 });
+    expect(sent.at(-1)).toEqual({ kind: 'seek', to: 100, seq: 1, viewer: expect.any(String) });
     // A reading sent before the page handled the seek.
     await act(async () => {
       emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 900, reach: 100, seek: 0 } });
@@ -170,4 +203,110 @@ describe('the scrub bar', () => {
     expect(scrub.value).toBe('120');
     await act(async () => root.unmount());
   });
+});
+
+it.each([false, true])(
+  'clears an acknowledged=%s seek when the page behind the same source changes',
+  async (acknowledged) => {
+    const { source, emit } = slow();
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(Panel, { source, docked: true })));
+    try {
+      await act(async () => {
+        emit({
+          kind: 'mixes',
+          mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+        });
+        emit({ kind: 'picked', mix: 1, subject: null });
+        emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 1000, reach: 0, seek: 0 } });
+        await frame();
+      });
+      const scrub = host.querySelector('.bp-scrub') as HTMLInputElement;
+      await act(async () => {
+        slide(scrub, '300', ['input']);
+      });
+      if (acknowledged)
+        await act(async () => {
+          emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 350, reach: 0, seek: 1 } });
+          await frame();
+        });
+      expect(scrub.value).toBe(acknowledged ? '350' : '300');
+      await act(async () => {
+        emit({ kind: 'hold', hold: { state: 'free', rate: 1, now: 0, reach: 0, seek: 0 } });
+        emit({ kind: 'hold', hold: { state: 'held', rate: 0, now: 900, reach: 0, seek: 0 } });
+        await frame();
+      });
+      expect(scrub.value).toBe('900');
+    } finally {
+      await act(async () => root.unmount());
+    }
+  },
+);
+
+it('acknowledges only the requesting viewer, even when responses share a frame', async () => {
+  const { source, emit, sent } = slow();
+  const host = document.body.appendChild(document.createElement('div'));
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      createElement(
+        'div',
+        null,
+        createElement(Panel, { source, docked: true }),
+        createElement(Panel, { source, docked: true }),
+      ),
+    ),
+  );
+  try {
+    await act(async () => {
+      emit({
+        kind: 'mixes',
+        mixes: [{ id: 1, name: 'show', release: '', channels: [], history: null }],
+      });
+      emit({ kind: 'picked', mix: 1, subject: null });
+      emit({
+        kind: 'hold',
+        hold: { state: 'held', rate: 0, now: 900, reach: 0, seek: 0, seekAck: null },
+      });
+      await frame();
+    });
+    const [a, b] = [...host.querySelectorAll<HTMLInputElement>('.bp-scrub')];
+    if (!a || !b) throw new Error('missing scrub controls');
+    await act(async () => {
+      slide(a, '100', ['input']);
+      slide(b, '300', ['input']);
+    });
+    const [first, second] = sent.filter((c) => c.kind === 'seek');
+    expect(first?.seq).toBe(second?.seq);
+    expect(first?.viewer).not.toBe(second?.viewer);
+    const answer = (c: typeof first, now: number) => {
+      if (c?.viewer === undefined || c.seq === undefined)
+        throw new Error('missing viewer identifier');
+      emit({
+        kind: 'hold',
+        hold: {
+          state: 'held',
+          rate: 0,
+          now,
+          reach: 0,
+          seek: c.seq,
+          seekAck: { viewer: c.viewer, seq: c.seq },
+        },
+      });
+    };
+    await act(async () => {
+      answer(first, 120);
+      await frame();
+    });
+    expect([a.value, b.value]).toEqual(['120', '300']);
+    await act(async () => {
+      answer(second, 320);
+      answer(first, 160);
+      await frame();
+    });
+    expect([a.value, b.value]).toEqual(['160', '160']);
+  } finally {
+    await act(async () => root.unmount());
+  }
 });

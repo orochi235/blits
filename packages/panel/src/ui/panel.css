@@ -23,8 +23,13 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100vw;
+  flex-wrap: wrap;
   border-radius: 999px;
   cursor: grab;
+  touch-action: none;
 }
 
 .bp-window {
@@ -50,6 +55,7 @@
   border-bottom: 1px solid var(--wzl-border);
   background: var(--wzl-surface-sunken);
   cursor: grab;
+  touch-action: none;
   flex-wrap: wrap;
 }
 
@@ -91,7 +97,11 @@
 
 .bp-name {
   font-weight: 600;
+  min-width: 0;
+  max-width: min(24ch, 32vw);
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .bp-time {
@@ -206,4 +216,8 @@
   border-radius: 0;
   box-shadow: none;
   resize: none;
+}
+
+.bp-docked .bp-bar {
+  touch-action: auto;
 }

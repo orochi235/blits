@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { Command, HoldInfo, Source } from '../protocol.js';
 
 const RATES = [0, 0.1, 0.25, 0.5, 1, 2];
@@ -10,32 +10,47 @@ export interface Scrub {
   /** Where the scrub bar shows the clock. */
   at: number;
   seek(to: number): void;
+  observe(reading: HoldInfo): boolean;
 }
 
 /** The scrub bar's reach and position, kept by the panel so they outlast the pill and window. */
 export function useScrub(hold: HoldInfo, frontier: number, source: Source): Scrub {
   // Where the scrub bar was put, shown until the page answers that seek, which can take frames:
   // without it the bar snaps back to a reading sent before the seek arrived.
-  const [sought, setSought] = useState<{
-    to: number;
-    seq: number;
-    on: HoldInfo;
-    source: Source;
-  } | null>(null);
+  type Pending = { to: number; seq: number; on: HoldInfo; source: Source };
+  const [sought, setSought] = useState<Pending | null>(null);
+  const pending = useRef<Pending | null>(null);
   const seq = useRef(0);
-  const answered =
-    sought === null ||
-    sought.source !== source ||
-    // An agent that does not number seeks answers with the first reading after one.
-    (hold.seek === undefined ? sought.on !== hold : hold.seek >= sought.seq);
+  const [viewer] = useState(() => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36));
+  const observe = useCallback(
+    (reading: HoldInfo) => {
+      const seek = pending.current;
+      if (seek === null) return false;
+      const ack = reading.seekAck;
+      const answered =
+        ack === undefined
+          ? reading.seek === undefined
+            ? seek.on !== reading
+            : reading.seek >= seek.seq
+          : ack !== null && ack.viewer === viewer && ack.seq >= seek.seq;
+      if (seek.source === source && reading.state === 'held' && !answered) return false;
+      pending.current = null;
+      setSought(null);
+      return true;
+    },
+    [source, viewer],
+  );
   return {
     frontier,
-    at: answered ? hold.now : sought.to,
+    at: sought?.source === source && hold.state === 'held' ? sought.to : hold.now,
+    observe,
     seek: (to) => {
-      // Past any number another panel on the same page has used, so its answers count as later.
-      seq.current = Math.max(seq.current, hold.seek ?? 0) + 1;
-      setSought({ to, seq: seq.current, on: hold, source });
-      source.send({ kind: 'seek', to, seq: seq.current });
+      const next = Math.max(seq.current, hold.seek ?? 0) + 1;
+      seq.current = next;
+      const request = { to, seq: next, on: hold, source };
+      pending.current = request;
+      setSought(request);
+      source.send({ kind: 'seek', to, seq: next, viewer });
     },
   };
 }
@@ -75,7 +90,7 @@ export function Clock({
       </button>
       <button
         type="button"
-        disabled={!timed}
+        disabled={!timed || hold.canStep === false}
         title="step one frame"
         onClick={() => send({ kind: 'step', ms: STEP_MS })}
       >

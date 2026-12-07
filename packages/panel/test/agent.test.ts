@@ -105,13 +105,33 @@ describe('the agent', () => {
     expect(last('hold')?.hold.state).toBe('held');
     a.send({ kind: 'step', ms: 50 });
     expect(m.now).toBe(150);
-    a.send({ kind: 'seek', to: 20, seq: 3 });
+    a.send({ kind: 'seek', to: 20, seq: 3, viewer: 'panel-a' });
     expect(m.now).toBe(20);
     expect(last('hold')?.hold.seek).toBe(3);
+    expect(last('hold')?.hold.seekAck).toEqual({ viewer: 'panel-a', seq: 3 });
     a.send({ kind: 'mix', id: ids.find((x) => x.name === 'agent-d')?.id as number });
     expect(last('hold')?.hold.state).toBe('free');
     expect(m.seek).toBe(Object.getPrototypeOf(m).seek);
     expect(other).toBeDefined();
+  });
+
+  it('reports whether the held mix can step at its own rate', () => {
+    const m = mix<unknown, Pose>(K, { name: 'agent-step-rate' });
+    m.cue({ patch: clock, start: 0 });
+    m.sync(0);
+    m.sync(100);
+    m.rate = 0;
+    const { a, last } = setup();
+    const id = last('mixes')?.mixes.find((x) => x.name === 'agent-step-rate')?.id as number;
+    a.send({ kind: 'mix', id });
+    a.send({ kind: 'hold', on: true });
+    expect(last('hold')?.hold.canStep).toBe(false);
+    a.send({ kind: 'hold', on: false });
+    m.rate = 1;
+    m.sync(200);
+    a.send({ kind: 'hold', on: true });
+    a.send({ kind: 'rate', rate: 0 });
+    expect(last('hold')?.hold.canStep).toBe(true);
   });
 
   it('holds a transport: seeks and steps every mix on it, and keeps the hold across them', () => {

@@ -10,6 +10,30 @@ section here.
 
 ### Fixed
 
+- Clear stale voice weights and plan data as soon as a new subject or mix is selected.
+
+- Clear the old clock controls immediately when switching mixes.
+
+- Disable the frame-step button while the mix cannot advance.
+
+- Concurrent panels keep their pending scrubs until the agent acknowledges their own request. Wire peers may include a viewer identifier and echo it in seekAck.
+
+- The scrubber forgets earlier requests when its page releases the clock or is replaced.
+
+- Switching the mounted panel to a different page clears the old outline without clearing any outline on the new page.
+
+- Subject search matches both forms of lowercase Greek sigma and canonically equivalent accented labels.
+
+- Dragging a floating panel by touch moves the panel instead of scrolling the page.
+
+- The collapsed panel shortens long mix names to keep its Open button on screen.
+
+- The floating panel can start a new drag after collapsing or docking during a previous drag.
+
+- Dragging respects viewport and panel size changes and never reverts the open state.
+
+- Host links and other interactive controls in the floating panel bar keep their own pointer gestures.
+
 - Bounds overlays follow the horizontal and vertical scales of the host’s screen coordinates.
 
 - Custom outlines display across the full rectangle even when a projected axis is flipped.

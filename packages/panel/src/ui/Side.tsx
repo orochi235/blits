@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Command, Source, SubjectInfo, VoiceInfo } from '../protocol.js';
 import type { State } from './state.js';
 
@@ -11,24 +11,20 @@ export function useOutline(
   source: Source,
   listed: readonly SubjectInfo[],
 ): (id: number | null) => void {
-  const [hovered, setHovered] = useState<number | null>(null);
-  const outlined = useRef<number | null>(null);
+  const outlined = useRef<{ source: Source; id: number } | null>(null);
   const hover = (id: number | null) => {
-    outlined.current = id;
-    setHovered(id);
+    outlined.current = id === null ? null : { source, id };
     source.send({ kind: 'outline', subject: id });
   };
   useEffect(() => {
-    if (hovered !== null && !listed.some((x) => x.id === hovered)) {
-      outlined.current = null;
-      setHovered(null);
-      source.send({ kind: 'outline', subject: null });
-    }
+    const current = outlined.current;
+    if (current?.source === source && !listed.some((x) => x.id === current.id)) hover(null);
   });
   useEffect(
     () => () => {
-      if (outlined.current !== null) source.send({ kind: 'outline', subject: null });
+      if (outlined.current?.source !== source) return;
       outlined.current = null;
+      source.send({ kind: 'outline', subject: null });
     },
     [source],
   );
