@@ -1,0 +1,290 @@
+{
+ "run": 55,
+ "area": "rapier.physics",
+ "commit": "fe9862922792323f1dd83b7908737dabb79e4822",
+ "on": "main",
+ "ledgerCommit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T18:37:19.526Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "fe9862922792323f1dd83b7908737dabb79e4822",
+   "defects": [
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/world.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts",
+      "src/engine/history/tape/tape.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/physics.ts",
+      "packages/rapier/src/world.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/world.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/world.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/holds.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/frames.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/frames.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/frames.ts",
+      "packages/rapier/src/store.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "packages/rapier/src/store.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 165e4d5c14 (guided)",
+     "sha": "165e4d5c14"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 165e4d5c14 (guided)",
+     "sha": "165e4d5c14"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 165e4d5c14 (guided)",
+     "sha": "165e4d5c14"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 165e4d5c14 (guided)",
+     "sha": "165e4d5c14"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 165e4d5c14 (guided)",
+     "sha": "165e4d5c14"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d92b36aa0c (guided)",
+     "sha": "d92b36aa0c"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 17cb22850b (guided)",
+     "sha": "17cb22850b"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed d92b36aa0c (guided)",
+     "sha": "d92b36aa0c"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 08f5a88703 (guided)",
+     "sha": "08f5a88703"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 165e4d5c14 (guided)",
+     "sha": "165e4d5c14"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d4a3016c78 (guided)",
+     "sha": "d4a3016c78"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d4a3016c78 (guided)",
+     "sha": "d4a3016c78"
+    },
+    {
+     "id": "D12",
+     "verdict": "not fixed",
+     "line": "[D12] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 1248776078 (guided)",
+     "sha": "1248776078"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed feb0f81ba8 (guided)",
+     "sha": "feb0f81ba8"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 165e4d5c14 (guided)",
+     "sha": "165e4d5c14"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 0da7087f66 (guided)",
+     "sha": "0da7087f66"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 504c3aa8d7 (guided)",
+     "sha": "504c3aa8d7"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour55-rapier.physics-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 17,
+     "total": 17
+    },
+    "tip": "40bb78d94098736835ce118601c54c0e32ab7051"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 33.04598333333333,
+   "guided": true
+  }
+ ],
+ "relanded": "2026-12-07T19:10:23.181Z"
+}
