@@ -7,6 +7,7 @@ import { useFocused, useReducedMotion, useVisible, useWidth } from './hooks';
 import { type Ink, readInk } from './ink';
 import { Ledger } from './Ledger';
 import { Player } from './player';
+import { usePref } from './prefs';
 import { FRAME, type Frame, type Scene } from './scene';
 import { settled, useSettle } from './settle';
 import { onSpace } from './space';
@@ -71,6 +72,10 @@ const REPEAT_SHOWN: Record<Repeat, { label: string; title: string }> = {
   loop: { label: '↻ Loop', title: 'Plays to the end, then starts over' },
   once: { label: '→ Once', title: 'Plays to the end, then stops' },
 };
+
+const openOf = (kept: string | null): boolean => kept !== 'closed';
+const keptOpen = (open: boolean): string => (open ? 'open' : 'closed');
+const repeatOf = (kept: string | null): Repeat => REPEATS.find((r) => r === kept) ?? 'boomerang';
 
 const noConfig = { defaults: () => ({}) } as unknown as Schema<never>;
 
@@ -145,37 +150,11 @@ function ExplainerBody<I, O, C>({
     return [...byTrack.values()];
   }, [built, config, duration, name]);
 
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(TRACKS_KEY) !== 'closed';
-    } catch {
-      return true;
-    }
-  });
-  const toggle = () =>
-    setOpen((was) => {
-      try {
-        localStorage.setItem(TRACKS_KEY, was ? 'closed' : 'open');
-      } catch {}
-      return !was;
-    });
-
-  const [repeat, setRepeat] = useState<Repeat>(() => {
-    try {
-      const kept = localStorage.getItem(REPEAT_KEY);
-      return REPEATS.find((r) => r === kept) ?? 'boomerang';
-    } catch {
-      return 'boomerang';
-    }
-  });
+  const [open, setOpen] = usePref(TRACKS_KEY, openOf, keptOpen);
+  const toggle = () => setOpen(!open);
+  const [repeat, setRepeat] = usePref(REPEAT_KEY, repeatOf, String);
   const flip = () =>
-    setRepeat((was) => {
-      const next = REPEATS[(REPEATS.indexOf(was) + 1) % REPEATS.length] ?? 'boomerang';
-      try {
-        localStorage.setItem(REPEAT_KEY, next);
-      } catch {}
-      return next;
-    });
+    setRepeat(REPEATS[(REPEATS.indexOf(repeat) + 1) % REPEATS.length] ?? 'boomerang');
 
   const reduced = useReducedMotion();
   const [playing, setPlaying] = useState(!reduced);
