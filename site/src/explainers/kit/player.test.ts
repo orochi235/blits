@@ -175,4 +175,16 @@ describe('the explainer player', () => {
     expect(p.at(0).t).toBe(0);
     p.close();
   });
+
+  it('runs an event on a frame boundary once', () => {
+    let runs = 0;
+    const counted: Scene<string, Pose, object> = {
+      ...scene,
+      events: () => [{ at: 2 * FRAME, run: () => runs++ }],
+    };
+    const p = new Player(counted, {}, { name: 'player-boundary', duration: 1000 });
+    p.at(5 * FRAME);
+    expect(runs).toBe(1);
+    p.close();
+  });
 });

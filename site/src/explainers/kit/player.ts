@@ -206,7 +206,8 @@ export class Player<I, O, C> {
     let ran = false;
     if (k > this.reached) {
       for (const e of this.events) {
-        if (e.at > t - FRAME && e.at <= t) {
+        // The bound the frame before used as its top, computed the same way, so no event lands in both.
+        if (e.at > (k - 1) * FRAME && e.at <= t) {
           ran = true;
           e.run(this.main.mix, this.main.handles);
           this.solos.forEach((solo, i) => {
