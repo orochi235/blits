@@ -2,6 +2,7 @@ import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
+import { transport } from '../../../src/engine/time/transport/transport.js';
 import { patch } from '../../../src/values/motion/patch.js';
 
 interface Pose {
@@ -92,5 +93,31 @@ describe('an anchor on a gone voice under reduced motion', () => {
     const f2 = follow();
     m.sync(320);
     expect([startOf(m, f1.id), startOf(m, f2.id)]).toEqual([10_000, 10_000]);
+  });
+});
+
+// docs/schema.html, Score: a query naming a score looks in every mix on the transport.
+describe('a query naming a score across mixes', () => {
+  it('still finds a forgotten voice after a query for another name found none', () => {
+    const t = transport();
+    const a = mix<Row, Pose>(K, { transport: t, name: 'a' });
+    const b = mix<Row, Pose>(K, { transport: t, name: 'b' });
+    t.sync(0);
+    a.cue({ patch: hold(100), name: 'intro', score: 'show', start: 0, loop: false });
+    t.sync(150);
+    t.sync(160);
+    b.cue({
+      patch: hold(100),
+      loop: false,
+      anchor: { start: { with: { score: 'show', name: 'missing' } } },
+    });
+    t.sync(170);
+    const y = b.cue({
+      patch: hold(1000),
+      loop: false,
+      anchor: { start: { after: { score: 'show', name: 'intro' } } },
+    });
+    t.sync(180);
+    expect(y.state).toBe('live');
   });
 });

@@ -262,12 +262,13 @@ function timeOf<I, O>(
   const forgotten = new Pick(resolver, now);
   for (let i = 0; i < mixes.length; i++) {
     const m = mixes[i] as Mixer<I, O>;
+    // Whether it keeps any forgotten voice on the score, matched by this query or not: one it keeps
+    // holds it on the score's list for every query.
     let departed = false;
-    for (const d of m.departed.all)
-      if (departedMatches(d, q, score, anywhere, owner)) {
-        forgotten.take(d.id, d.marks[mark], true);
-        departed = true;
-      }
+    for (const d of m.departed.all) {
+      if (d.score === score) departed = true;
+      if (departedMatches(d, q, score, anywhere, owner)) forgotten.take(d.id, d.marks[mark], true);
+    }
     if (score === undefined || m.projecting || mix.projecting) {
       for (const v of [...m.gone, ...m.cued])
         if (matches(v)) picked.take(v.id, markOf(m, v, mark), v.state === 'done');
