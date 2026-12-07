@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../../src/engine/fold/channels.js';
+import { mix } from '../../../../src/engine/mix/mixer.js';
+import type { BookedHit, BookOptions, Marked, MixOptions } from '../../../../src/types.js';
+import { patch } from '../../../../src/values/motion/patch.js';
+import { messages, thrownLater } from '../../../later.js';
+
+interface Pose {
+  x: number;
+}
+const K = kit<Pose>({ x: sum() });
+interface Part {
+  id: string;
+}
+const still = patch<Part, Pose>(400, () => ({ x: 1 }), { writes: ['x'] });
+
+interface Took {
+  name: string;
+  when: number;
+  lateBy: number;
+  canceled: boolean;
+}
+
+/** What an item is called in a test: a hit's event, a mark's name and mark. */
+function nameOf(item: Marked | BookedHit): string {
+  if ('hit' in item) return `${String(item.event)}#${item.pass}`;
+  return item.mark === undefined ? (item.name ?? '') : `${item.mark}`;
+}
+
+/**
+ * A mix with a booker on an outside clock that reads host time plus 1000, and what it took. A take
+ * of an item named in `throwing` returns a cancel that throws the first time.
+ */
+function booked(
+  opts: Partial<BookOptions> = {},
+  mixOpts: MixOptions<Part, Pose> = {},
+  throwing: string[] = [],
+) {
+  const m = mix<Part, Pose>(K, mixOpts);
+  let host = 0;
+  const clock = { skew: 1000 };
+  const took: Took[] = [];
+  const booker = m.book({
+    clock: () => host + clock.skew,
+    ahead: 100,
+    late: 40,
+    take(item, when, lateBy) {
+      const name = nameOf(item);
+      const t: Took = { name, when, lateBy, canceled: false };
+      took.push(t);
+      let threw = !throwing.includes(name);
+      return {
+        cancel: () => {
+          if (!threw) {
+            threw = true;
+            throw new Error(`cancel ${name}`);
+          }
+          t.canceled = true;
+        },
+      };
+    },
+    ...opts,
+  });
+  const sync = (t: number) => {
+    host = t;
+    m.sync(t);
+  };
+  return { m, booker, clock, took, sync };
+}
+
+describe('a booker whose cancel throws', () => {
+  it('cancels the rest and lets go of the mix', () => {
+    const { m, booker, took, sync } = booked({}, {}, ['whoosh#0']);
+    m.cue({
+      patch: still,
+      loop: false,
+      hits: [
+        { at: 50, event: 'whoosh' },
+        { at: 60, event: 'clunk' },
+      ],
+    });
+    sync(0);
+    const errors = thrownLater(() => booker.cancel());
+    expect(messages(errors)).toEqual(['cancel whoosh#0']);
+    expect(took.find((t) => t.name === 'clunk#0')?.canceled).toBe(true);
+    sync(16);
+    expect(took).toHaveLength(2);
+  });
+
+  it('finishes the sync whose retraction threw, and takes nothing twice', () => {
+    const { m, took, sync } = booked({}, {}, ['clunk#0']);
+    const h = m.cue({ patch: still, loop: false, hits: [{ at: 200, event: 'clunk' }] });
+    sync(0);
+    sync(112);
+    m.announce('x', { at: 150 });
+    h.rate = 2;
+    const errors = thrownLater(() => {
+      sync(128);
+      sync(144);
+    });
+    expect(messages(errors)).toEqual(['cancel clunk#0']);
+    expect(took.filter((t) => t.name === 'x')).toHaveLength(1);
+  });
+
+  it('finishes the sync whose mark retraction threw, and takes nothing twice', () => {
+    const { m, took, sync } = booked({}, {}, ['start']);
+    m.cue({ patch: still, loop: false, start: 80 });
+    sync(0);
+    m.announce('a', { at: 30 });
+    m.rate = 2;
+    const errors = thrownLater(() => {
+      sync(10);
+      sync(20);
+    });
+    expect(messages(errors)).toEqual(['cancel start']);
+    expect(took.filter((t) => t.name === 'a')).toHaveLength(1);
+  });
+});

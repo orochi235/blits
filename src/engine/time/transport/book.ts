@@ -113,6 +113,7 @@ export class Book<I, O> implements Booker {
     const prev = Number.isNaN(this.prev) ? host.now : this.prev;
     this.prev = host.now;
     this.round++;
+    this.due.length = 0;
 
     this.marks(now);
     this.hits(now, prev);
@@ -142,9 +143,9 @@ export class Book<I, O> implements Booker {
   cancel(): void {
     if (this.canceled) return;
     this.canceled = true;
-    for (const b of this.marked.values()) if (b.time > this.last) b.taken?.cancel();
+    for (const b of this.marked.values()) if (b.time > this.last) retract(b);
     for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (b.time > this.last) b.taken?.cancel();
+      for (const b of t.booked.values()) if (b.time > this.last) retract(b);
     this.marked.clear();
     this.tracks.clear();
     this.host.unhook(this);
@@ -157,9 +158,9 @@ export class Book<I, O> implements Booker {
   sought(): void {
     if (this.canceled) return;
     const last = this.last;
-    for (const b of this.marked.values()) if (b.time > last) b.taken?.cancel();
+    for (const b of this.marked.values()) if (b.time > last) retract(b);
     for (const t of this.tracks.values())
-      for (const b of t.booked.values()) if (b.time > last) b.taken?.cancel();
+      for (const b of t.booked.values()) if (b.time > last) retract(b);
     this.marked.clear();
     this.tracks.clear();
     const host = this.host;
@@ -201,7 +202,7 @@ export class Book<I, O> implements Booker {
       const b = marked.get(key);
       if (b !== undefined) {
         if (b.time <= now || this.stands(b, m.timestamp)) continue;
-        b.taken?.cancel();
+        retract(b);
         marked.delete(key);
       }
       const { order: _, ...item } = m;
@@ -209,7 +210,7 @@ export class Book<I, O> implements Booker {
     }
     for (const [key, b] of marked)
       if (!seen.has(key)) {
-        if (b.time > now) b.taken?.cancel();
+        if (b.time > now) retract(b);
         marked.delete(key);
       }
   }
@@ -242,7 +243,7 @@ export class Book<I, O> implements Booker {
         if (b.time <= now) continue;
         const time = this.timeOfHit(voice, hits, Math.floor(key / n), key % n, end);
         if (this.stands(b, time)) continue;
-        b.taken?.cancel();
+        retract(b);
         t.booked.delete(key);
         moved = true;
       }
@@ -285,7 +286,7 @@ export class Book<I, O> implements Booker {
     }
     for (const [voice, t] of this.tracks) {
       if (t.met === round) continue;
-      for (const b of t.booked.values()) if (b.time > now) b.taken?.cancel();
+      for (const b of t.booked.values()) if (b.time > now) retract(b);
       this.tracks.delete(voice);
     }
   }
@@ -302,6 +303,15 @@ export class Book<I, O> implements Booker {
     const t = voice.timeAt(pass * voice.duration + (hits[i] as Hit).at);
     if (!Number.isFinite(t) || (end !== undefined && t >= end)) return undefined;
     return this.host.hostOf(t);
+  }
+}
+
+/** Cancels a booking's take, its throw put off so the scan or teardown under way goes on. */
+function retract(b: Booking): void {
+  try {
+    b.taken?.cancel();
+  } catch (err) {
+    throwLater(err);
   }
 }
 

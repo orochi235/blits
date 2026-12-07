@@ -8,6 +8,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A booker whose `take` returned a cancel that throws goes on: `cancel()` still retracts every other
+  booking and lets go of the mix, and a sync whose retraction threw finishes, where it used to leave
+  items queued that the next sync took twice.
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
 - `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an
