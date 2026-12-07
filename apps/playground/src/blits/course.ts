@@ -178,6 +178,20 @@ export function* tracing(
   }
 }
 
+function unwrapTurn(row: readonly number[]): number[] {
+  let previous = Number.NaN;
+  let offset = 0;
+  return row.map((turn) => {
+    if (Number.isFinite(previous) && Number.isFinite(turn)) {
+      const changed = turn - previous;
+      if (changed > 180) offset -= 360;
+      if (changed < -180) offset += 360;
+    } else offset = 0;
+    previous = turn;
+    return turn + offset;
+  });
+}
+
 /**
  * Each voice's and group's track: its weight, and for a voice, the channel of its own that moves
  * most, or its color where it moves only that.
@@ -193,8 +207,10 @@ export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
     let range = 1e-9;
     const rows = traces?.values.get(id);
     NUMBERS.forEach(([name], j) => {
-      const row = rows?.[j];
-      if (!row || row.length === 0) return;
+      const sampled = rows?.[j];
+      if (!sampled || sampled.length === 0) return;
+      const row =
+        name === 'turn' && w.comp.rules?.turn?.rule === 'angle' ? unwrapTurn(sampled) : sampled;
       let min = Infinity;
       let max = -Infinity;
       for (const v of row) {
