@@ -122,7 +122,9 @@ export class Mirrors {
     this.asked.clear();
     for (const m of this.by.values()) m.detach();
     this.by.clear();
+    this.list = [];
     this.placed = [];
+    this.length = 0;
     this.moved = true;
   }
 }
