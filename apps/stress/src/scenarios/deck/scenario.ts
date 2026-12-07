@@ -119,7 +119,10 @@ export const deck: Make = ({ seed, size, lanes }) => {
       if (cp.mid) checkedMid++;
       const poses = [
         { label: 'live', values: cp.values },
-        ...runs.map(({ ms, got }) => ({ label: `fresh at ${(1000 / ms).toFixed(0)} fps`, values: got })),
+        ...runs.map(({ ms, got }) => ({
+          label: `fresh at ${(1000 / ms).toFixed(0)} fps`,
+          values: got,
+        })),
       ];
       const invalid = poses.flatMap(({ label, values }) => {
         const k = values.findIndex((value) => !Number.isFinite(value));

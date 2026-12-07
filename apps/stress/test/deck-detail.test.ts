@@ -67,7 +67,11 @@ test('the deck draws only active builds and centers labels in short cards', () =
   const d = build(0, 0.05, undefined);
   const fillText = vi.fn();
   const fillRect = vi.fn();
-  const ctx = { fillText, fillRect, textBaseline: 'alphabetic' } as unknown as CanvasRenderingContext2D;
+  const ctx = {
+    fillText,
+    fillRect,
+    textBaseline: 'alphabetic',
+  } as unknown as CanvasRenderingContext2D;
   try {
     draw(d, ctx, 500, 120);
     expect(fillRect).toHaveBeenCalledTimes(1);
