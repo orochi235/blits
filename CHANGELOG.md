@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A read ahead made before the first sync stops at each known start and mark on the way, so a signal
+  weight that keeps state carries it from there, where it met the subject only at the time read.
 - A read back with history to a time before the first frame throws, as one older than the history
   reaches does, where it read the mix as it stands.
 - `project` throws a `RangeError` for a time that is not a finite number, as `sync` and `seek` do,

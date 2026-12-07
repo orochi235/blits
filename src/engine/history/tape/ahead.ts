@@ -109,7 +109,8 @@ function resting(c: Transport): boolean {
  * announced. Infinity where there is none.
  */
 function nextEvent(transport: Transport, c: Transport, t: number): number {
-  const now = c.now;
+  // Before the first sync the clock reads NaN, and every known event is still ahead.
+  const now = Number.isNaN(c.now) ? Number.NEGATIVE_INFINITY : c.now;
   let e = Number.POSITIVE_INFINITY;
   const call = nextStamp(transport);
   if (call !== undefined) e = call.at;

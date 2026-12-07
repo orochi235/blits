@@ -502,3 +502,22 @@ describe('a read back with history', () => {
     expect(() => m.project(-10)).toThrow(/older than this mix's history reaches/);
   });
 });
+
+describe('a read ahead before the first sync', () => {
+  it('stops at a known start on the way, as syncing there would', () => {
+    const a = { id: 'a' };
+    const still = patch<Part, Pose>(10_000, () => ({ x: 1 }), { writes: ['x'] });
+    const build = () => {
+      const m = mix<Part, Pose>(K, { name: 'm' });
+      m.cue({ patch: still, start: 96, weight: slew(level<Part>(1), { riseMs: 100, from: 0 }) });
+      return m;
+    };
+    const live = build();
+    live.sync(96);
+    live.probe(a);
+    live.sync(112);
+    const want = live.probe(a).x;
+    expect(want).toBeGreaterThan(0);
+    expect(build().project(112).probe(a).x).toBeCloseTo(want, 9);
+  });
+});
