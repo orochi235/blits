@@ -50,7 +50,7 @@ export interface FlowDiagramProps {
   onMove?: (moves: readonly NodeMove[]) => void;
   /** Set to let a port be dragged onto another; hears the two, in the order dragged. */
   onConnect?: (from: FlowEnd, to: FlowEnd) => void;
-  /** Which pairs of ports `onConnect` may hear. Default: any two. */
+  /** Which pairs of ports `onConnect` may hear. Default: any two distinct ports. */
   canConnect?: (from: FlowEnd, to: FlowEnd) => boolean;
   /** The tone each port of a node is drawn in, by its compass name; null hides it. Default: all
    *  four, in the flow's tone. */
@@ -163,7 +163,7 @@ export function FlowDiagram({
           { node: a.nodeId, port: a.id },
           { node: b.nodeId, port: b.id },
         ) ??
-          a !== b),
+          (a.nodeId !== b.nodeId || a.id !== b.id)),
       portOptions: {
         shape: 'circle',
         sizePx: 9,
