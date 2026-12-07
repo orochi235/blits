@@ -82,6 +82,12 @@ export function flowOf(comp: Composition, faulted: ReadonlySet<string> = new Set
       hue: v.hue,
       ...(faulted.has(v.id) ? { faulted: true } : {}),
     });
+    if (v.patch.kind === 'fn') {
+      for (const field of ['at', 'state', 'step'] as const) {
+        const code = v.patch[field];
+        if (code !== undefined) b.feed(id, field, code);
+      }
+    }
     const steps: [Step, string][] = [];
     for (const field of STEPS) {
       const e = v[field];

@@ -206,6 +206,15 @@ export class Builder {
     return found;
   }
 
+  /** Signal dependencies of a callback that runs in its owner rather than as a separate step. */
+  feed(owner: string, field: string, code: string): void {
+    const parsed = parseExpression(code);
+    if (parsed === null) return;
+    const { root, source } = parsed;
+    for (const input of this.inputs(root, source, `${owner}:patch:${field}`, freeReferences(root)))
+      this.edge(input, owner);
+  }
+
   /** The node of `expr`, which `field` of `owner` is: a voice's, a group's or a blend's node id. */
   field(owner: string, field: (typeof STEPS)[number], expr: Expr): string {
     const path = `${owner}:${field}`;
