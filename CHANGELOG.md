@@ -10,6 +10,14 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - A development error about something blits already warned about is reported, where the earlier
   warning used to silence it.
+- `checkPatch` compares every own property, symbol-keyed and nonenumerable ones included, an
+  array's length, a regular expression's pattern and flags, 0 against -0, and which parts of a
+  value are one object held in two places, so a change to any of them is no longer missed.
+- `checkPatch` copies a Node `Buffer` on the subject rather than viewing its bytes, keeps a `Map`
+  or `Set` subclass's prototype, and takes a class instance whose own field covers an inherited
+  getter, where it used to miss a changed byte, flag an unchanged subclass, or throw.
+- `checkPatch` sees a clone that shares anything of its state: a map key, a view's bytes, a
+  symbol-keyed object, or a mutable object behind a frozen one.
 - `checkDriver` keeps a copy of each frame's output, so a driver whose `output()` returns one
   object it rewrites in place is compared frame by frame rather than flagged on its first frame.
 - `checkDriver` seeks back to the mix time a frame played at, so a scene whose mix runs at a rate

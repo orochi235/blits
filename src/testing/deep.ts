@@ -4,65 +4,100 @@ declare function structuredClone<T>(value: T): T;
 /** `v` through `structuredClone`, as a history store keeps what `pack` gives. */
 export const roundTrip = <T>(v: T): T => structuredClone(v);
 
-type Keyed = Record<PropertyKey, unknown>;
+type TypedArrayOf = new (from: ArrayBufferView) => ArrayBufferView;
+const typedArrayProto: object = Object.getPrototypeOf(Uint8Array.prototype);
+
+/** The stock typed array class `v` is made by, beneath any subclass such as Node's `Buffer`. */
+function typedBaseOf(v: ArrayBufferView): TypedArrayOf {
+  let proto = Object.getPrototypeOf(v);
+  while (Object.getPrototypeOf(proto) !== typedArrayProto) proto = Object.getPrototypeOf(proto);
+  return proto.constructor as TypedArrayOf;
+}
 
 /**
- * A copy of `v` to compare against later, made before anything can change it: dates, maps, sets
- * and typed arrays copied with their contents, other objects with their prototype and own keys,
- * shared and cyclic parts kept so, and functions as they are.
+ * The own keys a snapshot copies and `equal` compares: every one, symbols and nonenumerable ones
+ * included, less an array's `length` and a buffer's or view's, whose contents are compared whole.
+ */
+function keysOf(x: object): PropertyKey[] {
+  if (x instanceof ArrayBuffer || ArrayBuffer.isView(x)) return [];
+  const keys = Reflect.ownKeys(x);
+  return Array.isArray(x) ? keys.filter((k) => k !== 'length') : keys;
+}
+
+/** A new object of `x`'s kind and prototype holding its date, pattern or bytes, with no own keys. */
+function shellOf(x: object): object {
+  const made =
+    x instanceof Date
+      ? new Date(x.getTime())
+      : x instanceof RegExp
+        ? new RegExp(x.source, x.flags)
+        : x instanceof ArrayBuffer
+          ? x.slice(0)
+          : x instanceof DataView
+            ? new DataView(x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength))
+            : ArrayBuffer.isView(x)
+              ? new (typedBaseOf(x))(x)
+              : x instanceof Map
+                ? new Map()
+                : x instanceof Set
+                  ? new Set()
+                  : Array.isArray(x)
+                    ? new Array(x.length)
+                    : Object.create(Object.getPrototypeOf(x));
+  const proto = Object.getPrototypeOf(x);
+  if (Object.getPrototypeOf(made) !== proto) Object.setPrototypeOf(made, proto);
+  return made;
+}
+
+/**
+ * A copy of `v` to compare against later, made before anything can change it: dates, patterns,
+ * maps, sets and typed arrays copied with their contents, each object with its prototype and every
+ * own property as it is defined, shared and cyclic parts kept so, and functions as they are.
  */
 export function snapshot<T>(v: T): T {
-  const made = new Map<object, unknown>();
+  const made = new Map<object, object>();
   const copy = (x: unknown): unknown => {
     if (typeof x !== 'object' || x === null) return x;
-    if (made.has(x)) return made.get(x);
-    if (x instanceof Date) return keep(x, new Date(x.getTime()));
-    if (x instanceof ArrayBuffer) return keep(x, x.slice(0));
-    if (ArrayBuffer.isView(x))
-      return keep(
-        x,
-        x instanceof DataView
-          ? new DataView(x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength))
-          : (x as unknown as { slice(): unknown }).slice(),
-      );
-    if (x instanceof Map) {
-      const out = keep(x, new Map());
-      for (const [k, e] of x) out.set(copy(k), copy(e));
-      return out;
+    const was = made.get(x);
+    if (was !== undefined) return was;
+    const out = shellOf(x);
+    made.set(x, out);
+    if (x instanceof Map) for (const [k, e] of x) Map.prototype.set.call(out, copy(k), copy(e));
+    else if (x instanceof Set) for (const e of x) Set.prototype.add.call(out, copy(e));
+    for (const k of keysOf(x)) {
+      const d = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
+      if ('value' in d) d.value = copy(d.value);
+      Object.defineProperty(out, k, d);
     }
-    if (x instanceof Set) {
-      const out = keep(x, new Set());
-      for (const e of x) out.add(copy(e));
-      return out;
-    }
-    const out = keep(
-      x,
-      (Array.isArray(x) ? new Array(x.length) : Object.create(Object.getPrototypeOf(x))) as Keyed,
-    );
-    for (const k of Object.keys(x)) out[k] = copy((x as Keyed)[k]);
     return out;
-  };
-  const keep = <C>(x: object, c: C): C => {
-    made.set(x, c);
-    return c;
   };
   return copy(v) as T;
 }
 
 /**
- * Whether `a` and `b` hold the same data: NaN equals NaN, dates, maps, sets and typed arrays
- * compare by contents in order, other objects by prototype and own keys, and a cycle ends the walk.
+ * Whether `a` and `b` hold the same data: values compare as `Object.is` does, dates, patterns,
+ * maps, sets and typed arrays by contents in order, other objects by prototype and every own
+ * property, and where one holds an object in two places the other must too.
  */
 export function equal(a: unknown, b: unknown): boolean {
-  const met = new Map<object, Set<object>>();
+  const ab = new Map<object, object>();
+  const ba = new Map<object, object>();
   const eq = (x: unknown, y: unknown): boolean => {
-    if (x === y || (Number.isNaN(x) && Number.isNaN(y))) return true;
-    if (typeof x !== 'object' || typeof y !== 'object' || x === null || y === null) return false;
-    const pairs = met.get(x) ?? new Set<object>();
-    if (pairs.has(y)) return true;
-    met.set(x, pairs.add(y));
+    if (typeof x !== 'object' || typeof y !== 'object' || x === null || y === null)
+      return Object.is(x, y);
+    const paired = ab.get(x);
+    if (paired !== undefined) return paired === y;
+    if (ba.has(y)) return false;
+    ab.set(x, y);
+    ba.set(y, x);
+    if (x === y) return true;
     if (Object.getPrototypeOf(x) !== Object.getPrototypeOf(y)) return false;
-    if (x instanceof Date) return eq(x.getTime(), (y as Date).getTime());
+    if (x instanceof Date && !Object.is(x.getTime(), (y as Date).getTime())) return false;
+    if (
+      x instanceof RegExp &&
+      (x.source !== (y as RegExp).source || x.flags !== (y as RegExp).flags)
+    )
+      return false;
     if (x instanceof ArrayBuffer)
       return sameBytes(new Uint8Array(x), new Uint8Array(y as ArrayBuffer));
     if (ArrayBuffer.isView(x)) return sameBytes(bytesOf(x), bytesOf(y as ArrayBufferView));
@@ -74,12 +109,17 @@ export function equal(a: unknown, b: unknown): boolean {
         const [yk, yv] = yi.next().value as [unknown, unknown];
         if (!eq(xk, yk) || !eq(xv, yv)) return false;
       }
-      return true;
     }
-    const kx = Object.keys(x);
-    if (kx.length !== Object.keys(y).length) return false;
-    for (const k of kx)
-      if (!Object.hasOwn(y, k) || !eq((x as Keyed)[k], (y as Keyed)[k])) return false;
+    if (Array.isArray(x) && x.length !== (y as unknown[]).length) return false;
+    const kx = keysOf(x);
+    if (kx.length !== keysOf(y).length) return false;
+    for (const k of kx) {
+      const dx = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
+      const dy = Object.getOwnPropertyDescriptor(y, k);
+      if (dy === undefined || 'value' in dx !== 'value' in dy) return false;
+      if ('value' in dx ? !eq(dx.value, dy.value) : dx.get !== dy.get || dx.set !== dy.set)
+        return false;
+    }
     return true;
   };
   return eq(a, b);
@@ -93,37 +133,65 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
+/** What `x` holds, each with its path from `at`: own data properties, map keys and entries, set entries, and a view's buffer. */
+function* partsOf(x: object, at: string): Generator<[unknown, string]> {
+  if (x instanceof Map) {
+    let i = 0;
+    for (const [k, v] of x) {
+      yield [k, `${at} key ${i}`];
+      yield [v, `${at} entry ${i++}`];
+    }
+  } else if (x instanceof Set) {
+    let i = 0;
+    for (const v of x) yield [v, `${at} entry ${i++}`];
+  } else if (ArrayBuffer.isView(x)) yield [x.buffer, `${at}.buffer`];
+  for (const k of keysOf(x)) {
+    const d = Object.getOwnPropertyDescriptor(x, k) as PropertyDescriptor;
+    if (!('value' in d)) continue;
+    yield [
+      d.value,
+      Array.isArray(x) || typeof k === 'symbol' ? `${at}[${String(k)}]` : `${at}.${k}`,
+    ];
+  }
+}
+
+/** Whether nothing can change `x` itself: frozen, and not a kind whose contents a freeze leaves writable. */
+const inert = (x: object): boolean =>
+  Object.isFrozen(x) &&
+  !(
+    x instanceof Map ||
+    x instanceof Set ||
+    x instanceof WeakMap ||
+    x instanceof WeakSet ||
+    x instanceof Date ||
+    x instanceof ArrayBuffer ||
+    ArrayBuffer.isView(x)
+  );
+
 /**
- * Where a copy still holds an object of its source rather than its own, as a path from `name`;
- * undefined when it holds none. A frozen object can be shared, as nothing can change it.
+ * Where a copy holds an object reachable from its source rather than its own, as a path from
+ * `name`; undefined when it holds none. A frozen object can be shared, as nothing can change it,
+ * but what it holds is looked through, and a frozen map, set, date or buffer still changes.
  */
 export function sharedIn(copy: unknown, source: unknown, name: string): string | undefined {
+  const theirs = new Set<object>();
+  const reach = (x: unknown) => {
+    if (typeof x !== 'object' || x === null || theirs.has(x)) return;
+    theirs.add(x);
+    for (const [part] of partsOf(x, '')) reach(part);
+  };
+  reach(source);
   const met = new Set<object>();
-  const walk = (x: unknown, y: unknown, at: string): string | undefined => {
-    if (typeof x !== 'object' || typeof y !== 'object' || x === null || y === null)
-      return undefined;
-    if (x === y) return Object.isFrozen(x) ? undefined : at;
+  const walk = (x: unknown, at: string): string | undefined => {
+    if (typeof x !== 'object' || x === null) return undefined;
+    if (theirs.has(x) && !inert(x)) return at;
     if (met.has(x)) return undefined;
     met.add(x);
-    if ((x instanceof Map || x instanceof Set) && (y instanceof Map || y instanceof Set)) {
-      const yi = y.values();
-      let i = 0;
-      for (const v of x.values()) {
-        const found = walk(v, yi.next().value, `${at} entry ${i++}`);
-        if (found !== undefined) return found;
-      }
-      return undefined;
-    }
-    for (const k of Object.keys(x)) {
-      if (!Object.hasOwn(y, k)) continue;
-      const found = walk(
-        (x as Keyed)[k],
-        (y as Keyed)[k],
-        Array.isArray(x) ? `${at}[${k}]` : `${at}.${k}`,
-      );
+    for (const [part, path] of partsOf(x, at)) {
+      const found = walk(part, path);
       if (found !== undefined) return found;
     }
     return undefined;
   };
-  return walk(copy, source, name);
+  return walk(copy, name);
 }
