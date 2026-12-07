@@ -16,6 +16,7 @@ import {
 } from '@msb235/blits/gpu';
 import { demo } from '../demo';
 import { type Grid, gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import { frameTime } from '../loop';
 
 interface Cell {
   x: number;
@@ -136,6 +137,7 @@ export default demo((d) => {
 
   function start(device: GpuDevice | null): void {
     const show = transport({ history: d.history(4 * EVERY) });
+    show.sync(frameTime());
     let m: Mix<Cell, Flash> | undefined;
     let draw = () => {};
     let grid: Grid | undefined;
