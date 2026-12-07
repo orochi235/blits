@@ -327,6 +327,7 @@ describe('mix.owns', () => {
     o.fade({ over: 0 });
     expect(() => m.cue({ patch: ten, owner: o })).toThrow(/left/);
     const p = m.owns({});
+    // @ts-expect-error owners only support whole-owner fades
     expect(() => p.fade({ subject: a })).toThrow(/whole/);
   });
 

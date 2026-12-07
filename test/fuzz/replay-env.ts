@@ -119,10 +119,19 @@ export function apply(e: Env, op: Op): void {
         if (op.start !== undefined) spec.start = m.timestamp + op.start;
         const o = op.owner !== undefined ? e.hs.get(op.owner) : undefined;
         if (o) spec.owner = o;
-        if (op.remap !== undefined) spec.remap = op.remap;
         if (e.mode.transport) spec.score = 's';
-        e.hs.set(op.id, op.span ? m.span({ ...spec, ...op.span }) : m.owns(spec));
-        if (op.span) e.spans.add(op.id);
+        if (op.span) {
+          if (op.remap !== undefined)
+            throw new Error(
+              'blits: a span lays its children out on its own clock, so it takes no remap; remap a child',
+            );
+          const { remap: _, ...base } = spec;
+          e.hs.set(op.id, m.span({ ...base, ...op.span }));
+          e.spans.add(op.id);
+        } else {
+          if (op.remap !== undefined) spec.remap = op.remap;
+          e.hs.set(op.id, m.owns(spec));
+        }
         break;
       }
       case 'blend': {
