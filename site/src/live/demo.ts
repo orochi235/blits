@@ -37,11 +37,14 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
     const d: Demo = {
       root,
       history,
-      options: (name, more = {}, ms = KEPT) => ({
-        name,
-        ...(more.transport ? {} : { history: history(ms) }),
-        ...more,
-      }),
+      options: (name, more = {}, ms = KEPT) => {
+        const { history: own, ...rest } = more;
+        return {
+          name,
+          ...rest,
+          ...(rest.transport ? {} : { history: 'history' in more ? own : history(ms) }),
+        };
+      },
       on: (target, type, fn) => {
         target.addEventListener(type, fn as EventListener);
         undo.push(() => target.removeEventListener(type, fn as EventListener));
@@ -75,6 +78,7 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
       note.className = 'live-failed';
       note.textContent = `This demo could not start: ${err instanceof Error ? err.message : String(err)}`;
       root.replaceChildren(note);
+      undo.push(() => note.remove());
     }
     return stop;
   };

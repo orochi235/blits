@@ -36,10 +36,15 @@ export function cueLayers(
   const layers = new Map<string, Layer>();
   // A voice cued before the mix's first frame starts at its time 0.
   const clock = () => (Number.isNaN(m.now) ? 0 : m.now);
+  const retire = (layer: Layer) => {
+    const voice = layer.voice;
+    if (voice?.state === 'fading') voice.rise({ over: 0 });
+    voice?.fade({ over: 0 });
+    layer.voice = null;
+  };
   const weigh = (layer: Layer, w: number) => {
     if (!(w > 0)) {
-      layer.voice?.fade({ over: 0 });
-      layer.voice = null;
+      retire(layer);
     } else if (layer.voice) layer.voice.weight = w;
     else {
       layer.voice = cueLayer(m, b, layer.spec, w);
@@ -57,7 +62,7 @@ export function cueLayers(
     if (v === undefined) continue;
     const known = layers.get(name);
     if (typeof v === 'object') {
-      known?.voice?.fade({ over: 0 });
+      if (known) retire(known);
       add(name, v, true);
     } else if (known) weigh(known, weightOf(known.spec, v));
     else throw new Error(`bree: no layer named ${name}`);
@@ -68,8 +73,7 @@ export function cueLayers(
       if (!layer) throw new Error(`bree: no layer named ${name}`);
       if (params) {
         // Fresh params start the layer's loop over.
-        layer.voice?.fade({ over: 0 });
-        layer.voice = null;
+        retire(layer);
         layer.spec = { ...layer.spec, params: { ...layer.spec.params, ...params } };
         layer.from = clock();
       }

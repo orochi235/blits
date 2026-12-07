@@ -1,6 +1,7 @@
 import { input, kit, mix, patch, sum } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
-import { frameTime, loop } from './loop';
+import { demo } from './demo';
+import { frameTime } from './loop';
 import { COLS, type Dot, field, ROWS } from './start/field';
 
 interface DotPose {
@@ -17,8 +18,9 @@ const ripple = patch<Dot, DotPose>(1600, (phase) => ({ lift: Math.sin(phase * 2 
 // Duration 0: no passes, so it holds until faded.
 const swell = patch<Dot, DotPose>(0, () => ({ size: 1 }), { writes: ['size'] });
 
-export default function run(root: HTMLElement): () => void {
-  const stage = field(root);
+export default demo((d) => {
+  const stage = field(d.root);
+  d.stops(stage.stop);
 
   // A signal is a 0..1 number from outside the clock. This one is how near the pointer is.
   const near = input<Dot>((dot) => {
@@ -31,6 +33,7 @@ export default function run(root: HTMLElement): () => void {
     name: 'get started: canvas',
     history: { ms: 10_000, tape: createHistory },
   });
+  d.closes(m);
   // Synced to now first, so the ripple starts from the middle on the first frame drawn.
   m.sync(frameTime());
   // One voice reaches all 480 dots, each delayed by its distance from the middle.
@@ -39,7 +42,7 @@ export default function run(root: HTMLElement): () => void {
   m.cue({ patch: swell, weight: near });
 
   const pose = m.pose();
-  const stop = loop(m, root, (now) => {
+  d.frame(m, (now) => {
     m.sync(now);
     stage.clear();
     for (const dot of stage.dots) {
@@ -52,9 +55,4 @@ export default function run(root: HTMLElement): () => void {
       );
     }
   });
-
-  return () => {
-    stop();
-    m.close();
-  };
-}
+});
