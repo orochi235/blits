@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { patch } from '../../../src/values/motion/patch.js';
 import { at, make, marksOf, type Pose, part, type Row } from '../../arc-fixtures.js';
@@ -124,5 +125,15 @@ describe('arc parts', () => {
     });
     m.arc({ name: 'w', enter: { name: 'e', patch: part('a', 100) } });
     expect(seen).toContain('e');
+  });
+
+  it('plays an elapsed part again on a seek of its handle back under history', () => {
+    const m = make({ history: { ms: 10_000, tape } });
+    const h = m.arc({ enter: { patch: part('a', 100) }, active: { patch: part('b', 300) } });
+    expect(at(m, 150)).toEqual([0, 1, 0]);
+    at(m, 200);
+    h.seek(50);
+    expect(at(m, 200)).toEqual([1, 0, 0]);
+    expect(at(m, 300)).toEqual([0, 1, 0]);
   });
 });

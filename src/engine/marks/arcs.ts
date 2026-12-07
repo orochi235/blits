@@ -230,8 +230,8 @@ function noteArc<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 }
 
 /**
- * Lets each arc's parts leave once the blend after them is over, and the arc itself at its end:
- * played, as a voice that ran its passes is.
+ * Lets each arc's parts leave once the blend after them is over, except under history, and the arc
+ * itself at its end: played, as a voice that ran its passes is.
  */
 export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
   for (const voice of mix.owners ?? []) {
@@ -245,6 +245,8 @@ export function settleArcs<I, O>(mix: Mixer<I, O>, now: number): void {
       retireArc(mix, voice, Number.POSITIVE_INFINITY);
       continue;
     }
+    // Under history a part stays with its arc, quiet, so a seek of the arc back can bring it in.
+    if (mix.opts.history !== undefined) continue;
     const segs = segments(arc, hold);
     const half = mix.reduced ? 0 : arc.blend / 2;
     for (const child of [...(voice.holding?.children ?? [])]) {

@@ -162,6 +162,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `arc` checks every part before it cues any voice, so a refused part throws with nothing of the arc
   left playing, and tells `onWake` listeners once the whole arc is cued; a refused part used to
   leave the owner and the parts before it cued, and a listener used to run before the parts existed.
+- Under `history`, an arc keeps a part that has played with it, quiet, until the arc leaves, so a
+  `seek` of the arc's handle back into the part plays it again; the part used to leave once it
+  played, and the arc showed nothing there.
 
 ## 1.8.2
 
