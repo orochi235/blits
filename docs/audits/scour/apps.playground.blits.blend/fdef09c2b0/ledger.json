@@ -1,0 +1,841 @@
+{
+ "area": "apps.playground.blits.blend",
+ "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+ "files": [
+  "apps/playground/src/blits/blend.ts",
+  "apps/playground/src/blits/cueGroups.ts",
+  "apps/playground/src/blits/fit.ts",
+  "apps/playground/src/blits/same.ts",
+  "apps/playground/src/blits/wire.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.320516,
+   "minutes": 2.447483333333333,
+   "at": "2026-12-07T15:22:55.028Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.304068,
+   "minutes": 2.1954833333333332,
+   "at": "2026-12-07T15:25:07.874Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2597924,
+   "minutes": 1.7891,
+   "at": "2026-12-07T15:26:56.112Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A fit step's fault counter can overwrite a voice's counter",
+   "where": "apps/playground/src/blits/cueGroups.ts:169 (cueAll, keep)",
+   "severity": "low",
+   "scenario": "Load a composition with a span whose ID is g, a custom fit at index zero, and a voice whose distinct ID is g span.fit.0. Both counters use the same map key, so one entry overwrites the other in cue order and the editor can show faults for the wrong expression.",
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts",
+    "apps/playground/src/app/FitSteps.tsx",
+    "apps/playground/src/blits/compile.ts",
+    "apps/playground/src/app/GroupPanel.tsx",
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "design",
+   "cause": "generated fault keys share the namespace of authored IDs",
+   "confidence": "sure",
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D2",
+   "claim": "Dragging an announced mark creates an anchor to the diagram ID suffix",
+   "where": "apps/playground/src/blits/wire.ts:106 (wired)",
+   "severity": "medium",
+   "scenario": "Drag the default-score mark “beat” onto a voice's start → the diagram node is `mark::beat`, so the saved anchor waits for “:beat” and never resolves to “beat”. A named score is likewise folded into the name instead of being passed separately.",
+   "fix": [
+    "apps/playground/src/blits/timing.ts",
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "mark node ID decoded as an item ID",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Wiring a timing edge can create a placement cycle",
+   "where": "apps/playground/src/blits/wire.ts:109 (wired)",
+   "severity": "medium",
+   "scenario": "Place sibling B after A, then drag B's end to A's start → Both accepts the connection and saves mutually dependent placements, then cueing refuses the cycle. The score editor refuses the equivalent edit before saving it.",
+   "size": "function",
+   "cause": "shape validation checks ownership cycles only",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A nested span's parent-fit priority overwrites its own span priority",
+   "where": "apps/playground/src/blits/cueGroups.ts:163 (cueAll)",
+   "severity": "medium",
+   "scenario": "Give a nested span weak own priority and required placement priority in its parent → cueing flattens the hints onto the span spec and supplies required to both consumers, silently losing the configured weak priority.",
+   "fix": [
+    "src/types/voice.ts",
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "two authored priorities share one engine spec field",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D4",
+    "sightings": [
+     1,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "Wiring between blend members creates a shared anchor one member cannot resolve",
+   "where": "apps/playground/src/blits/wire.ts:80 (placed)",
+   "severity": "medium",
+   "scenario": "Drag blend member A's end to member B's start → the edit copies `{ after: \"A\" }` to B and A. A's anchor names itself and, with no announced mark of that name, blits refuses to cue the blend. The score editor explicitly refuses links within one blend.",
+   "size": "function",
+   "cause": "validates endpoints before propagating the anchor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "An invalid blend member's cue error is attributed to the first member.",
+   "where": "apps/playground/src/blits/cueGroups.ts:214 (cueMembers)",
+   "severity": "medium",
+   "scenario": "Give only the second blend member a hit at 600 ms on a 300 ms patch. Blits rejects the entire cue, but the playground attaches the error to the first member, while the member with the bad hit and the other omitted members receive no error. Selecting the second member gives no indication why it failed.",
+   "size": "function",
+   "cause": "batch cue errors are always attributed to the lead",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D8",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Extra fields in saved span hints can override unrelated cue settings.",
+   "where": "apps/playground/src/blits/cueGroups.ts:163 (ready)",
+   "severity": "low",
+   "scenario": "Load a composition with a finite voice under a span, top-level voice weight 1, and hints `{\"faster\":2,\"weight\":0}`. The loader accepts the extra property, and copying the whole hints object overwrites the compiled weight, silently muting the voice. Only span hint fields should affect the cue spec.",
+   "size": "function",
+   "cause": "unfiltered hints merged into the cue spec",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D9",
+    "sightings": [
+     2
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "A shared blend signal reports runtime faults only on the first member.",
+   "where": "apps/playground/src/blits/cueGroups.ts:205 (cueMembers)",
+   "severity": "medium",
+   "scenario": "Select the second member and enter a blend signal that compiles but throws when sampled. Both members use that signal, and the editor exposes it on either member, but the second member's fault counter stays at zero even while the signal fails. The fault should be visible wherever the shared expression is edited.",
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts",
+    "apps/playground/src/app/BlendField.tsx"
+   ],
+   "size": "function",
+   "cause": "shared runtime diagnostics stored only under the lead voice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D10",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A queue span makes the stops of a blend play at different times",
+   "where": "apps/playground/src/blits/cueGroups.ts:207 (cueAll.cueMembers)",
+   "severity": "medium",
+   "scenario": "Put two 300 ms voices under one default queue span and blend them at a constant 0.5. The member specs match and the editor accepts the blend. cueAll removes their starts, and the span then fits the two handles as separate sequential children. Each half of the blend plays in its own slot, so the expected midpoint never appears. The blend needs a shared slot or a diagnostic that explains the incompatible layout.",
+   "fix": [
+    "apps/playground/src/blits/cueBlend.ts",
+    "src/engine/time/spans.ts"
+   ],
+   "size": "design",
+   "cause": "span layout treats blend alternatives as successive children",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D12",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A user role can collide with the full mix's generated blend role",
+   "where": "apps/playground/src/blits/cueGroups.ts:207 (cueAll.cueMembers)",
+   "severity": "low",
+   "scenario": "Cue a blend first, then cue an independent voice with the authored role \"blend:1\" on the same channel. The transport starts allocating at 1, so mix.blend gives its members that same role. The full mix folds the independent voice into the blend's alternatives, while the solo mix uses the blend's authored role and keeps them separate. Changing cue order can change which role collides.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/fold/roles/roles.ts"
+   ],
+   "size": "design",
+   "cause": "generated blend roles share the user role namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.groupEdits",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D13",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Wiring a mark to a same-named item rejects valid cross-score anchors.",
+   "where": "apps/playground/src/blits/wire.ts:76 (placed)",
+   "severity": "medium",
+   "scenario": "Announce a mark named \"beat\" on score \"guide\", then drag it to the start of a top-level voice named \"beat\" on the default score. The name check returns before markQueryFor can produce the unambiguous query { name: \"beat\", score: \"guide\" }. The target cannot answer that cross-score query itself, so the diagram should allow the link.",
+   "size": "function",
+   "cause": "name equality conflates item and announced-mark sources",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ]
+  },
+  {
+   "id": "D12",
+   "claim": "Setting an unused blend role can change another blend.",
+   "where": "apps/playground/src/blits/blend.ts:92 (setBlend)",
+   "severity": "low",
+   "scenario": "Import a composition with a valid empty-string voice ID and an existing blend whose shared fields differ, such as after hand-editing one member's rate. Call setBlend for a role with no members. The fallback empty ID selects that unrelated voice as the lead and copies its rate over the other blend members before pruning the unused role. Setting an unused role should leave other voices alone.",
+   "size": "line",
+   "cause": "missing lead represented by a valid voice ID",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Wiring rejects an anchor with an independent fallback.",
+   "where": "apps/playground/src/blits/wire.ts:87 (placed)",
+   "severity": "medium",
+   "scenario": "A starts at the earlier of B's end and an announced beat. Drag A's end to B's start. The cycle check follows the B branch of A's any anchor and rejects the drop, even though the independent beat can start A and let both voices play. The engine checks that every branch waits on itself before refusing an any anchor.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "wire cycle detection treats any anchors as all anchors",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Joining a blend can copy a self-referential anchor onto the joining voice.",
+   "where": "apps/playground/src/blits/blend.ts:104 (withVoice)",
+   "severity": "medium",
+   "scenario": "Put voice A in a blend and set it to start after ordinary sibling B ends. Edit B's role to join A's blend. The edit copies A's start-after-B anchor to B. The cue rejects B's anchor as waiting on itself and neither blend member is cued. The role change should preserve a playable blend or be refused.",
+   "size": "function",
+   "cause": "role changes propagate anchors without checking the resulting dependencies",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Large fit lists throw during compilation.",
+   "where": "apps/playground/src/blits/fit.ts:23 (fitOf)",
+   "severity": "low",
+   "scenario": "Load a generated composition with a span fit array of 200000 condense steps, a shape the loader accepts. fitOf spreads all steps into one function call, which exceeds the browser's argument limit. That throw occurs while building the group spec, before the cue's error handler, so the playground cannot compile the composition. A too-large list should produce a field error or be processed without spreading it.",
+   "fix": [
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "unbounded persisted fit array spread into call arguments",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Sharing a blend mark can make a composition impossible to reload.",
+   "where": "apps/playground/src/blits/blend.ts:61 (follow)",
+   "severity": "medium",
+   "scenario": "Enable a blend on a 1000 ms voice with a mark at 800 ms and a 500 ms voice of the same role. The second voice inherits the mark while keeping its shorter patch. The saved composition now fails the loader's per-patch mark range check. Editing a shared mark on the longer voice can produce the same result.",
+   "fix": [
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "shared marks copied without checking member patch lengths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Blending a keys voice can copy its current-value option onto an incompatible patch.",
+   "where": "apps/playground/src/blits/blend.ts:61 (follow)",
+   "severity": "medium",
+   "scenario": "Give a keys voice `from: 'current'` and blend its role with a function-patch voice. Enabling the blend from that first voice copies the setting to the function patch. The engine rejects the complete blend because only keys patches take this setting. Both voices could play before the edit.",
+   "fix": [
+    "apps/playground/src/app/VoiceColumn.tsx"
+   ],
+   "size": "function",
+   "cause": "blend edits apply patch-specific options without checking every member",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Blend cue order changes which voice answers a last-by-tag anchor.",
+   "where": "apps/playground/src/blits/cueGroups.ts:224 (cueAll)",
+   "severity": "medium",
+   "scenario": "Place A, B, C, and D in that score order. Blend A with C, give B and C the tag `lead`, and anchor D to the end of the last `lead`. Give B and C different patch durations. The score shows C last, but cueAll submits C with A before B, so the engine picks B and D starts at the wrong time.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts",
+    "apps/playground/src/blits/groups.ts",
+    "apps/playground/src/blits/timing.ts"
+   ],
+   "size": "design",
+   "cause": "the score and resolver use different ordering for nonadjacent blend members",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Wiring can miss a placement cycle that passes through a plain owner's end.",
+   "where": "apps/playground/src/blits/wire.ts:87 (placed)",
+   "severity": "medium",
+   "scenario": "Put a child in a plain owner, give both the same explicit score, and give the child an end anchor querying another voice on that score by an explicit score query. Wire the owner's end to that other voice's start, with both at the top level. The owner needs the child to end, and the child needs the other voice to start. The diagram accepts the cycle because its check omits dependencies from a plain owner's end to its children; blits rejects the cue.",
+   "fix": [
+    "apps/playground/src/blits/anchor.ts"
+   ],
+   "size": "function",
+   "cause": "cycle check omits implicit owner-to-child end dependencies",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A broken blend member moves the other members away from their displayed stops",
+   "where": "apps/playground/src/blits/cueGroups.ts:174 (cueAll)",
+   "severity": "medium",
+   "scenario": "Make a three-member blend and introduce a syntax error in the middle member's patch. Set the blend signal to 0.5 → the editor still shows the middle member as full at that value, but the two surviving members are each cued at half share. Leaving out the broken patch should not redistribute the authored stop positions.",
+   "fix": [
+    "apps/playground/src/blits/cueBlend.ts",
+    "apps/playground/src/app/BlendField.tsx",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "design",
+   "cause": "blend spacing calculated after filtering failed members",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.cueGroups",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D9",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A rejected blend member puts its cue error on the first member",
+   "where": "apps/playground/src/blits/cueGroups.ts:196 (cueAll)",
+   "severity": "medium",
+   "scenario": "Give the second member a hit at 600 ms on a 500 ms patch while the first has no invalid hits → the engine refuses the blend during member validation, but the playground reports the cue error against the first member. The diagnostic should identify the member whose hit needs correction.",
+   "fix": [
+    "apps/playground/src/blits/cueBlend.ts",
+    "src/engine/mix/mixer.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "size": "function",
+   "cause": "batch cue exception loses the rejected member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.cueGroups",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D5",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D10",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Blend cue errors can leave playing members without tracks or handles in the editor",
+   "where": "apps/playground/src/blits/cueGroups.ts:189 (cueAll, cueMembers)",
+   "severity": "medium",
+   "scenario": "Cue a blend whose second member anchors its start to itself, with both sharing that anchor as required → the first member can wait on the second by name, but cueing the second detects the cycle and throws. Blits has already inserted the first voice, while the playground records no member handles. The first voice remains pending in the mix without its normal editor representation.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "placement checks occur during sequential insertion and the error handler has no partial result",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.cueGroups",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D7",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D12",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "An invalid item reserves its name and prevents a valid item with the same name from cueing.",
+   "where": "apps/playground/src/blits/cueGroups.ts:141 (cueAll, ready)",
+   "severity": "medium",
+   "scenario": "Import two voices named \"pulse\", with a syntax error in the first voice's weight and a valid second voice → the first never cues, but the second is rejected as a duplicate, leaving neither voice playing. The reservation also survives a cue-time rejection.",
+   "size": "function",
+   "cause": "name reserved before successful cue",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.cueGroups",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D12",
+    "sightings": [
+     3
+    ],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D22",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "The reserved role `__proto__` cannot be made into a blend",
+   "where": "apps/playground/src/blits/blend.ts:81 (setBlend)",
+   "severity": "medium",
+   "scenario": "Give two voices the role `__proto__` and select a blend signal. Assigning that key to the ordinary object sets its prototype, so pruning sees no own entry and discards the blend.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "role keys assigned through an inherited setter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.cueGroups",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D19",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Undeclared roles can be mistaken for blends",
+   "where": "apps/playground/src/blits/blend.ts:36 (blendOf)",
+   "severity": "medium",
+   "scenario": "With a blend configured for another role, give a voice the role `constructor`. The inherited constructor passes the undefined check, so callers see a blend with no valid signal even though the role was never configured.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "blend lookup reads inherited properties",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.cueGroups",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D20",
+    "sightings": [
+     1,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Equivalent blend settings depend on JSON property order",
+   "where": "apps/playground/src/blits/blend.ts:46 (strayOf)",
+   "severity": "medium",
+   "scenario": "Import two members of the same blend with identical fades written as `{\"in\":100,\"out\":200}` and `{\"out\":200,\"in\":100}`. The loader accepts the file, but the blend compiler reports a stray fade and skips the second member even though the fade values match.",
+   "fix": [
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "equality compares order-sensitive serialization",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.cueGroups",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D21",
+    "sightings": [
+     1,
+     2
+    ],
+    "from": {
+     "area": "apps.playground.blits.composition",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D10",
+     "sightings": [
+      1,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "A fit callback that returns undefined can abort layout.",
+   "where": "apps/playground/src/blits/cueGroups.ts:57 (groupSpecOf), apps/playground/src/blits/fit.ts:23 (fitOf)",
+   "severity": "medium",
+   "scenario": "Give an over-budget span a code fit step such as (span, kids, plan) => { plan.allow = 100 } → the callback returns undefined without throwing, pipe forwards it, and the engine's fit check tries to read fields from it. The error bypasses the step fault counter and aborts the layout instead of retaining the incoming plan.",
+   "size": "function",
+   "cause": "code fit steps guard thrown exceptions but accept invalid return values",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/expr.ts",
+    "apps/playground/src/blits/cueGroups.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.cueGroups",
+    "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+    "id": "D22",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.blits.groupEdits",
+  "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2563816,
+    "minutes": 1.9458333333333333,
+    "at": "2026-12-07T15:13:36.424Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.37949879999999997,
+    "minutes": 2.0530500000000003,
+    "at": "2026-12-07T15:15:40.875Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.4029432,
+    "minutes": 2.5402666666666667,
+    "at": "2026-12-07T15:18:16.628Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   }
+  ]
+ },
+ "lines": 528
+}
