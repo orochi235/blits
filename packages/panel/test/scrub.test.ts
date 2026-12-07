@@ -123,4 +123,16 @@ describe('the scrub bar', () => {
     expect(Number(scrub.max)).toBe(1016);
     await act(async () => root.unmount());
   });
+
+  it('cannot step a held mix that has never synced', async () => {
+    const { root, emit } = await mount();
+    await act(async () => {
+      emit(held(Number.NaN, Number.NaN));
+      await frame();
+    });
+    expect(
+      (document.querySelector('button[title="step one frame"]') as HTMLButtonElement).disabled,
+    ).toBe(true);
+    await act(async () => root.unmount());
+  });
 });

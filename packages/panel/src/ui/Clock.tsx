@@ -41,6 +41,8 @@ export function Clock({
   send: (c: Command) => void;
 }) {
   const held = hold.state === 'held';
+  // A mix that has never synced has no time to step or scrub from.
+  const timed = held && Number.isFinite(hold.now);
   return (
     <>
       <button
@@ -60,7 +62,7 @@ export function Clock({
       </button>
       <button
         type="button"
-        disabled={!held}
+        disabled={!timed}
         title="step one frame"
         onClick={() => send({ kind: 'step', ms: STEP_MS })}
       >
@@ -70,7 +72,7 @@ export function Clock({
         type="range"
         className="bp-scrub"
         aria-label="scrub"
-        disabled={!held || !(scrub.frontier > hold.reach)}
+        disabled={!timed || !(scrub.frontier > hold.reach)}
         min={held ? hold.reach : 0}
         max={held ? scrub.frontier : 1}
         step="any"

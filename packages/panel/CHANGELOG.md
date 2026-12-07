@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel's step button is disabled while the held mix has never synced, which has nothing to
+  step, rather than enabled and doing nothing.
 - The panel's scrub bar reaches as far as every clock reading went, including readings that came
   in the same frame as a later one: it no longer loses the latest time when a seek answers within
   that frame, and no longer keeps an earlier hold's reach after the clock is freed and held again.
