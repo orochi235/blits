@@ -124,7 +124,7 @@ function prepare(law: Float64Array, t: number): void {
     case DRIFT:
       return;
     default:
-      timed.e = Math.exp(-t / (law[2] as number));
+      timed.e = t === 0 ? 1 : Math.exp(-t / (law[2] as number));
   }
 }
 
@@ -137,7 +137,7 @@ function solve(law: Float64Array, y0: number, v0: number, t: number): void {
   const form = law[0];
   if (form === UNDER) solveUnder(law, y0, v0);
   else if (form === CRITICAL) solveCritical(law, y0, v0, t);
-  else if (form === OVER) solveOver(law, y0, v0);
+  else if (form === OVER) solveOver(law, y0, v0, t);
   else if (form === DRIFT) solveDrift(y0, v0, t);
   else solveGlide(y0, v0);
 }
@@ -164,11 +164,16 @@ function solveCritical(law: Float64Array, y0: number, v0: number, t: number): vo
   solved.dy = e * b - w0 * y;
 }
 
-function solveOver(law: Float64Array, y0: number, v0: number): void {
+function solveOver(law: Float64Array, y0: number, v0: number, t: number): void {
+  if (t === 0) {
+    solved.y = y0;
+    solved.dy = v0;
+    return;
+  }
   const r1 = law[2] as number;
   const r2 = law[3] as number;
-  const a = (v0 - r2 * y0) / (r1 - r2);
-  const b = y0 - a;
+  const b = (r1 * y0 - v0) / (r1 - r2);
+  const a = y0 - b;
   const e1 = timed.e;
   const e2 = timed.e2;
   solved.y = a * e1 + b * e2;

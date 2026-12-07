@@ -14,6 +14,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Spring sampling preserves the release velocity at extreme damping and handles finite frequencies
+  and roots without overflowing intermediate ratios. Zero-stiffness springs with an unrepresentably
+  long time constant drift.
+
 - Motion history under an owner retains stretches reached by rewinds. Owner weight signals restore
   their historical state, and frozen children finish stepping at their clock crossings.
 

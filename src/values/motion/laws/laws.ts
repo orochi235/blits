@@ -36,18 +36,32 @@ export function springLaw(
     );
   const by = settleLaw(settle, settleBy);
   const slow = slowing(settleOn, k === 0, 'a spring with stiffness pulls toward its target');
-  const w0 = Math.sqrt(k / m);
-  // k·m can overflow or underflow where k/m does not, so its root is taken factor by factor then.
+  if (k === 0) {
+    const tau = m / c;
+    const law = Number.isFinite(tau) ? [COAST, by, tau, slow ? SPEED : 0, 0] : [DRIFT, by, 0, 0, 0];
+    return { law, slow };
+  }
+  const ratio = k / m;
+  const w0 = ratio > 0 && Number.isFinite(ratio) ? Math.sqrt(ratio) : Math.sqrt(k) / Math.sqrt(m);
+  // k·m can overflow or underflow where its root does not.
   const km = k * m;
-  const zeta = c / (2 * (km > 0 && km < Infinity ? Math.sqrt(km) : Math.sqrt(k) * Math.sqrt(m)));
+  const root = km > 0 && Number.isFinite(km) ? Math.sqrt(km) : Math.sqrt(k) * Math.sqrt(m);
+  const zeta = root > Number.MAX_VALUE / 2 ? c / 2 / root : c / (2 * root);
   let law: number[];
-  if (k === 0) law = c === 0 ? [DRIFT, by, 0, 0, 0] : [COAST, by, m / c, slow ? SPEED : 0, 0];
-  else if (zeta < 1) law = [UNDER, by, zeta, w0, w0 * Math.sqrt(1 - zeta * zeta)];
+  if (zeta < 1) law = [UNDER, by, zeta, w0, w0 * Math.sqrt(1 - zeta * zeta)];
   else if (zeta === 1) law = [CRITICAL, by, 0, w0, 0];
   else {
-    // The slow root as ω₀/(ζ+s), since ζ−s cancels to 0 once ζ is large.
-    const s = Math.sqrt(zeta - 1) * Math.sqrt(zeta + 1);
-    law = [OVER, by, -w0 / (zeta + s), -w0 * (zeta + s), 0];
+    // Scale by c/m and k/c so a large damping ratio never sits between the roots and the inputs.
+    const inverse = 1 / zeta;
+    const split = (1 + Math.sqrt((1 - inverse) * (1 + inverse))) / 2;
+    const fast = c / m;
+    law = [
+      OVER,
+      by,
+      -(k / c) / split,
+      -(Number.isFinite(fast) ? fast * split : (c * split) / m),
+      0,
+    ];
   }
   return { law, slow };
 }
