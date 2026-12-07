@@ -41,6 +41,7 @@ export function fadeNodes({ whole, picked, onFade, onRise }: FadeNodesProps) {
     .group({
       over: f
         .number(FADE.over)
+        .auto()
         .label('over')
         .range(0, 1e6)
         .input()
@@ -81,6 +82,7 @@ export function fadeNodes({ whole, picked, onFade, onRise }: FadeNodesProps) {
         : {
             deadline: f
               .number(FADE.deadline)
+              .auto()
               .label('deadline')
               .range(0, 1e9)
               .input()
