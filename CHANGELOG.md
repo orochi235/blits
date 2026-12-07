@@ -14,6 +14,18 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A `within` finder is read once per live frame and skips invalid indices. Nested probes and
+  projections do not overwrite another read's finder result.
+- Bounded diagnostics use current pass and target information, share scratch state within one
+  subject's check, and report invalid indices independently of clipping.
+- Bounded voices release dropped subject records even when they always use the general fold path.
+
+- Projected spatial signals read the positions and drops at the projected frame.
+
+- Spatial weights respect the positions of the mix that created them, clamp easing output to
+  the signal range, and handle invalid ball coordinates and shared dependencies consistently.
+- A negative `within` radius excludes every subject on all fold paths.
+
 - CPU probes take fresh subject answers after GPU fallback, a drop, device loss, or a backward seek that restores earlier records.
 
 - Tiny positive signal weights commit motion changes consistently with a CPU probe, even when the shader rounds them to zero.

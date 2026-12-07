@@ -1,4 +1,5 @@
 import type { Cut } from '../../history/seek/cut.js';
+import type { Mixer } from '../mixer.js';
 
 /**
  * Internal: what kind of read the mix is making right now, for patches that keep state of their own
@@ -7,6 +8,8 @@ import type { Cut } from '../../history/seek/cut.js';
 export const reading = {
   /** False while a projection reads: a patch must not commit anything then. */
   live: true,
+  /** Each live mix's stand-in while a projection reads its own spatial inputs. */
+  copies: null as ReadonlyMap<object, Mixer<unknown, unknown>> | null,
   /** The mix whose probe or pull is reading, whose notes a follower keeps; null outside one. */
   mix: null as object | null,
   /**

@@ -1,0 +1,240 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import type { Mixer } from '../../../../src/engine/mix/mixer.js';
+import { kit, level, max, mix, mul, patch } from '../../../../src/index.js';
+
+type Dot = { seed: number; x: number; y: number };
+type Pose = { gain: number; dark: number };
+const K = kit<Pose>({ gain: mul(), dark: max() });
+const glowPatch = () => patch<Dot, Pose>(1000, () => ({ gain: 1.5 }), { writes: ['gain'] });
+const flicker = () => patch<Dot, Pose>(180, (phase) => ({ gain: 1 + phase }), { writes: ['gain'] });
+
+afterEach(() => vi.restoreAllMocks());
+
+it.each([true, false])('rejects a negative within radius in all reads, lanes %s', (lanes) => {
+  const m = mix<Dot, Pose>(K, { lanes });
+  const dot = { seed: 0, x: 0, y: 0 };
+  const area = { x: 0, y: 0, r: 2 };
+  m.plot([dot], Float64Array.of(0, 0));
+  m.cue({ patch: glowPatch(), weight: () => 1, within: area, loop: true });
+  m.sync(0);
+  expect(m.probe(dot).gain).toBe(1.5);
+  area.r = -2;
+  m.sync(16);
+  expect(m.probe(dot).gain).toBe(1);
+  expect(m.project(16).probe(dot).gain).toBe(1);
+});
+
+it.each([true, false])('reuses the finder across a level refill, role %s', (role) => {
+  const m = mix<Dot, Pose>(K);
+  const dot = { seed: 0, x: 0, y: 0 };
+  const dim = level<Dot>(0);
+  m.plot([dot], Float64Array.of(0, 0));
+  let asks = 0;
+  const h = m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    loop: true,
+    ...(role ? { role: 'pair' } : {}),
+    within: {
+      find(out) {
+        out[0] = 0;
+        return ++asks === 1 ? 1 : 0;
+      },
+    },
+  });
+  m.cue({
+    patch: flicker(),
+    weight: dim,
+    loop: true,
+    ...(role ? { role: 'pair' } : {}),
+  });
+  m.sync(0);
+  m.probe(dot);
+  expect((m as Mixer<Dot, Pose>).lanes?.lanes.some((lane) => lane.voice.id === h.id)).toBe(true);
+  dim.set(0.5);
+  m.probe(dot);
+  expect(asks).toBe(1);
+  expect(h.weightOf(dot)).toBe(1);
+});
+
+it('does not replace a bounded fill’s remaining indices during a nested probe', () => {
+  const m = mix<Dot, Pose>(K);
+  const a = { seed: 0, x: 0, y: 0 };
+  const b = { seed: 1, x: 1, y: 0 };
+  const other = { seed: 2, x: 9, y: 0 };
+  m.plot([a, b, other], Float64Array.of(0, 0, 1, 0, 9, 0));
+  let nested = false;
+  let nestedCalls = 0;
+  m.cue({
+    name: 'outer',
+    patch: patch<Dot, Pose>(
+      100,
+      (phase, s) => {
+        if (nested && s === a) {
+          nestedCalls++;
+          m.probe(other);
+        }
+        return { gain: 1 + phase };
+      },
+      { writes: ['gain'] },
+    ),
+    weight: m.around({ x: 0, y: 0, r: 2 }, { ease: { steps: 1, jump: 'start' } }),
+    loop: true,
+  });
+  m.cue({
+    patch: patch<Dot, Pose>(0, () => ({ dark: 0.5 }), { writes: ['dark'] }),
+    weight: (s) => (s === other ? 1 : 0),
+    within: {
+      find(out) {
+        out[0] = 0;
+        out[1] = 2;
+        return 2;
+      },
+    },
+  });
+  m.sync(0);
+  for (const s of [a, b, other]) m.probe(s);
+  nested = true;
+  m.sync(32);
+  expect(m.probe(b).gain).toBeCloseTo(1.32);
+  expect(nestedCalls).toBeGreaterThan(0);
+  expect(
+    (m as Mixer<Dot, Pose>).lanes?.lanes.some((lane) => lane.voice.spec.name === 'outer'),
+  ).toBe(true);
+});
+
+it('does not stamp an index merely because it fits the finder buffer', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { seed: 0, x: 0, y: 0 };
+  for (let i = 0; i < 64; i++) m.place(i === 0 ? a : { seed: i, x: 0, y: 0 });
+  let index = 0;
+  m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    within: {
+      find(out) {
+        out[0] = index;
+        return 1;
+      },
+    },
+  });
+  m.sync(0);
+  expect(m.probe(a).gain).toBe(1.5);
+  m.place({ seed: 64, x: 0, y: 0 });
+  index = 65;
+  m.sync(16);
+  m.probe(a);
+  const later = { seed: 65, x: 0, y: 0 };
+  expect(m.place(later)).toBe(65);
+  expect(m.probe(later).gain).toBe(1);
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('found index 65'));
+  warn.mockRestore();
+});
+
+it('keeps a projected finder answer out of the live frame cache', () => {
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { seed: 0, x: 0, y: 0 };
+  const b = { seed: 1, x: 1, y: 0 };
+  m.plot([a, b], Float64Array.of(0, 0, 1, 0));
+  let index = 0;
+  m.cue({
+    patch: glowPatch(),
+    weight: () => 1,
+    within: {
+      find(out) {
+        out[0] = index;
+        return 1;
+      },
+    },
+  });
+  m.sync(0);
+  expect(m.project(0).probe(a).gain).toBe(1.5);
+  index = 1;
+  expect(m.probe(a).gain).toBe(1);
+  expect(m.probe(b).gain).toBe(1.5);
+});
+
+it('warns about invalid indices and clipping independently, at the current pass', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { seed: 0, x: 0, y: 0 };
+  const b = { seed: 1, x: 2.1, y: 0 };
+  m.plot([a, b], Float64Array.of(0, 0, 2.1, 0), { cell: 1 });
+  m.cue({
+    patch: patch<Dot, Pose>(70, () => ({ gain: 1.5 }), { writes: ['gain'] }),
+    weight: (s, setting) => (s === a || setting.pass >= 1 ? 1 : 0),
+    loop: true,
+    within: {
+      find(out) {
+        out[0] = 0;
+        out[1] = 10;
+        return 2;
+      },
+    },
+  });
+  for (let f = 0; f < 8; f++) {
+    m.sync(f * 10);
+    m.probe(a);
+  }
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('found index 10'));
+  expect(warn).toHaveBeenCalledWith(expect.stringContaining('within finder did not find'));
+  warn.mockRestore();
+});
+
+it('checks only reached subjects and shares keep state within each sampled read', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const m = mix<Dot, Pose>(K, { lanes: false });
+  const a = { seed: 0, x: 0, y: 0 };
+  const b = { seed: 1, x: 2.1, y: 0 };
+  const label = { seed: 2, x: 2.2, y: 0 };
+  m.plot([a, b, label], Float64Array.of(0, 0, 2.1, 0, 2.2, 0), { cell: 1 });
+  const owner = {};
+  const touched = new Set<Dot>();
+  m.cue({
+    patch: glowPatch(),
+    target: (s) => s !== label,
+    weight: (s, setting) => {
+      touched.add(s);
+      setting.keep(owner, () => ({ v: 1 })).v = s === a ? 1 : 0;
+      return setting.keep(owner, () => ({ v: 1 })).v;
+    },
+    loop: true,
+    within: { x: 0, y: 0, r: 2 },
+  });
+  for (let f = 0; f < 8; f++) {
+    m.sync(f * 10);
+    m.probe(a);
+  }
+  expect(touched.has(b)).toBe(true);
+  expect(touched.has(label)).toBe(false);
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
+});
+
+it('drops tracked records of bounded voices that always use the general fold', () => {
+  type Text = { text: string };
+  const m = mix<Dot, Text>(
+    kit({
+      text: {
+        rest: '',
+        merge: (a, b) => a + b,
+        scale: (text, w) => (w > 0 ? text : ''),
+        lerp: (a, b, u) => (u < 1 ? a : b),
+      },
+    }),
+  );
+  const dot = { seed: 0, x: 0, y: 0 };
+  m.plot([dot], Float64Array.of(0, 0));
+  m.cue({
+    patch: patch<Dot, Text>(0, () => ({ text: 'x' }), { writes: ['text'] }),
+    weight: () => 1,
+    within: { x: 0, y: 0, r: 2 },
+  });
+  m.sync(0);
+  expect(m.probe(dot).text).toBe('x');
+  const bound = (m as Mixer<Dot, Text>).cued[0]?.bound;
+  expect(bound?.reads?.size).toBe(1);
+  m.drop(dot);
+  expect(bound?.reads?.size).toBe(0);
+});
