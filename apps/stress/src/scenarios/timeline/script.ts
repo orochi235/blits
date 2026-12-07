@@ -69,12 +69,10 @@ export function editor(seed: number, t: Timeline) {
     return { kind: 'jump', to: r.next() * END };
   }
 
-  function direction(s: number): void {
+  function direction(s: number, over: number): void {
     const { reel } = t;
-    if (Math.sign(s) !== Math.sign(reel.rate)) {
-      reel.rate = Math.sign(s);
-      if (s < 0) reversals++;
-    }
+    if (s < 0 && reel.rate >= 0) reversals++;
+    reel.ramp(Math.sign(s), over);
   }
 
   function apply(f: number, op: Op): void {
@@ -90,16 +88,12 @@ export function editor(seed: number, t: Timeline) {
         return;
       case 'rate':
         log(f, `rate ${op.to}`);
-        direction(op.to);
+        direction(op.to, 0);
         m.rate = Math.abs(op.to);
         return;
       case 'ramp': {
         log(f, `ramp to ${op.to} over ${op.over} ms`);
-        const sign = Math.sign(op.to);
-        if (sign !== Math.sign(reel.rate)) {
-          if (sign < 0) reversals++;
-          reel.ramp(sign, op.over);
-        }
+        direction(op.to, op.over);
         m.ramp(Math.abs(op.to), op.over);
         return;
       }
