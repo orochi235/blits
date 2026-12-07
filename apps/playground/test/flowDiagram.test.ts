@@ -107,6 +107,7 @@ describe('the flow diagram', () => {
     const label = props().specs.find((spec) => spec.data?.text === 'start');
     expect(label).toMatchObject({ pickable: false, dependsOn: ['group'] });
     expect(label?.pose.x).toBeLessThan(node('group').pose.x);
+    expect(label?.pose.width).toBeGreaterThan(0);
   });
 
   it('keeps positions and connection rules from the committed diagram during a suspended render', async () => {

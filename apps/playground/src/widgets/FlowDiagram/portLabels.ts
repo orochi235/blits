@@ -1,10 +1,10 @@
 import {
   anchorDerivePose,
+  canvasMeasure,
   DEFAULT_PORTS,
   type DiagramSpec,
   diagramClusterOf,
   portLabelBox,
-  rendererMeasure,
 } from '@weasel-js/diagram';
 
 type Labels = (node: string, port: string) => string | null;
@@ -20,6 +20,8 @@ export function labelsOf(node: string, label: Labels): Record<string, string> | 
 
 const derivePose = anchorDerivePose<DiagramSpec['pose']>();
 const FACE = { fontFamily: 'sans-serif', fontSize: 12 };
+const context = globalThis.document?.createElement('canvas').getContext('2d');
+const measure = context ? canvasMeasure(context) : undefined;
 
 /** Clusters lack body rows, so their port labels follow the cluster as anchored marks. */
 export function withBoxPortLabels(specs: readonly DiagramSpec[], label: Labels): DiagramSpec[] {
