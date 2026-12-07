@@ -318,6 +318,8 @@ export class Player {
       if (h) act(h, cued.patches.get(id), group || solo === id);
     }
     this.isLive = true;
+    this.shown();
+    this.emit();
   }
 
   /** Acts on the full mix and every solo mix as they run; lasts as long as `live`'s changes. */
@@ -325,6 +327,8 @@ export class Player {
     act(this.built.mix);
     for (const m of this.built.solos.values()) act(m);
     this.isLive = true;
+    this.shown();
+    this.emit();
   }
 
   /** Host time at the last sync. */

@@ -496,3 +496,24 @@ describe('Player', () => {
     expect(before).toContain(after[0]);
   });
 });
+
+it('refreshes the columns and plots after an immediate live change while paused', () => {
+  const source = comp([
+    voice({
+      id: 'lit',
+      loop: true,
+      patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+    }),
+  ]);
+  const p = new Player((listed) => compile(source, subjects, { listed }), subjects);
+  p.pick(0);
+  expect(p.columns.glow[0]).toBe(1);
+  const before = p.t;
+  p.live('lit', (h) => {
+    h.weight = 0;
+  });
+  expect(p.t).toBe(before);
+  expect(p.columns.glow[0]).toBe(0);
+  expect(p.getSnapshot().samples.at(-1)?.full.glow).toBe(0);
+  p.list(false);
+});
