@@ -8,6 +8,8 @@ import { reading } from './signals/reading.js';
 export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
   this.looked = true;
   const outer = reading.mix;
+  const sentVoice = this.sending.voice;
+  const sentSubject = this.sending.subject;
   reading.mix = this;
   try {
     const head = this.linked(subject);
@@ -23,6 +25,8 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     return pose;
   } finally {
+    this.sending.voice = sentVoice;
+    this.sending.subject = sentSubject;
     reading.mix = outer;
   }
 }
@@ -30,10 +34,14 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
 export function pull<I, O>(this: Mixer<I, O>, subjects: Iterable<I>, into: Columns<O>): void {
   this.looked = true;
   const outer = reading.mix;
+  const sentVoice = this.sending.voice;
+  const sentSubject = this.sending.subject;
   reading.mix = this;
   try {
     pullAll(this, subjects, into);
   } finally {
+    this.sending.voice = sentVoice;
+    this.sending.subject = sentSubject;
     reading.mix = outer;
   }
 }

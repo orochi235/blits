@@ -12,10 +12,14 @@ import { awaitInputs } from './sleepers.js';
 
 export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
   const outer = reading.mix;
+  const sentVoice = this.sending.voice;
+  const sentSubject = this.sending.subject;
   reading.mix = this;
   try {
     return restsNow(this, subject);
   } finally {
+    this.sending.voice = sentVoice;
+    this.sending.subject = sentSubject;
     reading.mix = outer;
   }
 }
@@ -38,7 +42,9 @@ function restsNow<I, O>(mix: Mixer<I, O>, subject: I): boolean {
   mix.restScratch = undefined;
   try {
     const pose = mix.foldWith(subject, scratch, head, laned, true) as Record<string, unknown>;
-    return mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
+    const rested = mix.rests((mix.bounded.length === 0 ? pose : mix.clamp(pose)) as O);
+    mix.restStamps.set(subject, 2 * mix.restsKey() + (rested ? 1 : 0));
+    return rested;
   } finally {
     mix.restScratch = scratch;
   }

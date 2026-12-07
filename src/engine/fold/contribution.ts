@@ -88,9 +88,16 @@ export function contribution<I, O>(
   const outside = outsideBound(this, voice, subject, held);
   const recorded =
     outside && (voice.spec.weight as Signal<I>).input === true && !!this.opts.history?.inputs;
-  if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current')
-    return null;
   if (voice.out?.rest && isRested(held)) return null;
+  if (outside && !recorded && voice.patch.step === undefined && voice.spec.from !== 'current') {
+    if (voice.out?.rest && !this.stop) {
+      held.restedAt = now;
+      voice.restedCount++;
+      return null;
+    }
+    this.w = 0;
+    return voice.spec.role === undefined ? null : NOTHING;
+  }
   // A seek rebuilt it, or sent it back before its start: it starts afresh, whatever state it kept,
   // and waits for its start where that is still ahead.
   if (
@@ -303,7 +310,13 @@ function ahead<I, O>(
   if (from === undefined || got === undefined || got.put !== held) return;
   got.put = null;
   const reads = voice.patch.reads;
-  if (mix.opts.maxDt !== undefined || (reads !== undefined && reads.length > 0)) return;
+  if (
+    mix.opts.maxDt !== undefined ||
+    voice.keeping ||
+    held.kept !== null ||
+    (reads !== undefined && reads.length > 0)
+  )
+    return;
   // Stepped, rebuilt or placed anew since it was put back, its steps are no longer the copy's.
   const was = from.held;
   if (held.ticks !== was.ticks || held.since !== got.since || held.rebuilt !== was.rebuilt) return;
@@ -371,6 +384,10 @@ export function tick<I, O>(
   const now = this.now;
   const setting = voice.setting;
   const frameDt = setting.dt;
+  const frameElapsed = setting.elapsed;
+  const framePass = setting.pass;
+  const duration = voice.duration;
+  const remap = voice.remap;
   let n = held.ticks;
   const due = dueBy(held, tick, to);
   const cap = this.opts.maxDt;
@@ -391,6 +408,11 @@ export function tick<I, O>(
   try {
     for (n++; n <= due; n++) {
       setting.timestamp = held.since + n * tick;
+      const raw = voice.elapsedAt(setting.timestamp) - held.delay;
+      const elapsed = voice.shownAt(raw);
+      setting.elapsed =
+        remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, duration, voice.passes));
+      setting.pass = passAt(elapsed, duration, voice.passes);
       if (counted) this.heldTo = n <= sent ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
       const before = this.sent.length;
       step(held.state as never, tick, subject, setting as never);
@@ -402,6 +424,8 @@ export function tick<I, O>(
     held.stepped = held.since + held.ticks * tick;
     setting.timestamp = now;
     setting.dt = frameDt;
+    setting.elapsed = frameElapsed;
+    setting.pass = framePass;
     this.heldTo = this.sentTo;
   }
 }
@@ -512,7 +536,7 @@ function samplesOf<I, O>(mix: Mixer<I, O>, subject: I): Sample[] {
   if (host.pullTrail !== null)
     for (const f of host.pullTrail.frames(subject)) all.push({ ...f, whole: false });
   const one: Sample[] = [];
-  for (const s of all) if (!one.some((o) => o.at === s.at)) one.push(s);
+  for (const s of all) if (Number.isFinite(s.at) && !one.some((o) => o.at === s.at)) one.push(s);
   return one.sort((a, b) => b.at - a.at);
 }
 
@@ -609,7 +633,12 @@ export function slopeFor<I, O>(
 export function isRest<I, O>(this: Mixer<I, O>, delta: Record<string, unknown>): boolean {
   for (const key of Object.keys(delta) as Key<O>[]) {
     const value = delta[key];
-    if (value !== undefined && !restsAt(this.kit[key] as Channel<unknown>, value)) return false;
+    if (
+      value !== undefined &&
+      Object.hasOwn(this.kit, key) &&
+      !restsAt(this.kit[key] as Channel<unknown>, value)
+    )
+      return false;
   }
   return true;
 }
@@ -649,6 +678,7 @@ export function read<I, O>(
   held: Subject<unknown>,
 ): Record<string, unknown> | null {
   if (dry) {
+    if (voice.out?.rest && isRested(held)) return null;
     if (held.reaches && held.probed === now && held.delta && held.seeks === voice.seeks) {
       const setting = voice.setting;
       // The setting the probe that read the delta had, but for `dt`: a dry read advances nothing.
