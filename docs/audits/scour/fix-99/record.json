@@ -1,0 +1,221 @@
+{
+ "run": 99,
+ "area": "site.src.components.ApiEntry",
+ "commit": "79d1ce58d203b7acaee97c16c7dea03130caada8",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 14,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T22:45:59.726Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "79d1ce58d203b7acaee97c16c7dea03130caada8",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Search.astro"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Search.astro"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Search.astro"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Search.astro"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Search.astro"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/components/ApiIndex.astro"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "site/src/components/ApiIndex.astro"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "site/src/components/ApiIndex.astro"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Doc.astro"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Doc.astro"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Rail.astro"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Rail.astro"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "site/src/components/Parts.astro"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "site/src/api/entries.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 281dfed1d1 (guided)",
+     "sha": "281dfed1d1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 281dfed1d1 (guided)",
+     "sha": "281dfed1d1"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 281dfed1d1 (guided)",
+     "sha": "281dfed1d1"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 281dfed1d1 (guided)",
+     "sha": "281dfed1d1"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 281dfed1d1 (guided)",
+     "sha": "281dfed1d1"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 9ac75479d1 (guided)",
+     "sha": "9ac75479d1"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 9ac75479d1 (guided)",
+     "sha": "9ac75479d1"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 9ac75479d1 (guided)",
+     "sha": "9ac75479d1"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 3c583fcc26 (guided)",
+     "sha": "3c583fcc26"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 3c583fcc26 (guided)",
+     "sha": "3c583fcc26"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed d2bcea1411 (guided)",
+     "sha": "d2bcea1411"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d2bcea1411 (guided)",
+     "sha": "d2bcea1411"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 3c583fcc26 (guided)",
+     "sha": "3c583fcc26"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 3c583fcc26 (guided)",
+     "sha": "3c583fcc26"
+    }
+   ],
+   "commits": 5,
+   "branch": "scour99-site.src.components.ApiEntry-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 3,
+     "total": 3
+    },
+    "tip": "e6d785dc87e03f72994ff0b98f5278dec216ee91"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 6.0406,
+   "guided": true
+  }
+ ]
+}
