@@ -165,6 +165,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Under `history`, an arc keeps a part that has played with it, quiet, until the arc leaves, so a
   `seek` of the arc's handle back into the part plays it again; the part used to leave once it
   played, and the arc showed nothing there.
+- `marks` reports an owner's `coast`, `out` and `end` anew once a child is cued under it, retimed,
+  or leaves, where it used to keep the times it worked out before the change.
 
 ## 1.8.2
 

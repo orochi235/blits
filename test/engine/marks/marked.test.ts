@@ -244,3 +244,15 @@ describe('marks from the index', () => {
     }
   });
 });
+
+describe('marks an owner reads from its children', () => {
+  it('moves an owner’s end when a child is cued under it', () => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const o = m.owns({ name: 'o' });
+    m.cue({ owner: o, patch: patch<Part, Pose>(100, () => ({ x: 1 }), { writes: ['x'] }) });
+    expect(m.marks(-1, 1e9).find((k) => k.name === 'o' && k.mark === 'end')?.timestamp).toBe(100);
+    m.cue({ owner: o, patch: patch<Part, Pose>(200, () => ({ x: 1 }), { writes: ['x'] }) });
+    expect(m.marks(-1, 1e9).find((k) => k.name === 'o' && k.mark === 'end')?.timestamp).toBe(200);
+  });
+});

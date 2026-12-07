@@ -47,11 +47,14 @@ export class MarkIndex<I, O> {
   /** `mix.reduced` at the last rebuild, which every fade-in mark depends on. */
   private reduced = false;
 
-  /** A voice's times may have moved. */
+  /** A voice's times may have moved, and with them its owners', which read their children's. */
   touch(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-    if (!this.on || this.all || voice.markDirty) return;
-    voice.markDirty = true;
-    this.dirty.push(voice);
+    if (!this.on || this.all) return;
+    // A dirty voice's owners are dirty too, so the walk up stops at the first.
+    for (let v: Voice<I, O> | null = voice; v !== null && !v.markDirty; v = v.owner) {
+      v.markDirty = true;
+      this.dirty.push(v);
+    }
     // Unread touches pile up past the voices there are: start over at the next query.
     if (this.dirty.length > 64 + 2 * (mix.cued.length + mix.gone.length)) this.reset();
   }
