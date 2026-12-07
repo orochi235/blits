@@ -111,10 +111,16 @@ export function arrayCopy(v: unknown): unknown {
   return v;
 }
 
+const typedArray = Object.getPrototypeOf(Uint8Array.prototype) as object;
+
 function viewCopy(v: ArrayBufferView): unknown {
-  if (v instanceof DataView)
+  const proto = Object.getPrototypeOf(v) as object;
+  if (proto === DataView.prototype)
     return new DataView(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
-  return (v as unknown as { slice(): unknown }).slice();
+  if (Object.getPrototypeOf(proto) === typedArray)
+    return (v as unknown as { slice(): unknown }).slice();
+  // A subclass, whose `slice` may share its bytes as Node's `Buffer` does, or a view from another realm.
+  return structuredClone(v);
 }
 
 /**

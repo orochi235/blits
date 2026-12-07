@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { arrayCopy, clone, copy } from '../../../../src/engine/mix/debug/clone.js';
 
@@ -106,6 +107,19 @@ describe('copy and arrayCopy', () => {
       expect(c).toBeInstanceOf(DataView);
       expect(c.buffer).not.toBe(v.buffer);
       expect([...new Uint8Array(c.buffer, c.byteOffset, c.byteLength)]).toEqual([2, 3, 4, 5]);
+    }
+  });
+
+  it("copy a Buffer and another realm's DataView over bytes of their own", () => {
+    const b = Buffer.from([1, 2, 3]);
+    const fromB = copy(b) as Uint8Array;
+    fromB[0] = 9;
+    expect(b[0]).toBe(1);
+    const other = runInNewContext('new DataView(new Uint8Array([1, 2, 3, 4]).buffer, 1, 2)');
+    for (const c of [copy(other), arrayCopy(other)] as DataView[]) {
+      expect(Object.prototype.toString.call(c)).toBe('[object DataView]');
+      expect(c.buffer).not.toBe(other.buffer);
+      expect([c.getUint8(0), c.getUint8(1)]).toEqual([2, 3]);
     }
   });
 });
