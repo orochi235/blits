@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The panel lists a voice with an `around` weight cued before the mix's first `plot` as bounded
+  once the mix is plotted, so the circles button can be turned on to draw it.
 - The panel's pick button stays enabled while picking is armed, so it can be turned off after the
   page's last mix goes away.
 - The panel's rate menu lists the held clock's rate when it is none of its presets, such as ×0.75

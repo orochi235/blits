@@ -305,4 +305,20 @@ describe('the agent', () => {
     a.send({ kind: 'circles', on: false });
     expect(svg()).toBeNull();
   });
+
+  it('lists an `around` voice cued before `plot` as bounded once the mix is plotted', () => {
+    const m = mix<unknown, Pose>(K, { name: 'agent-around' });
+    m.cue({ patch: clock, weight: m.around({ x: 0, y: 0, r: 1 }) });
+    const { a, last } = setup();
+    a.send({
+      kind: 'mix',
+      id: last('mixes')?.mixes.find((x) => x.name === 'agent-around')?.id as number,
+    });
+    expect(last('voices')?.voices.map((v) => v.bounded)).toEqual([false]);
+    m.plot([{}], new Float64Array([0, 0]));
+    const seen: Event[] = [];
+    a.subscribe((e) => seen.push(e));
+    const voices = seen.find((e) => e.kind === 'voices') as Extract<Event, { kind: 'voices' }>;
+    expect(voices.voices.map((v) => v.bounded)).toEqual([true]);
+  });
 });

@@ -108,6 +108,9 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
           within: cued?.within,
         };
         named.set(h.id, v);
+      } else if (v.within === undefined) {
+        // An `around` voice cued before `plot` is bounded once the mix has indices.
+        v.within = e.voice(h)?.within;
       }
       let weight = Number.NaN;
       if (subject !== undefined)
@@ -145,8 +148,6 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
   };
   const circle = (on: boolean) => {
     circling = on;
-    // An `around` voice cued before `plot` was bounded after it was first listed.
-    if (on) named.clear();
     sendVoices();
     drawCircles();
     emit({ kind: 'circles', on });
