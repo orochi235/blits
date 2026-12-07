@@ -68,15 +68,19 @@ button {
 
 .readout {
   margin-inline-start: auto;
-  min-width: 30ch;
+  min-width: 0;
+  max-width: 100%;
   text-align: end;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   font-family: ui-monospace, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
 
 canvas {
   display: block;
+  flex-shrink: 0;
+  box-sizing: border-box;
   width: 100%;
   height: min(400px, 60vh);
   background: #0b0c0f;
