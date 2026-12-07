@@ -110,7 +110,11 @@ export function agent(opts: AgentOptions = {}): Source & { dispose(): void } {
         rate: hold.rate,
         now,
         canStep:
-          Number.isFinite(now) && (mix === undefined || mix.rate !== 0 || mix.ramping != null),
+          Number.isFinite(now) &&
+          (mix === undefined ||
+            mix.rate !== 0 ||
+            mix.ramping != null ||
+            entry.history?.tape === true),
         reach: hold.reach,
         seek: sought,
         seekAck,

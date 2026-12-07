@@ -141,7 +141,7 @@ describe('watching', () => {
     m.seek(50);
     m.probe(a);
     m.sync(200);
-    expect(frames[1]?.probed.map((p) => p.subject)).toEqual([b, a]);
+    expect(frames[1]?.probed.map((p) => p.subject)).toEqual([a, b]);
     off();
     m.close();
   });

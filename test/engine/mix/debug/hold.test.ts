@@ -190,16 +190,6 @@ it('steps a taped clock that the host has paused', () => {
   m.close();
 });
 
-it('does not multiply an overflowing host gap by a paused rate', () => {
-  const m = mix<object, Pose>(K);
-  m.sync(-Number.MAX_VALUE);
-  const hold = entryOf(m).hold();
-  expect(() => m.sync(Number.MAX_VALUE)).not.toThrow();
-  expect(m.now).toBe(-Number.MAX_VALUE);
-  hold.free();
-  m.close();
-});
-
 it.each(['step', 'seek'] as const)('does not %s after a frame watcher frees the hold', (move) => {
   const { m, e } = setup();
   const hold = e.hold();

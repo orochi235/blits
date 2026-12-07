@@ -139,6 +139,19 @@ describe('the agent', () => {
     expect(last('hold')?.hold.canStep).toBe(true);
   });
 
+  it('can step a held taped mix whose host rate is zero', () => {
+    const m = mix<unknown, Pose>(K, { name: 'agent-paused-tape', history: { ms: 1000, tape } });
+    m.cue({ patch: clock });
+    m.sync(0);
+    m.sync(100);
+    m.rate = 0;
+    const { a, last } = setup();
+    const id = last('mixes')?.mixes.find((x) => x.name === 'agent-paused-tape')?.id as number;
+    a.send({ kind: 'mix', id });
+    a.send({ kind: 'hold', on: true });
+    expect(last('hold')?.hold.canStep).toBe(true);
+  });
+
   it('keeps a held transport selected when its old mix is replaced', () => {
     const show = transport({ history: { ms: 1000, tape } });
     const old = mix<unknown, Pose>(K, { transport: show, name: 'old-held' });

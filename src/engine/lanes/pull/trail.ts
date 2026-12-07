@@ -62,7 +62,8 @@ export class Trail<I> {
         data = new Float64Array(Math.max(len, 64));
         p.data[c] = data;
       }
-      data.set(col.out.subarray(0, len));
+      const { buffer, byteOffset } = col.out;
+      data.set(new Float64Array(buffer, byteOffset, len));
       p.keys[c] = col.key;
       p.axes[c] = col.axes;
     }
