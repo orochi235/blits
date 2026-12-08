@@ -88,9 +88,18 @@ export function stampDelays(flow: Flow, comp: Composition): Flow {
   const nodes = flow.nodes.map((n): FlowNode => {
     const v = voices.get(n.id);
     const code = v?.stagger?.code;
-    if (code === undefined) return n;
-    const grid = delaysOf(comp, code, { scope, ...(v?.target ? { target: v.target } : {}) });
-    if (grid === null) return n;
+    if (!voices.has(n.id)) return n;
+    const grid =
+      code === undefined
+        ? null
+        : delaysOf(comp, code, { scope, ...(v?.target ? { target: v.target } : {}) });
+    const params = (n.params ?? []).filter(([key]) => key !== 'spread');
+    if (grid === null) {
+      if (n.grid === undefined && params.length === (n.params?.length ?? 0)) return n;
+      const { grid: _grid, params: _params, ...rest } = n;
+      moved = true;
+      return params.length > 0 ? { ...rest, params } : rest;
+    }
     const known = grid.values.filter(Number.isFinite);
     const spread: [string, string][] = known.length
       ? [['spread', `${ms(Math.min(...known))}–${ms(Math.max(...known))}`]]
@@ -99,7 +108,7 @@ export function stampDelays(flow: Flow, comp: Composition): Flow {
     return {
       ...n,
       grid,
-      params: [...(n.params ?? []).filter(([key]) => key !== 'spread'), ...spread],
+      params: [...params, ...spread],
     };
   });
   return moved ? { ...flow, nodes } : flow;

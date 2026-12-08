@@ -102,7 +102,7 @@ export function* weighing(
         for (const [id, h] of weighed) {
           let w = pulled ? 0 : Number.NaN;
           // An owner's weight reads its envelope even before it starts, when it shows nothing.
-          if (pulled && h.state !== 'pending')
+          if (pulled && (handles.has(id) || h.state !== 'pending'))
             for (const s of subjects) w = Math.max(w, drawnWeight(h.weightOf(s)));
           out.weights.get(id)?.push(w);
         }
@@ -144,6 +144,7 @@ export function* tracing(
       return blended === base ? CLEAR : hexOf(blended);
     };
     const poses = new Map<string, Mixed>();
+    const angles = c.rules?.turn?.rule === 'angle' ? new Map<string, Rotation>() : null;
     yield* frames(
       c,
       n,
@@ -153,9 +154,16 @@ export function* tracing(
         poses.clear();
         for (const [id, m] of solos) {
           try {
-            poses.set(id, m.probe(one));
+            const pose = m.probe(one);
+            poses.set(id, pose);
+            if (angles !== null) {
+              const next = advanceTurn(angles.get(id), pose.turn);
+              if (next === undefined) angles.delete(id);
+              else angles.set(id, next);
+            }
           } catch {
             // Leave this solo’s sample blank for the frame.
+            angles?.delete(id);
           }
         }
       },
@@ -164,10 +172,11 @@ export function* tracing(
         for (const id of solos.keys()) {
           const pose = poses.get(id);
           const rows = out.values.get(id);
-          NUMBERS.forEach(([, read], j) => {
+          NUMBERS.forEach(([name, read], j) => {
             // A `last` channel nothing writes yet reads undefined: a gap, as a blank sample is.
-            const v = pose === undefined ? Number.NaN : read(pose);
-            rows?.[j]?.push(Number.isFinite(v) ? v : Number.NaN);
+            const v =
+              name === 'turn' && angles !== null ? angles.get(id)?.unwrapped : pose && read(pose);
+            rows?.[j]?.push(v !== undefined && Number.isFinite(v) ? v : Number.NaN);
           });
           out.colors.get(id)?.push(colorOf(pose?.color));
         }
@@ -179,18 +188,14 @@ export function* tracing(
   }
 }
 
-function unwrapTurn(row: readonly number[]): number[] {
-  let previous = Number.NaN;
-  let offset = 0;
-  return row.map((turn) => {
-    if (Number.isFinite(previous) && Number.isFinite(turn)) {
-      const changed = turn - previous;
-      if (changed > 180) offset -= 360;
-      if (changed < -180) offset += 360;
-    } else offset = 0;
-    previous = turn;
-    return turn + offset;
-  });
+type Rotation = { wrapped: number; unwrapped: number };
+
+function advanceTurn(previous: Rotation | undefined, turn: number): Rotation | undefined {
+  if (!Number.isFinite(turn)) return undefined;
+  if (previous === undefined) return { wrapped: turn, unwrapped: turn };
+  const change = turn - previous.wrapped;
+  const step = change > 180 ? change - 360 : change < -180 ? change + 360 : change;
+  return { wrapped: turn, unwrapped: previous.unwrapped + step };
 }
 
 /**
@@ -208,10 +213,8 @@ export function tracksOf(w: Weighed, t: Traced | null): Map<string, Track> {
     let range = 1e-9;
     const rows = traces?.values.get(id);
     NUMBERS.forEach(([name], j) => {
-      const sampled = rows?.[j];
-      if (!sampled || sampled.length === 0) return;
-      const row =
-        name === 'turn' && w.comp.rules?.turn?.rule === 'angle' ? unwrapTurn(sampled) : sampled;
+      const row = rows?.[j];
+      if (!row || row.length === 0) return;
       let min = Infinity;
       let max = -Infinity;
       for (const v of row) {
