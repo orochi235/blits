@@ -2,22 +2,37 @@ import type { absent } from '../../../engine/subject/numbers.js';
 import type { Motions } from '../motions.js';
 import type { Change, Segment } from './stretch.js';
 
-/**
- * Releases each stretch of `chain` from index `from` on again, on top of the one before it at its
- * own time: a stretch put in ahead of them changes where each one starts. A subject's first
- * stretch, which no change released, stays as it is.
- */
-export function rebuild<I>(
+/** Inserts a stretch and releases the stretches after it from their new predecessors. */
+export function insertStretch<I>(
   motions: Motions<I>,
   subject: I | typeof absent,
   chain: Segment[],
-  from: number,
+  segment: Segment,
+  remember = false,
 ): void {
-  for (let j = Math.max(from, 1); j < chain.length; j++) {
-    const seg = chain[j] as Segment;
-    const c = seg.change;
-    if (c !== undefined) chain[j] = motions.applied(subject, chain[j - 1] as Segment, c, seg.at);
+  let i = chain.length;
+  while (i > 0 && (chain[i - 1] as Segment).at > segment.at) i--;
+  const by = remember ? segment.change : undefined;
+  const first = chain[0];
+  // The original pose is a starting condition, not a change that plays again at time zero.
+  if (i === 0 && first !== undefined && first.change === undefined) {
+    chain.shift();
+    if (by !== undefined) segment = { ...segment, prior: { by, segment: first } };
   }
+  chain.splice(i, 0, segment);
+  for (let j = i + 1; j < chain.length; j++) {
+    const was = chain[j] as Segment;
+    if (was.change === undefined) continue;
+    const next = motions.applied(subject, chain[j - 1] as Segment, was.change, was.at);
+    chain[j] = by === undefined ? next : { ...next, prior: { by, segment: was } };
+  }
+}
+
+/** Selects the version of a stretch that a frame could have seen. */
+export function stretchThen(segment: Segment, keeps: (change: Change) => boolean): Segment {
+  let current = segment;
+  while (current.prior !== undefined && !keeps(current.prior.by)) current = current.prior.segment;
+  return current;
 }
 
 /** The stretch of `chain`, in time order, playing at `t`: the latest released by then, else the first. */
@@ -45,10 +60,15 @@ export function dueBy(
 ): Due[] {
   const due: Due[] = [];
   for (const change of list) {
-    const a = retimed?.get(change) ?? change.at ?? change.made;
+    const a = retimed?.get(change) ?? change.at ?? change.firstAt;
     if (a !== undefined && a <= t) due.push({ a, change });
   }
-  return due.sort((p, q) => p.a - q.a);
+  // Waking requeues each sleeping change after the changes already booked for that time.
+  return due.sort((p, q) => {
+    const heldP = retimed?.has(p.change) === true;
+    const heldQ = retimed?.has(q.change) === true;
+    return p.a - q.a || Number(heldP) - Number(heldQ);
+  });
 }
 
 /** `seg`, at the wake `retimed` moves the change that released it to. */
@@ -73,10 +93,7 @@ export function land<I>(
   for (let k = from; k < due.length; k++) {
     const { a, change } = due[k] as Due;
     const seg = motions.applied(subject, playingIn(chain, a), change, a);
-    let i = chain.length;
-    while (i > 0 && (chain[i - 1] as Segment).at > a) i--;
-    chain.splice(i, 0, seg);
-    rebuild(motions, subject, chain, i + 1);
+    insertStretch(motions, subject, chain, seg);
   }
   return playingIn(chain, t);
 }

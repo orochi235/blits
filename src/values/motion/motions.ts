@@ -160,6 +160,7 @@ export class Motions<I> {
   older: (Segment[] | undefined)[] | null = null;
   /** By subject number, the change that released the stretch it is playing; null until one has. */
   causes: (Change | undefined)[] | null = null;
+  private prior: (Segment['prior'] | undefined)[] | null = null;
   /**
    * The mix playing the patch and its voice's id, which an untimed change and a `read` with no time
    * ask for the latest frame. Set by the mix that cues the patch, and cleared when its voice retires.
@@ -671,6 +672,7 @@ export class Motions<I> {
     if (this.pending !== null) this.pending[s] = undefined;
     if (this.older !== null) this.older[s] = undefined;
     if (this.causes !== null) this.causes[s] = undefined;
+    if (this.prior !== null) this.prior[s] = undefined;
   }
 
   /** Where subject `s`'s run starts in `runs`. */
@@ -752,6 +754,10 @@ export class Motions<I> {
       this.causes ??= [];
       this.causes[s] = seg.change;
     }
+    if (seg.prior !== undefined || this.prior !== null) {
+      this.prior ??= [];
+      this.prior[s] = seg.prior;
+    }
     this.runs[b + RunField.AT] = seg.at;
     this.runs[b + RunField.FLAGS] = (this.runs[b + RunField.FLAGS] as number) & ~LANDED;
     this.runs[b + RunField.MS] = seg.ms;
@@ -779,6 +785,7 @@ export class Motions<I> {
       to: numbers(this.runs, x + 2 * n, n),
       ...(this.hasEdges && { edges: numbers(this.runs, x + 3 * n, 2 * n) }),
       change: this.causes?.[s],
+      ...(this.prior?.[s] !== undefined && { prior: this.prior[s] }),
     };
   }
 
@@ -800,7 +807,7 @@ export class Motions<I> {
     for (const change of this.dueTo(s) ?? []) {
       // Unlike `peek`, read for every time from `t` on, so one no read has stamped counts from when
       // it was made, as a read that frame would stamp it.
-      const a = change.at ?? change.made;
+      const a = change.at ?? change.firstAt;
       if (a === undefined || Number.isNaN(a)) break;
       // One landing before the stretch it plays reshapes the run, which takes `peek` to read.
       if (!(a <= t) || a < seg.at) return undefined;
