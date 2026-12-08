@@ -84,6 +84,7 @@ export function build(seed: number, size: number, lanes: boolean | undefined): T
         duration: SEQ_MS / SCENES,
         order: 'stagger',
         share: 0.5,
+        spill: 'overrun',
         name: `scene${s}`,
       });
       for (let k = 0; k < perScene; k++, c++) {
