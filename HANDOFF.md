@@ -95,10 +95,7 @@ answer whichever ones we can".
 the branches in manually. no tests until everything is merged").** Done for runs 121, 124, 127–132 and 134: their
 nine `--land` processes were stopped, `main` fast-forwarded to skulkr's already-built `batch/2026-12-08-scour129`
 and merged the 124 and 127 batches, the full suite passed at `ef9790f9` (424 files, `onto test`), and `main` was
-pushed ("push", ~21:20). Run 133 then landed through skulkr. Open: runs 135 `core.voice.gone.revive` and 136
-`core.voice.voice` are still fixing under session `01a2518a` (not reachable by SendMessage); merge each by hand once
-its fixer finishes (its `batch/…` or `-b1` branch; see `node $S scour guide ls`), stopping its `--land` if one
-starts, then run `onto test` once. The nine show "landed, unrecorded" in `scour guide ls`; which skulkr command
+pushed ("push", ~21:20). Run 133 then landed through skulkr. Runs 135–149 have since landed through skulkr (recorded on `main`); a Codex session (`01a2518a`, shell pid 71006) drives the rounds now, landing with `--land`, so leave its runs alone. The nine show "landed, unrecorded" in `scour guide ls`; which skulkr command
 records them is unchecked. WebGPU tests (`npm run test:gpu` on teitou) haven't run on these merges.
 Why the skulkr landings stalled: a gated train failed `not fast-forwarded: the main checkout has uncommitted changes`;
 skulkr-60 fixed that (skulkr `860c2ef`, `be5be98`, unpushed): a fast-forward now lands over unrelated dirty files.
