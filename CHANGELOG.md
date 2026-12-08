@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Motion fills skip silent and NaN weights before sampling. Crowd rows sharing a patch all refresh after a change, and retired rows release their seats and cached laws.
+
 - Lane fills retry failures, respect per-subject fades and bounds, and avoid evaluating muted keys. Packed keys refresh easing and preserve custom numeric interpolation.
 
 - Blend validation identifies the rejected member and refuses spans that schedule alternatives separately. GPU blending keeps authored roles separate from generated blend roles.

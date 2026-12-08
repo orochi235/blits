@@ -12,9 +12,10 @@ import { settle } from './sample.js';
 import { Seat, seatOf } from './seat.js';
 
 /** Whether two crowds' channels are the same list. */
-function same(a: readonly Laned[], b: readonly Laned[]): boolean {
+function same(a: readonly Laned[], b: readonly Laned[], names = false): boolean {
   if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  for (let i = 0; i < a.length; i++)
+    if (names ? a[i]?.name !== b[i]?.name : a[i] !== b[i]) return false;
   return true;
 }
 
@@ -70,16 +71,14 @@ export function regroup<I, O>(lanes: Lanes<I, O>, members: Voice<I, O>[]): void 
   for (const s of was.values()) s.lanes = null;
   lanes.crowds = [];
   lanes.seats.clear();
+  lanes.motionSeats.clear();
   lanes.overlap = false;
   for (const v of members) {
     const from = was.get(v.id);
     join(lanes, v, from?.crowd, from?.row, old);
   }
   for (const c of old) for (let p = 0; p < c.size; p++) unlodgeRow(c, p);
-  if (lanes.crowds.length === 0) {
-    lanes.lawsByKey.clear();
-    lanes.lastLaw = null;
-  }
+  keepLaws(lanes);
 }
 
 /**
@@ -103,8 +102,7 @@ export function join<I, O>(
       first.axes,
       chans.length === 1 ? spaceOf(first.channel)?.placed : undefined,
     );
-    const names = chans.map((ch) => ch.name).join(' ');
-    const was = old.find((o) => o.chans.map((ch) => ch.name).join(' ') === names);
+    const was = old.find((o) => same(o.chans, chans, true));
     if (was !== undefined) c.idle = was.idle;
     for (const o of lanes.crowds)
       if (o.chans.some((ch) => chans.includes(ch))) lanes.overlap = true;
@@ -119,6 +117,8 @@ export function join<I, O>(
   const seat = new Seat<I, O>(lanes, c, p, from === undefined ? lanes.probes : 0);
   lanes.seats.set(v.id, seat);
   v.seat = seat;
+  const run = c.motions[p];
+  if (run !== undefined) watchCrowd(lanes, run, v, seat);
   v.laned = true;
   v.laneDecision = true;
 }
@@ -140,7 +140,13 @@ export function retouchRow<I, O>(
  * and at half a crowd replacing a voice a frame carried as many empty rows as live ones.
  */
 export function compactSparse<I, O>(lanes: Lanes<I, O>): void {
-  for (const c of lanes.crowds) if (c.dead > 64 && c.dead * 4 >= c.size) compact(lanes, c);
+  let compacted = false;
+  for (const c of lanes.crowds) {
+    if (!(c.dead > 64 && c.dead * 4 >= c.size)) continue;
+    compact(lanes, c);
+    compacted = true;
+  }
+  if (compacted) keepLaws(lanes);
 }
 
 /**
@@ -179,19 +185,12 @@ function compact<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>): void {
 
 /** A crowd voice left: its row stays, empty, until the crowd is compacted or rebuilt. */
 export function bury<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number): void {
-  const v = c.voices[p] as Voice<I, O>;
   leaveCrowd(lanes, c, p);
   c.list[p] = -1;
   c.records[p] = undefined;
   c.deltas[p] = null;
   c.motions[p] = undefined;
   c.hot[p * c.stride + Hot.FLAGS] = 0;
-  lanes.seats.delete(v.id);
-  const s = v.seat;
-  if (s !== null && s.lanes === lanes) {
-    s.lanes = null;
-    v.seat = null;
-  }
   c.dead++;
 }
 
@@ -275,11 +274,40 @@ function newRow<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, v: Voice<I,
   c.laws[p] = lawOf(lanes, run);
   run.lodge(c.hot, h + Hot.AT, c.laws[p] as Float64Array, c.axes);
   c.eases[p] = run.ease;
-  // A lane sharing the patch keeps no samples while it watches it: have it keep them first.
-  const watching = run.watcher === lanes ? lanes.byId.get(run.watchId) : undefined;
-  if (watching !== undefined) for (let q = 0; q < watching.list.length; q++) watching.fix(q);
+}
+
+/** A shared patch reports changes through one watcher, which refreshes all its crowd rows. */
+function watchCrowd<I, O>(
+  lanes: Lanes<I, O>,
+  run: Motions<I>,
+  v: Voice<I, O>,
+  seat: Seat<I, O>,
+): void {
+  let watching = lanes.motionSeats.get(run);
+  if (watching === undefined) {
+    watching = new Set();
+    lanes.motionSeats.set(run, watching);
+  }
+  watching.add(seat);
+  const lane = run.watcher === lanes ? lanes.byId.get(run.watchId) : undefined;
+  if (lane !== undefined) for (let p = 0; p < lane.list.length; p++) lane.fix(p);
   run.watcher = lanes;
   run.watchId = v.id;
+}
+
+/** Retains only the laws referenced by motion rows that survived a restructure. */
+function keepLaws<I, O>(lanes: Lanes<I, O>): void {
+  const known = lanes.lawsByKey;
+  known.clear();
+  let keepsLast = false;
+  for (const c of lanes.crowds)
+    for (let p = 0; p < c.size; p++) {
+      if (c.motions[p] === undefined) continue;
+      const law = c.laws[p] as Float64Array;
+      known.set(law.join(' '), law);
+      if (law === lanes.lastLaw) keepsLast = true;
+    }
+  if (!keepsLast) lanes.lastLaw = null;
 }
 
 /** A patch's law, as the one array every crowd row with the same law shares. */
@@ -315,7 +343,22 @@ function leaveCrowd<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number): void {
   }
   const run = c.motions[p];
   const v = c.voices[p] as Voice<I, O>;
-  if (run !== undefined && run.watcher === lanes && run.watchId === v.id) run.watcher = null;
+  const seat = seatOf(lanes, v);
+  if (seat !== null && seat.crowd === c && seat.row === p) {
+    lanes.seats.delete(v.id);
+    seat.lanes = null;
+    v.seat = null;
+    if (run !== undefined) {
+      const seats = lanes.motionSeats.get(run);
+      seats?.delete(seat);
+      const next = seats?.values().next().value;
+      if (next === undefined) lanes.motionSeats.delete(run);
+      if (run.watcher === lanes && run.watchId === v.id) {
+        if (next === undefined) run.watcher = null;
+        else run.watchId = next.crowd.voiceAt(next.row).id;
+      }
+    }
+  }
   unlodgeRow(c, p);
   v.laned = false;
 }

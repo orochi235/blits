@@ -81,6 +81,10 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     keepProbed(data, o, per, q, fills);
     const w = hot[h + Hot.WEIGHT] as number;
     data[o + Row.WEIGHT] = w;
+    if (!(w > 0)) {
+      unbare(c, p);
+      continue;
+    }
     if (!ready) {
       if (data[o + Row.SAMPLED] !== Sampled.BARE) {
         data[o + Row.SAMPLED] = Sampled.BARE;
@@ -89,7 +93,6 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
       hot[h + Hot.FLAGS] = f | Flag.READY;
       hot[h + Hot.LANDED] = Number.POSITIVE_INFINITY;
     }
-    if (w <= 0) continue;
     const values = ch.values;
     const base = slot * n;
     const x = h + Hot.X0;

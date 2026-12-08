@@ -387,6 +387,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
       lanes.row(c, p, voice, slot);
       continue;
     }
+    if (!(w > 0)) continue;
     if (data[o + Row.MET] === 0) {
       if (Number.isNaN((c.records[p] as Subject<unknown>).probed)) {
         lanes.late.push(slot);
@@ -459,7 +460,6 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     if (c.deltas[p] !== null) c.deltas[p] = null;
     data[o + Row.SAMPLED] = fills;
     data[o + Row.SEEKS] = hot[h + Hot.SEEKS] as number;
-    if (w <= 0) continue;
     // A vec with angle axes folds its sample as numbers too, though never bare: see `foldRun`.
     if ((f & Flag.FOLDS) !== 0 || ch.turns !== null) lanes.foldRun(ch, slot, xs);
     else lanes.foldInto(ch, slot, (c.motions[p] as Motions<I>).value(ms, xs));

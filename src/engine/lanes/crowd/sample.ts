@@ -89,6 +89,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       arg[Arg.FADE] = lane.fade;
       const rec = records[p] as Subject<unknown>;
       if (!lanes.signalled(voice, slot, rec)) {
+        unbareLane(lane, p);
         data[o + Row.WEIGHT] = 0;
         continue;
       }
@@ -113,6 +114,10 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       w = faded;
     }
     data[o + Row.WEIGHT] = w;
+    if (!(w > 0)) {
+      unbareLane(lane, p);
+      continue;
+    }
     if (data[o + Row.MET] === 0) {
       if (Number.isNaN((records[p] as Subject<unknown>).probed)) {
         unbareLane(lane, p);
@@ -150,7 +155,6 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
         lane.deltas[p] = null;
         landed[p] = Number.POSITIVE_INFINITY;
       }
-      if (w <= 0) continue;
       const values = ch.values;
       const base = slot * n;
       const x = b + RunField.X0;
@@ -200,7 +204,6 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
     if (lane.deltas[p] !== null) lane.deltas[p] = null;
     data[o + Row.SAMPLED] = fills;
     data[o + Row.SEEKS] = seeks;
-    if (w <= 0) continue;
     if (folds && scalar === ch.scalar) {
       const values = ch.values;
       const base = slot * n;
@@ -298,7 +301,6 @@ export function move<I, O>(
     lane.deltas[p] = null;
     data[o + Row.SAMPLED] = lanes.fills;
     data[o + Row.SEEKS] = voice.seeks;
-    if (w <= 0) return;
     // A sample of other axes than the channel's folds as the general path folds it.
     if (n === ch.axes && run.scalar(ms) === ch.scalar) lanes.foldRun(ch, slot, run.xs);
     else lanes.foldInto(ch, slot, run.value(ms, run.xs));
