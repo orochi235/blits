@@ -43,7 +43,8 @@ const fromOf = (stepped: number, probed: number, now: number): number =>
  * Where a subject first read at `now` counts from, as `meet` has it: its start, or now for one shown
  * frozen before it.
  */
-const metAt = (since: number, now: number): number => (since < now ? since : now);
+const metAt = (since: number, now: number, freezesBefore: boolean): number =>
+  since < now || (since > now && !freezesBefore) ? since : now;
 
 /** The setting a read passes its signal: its own, so `keep` and `send` reach nothing on the CPU. */
 interface ReadSetting {
@@ -229,7 +230,8 @@ export class Reads<I> {
       precise.fill(0);
       return;
     }
-    if (Number.isNaN(held.stepped)) held.stepped = metAt(mix.sinceOf(voice, 0), now);
+    if (Number.isNaN(held.stepped))
+      held.stepped = metAt(mix.sinceOf(voice, 0), now, voice.freezesBefore);
     held.stepped = fromOf(held.stepped, held.probed, now);
     held.probed = now;
     const s = this.setting;
@@ -287,7 +289,8 @@ export class Reads<I> {
         continue;
       }
       let stepped = steps[i] as number;
-      if (Number.isNaN(stepped)) stepped = metAt(mix.sinceOf(voice, delay), now);
+      if (Number.isNaN(stepped))
+        stepped = metAt(mix.sinceOf(voice, delay), now, voice.freezesBefore);
       stepped = fromOf(stepped, probes[i] as number, now);
       steps[i] = stepped;
       probes[i] = now;
