@@ -34,7 +34,12 @@ function menuItems(c: Clip, clips: readonly Clip[]): MenuButtonItem[] {
   const now = hatchOf(c);
   const items: MenuButtonItem[] = HATCHES.map(([h, text]) => ({
     value: `hatch:${h ?? 'none'}`,
-    label: h === now ? `✓ ${text}${c.inheritedHatch ? ' (inherited from group)' : ''}` : text,
+    label:
+      h === null && c.groupHatch
+        ? `Group's hatch (${c.groupHatch})`
+        : h === now
+          ? `✓ ${text}${c.inheritedHatch ? ' (inherited from group)' : ''}`
+          : text,
     disabled: h === null && c.inheritedHatch,
   }));
   for (const o of clips) {

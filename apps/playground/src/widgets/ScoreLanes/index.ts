@@ -14,6 +14,8 @@ export interface Clip {
   freezeAfter: boolean;
   hatch?: Hatch;
   inheritedHatch?: boolean;
+  /** The hatch a member would inherit after clearing its own. */
+  groupHatch?: Hatch;
   pending?: boolean;
   group?: string;
   locked?: boolean; // start is set elsewhere (anchored): body drag disabled

@@ -6,7 +6,7 @@ import {
   clipOf,
   enteredAt,
   freezeOf,
-  heldIn,
+  groupHatchOf,
   passesLeft,
   passesOf,
   placeFrom,
@@ -79,7 +79,14 @@ export function clipsOf(
       const p = o.placed?.get(v.id);
       const fitted = underSpan(c, v.id);
       const playing = h && p && fitted ? without(v, 'seek') : v;
-      const clip = clipOf(playing, lane, subjects, scope, h ? clockOf(h) : v.rate, heldIn(c, v));
+      const clip = clipOf(
+        playing,
+        lane,
+        subjects,
+        scope,
+        h ? clockOf(h) : v.rate,
+        groupHatchOf(groups, v),
+      );
       if (row.depth > 0) clip.depth = row.depth;
       if (fitted) clip.locked = true;
       if (blendOf(c, v)) clip.label += ' · blend';
