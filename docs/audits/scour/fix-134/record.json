@@ -1,0 +1,199 @@
+{
+ "run": 134,
+ "area": "core.lanes.pull.probes",
+ "commit": "087d04099b803bb8fa900cb65560dd96c86bd1ab",
+ "on": "main",
+ "ledgerCommit": "29a125b0401d21305b27b889df4b62ba1519685a",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:14:16.093Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "087d04099b803bb8fa900cb65560dd96c86bd1ab",
+   "defects": [
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/turns.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts",
+      "src/engine/fold/vec/axes.ts",
+      "src/values/geometry/turns.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/turns.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/pull.ts",
+      "src/engine/mix/debug/clone.ts"
+     ]
+    },
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/pull.ts",
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/copyout.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/gather.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/probes.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/sample.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/written.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed a1327b0fc5 (guided)",
+     "sha": "a1327b0fc5"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed a1327b0fc5 (guided)",
+     "sha": "a1327b0fc5"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed a1327b0fc5 (guided)",
+     "sha": "a1327b0fc5"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed a1327b0fc5 (guided)",
+     "sha": "a1327b0fc5"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed 713bac9c83 (guided)",
+     "sha": "713bac9c83"
+    },
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed 713bac9c83 (guided)",
+     "sha": "713bac9c83"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 81241e268a (guided)",
+     "sha": "81241e268a"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 81241e268a (guided)",
+     "sha": "81241e268a"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed a1327b0fc5 (guided)",
+     "sha": "a1327b0fc5"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 713bac9c83 (guided)",
+     "sha": "713bac9c83"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 713bac9c83 (guided)",
+     "sha": "713bac9c83"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 81241e268a (guided)",
+     "sha": "81241e268a"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour134-core.lanes.pull.probes-b1",
+   "verify": {
+    "ok": true,
+    "files": 15,
+    "testFiles": {
+     "failed": 0,
+     "passed": 360,
+     "total": 360
+    },
+    "tip": "b2a88c0757e95182fb3f0bba114275b55e09f1c8"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.517533333333333,
+   "guided": true
+  }
+ ]
+}
