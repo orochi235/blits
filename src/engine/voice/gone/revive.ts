@@ -14,6 +14,7 @@ import { motionChannel, playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
 import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
+import { motionOwner } from '../stagger/strays.js';
 import { type Controls, type Earlier, type Ramp, type Rise, Voice } from '../voice.js';
 import { flushReleased, subjectsOf } from './lives.js';
 
@@ -281,6 +282,12 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     mix.recent,
   );
   confine(mix, voice);
+  const motion = voice.motion;
+  if (motion !== undefined && motion.owner === null) {
+    mix.owner ??= motionOwner(new WeakRef(mix));
+    motion.pagedBy = mix.owner;
+    motion.ownerId = voice.id;
+  }
   voice.clocks = d.clocks;
   voice.take(d);
   voice.cuedAt = d.cuedAt;
