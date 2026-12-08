@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.time.transport.book` (3 files, 738 line
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (5.5%). The next defect should cost about $0.27. `skulkr scour report core.time.transport.book` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.27. `skulkr scour report core.time.transport.book` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,7 +26,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         3 |       23 |       24.7 |    1.7 |     5.5% |       – |
 | all sources | Chao2     |         3 |       23 |        3.0 |    1.7 |     5.5% |       – |
 
 ## Defects
@@ -58,3 +57,6 @@ Each source's column counts the occasions that found the defect.
 | D21 | Retiming can replay a hit already handed off at the outside clock's current time.                        | src/engine/time/transport/book.ts:128 (Book.sync), src/engine/time/transport/book.ts:183 (Book.stands) |     3 |     1 | medium   |
 | D22 | Expiring announcements before scanning them drops announcements still eligible under the late allowance. | src/engine/time/transport/book.ts:194 (Book.marks)                                                     |     3 |     1 | medium   |
 | D23 | An animation frame override causes the ticker to ignore an explicit timer grain.                         | src/engine/time/transport/ticker.ts:101 (ticker)                                                       |     3 |     1 | low      |
+| D24 | Waking can retime a motion call that a seek already took back                                            | src/engine/time/transport/doze.ts:96 (wakeMotions)                                                     |     – |     0 | medium   |
+| D25 | Reading ahead writes a subject's deferred fade into the live voice                                       | src/engine/time/transport/doze.ts:61 (wakeVoice)                                                       |     – |     0 | medium   |
+| D26 | Waking an already sampled retarget can reverse its order relative to an explicit change.                 | src/engine/time/transport/doze.ts:96 (wakeMotions)                                                     |     – |     0 | medium   |
