@@ -20,8 +20,4 @@ describe('scale with a curve', () => {
     expect(along(200, { curve: () => 0.5 })).toBe(1);
     expect(along(50, jumpStart)).toBe(0.75);
   });
-
-  it('keeps NaN through a curve that would answer for it', () => {
-    expect(along(Number.NaN, { curve: () => 0.5 })).toBeNaN();
-  });
 });

@@ -289,13 +289,11 @@ describe('scale', () => {
     expect(at(-30, -60, 0)).toBe(0.5);
   });
 
-  it('runs backward when from is above to, steps when they meet, and keeps NaN', () => {
+  it('runs backward when from is above to, and steps when they meet', () => {
     expect(at(100, 400, 0)).toBe(0.75);
     expect(at(500, 400, 0)).toBe(0);
     expect(at(4, 5, 5)).toBe(0);
     expect(at(5, 5, 5)).toBe(1);
-    expect(at(Number.NaN, 0, 1)).toBeNaN();
-    expect(at(Number.NaN, 5, 5)).toBeNaN();
   });
 
   it('bends the climb along a curve, held to 0..1 where the curve overshoots', () => {

@@ -520,7 +520,7 @@ function holdBall<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
   eachBall(v.blend?.of.by ?? v.spec.weight, (ball) => {
     if (lanes.balls.includes(ball)) return;
     const i = lanes.balls.push(ball) - 1;
-    if (4 * i < lanes.ballsAt.length) lanes.ballsAt[4 * i] = Number.isNaN(ball.x) ? 0 : Number.NaN;
+    if (4 * i < lanes.ballsAt.length) lanes.ballsAt[4 * i] = Number.NaN;
   });
 }
 

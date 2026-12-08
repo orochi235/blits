@@ -263,7 +263,7 @@ export interface ScaleOptions {
  * and anything past either end holds there. A scroll offset, a distance in pixels or a volume in
  * decibels becomes a weight this way. `from` above `to` runs it backward, and `from` equal to `to`
  * makes it a step, 1 from `to` up. {@link ScaleOptions.curve | `curve`} bends the climb between the
- * ends. NaN stays NaN. An input `of` makes the result one.
+ * ends. An input `of` makes the result one.
  *
  * @category signal
  */
@@ -280,12 +280,12 @@ export function scale<I, H = unknown>(
   const span = half ? to / 2 - from / 2 : to - from;
   const unit =
     from === to
-      ? (v: number) => (Number.isNaN(v) ? v : v >= to ? 1 : 0)
+      ? (v: number) => (v >= to ? 1 : 0)
       : half
         ? (v: number) => clampWeight((v / 2 - from / 2) / span)
         : (v: number) => clampWeight((v - from) / span);
   const bend = curve === undefined || curve === 'linear' ? undefined : curveOf(curve);
-  // The ends and NaN pass the curve untouched: a stepped curve would move an end, and any NaN.
+  // The ends pass the curve untouched: a stepped curve would move an end.
   const read = marked<I, H>(
     bend === undefined
       ? (subject, setting) => unit(of(subject, setting))

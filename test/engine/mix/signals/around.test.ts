@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Mixer } from '../../../../src/engine/mix/mixer.js';
-import { ballsStand, eachBall, snapBalls } from '../../../../src/engine/mix/signals/around.js';
+import { eachBall } from '../../../../src/engine/mix/signals/around.js';
 import {
   curve,
   gate,
@@ -389,17 +388,4 @@ it('visits a shared signal dependency only once', () => {
   expect(found).toHaveLength(2);
   expect(found).toContain(left);
   expect(found).toContain(right);
-});
-
-it('keeps a ball snapshot current while its coordinate stays NaN', () => {
-  const m = plain<Dot, Pose>(K);
-  const lanes = (m as Mixer<Dot, Pose>).lanes;
-  if (lanes === null) throw new Error('expected lanes');
-  const area = { x: Number.NaN, r: 2 };
-  lanes.balls.push(area);
-  snapBalls(lanes);
-  expect(ballsStand(lanes)).toBe(true);
-  expect(ballsStand(lanes)).toBe(true);
-  area.x = 0;
-  expect(ballsStand(lanes)).toBe(false);
 });
