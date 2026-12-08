@@ -128,7 +128,8 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
       if (f % BURST_EVERY === burstAt) m.cue({ patch: burst, subjects: tiles });
     }
     m.sync(host(f));
-    if (at === CHECK_AT && !halted) checkpoint(f);
+    // An hour holds a whole number of show rotations, so advance the check by one show each hour.
+    if (!halted && at === CHECK_AT + (hour(f) % shows.length) * SWAP_EVERY) checkpoint(f);
   }
 
   function settle(): void {

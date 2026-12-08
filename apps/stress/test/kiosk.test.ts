@@ -75,3 +75,28 @@ test('reports an extra quiet voice at the first checkpoint', async () => {
     count.mockRestore();
   }
 });
+
+test('hourly checks cover all three wall shows', () => {
+  const probe = Mixer.prototype.probe;
+  const colors: string[] = [];
+  const watched = vi.spyOn(Mixer.prototype, 'probe').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+    subject,
+    into,
+  ) {
+    const pose = probe.call(this, subject, into);
+    if (this.name === 'kiosk' && (subject as { i: number }).i === 0)
+      colors.push(JSON.stringify((pose as { color: number[] }).color));
+    return pose;
+  });
+  const s = scenarios.kiosk?.make({ seed: 1, size: 3 });
+  if (!s) throw new Error('kiosk');
+  try {
+    for (let f = 0; f <= 2 * 216_000 + 36_000 + 3100; f++) s.step(f);
+    expect(colors).toHaveLength(3);
+    expect(new Set(colors).size).toBe(3);
+  } finally {
+    s.close();
+    watched.mockRestore();
+  }
+}, 30_000);
