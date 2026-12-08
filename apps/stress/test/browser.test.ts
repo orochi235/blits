@@ -4,6 +4,12 @@ import { expect, it, vi } from 'vitest';
 
 const { heard } = vi.hoisted(() => ({ heard: [] as string[] }));
 
+vi.mock('@msb235/blits-panel', () => ({
+  mount() {
+    heard.push('mount');
+  },
+}));
+
 vi.mock('@stress/registry', () => {
   const heatmap: Entry = {
     size: 5,
@@ -35,7 +41,10 @@ vi.mock('@stress/registry', () => {
   };
 });
 
-it('runs completions between catch-up frames and replays accepted settings', async () => {
+it.each([false, true])('runs catch-up and restarts with panel=%s', async (panel) => {
+  vi.resetModules();
+  heard.length = 0;
+  window.history.replaceState(null, '', panel ? '/?panel' : '/');
   document.body.innerHTML = `
     <select id="pick"></select>
     <input id="seed" type="number" value="7" required />
@@ -72,6 +81,7 @@ it('runs completions between catch-up frames and replays accepted settings', asy
     expect(size.value).toBe('5');
     await paint(30);
     expect(heard).toEqual([
+      ...(panel ? ['mount'] : []),
       'start 7/5',
       'frame 0',
       'done 0',
