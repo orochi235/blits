@@ -47,7 +47,32 @@ const SHOWN = 60;
 /** The last `n` of an earliest-first list, newest first. */
 export const newest = <T,>(list: readonly T[], n = SHOWN): T[] =>
   n > 0 ? list.slice(-n).reverse() : [];
-const text = (event: unknown) => (typeof event === 'string' ? event : JSON.stringify(event));
+const eventValue = (value: unknown): unknown => {
+  if (typeof value === 'bigint') return `${value}n`;
+  if (value === undefined || typeof value === 'symbol' || typeof value === 'function')
+    return String(value);
+  return value;
+};
+
+export function eventText(event: unknown): string {
+  try {
+    const value = eventValue(event);
+    if (typeof value === 'string') return value;
+    const parents: object[] = [];
+    return (
+      JSON.stringify(value, function (this: object, _key: string, item: unknown) {
+        if (typeof item === 'object' && item !== null) {
+          while (parents.length > 0 && parents.at(-1) !== this) parents.pop();
+          if (parents.includes(item)) return '[Circular]';
+          parents.push(item);
+        }
+        return eventValue(item);
+      }) ?? 'undefined'
+    );
+  } catch {
+    return '[Unserializable event]';
+  }
+}
 
 type Cells = { id: string; canceled?: boolean } & Record<
   string,
@@ -193,7 +218,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           late: ms(b.lateBy),
           item:
             'hit' in b.item
-              ? `hit ${text(b.item.event)}${groups.has(b.item.voice) ? '' : `, pass ${b.item.pass + 1}`}`
+              ? `hit ${eventText(b.item.event)}${groups.has(b.item.voice) ? '' : `, pass ${b.item.pass + 1}`}`
               : (b.item.mark ?? 'announced'),
           of: who(b.item.voice, b.item.name),
         }))}
@@ -209,7 +234,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           ms: ms(x.timestamp),
           voice: who(x.voice),
           subject: x.subject.index,
-          event: text(x.event),
+          event: eventText(x.event),
         }))}
       />
     </div>
