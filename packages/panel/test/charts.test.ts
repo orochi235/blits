@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ChannelPlot } from '../src/ui/ChannelPlot.js';
 import { cellsOf } from '../src/ui/ColorStrip.js';
+import { Plan } from '../src/ui/Plan.js';
 
 const parse = (html: string) => {
   const host = document.createElement('div');
@@ -70,4 +71,36 @@ it('a final sample before the range does not paint even a partial pixel', () => 
     x1: 1,
     colors: ['red'],
   });
+});
+
+it('merges adjacent voice marks and keeps the final tooltip inside plan geometry', () => {
+  const host = parse(
+    renderToStaticMarkup(
+      createElement(Plan, {
+        marks: [
+          { at: 0, mark: 'start', voice: 1, name: 'first', track: 'lead', tags: [] },
+          { at: 50, mark: 'end', voice: 1, name: 'first', track: 'lead', tags: [] },
+          { at: 50, mark: 'start', voice: 2, name: 'second', track: 'lead', tags: [] },
+          { at: 90, mark: 'end', voice: 2, name: 'second', track: 'lead', tags: [] },
+          { at: 100, mark: 'start', voice: 3, name: 'edge', track: 'lead', tags: [] },
+          { at: 101, mark: 'start', voice: 4, name: 'beyond', track: 'lead', tags: [] },
+          { at: 100, mark: null, voice: null, name: 'long announcement', track: null, tags: [] },
+        ],
+        voices: [],
+        range: [0, 100],
+        playhead: 40,
+        width: 320,
+      }),
+    ),
+  );
+  const middle = host.querySelectorAll('line.bp-plan-tick[x1="160"] title');
+  expect(middle).toHaveLength(1);
+  expect(middle[0]?.textContent).toMatch(/first end.*\nsecond start/);
+  expect(host.querySelector('[aria-label^="beyond"]')).toBeNull();
+  const arrow = host.querySelector('[aria-label^="edge:"] path');
+  expect(arrow?.getAttribute('d')).toBe('M314 10l6 5.5l-6 5.5z');
+  expect(host.querySelector('line.bp-plan-said title')?.textContent).toContain('long announcement');
+  expect([...host.querySelectorAll('text')].map((t) => t.textContent)).not.toContain(
+    'long announcement',
+  );
 });

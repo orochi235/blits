@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- The plan hides voices outside its time range, groups coincident marks across a track, and keeps continuation arrows and mark labels within the axis.
+
 - Color strips clear gaps correctly at pixel boundaries, and weight plots keep retired voices’ names while their marks remain visible.
 
 - Numeric plots scale to the visible trace, keep their sample range when the requested range is empty, and leave gaps at invalid timestamps.
