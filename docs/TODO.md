@@ -16,6 +16,12 @@ Owner tags:
 
 ## Engine
 
+- **[agent] Take the scour fixes' runtime checks back off the per-frame path.** (2026-12-08) The
+  2026-12 scour's fixes added validation that slowed the library 10-20%; about 400 of its 2,797 fixed
+  defects were inputs the types exclude or no real use reaches. Find the checks those fixes added
+  under a mix's `sync` path (`src/engine/`, `src/gpu/`), and move each to where its spec is built or
+  replace it with a narrower type. Measure before and after per `bench/README.md`.
+
 - **[maintainer] Should bound cues reject target predicates in their public type?**
   (2026-12-07, `core.voice.fade` D14, guided fix 96): `Binding.cue` accepts
   `target` in TypeScript, but the binding supplies its own subject and the engine
