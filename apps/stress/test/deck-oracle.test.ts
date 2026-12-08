@@ -9,7 +9,12 @@ vi.mock(import('@stress/scenarios/deck/build'), async (original) => {
 
 const make = () => deck({ seed: 0, size: 0.05 });
 const play = (s: ReturnType<typeof make>, frames = 44) => {
-  for (let f = 0; f < frames; f++) s.step(f);
+  const buf = new Float64Array(s.width);
+  for (let f = 0; f < frames; f++) {
+    s.step(f);
+    s.read(buf);
+    s.verify?.(f);
+  }
 };
 
 afterEach(() => vi.resetAllMocks());

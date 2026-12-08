@@ -1,5 +1,6 @@
 import { scenarios } from '@stress/registry';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
 
 const play = (name: string, size: number, frames: number, seed = 1, lanes?: boolean) => {
   const entry = scenarios[name];
@@ -10,6 +11,7 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   for (let f = 0; f < frames; f++) {
     s.step(f);
     s.read(buf);
+    s.verify?.(f);
     trace.push(Array.from(buf));
   }
   return { s, trace };
@@ -35,4 +37,36 @@ test('the same seed plays the same bits, lanes on or off', () => {
   expect(a.trace.every((row, f) => row.every((v, k) => Object.is(v, b.trace[f]?.[k])))).toBe(true);
   a.s.close();
   b.s.close();
+});
+
+test('checks benchmark rotation columns after the measured read, without a second pull', async () => {
+  const pull = Mixer.prototype.pull;
+  const read = vi.spyOn(Mixer.prototype, 'pull').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+    subjects,
+    columns,
+  ) {
+    pull.call(this, subjects, columns);
+    (columns as { rot?: Float64Array }).rot?.set([1, 0, 0, 0]);
+  });
+  const rig = scenarios.rig?.make({ seed: 1, size: 0.01, frames: 1 });
+  if (!rig) throw new Error('missing rig');
+  try {
+    const out = new Float64Array(rig.width);
+    rig.step(0);
+    expect(read).not.toHaveBeenCalled();
+    rig.read(out);
+    expect(Array.from(out.subarray(0, 4))).toEqual([1, 0, 0, 0]);
+    rig.verify?.(0);
+    expect(read).toHaveBeenCalledOnce();
+    expect(rig.stats().checkedDuring).toBe(1);
+    expect(await rig.check()).toContainEqual({
+      kind: 'fail',
+      at: 0,
+      what: expect.stringContaining('rot reads [1, 0, 0, 0]'),
+    });
+  } finally {
+    rig.close();
+    read.mockRestore();
+  }
 });

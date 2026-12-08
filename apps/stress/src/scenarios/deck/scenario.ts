@@ -69,7 +69,6 @@ export const deck: Make = ({ seed, size, lanes }) => {
     pres.act(f);
     d.m.sync(f * FRAME_MS);
     watch.scan(f);
-    record(f);
   }
 
   /**
@@ -177,6 +176,7 @@ export const deck: Make = ({ seed, size, lanes }) => {
     width,
     step,
     read: (out) => readInto(d, out),
+    verify: record,
     stats: () => ({
       voices: d.m.voices().length,
       now: d.m.now,

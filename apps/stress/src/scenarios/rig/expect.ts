@@ -3,7 +3,7 @@ import type { Track } from './clips';
 export type Q = number[];
 const IDENTITY: Q = [0, 0, 0, 1];
 
-export const dot = (a: Q, b: Q) =>
+export const dot = (a: ArrayLike<number>, b: ArrayLike<number>) =>
   (a[0] as number) * (b[0] as number) +
   (a[1] as number) * (b[1] as number) +
   (a[2] as number) * (b[2] as number) +
@@ -79,7 +79,8 @@ export function meanBlend(members: readonly Member[]): Q {
 export const apart = (a: Q, b: Q) => 1 - Math.abs(dot(a, b));
 
 /** The angle between two rotations, in radians. */
-export const angle = (a: Q, b: Q) => 2 * Math.acos(Math.min(1, Math.abs(dot(a, b))));
+export const angle = (a: ArrayLike<number>, b: ArrayLike<number>) =>
+  2 * Math.acos(Math.min(1, Math.abs(dot(a, b))));
 
 /** A track's position at `phase`, each key to the next in a straight line. */
 export function samplePos(t: Track, phase: number): number[] {
