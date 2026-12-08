@@ -359,7 +359,7 @@ export class GpuSide<I> {
     }
     const {
       choice: c,
-      prepared: { table, placed },
+      prepared: { table, place },
       sample,
     } = picked;
     const { voices, gives } = c;
@@ -372,6 +372,7 @@ export class GpuSide<I> {
       this.why.all([...channels.keys()], refused);
       return;
     }
+    const placed = place();
     const k = c.kernel;
     const out = submit(
       {
