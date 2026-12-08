@@ -12,7 +12,7 @@
 .body,
 .bodyBad {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   background: var(--wzl-surface-sunken);
   border: 1px solid var(--wzl-line);
   border-radius: var(--wzl-radius-sm);
@@ -42,8 +42,9 @@
   text-align: right;
   color: var(--wzl-fg-muted);
   overflow: hidden;
+  box-sizing: border-box;
+  align-self: start;
   height: 0;
-  min-height: 100%;
 }
 
 .marked {

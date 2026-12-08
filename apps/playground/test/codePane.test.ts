@@ -40,6 +40,33 @@ describe('CodePane', () => {
     expect(press(el, 'Tab')).toBe(true);
   });
 
+  it('releases the next Tab through a modifier key, until the editor loses focus', () => {
+    const el = mount({ value: 'x', onCommit: () => {}, label: 'code' });
+    press(el, 'Escape');
+    press(el, 'Shift');
+    expect(press(el, 'Tab')).toBe(false);
+    press(el, 'Escape');
+    act(() => {
+      el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    });
+    expect(press(el, 'Tab')).toBe(true);
+  });
+
+  it('indents at the DOM selection and moves the caret immediately', () => {
+    const el = mount({ value: 'one\ntwo', onCommit: () => {}, label: 'code' });
+    el.setSelectionRange(4, 7);
+    expect(press(el, 'Tab')).toBe(true);
+    expect(el.value).toBe('one\n  ');
+    expect(el.selectionStart).toBe(6);
+    expect(el.selectionEnd).toBe(6);
+  });
+
+  it('marks lines only while it has an error', () => {
+    const el = mount({ value: 'x', onCommit: () => {}, label: 'code', errorLine: 2 });
+    expect(el.parentElement?.querySelectorAll('li[class]')).toHaveLength(0);
+    expect(el.getAttribute('aria-invalid')).toBeNull();
+  });
+
   it('sends a draft the parent turned down once, not again on blur', () => {
     const onCommit = vi.fn();
     const el = mount({ value: 'x', onCommit, label: 'code', error: 'bad' });
@@ -47,7 +74,9 @@ describe('CodePane', () => {
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(el, 'y');
       el.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    press(el, 'Enter', { metaKey: true });
+    expect(press(el, 'Enter', { metaKey: true, isComposing: true })).toBe(false);
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(press(el, 'Enter', { metaKey: true })).toBe(true);
     act(() => {
       el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     });

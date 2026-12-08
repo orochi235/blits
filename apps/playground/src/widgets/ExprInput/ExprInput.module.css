@@ -1,4 +1,4 @@
 /* An expression is code, so it keeps the code face inside weasel's field frame. */
-.field input {
+.field textarea {
   font-family: var(--wzl-font-mono);
 }
