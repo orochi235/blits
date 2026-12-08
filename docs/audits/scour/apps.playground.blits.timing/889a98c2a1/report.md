@@ -5,7 +5,7 @@ Repeated blind reviews of the area `apps.playground.blits.timing` (6 files, 909 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (11.2%). The next defect should cost about $0.24. `skulkr scour report apps.playground.blits.timing` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.24. `skulkr scour report apps.playground.blits.timing` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,7 +26,6 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         8 |       41 |       51.7 |   10.7 |    11.2% |       – |
 | all sources | Chao2     |         8 |       41 |        3.0 |   10.7 |    11.2% |       – |
 
 ## Defects
@@ -83,3 +82,12 @@ Each source's column counts the occasions that found the defect.
 | D46 | Dragging a voice into a blend can copy a self-dependent anchor onto it.                                        | apps/playground/src/blits/score.ts:264 (applyEdit)                                                                                                                   |     2 |     2 | medium   |
 | D47 | A function inherited from Object can be mistaken for a declared timing mark.                                   | apps/playground/src/blits/timingBuilder.ts:127 (Builder.source)                                                                                                      |     3 |     1 | low      |
 | D48 | A large accepted timing graph can overflow the argument stack.                                                 | apps/playground/src/blits/timing.ts:163 (timingOf)                                                                                                                   |     3 |     1 | low      |
+| D49 | A plain name query hides a live host mark that takes over from a voice.                                        | apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)                                                                                                       |     – |     0 | medium   |
+| D50 | A custom span fit can overlap children while the diagram shows them waiting.                                   | apps/playground/src/blits/timing.ts:143 (timingOf)                                                                                                                   |     – |     0 | low      |
+| D51 | The timing graph draws a plain name anchor from the first match while playback resolves it to the last.        | apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)                                                                                                       |     – |     0 | medium   |
+| D52 | Latest queries count inherited object properties as marks.                                                     | apps/playground/src/blits/timingBuilder.ts:127 (Builder.source)                                                                                                      |     – |     0 | low      |
+| D53 | A queue edge points to the previous child's fade-out when the next child starts at pass exhaustion.            | apps/playground/src/blits/timing.ts:150 (timingOf)                                                                                                                   |     – |     0 | medium   |
+| D54 | Distinct custom mark anchors can collapse into one join edge                                                   | apps/playground/src/blits/timingBuilder.ts:58 (Builder.edge)                                                                                                         |     – |     0 | low      |
+| D55 | A large valid query graph can throw while computing its lead                                                   | apps/playground/src/blits/timing.ts:163 (timingOf)                                                                                                                   |     – |     0 | low      |
+| D56 | The color bus swatch averages stacked colors instead of applying their blend mode.                             | apps/playground/src/blits/desk.ts:85 (readoutOf)                                                                                                                     |     – |     0 | medium   |
+| D57 | Group-only branches can leave empty groups ahead of groups with members                                        | apps/playground/src/blits/groups.ts:73 (rowsOf)                                                                                                                      |     – |     0 | low      |

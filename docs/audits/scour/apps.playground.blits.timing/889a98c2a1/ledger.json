@@ -1273,6 +1273,198 @@
      3
     ]
    }
+  },
+  {
+   "id": "D49",
+   "claim": "A plain name query hides a live host mark that takes over from a voice.",
+   "where": "apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)",
+   "severity": "medium",
+   "scenario": "Give a voice named gate a future start, and make a second voice wait with {\"with\":\"gate\"}. Announce gate now from the Events panel → the pending voice can start from the new announcement, which has the later resolver order, while the Timing graph keeps pointing at the future voice.",
+   "fix": [
+    "apps/playground/src/blits/timingLive.ts"
+   ],
+   "size": "design",
+   "cause": "direct-node shortcut excludes live announcements",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timingBuilder",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D3",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "A custom span fit can overlap children while the diagram shows them waiting.",
+   "where": "apps/playground/src/blits/timing.ts:143 (timingOf)",
+   "severity": "low",
+   "scenario": "Leave a queue span's duration unset and give it a custom fit that returns the incoming plan with share set to 0. Give its second child overlap permission → the fitter lays the two children out together, while the graph labels the edge “then” and attributes the second child's turn to the first child's out.",
+   "size": "line",
+   "cause": "overlap detection assumes every fit requires a duration budget",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timingBuilder",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "The timing graph draws a plain name anchor from the first match while playback resolves it to the last.",
+   "where": "apps/playground/src/blits/timingBuilder.ts:93 (Builder.source)",
+   "severity": "medium",
+   "scenario": "Cue two siblings named lead at distinct times and place another voice with lead. The graph draws the edge from the first matching voice while blits uses the later cue id. The fast path also prefers a voice over a same-name group even if the group was cued later.",
+   "size": "function",
+   "cause": "array order substitutes for the last resolver's cue order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timingBuilder",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D52",
+   "claim": "Latest queries count inherited object properties as marks.",
+   "where": "apps/playground/src/blits/timingBuilder.ts:127 (Builder.source)",
+   "severity": "low",
+   "scenario": "Two voices are tagged lead. One has an own mark named constructor and the other has a marks object containing only peak. A latest query for constructor resolves from the first voice in blits. The graph never marks the query answer as known because it counts the other voice's inherited constructor as an expected mark.",
+   "size": "line",
+   "cause": "property lookup substitutes for an own-mark check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timingBuilder",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D15",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D53",
+   "claim": "A queue edge points to the previous child's fade-out when the next child starts at pass exhaustion.",
+   "where": "apps/playground/src/blits/timing.ts:150 (timingOf)",
+   "severity": "medium",
+   "scenario": "Queue two 1000 ms children in a span, with the first child fading out between 300 and 500 ms through an explicit out anchor. The fit lays out the successor from the first child's pass length, at 1000 ms. The graph reports the predecessor's out mark as the source of the turn even though that mark is at 300 ms.",
+   "size": "function",
+   "cause": "the queue diagram substitutes an independently anchored mark for the layout duration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timingBuilder",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D16",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D54",
+   "claim": "Distinct custom mark anchors can collapse into one join edge",
+   "where": "apps/playground/src/blits/timingBuilder.ts:58 (Builder.edge)",
+   "severity": "low",
+   "scenario": "An all join waits on the same voice's \"peak +100 ms\" mark and on its \"peak\" mark plus a 100 ms offset → both leaves label their edge \"its peak +100 ms\", so the graph drops the second dependency even when it has a different time and determines when the join is met.",
+   "size": "line",
+   "cause": "edge identity uses display text instead of semantic fields",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timingBuilder",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D55",
+   "claim": "A large valid query graph can throw while computing its lead",
+   "where": "apps/playground/src/blits/timing.ts:163 (timingOf)",
+   "severity": "low",
+   "scenario": "Paste an all anchor with 3,000 tag-query members into a score with 64 voices, where each query matches the 63 other voices → the parser accepts the shallow join, but timingOf passes over 190,000 positional arguments to Math.max and can throw a RangeError when opening the timing graph.",
+   "size": "line",
+   "cause": "unbounded edge array spread into a function call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.timingBuilder",
+    "commit": "2e14a20deba1882bdf573de7c2ee75f13079d644",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D56",
+   "claim": "The color bus swatch averages stacked colors instead of applying their blend mode.",
+   "where": "apps/playground/src/blits/desk.ts:85 (readoutOf)",
+   "severity": "medium",
+   "scenario": "Pick a subject with two opaque overlay layers. The desk takes css(c), which averages the layers, and the SVG uses it as a plain fill. The stage applies the ordered overlay operation. The desk swatch can therefore show a different color from the folded result it represents.",
+   "fix": [
+    "apps/playground/src/app/DeskPanel.tsx",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "function",
+   "cause": "a representative CSS color is rendered without the blend operation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D18",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D57",
+   "claim": "Group-only branches can leave empty groups ahead of groups with members",
+   "where": "apps/playground/src/blits/groups.ts:73 (rowsOf)",
+   "severity": "low",
+   "scenario": "In a composition with no voices, list an empty top-level group first, then a top-level owner containing one group. The empty group appears above the owner and its child. The documented score and cue order places groups with no members last at their level. The same inversion occurs inside an owner when none of its descendant groups contains a voice.",
+   "size": "function",
+   "cause": "the final pass treats input order as member order for branches with no voices",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D21",
+    "sightings": [
+     3
+    ]
+   }
   }
  ],
  "carried": {
@@ -1335,5 +1527,15 @@
    }
   ]
  },
- "lines": 909
+ "lines": 909,
+ "reviewAt": "df24cfd5e6b75b85a10985f927339a05ad78e6df",
+ "fixMoves": [
+  {
+   "run": 105,
+   "after": 3,
+   "from": "889a98c2a189b231418760642a5d20381c0d3bec",
+   "to": "df24cfd5e6b75b85a10985f927339a05ad78e6df",
+   "changed": true
+  }
+ ]
 }

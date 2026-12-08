@@ -1,0 +1,84 @@
+{
+ "run": 183,
+ "area": "apps.playground.blits.timing",
+ "commit": "54c5bfd2b51177ff0bfdc2ad624d89a4d96908df",
+ "on": "main",
+ "ledgerCommit": "889a98c2a189b231418760642a5d20381c0d3bec",
+ "size": 2,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:15:18.395Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "54c5bfd2b51177ff0bfdc2ad624d89a4d96908df",
+   "defects": [
+    {
+     "id": "D56",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/DeskPanel.tsx",
+      "apps/playground/src/app/App.tsx"
+     ]
+    },
+    {
+     "id": "D57",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/groups.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D56",
+     "verdict": "fixed",
+     "line": "[D56] (scour): fixed f1d3f049ed (guided)",
+     "sha": "f1d3f049ed"
+    },
+    {
+     "id": "D57",
+     "verdict": "fixed",
+     "line": "[D57] (scour): fixed f1d3f049ed (guided)",
+     "sha": "f1d3f049ed"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour180-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 19,
+    "testFiles": {
+     "failed": 0,
+     "passed": 57,
+     "total": 57
+    },
+    "tip": "0a9166ea431918c137d85258f93ce78b091c1c80"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.918533333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 180,
+   "area": "apps.playground.blits.load"
+  },
+  {
+   "run": 181,
+   "area": "apps.playground.blits.blend"
+  },
+  {
+   "run": 182,
+   "area": "apps.playground.blits.flowSignals"
+  },
+  {
+   "run": 183,
+   "area": "apps.playground.blits.timing"
+  }
+ ]
+}
