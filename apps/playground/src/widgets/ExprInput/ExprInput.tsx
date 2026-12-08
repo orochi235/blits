@@ -53,7 +53,7 @@ export function ExprInput({
       aria-label={hideLabel ? label : undefined}
       value={draft}
       placeholder={placeholder}
-      spellCheck={false}
+      spellCheck="false"
       autoCapitalize="none"
       autoCorrect="off"
       invalid={Boolean(error)}
