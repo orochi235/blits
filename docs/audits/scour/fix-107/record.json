@@ -1,0 +1,210 @@
+{
+ "run": 107,
+ "area": "core.fold.fold",
+ "commit": "73dcf3425071842c38536fb1566fa049c301867f",
+ "on": "main",
+ "ledgerCommit": "6eb0326413a2729e2441453cdba91c7d43835747",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T23:41:24.775Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "73dcf3425071842c38536fb1566fa049c301867f",
+   "defects": [
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/fold.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/channels.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/pull/gather.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/debug/clone.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/blank.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/stack.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 12abc93edc (guided)",
+     "sha": "12abc93edc"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 95d5effbcd (guided)",
+     "sha": "95d5effbcd"
+    }
+   ],
+   "commits": 17,
+   "branch": "scour107-core.fold.fold-b1",
+   "verify": {
+    "ok": true,
+    "files": 21,
+    "testFiles": {
+     "failed": 0,
+     "passed": 357,
+     "total": 357
+    },
+    "tip": "65af238d43552f57ae52686be7c3def56c33a3d5"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 18.681933333333333,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-07T23:58:47.650Z",
+ "relanded": "2026-12-08T00:00:10.460Z"
+}
