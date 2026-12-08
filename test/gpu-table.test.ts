@@ -128,13 +128,14 @@ describe('voice table', () => {
   });
 
   it('sends a clock for narrow long delays but refuses spreads beyond f32 milliseconds', () => {
-    const m = mix<C, P>(K);
-    m.sync(0);
-    const h = m.cue({ patch: wave, subjects: cells, loop: true, stagger: (c) => 18_000_001 + c.x });
-    expect(elig(m).channels.has('y')).toBe(true);
-    h.drop();
-    m.cue({ patch: wave, subjects: cells, loop: true, stagger: (c) => 18_000_001 * c.x });
-    expect(elig(m).reasons.map((r) => r.why)).toContain(
+    const e = (stagger: (c: C) => number) => {
+      const m = mix<C, P>(K);
+      m.sync(0);
+      m.cue({ patch: wave, subjects: cells, loop: true, stagger });
+      return elig(m);
+    };
+    expect(e((c) => 18_000_001 + c.x).channels.has('y')).toBe(true);
+    expect(e((c) => 18_000_001 * c.x).reasons.map((r) => r.why)).toContain(
       'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds',
     );
   });
