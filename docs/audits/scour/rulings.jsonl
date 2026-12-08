@@ -989,3 +989,4 @@
 {"area":"core.motion.laws.changes","commit":"40278196cc4d1066ca580ffd18559976ec9301ae","id":"D10","ruling":"fixed","why":"The motion already snapshots authored bounds.","in":"8d7566d0","date":"2026-12-08T01:14:12.501Z"}
 {"area":"core.motion.laws.changes","commit":"40278196cc4d1066ca580ffd18559976ec9301ae","id":"D11","ruling":"fixed","why":"Dismissing a motion edit already rebuilds its successor segment.","in":"0fd7bb77","date":"2026-12-08T01:14:16.193Z"}
 {"area":"site.src.live.gpu-grid","commit":"51dfb75dc393061f4b07430e44fed97000374e93","id":"D1","ruling":"fixed","why":"The demo already uses the non-reserved shader alias.","in":"7e795255","date":"2026-12-08T01:22:15.986Z"}
+{"area":"site.src.live.gpu-grid","commit":"51dfb75dc393061f4b07430e44fed97000374e93","id":"D1","ruling":"fixed","why":"The shared WebGPU device cache already clears after device loss, allowing a subsequent mount to acquire a fresh device.","in":"7e795255","date":"2026-12-08T01:22:24.500Z"}
