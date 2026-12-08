@@ -1,0 +1,428 @@
+{
+ "area": "core.mix.mixer",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "src/engine/mix/mixer.ts",
+  "src/engine/mix/touch.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3203368,
+   "minutes": 2.334233333333333,
+   "at": "2026-12-07T05:17:04.983Z",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.42841759999999995,
+   "minutes": 2.9001666666666663,
+   "at": "2026-12-07T05:19:59.696Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3619404,
+   "minutes": 2.6963666666666666,
+   "at": "2026-12-07T05:22:42.306Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A blend rejected for a placement cycle leaves earlier members cued",
+   "where": "src/engine/mix/mixer.ts:606 (Mixer.blend)",
+   "severity": "medium",
+   "scenario": "Blend two valid patches named A and B with a shared start anchor `{ with: 'B' }` and no existing B. A can wait for a future B, so it is cued. B is rejected for waiting on itself, but A remains pending even though the blend call threw.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/voice.ts"
+   ],
+   "size": "design",
+   "cause": "patch preflight omits member placement validation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Cueing an owner from a span's wake listener turns that owner into a span",
+   "where": "src/engine/mix/mixer.ts:643 (Mixer.span)",
+   "severity": "medium",
+   "scenario": "Sync a quiet mix, register an onWake listener that calls owns, then cue a span. The span's cue releases the wake notification while Mixer.fitting still holds that span's fit. The listener's ordinary owner inherits the same Fitting object, so it applies span restrictions to its children and can overwrite the original span's layout report.",
+   "size": "function",
+   "cause": "span construction state survives into the wake callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/cue.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "Mute wakes observers before the mix has finished muting",
+   "where": "src/engine/mix/mixer.ts:807 (Mixer.mute)",
+   "severity": "medium",
+   "scenario": "With two playing voices on a synced mix, an onWake listener reads voices or probes immediately when mute({ over: 0 }) runs. The first voice's control change wakes it before that voice retires and before the second is muted. The rest of mute sends no further wake because the mix is already stirred.",
+   "size": "function",
+   "cause": "wake callbacks run inside the per-voice fade loop",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A mix and its transport disagree about the time at the last sync after a rebase",
+   "where": "src/engine/mix/mixer.ts:708 (Mixer.time)",
+   "severity": "low",
+   "scenario": "Sync a transport and its mix at host timestamp 0.1, rebase, then sync at 1000. The transport preserves its clock at 0.1 and returns it from time(1000). The mix subtracts the rounded offset, returning approximately 0.10000000000002274 instead.",
+   "size": "line",
+   "cause": "duplicate timestamp conversion bypasses the transport's exact last-sync handling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A user role can accidentally absorb a blend",
+   "where": "src/engine/mix/mixer.ts:588 (Mixer.blend)",
+   "severity": "low",
+   "scenario": "Cue a steady sum-channel contribution in role `blend:2` as the first voice on a fresh mix, then add a blend on the same channel. Both the independent voice and the blend members now have role `blend:2`. The fold treats all of them as alternatives, changing the pose where it should combine the independent contribution with the selected blend contribution.",
+   "fix": [
+    "src/engine/fold/roles/roles.ts",
+    "src/engine/fold/roles/role.ts",
+    "src/engine/fold/roles/roster.ts"
+   ],
+   "size": "design",
+   "cause": "generated blend roles share the namespace of caller-supplied roles",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Touch cannot invalidate only the undefined subject",
+   "where": "src/engine/mix/touch.ts:12 (touch), src/engine/mix/mixer.ts:814 (Mixer.touch)",
+   "severity": "low",
+   "scenario": "Use a mix keyed by string or undefined and probe both undefined and a string key. Update the table for both keys and call touch(undefined) to refresh the undefined subject. Both cached deltas are invalidated, so the string subject also sees its update before the next sync.",
+   "size": "function",
+   "cause": "the all-subject overload uses a valid subject value as its sentinel",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D17"
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Collected inert mixes leave weak references in the input waiting set",
+   "where": "src/engine/mix/mixer.ts:777 (Mixer.inert)",
+   "severity": "low",
+   "scenario": "Repeatedly create a mix with a frozen voice weighted by a steady level, read inert, close it and let it be collected. With no signal change afterward, the global waiting set keeps one WeakRef object per mix indefinitely, even though the mixes themselves can be collected.",
+   "fix": [
+    "src/engine/mix/signals/signals.ts"
+   ],
+   "size": "function",
+   "cause": "sleeper registration has no collection cleanup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Input changes can invoke wake listeners during sync",
+   "where": "src/engine/mix/mixer.ts:266 (Mixer.nudge)",
+   "severity": "medium",
+   "scenario": "Register a wake listener and let a mix with a steady weight sleep by reading inert. In its next sync, have the host's reduce callback report an input change. The sleeper is still registered when reduce runs, so nudge calls wake inside sync despite the onWake guarantee.",
+   "size": "function",
+   "cause": "input wake bypasses the sync guard used by stir",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Touch misses cached deltas when a voice has just stopped sharing records",
+   "where": "src/engine/mix/touch.ts:20 (touch)",
+   "severity": "medium",
+   "scenario": "Probe subject A on a stateless general voice that shares records but folds off lanes, for example one writing a custom channel with a rest value. Fade a different subject B out of the voice. That unshares it and makes A's chain stale. Change the table for A and call touch(A) before relinking. The old chain has no record for the voice and the voice is no longer in sharers, so A's next probe inherits the old shared stamp and returns the old delta.",
+   "size": "function",
+   "cause": "subject invalidation uses the previous chain and only current sharers",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D18"
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A dropped mix still accepts new bookers that never run",
+   "where": "src/engine/mix/mixer.ts:661 (book)",
+   "severity": "low",
+   "scenario": "Drop a mix from its transport and call `mix.book` with ordinary booking options. The call installs a booker on the dropped mix, which the transport no longer visits. A dropped mix is documented to take no more calls and should reject the new booker.",
+   "size": "line",
+   "cause": "booking bypasses the attachment check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A stagger callback can attach blend weights to an unrelated voice",
+   "where": "src/engine/mix/mixer.ts:618 (blend)",
+   "severity": "low",
+   "scenario": "Blend two patches over a named subject. In the shared stagger callback, cue an unrelated voice once. The blend member has already taken its ID but has yet to enter the ID-sorted list, so the unrelated voice comes last when the outer cue returns. Blend then assigns the first member's signal share to the unrelated voice, leaving the actual first member with the unsplit signal.",
+   "fix": [
+    "src/engine/voice/handle.ts"
+   ],
+   "size": "function",
+   "cause": "assumes the last cued voice belongs to the returned handle",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A nested probe can send an event under the wrong subject",
+   "where": "src/engine/mix/mixer.ts:665 (probe)",
+   "severity": "medium",
+   "scenario": "On a mix with lanes off, a patch for subject A probes subject B to read a dependency, then calls A's `setting.send`. Reading B overwrites the mix's sending context. A's event is queued with B as its subject and with B's voice ID if a different voice answered. It should be attributed to A's patch call.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/engine/fold/weigh.ts",
+    "src/engine/mix/hosts.ts"
+   ],
+   "size": "design",
+   "cause": "probe does not restore the caller's sending context",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Touch leaves the old tape branch active after a seek back",
+   "where": "src/engine/mix/touch.ts:28 (touch)",
+   "severity": "medium",
+   "scenario": "With history and a tape, record a later cue, seek back before it, change an external pose table, and call `touch(subject)`. The call stirs the mix but writes no tape entry. Seeking ahead still plays the old cue, although the repository's scrubbing rules say a host call other than a rate write cuts off the tape ahead.",
+   "fix": [
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "function",
+   "cause": "touch bypasses tape recording",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D19"
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Touch can refresh a declared host field without preserving the new reading",
+   "where": "src/engine/mix/touch.ts:11 (touch)",
+   "severity": "medium",
+   "scenario": "With `history.inputs`, probe a patch that declares `reads: ['x']` at one sync with host x = 1. Set x to 2, touch, and probe again before the next sync. The second pose reads 2, but the host snapshot still contains 1 because it is keyed by the unchanged transport sequence. A later projection to that frame can report the old pose as exact.",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/history/tape/project.ts"
+   ],
+   "size": "design",
+   "cause": "cache invalidation has no corresponding host history boundary",
+   "confidence": "likely",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.mix.move",
+    "id": "D20"
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A dropped mix's clock forecast keeps running",
+   "where": "src/engine/mix/mixer.ts:708 (Mixer.time), src/engine/mix/mixer.ts:713 (Mixer.when)",
+   "severity": "low",
+   "scenario": "Sync a transport at 0 ms, drop one of its mixes, and sync the transport at 100 ms. The dropped mix's `now` still reads 0 ms as documented, but its `time(100)` reads 100 ms and `when(100)` returns a finite timestamp. The dropped mix's clock stays at 0 ms and cannot reach 100 ms while dropped.",
+   "size": "function",
+   "cause": "conversions ignore the dropped clock state",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Touching one subject discards other subjects' blend readings",
+   "where": "src/engine/mix/touch.ts:11 (touch)",
+   "severity": "medium",
+   "scenario": "With lanes disabled, probe A and B in a two-member blend whose signal reads a per-subject table. Change B's table entry, call `mix.touch(A)`, and probe B again without syncing. B's blend signal is called again and its pose shifts even though only A was touched. B should keep the shared reading it already took in the current frame.",
+   "fix": [
+    "src/engine/mix/signals/blend.ts"
+   ],
+   "size": "design",
+   "cause": "subject-local refresh advances the global blend cache epoch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 1000
+}
