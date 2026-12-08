@@ -291,7 +291,7 @@ export function keyed<I, O>(
 
 /** The mix time a subject `end` into a voice got past its last pass, where it steps to frozen after. */
 function endFor<I, O>(voice: Voice<I, O>, end: number, now: number, stepped: number): number {
-  const kept = keptEnd(voice, end);
+  const kept = keptEnd(voice, end, now);
   if (voice.owner === null) return Number.isNaN(kept) ? voice.timeAt(end) : kept;
   return kept > stepped && kept <= now ? kept : endOrigin(voice, end, now, stepped);
 }

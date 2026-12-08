@@ -46,6 +46,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Frozen owned patches step to the latest backward stagger crossing and keep state through the
+  actual time of a seek past their end. Crossings use the child's rate writes even after the owner
+  has rewound over them.
+
 - Clock searches find both legs of a reversing ramp and the edge an owner reaches first on a remap plateau. A leaf remap no longer changes its voice's clock direction.
 - Backdated span fades and anchors read the clocks that ran at their marks. Owned fade origins survive compaction before the first probe, and frozen state stops stepping at the correct edge after a pause or keep-state seek.
 

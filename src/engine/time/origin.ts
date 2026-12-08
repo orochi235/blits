@@ -9,6 +9,8 @@ export interface Past extends Clock {
   rebuilds: number;
   /** Whether the voice left it by a seek. */
   sought: boolean;
+  /** Mix time of the seek that left this clock, when it was recorded. */
+  soughtAt?: number;
   /** How many clocks the voice had left before it, those let go included; absent from a store written before it was kept. */
   n?: number;
 }
@@ -20,7 +22,13 @@ export const MOST = 256;
  * Keeps the clock a voice is leaving at its local time `u`, ahead of a rate change, ramp or seek,
  * where a subject's origin could still be found on it.
  */
-export function leave<I, O>(voice: Voice<I, O>, u: number, sought = false, kept = false): void {
+export function leave<I, O>(
+  voice: Voice<I, O>,
+  u: number,
+  sought = false,
+  kept = false,
+  soughtAt?: number,
+): void {
   const past = voice.clocks;
   // A voice with neither stagger nor children is only ever asked when its clock read 0, and where
   // one running back last reached it.
@@ -42,6 +50,7 @@ export function leave<I, O>(voice: Voice<I, O>, u: number, sought = false, kept 
   const { anchorNow, anchorElapsed, rate, ramp, rebuilds } = voice;
   const n = leftCount(past);
   const left: Past = { anchorNow, anchorElapsed, rate, ramp, until: u, rebuilds, sought, n };
+  if (soughtAt !== undefined) left.soughtAt = soughtAt;
   if (past === null) voice.clocks = [left];
   // Down to the latest half, so the copy comes once every MOST / 2 clocks, not on each.
   else if (past.length >= MOST) voice.clocks = [...past.slice(past.length - MOST / 2), left];
@@ -81,29 +90,42 @@ export function ranBackOn(clock: Clock, elapsed: number, until: number): number 
  * before read it. NaN where its clock now reads it itself, where a seek since rebuilt its records,
  * which step as though this clock had always run, and where its past clocks no longer say.
  */
-export function keptEnd<I, O>(voice: Voice<I, O>, elapsed: number): number {
-  const t = keptLocalEnd(voice, elapsed);
+export function keptEnd<I, O>(voice: Voice<I, O>, elapsed: number, now: number): number {
+  const end = keptLocalEnd(voice, elapsed);
+  if (end?.at !== undefined) return end.at;
   const owner = voice.owner;
-  if (owner === null) return t;
-  const own = ownTimeFor(owner, Number.isNaN(t) ? timeWith(voice, elapsed) : t);
-  const kept = keptEnd(owner, own);
-  return Number.isNaN(kept) && !Number.isNaN(t) ? origin(owner, own, true, false) : kept;
+  if (owner === null) return end?.local ?? Number.NaN;
+  const own = ownTimeFor(owner, end?.local ?? timeWith(voice, elapsed));
+  const kept = keptEnd(owner, own, now);
+  if (!Number.isNaN(kept) || end === undefined) return kept;
+  const bound = end.until ?? now;
+  const forward = crossing(owner, own, -Infinity, bound, 1);
+  const latest = crossing(owner, own, forward, bound, -1);
+  return Number.isFinite(latest) ? latest : origin(owner, own, true, false);
 }
 
-function keptLocalEnd<I, O>(voice: Voice<I, O>, elapsed: number): number {
+interface KeptEnd {
+  local: number;
+  at?: number;
+  until?: number;
+}
+
+function keptLocalEnd<I, O>(voice: Voice<I, O>, elapsed: number): KeptEnd | undefined {
   const past = voice.clocks;
-  if (past === null || !(voice.anchorElapsed >= elapsed)) return Number.NaN;
+  if (past === null || !(voice.anchorElapsed >= elapsed)) return undefined;
   let at = voice.anchorNow;
   for (let i = past.length - 1; i >= 0; i--) {
     const p = past[i] as Past;
-    if (p.until !== at || p.rebuilds !== voice.rebuilds) return Number.NaN;
-    if (!(elapsedWith(p, p.until) >= elapsed)) return at;
+    if (p.until !== at || p.rebuilds !== voice.rebuilds) return undefined;
+    if (!(elapsedWith(p, p.until) >= elapsed)) return { local: at, at: p.soughtAt };
     const t = timeWith(p, elapsed);
-    if (p.anchorElapsed < elapsed && t >= p.anchorNow && t <= p.until) return t;
-    if (p.anchorElapsed === elapsed && rateWith(p, p.anchorNow) > 0) return p.anchorNow;
+    if (p.anchorElapsed < elapsed && t >= p.anchorNow && t <= p.until)
+      return { local: t, until: p.soughtAt };
+    if (p.anchorElapsed === elapsed && rateWith(p, p.anchorNow) > 0)
+      return { local: p.anchorNow, until: p.soughtAt };
     at = p.anchorNow;
   }
-  return Number.NaN;
+  return undefined;
 }
 
 /** How many clocks a voice has left, those let go included. */
@@ -205,23 +227,50 @@ function crossing<I, O>(
   after: number,
   now: number,
   direction: number,
+  historical = false,
 ): number {
   const past = voice.clocks;
   const from = past === null ? 0 : fresh(voice);
   let latest = after;
-  for (let i = past?.length ?? 0; i >= from; i--) {
-    const p = past?.[i];
-    const clock = p ?? voice;
+  function on(clock: Clock, until: number): void {
     for (const way of [direction, -direction]) {
       if (voice.owner === null && way !== direction) continue;
       const at = crossingWith(clock, elapsed, way);
-      if (!Number.isFinite(at) || at > (p?.until ?? Number.POSITIVE_INFINITY)) continue;
+      if (!Number.isFinite(at) || at > until) continue;
       if (voice.owner === null) {
         if (at <= now) latest = Math.max(latest, at);
       } else {
         const up = direction * way;
-        latest = crossing(voice.owner, ownTimeFor(voice.owner, at, up < 0), latest, now, up);
+        latest = crossing(
+          voice.owner,
+          ownTimeFor(voice.owner, at, up < 0),
+          latest,
+          now,
+          up,
+          historical,
+        );
       }
+    }
+  }
+  if (historical && voice.owner !== null) {
+    // Owned clocks change at a local anchor and are restored when the owner crosses it again.
+    // A displaced clock still describes that portion of the owner's walk.
+    let until = Infinity;
+    for (let later = voice.later; later !== null; later = later.prev) {
+      on(later, later.prev?.anchorNow ?? Infinity);
+      if (later === voice.later) until = later.anchorNow;
+    }
+    on(voice, until);
+    until = voice.anchorNow;
+    for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev) {
+      on(earlier, until);
+      until = earlier.anchorNow;
+    }
+  } else {
+    for (let i = past?.length ?? 0; i >= from; i--) {
+      const clock = past?.[i];
+      on(clock ?? voice, clock?.until ?? Infinity);
+      if (voice.owner === null && latest > after) break;
     }
   }
   return latest;
@@ -244,6 +293,16 @@ export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
 
 /** The clock a voice ran at local time `t`. */
 export function clockAt<I, O>(voice: Voice<I, O>, t: number): Clock {
+  if (voice.owner !== null) {
+    if (t >= voice.anchorNow) {
+      let clock: Clock = voice;
+      for (let later = voice.later; later !== null && t >= later.anchorNow; later = later.prev)
+        clock = later;
+      return clock;
+    }
+    for (let earlier = voice.earlier; earlier !== null; earlier = earlier.prev)
+      if (t >= earlier.anchorNow) return earlier;
+  }
   if (t < voice.anchorNow && voice.clocks !== null) {
     for (let i = voice.clocks.length - 1; i >= 0; i--) {
       const past = voice.clocks[i] as Past;
@@ -275,6 +334,9 @@ export function ownedRunBack<I, O>(
 ): number {
   if (!(from < now && elapsedAt(voice, from) >= elapsed && elapsedAt(voice, now) <= elapsed))
     return Number.NaN;
+  const recent = crossing(voice, elapsed, from, now, -1, true);
+  if (recent > from) return recent;
+  // A seek or a step in a remap can cross without ever reading exactly this elapsed time.
   let lo = from;
   let hi = now;
   for (;;) {

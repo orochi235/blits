@@ -868,19 +868,23 @@ it('establishes a nested fade origin before its first probe', () => {
   expect(m.probe(a).y).toBeCloseTo(3.8);
 });
 
-it('steps a frozen stagger to the last backward crossing without intermediate probes', () => {
-  const m = mix<Part, Pose>(K);
-  m.sync(0);
-  const owner = m.owns({});
-  m.cue({ owner, patch: counted(400), freeze: 'before', stagger: () => 100 });
-  expect(x(m, 150)).toBeCloseTo(50);
-  owner.rate = -1;
-  m.sync(250);
-  owner.rate = 1;
-  m.sync(350);
-  owner.rate = -1;
-  expect(x(m, 450)).toBeCloseTo(300);
-});
+it.each([130, 150])(
+  'steps a frozen stagger to the last backward crossing after probing at %s',
+  (at) => {
+    const m = mix<Part, Pose>(K);
+    m.sync(0);
+    const owner = m.owns({});
+    m.cue({ owner, patch: counted(400), freeze: 'before', stagger: () => 100 });
+    expect(x(m, at)).toBeCloseTo(at - 100);
+    m.sync(150);
+    owner.rate = -1;
+    m.sync(250);
+    owner.rate = 1;
+    m.sync(350);
+    owner.rate = -1;
+    expect(x(m, 450)).toBeCloseTo(300);
+  },
+);
 
 it('steps to the stagger on a rate the owner has since rewound over', () => {
   const m = mix<Part, Pose>(K);
