@@ -99,7 +99,7 @@ export function headerOf(
  */
 function hitTimes(g: Group, start: number, end: number, clock: number, seek: number): number[] {
   if (!g.hits?.length || clock < 0) return [];
-  if (clock === 0) return start < end ? g.hits.filter((x) => x.at === seek).map(() => start) : [];
+  if (clock === 0) return start < end ? g.hits.filter((x) => x.at <= seek).map(() => start) : [];
   return g.hits
     .map((x) => start + (x.at - seek) / clock)
     .filter((t) => t < end)
