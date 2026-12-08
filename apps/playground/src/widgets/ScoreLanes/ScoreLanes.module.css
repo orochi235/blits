@@ -158,7 +158,7 @@
   cursor: col-resize;
 }
 
-.edge:focus-visible {
+.passControl:focus-visible .edge {
   fill: var(--wzl-fg);
 }
 
