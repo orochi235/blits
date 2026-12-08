@@ -62,7 +62,10 @@ export async function actions(browser, origin, shots) {
     errors.push(...(await panelHolds(page)));
     await page.screenshot({ path: join(shots, 'panel.png') });
   } catch (e) {
-    errors.push(e.message.split('\n')[0]);
+    const [first, ...rest] = e.message.split('\n');
+    const waited = rest.find((l) => l.includes('waiting for'));
+    errors.push(waited ? `${first} (${waited.trim()})` : first);
+    await page.screenshot({ path: join(shots, 'failed.png') }).catch(() => {});
   }
   await page.close();
   return errors;
