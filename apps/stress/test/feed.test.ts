@@ -173,9 +173,15 @@ test('the debug feed exposes a tape and seeks back to an earlier entrance pose',
       .entries()
       .find((item) => item.name === 'feed');
     expect(entry?.history?.tape).toBe(true);
-    expect(entry?.history?.defaulted).toBe(false);
-    entry?.mix.seek(100);
-    expect(entry?.mix.now).toBe(100);
+    expect(entry?.history?.added).toBe(false);
+    if (!entry) throw new Error('expected a watched feed');
+    const [subject] = entry.subjects();
+    const alpha = () => (entry.mix.probe(subject) as { alpha: number }).alpha;
+    expect(alpha()).toBe(1);
+    entry.mix.seek(100);
+    expect(entry.mix.now).toBe(100);
+    expect(alpha()).toBeGreaterThan(0);
+    expect(alpha()).toBeLessThan(1);
   } finally {
     s.close();
   }
