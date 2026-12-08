@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
-import { patch } from '../../../../src/values/motion/patch.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 const counter = kit({ x: sum() });
 const a = {};
@@ -130,4 +130,20 @@ it('does not restore a row to the retarget trail after a later patch drops its s
   expect([...x]).toEqual([8, 8]);
   expect(m.pullTrail?.frames(a)).toEqual([]);
   expect(m.pullTrail?.frames(b)[0]?.pose.x).toBe(8);
+});
+
+it('writes overlapping ordinary views in row order after warming the lane copy path', () => {
+  type Pose = { x: number; y: number };
+  const m = mix<number, Pose>(kit({ x: sum(), y: sum() }), { lanes: true });
+  const subjects = Array.from({ length: 150 }, (_, i) => i);
+  const n = subjects.length;
+  m.cue({ patch: keys<number, Pose>(1000, [{ at: 0, delta: { x: 1, y: 10 } }]) });
+  const separate = { x: new Float64Array(n), y: new Float64Array(n) };
+  for (const t of [0, 10, 20]) {
+    m.sync(t);
+    m.pull(subjects, separate);
+  }
+  const shared = new Float64Array(n + 1);
+  m.pull(subjects, { x: shared.subarray(0, n), y: shared.subarray(1) });
+  expect([...shared]).toEqual([...new Array(n).fill(1), 10]);
 });
