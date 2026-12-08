@@ -94,7 +94,7 @@ function settle<I, O>(mix: Mixer<I, O>): void {
       }
       if (voice.state !== 'fading' && !voice.outSet) {
         const by = anchor.out ?? anchor.end;
-        const t = by === undefined ? null : resolve(mix, by, voice);
+        const t = by === undefined ? null : resolve(mix, by, voice, undefined, 'out');
         if (t === undefined) {
           if (voice.outAt !== Number.POSITIVE_INFINITY || !Number.isNaN(voice.outOver)) {
             voice.outAt = Number.POSITIVE_INFINITY;

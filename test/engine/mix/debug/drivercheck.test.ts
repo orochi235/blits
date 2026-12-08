@@ -195,6 +195,34 @@ describe('checkDriver', () => {
     expect(problems).toEqual([expect.stringMatching(/^at rate 0 it puts out /)]);
   });
 
+  it.each([false, true])('checks the first paused frame of a rolling log, nested %s', (nested) => {
+    const problems = checkDriver({
+      tape,
+      frames: 60,
+      restores: false,
+      make(opts: DriverMixOptions) {
+        const m = mixFor(opts);
+        const log: number[] = [];
+        let last = Number.NaN;
+        let slipped = false;
+        return {
+          mix: m,
+          frame() {
+            if (m.now === last) {
+              if (m.rate !== 0 || slipped) return;
+              slipped = true;
+            }
+            if (log.length === 5) log.shift();
+            log.push(slipped ? -1 : m.played);
+            last = m.now;
+          },
+          output: () => (nested ? { events: log } : log),
+        };
+      },
+    });
+    expect(problems).toEqual([expect.stringMatching(/^at rate 0 it puts out /)]);
+  });
+
   it('across a rebase, passes what a frame that moved nothing puts out, and checks the last frame', () => {
     const perFrame = checkDriver({
       tape,
@@ -540,4 +568,26 @@ it('retains extra fields and holes in snapshots and baselines', () => {
   sparse.push(new Array(1));
   sparse.push([undefined, 2]);
   expect(Object.hasOwn(sparse.at(0) as object, 0)).toBe(false);
+});
+
+it('isolates shared output bytes while keeping their views and aliases', () => {
+  const buffer = new SharedArrayBuffer(4);
+  const bytes = new Uint8Array(buffer);
+  const window = new DataView(buffer, 1, 2);
+  bytes.set([1, 2, 3, 4]);
+  const input = { bytes, window, map: new Map([['buffer', buffer]]) };
+  const first = snapshot(input) as typeof input;
+  bytes[1] = 20;
+  expect([...first.bytes]).toEqual([1, 2, 3, 4]);
+  expect(first.window.getUint8(0)).toBe(2);
+  expect(first.window.buffer).toBe(first.bytes.buffer);
+  expect(first.map.get('buffer')).toBe(first.bytes.buffer);
+  expect(first.bytes.buffer).not.toBe(buffer);
+});
+
+it('copies an ordinary view from an output that has to use the fallback', () => {
+  const bytes = new Uint8Array([1, 2]);
+  const held = snapshot({ bytes, callback: () => {} });
+  bytes[0] = 99;
+  expect(held).toMatchObject({ bytes: { 0: 1, 1: 2 } });
 });

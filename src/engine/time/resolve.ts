@@ -1,4 +1,5 @@
 import type { Anchor, MarkName, Placement, Query } from '../../types.js';
+import { noteControls } from '../history/history.js';
 import { markOf } from '../marks/marks.js';
 import { holders, scored, scoredGone, scoreVersion, unhold } from '../marks/scored.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -33,6 +34,7 @@ export function resolve<I, O>(
   a: number | NonNullable<Placement['start']>,
   self: Voice<I, O>,
   before?: number,
+  path = 'start',
 ): number | undefined | null {
   const o = self.owner;
   if (typeof a === 'number') return o === null ? mixAt(mix, a - self.offset) : a;
@@ -41,8 +43,8 @@ export function resolve<I, O>(
     let latest = Number.NEGATIVE_INFINITY;
     let unknown = false;
     let gone = false;
-    for (const m of a.all) {
-      const t = member(mix, m, self, before);
+    for (const [i, m] of a.all.entries()) {
+      const t = member(mix, m, self, before, `${path}.${i}`);
       if (t === undefined) unknown = true;
       else if (t === null) gone = true;
       else latest = Math.max(latest, t);
@@ -55,8 +57,8 @@ export function resolve<I, O>(
     const now = Number.isNaN(mix.now) ? Number.NEGATIVE_INFINITY : localNow(mix, self);
     let earliest = Number.POSITIVE_INFINITY;
     let lead = Number.POSITIVE_INFINITY;
-    for (const m of a.any) {
-      const t = member(mix, m, self, before);
+    for (const [i, m] of a.any.entries()) {
+      const t = member(mix, m, self, before, `${path}.${i}`);
       // Infinity is a host time the mix may never reach, and a member that meets nothing may yet
       // meet a voice cued later: either may still come earlier.
       if (t === undefined || t === null || t === Number.POSITIVE_INFINITY)
@@ -121,14 +123,16 @@ function member<I, O>(
   mix: Mixer<I, O>,
   a: Anchor,
   self: Voice<I, O>,
-  before?: number,
+  before: number | undefined,
+  path: string,
 ): number | undefined | null {
-  const t = resolve(mix, a, self, before);
+  const t = resolve(mix, a, self, before, path);
   if (t === undefined) return t;
-  if (t === null) return self.answers?.get(a) ?? null;
-  if (!mix.projecting) {
+  if (t === null) return self.answers?.get(path) ?? null;
+  if (!mix.projecting && !Object.is(self.answers?.get(path), t)) {
     self.answers ??= new Map();
-    self.answers.set(a, t);
+    self.answers.set(path, t);
+    noteControls(mix, self);
   }
   return t;
 }

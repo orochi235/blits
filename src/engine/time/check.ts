@@ -152,7 +152,7 @@ export function checkPlacement<I, O>(
       !forgotten(q, score, anywhere) &&
       !announced(q, score, anywhere)
     )
-      refuse();
+      return true;
     if (met.length === 0) return false;
     const resolver = q.resolver ?? 'last';
     if (resolver === 'first' || resolver === 'last') {

@@ -345,7 +345,8 @@ function lineUp<I, O>(
   const chained = (span.fitting as Fitting).claim.order !== 'together';
   for (const c of pending) {
     const e = c.spec.earliest;
-    const t = e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY);
+    const t =
+      e === undefined ? undefined : resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest');
     c.floorSeen = t ?? Number.NaN;
     if ((e !== undefined && t == null) || (chained && waiting.length > 0)) {
       waiting.push(c);
@@ -374,7 +375,7 @@ export function refloor<I, O>(mix: Mixer<I, O>): boolean {
     const moved = (span.holding?.children ?? []).some((c) => {
       const e = c.spec.earliest;
       if (c.state !== 'pending' || e === undefined || typeof e === 'number') return false;
-      const t = resolve(mix, e, c, Number.NEGATIVE_INFINITY) ?? Number.NaN;
+      const t = resolve(mix, e, c, Number.NEGATIVE_INFINITY, 'earliest') ?? Number.NaN;
       return !Object.is(t, c.floorSeen);
     });
     if (moved) {

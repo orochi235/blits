@@ -152,7 +152,7 @@ export interface BookOptions<E = unknown, I = unknown> {
    * jump past 50 ms, such as a suspended context or a hidden tab.
    */
   clock: () => number;
-  /** How far ahead to book, host ms. It has to cover the longest gap between two syncs. */
+  /** How far ahead to book, in finite, nonnegative host ms. It has to cover the longest gap between two syncs. */
   ahead: number;
   /** How late an item may be when first seen and still be taken, host ms. */
   late: number;

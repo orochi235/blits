@@ -705,6 +705,13 @@ describe('marks placed inside a voice', () => {
     expect(b.state).toBe('done');
   });
 
+  it.each([Infinity, -Infinity, Number.NaN, -1])('refuses a booking window of %s ms', (ahead) => {
+    const m = mix<Row, Pose>(K);
+    expect(() => m.book({ clock: () => 0, ahead, late: 0, take: () => undefined })).toThrow(
+      new RangeError(`blits: ahead is a finite number of ms, not ${ahead}`),
+    );
+  });
+
   it('is booked as a mark, by its name', () => {
     const m = mix<Row, Pose>(K);
     let host = 0;
