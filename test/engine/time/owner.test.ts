@@ -867,3 +867,44 @@ it('establishes a nested fade origin before its first probe', () => {
   }
   expect(m.probe(a).y).toBeCloseTo(3.8);
 });
+
+it('steps a frozen stagger to the last backward crossing without intermediate probes', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: counted(400), freeze: 'before', stagger: () => 100 });
+  expect(x(m, 150)).toBeCloseTo(50);
+  owner.rate = -1;
+  m.sync(250);
+  owner.rate = 1;
+  m.sync(350);
+  owner.rate = -1;
+  expect(x(m, 450)).toBeCloseTo(300);
+});
+
+it('steps to the stagger on a rate the owner has since rewound over', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(400), freeze: 'before', stagger: () => 150 });
+  m.sync(100);
+  child.rate = 2;
+  const before = x(m, 150);
+  owner.rate = -1;
+  expect(x(m, 225)).toBeCloseTo(before + 25);
+});
+
+it('dates a child keep-state seek at its actual visit to the owner time', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: counted(100), freeze: 'after' });
+  expect(x(m, 50)).toBe(50);
+  m.sync(90);
+  owner.rate = -1;
+  m.sync(110);
+  owner.rate = 1;
+  m.sync(120);
+  child.seek(110, { state: 'keep' });
+  expect(x(m, 130)).toBe(120);
+});
