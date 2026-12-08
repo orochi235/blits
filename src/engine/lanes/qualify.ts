@@ -408,9 +408,11 @@ function retiredWriters<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[
     for (const slot of v.slots) lost.add(slot);
   }
   if (lost === undefined || lost.size === 0) return false;
+  // A voice joining in this touch keeps a channel too: `retouch` lanes it there or qualifies.
+  const joining = new Set(touched);
   const kept = new Set<number>();
   for (const v of lanes.host.voices) {
-    if (v.state === 'done' || !v.laned) continue;
+    if (v.state === 'done' || !(v.laned || joining.has(v))) continue;
     for (const slot of v.slots) {
       if (!lost.has(slot)) continue;
       if (callsOff && calls(v, lanes.host.channels)) return true;
