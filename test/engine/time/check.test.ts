@@ -19,18 +19,25 @@ const startOf = (m: M, name: string) =>
 
 // docs/schema.html, Score: "A placement that waits on itself is refused at cue."
 describe('a placement that waits on itself', () => {
-  it('accepts an any join with a known start despite a member waiting on itself', () => {
-    const m = mix<Row, Pose>(K);
-    m.sync(0);
-    m.cue({ patch: hold(100), name: 'A', start: 0 });
-    const b = m.cue({
-      patch: hold(100),
-      name: 'B',
-      anchor: { start: { any: [{ with: 'A' }, { after: 'B' }] } },
-    });
-    m.sync(10);
-    expect([b.state, startOf(m, 'B')]).toEqual(['live', 0]);
-  });
+  it.each([false, true])(
+    'takes a known any branch regardless of member order, self first %s',
+    (selfFirst) => {
+      const m = mix<Row, Pose>(K);
+      m.sync(0);
+      m.cue({ patch: hold(100), name: 'A', start: 0 });
+      const b = m.cue({
+        patch: hold(100),
+        name: 'B',
+        anchor: {
+          start: {
+            any: selfFirst ? [{ after: 'B' }, { with: 'A' }] : [{ with: 'A' }, { after: 'B' }],
+          },
+        },
+      });
+      m.sync(10);
+      expect([b.state, startOf(m, 'B')]).toEqual(['live', 0]);
+    },
+  );
 
   it('refuses an all join requiring a member that waits on itself', () => {
     const m = mix<Row, Pose>(K);
