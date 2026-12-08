@@ -73,7 +73,16 @@ interface PackedVoice {
   records: [Key, PackedRecord][];
   runs: [Key, Run][];
   /** The fades are absent from a store written before a leaving kept them. */
-  left: [Key, number, number, PackedRecord | null, boolean, (Parting | null)?, (Parted | null)?][];
+  left: [
+    Key,
+    number,
+    number,
+    PackedRecord | null,
+    boolean,
+    (Parting | null)?,
+    (Parted | null)?,
+    number?,
+  ][];
   parts: [Key, number, number, number, boolean?][];
   /** With the ramp that took the subject out; absent from a store written before a voice kept it. */
   parted: [Key, number, number, (Parting | null)?, boolean?][];
@@ -254,6 +263,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
       e.sync,
       e.ramp,
       e.parted,
+      e.order,
     ]),
     parts: [...(voice.parts ?? [])].map(([s, r]) => [keys.key(s), r.at, r.over, r.seq, r.early]),
     parted: [...(voice.parted ?? [])].map(([s, p]) => [
@@ -343,10 +353,11 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     voice.keyed.add(key);
   }
   voice.left = Leavings.from(
-    entries(d.left).map(([key, at, seq, p, sync, ramp = null, parted = null]) => ({
+    entries(d.left).map(([key, at, seq, p, sync, ramp = null, parted = null, order]) => ({
       subject: subjectOf(key),
       at,
       seq,
+      order,
       sync,
       held: p === null ? null : unpackHeld(voice, p),
       ramp,

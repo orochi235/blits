@@ -34,6 +34,7 @@ export function watchLeavings<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void 
                 [e],
                 (x) => [x.held === null ? null : packHeld(voice, x.held), x.sync, x.ramp, x.parted],
                 reach,
+                e.order,
               );
             },
       );
@@ -65,5 +66,5 @@ export function pageSends<I, O>(
   const out: { seq: number; at: number; n: number }[] = [];
   for (let i = log[0] === -1 ? 3 : 0; i < log.length; i += 3)
     out.push({ seq: log[i] as number, at: log[i + 1] as number, n: log[i + 2] as number });
-  pageOut(mix, 'sent', voice.id, subject, out, (e) => e.n, reach);
+  pageOut(mix, 'sent', voice.id, subject, out, (e) => e.n, reach, held?.lifeOrder);
 }

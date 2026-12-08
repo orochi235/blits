@@ -38,10 +38,28 @@ export class Pager {
   frame: { at: number; seq: number } | null = null;
   /** Collects writes that an asynchronous store snapshot might miss. */
   readonly pending = new Set<Paged[]>();
+  order = 0;
   /** Announced marks paged but kept in memory, each the end of what some query could pick. */
   readonly marks = new WeakSet<Announced>();
 
   constructor(readonly store: HistoryStore) {}
+}
+
+interface OrderedPage {
+  order: number;
+  value: unknown;
+}
+
+function isOrdered(data: unknown): data is OrderedPage {
+  return typeof data === 'object' && data !== null && 'order' in data && 'value' in data;
+}
+
+export function pageOrder(r: Paged): number {
+  return isOrdered(r.data) ? r.data.order : 0;
+}
+
+export function lifeData(r: Paged): Paged {
+  return isOrdered(r.data) ? { ...r, data: r.data.value } : r;
 }
 
 /** A subject's key in history records; undefined for the unit subject. */
@@ -105,6 +123,7 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
   out: readonly E[],
   data: (e: E) => unknown,
   reach: number,
+  order?: number,
 ): void {
   const pager = mix.transport.pager;
   if (pager === null || out.length === 0) return;
@@ -116,7 +135,13 @@ export function pageOut<I, O, E extends { at: number; seq: number }>(
     while (end < out.length && (out[end] as E).seq === seq) end++;
     const e = out[end - 1] as E;
     const payload = pageValue(stream, out, from, end, data);
-    const r: Paged = { mix: name, stream, at: e.at, seq, data: payload };
+    const r: Paged = {
+      mix: name,
+      stream,
+      at: e.at,
+      seq,
+      data: order === undefined ? payload : { order, value: payload },
+    };
     if (voice !== undefined) r.voice = voice;
     if (subject !== undefined) r.subject = subject;
     records.push(r);
