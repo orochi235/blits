@@ -1,0 +1,1094 @@
+{
+ "area": "core.voice.gone.revive",
+ "commit": "36ab090338a32dfe230ccd744b8222401c4ee6e9",
+ "files": [
+  "src/engine/voice/gone/lives.ts",
+  "src/engine/voice/gone/revive.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3854012,
+   "minutes": 2.589233333333333,
+   "at": "2026-12-08T00:07:29.783Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.32098160000000003,
+   "minutes": 2.7752166666666667,
+   "at": "2026-12-08T00:10:17.258Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.34389800000000004,
+   "minutes": 2.45805,
+   "at": "2026-12-08T00:12:46.240Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Paging a voice loses released motion runs still needed for rewind",
+   "where": "src/engine/voice/gone/revive.ts:132 (packVoice)",
+   "severity": "high",
+   "scenario": "Set a subject's motion, probe it, drop the subject, and retire the described voice without dropping another subject. After the voice is paged, prepare and seek to before the drop. The run is in the old patch's `released` list and has never been written to the store because eviction of released runs happens only on a subsequent release. The revived patch has no run to put back and starts from its defaults.",
+   "size": "design",
+   "cause": "the packed voice omits the motion's retained release history",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D1",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D5",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D5",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Paging loses changes queued for subjects that have never been probed",
+   "where": "src/engine/voice/gone/revive.ts:137 (packVoice)",
+   "severity": "medium",
+   "scenario": "Set a motion subject before its first probe, retire and page the described voice without ever probing that subject, then seek to a frame after the set and before retirement. The queued change allocated a motion run but did not add a key to the voice's probe-record set. The first probe of that subject after the seek starts from the default motion instead of applying the queued set.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "motion runs are enumerated through the voice's record keys",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D2",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D6",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D6",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Paged voices lose the frame time at which a backdated departure was decided",
+   "where": "src/engine/voice/gone/revive.ts:121 (pageVoice)",
+   "severity": "medium",
+   "scenario": "End a voice at time 100 with a fade whose completion is first decided by a sync at time 150. After paging, seek back into the gap. A store missing the record passes the retained-handle check at time 125 because `Outs` tracks only 100. With the record available, a reconstructed gone voice likewise reports a history reach of 100 instead of 150, so a later expiry pass can page it before the in-memory window passes the deciding frame.",
+   "size": "function",
+   "cause": "paging uses the effective end time for history reach and omits decidedAt",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D3",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D7",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D7",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Repeated paging accumulates finalizer registrations on a retained handle",
+   "where": "src/engine/voice/gone/revive.ts:82 (Outs.add)",
+   "severity": "medium",
+   "scenario": "Hold a described voice's handle, repeatedly prepare and seek before its end, then play until it pages again. Each pass adds a finalizer registration for the same live handle, and reviving removes only the map entry. The registrations accumulate until the host finally releases the handle.",
+   "size": "function",
+   "cause": "finalizer registrations lack an unregister token",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D4",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D8",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Paging overwrites stretches when their change frames interleave",
+   "where": "src/engine/voice/gone/lives.ts:240 (prune)",
+   "severity": "medium",
+   "scenario": "Schedule motion changes for voice times 100 and 300 in frame A, then schedule one for voice time 200 in frame B. After all three have played, let the history horizon advance past them in one step. The stretches that ended at 100, 200, and 300 are keyed to A, B, and A. A store that keeps one record per frame replaces A's first stretch with its last; a prepared rewind before the first change can no longer recover the original stretch.",
+   "size": "design",
+   "cause": "grouping for a frame only merges adjacent stretches",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/gone/lives.ts",
+    "src/values/motion/laws/changes.ts"
+   ],
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D5",
+     "sightings": [
+      3
+     ],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D9",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D9",
+       "sightings": [
+        1,
+        3
+       ]
+      }
+     }
+    }
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D6",
+   "claim": "Restoring stretches collapses distinct changes made in one frame at one voice time",
+   "where": "src/engine/voice/gone/lives.ts:27 (same)",
+   "severity": "medium",
+   "scenario": "Queue multiple pushes in one frame for the same voice time, then later let all their stretches page out. Restoring before a subsequent change requires those stretches in order, but `ahead` drops all except the first matching time and frame. If the read or rewind must replay the pushes to exclude a later change, it applies fewer pushes than originally ran.",
+   "size": "design",
+   "cause": "stretch deduplication conflates changes sharing a time and frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D6",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D10",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D10",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Paging two releases of one subject in a frame loses its first life",
+   "where": "src/engine/voice/gone/lives.ts:66 (release)",
+   "severity": "medium",
+   "scenario": "With a named motion voice, probe a subject that already has a set value, drop it, then create a fresh run with another set and drop it again before the next sync. When a later release flushes both old entries to the store, they use the same voice, subject, stream and frame key. The second overwrites the first, so a prepared rewind to before those drops puts back the replacement run instead of the original.",
+   "size": "design",
+   "cause": "released records share a frame key but are written individually",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D7",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D11",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D11",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pruning at the inclusive history edge loses the pose read before a late change",
+   "where": "src/engine/voice/gone/lives.ts:207 (outlived)",
+   "severity": "medium",
+   "scenario": "Hold a voice at rate zero, probe it at mix time 100, then queue a set after that probe. At mix time 200 with 100 ms of in-memory history, the old stretch is pruned because the new stretch's time equals the voice horizon and its change was made at the mix horizon. Projecting the still-retained frame at 100 should show the pre-set pose. The run now starts with the set stretch, so that projection cannot exclude it.",
+   "size": "line",
+   "cause": "a change at the earliest retained time is treated as already visible",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D8",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D12",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D12",
+       "sightings": [
+        1,
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Released motion history treats signed zeros as different subject IDs",
+   "where": "src/engine/voice/gone/lives.ts:150 (runThen)",
+   "severity": "low",
+   "scenario": "Use numeric IDs, set and probe subject `0`, then drop `-0`. The live patch looks up and releases the same slot for either spelling. Projecting a frame before the drop with subject `0` misses the release stamped under `-0` and samples a fresh run. The same mismatch prevents paged stretches from joining that released life.",
+   "size": "function",
+   "cause": "release history uses Object.is while live subject storage treats signed zeros as equal",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D9",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D13",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Paging a retired voice loses step-send counts still held in memory",
+   "where": "src/engine/voice/gone/revive.ts:139 (packVoice)",
+   "severity": "medium",
+   "scenario": "A described stateful voice sends once during a step and later retires without sending again. Its send log is still in mix.sends under the old record and no later send pages it. Seek back from the store to after the send, between snapshots. Restoring the new held record has no send count, so catch-up can emit the already-sent step again.",
+   "size": "function",
+   "cause": "voice snapshot drops record-keyed send history",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/history.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D14",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D14",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A revived voice uses retirement-time band state for earlier frames",
+   "where": "src/engine/voice/gone/revive.ts:139 (packVoice)",
+   "severity": "medium",
+   "scenario": "Let a described voice change a discrete channel's band during the last part of its life, then retire and page it. Seek to a frame before the switch. The last band marks stayed on held.bandLog and were never sent to the store. The voice payload keeps the final bands but omits that log, so bandsAt cannot restore the earlier band and the fold can pick the wrong side of the transition.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "function",
+   "cause": "current bands packed without their in-memory history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D11",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D15",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.filed",
+       "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+       "id": "D15",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A live motion patch retains expired released runs until another known subject is dropped",
+   "where": "src/engine/voice/gone/lives.ts:63 (release)",
+   "severity": "medium",
+   "scenario": "Use a long-lived motion voice with a short history window, probe a batch of subjects, drop them, and continue syncing and probing another subject. Every dropped subject and its run stays strongly held after the window passes. Dropping an unknown subject returns before cleanup, and with a store the expired runs are also never paged during that playback.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/history/history.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/voice/stagger/strays.ts",
+    "src/engine/voice/gone/gone.ts"
+   ],
+   "size": "design",
+   "cause": "release history expires only on another successful release or voice paging",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D22",
+    "sightings": [
+     2,
+     3
+    ],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D22",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Paged stretches can be restored into the life before a same-frame drop",
+   "where": "src/engine/voice/gone/lives.ts:209 (restretch)",
+   "severity": "medium",
+   "scenario": "Drop a motion subject, then start a fresh run and schedule a timed set for it before the next sync. After the set lands and the second run's starting stretch is paged, it is keyed by the set's frame, which is also the first release's frame. On loading history, the first released life consumes that frame's stretches and the active life excludes them. A read of the fresh run before its set can no longer recover its starting stretch.",
+   "size": "design",
+   "cause": "frame-only stretch partition across a same-frame release",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D23",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Release history grows without advancing mix time during a pause",
+   "where": "src/engine/voice/gone/lives.ts:68 (release)",
+   "severity": "medium",
+   "scenario": "Pause the mix with `rate = 0` and keep syncing on host frames while repeatedly probing and dropping a motion subject. Each release has the same mix timestamp and passes the mix-time reach test forever. The number of saved runs grows even after their frames age out of the documented host-time history window for a pause.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "design",
+   "cause": "release expiry compares only mix timestamps",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D24",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Paging a retired voice can remove release history from a patch that still plays",
+   "where": "src/engine/voice/gone/revive.ts:129 (pageVoice)",
+   "severity": "medium",
+   "scenario": "Cue one motion patch in two voices and retire the older described voice while the newer one keeps playing. Drop a motion subject shortly before the old voice leaves memory, so the drop is still inside the history window. Paging the old voice flushes the shared patch's releases using the newer voice's owner id and empties the shared array. A seek within memory to before the drop skips loading the store and can no longer restore the released run for the live voice.",
+   "fix": [
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "size": "function",
+   "cause": "unconditional patch-level flush at voice-level eviction",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D25",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The missing paged voice check skips an earlier paused frame at the retirement timestamp",
+   "where": "src/engine/voice/gone/revive.ts:106 (Outs.missing)",
+   "severity": "medium",
+   "scenario": "Pause the mix, read a frame while a described voice is live, then retire it in a later frame at the same mix time. Resume and let the voice and frames page out. If the store returns the older frame but omits the voice record, a prepared seek to that frame passes the missing-voice check because the target time equals the retirement time. The seek proceeds without the voice that should still play in the earlier frame.",
+   "fix": [
+    "src/engine/history/unpage.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "function",
+   "cause": "strict mix-time comparison cannot distinguish tied frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D26",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A revived pending voice loses live updates to its start anchor",
+   "where": "src/engine/voice/gone/revive.ts:248 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Cue a described follower whose start follows a target's future end. Let the follower play, retire and page out. Prepare and seek back to a frame where the follower was still pending, then change the target's rate so its end moves. Ordinary cueing sets placing and the anchor follows the target. Revival leaves placing at its constructor default, so the restored follower keeps its old scheduled start.",
+   "size": "line",
+   "cause": "revival omits the start-anchor placement flag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D29",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A revived voice asks for stagger answers it already gave",
+   "where": "src/engine/voice/gone/revive.ts:162 (packVoice)",
+   "severity": "medium",
+   "scenario": "A described voice with no named subjects uses a stagger callback that reads mutable host state. Probe a subject for the first time shortly before the voice retires, then let it page out. Seek to just before that first probe and replay it after the host state changes. The ordinary in-memory seek gives the recorded stagger, but the revived voice asks the callback again because its stagger journal was omitted.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/voice/stagger/staggers.ts"
+   ],
+   "size": "design",
+   "cause": "stagger journal omitted from packed voice",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D32",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Motion stretches accumulate while a history-backed mix is paused.",
+   "where": "src/engine/voice/gone/lives.ts:277 (outlived)",
+   "severity": "medium",
+   "scenario": "Pause a mix with finite history at mix time 1000, keep syncing host frames, and repeatedly change and probe the same spring subject. Each applied change leaves an older stretch at the same voice time. Even after the oldest frames expire by host time, every change still has made=1000, so the mix-time age check never permits pruning. Memory grows with the number of changes for as long as the pause lasts.",
+   "fix": [
+    "src/engine/voice/stagger/strays.ts",
+    "src/values/motion/laws/stretch.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "design",
+   "cause": "stretch expiration ignores frames expired during a pause",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D34",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D20",
+   "claim": "The stretch paging cache keeps otherwise forgotten object subjects alive.",
+   "where": "src/engine/voice/gone/lives.ts:341 (prune)",
+   "severity": "medium",
+   "scenario": "Schedule two changes for one object subject in the same frame, one soon and the other far in the future. Probe until the first change's predecessor pages out while the second change is pending. The cache retains the page under the subject because that frame remains open. If the host now drops its last reference without calling mix.drop, the cache's strong key prevents the subject and its run from being collected. Repeating this with new objects accumulates entries even though the motion's subject numbering uses weak references.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "size": "function",
+   "cause": "strong subject keys in the paging cache",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D35",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D21",
+   "claim": "Paging an earlier voice can save a later voice's motion run in its place.",
+   "where": "src/engine/voice/gone/revive.ts:179 (packVoice)",
+   "severity": "medium",
+   "scenario": "Play a motion patch in voice A and let it finish. Before A pages out, cue voice B with the same patch, drop a subject, and probe it again with a different value from the patch's from callback. A then packs B's fresh run. Prepare and seek into A using a revive callback that rebuilds its patch. The intervening release is stored under B, so A's rebuilt patch has no release to rewind and uses B's initial value. Keeping both voices in memory recovers the old run through their shared patch.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "shared motion state is packed and restored as voice-local state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D36",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Recueing a motion patch can file an earlier voice's released runs under the new voice.",
+   "where": "src/engine/voice/gone/lives.ts:123 (pageReleased)",
+   "severity": "medium",
+   "scenario": "Drop a subject from a described motion voice A, retire A, and cue the same patch as B before the release expires. Expiration pages A's saved run under B's ID because cueing B replaced the patch's owner ID. On revival with separate patch instances from the descriptors, a seek before A's drop cannot restore A's run from that record.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "design",
+   "cause": "saved releases lack their original voice identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D39",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Paging a revived motion voice again can omit the release history of a subject dropped after revival.",
+   "where": "src/engine/voice/gone/revive.ts:137 (pageVoice), src/engine/voice/gone/revive.ts:253 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Use a descriptor whose reviver constructs a fresh motion patch. Change a subject, retire the voice and let it page out. Prepare and seek to shortly after the voice ended, so it comes back into `gone` without playing. Drop the subject before the voice pages out again. This removes its run from the patch, but the fresh motion never got the mix's paging owner or the voice's ID because the seek assigns those only to playing voices. The second paging skips the new release and overwrites the packed voice with no run for that subject. A later seek to before the voice ended cannot restore that run.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "paging ownership is assigned only to live restored motions",
+   "confidence": "sure",
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D41",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D24",
+   "claim": "Revived voices lose their explicit spatial bounds.",
+   "where": "src/engine/voice/gone/revive.ts:266 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Cue a described voice with a signal weight and a within finder that admits only one placed subject. After the voice finishes and pages out, prepare and seek back into its lifetime. The revived voice has a null bound, so an excluded subject can contribute through the normal fold even though the same finder excluded it in the original frame.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "size": "line",
+   "cause": "revival skips cue-time bound setup",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "After out-of-order retargets, stretch paging can omit the stretch active at a historical read.",
+   "where": "src/engine/voice/gone/lives.ts:290 (byFrame)",
+   "severity": "medium",
+   "scenario": "On an established motion, schedule a change at voice time 300 in mix frame 100, then schedule a change at voice time 200 in mix frame 150. Play past both until their predecessors are paged, then prepare a read at mix time 250 with a store that returns the documented latest record at or before the query and every later record. The stretch starting at 200 is stored under frame 100 because the change scheduled there ends it. The predecessor starting before 200 is stored under frame 150 and wins the store's cutoff selection, so the read misses the change active at 250.",
+   "fix": [
+    "src/engine/voice/gone/lives.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "archive ordering uses change creation rather than stretch coverage",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Revived motion patches lose their channel's geometry.",
+   "where": "src/engine/voice/gone/revive.ts:265 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Cue a described spring on a quaternion channel and have history.revive construct a fresh spring. Once the voice is paged, prepare and seek or project into the spring's motion. The archived runs come back, but the fresh patch still has no channel space configured, so interpolation uses the generic numeric law instead of the quaternion law. New targets after a seek also lose the shortest-path configuration on angle channels.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "function",
+   "cause": "revival validates the motion channel without applying it",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Whole-voice paging drops the remaining send log of a departed subject.",
+   "where": "src/engine/voice/gone/revive.ts:163 (pageSends)",
+   "severity": "medium",
+   "scenario": "Let a described fixed-step voice send events and finish at mix time 100, then drop its subject at 150 while the finished voice still resides in history. With a 100 ms history window, sync at 210. The voice is old enough to page and its subject's leaving is still retained, so packVoice archives the leaving record. pageSends only scans current keys and misses the leaving's WeakMap send log. A seek back to a frame in that life between its last snapshot and its last send can then send steps again that the original run already sent by the target frame.",
+   "fix": [
+    "src/engine/voice/gone/revive.ts",
+    "src/engine/history/leave-expiry.ts",
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "function",
+   "cause": "send log traversal excludes departed records",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A restored motion throws when committing a change from an immutable store record.",
+   "where": "src/engine/voice/gone/lives.ts:186 (unpack)",
+   "severity": "medium",
+   "scenario": "An in-memory store returns frozen plain-data snapshots. Queue a timed change to a described motion voice, let the voice finish without probing the subject again, and page it out. Seek back to after the change was queued and before its due time. The restored run uses the frozen pending array directly, so the probe that reaches the change throws when commit shifts the queue.",
+   "size": "function",
+   "cause": "archived queue installed as mutable live state",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Revival can split a motion patch that two voices originally shared.",
+   "where": "src/engine/voice/gone/revive.ts:264 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Cue two overlapping described voices for different subjects using the same tween patch. Retarget the first voice’s subject while both are live. The live patch records the change against the newest voice’s id, and both voices read the shared run. After both voices page out, a descriptor factory that constructs a new tween per call gives each voice its own patch. Seeking to the overlap before the retarget and replaying applies the change only to the newest voice’s patch, so the first voice’s subject no longer retargets.",
+   "fix": [
+    "src/engine/history/unpage.ts"
+   ],
+   "size": "design",
+   "cause": "serialized voice data carries no shared motion identity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "A revived voice that stays done can no longer archive new subject releases.",
+   "where": "src/engine/voice/gone/revive.ts:315 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "Archive a described motion voice with a subject run, then prepare and seek to after its end but before the current in-memory window. The rebuilt voice stays done, so seek only assigns a paging owner to other voices that are still active. Drop the subject from this gone voice and advance until it pages again. The archived voice record now lacks the run, and the separate released stream never receives it because the rebuilt patch has neither its paging owner nor the voice id. A subsequent seek into the voice’s life loses the motion state.",
+   "size": "function",
+   "cause": "revival restores run data but leaves the patch’s paging identity unset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Seeking into a revived voice throws when its archived control log is immutable.",
+   "where": "src/engine/voice/gone/revive.ts:299 (reviveVoice)",
+   "severity": "medium",
+   "scenario": "An in-memory store returns frozen plain-data snapshots. Page out a described voice whose control log remains in the packed voice, then prepare and seek back into its lifetime. If no older control records were loaded for this voice, revival keeps the frozen array. Seek assigns to its length while restoring the voice and throws after starting the rewind.",
+   "size": "line",
+   "cause": "archive and live voice share a mutable control-log array",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.voice.gone.lives",
+  "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.42273079999999996,
+    "minutes": 3.281566666666667,
+    "at": "2026-12-07T19:43:34.734Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.37914200000000003,
+    "minutes": 5.294666666666666,
+    "at": "2026-12-07T19:48:53.217Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.42481440000000004,
+    "minutes": 3.3859333333333335,
+    "at": "2026-12-07T19:52:17.147Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   }
+  ],
+  "after": 0
+ },
+ "lines": 706
+}
