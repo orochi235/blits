@@ -1,5 +1,7 @@
 import { scenarios } from '@stress/registry';
+import { BONES } from '@stress/scenarios/rig/clips';
 import { angle } from '@stress/scenarios/rig/expect';
+import { draw } from '@stress/scenarios/rig/view';
 import { expect, test, vi } from 'vitest';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
 
@@ -78,4 +80,32 @@ test('the angular oracle rejects malformed rotations even with a matching dot pr
   expect(angle([0.01, 0, 0, 1], identity)).toBe(Infinity);
   expect(angle([0, 0, 0, 0], identity)).toBe(Infinity);
   expect(angle([0, 0, 0, NaN], identity)).toBe(Infinity);
+});
+
+test('rig drawing distinguishes reach heights and keeps animated joints in their row', () => {
+  function paint(raise: number) {
+    const ys: number[] = [];
+    const ctx = {
+      beginPath() {},
+      moveTo() {},
+      lineTo(_x: number, y: number) {
+        ys.push(y);
+      },
+      stroke() {},
+      arc() {},
+      fill() {},
+    } as unknown as CanvasRenderingContext2D;
+    const pose = new Float64Array(BONES * 3);
+    pose[12 * 3 + 1] = raise;
+    pose[8 * 3 + 1] = 0.15;
+    draw(ctx, 400, 80, 1, pose);
+    return ys;
+  }
+  const low = paint(0.5);
+  const mid = paint(1);
+  const high = paint(1.5);
+  expect(low[11]).toBeLessThan(mid[11] as number);
+  expect(mid[11]).toBeLessThan(high[11] as number);
+  expect(Math.min(...high)).toBeGreaterThan(0);
+  expect(Math.max(...high)).toBeLessThan(80);
 });

@@ -24,10 +24,12 @@ const JOINTS: readonly (readonly [number, number, number])[] = [
   [0.03, 0.09, 4],
 ];
 
-/** Offsets are drawn at this scale and held within `LIMIT`, since the IK hold sends an arm bone's y up to a full figure height. */
-const REACH = 1.5;
-const LIMIT = 0.3;
-const near = (v: number) => Math.max(-LIMIT, Math.min(LIMIT, v * REACH));
+// The IK hold can raise an arm bone by up to 1.5 units.
+const IK_REACH = 1.5;
+const OFFSET_SCALE = 0.25;
+const MAX_OFFSET = IK_REACH * OFFSET_SCALE;
+const REST_WIDTH = 2 * Math.max(...JOINTS.map(([x]) => Math.abs(x)));
+const near = (v: number) => Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, v * OFFSET_SCALE));
 
 /** Stick figures in a grid, each bone at its rest joint plus its animated `pos` in x and y. */
 export function draw(
@@ -41,7 +43,7 @@ export function draw(
   const rows = Math.ceil(chars / cols);
   const cw = w / cols;
   const ch = h / rows;
-  const size = Math.min(cw * 1.4, ch * 0.9);
+  const size = 0.9 * Math.min(cw / (REST_WIDTH + 2 * MAX_OFFSET), ch / (1 + 2 * MAX_OFFSET));
   ctx.lineWidth = 1.5;
   ctx.lineCap = 'round';
   const at = new Float64Array(BONES * 2);
