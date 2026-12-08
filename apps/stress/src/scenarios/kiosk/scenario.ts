@@ -1,6 +1,7 @@
 import { type Handle, mix } from '@msb235/blits';
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
+import { createHistory as tape } from '@weasel-js/history';
 import { burst, type Loop, loops, type Pose, TILE, type Tile } from './pattern';
 import { draw } from './view';
 
@@ -18,8 +19,9 @@ const MUTE_FRAMES = 60;
 const TOL = 1e-6;
 const SAMPLE = 8;
 const GROWTH_SLACK = 2;
+const HISTORY_MS = 10_000;
 
-export const kiosk: Make = ({ seed, size, lanes }) => {
+export const kiosk: Make = ({ seed, size, lanes, browser }) => {
   const tiles: Tile[] = Array.from({ length: TILES }, (_, i) => ({ i }));
   const sample = Array.from({ length: SAMPLE }, (_, k) => tiles[(k * 251) % TILES] as Tile);
   /** Off the wall's tiles, so the shows' crossfades and the bursts never reach the clock loop. */
@@ -27,7 +29,11 @@ export const kiosk: Make = ({ seed, size, lanes }) => {
   const { shows, clock } = loops(seed);
   /** Where in each 1,200-frame cycle a burst starts; it is over by the hourly check at 700. */
   const burstAt = 760 + rng(seed ^ 0x165667b1).int(400);
-  const m = mix<Tile, Pose>(TILE, { name: 'kiosk', lanes });
+  const m = mix<Tile, Pose>(TILE, {
+    name: 'kiosk',
+    lanes,
+    ...(browser ? { history: { ms: HISTORY_MS, tape } } : {}),
+  });
   const gain = new Float64Array(TILES);
   const tint = new Float64Array(TILES * 4);
   const found: Finding[] = [];
