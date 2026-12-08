@@ -131,12 +131,16 @@ each row's ms a frame against v1.8.2, from `node bench/lineage.mjs <file>`. Work
 `.worktrees/perf-back-tick`, not merged or pushed (`git log --oneline main..perf/back-tick`). Findings and fixes:
 `bench/README.md`, "Regressions since v1.8.2", one bullet a cause with its run in `bench/runs/2026-12-08-*`. Mike's
 rulings (2026-12-08): the fold reads stay exact (no `constructor` shortcut); `back`'s step times are lazy (done,
-`5a8cb5df`). Each fix is a commit with its run and a README bullet; `seek`, `kept`, `probed`, `fn` and `signal`
-are back to v1.8.2, `churn` within 10%. Left: `blend` ×1.2 and +230 kB a frame (`blended`, past TurboFan's
-inlining limit since it began keeping a cell a subject, has its returned share boxed: README "`blended` grew past"),
-`rest` ×1.17, `back` ×1.3 (+40 kB: two fields every record
-gained), `swap` ×1.25, keys 10k×3 ×1.07. No ms figure from a run that shared its node with another job is good to
-±10%: run a final `lineage.sh` over every row alone before release. `bench/variants.sh` takes a cost apart
+`5a8cb5df`). Each fix is a commit with its run and a README bullet. Where it stands: every row, alone on teitou
+(`onto do --solo`), `bench/runs/2026-12-08-v1.8.2-vs-2be53e7e.txt`. Within 10% of v1.8.2 or faster: `fn`, `keys`
+10k×3, `signal`, `glow*`, `named`, `spring*`, `tweens`, `churn`, `mixed`, `weasel`, `probed`, `kept`, `seek`, `back`,
+`role`. Left over 10%: `blend` ×1.20 (+230 kB: `blended`, past TurboFan's inlining limit since it began keeping a
+cell a subject, has its returned share boxed; under the limit it still was not inlined: README "`blended` grew
+past"), `swap` ×1.17 and `swapkeys` ×1.13 (`Steps.patch` in `relink.ts` grew 4.9% → 8.2% of `swap`; a `Removal`
+class in place of `'removed' in voice` changed nothing), `rest` ×1.13, `keys` 1000×1 ×1.15, `tween` ×1.10.
+Ms from a run sharing its node with another job are good to ±10% at best; judge by kB or a `--solo` run. Ruled out
+and not to retry: reusing one `SelectorSetting` (V8 already removes it), a loop in place of `restore`'s `filter`.
+`bench/variants.sh` takes a cost apart
 one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.sh` prints TurboFan's inlining for named
 functions. A helper that does a property read shares one lookup cache across its callers, which is what made the
 first `ownField` slower than `Object.hasOwn`.
