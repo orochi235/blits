@@ -108,7 +108,7 @@ describe('voice records', () => {
     m.sync(32);
     m.probe(a);
     expect(held?.next).toBeNull();
-    expect((m.steps as unknown as { list: unknown[] }).list).not.toContain(voice);
+    expect((m.steps as unknown as { voices: unknown[] }).voices).not.toContain(voice);
   });
 
   it('keeps one early record through rebuilds and removes it on drop', () => {
