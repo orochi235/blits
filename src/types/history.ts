@@ -10,7 +10,9 @@ export interface HistoryOptions {
   /**
    * How much stays in memory, ms of mix time. With a `store`, the rest is paged out, not dropped.
    * Frames held at one mix time, as rate 0 holds them, are let go once older than `ms` of host
-   * time instead, store or not, since mix time stands still there.
+   * time instead, store or not, since mix time stands still there. Calls made while the clock
+   * holds at one mix time stay on the tape until mix time moves `ms` past them. A host that
+   * normally makes calls on each sync can pause by stopping those syncs.
    */
   ms: number;
   every?: number;
