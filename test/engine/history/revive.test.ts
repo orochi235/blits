@@ -281,7 +281,7 @@ it('keeps open stretch pages in weak object-subject storage', () => {
   expect(cache).toBeInstanceOf(Store);
 });
 
-it('rewinds a compacted paused spring without dropping its accumulated pushes', () => {
+it('rewinds a compacted pause without losing the position its retained pushes inherited', () => {
   const m = mix<string, P>(K, { history: { ms: 100, tape } });
   const p = motion();
   m.sync(0);
@@ -293,16 +293,18 @@ it('rewinds a compacted paused spring without dropping its accumulated pushes', 
   let velocity: number | undefined;
   for (let frame = 1; frame <= 150; frame++) {
     m.sync(100 + frame * 5);
-    p.push('a', 1);
+    if (frame === 1) p.set('a', 5);
+    else p.push('a', frame);
     m.probe('a');
     if (frame === 145) {
       saved = m.seq;
       velocity = p.read('a')?.velocity;
     }
   }
-  expect(velocity).toBeGreaterThan(100);
+  expect(velocity).toBe(145);
+  expect(m.probe('a').x).toBe(5);
   expect(motionOf(p)?.pack('a')?.stretches.length).toBeLessThan(60);
   m.seek({ frame: saved });
-  m.probe('a');
+  expect(m.probe('a').x).toBe(5);
   expect(p.read('a')?.velocity).toBe(velocity);
 });
