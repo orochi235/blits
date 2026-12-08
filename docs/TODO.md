@@ -518,7 +518,7 @@ built and what is deliberately not offered.
 - **[agent] The three.js guide listing's `stop()` leaves the field's mix open** (2026-12-07): the
   field listing's mix `f` isn't exported, so `stop()` closes only the meshes' mix.
 
-- **[maintainer] light-board still schedules from the frame loop** (2026-11-21): "Run the show"
+- **[maintainer] light-board still schedules from the frame loop** (2026-11-21; `site.src.live.examples.light-board` D21): "Run the show"
   cues each look as the frame loop finds fewer than two cued ahead (`while (running && ahead() < 2)
   next()` in `light-board.ts`), rather than from a voice. What is lit is read back from its voices
   (2026-11-23), so a panel seek back shows the right look; moving the cueing onto voices too is a
