@@ -360,7 +360,7 @@ export class Transport implements TransportApi {
   /** Makes a rate or ramp asked for in a sleep, now: at a sync, or before a seek. */
   unheld(): void {
     const d = this.takeDozedRamp();
-    if (d !== null) this.ramp(d.rate, d.over);
+    if (d !== null) this.setRamp(d.rate, d.over, false);
   }
 
   private syncAt(timestamp: number): void {
@@ -703,6 +703,10 @@ export class Transport implements TransportApi {
   }
 
   ramp(rate: number, over: number): void {
+    this.setRamp(rate, over, true);
+  }
+
+  private setRamp(rate: number, over: number, canDoze: boolean): void {
     this.checkRamp(rate, over);
     if (calling.has(this) && this.tape !== undefined) {
       this.rampPaced(rate, over);
@@ -710,7 +714,13 @@ export class Transport implements TransportApi {
     }
     // Put off only while the whole transport sleeps: a member still playing is synced each frame.
     const members = this.members;
-    if (!this.replaying && !this.projecting && members.length > 0 && members.every(dozing)) {
+    if (
+      canDoze &&
+      !this.replaying &&
+      !this.projecting &&
+      members.length > 0 &&
+      members.every(dozing)
+    ) {
       this.dozedRamp = { rate, over };
       for (const m of this.members) m.stir();
       return;
