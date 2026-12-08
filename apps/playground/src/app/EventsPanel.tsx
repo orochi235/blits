@@ -1,3 +1,4 @@
+import type { Marked } from '@msb235/blits';
 import type { Composition } from '@pg/blits/composition';
 import { withAhead } from '@pg/blits/edit';
 import { AHEAD } from '@pg/blits/events';
@@ -45,8 +46,45 @@ const BOOKER = resolveConfigSchema(
 const SHOWN = 60;
 
 /** The last `n` of an earliest-first list, newest first. */
-export const newest = <T,>(list: readonly T[], n = SHOWN): T[] => list.slice(-n).reverse();
-const text = (event: unknown) => (typeof event === 'string' ? event : JSON.stringify(event));
+export const newest = <T,>(list: readonly T[], n = SHOWN): T[] =>
+  n > 0 ? list.slice(-n).reverse() : [];
+/** Keeps recent marks visible while also showing the next marks in the score. */
+export function marksNear(marks: readonly Marked[], now: number, n = SHOWN * 2): Marked[] {
+  const firstFuture = marks.findIndex((mark) => mark.timestamp > now);
+  if (firstFuture < 0) return newest(marks, n);
+  const next = Math.min(marks.length - firstFuture, Math.max(n - firstFuture, Math.floor(n / 2)));
+  return [
+    ...newest(marks.slice(0, firstFuture), n - next),
+    ...marks.slice(firstFuture, firstFuture + next),
+  ];
+}
+
+const eventValue = (value: unknown): unknown => {
+  if (typeof value === 'bigint') return `${value}n`;
+  if (value === undefined || typeof value === 'symbol' || typeof value === 'function')
+    return String(value);
+  return value;
+};
+
+export function eventText(event: unknown): string {
+  try {
+    const value = eventValue(event);
+    if (typeof value === 'string') return value;
+    const parents: object[] = [];
+    return (
+      JSON.stringify(value, function (this: object, _key: string, item: unknown) {
+        if (typeof item === 'object' && item !== null) {
+          while (parents.length > 0 && parents.at(-1) !== this) parents.pop();
+          if (parents.includes(item)) return '[Circular]';
+          parents.push(item);
+        }
+        return eventValue(item);
+      }) ?? 'undefined'
+    );
+  } catch {
+    return '[Unserializable event]';
+  }
+}
 
 type Cells = { id: string; canceled?: boolean } & Record<
   string,
@@ -127,8 +165,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
   const write = (path: string, value: unknown) => {
     if (path === 'name') setName(String(value));
     if (path === 'tag') {
-      events.tag = String(value).trim() || undefined;
-      player.rebuild();
+      player.setTag(String(value) || undefined);
       onActed();
     }
     // blits' default is kept as no value, so a composition goes on following it.
@@ -171,7 +208,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
       <Table
         label="marks"
         columns={MARKS}
-        rows={newest(marks, SHOWN * 2).map((m, i) => ({
+        rows={marksNear(marks, built.transport.timestamp).map((m, i) => ({
           id: String(i),
           ms: ms(m.timestamp),
           mark: m.mark ?? 'announced',
@@ -192,7 +229,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           late: ms(b.lateBy),
           item:
             'hit' in b.item
-              ? `hit ${text(b.item.event)}${groups.has(b.item.voice) ? '' : `, pass ${b.item.pass + 1}`}`
+              ? `hit ${eventText(b.item.event)}${groups.has(b.item.voice) ? '' : `, pass ${b.item.pass + 1}`}`
               : (b.item.mark ?? 'announced'),
           of: who(b.item.voice, b.item.name),
         }))}
@@ -208,7 +245,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
           ms: ms(x.timestamp),
           voice: who(x.voice),
           subject: x.subject.index,
-          event: text(x.event),
+          event: eventText(x.event),
         }))}
       />
     </div>

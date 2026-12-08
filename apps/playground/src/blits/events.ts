@@ -53,6 +53,13 @@ export class EventLog {
     });
   }
 
+  /** Switches the subscription on the current mix, preserving its playback. */
+  retag(tag: string | undefined, built: Built, clock: () => number): void {
+    if (this.tag === tag) return;
+    this.tag = tag;
+    this.attach(built, clock);
+  }
+
   /** Cancels every booking still ahead and books nothing more, for a player done with. */
   detach(): void {
     this.booker?.cancel();

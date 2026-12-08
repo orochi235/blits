@@ -1,4 +1,5 @@
-import { newest } from '@pg/app/EventsPanel';
+import type { Marked } from '@msb235/blits';
+import { eventText, marksNear, newest } from '@pg/app/EventsPanel';
 import { tagsOf } from '@pg/app/MarksFields';
 import {
   mergePlacement,
@@ -32,11 +33,53 @@ const KEYS: PatchSource = {
 const once = (id: string, over = {}) => voice({ id, patch: KEYS, loop: false, ...over });
 
 describe('the event tables', () => {
+  it('formats arbitrary event payloads without losing non-JSON values', () => {
+    const shared = { count: 7n, tag: Symbol('beat'), missing: undefined };
+    const payload = { left: shared, right: shared, self: {} };
+    payload.self = payload;
+    expect(JSON.parse(eventText(payload))).toEqual({
+      left: { count: '7n', tag: 'Symbol(beat)', missing: 'undefined' },
+      right: { count: '7n', tag: 'Symbol(beat)', missing: 'undefined' },
+      self: '[Circular]',
+    });
+    expect(eventText(7n)).toBe('7n');
+    expect(eventText(undefined)).toBe('undefined');
+    expect(eventText(Symbol('beat'))).toBe('Symbol(beat)');
+    expect(
+      eventText({
+        toJSON() {
+          throw new Error('opaque');
+        },
+      }),
+    ).toBe('[Unserializable event]');
+  });
+
+  it('keeps a just-announced mark visible beside a crowded future score', () => {
+    const mark = (timestamp: number): Marked => ({
+      timestamp,
+      mark: undefined,
+      voice: undefined,
+      score: undefined,
+      name: 'beat',
+      tags: [],
+      track: undefined,
+      mix: undefined,
+    });
+    const live = mark(10);
+    const future = Array.from({ length: 150 }, (_, i) => mark(100 + i));
+    const shown = marksNear([live, ...future], 10);
+    expect(shown).toHaveLength(120);
+    expect(shown[0]).toBe(live);
+    expect(shown[1]).toBe(future[0]);
+    expect(shown.at(-1)).toBe(future[118]);
+  });
+
   it('draw the newest rows of an earliest-first list, newest first', () => {
     const list = Array.from({ length: 200 }, (_, i) => i);
     expect(newest(list, 3)).toEqual([199, 198, 197]);
     expect(newest(list)).toHaveLength(60);
     expect(newest([1, 2], 5)).toEqual([2, 1]);
+    expect(newest([1, 2], 0)).toEqual([]);
   });
 });
 
@@ -217,6 +260,41 @@ describe('the event log', () => {
     expect(sound.events.sent).toEqual([]);
     expect(sound.events.booked.every((b) => b.item.tags.includes('sound'))).toBe(true);
     expect(sound.events.booked.length).toBeGreaterThan(0);
+  });
+
+  it('rebooks an exact tag without replacing live handles or changes', () => {
+    const tagged = {
+      ...marksHits,
+      voices: marksHits.voices.map((voice) => ({
+        ...voice,
+        tags: voice.tags?.map((tag) => (tag === 'sound' ? ' sound ' : tag)),
+      })),
+    };
+    const subs = subjectsOf(tagged.stage);
+    const p = new Player(() => compile(tagged, subs, { solos: true }), subs);
+    const id = tagged.voices.find((voice) => voice.tags?.includes(' sound '))?.id;
+    if (id === undefined) throw new Error('missing sound voice');
+    try {
+      playTo(p, 150);
+      const build = p.built;
+      const handle = p.handleOf(id);
+      p.live(id, (h) => {
+        h.weight = 0.25;
+      });
+      const before = p.events.booked.filter((b) => b.when > 150);
+      expect(before.length).toBeGreaterThan(0);
+      p.setTag(' sound ');
+      expect(p.built).toBe(build);
+      expect(p.handleOf(id)).toBe(handle);
+      expect(handle?.weight).toBe(0.25);
+      expect(before.every((b) => b.canceled)).toBe(true);
+      playTo(p, 1600);
+      expect(p.events.booked.length).toBeGreaterThan(0);
+      expect(p.events.booked.every((b) => b.item.tags.includes(' sound '))).toBe(true);
+      expect(p.events.sent).toEqual([]);
+    } finally {
+      p.list(false);
+    }
   });
 
   it('keeps its tag filter across a player that replaces it', () => {

@@ -15,7 +15,7 @@ export interface TimingPanelProps {
   player: Player;
   /** The selected voice's or group's id. */
   selected: string | null;
-  onVoice: (id: string) => void;
+  onVoice: (id: string | null) => void;
 }
 
 export function TimingPanel({ comp, faulted, player, selected, onVoice }: TimingPanelProps) {
@@ -29,7 +29,8 @@ export function TimingPanel({ comp, faulted, player, selected, onVoice }: Timing
   const nodeOf = (id: string) =>
     comp.groups?.some((g) => g.id === id) ? `group:${id}` : `voice:${id}`;
   const pick = (id: string | null) => {
-    if (id?.startsWith('voice:') || id?.startsWith('group:'))
+    if (id === null) onVoice(null);
+    else if (id.startsWith('voice:') || id.startsWith('group:'))
       onVoice(id.slice(id.indexOf(':') + 1));
   };
   return (
@@ -41,7 +42,7 @@ export function TimingPanel({ comp, faulted, player, selected, onVoice }: Timing
             flow={flow}
             width={size.width}
             height={size.height}
-            selected={selected ? nodeOf(selected) : null}
+            selected={selected === null ? null : nodeOf(selected)}
             onSelect={pick}
           />
         )}

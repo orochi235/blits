@@ -19,12 +19,16 @@ export interface FlowPanelProps {
   player: Player;
   /** The selected voice's or group's id. */
   selected: string | null;
-  onVoice: (id: string) => void;
+  onVoice: (id: string | null) => void;
 }
 
 export function FlowPanel({ comp, faulted, player, selected, onVoice }: FlowPanelProps) {
   const [fold, setFold] = useState<ChannelName | null>(null);
-  const built = useMemo(() => stampDelays(flowOf(comp, faulted), comp), [comp, faulted]);
+  const moved = player.moved;
+  const built = useMemo(
+    () => stampDelays(flowOf(comp, faulted), comp, moved),
+    [comp, faulted, moved],
+  );
   const kept = useRef({ key: flowKey(built), flow: built });
   const key = flowKey(built);
   if (kept.current.key !== key) kept.current = { key, flow: built };
@@ -45,9 +49,10 @@ export function FlowPanel({ comp, faulted, player, selected, onVoice }: FlowPane
   const nodeOf = (id: string) =>
     comp.groups?.some((g) => g.id === id) ? `group:${id}` : `voice:${id}`;
   const pick = (id: string | null) => {
-    if (id?.startsWith('voice:')) onVoice(id.slice('voice:'.length));
-    else if (id?.startsWith('group:')) onVoice(id.slice('group:'.length));
-    else if (id?.startsWith('ch:') && !fold) setFold(id.slice('ch:'.length) as ChannelName);
+    if (id === null) onVoice(null);
+    else if (id.startsWith('voice:')) onVoice(id.slice('voice:'.length));
+    else if (id.startsWith('group:')) onVoice(id.slice('group:'.length));
+    else if (id.startsWith('ch:') && !fold) setFold(id.slice('ch:'.length) as ChannelName);
   };
   return (
     <section className={s.panel} aria-label="flow">
@@ -75,7 +80,7 @@ export function FlowPanel({ comp, faulted, player, selected, onVoice }: FlowPane
               width={size.width}
               height={size.height}
               direction={fold ? 'up' : 'down'}
-              selected={selected ? nodeOf(selected) : null}
+              selected={selected === null ? null : nodeOf(selected)}
               onSelect={pick}
             />
           )
