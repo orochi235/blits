@@ -6,7 +6,7 @@ import { finished } from 'node:stream/promises';
 const MARKER_ROOM = Buffer.byteLength(`${JSON.stringify({ capped: Number.MAX_SAFE_INTEGER })}\n`);
 
 export interface Recorder {
-  /** Writes `rec` as one JSON line, or once the cap is reached, a marker naming frame `f`. */
+  /** Writes `rec` as one JSON line, or when capped, a marker naming frame `f` if it fits. */
   write(rec: unknown, f?: number): void;
   /** Resolves once the stream has written enough of what it holds to take more. */
   drain(): Promise<void>;
@@ -31,7 +31,8 @@ export function createRecorder(out: Writable, cap: number, onCap?: () => void): 
       const size = Buffer.byteLength(line);
       if (bytes + size + MARKER_ROOM > cap) {
         capped = true;
-        out.write(`${JSON.stringify({ capped: f })}\n`);
+        const marker = `${JSON.stringify({ capped: f })}\n`;
+        if (bytes + Buffer.byteLength(marker) <= cap) out.write(marker);
         onCap?.();
         return;
       }

@@ -73,3 +73,14 @@ test('rejects values that do not serialize to JSON', async () => {
   await rec.end();
   expect(text()).toBe('null\n');
 });
+
+test('does not write a cap marker larger than the remaining limit', async () => {
+  const { out, text } = sink();
+  let caps = 0;
+  const rec = createRecorder(out, 10, () => caps++);
+  rec.write({ f: 0 });
+  rec.write({ f: 1 }, 1);
+  await rec.end();
+  expect(text()).toBe('');
+  expect(caps).toBe(1);
+});
