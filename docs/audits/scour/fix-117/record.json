@@ -1,0 +1,291 @@
+{
+ "run": 117,
+ "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+ "commit": "d9c52e239ef0a09e4fb357e425f49acfd876ac0e",
+ "on": "main",
+ "ledgerCommit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+ "size": 19,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T00:34:39.955Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d9c52e239ef0a09e4fb357e425f49acfd876ac0e",
+   "defects": [
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/drag.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx"
+     ]
+    },
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx",
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/drag.ts"
+     ]
+    },
+    {
+     "id": "D22",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx",
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+      "apps/playground/src/widgets/ScoreLanes/drag.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/drag.ts"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+     ]
+    },
+    {
+     "id": "D19",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+     ]
+    },
+    {
+     "id": "D20",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    },
+    {
+     "id": "D21",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+     ]
+    },
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/story-edits.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/story-edits.ts",
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 63956157f6 (guided)",
+     "sha": "63956157f6"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 6b74c496cc (guided)",
+     "sha": "6b74c496cc"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 63956157f6 (guided)",
+     "sha": "63956157f6"
+    },
+    {
+     "id": "D35",
+     "verdict": "fixed",
+     "line": "[D35] (scour): fixed 63956157f6 (guided)",
+     "sha": "63956157f6"
+    },
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed 6b74c496cc (guided)",
+     "sha": "6b74c496cc"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 6b74c496cc (guided)",
+     "sha": "6b74c496cc"
+    },
+    {
+     "id": "D22",
+     "verdict": "fixed",
+     "line": "[D22] (scour): fixed 6b74c496cc (guided)",
+     "sha": "6b74c496cc"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed 63956157f6 (guided)",
+     "sha": "63956157f6"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 63956157f6 (guided)",
+     "sha": "63956157f6"
+    },
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 63956157f6 (guided)",
+     "sha": "63956157f6"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 63956157f6 (guided)",
+     "sha": "63956157f6"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed 63956157f6 (guided)",
+     "sha": "63956157f6"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 486f9bdb94 (guided)",
+     "sha": "486f9bdb94"
+    },
+    {
+     "id": "D19",
+     "verdict": "fixed",
+     "line": "[D19] (scour): fixed 486f9bdb94 (guided)",
+     "sha": "486f9bdb94"
+    },
+    {
+     "id": "D20",
+     "verdict": "fixed",
+     "line": "[D20] (scour): fixed 486f9bdb94 (guided)",
+     "sha": "486f9bdb94"
+    },
+    {
+     "id": "D21",
+     "verdict": "fixed",
+     "line": "[D21] (scour): fixed 486f9bdb94 (guided)",
+     "sha": "486f9bdb94"
+    },
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed 486f9bdb94 (guided)",
+     "sha": "486f9bdb94"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed f037aa9451 (guided)",
+     "sha": "f037aa9451"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed f6bbb9ebbf (guided)",
+     "sha": "f6bbb9ebbf"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour117-apps.playground.widgets.ScoreLanes.ClipLane-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 11,
+     "total": 11
+    },
+    "tip": "96623bf46e64e5c8d6b3b54c22dba11d92865173"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.936416666666666,
+   "guided": true
+  }
+ ]
+}
