@@ -10,6 +10,9 @@ export interface PlayOptions {
   quiet?: boolean;
 }
 
+/** Well below the run-retention cutoff, even when frames are expensive. */
+const HEARTBEAT_MS = 60_000;
+
 const round = (v: number) => Math.round(v * 1e4) / 1e4;
 
 /** Sorts `xs` in place and returns the `q` quantile. */
@@ -34,6 +37,7 @@ export async function play(
   let reads: number[] = [];
   let from = 0;
   const recent: number[] = [];
+  let touched = performance.now();
   for (let f = 0; f < o.frames; f++) {
     const a = performance.now();
     s.step(f);
@@ -74,12 +78,15 @@ export async function play(
     await records.drain();
     recent.push(step);
     if (recent.length > every) recent.shift();
-    if ((f + 1) % every === 0) {
+    const report = (f + 1) % every === 0;
+    const now = performance.now();
+    if (report || now - touched >= HEARTBEAT_MS) {
       touch(dir);
-      if (!o.quiet) {
-        const p50 = quantile([...recent], 0.5);
-        console.error(`frame ${f + 1}/${o.frames}  step p50 ${p50.toFixed(2)} ms`);
-      }
+      touched = now;
+    }
+    if (report && !o.quiet) {
+      const p50 = quantile([...recent], 0.5);
+      console.error(`frame ${f + 1}/${o.frames}  step p50 ${p50.toFixed(2)} ms`);
     }
   }
 }
