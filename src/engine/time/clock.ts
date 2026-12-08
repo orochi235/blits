@@ -374,6 +374,31 @@ export function backWith(c: Clock, elapsed: number): number {
   );
 }
 
+/** The first crossing on a leg going in `direction` after the clock was anchored. */
+export function crossingWith(c: Clock, elapsed: number, direction: number): number {
+  const r = c.ramp;
+  if (r !== null && r.from * r.to < 0) {
+    const turn = c.anchorNow + (r.over * r.from) / (r.from - r.to);
+    if (r.from * direction > 0) {
+      const at = direction > 0 ? timeWith(c, elapsed) : backWith(c, elapsed);
+      return at >= c.anchorNow && at <= turn ? at : Infinity;
+    }
+    const e = elapsedWith(c, turn);
+    if ((elapsed - e) * direction < 0) return Infinity;
+    const leg = {
+      anchorNow: turn,
+      anchorElapsed: e,
+      rate: r.to,
+      ramp: { from: 0, to: r.to, over: c.anchorNow + r.over - turn },
+    };
+    return direction > 0 ? timeWith(leg, elapsed) : backWith(leg, elapsed);
+  }
+  if (r === null ? c.rate * direction <= 0 : r.from * direction <= 0 && r.to * direction <= 0)
+    return Infinity;
+  const at = direction > 0 ? timeWith(c, elapsed) : backWith(c, elapsed);
+  return at >= c.anchorNow && (elapsed - c.anchorElapsed) * direction >= 0 ? at : Infinity;
+}
+
 /** The phase `elapsed` voice ms puts a voice at, before its start included. */
 export function phaseOf(elapsed: number, duration: number, passes: number): number {
   return elapsed < 0 ? phaseBefore(elapsed, duration) : phaseAt(elapsed, duration, passes);

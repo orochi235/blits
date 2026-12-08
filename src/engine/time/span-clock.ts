@@ -5,7 +5,7 @@ import { nextFrame } from '../mix/move.js';
 import { reorigin } from '../voice/records/held.js';
 import type { Earlier, Voice } from '../voice/voice.js';
 import { elapsedWith } from './clock.js';
-import { MOST } from './origin.js';
+import { clockAt, MOST } from './origin.js';
 import { ownerReading } from './owner.js';
 
 /**
@@ -88,5 +88,5 @@ function readingAt<I, O>(voice: Voice<I, O>, at: number): number {
   const t = voice.owner === null ? at : childTimeFor(voice.owner, readingAt(voice.owner, at));
   if (t === Number.NEGATIVE_INFINITY || (voice.state === 'pending' && !(t >= voice.start)))
     return Number.NEGATIVE_INFINITY;
-  return elapsedWith(voice, t);
+  return elapsedWith(clockAt(voice, t), t);
 }

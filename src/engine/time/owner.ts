@@ -1,6 +1,13 @@
 import { arcShare } from '../marks/arcs.js';
 import { shownFrom } from '../voice/records/held.js';
-import { backWith, clampWeight, elapsedWith, timeWith, voiceEnvelope } from './clock.js';
+import {
+  backWith,
+  clampWeight,
+  crossingWith,
+  elapsedWith,
+  timeWith,
+  voiceEnvelope,
+} from './clock.js';
 import { ownerReading, startedAt } from './origin.js';
 
 export { ownerReading };
@@ -75,7 +82,13 @@ export function mixTime<I, O>(owner: Voice<I, O>, t: number): number {
   // A time a clock below never reaches stays out of reach, however this clock runs.
   if (t === Number.POSITIVE_INFINITY) return t;
   const own = ownTimeFor(owner, t, owner.backs);
-  const up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
+  let up = owner.backs ? backWith(owner, own) : timeWith(owner, own);
+  if (owner.remap !== null && owner.turns) {
+    const forward = crossingWith(owner, own, 1);
+    const back = crossingWith(owner, ownTimeFor(owner, t, true), -1);
+    const first = Math.min(forward, back);
+    if (Number.isFinite(first)) up = first;
+  }
   return owner.owner === null ? up : mixTime(owner.owner, up);
 }
 
@@ -222,18 +235,23 @@ export function startsOn<I, O>(
   t: number,
   now: number,
 ): boolean {
-  return t > start || (t === start && (owner === null || heading(owner, now) >= 0));
+  return t > start || (t === start && (owner === null || heading(owner, now, true) >= 0));
 }
 
 /**
  * Which way a voice's clock is running at mix time `now`, through every owner above it: above 0
- * forward, below 0 back, 0 standing still.
+ * forward, below 0 back, 0 standing still. With `children`, read its remapped clock for its children.
  */
-export function heading<I, O>(voice: Voice<I, O>, now: number): number {
+export function heading<I, O>(voice: Voice<I, O>, now: number, children = false): number {
   let way = 1;
   for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
     const t = v.owner === null ? now : ownerReading(v.owner, now);
-    if (v.remap !== null && childSpeed(v.remap, elapsedWith(v, t)) === 0) return 0;
+    if (
+      (v !== voice || children) &&
+      v.remap !== null &&
+      childSpeed(v.remap, elapsedWith(v, t)) === 0
+    )
+      return 0;
     way *= Math.sign(v.rateAt(t));
   }
   return way;

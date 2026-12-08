@@ -6,7 +6,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
 import { nowSoFar } from './now.js';
-import { ownerAnchor } from './origin.js';
+import { ownerAnchor, ownerReadingAt } from './origin.js';
 import { ownerReading } from './owner.js';
 import { Pick } from './pick.js';
 import { startOf } from './place.js';
@@ -88,7 +88,7 @@ export function resolve<I, O>(
   const t = timeOf(mix, query, mark, self);
   if (t === undefined || t === null) return t;
   if (o === null) return t + by;
-  let local = ownerReading(o, t);
+  let local = t < mix.now ? ownerReadingAt(o, t) : ownerReading(o, t);
   if (local === Number.NEGATIVE_INFINITY) {
     if (mark !== 'start' || (typeof query !== 'string' && query.score !== undefined)) return before;
     local = ownerAnchor(o, t);
