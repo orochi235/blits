@@ -1,0 +1,682 @@
+{
+ "area": "core.lanes.pull.layout",
+ "commit": "29a125b0401d21305b27b889df4b62ba1519685a",
+ "files": [
+  "src/engine/lanes/pull/columns.ts",
+  "src/engine/lanes/pull/layout.ts",
+  "src/engine/lanes/pull/pull.ts",
+  "src/engine/lanes/pull/trail.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.3385352,
+   "minutes": 2.5486833333333334,
+   "at": "2026-12-08T00:06:32.978Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.24660920000000003,
+   "minutes": 2.50545,
+   "at": "2026-12-08T00:09:04.414Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2820536,
+   "minutes": 2.2038333333333333,
+   "at": "2026-12-08T00:11:18.097Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Repeated pulls at a paused mix time grow the trail without bound",
+   "where": "src/engine/lanes/pull/trail.ts:45 (Trail.record)",
+   "severity": "medium",
+   "scenario": "A renderer keeps pulling the same subjects while the mix is paused at a finite time, before cueing any retarget. Each render appends another subject list and copy of its columns. Memory grows indefinitely even though there are only two frame times to remember.",
+   "size": "design",
+   "cause": "append-only snapshots per mix time",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Expired trail entries keep old subjects alive",
+   "where": "src/engine/lanes/pull/trail.ts:42 (Trail.record)",
+   "severity": "medium",
+   "scenario": "Pull 100 batches of object subjects at one time, then pull one smaller batch per frame from then on. The 99 unused entries in the recycled frame keep their subject lists and any lookup maps indefinitely, including subjects dropped by the host.",
+   "size": "function",
+   "cause": "resetting the active count leaves references in unused entries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A later pull that clears a channel leaves its earlier value in the trail",
+   "where": "src/engine/lanes/pull/trail.ts:106 (poseIn)",
+   "severity": "medium",
+   "scenario": "Pull an active rest-less numeric channel, change its weight callback's result to zero, invalidate the subject and pull the same channel again at the same mix time so it writes NaN. Retarget from current. The second pull's missing value does not mark the key as seen, so the earlier pull supplies the now-inactive voice's value.",
+   "fix": [
+    "src/engine/fold/contribution.ts"
+   ],
+   "size": "function",
+   "cause": "missing values are treated as unread channels",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Probe rows retain copied nonnumeric values after drop or seek",
+   "where": "src/engine/lanes/pull/trail.ts:199 (Probes.release)",
+   "severity": "medium",
+   "scenario": "Probe subjects with object-valued channels, then drop them or seek and continue probing only a small subset. The old copied objects remain in the side array until their individual rows are reused, even though the released or invalidated rows can no longer be sampled.",
+   "size": "function",
+   "cause": "freeing row metadata leaves side-array references intact",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Dropped subjects can retarget from their old pull history",
+   "where": "src/engine/lanes/pull/trail.ts:72 (Trail.frames)",
+   "severity": "medium",
+   "scenario": "Pull an object at two different positions on successive frames, drop it, then reuse the same object for a new voice with from: 'current'. Drop clears the subject's probe records but leaves the trail entries eligible, so the new voice starts from the dropped subject's last pose and can inherit its velocity.",
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/engine/lanes/pull/pull.ts",
+    "src/engine/lanes/pull/trail.ts"
+   ],
+   "size": "design",
+   "cause": "drop does not invalidate per-subject pull history",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D6",
+   "claim": "A channel named constructor is skipped when reconstructing a pulled pose",
+   "where": "src/engine/lanes/pull/trail.ts:102 (poseIn)",
+   "severity": "low",
+   "scenario": "Define a numeric constructor channel and pull it at two different values, then cue a retarget from current. The reconstructed frame starts as {}, which already has an inherited constructor, so the recorded numbers are skipped and the last pose and departure speed cannot be recovered from the pulls.",
+   "size": "function",
+   "cause": "inherited property mistaken for a recorded channel",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Pull cannot write a custom rest-less channel containing a numeric tuple",
+   "where": "src/engine/lanes/pull/pull.ts:296 (columnsOf)",
+   "severity": "medium",
+   "scenario": "Use last<[number, number]>() for an optional position and cue a voice writing [10, 20]. Probe returns the tuple, but pull throws even with two buffer entries per subject, because a rest-less custom channel defaults to one axis. The public Columns type accepts that channel.",
+   "fix": [
+    "src/engine/fold/channels.ts",
+    "src/types/mix.ts",
+    "src/engine/lanes/pull/trail.ts",
+    "src/engine/fold/vec/vec.ts",
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "design",
+   "cause": "column width inferred only from the rest or stock width metadata",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "Pulling inside a subject iterator redirects the outer pull's output",
+   "where": "src/engine/lanes/pull/pull.ts:288 (columnsOf)",
+   "severity": "medium",
+   "scenario": "Pull x from a generator that performs one pull of x into a separate buffer before yielding its first subject. The nested call changes the shared x column descriptor, so the outer pull writes to the inner buffer and leaves its own untouched. This also occurs with lanes disabled.",
+   "size": "function",
+   "cause": "output array stored in a shared mutable column descriptor",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A numeric-first mixed tuple changes shape or disappears from recorded probes",
+   "where": "src/engine/lanes/pull/trail.ts:264 (noterFor)",
+   "severity": "low",
+   "scenario": "Probe a custom channel of type [number, string] with rest [0, 'idle'] and value [5, 'active'], then cue a voice from current. Both recorders check only the first axis before writing into Float64Array. The second axis turns into NaN and the restored pose loses the channel, so the retarget falls back to its rest instead of starting from [5, 'active'].",
+   "size": "function",
+   "cause": "numeric tuple detection inspects only the first axis",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D9",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Pull history turns a one-axis vector into a scalar",
+   "where": "src/engine/lanes/pull/trail.ts:105 (poseIn)",
+   "severity": "medium",
+   "scenario": "With position: vec(1, sum()), pull a nonzero position such as [12] and then cue from current. The trail returns 12 as the prior position. The vector interpolator looks up index 0 on that scalar and uses its fallback, so the new segment can start at zero instead of 12.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "design",
+   "cause": "column width is used to infer scalar versus vector shape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A queued contiguous run can read a slot reassigned later in the same pull",
+   "where": "src/engine/lanes/pull/columns.ts:267 (copies)",
+   "severity": "medium",
+   "scenario": "After warming up slots 0 through 20 on a lane, drop slot 2 and pull the subjects in slots 4 through 19, then the subjects in slots 1, 4, 3 and 20, in that order. The first 16 rows queue a contiguous block starting at 4. The repeated subject in slot 4 can move into free slot 2 after slot 1, and the last subject can move from 20 into the now-free slot 4 after slot 3. The first row's fixed block still reads slot 4 at flush, so it gets the last subject's values.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "queued fixed ranges survive lane slot renumbering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D11",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Pull can use pre-sync state for subjects yielded after a sync.",
+   "where": "src/engine/lanes/pull/pull.ts:93 (pull)",
+   "severity": "low",
+   "scenario": "Before the first sync, start a pull with a generator that calls sync twice to advance a cued animation before yielding its first subject. Pull snapshots NaN before running the iterator and treats every row as a rest read, although the subject is yielded at a live time and probe would return the animated pose.",
+   "size": "line",
+   "cause": "mix time captured before consuming the iterable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Pull can reuse an invalidated chain for a later row.",
+   "where": "src/engine/lanes/pull/pull.ts:226 (readAll)",
+   "severity": "medium",
+   "scenario": "Warm a pull of [a, b], then repeat it on a frame where a general-path patch evaluating a cues an immediately active voice naming b. Cueing invalidates b's chain. The cached-position branch still uses b's old head because current was computed before either row ran, so a general-path fold can omit the new voice until the next pull. The end-of-pull version check only protects future calls.",
+   "fix": [
+    "src/engine/lanes/pull/columns.ts"
+   ],
+   "size": "function",
+   "cause": "chain validity is assumed for the duration of the pull",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D13",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A mix retains output buffers for columns the caller no longer pulls.",
+   "where": "src/engine/lanes/pull/pull.ts:302 (columnsOf)",
+   "severity": "medium",
+   "scenario": "Pull a large position buffer once, discard it on the host, and continue pulling only a small opacity buffer. The mix keeps the position buffer alive through its per-channel cache for the rest of its life. In the lane path the completed queue also keeps its last column set and slots array until another queue replaces them.",
+   "fix": [
+    "src/engine/lanes/pull/columns.ts"
+   ],
+   "size": "function",
+   "cause": "temporary output and queue references outlive the call",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Probe sample rows are never reclaimed when their subjects are garbage-collected.",
+   "where": "src/engine/lanes/pull/trail.ts:177 (Probes.rowOf)",
+   "severity": "medium",
+   "scenario": "With retarget sampling enabled, repeatedly probe temporary object subjects into a reusable pose and let the subjects be garbage-collected without an explicit drop → their chain heads disappear from the weak store, but successive probes keep allocating row numbers and growing the pose buffers for subjects that are already gone.",
+   "size": "design",
+   "cause": "only explicit drops recycle a row",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Pulling other subjects erases the previous sample needed to calculate a sparsely pulled subject's velocity.",
+   "where": "src/engine/lanes/pull/trail.ts:38 (Trail.record)",
+   "severity": "medium",
+   "scenario": "Pull A at time 0, pull only B at time 16, then pull A again at time 32 and cue A from current → A's earlier reading has been evicted by the unrelated pull, so the retarget leaves standing even when A's last two readings show motion.",
+   "size": "design",
+   "cause": "the trail rotates globally instead of retaining two readings per sampled subject",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D16",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D17",
+   "claim": "A pre-sync probe can mask all later timed samples during retargeting.",
+   "where": "src/engine/lanes/pull/pull.ts:73 (keep)",
+   "severity": "medium",
+   "scenario": "Probe A without an output object before the first sync, then sync and pull A at two live timestamps before cueing from current → the untimed rest pose remains in lastPoses while live readings go to the trail. The sample sorter compares its NaN time against valid times and keeps it first, so the retarget starts from the old rest.",
+   "size": "line",
+   "cause": "untimed pre-sync poses enter chronological sample history",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Pull ignores a custom iterator on an array.",
+   "where": "src/engine/lanes/pull/pull.ts:106 (pull)",
+   "severity": "low",
+   "scenario": "Pass an array whose Symbol.iterator yields its elements in reverse order, or yields only the currently selected elements → pull reads the array by index, producing the wrong order or throwing a capacity error despite the yielded elements fitting the buffer.",
+   "size": "function",
+   "cause": "array detection assumes the default iterator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.lanes.pull.pull",
+    "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+    "id": "D18",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Callbacks can grow the input array after pull has checked output capacity.",
+   "where": "src/engine/lanes/pull/pull.ts:91 (pull)",
+   "severity": "medium",
+   "scenario": "Pull an ordinary one-element subject array into a one-row column. A patch for that row appends a second subject before returning. The loop follows the array's new length, writes past the validated output span, and the trail can then throw when it tries to view two rows. The batch should write only the rows it validated or reject the extra row before processing it.",
+   "size": "function",
+   "cause": "capacity validated against a mutable array used again during callbacks",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A nested pull overwrites the outer pull's partially folded pose.",
+   "where": "src/engine/lanes/pull/pull.ts:196 (readAll)",
+   "severity": "medium",
+   "scenario": "With lanes off, a voice contributes 2 to subject A's x. The next voice's patch pulls subject B, whose x is 20, then contributes 3 to A. Both pulls fold into mix.scratch, so the inner pull overwrites A's accumulated 2 and the outer output can become 23 instead of 5.",
+   "size": "function",
+   "cause": "the mix-wide scratch pose is reused while already in use",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The retarget trail uses the first occurrence of a repeated subject.",
+   "where": "src/engine/lanes/pull/trail.ts:133 (poseIn)",
+   "severity": "low",
+   "scenario": "With lanes off, pull [A, B, A] while the weight signal for A reads an input that B's patch changes. A's two output rows have different x values, but building the index backward overwrites the last A's index with the first A's index. A retarget then uses the earlier value instead of the one most recently read.",
+   "size": "line",
+   "cause": "reverse index construction overwrites later duplicate positions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A reentrant pull can erase the chain remembered by the outer pull.",
+   "where": "src/engine/lanes/pull/pull.ts:225 (readAll)",
+   "severity": "medium",
+   "scenario": "Prime a pull of `[A, undefined]` with a general-path patch. Advance time and pull the same array. While folding A, have a guarded patch callback pull `[B]` on the same mix. The nested pull trims the shared cached heads to one entry and clears the second slot. The outer pull still considers its cache current, so the missing second subject entry compares equal to the actual `undefined` subject. It passes a missing chain into the fold, which throws while reading it.",
+   "size": "design",
+   "cause": "shared mutable pull cache across nested calls",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Pull silently ignores output columns supplied by prototype getters.",
+   "where": "src/engine/lanes/pull/layout.ts:40 (columnsOf)",
+   "severity": "low",
+   "scenario": "Pass a class instance with a public `get x()` returning its Float64Array as the output for a kit's x channel. The instance satisfies the structural Columns type, but its getter is on the prototype, so Object.keys never visits x. Pull succeeds and leaves the buffer untouched.",
+   "size": "function",
+   "cause": "column discovery only considers enumerable own properties",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Overlapping output views produce different values on the lane and general paths",
+   "where": "src/engine/lanes/pull/columns.ts:205 (flush)",
+   "severity": "low",
+   "scenario": "Supply x as buffer positions 0–1 and y as positions 1–2, in that key order, with x rows 1 and 2 and y rows 10 and 20. The general path writes by row and leaves 2 at position 1. The lane path writes by column and leaves 10 there. The same valid views and poses produce different buffer contents after the lanes warm up.",
+   "fix": [
+    "src/engine/lanes/pull/pull.ts"
+   ],
+   "size": "function",
+   "cause": "column batching changes the write order for aliased destinations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Pull restores a dropped subject's retarget history after a later row drops it",
+   "where": "src/engine/lanes/pull/pull.ts:149 (pull)",
+   "severity": "medium",
+   "scenario": "Pull A followed by B, and let B's general-path patch call drop(A). Drop clears A's saved samples, but the end of the pull records A's pre-drop row from the original list. If A is used again, a current retarget can start from that pre-drop pose even though A has had no reads since it was dropped.",
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/engine/lanes/pull/trail.ts"
+   ],
+   "size": "design",
+   "cause": "end-of-call recording ignores drops between reads",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.lanes.pull.pull",
+  "commit": "ae10090855db827c024e1890fd51911fc5cced91",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.355616,
+    "minutes": 2.6244833333333335,
+    "at": "2026-12-07T03:24:55.197Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.3442644,
+    "minutes": 2.404533333333333,
+    "at": "2026-12-07T03:27:20.332Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.36440040000000007,
+    "minutes": 3.6734666666666667,
+    "at": "2026-12-07T03:31:02.156Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   }
+  ],
+  "after": 3
+ },
+ "lines": 799
+}
