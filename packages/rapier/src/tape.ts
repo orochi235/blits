@@ -2,7 +2,7 @@ import type { Tape } from '@msb235/blits';
 
 /**
  * Where a tape stands, in a few numbers whatever its length: how deep, and the host times of its
- * first call, its last call made and the next call ahead.
+ * first, last applied and next call, and the next call’s branch id.
  */
 export interface Taped {
   depth: number;
@@ -30,10 +30,8 @@ export const standOf = (tape: Tape | undefined): Taped | undefined => {
 
 /**
  * Who made the calls a tape took since `was`: the tape playing calls it held ahead, the host making
- * a new one, or nobody. `to` is the host time of the first call of the branch `switchBranch` picked
- * instead of the one `was` stood on, where the host picked one; the tape may have played its
- * calls since too. A branch the host makes starts with a call `kept` does not know, so it never
- * passes for one picked.
+ * a new one, or nobody. `to` is the id of a different branch if the host picked one. The tape
+ * may have played calls on it since the pick.
  */
 export function madeSince(
   tape: Tape,

@@ -221,23 +221,19 @@ it('keeps holding a body through a seek to the frame the mix stands on', () => {
 it('keeps the speed of a hold when its pose changes at the same mix time', () => {
   const sim = physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, gravity: [0, 0], stepMs: 16 });
   const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
-  let x = 0;
-  let r = 0;
   ball.simulated.weight = 0;
-  ball.cue({
-    patch: patch<object, Pose2>(0, () => ({ position: [x, 0], rotation: r }), {
+  const authored = ball.cue({
+    patch: patch<object, Pose2>(160, (u) => ({ position: [u * 10, 0], rotation: u }), {
       writes: ['position', 'rotation'],
     }),
     role: sim.role,
   });
   sim.sync(0);
-  x = 1;
-  r = 0.1;
   sim.sync(16);
   sim.mix.rate = 0;
-  x = 10;
-  r = 1;
+  authored.seek(160 - 1e-6);
   sim.sync(32);
+  expect(sim.mix.probe(ball).position[0]).toBeCloseTo(10, 5);
   ball.simulated.weight = 1;
   sim.mix.rate = 1;
   sim.sync(48);

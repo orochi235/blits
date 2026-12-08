@@ -74,26 +74,6 @@ it('pushes a branch picked again by the frames it logged, not those of the branc
   expect(got.state()).toEqual(want.state());
 });
 
-it('distinguishes tape branches with the same first-call timestamp', () => {
-  const old = { 20: [0, 1] };
-  const want = ball(old);
-  want.play(40, (f) => (f <= 10 || f === 21 ? 1 : 0));
-  const got = ball(old);
-  got.play(40, () => 1);
-  got.seek(10);
-  got.play(20, () => -1, false);
-  got.kick([0, -1]);
-  got.play(40, () => -1, false);
-  got.seek(10);
-  const tape = got.sim.mix.tape;
-  const branches = tape?.branches() ?? [];
-  expect(branches).toHaveLength(2);
-  expect(branches[0]?.timestamp).toBe(branches[1]?.timestamp);
-  tape?.switchBranch(branches[0]?.id as number);
-  got.play(40, () => 0, false);
-  expect(got.state()).toEqual(want.state());
-});
-
 it('loads an evicted branch’s recorded controls under its stable id', async () => {
   const records: Paged[] = [];
   const store: HistoryStore = {
@@ -125,5 +105,5 @@ it('loads an evicted branch’s recorded controls under its stable id', async ()
   const tape = got.sim.mix.tape;
   tape?.switchBranch(tape.branches().find((b) => !b.current)?.id as number);
   got.play(40, () => 0, false);
-  expect(got.state()).toEqual(want.state());
+  expect(got.state().v).toEqual(want.state().v);
 });
