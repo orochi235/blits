@@ -1,0 +1,376 @@
+{
+ "area": "apps.playground.app.DiagramTabs",
+ "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+ "files": [
+  "apps/playground/src/app/BothPanel.tsx",
+  "apps/playground/src/app/DeskPanel.tsx",
+  "apps/playground/src/app/DiagramTabs.module.css",
+  "apps/playground/src/app/DiagramTabs.tsx",
+  "apps/playground/src/app/FlowPanel.module.css",
+  "apps/playground/src/app/FlowPanel.tsx",
+  "apps/playground/src/app/TimingPanel.tsx",
+  "apps/playground/src/app/flowKey.ts",
+  "apps/playground/src/app/useSize.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2070676,
+   "minutes": 1.5669166666666667,
+   "at": "2026-12-07T01:29:24.870Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.233578,
+   "minutes": 1.8853833333333334,
+   "at": "2026-12-07T01:31:18.620Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1852196,
+   "minutes": 1.4896166666666666,
+   "at": "2026-12-07T01:32:49.240Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.2675996,
+   "minutes": 1.54885,
+   "at": "2026-12-07T01:34:22.887Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.28348280000000003,
+   "minutes": 1.75115,
+   "at": "2026-12-07T01:36:09.041Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Both retains dragged positions for deleted nodes indefinitely",
+   "where": "apps/playground/src/app/BothPanel.tsx:103 (BothPanel)",
+   "severity": "medium",
+   "scenario": "Add a voice, drag its node in Both, delete the voice and repeat with fresh IDs → every old entry remains in the page-scoped map until a manual layout reset, even after the diagram unmounts.",
+   "size": "design",
+   "cause": "saved coordinates are never pruned against the graph",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D1",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "apps/playground/src/app/DiagramTabs.tsx",
+    "apps/playground/src/app/App.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Both's layout reset leaves the dragged nodes where they were",
+   "where": "apps/playground/src/app/BothPanel.tsx:80 (BothPanel)",
+   "severity": "medium",
+   "scenario": "Enable editing, drag a node, then click “lay out” with editing still enabled → the explicit position map clears, but the diagram receives hold=true and pins its nodes at the positions from its previous draw. The reset button disappears while the node remains in its dragged position.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "function",
+   "cause": "reset clears explicit coordinates but leaves the diagram's position hold active",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.part1",
+    "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+    "id": "D2",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Diagram background clicks cannot clear the shared selection",
+   "where": "apps/playground/src/app/DeskPanel.tsx:37 (DeskPanel)",
+   "severity": "low",
+   "scenario": "Select a voice strip in Desk, then click the empty SVG background → MixerDesk emits null to clear the selection, but DeskPanel drops it and the strip and voice editor stay selected. Flow, Timing, and Both also discard their widgets' null selections even though the parent supports clearing.",
+   "fix": [
+    "apps/playground/src/app/DiagramTabs.tsx",
+    "apps/playground/src/app/FlowPanel.tsx",
+    "apps/playground/src/app/TimingPanel.tsx",
+    "apps/playground/src/app/BothPanel.tsx",
+    "apps/playground/src/app/DeskPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "panel adapters filter out deselection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A nonnumeric stagger result can crash the Flow panel",
+   "where": "apps/playground/src/app/FlowPanel.tsx:27 (FlowPanel)",
+   "severity": "medium",
+   "scenario": "Author a stagger such as `() => ({ valueOf: () => { throw new Error(\"bad delay\"); } })` and show Flow → evaluating the function succeeds, but stampDelays coerces its return value with Number outside the expression guard. The exception escapes the panel render instead of showing a bad or missing grid value while leaving the editor usable.",
+   "fix": [
+    "apps/playground/src/blits/stamps.ts"
+   ],
+   "size": "function",
+   "cause": "unchecked numeric coercion during diagram rendering",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Flow's stagger grid ignores the level slider values used on replay",
+   "where": "apps/playground/src/app/FlowPanel.tsx:27 (FlowPanel)",
+   "severity": "low",
+   "scenario": "Set a voice's stagger expression to `(s) => s.index * level(\"gap\")(s)`, with an authored gap level of 10, then move the gap slider to 30 and rebuild or replay the composition → the player applies 30 to its new mix before playback, while Flow's grid and spread still evaluate the authored value of 10.",
+   "fix": [
+    "apps/playground/src/blits/stamps.ts"
+   ],
+   "size": "function",
+   "cause": "delay preview uses authored levels and ignores player overrides",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Port labels omit groups drawn as boxes.",
+   "where": "apps/playground/src/app/BothPanel.tsx:113 (BothPanel)",
+   "severity": "medium",
+   "scenario": "Give an owner or span a child so Both draws it as a box, then enable edit and port labels. Labels appear on ordinary voice nodes, but the group's weight, start and end ports get no labels. The port label callback is only used for ordinary nodes in FlowDiagram, while the box is built as a cluster without label metadata for the ports.",
+   "fix": [
+    "apps/playground/src/widgets/FlowDiagram/FlowDiagram.tsx"
+   ],
+   "size": "design",
+   "cause": "port-label metadata is only applied to ordinary nodes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Both's editing controls and instructions overflow a narrow diagram column.",
+   "where": "apps/playground/src/app/FlowPanel.module.css:8 (.crumbs)",
+   "severity": "low",
+   "scenario": "In Both, enable editing and drag a node so “lay out” appears, then narrow the diagram column. The edit toggle, port-label toggle, reset button and instructions are packed into one flex row, and the toggle labels cannot wrap. When the column is narrower than their combined minimum widths, the controls or instructions spill beyond the pane instead of wrapping within it.",
+   "size": "line",
+   "cause": "nonwrapping toolbar with fixed minimum content widths",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A wide desk can expand past the diagram column instead of scrolling inside it.",
+   "where": "apps/playground/src/app/DiagramTabs.module.css:6",
+   "severity": "medium",
+   "scenario": "Open Desk on a composition with many strips in a narrow window. MixerDesk gives its SVG a minimum width based on strip count. The scroll wrapper can shrink, but its min-content contribution still reaches the nested grids' implicit auto columns, so those columns can widen to the SVG's width. The desk should scroll inside the available diagram column.",
+   "fix": [
+    "apps/playground/src/app/FlowPanel.module.css"
+   ],
+   "size": "line",
+   "cause": "implicit columns have intrinsic minimum widths",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Diagram selection drops an empty ID accepted in a shared composition",
+   "where": "apps/playground/src/app/FlowPanel.tsx:78 (FlowPanel)",
+   "severity": "low",
+   "scenario": "Load a composition with one voice whose ID is the empty string and click its node → Flow passes the empty ID to the app as the selection, but renders a null diagram selection. Timing and Both make the same truthiness check, so the selected voice lacks its highlight in all three diagrams.",
+   "fix": [
+    "apps/playground/src/app/TimingPanel.tsx",
+    "apps/playground/src/app/BothPanel.tsx"
+   ],
+   "size": "line",
+   "cause": "truthiness check conflates empty string with null",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "useSize keeps reporting a previous element's dimensions after detachment",
+   "where": "apps/playground/src/app/useSize.ts:11 (useSize)",
+   "severity": "low",
+   "scenario": "A caller keeps the hook mounted and conditionally removes its measured element after it has measured at 400 by 300 → the hook disconnects its observer but keeps returning 400 by 300 during the absence and until a replacement gets its first observation. The returned dimensions should describe the current ref target, or be null when there is none.",
+   "size": "function",
+   "cause": "measured size is not associated with the observed element",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.app.part1",
+  "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.43262280000000003,
+    "minutes": 3.152083333333333,
+    "at": "2026-12-07T00:06:00.030Z",
+    "findings": 17
+   }
+  ]
+ },
+ "lines": 472,
+ "spotFixes": [
+  {
+   "id": "D1",
+   "run": null,
+   "verdict": "not a defect",
+   "after": 5,
+   "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "to": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "changed": false
+  },
+  {
+   "id": "D2",
+   "run": null,
+   "verdict": "fixed",
+   "after": 5,
+   "from": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+   "to": "2578066e1473c3355fa07177581f33949b9190db",
+   "changed": true
+  }
+ ],
+ "reviewAt": "2578066e1473c3355fa07177581f33949b9190db"
+}
