@@ -1,0 +1,174 @@
+{
+ "run": 132,
+ "area": "core.history.seek.seek",
+ "commit": "c923bb061dc454d8cf9d94590b50169b3946df98",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:10:48.672Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "c923bb061dc454d8cf9d94590b50169b3946df98",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/leaps.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts",
+      "src/engine/mix/move.ts",
+      "src/engine/history/seek/leaps.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts",
+      "src/engine/subject/subject.ts",
+      "src/engine/history/history.ts",
+      "src/engine/history/pack.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/pace.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c2802158db (guided)",
+     "sha": "c2802158db"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed d2737ab1a4 (guided)",
+     "sha": "d2737ab1a4"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1ff36bc121 (guided)",
+     "sha": "1ff36bc121"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 1b786eb5ef (guided)",
+     "sha": "1b786eb5ef"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 40df327a27 (guided)",
+     "sha": "40df327a27"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 40df327a27 (guided)",
+     "sha": "40df327a27"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 85f1ed4ab3 (guided)",
+     "sha": "85f1ed4ab3"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 6a06a4c86a (guided)",
+     "sha": "6a06a4c86a"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 353cdb2dbb (guided)",
+     "sha": "353cdb2dbb"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed cc2eb19888 (guided)",
+     "sha": "cc2eb19888"
+    }
+   ],
+   "commits": 12,
+   "branch": "scour132-core.history.seek.seek-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 360,
+     "total": 360
+    },
+    "tip": "b165e87ad43906eaffd38955dc84acd0db4e6299"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 7.905766666666667,
+   "guided": true
+  }
+ ]
+}
