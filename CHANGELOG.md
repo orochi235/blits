@@ -23,6 +23,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - GPU motion preserves short retargets after long staggers by packing each release relative to its own delayed clock.
 
 - GPU motion updates every occurrence of a registered subject, refreshes first stretches after drops, and retries pending retargets after a failed frame.
+- Motion fills skip silent and NaN weights before sampling. Crowd rows sharing a patch all refresh after a change, and retired rows release their seats and cached laws.
+
+- Lane fills retry failures, respect per-subject fades and bounds, and avoid evaluating muted keys. Packed keys refresh easing and preserve custom numeric interpolation.
 
 - Blend validation identifies the rejected member and refuses spans that schedule alternatives separately. GPU blending keeps authored roles separate from generated blend roles.
 - Fading voices that have yet to start still seek and ramp from their scheduled start. An owner rewinding over a child seek restores the previous child clock.

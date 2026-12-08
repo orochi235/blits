@@ -1,5 +1,6 @@
 import type { Ball } from '../../types.js';
 import type { Watcher } from '../../values/motion/laws/stretch.js';
+import type { Motions } from '../../values/motion/motions.js';
 import { isVec, numericOf } from '../fold/channels.js';
 import { axesRest, nearRest } from '../fold/fold.js';
 import { restsIn } from '../fold/vec/members.js';
@@ -80,6 +81,7 @@ export class Lanes<I, O> implements Watcher {
   /** The crowds of single-subject voices, one per list of channels, and which holds each voice. */
   crowds: Crowd<I, O>[] = [];
   readonly seats = new Map<number, Seat<I, O>>();
+  readonly motionSeats = new Map<Motions<I>, Set<Seat<I, O>>>();
   /** Which crowd voices' rows are placed on each subject. */
   readonly placed = new Placed<Voice<I, O>>();
   /**

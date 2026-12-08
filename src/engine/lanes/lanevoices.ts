@@ -81,8 +81,12 @@ export function paid<I, O>(this: Lanes<I, O>, id: number, slot: number, w: numbe
 export function stretchChanged<I, O>(this: Lanes<I, O>, id: number, s: number): void {
   const seat = this.seats.get(id);
   if (seat !== undefined) {
-    const c = seat.crowd;
-    c.restale(seat.row, c.hot[seat.row * c.stride + Hot.FLAGS] as number);
+    const run = seat.crowd.motionAt(seat.row);
+    if (run !== undefined)
+      for (const { crowd, row } of this.motionSeats.get(run) ?? []) {
+        crowd.fix(row);
+        crowd.restale(row, crowd.hot[row * crowd.stride + Hot.FLAGS] as number);
+      }
     return;
   }
   const lane = this.byId.get(id);

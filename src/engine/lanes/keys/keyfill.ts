@@ -60,16 +60,16 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
     }
     const w = flat && !parts ? whole : weighed(voice.weight, lane.fade, lanes.parting(voice, slot));
     data[o + Row.WEIGHT] = w;
+    if (!(w > 0)) {
+      unbandAt(lanes, records[p], slot);
+      continue;
+    }
     if (!lane.read || !same(elapsed, lane.readAt)) {
       lanes.readKeyed(voice, phaseAt(elapsed, duration, passes), lane.delta, lane.scratch);
       lane.read = true;
       lane.readAt = elapsed;
       lanes.gather(lane, lane.delta);
       flatten(chans, read, nums, kinds);
-    }
-    if (!(w > 0)) {
-      unbandAt(lanes, records[p], slot);
-      continue;
     }
     let k = 0;
     for (let i = 0; i < n; i++) {
