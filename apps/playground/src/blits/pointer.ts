@@ -1,7 +1,7 @@
 import type { Circle, Easing, Mix, Signal } from '@msb235/blits';
 import { freeOf, parseExpression } from './ast';
 import type { Composition, Expr, StageSpec } from './composition';
-import { bare } from './expr';
+import { type Around, bare } from './expr';
 import type { Mixed } from './kit';
 import { lettersIn, type Subject } from './stage';
 
@@ -46,10 +46,10 @@ export class Pointer {
    * radius and ease give the one signal however often code asks, so a weight calling it on every
    * read adds no circle.
    */
-  aroundIn(m: Mix<Subject, Mixed>): (r: number, opts?: { ease?: Easing }) => Signal<Subject> {
+  aroundIn(m: Mix<Subject, Mixed>): Around {
     const made = new Map<number, Map<EaseKey, Signal<Subject>>>();
     let count = 0;
-    return (r, opts = {}) => {
+    const around: Around = (r, opts = {}) => {
       if (!(r > 0)) throw new RangeError(`around takes a radius above 0, not ${r}`);
       const byEase = made.get(r) ?? new Map<EaseKey, Signal<Subject>>();
       const ease = opts.ease;
@@ -67,6 +67,16 @@ export class Pointer {
       made.set(r, byEase);
       return signal;
     };
+    let watched: Signal<Subject> | undefined;
+    around.watch = () => {
+      if (watched === undefined) {
+        const circle = { x: this.x, y: this.y, r: 1 };
+        watched = m.around(circle);
+        this.circles.push(circle);
+      }
+      return watched;
+    };
+    return around;
   }
 }
 
