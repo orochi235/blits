@@ -189,9 +189,10 @@ describe('a show', () => {
     expect(h.cues[1]?.[0]?.state).toBe('live');
     expect(marksOf(m, 'b')).toMatchObject({ start: 500, end: 1100 });
     h.cues[0]?.[0]?.fade({ over: 50 });
-    expect(at(m, 800)[1]).toBe(1);
-    expect(marksOf(m, 'b')).toMatchObject({ start: 500, out: 1000, end: 1100 });
+    expect(at(m, 650)[2]).toBe(1);
     expect(marksOf(m, 'c')).toMatchObject({ end: 700 });
+    expect(at(m, 800)).toEqual([0, 1, 0]);
+    expect(marksOf(m, 'b')).toMatchObject({ start: 500, out: 1000, end: 1100 });
     expect(at(m, 1100)[1]).toBe(0);
   });
 

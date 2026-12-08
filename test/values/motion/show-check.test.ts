@@ -75,12 +75,13 @@ it.each([{ kind: 'music' }, { active: { kind: 'music' } }])(
   (cue) => {
     const m = make();
     const { kind } = counting();
-    const music: Kind<Row, Pose> = (params, input) => ({
-      patch: kind(params, input) as never,
-      // @ts-expect-error Kinds must use tags; untyped callers are checked at runtime.
+    const music = (...args: Parameters<Kind<Row, Pose>>) => ({
+      patch: kind(...args) as never,
       score: 'music',
     });
-    expect(() => play(m, { cues: [{ name: 'intro', ...cue }] }, { music })).toThrow(
+    expectTypeOf(music).not.toMatchTypeOf<Kind<Row, Pose>>();
+    const untyped = music as unknown as Kind<Row, Pose>;
+    expect(() => play(m, { cues: [{ name: 'intro', ...cue }] }, { music: untyped })).toThrow(
       /intro.*kind "music".*score/,
     );
   },
