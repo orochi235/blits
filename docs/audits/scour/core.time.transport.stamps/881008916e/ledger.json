@@ -1,0 +1,329 @@
+{
+ "area": "core.time.transport.stamps",
+ "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+ "files": [
+  "src/engine/time/transport/stamps.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1442204,
+   "minutes": 1.2536833333333335,
+   "at": "2026-12-07T17:10:56.485Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2017636,
+   "minutes": 1.9327333333333332,
+   "at": "2026-12-07T17:12:52.950Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2529364,
+   "minutes": 5.288616666666666,
+   "at": "2026-12-07T17:18:11.101Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The first retained tape call loses its frame after pruning",
+   "where": "src/engine/time/transport/stamps.ts:58 (Stamps.of)",
+   "severity": "high",
+   "scenario": "Record calls at host times 100 and 200 with an intermediate frame at 150. Advance until the pruning boundary is that intermediate frame and the tape drops the call at 100. Seek back to 150. The first retained call still has its stamp indexed under predecessor 100, while replay looks it up with predecessor -Infinity. It gets the unsynced fallback and replays before its original time, for example on a sync to 160.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "stamp lookup requires a predecessor that the tape has evicted",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.time.transport.transport",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D11",
+    "sightings": [
+     1,
+     2
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D2",
+   "claim": "Calls in consecutive sync frames overwrite each other's stamp at a repeated host time",
+   "where": "src/engine/time/transport/stamps.ts:53 (Stamps.mint)",
+   "severity": "medium",
+   "scenario": "After a sync at 100, record two separate calls. Sync at 100 again and record a third call. The second and third entries both use the stamp key \"100 100\", so replay sees the third call's frame for both and begins the later frame before the second call instead of between them.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "a timestamp pair is not a unique tape entry identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.transport",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D12",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Tape pruning can discard a call at the next representable host timestamp",
+   "where": "src/engine/time/transport/stamps.ts:8 (above)",
+   "severity": "low",
+   "scenario": "With a frame whose last call stamp is 1000, record a call in a later frame stamped 1000.0000000000001. When the earlier frame becomes the pruning boundary, above(1000) returns 1000.0000000000002. The later call falls strictly below the cutoff and disappears even though it is ahead of the boundary frame.",
+   "size": "function",
+   "cause": "an epsilon-scaled addition can advance by two representable numbers",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.transport",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A fixed held step rounds away at large finite host timestamps.",
+   "where": "src/engine/time/transport/stamps.ts:5 (HELD)",
+   "severity": "low",
+   "scenario": "Sync a taped transport at a finite timestamp of 2 ** 44, then rebase and sync again. Adding HELD rounds to the same host time. An ordinary call before the rebase and one after it can share a tape stamp despite belonging to separate frames, so a seek cannot reliably distinguish them. Jumps rely on the same fixed increment.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "fixed increment is smaller than the host timestamp's spacing",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.time.transport.transport",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D25",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A late call overwrites the replay phase of earlier calls in the same frame.",
+   "where": "src/engine/time/transport/stamps.ts:89 (Stamps.mint)",
+   "severity": "medium",
+   "scenario": "After a sync, make two taped control calls before reading the mix and a third after reading it, all at host time 100. The second and third entries both use the pair (100, 100), so the third overwrites the second's early flag. A read-ahead replay that stops at the frame read stops before the second call as well, producing the frame without a control change that the live frame included.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "multiple tape entries share one metadata key",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A held jump that crosses a host-time power of two replays from the wrong origin.",
+   "where": "src/engine/time/transport/stamps.ts:12 (held)",
+   "severity": "low",
+   "scenario": "Jump from host time 2 ** 43 - 2 ** -10 on a taped transport. The forward hold is 2 ** -10 and lands at 2 ** 43. Replay subtracts held(2 ** 43), which is 2 ** -9, so a seek followed by a sync can replay the jump one host tick early and add twice the original hold to the replay lag.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "design",
+   "cause": "hold length is recomputed from its endpoint",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A new branch overwrites the first call's frame metadata on a saved branch.",
+   "where": "src/engine/time/transport/stamps.ts:95 (Stamps.put)",
+   "severity": "medium",
+   "scenario": "Record a call at host time 100, sync again at 100, then record two calls in that second frame. Seek back to the first frame by frame number and record a new call at its host time of 100. Both futures' first calls use (100, above(100)), so the new one replaces the saved one's stamp. Switch back to the saved branch and replay it. Its two calls now carry different frame numbers, so replay inserts another frame between calls that originally ran together. When the first call is before the frame read and the second is after, this also prevents read-ahead from recognizing the second call as late in that same frame.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "tape timestamps do not identify branches",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Pruning can give the surviving branch a discarded branch's stamp.",
+   "where": "src/engine/time/transport/stamps.ts:110 (Stamps.prune)",
+   "severity": "medium",
+   "scenario": "Record branch A with calls stamped 50 and 100. Fork before both and record branch B with calls stamped 40 and 100. On B, pause at host time 40 so its second call has mix time 40. Switch back to A and let history prune at a stamp between 50 and 100. The tape drops B with its fork point and retains A's second call. The stamp map instead rekeys both second calls to (-Infinity, 100), and the later-recorded B stamp wins. Seeking back and projecting ahead can now apply A's retained call before mix time 100 because the due check sees B's mix time 40.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "pruning rekeys discarded entries as though the tape retained them",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Stamp metadata persists after the bounded tape evicts the corresponding entries.",
+   "where": "src/engine/time/transport/stamps.ts:66 (Stamps.made)",
+   "severity": "medium",
+   "scenario": "Supply a tape created with historyLimit: 10, pause the mix, and keep syncing advancing host times while recording one cue or control change per frame. The tape evicts its oldest entries, while the mix-time pruning threshold stays fixed. Every new host timestamp adds a map entry, and none is released with the tape eviction, so metadata grows indefinitely even though the tape holds only ten calls.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/types/history.ts"
+   ],
+   "size": "design",
+   "cause": "metadata cleanup relies on time pruning instead of tape entry lifetime",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.time.transport.transport",
+  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.600858,
+    "minutes": 4.861816666666667,
+    "at": "2026-12-07T04:03:33.489Z",
+    "findings": 22
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.44229280000000004,
+    "minutes": 3.19805,
+    "at": "2026-12-07T04:06:45.877Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.3388796,
+    "minutes": 2.85105,
+    "at": "2026-12-07T04:09:37.422Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 15
+   }
+  ],
+  "after": 3
+ },
+ "lines": 119
+}

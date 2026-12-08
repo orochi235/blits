@@ -1,0 +1,126 @@
+{
+ "run": 140,
+ "area": "core.time.transport.stamps",
+ "commit": "249b09697fbcce1726aa3068e0c9a26351890738",
+ "on": "main",
+ "ledgerCommit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+ "size": 5,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T03:09:55.743Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "249b09697fbcce1726aa3068e0c9a26351890738",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts",
+      "src/engine/history/tape/tape.ts",
+      "src/engine/history/tape/ahead.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts",
+      "src/types/history.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts",
+      "src/types/history.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/tape/tape.ts",
+      "src/types/history.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/transport.ts",
+      "src/engine/history/tape/tape.ts",
+      "src/types/history.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 4d1cb4baf9 (guided)",
+     "sha": "4d1cb4baf9"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e0104bdfa4 (guided)",
+     "sha": "e0104bdfa4"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e0104bdfa4 (guided)",
+     "sha": "e0104bdfa4"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed e0104bdfa4 (guided)",
+     "sha": "e0104bdfa4"
+    }
+   ],
+   "commits": 25,
+   "branch": "scour139-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 369,
+     "total": 369
+    },
+    "tip": "5af97e9cee02270e5c41b91c70d31516b2e54ee3"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 38.72938333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 139,
+   "area": "core.history.unpage"
+  },
+  {
+   "run": 140,
+   "area": "core.time.transport.stamps"
+  },
+  {
+   "run": 141,
+   "area": "core.time.owner"
+  }
+ ],
+ "verifyRefused": "2026-12-08T03:29:49.778Z"
+}
