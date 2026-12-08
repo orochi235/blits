@@ -1,0 +1,169 @@
+{
+ "run": 130,
+ "area": "site.src.live.guides.redraw",
+ "commit": "5e269361896693d24a3f3cc7b355b776c714c557",
+ "on": "main",
+ "ledgerCommit": "cf74cabcbb2db31901919c5d8d0b888443777205",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:06:30.857Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5e269361896693d24a3f3cc7b355b776c714c557",
+   "defects": [
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/in-order.ts"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/in-order.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/redraw.ts"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/redraw.ts"
+     ]
+    },
+    {
+     "id": "D41",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/three.ts"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/three.ts"
+     ]
+    },
+    {
+     "id": "D40",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react-stage.tsx"
+     ]
+    },
+    {
+     "id": "D42",
+     "recurrent": false,
+     "files": [
+      "site/src/pages/guides/react.mdx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/react.ts"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/three-render.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D33",
+     "verdict": "fixed",
+     "line": "[D33] (scour): fixed 929ab023ad (guided)",
+     "sha": "929ab023ad"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 929ab023ad (guided)",
+     "sha": "929ab023ad"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 929ab023ad (guided)",
+     "sha": "929ab023ad"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 929ab023ad (guided)",
+     "sha": "929ab023ad"
+    },
+    {
+     "id": "D41",
+     "verdict": "fixed",
+     "line": "[D41] (scour): fixed 4a89d21458 (guided)",
+     "sha": "4a89d21458"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 4a89d21458 (guided)",
+     "sha": "4a89d21458"
+    },
+    {
+     "id": "D40",
+     "verdict": "fixed",
+     "line": "[D40] (scour): fixed 03456cf0bc (guided)",
+     "sha": "03456cf0bc"
+    },
+    {
+     "id": "D42",
+     "verdict": "fixed",
+     "line": "[D42] (scour): fixed 03456cf0bc (guided)",
+     "sha": "03456cf0bc"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 03456cf0bc (guided)",
+     "sha": "03456cf0bc"
+    },
+    {
+     "id": "D30",
+     "verdict": "fixed",
+     "line": "[D30] (scour): fixed 4a89d21458 (guided)",
+     "sha": "4a89d21458"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour130-site.src.live.guides.redraw-b1",
+   "verify": {
+    "ok": true,
+    "files": 14,
+    "testFiles": {
+     "failed": 0,
+     "passed": 7,
+     "total": 7
+    },
+    "tip": "0aeb7bf85e4cb5da5808ccc065951ea3a8611637"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 6.26785,
+   "guided": true
+  }
+ ]
+}
