@@ -1,7 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
-import { dragEdit, type Handle, stepEnd } from './drag';
+import { dragEdit, type Handle, limitEdit, stepEnd } from './drag';
 import {
   blockEnd,
   groupBrackets,
@@ -69,6 +69,15 @@ function Lanes(props: ScoreLanesProps) {
   };
 
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
+    if (clip.skipped) return;
+    if (e.key === 'Home' || e.key === 'End') {
+      const edit = limitEdit(clip, handle, e.key === 'End');
+      if (edit) {
+        e.preventDefault();
+        onEdit(edit);
+      }
+      return;
+    }
     const dt = nudge(e);
     if (dt === null) return;
     const edit = handle === 'end' ? stepEnd(clip, dt > 0 ? 1 : -1) : dragEdit(clip, handle, dt);
