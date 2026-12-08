@@ -1,0 +1,514 @@
+{
+ "area": "core.history.tape.tape",
+ "commit": "7d0bd6f06e39e4f90a889da0bf95bae008220ff1",
+ "files": [
+  "src/engine/history/tape/onseek.ts",
+  "src/engine/history/tape/tape.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2607344,
+   "minutes": 2.3147166666666665,
+   "at": "2026-12-07T17:02:36.693Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.22471280000000002,
+   "minutes": 1.7511666666666668,
+   "at": "2026-12-07T17:04:23.182Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2611468,
+   "minutes": 2.4562,
+   "at": "2026-12-07T17:06:51.690Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A custom call named `jump` replays as a clock jump",
+   "where": "src/engine/history/tape/tape.ts:108 (record)",
+   "severity": "medium",
+   "scenario": "At host time 100, record `mix.call('jump', fn)` without moving the clock. Seek back and sync to just before 100. The replay treats the label as a jump marker, so it can run `fn` one held step early and adds a held step to the transport's host time. A custom call's label should not change its replay timing.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "display label used as operation kind",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Repeated unsubscription removes another registration of the same seek listener",
+   "where": "src/engine/history/tape/onseek.ts:11 (listen)",
+   "severity": "low",
+   "scenario": "Subscribe the same function twice, then invoke the first unsubscribe function twice. The next seek calls neither registration, though the second subscription is still active. The same happens if a component unsubscribes, remounts with the same callback, and its old cleanup runs again.",
+   "size": "function",
+   "cause": "unsubscribe matches callback identity instead of registration identity",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D3",
+   "claim": "Replaying a frame on an empty transport leaves its public clock behind",
+   "where": "src/engine/history/tape/tape.ts:155 (begin)",
+   "severity": "medium",
+   "scenario": "On a transport with a tape and no mixes, sync to 0, sync to 100, announce a mark, and sync to 200. Seek to 0 and sync by exactly another 100 ms. Replay returns the host time of the announce frame, so sync skips beginning that frame itself. `begin` never updates `onto.now` because there is no mix to move, leaving the public clock at 0 when it should read 100.",
+   "size": "line",
+   "cause": "replay advances mix time only through moving a member",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D5",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Recorded calls in distinct frames can share a stamp",
+   "where": "src/engine/history/tape/tape.ts:108 (record)",
+   "severity": "medium",
+   "scenario": "Sync to 100, record a cue, then sync again to 100 and record another cue. After advancing, seek by frame number to the first frame at 100. The end-of-frame tape lookup uses the timestamp 100, which also includes the later cue. The first frame should restore only its own cue. Repeated entries with the same previous and current timestamps can also overwrite each other's frame metadata in `Stamps`.",
+   "fix": [
+    "src/engine/time/transport/stamps.ts",
+    "src/engine/history/seek/seek.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "host time doubles as the tape entry and frame boundary identifier",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D6",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A rate write inside Mix.call bypasses the normal reverse-playback path.",
+   "where": "src/engine/history/tape/onseek.ts:58 (call)",
+   "severity": "medium",
+   "scenario": "After syncing a mix without history, run mix.call(\"reverse\", () => { mix.rate = -1 }). A direct write throws because reverse playback requires a tape, and Mix.call without a tape is documented to only invoke the callback. The wrapper sets replaying even for that live, untaped invocation, so ramp bypasses steer and installs a negative pace. On a taped mix it likewise bypasses the drive that restores prior voice state.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "one flag suppresses recording and changes live rate semantics",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D8",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Replay loses the held clock step from a recorded rebase.",
+   "where": "src/engine/history/tape/tape.ts:224 (replay)",
+   "severity": "medium",
+   "scenario": "With tape history, sync at 0 and 100, rebase and sync after a wall-clock gap, then record a driver call in the rebased frame at mix time 100. Seek back to 0 and sync forward past that call. The old pace hold was cut, the next entry is a regular stamp at host time 100 + HELD, and replay derives its time from the current pace without using the stamp's mix time. The callback sees 100 + HELD and the subsequent clock misses the recorded hold.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/transport/stamps.ts"
+   ],
+   "size": "design",
+   "cause": "replay only restores recorded mix time for jumps and off-run frames",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D15",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A driver call can recursively replay itself by syncing its mix.",
+   "where": "src/engine/history/tape/tape.ts:239 (replay)",
+   "severity": "medium",
+   "scenario": "On a taped mix, record a driver callback that calls `mix.sync(mix.timestamp + 16)`. It works on the original run at the end of the tape. After seeking back, an ordinary sync that replays the call invokes the callback, whose nested sync enters replay again. With weasel-history the current entry stays on the redo stack until apply returns, so each nested sync sees and reapplies the same entry, leading to stack exhaustion and an asynchronously thrown error.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/history/tape/onseek.ts"
+   ],
+   "size": "design",
+   "cause": "nested sync reenters the tape walk while the current entry is still pending",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A mix created by a transport seek listener receives a seek it never took.",
+   "where": "src/engine/history/tape/onseek.ts:29 (told)",
+   "severity": "low",
+   "scenario": "In a transport onSeek callback, join a new mix to that transport and attach its own onSeek callback. The new mix is included when told snapshots membership after invoking the transport listeners, so the mix callback runs for a seek that landed before the mix joined.",
+   "size": "function",
+   "cause": "recipient membership is sampled after running host callbacks",
+   "confidence": "sure",
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "carried": {
+    "area": "core.history.tape",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.history.tape.tape",
+     "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+     "id": "D17",
+     "sightings": [
+      3
+     ]
+    }
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D9",
+   "claim": "A recorded callback that syncs its mix replays from the end of the callback",
+   "where": "src/engine/history/tape/onseek.ts:70 (call)",
+   "severity": "medium",
+   "scenario": "With history enabled, sync to 300 and run a call that reads the current time and then syncs again to 316. The callback originally reads 300. After seeking back before it, seeking to 310 does not run the call at all, and replay past 316 starts the callback at 316. The callback should be replayed from the frame where it was invoked.",
+   "fix": [
+    "src/engine/history/tape/tape.ts"
+   ],
+   "size": "design",
+   "cause": "stamp captured after callback execution",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A rate write inside a recorded callback becomes a different clock operation on replay",
+   "where": "src/engine/history/tape/onseek.ts:95 (recordCall)",
+   "severity": "medium",
+   "scenario": "On a mix with a tape, seek back while recorded calls remain ahead, then use a call to set the rate to 2. On the original run, the setter sees the future and steers a drive before the enclosing call records and branches. After seeking back before this new call and playing it again, the setter runs with replaying set and changes the recorded pace instead. A host drive already in effect still controls the effective rate, so the original rate change can disappear on replay.",
+   "fix": [
+    "src/engine/time/transport/transport.ts",
+    "src/engine/time/transport/drive.ts"
+   ],
+   "size": "design",
+   "cause": "recorder uses different rate semantics from the original callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A callback that cues a sleeping mix starts its replayed voice too early",
+   "where": "src/engine/history/tape/onseek.ts:95 (recordCall)",
+   "severity": "medium",
+   "scenario": "At 100 read an inert mix as inert, then cue an implicit-start voice in a call. The original voice starts at the waking sync at 500. After a rewind, replay runs the callback in its frame at 100 with the mix awake. The sleep wrapper sets wokeTo, but cue's implicit start uses asleep and ignores wokeTo, so the replayed voice starts at 100 and is already 400 ms into playback at 500.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/voice/cue.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "design",
+   "cause": "replay omits implicit cue start timing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A callback loses the wake time of a different sleeping mix on the same transport",
+   "where": "src/engine/history/tape/onseek.ts:85 (recordCall)",
+   "severity": "medium",
+   "scenario": "On one transport, keep mix A active and read mix B as inert at 100. Run A.call with a callback that fades a resting voice on B over 200 ms. The original fade begins at B's waking sync at 300. The call suppresses B's fade entry and wraps only A, so during replay B has no wokeTo and its fade starts at 100. By 300 it has finished.",
+   "fix": [
+    "src/engine/history/tape/tape.ts",
+    "src/engine/time/transport/doze.ts"
+   ],
+   "size": "design",
+   "cause": "compound entry tracks sleep only on the mix that owns the callback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Calls in the same frame can overwrite one another's read timing",
+   "where": "src/engine/history/tape/tape.ts:137 (record)",
+   "severity": "medium",
+   "scenario": "Sync to 300, make two taped changes, probe, then make a third change without syncing. The second and third entries have the same previous and current stamp, so the third overwrites the second entry's early flag in Stamps. After a rewind, a read ahead stops before the second change even though the original probe included it. A stateful voice therefore steps through that intermediate sample with the wrong configuration.",
+   "fix": [
+    "src/engine/time/transport/stamps.ts"
+   ],
+   "size": "design",
+   "cause": "per-call read timing stored under a frame-shared stamp pair",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Live replay rewrites late cues as if they preceded the frame's first read",
+   "where": "src/engine/history/tape/tape.ts:120 (record)",
+   "severity": "medium",
+   "scenario": "Sync to 300 and probe before cueing a constant voice in that frame. Advance, then rewind to before 300 and sync through the cue again. Replay begins a fresh frame and applies the cue without its late context. The cue path records it as early, so a later historical projection of the replayed frame includes the voice that the original frame's first probe did not show.",
+   "fix": [
+    "src/engine/voice/cue.ts",
+    "src/engine/history/seek/cut.ts"
+   ],
+   "size": "function",
+   "cause": "live replay discards the operation's recorded before-read context",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Nested replay can apply a projected call to the live mix",
+   "where": "src/engine/history/tape/tape.ts:286 (replay)",
+   "severity": "medium",
+   "scenario": "Supply a tape adapter whose redo hook projects an independent mix with pending calls before delegating to the real redo. While the first mix is being projected, the nested projection replays its own tape and resets stage to live. When the outer redo then applies a cue, it re-cues the parked voice on the live mix and leaves the projection without it.",
+   "size": "design",
+   "cause": "nested redo resets the shared replay context instead of restoring it",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A transport wake listener that runs inside a call loses its own tape entry.",
+   "where": "src/engine/history/tape/onseek.ts:62 (call)",
+   "severity": "medium",
+   "scenario": "On a shared transport, register a one-shot transport onWake listener that cues a voice. After a sync, use A.call('reverse', () => { transport.rate = -1; }). The rate write steers and calls transport.woke directly during the callback. The listener's cue is suppressed by the calling guard and gets no tape entry. On forward replay the listener is already unsubscribed and the voice is missing. The transport listener should run after the driver entry is recorded, as mix wake listeners do.",
+   "fix": [
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "the transport wake path bypasses the call's hush",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Resuming read ahead after a frame's read shifts the frame's clock.",
+   "where": "src/engine/history/tape/tape.ts:231 (replay)",
+   "severity": "medium",
+   "scenario": "Project ahead after seeking back across a frame with one cue before its probe and one cue after, using stateless voices without rest fades. Replay stops after the first cue. The next invocation forgets that it already began this recorded frame, treats the late cue's equal host stamp as off the recorded run, and begins another frame a held step later. It fixes the clock back to the frame's recorded mix time at that later host time. A cue in the next recorded frame then starts at a mix time one step early on the shifted pace.",
+   "fix": [
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "design",
+   "cause": "recorded-frame identity lost between replay invocations",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.history.tape",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": []
+ },
+ "lines": 403
+}
