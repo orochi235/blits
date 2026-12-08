@@ -16,8 +16,10 @@ export function draw(
   listed: number,
   rows: number,
 ): void {
+  if (h <= 2) return;
   const scale = Math.min(1, (h - 2) / (rows * rowPx));
-  const bar = Math.max(1, rowPx * scale - 1);
+  const spacing = rowPx * scale;
+  const bar = spacing - Math.min(1, spacing / 2);
   for (let i = 0; i < n; i++) {
     const a = alpha[i] as number;
     const top = (y[i] as number) * scale;
