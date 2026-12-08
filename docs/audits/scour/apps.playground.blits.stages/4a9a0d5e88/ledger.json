@@ -1,0 +1,282 @@
+{
+ "area": "apps.playground.blits.stages",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/blits/stages/Stage.module.css",
+  "apps/playground/src/blits/stages/Stage.tsx",
+  "apps/playground/src/blits/stages/draw.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.14601879999999998,
+   "minutes": 0.9338666666666666,
+   "at": "2026-12-07T02:01:48.738Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1843064,
+   "minutes": 1.2255166666666666,
+   "at": "2026-12-07T02:03:03.074Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.16163680000000002,
+   "minutes": 1.1086833333333335,
+   "at": "2026-12-07T02:04:10.754Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.1009988,
+   "minutes": 0.8007333333333333,
+   "at": "2026-12-07T02:04:59.519Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.135336,
+   "minutes": 1.3272666666666666,
+   "at": "2026-12-07T02:06:20.259Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A dot’s rotation tick erases previously painted subjects and selection outlines",
+   "where": "apps/playground/src/blits/stages/draw.ts:121 (dot)",
+   "severity": "medium",
+   "scenario": "In the Bounded Glow preset, adjacent dots can overlap, especially when the pointer scales them up. A later dot’s tick uses destination-out on the shared canvas, so it cuts through the earlier dot, glow, or pick outline wherever the tick overlaps them. A cutout in the later dot should reveal the earlier drawing underneath.",
+   "size": "function",
+   "cause": "erasing on the shared canvas instead of within the dot",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Narrow dot stages draw separate columns but report the same pointer coordinate for all of them",
+   "where": "apps/playground/src/blits/stages/draw.ts:69 (dotsAt)",
+   "severity": "low",
+   "scenario": "If the Pointer Glow stage is squeezed to 70 CSS pixels wide, dotsLayout draws its ten columns from x=40 to x=30. Moving the pointer across those visible columns always sends x=0 to the around circle because the horizontal spacing is negative. Pointer coordinates should track the displayed columns. The same mismatch applies vertically below 80 pixels.",
+   "size": "function",
+   "cause": "layout permits negative spacing but pointer conversion discards it",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Authored black renders as the theme accent",
+   "where": "apps/playground/src/blits/stages/draw.ts:92 (paint)",
+   "severity": "medium",
+   "scenario": "Give a subject a fully weighted ink cue with color 0x000000. toHex returns zero for that opaque black pose, and cssColor substitutes the theme accent. An explicitly painted black pose should render black while an unwritten pose should still use the accent.",
+   "fix": [
+    "apps/playground/test/draw.test.ts"
+   ],
+   "size": "line",
+   "cause": "a valid RGB value doubles as the unwritten-color sentinel",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "CSS accent colors outside six-digit hex give partial color poses the wrong underlay",
+   "where": "apps/playground/src/blits/stages/draw.ts:91 (paint)",
+   "severity": "low",
+   "scenario": "Supply base rgb(255, 255, 255) and fade in a red ink pose at half coverage. Canvas accepts that palette string for an unwritten pose, but paint parses gb(255, 255, 255) as base 16 and passes NaN to toHex. The fade fails to blend over white, so an equivalent palette expressed as #ffffff produces a different result.",
+   "size": "function",
+   "cause": "CSS color string treated as six-digit hex without normalization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/stages/Stage.tsx"
+   ]
+  },
+  {
+   "id": "D5",
+   "claim": "A device pixel ratio change can leave the stage at the old backing resolution",
+   "where": "apps/playground/src/blits/stages/Stage.tsx:59 (Stage)",
+   "severity": "low",
+   "scenario": "Move a static stage from a 1× display to a 2× display with the same CSS canvas bounds and color scheme. While the frame and other draw dependencies stay unchanged, the CSS resize observer and color scheme listener have no change to report. The existing backing buffer is stretched until another draw is triggered. The stage should resize its backing buffer when the device pixel ratio changes.",
+   "size": "function",
+   "cause": "device pixel ratio is sampled on redraw but does not trigger one",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Sparse dot grids clip their resting circles at the stage edges.",
+   "where": "apps/playground/src/blits/stages/draw.ts:49 (dotsLayout)",
+   "severity": "medium",
+   "scenario": "Select a 2×2 dot grid on a 480×320 stage at scale 1. Each center is 40 px from two edges but each radius is 67.2 px, so all four resting circles are cropped. The layout should fit the resting circles inside the canvas.",
+   "size": "line",
+   "cause": "radius derived from spacing without accounting for edge clearance",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Tapping a new location leaves pointer-driven voices at the previous location.",
+   "where": "apps/playground/src/blits/stages/Stage.tsx:103 (Stage)",
+   "severity": "medium",
+   "scenario": "Open Bounded Glow on a touch screen and tap a dot near the edge without dragging. The tap picks the dot, but the glow remains around the old pointer position because there was no pointermove. The pointer should reach the tapped dot when contact begins.",
+   "size": "function",
+   "cause": "the pointer position is forwarded only on pointermove",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Combining marks are drawn in separate cells from their letters",
+   "where": "apps/playground/src/blits/stages/draw.ts:164 (drawLetters)",
+   "severity": "medium",
+   "scenario": "Enter the decomposed spelling of café with e followed by U+0301 → subjectsOf gives the acute accent its own subject and drawLetters paints it at the next cell's center in a separate canvas text call. The accent should stay over the e, as it does for the precomposed spelling.",
+   "fix": [
+    "apps/playground/src/blits/stage.ts"
+   ],
+   "size": "function",
+   "cause": "subject boundaries split grapheme clusters",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Small stages reverse the axes of the drawn dot grid.",
+   "where": "apps/playground/src/blits/stages/draw.ts:41 (dotsLayout)",
+   "severity": "low",
+   "scenario": "Render a 2-column grid in a 60 px wide canvas. Its column centers are 40 px and 20 px, but pointer movement over either center reports column 0 to an around selector. The centers should stay ordered and each center should map to its own column.",
+   "size": "function",
+   "cause": "fixed padding produces negative spacing and the inverse drops it",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 309
+}

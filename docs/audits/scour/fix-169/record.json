@@ -1,0 +1,166 @@
+{
+ "run": 169,
+ "area": "apps.playground.blits.stages",
+ "commit": "5740e2be98214c29f6445c9bdaeec836cd7aeaad",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:45:35.281Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "5740e2be98214c29f6445c9bdaeec836cd7aeaad",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stages/draw.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stages/draw.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stages/draw.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/stages/draw.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stages/Stage.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stages/Stage.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stages/Stage.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/test/draw.test.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stage.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 4160a3ea5d (guided)",
+     "sha": "4160a3ea5d"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 4160a3ea5d (guided)",
+     "sha": "4160a3ea5d"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 4160a3ea5d (guided)",
+     "sha": "4160a3ea5d"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 4160a3ea5d (guided)",
+     "sha": "4160a3ea5d"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 4160a3ea5d (guided)",
+     "sha": "4160a3ea5d"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 4160a3ea5d (guided)",
+     "sha": "4160a3ea5d"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 4160a3ea5d (guided)",
+     "sha": "4160a3ea5d"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 4160a3ea5d (guided)",
+     "sha": "4160a3ea5d"
+    },
+    {
+     "id": "D8",
+     "verdict": "not fixed",
+     "line": "[D8] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 5,
+   "branch": "scour168-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 23,
+    "testFiles": {
+     "failed": 0,
+     "passed": 374,
+     "total": 374
+    },
+    "tip": "043c7c50fa9ee092fe359abb55f684a8bc02c866"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.81595,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 168,
+   "area": "apps.playground.blits.compile"
+  },
+  {
+   "run": 169,
+   "area": "apps.playground.blits.stages"
+  }
+ ]
+}
