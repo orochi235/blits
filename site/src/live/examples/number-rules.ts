@@ -268,13 +268,19 @@ export default gpuDemo((d, ready) => {
     let picked: (mx: Mix<Cell, Values>) => void;
     if (device !== null) {
       gpuOf(m).subjects(small, fieldsOf);
-      const view = (el: HTMLCanvasElement, mx: Mix<Cell, Values>, cells: Cell[], name: Rule) =>
+      const view = (
+        el: HTMLCanvasElement,
+        mx: Mix<Cell, Values>,
+        cells: Cell[],
+        name: Rule,
+        side = gpuOf(mx),
+      ) =>
         gpuGrid({
           canvas: el,
           cols: el.width,
           rows: el.height,
           device,
-          side: gpuOf(mx),
+          side,
           channels: [{ name, axes: 1 }],
           bases: new Array(cells.length).fill(0),
           body: shadeWgsl(name),
@@ -282,10 +288,17 @@ export default gpuDemo((d, ready) => {
         });
       const tiles = thumbs.map((t) => view(t.el, m, small, t.name));
       let large1: Grid | undefined;
+      const sides = new WeakMap<Mix<Cell, Values>, ReturnType<typeof gpuOf<Cell, Values>>>();
       picked = (mx) => {
         large1?.destroy();
-        gpuOf(mx).subjects(large, fieldsOf);
-        large1 = view(big, mx, large, chosen);
+        let side = sides.get(mx);
+        if (side === undefined) {
+          side = gpuOf(mx);
+          side.subjects(large, fieldsOf);
+          sides.set(mx, side);
+        }
+        // A revived mix's closed GPU side falls back to probing its restored voices.
+        large1 = view(big, mx, large, chosen, side);
       };
       draw = () => {
         for (const g of tiles) g.draw();

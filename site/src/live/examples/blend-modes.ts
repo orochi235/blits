@@ -270,14 +270,20 @@ export default gpuDemo((d, ready) => {
     if (device !== null) {
       // The GPU folds every mode for every cell, and each view lays its mode over the ramp.
       gpuOf(m).subjects(small, fieldsOf);
-      const view = (el: HTMLCanvasElement, mx: Mix<Cell, Tint>, cells: Cell[], name: Mode) => {
+      const view = (
+        el: HTMLCanvasElement,
+        mx: Mix<Cell, Tint>,
+        cells: Cell[],
+        name: Mode,
+        side = gpuOf(mx),
+      ) => {
         const { axes, body } = drawn(name);
         return gpuGrid({
           canvas: el,
           cols: el.width,
           rows: el.height,
           device,
-          side: gpuOf(mx),
+          side,
           channels: [{ name, axes }],
           bases: cells.map((c) => c.base),
           body,
@@ -286,10 +292,17 @@ export default gpuDemo((d, ready) => {
       };
       const tiles = thumbs.map((t) => view(t.el, m, small, t.name));
       let large1: Grid | undefined;
+      const sides = new WeakMap<Mix<Cell, Tint>, ReturnType<typeof gpuOf<Cell, Tint>>>();
       picked = (mx) => {
         large1?.destroy();
-        gpuOf(mx).subjects(large, fieldsOf);
-        large1 = view(big, mx, large, chosen);
+        let side = sides.get(mx);
+        if (side === undefined) {
+          side = gpuOf(mx);
+          side.subjects(large, fieldsOf);
+          sides.set(mx, side);
+        }
+        // A revived mix's closed GPU side falls back to probing its restored voices.
+        large1 = view(big, mx, large, chosen, side);
       };
       draw = () => {
         for (const g of tiles) g.draw();
