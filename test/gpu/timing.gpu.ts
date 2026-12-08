@@ -84,12 +84,12 @@ function reference(c: Case, raw: number) {
     span: { value: span },
     freezesAfter: { value: has(Flag.FREEZES_AFTER) },
     holdsFirst: { value: has(Flag.HOLDS_FIRST) },
-    hidesPast: { value: has(Flag.HIDES_PAST) },
+    hidesPastAt: { value: () => has(Flag.HIDES_PAST) },
     unstarted: { value: () => has(Flag.UNSTARTED) },
   }) as Voice<unknown, unknown>;
   const hidden = { shows: false, elapsed: Number.NaN, phase: Number.NaN, pass: Number.NaN };
   if (v.before(raw, 0) && !v.holdsFirst) return hidden;
-  const e = v.shownAt(raw);
+  const e = v.shownAt(raw, 0);
   if (Number.isNaN(e)) return hidden;
   return {
     shows: true,
