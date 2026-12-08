@@ -381,11 +381,17 @@ export default gpuDemo((d, ready) => {
         if (pick === shown) continue;
         const dropped = pick.drop < show.horizon;
         const abandoned = pick.at < show.horizon && pick.left.voices().length === 0;
-        if (!dropped && (!abandoned || replaying())) continue;
+        if (abandoned ? replaying() : !dropped) continue;
         pairs.splice(i, 1);
         for (const mix of [pick.left, pick.right]) {
           // An abandoned future pair can still be on the transport with its cues parked.
-          if (!dropped) show.drop(mix);
+          if (abandoned) {
+            try {
+              show.drop(mix);
+            } catch {
+              // The pair may already be off the transport.
+            }
+          }
           mix.close();
           kept.delete(mix);
         }

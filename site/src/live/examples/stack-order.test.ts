@@ -163,3 +163,34 @@ it.each([stack, board])(
     if (demo === board) expect(button('Blackout').ariaPressed).toBe('true');
   },
 );
+
+it('settles lights on blur at the tape tip without cutting a recorded look when rewound', async () => {
+  const { button } = await start(board);
+  vi.advanceTimersByTime(32);
+  button('Warm').click();
+  vi.advanceTimersByTime(1000);
+  const entryAt = entry('light-board');
+  if (!entryAt) throw new Error('missing light board');
+  const warm = entryAt.mix.voices()[0];
+  const original = entryAt.mix.now;
+  window.dispatchEvent(new Event('blur'));
+  expect(warm?.state).toBe('fading');
+  window.dispatchEvent(new Event('focus'));
+  vi.advanceTimersByTime(1000);
+  button('Cool').click();
+  vi.advanceTimersByTime(1000);
+  const after = entryAt.mix.now;
+  const hold = entryAt.hold();
+  hold.seek(original);
+  hold.free();
+  window.dispatchEvent(new Event('blur'));
+  expect(entryAt.mix.voices()[0]?.state).toBe('live');
+  const check = entryAt.hold();
+  try {
+    check.seek(after);
+    expect(entryAt.mix.voices().some((voice) => voice.state === 'live')).toBe(true);
+    expect(entryAt.mix.voices().every((voice) => voice.id !== warm?.id)).toBe(true);
+  } finally {
+    check.free();
+  }
+});
