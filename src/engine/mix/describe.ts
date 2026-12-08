@@ -42,7 +42,8 @@ function kindOf<I, O>(voice: Voice<I, O>): OutlineVoice['kind'] {
 /** Whether the voice runs on a lane, as the lanes last decided it. */
 function laneOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineLane {
   if (mix.lanes === null) return { on: false, why: 'mix' };
-  return voice.laned ? { on: true } : { on: false, why: voice.offLane ?? 'new' };
+  const decision = voice.laneDecision;
+  return decision === true ? { on: true } : { on: false, why: decision ?? 'new' };
 }
 
 function outlineOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineVoice {

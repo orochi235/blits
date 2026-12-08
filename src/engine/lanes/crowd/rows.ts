@@ -120,6 +120,7 @@ export function join<I, O>(
   lanes.seats.set(v.id, seat);
   v.seat = seat;
   v.laned = true;
+  v.laneDecision = true;
 }
 
 /** A crowd row takes up its voice as it now stands: opened once it starts, its fields copied again. */

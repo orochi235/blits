@@ -234,8 +234,10 @@ export class Voice<I, O> {
   holder: Subject<unknown> | null = null;
   /** Whether its channels run as lanes this frame, so the general fold passes it by. */
   laned = false;
-  /** Why the lanes last left it off, for `describe`; undefined until they decide it. */
+  /** Why qualification left it off lanes, for the general path. */
   offLane: OffLane | undefined = undefined;
+  /** The last qualification reported by `describe`, even when the lane has been cleared. */
+  laneDecision: true | OffLane | undefined = undefined;
   /** Its crowd row, while its channels run in a crowd. */
   seat: Seat<I, O> | null = null;
   /**
@@ -593,6 +595,8 @@ export class Voice<I, O> {
     this.scratch = [];
     this.holder = null;
     this.laned = false;
+    this.offLane = undefined;
+    this.laneDecision = undefined;
     this.seeks++;
     this.keeping = false;
     this.parts = null;

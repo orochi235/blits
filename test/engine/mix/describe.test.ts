@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import type { Channel, OutlineVoice } from '../../../src/index.js';
 import { color, kit, last, level, max, mix, patch, sum, vec } from '../../../src/index.js';
@@ -332,6 +333,19 @@ describe('describe: whether a voice runs on a lane', () => {
     expect(byName(voices, 'kept').lane).toEqual({ on: false, why: 'state' });
     expect(byName(voices, 'more').lane).toEqual({ on: true });
     expect(byName(voices, 'odd').lane).toEqual({ on: false, why: 'kind' });
+  });
+
+  it('remembers the last lane decision immediately after seeking backward', () => {
+    const m = mix<Row, LanePose>(LK, { lanes: true, history: { ms: 1000, tape } });
+    const subject = { id: 'x' };
+    m.cue({ name: 'lead', patch: writes('a'), loop: true });
+    m.sync(0);
+    m.probe(subject);
+    m.sync(16);
+    m.probe(subject);
+    expect(byName(m.describe().voices, 'lead').lane).toEqual({ on: true });
+    m.seek(0);
+    expect(byName(m.describe().voices, 'lead').lane).toEqual({ on: true });
   });
 
   it('reports a voice moving off its lane as of the last probe', () => {
