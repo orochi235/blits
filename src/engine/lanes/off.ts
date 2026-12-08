@@ -51,7 +51,13 @@ export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
  * lanes alone. Each mark is bit 2 of `Lanes.off`, cleared at the next frame's marking.
  */
 export function markBounds<I, O>(lanes: Lanes<I, O>): void {
-  lanes.boundsAt = lanes.host.clock.frame;
+  const at = lanes.host.clock.frame;
+  lanes.boundsAt = Number.NaN;
+  rebuildBounds(lanes);
+  lanes.boundsAt = at;
+}
+
+function rebuildBounds<I, O>(lanes: Lanes<I, O>): void {
   const off = lanes.off;
   const marked = lanes.boundSlots;
   for (let k = 0; k < marked.length; k++) {

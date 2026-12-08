@@ -34,7 +34,18 @@ export class Trail<I> {
   private now: Frame<I> = frame();
   private before: Frame<I> = frame();
 
-  record(at: number, list: readonly I[], columns: readonly Column[]): void {
+  private readonly reading: (Set<I> | null)[] = [];
+
+  begin(): void {
+    this.reading.push(null);
+  }
+
+  end(): void {
+    this.reading.pop();
+  }
+
+  record(at: number, list: readonly I[], columns: readonly Column[], n = list.length): void {
+    const forgotten = this.reading[this.reading.length - 1];
     if (this.now.at !== at) {
       const spare = this.before;
       this.before = this.now;
@@ -49,7 +60,7 @@ export class Trail<I> {
     }
     const f = this.now;
     let i = f.count - 1;
-    while (i >= 0 && !samePull(f.pulls[i] as Pulled<I>, list, columns)) i--;
+    while (i >= 0 && !samePull(f.pulls[i] as Pulled<I>, list, columns, n)) i--;
     let p: Pulled<I>;
     if (i >= 0) {
       p = f.pulls[i] as Pulled<I>;
@@ -60,9 +71,11 @@ export class Trail<I> {
       p = f.pulls[f.count] ?? { list: [], keys: [], axes: [], arrays: [], data: [], index: null };
       f.pulls[f.count++] = p;
     }
-    const n = list.length;
     p.list.length = n;
-    for (let i = 0; i < n; i++) p.list[i] = list[i] as I;
+    for (let i = 0; i < n; i++) {
+      const subject = list[i] as I;
+      p.list[i] = forgotten?.has(subject) ? FORGOTTEN : subject;
+    }
     p.index = null;
     p.keys.length = columns.length;
     p.axes.length = columns.length;
@@ -95,6 +108,11 @@ export class Trail<I> {
   }
 
   forget(subject: I): void {
+    for (let i = 0; i < this.reading.length; i++) {
+      const forgotten = this.reading[i] ?? new Set<I>();
+      forgotten.add(subject);
+      this.reading[i] = forgotten;
+    }
     for (const f of [this.now, this.before]) {
       for (let k = 0; k < f.count; k++) {
         const p = f.pulls[k] as Pulled<I>;
@@ -115,10 +133,15 @@ function sameSubject(a: unknown, b: unknown): boolean {
   return a === b || (Number.isNaN(a) && Number.isNaN(b));
 }
 
-function samePull<I>(p: Pulled<I>, list: readonly I[], columns: readonly Column[]): boolean {
-  if (p.list.length !== list.length || p.keys.length !== columns.length) return false;
+function samePull<I>(
+  p: Pulled<I>,
+  list: readonly I[],
+  columns: readonly Column[],
+  rows: number,
+): boolean {
+  if (p.list.length !== rows || p.keys.length !== columns.length) return false;
   for (let c = 0; c < columns.length; c++) if (p.keys[c] !== columns[c]?.key) return false;
-  for (let i = 0; i < list.length; i++) if (!sameSubject(p.list[i], list[i])) return false;
+  for (let i = 0; i < rows; i++) if (!sameSubject(p.list[i], list[i])) return false;
   return true;
 }
 
@@ -130,7 +153,7 @@ function poseIn<I>(f: Frame<I>, subject: I): Record<string, unknown> | undefined
     const p = f.pulls[k] as Pulled<I>;
     if (p.index === null) {
       p.index = new Map();
-      for (let i = p.list.length - 1; i >= 0; i--) {
+      for (let i = 0; i < p.list.length; i++) {
         const subject = p.list[i] as I | typeof FORGOTTEN;
         if (subject !== FORGOTTEN) p.index.set(subject, i);
       }

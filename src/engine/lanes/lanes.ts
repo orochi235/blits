@@ -261,6 +261,7 @@ export class Lanes<I, O> implements Watcher {
 
   /** A change to a laned voice's weight or clock between probes: fill again. */
   refill(): void {
+    this.boundsAt = Number.NaN;
     this.filledVersion = Number.NaN;
   }
 

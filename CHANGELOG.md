@@ -29,6 +29,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Anchors before an owner opens resolve on its extended clock. Children can start on remap plateaus, and writing a new rate drops superseded changes.
 
 - Validate paged seeks before consuming prepared history, and restore each paged announcement once.
+- Retiring voices release watched weight balls and update lane eligibility. Pulls retry failed bound searches and see position updates within the same frame.
+
+- Pulls preserve row order across overlapping columns, accept inherited output getters, and keep nested reads and mid-pull drops from overwriting their results or retarget history.
+
 - Spatial mutators reject calls made after a transport drops the mix.
 
 - Seeking back preserves the last lane qualification shown by a mix outline.
