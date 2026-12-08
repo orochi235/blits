@@ -7,12 +7,16 @@ declare const queryClient: QueryClient;
 // ---
 import { css, mix, ticker } from '@msb235/blits';
 import { hashKey } from '@tanstack/react-query';
+import { createHistory } from '@weasel-js/history';
 import { LIGHT, type Light, type LightPose, statusLights } from './lights';
 import { watchQueries } from './queries';
 
-const m = mix<Light, LightPose>(LIGHT, { name: 'status lights' });
+const m = mix<Light, LightPose>(LIGHT, {
+  name: 'status lights',
+  history: { ms: 10_000, tape: createHistory },
+});
 const loop = ticker({ now: () => performance.now() });
-loop.add(m);
+const remove = loop.add(m);
 
 const byQuery = new Map<string, Light>([
   [hashKey(['jobs']), { el: jobs }],
@@ -20,15 +24,23 @@ const byQuery = new Map<string, Light>([
 ]);
 
 const pose = m.pose();
-loop.after(() => {
+const undraw = loop.after(() => {
   for (const light of byQuery.values()) {
     m.probe(light, pose);
-    light.el.style.background = css(pose.tint);
-    light.el.style.opacity = `${pose.gain}`;
+    light.el.style.setProperty('--tint', css(pose.tint));
+    light.el.style.setProperty('--gain', `${pose.gain}`);
     light.el.style.setProperty('--flash', `${pose.flash}`);
   }
 });
 
 m.sync(loop.now());
 const lights = statusLights(m);
-watchQueries(queryClient, lights, (query) => byQuery.get(query.queryHash));
+const unwatch = watchQueries(queryClient, lights, (query) => byQuery.get(hashKey(query.queryKey)));
+
+// When the view unmounts, detach it from the shared client and stop its mix.
+export function stop() {
+  unwatch();
+  undraw();
+  remove();
+  m.close();
+}

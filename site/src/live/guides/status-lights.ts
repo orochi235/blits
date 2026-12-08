@@ -108,10 +108,10 @@ export default demo((d) => {
   }
 
   const lights = statusLights(m);
-  d.stops(watchQueries(client, lights, (query) => byQuery.get(query.queryHash)));
+  d.stops(watchQueries(client, lights, (query) => byQuery.get(hashKey(query.queryKey))));
   d.stops(
     client.getQueryCache().subscribe(({ query }) => {
-      const el = states.get(query.queryHash);
+      const el = states.get(hashKey(query.queryKey));
       if (el !== undefined) el.textContent = `${query.state.status}, ${query.state.fetchStatus}`;
     }),
   );
