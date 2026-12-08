@@ -35,6 +35,7 @@ it.each([
     expect(voices.reduce((n, voice) => n + voice.weightOf(s), 0)).toBeCloseTo(1, 6);
   } finally {
     stop();
+    root.remove();
     undo();
   }
 });

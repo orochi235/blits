@@ -18,6 +18,7 @@ afterEach(() => {
   stop();
   stop = () => {};
   onlineManager.setOnline(true);
+  root.remove();
   undo();
 });
 

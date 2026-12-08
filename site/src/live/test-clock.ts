@@ -5,6 +5,7 @@ import { vi } from 'vitest';
  * focused and `document.timeline` reading the faked clock. Returns the undo.
  */
 export function fakeClock(): () => void {
+  const timeline = Object.getOwnPropertyDescriptor(document, 'timeline');
   vi.useFakeTimers({
     toFake: [
       'setTimeout',
@@ -26,6 +27,7 @@ export function fakeClock(): () => void {
   return () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
-    document.body.innerHTML = '';
+    if (timeline === undefined) Reflect.deleteProperty(document, 'timeline');
+    else Object.defineProperty(document, 'timeline', timeline);
   };
 }

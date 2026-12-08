@@ -6,17 +6,21 @@ import { fakeClock } from '../test-clock';
 import sequence from './sequence';
 
 let restore: () => void;
+let fixture: HTMLElement | undefined;
 let stop: (() => void) | undefined;
 beforeEach(() => {
   restore = fakeClock();
 });
 afterEach(() => {
   stop?.();
+  fixture?.remove();
+  fixture = undefined;
   restore();
 });
 
 function start() {
   const root = document.body.appendChild(document.createElement('section'));
+  fixture = root;
   stop = sequence(root);
   const slider = root.querySelector('input') as HTMLInputElement;
   const bars = Array.from(root.querySelectorAll<HTMLElement>('.bar'));

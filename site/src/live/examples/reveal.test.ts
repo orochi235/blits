@@ -26,6 +26,7 @@ it('keeps one looping voice through a debugger seek and a focus settle', () => {
     expect(entry.mix.voices()[0]?.elapsed).toBeGreaterThan(4300);
   } finally {
     stop();
+    root.remove();
     undo();
   }
 });

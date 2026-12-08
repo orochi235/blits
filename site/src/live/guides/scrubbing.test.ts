@@ -27,6 +27,7 @@ it('keeps the left edge seekable after a delayed mount and a rewind', () => {
     expect(Number(slider.min)).toBeLessThanOrEqual(mix.now);
   } finally {
     stop();
+    root.remove();
     undo();
   }
 });

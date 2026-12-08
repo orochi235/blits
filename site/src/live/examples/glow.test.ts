@@ -17,6 +17,7 @@ it('raises the card face while its hit area stays fixed', () => {
     expect(hit?.style.transform).toBe('');
   } finally {
     stop();
+    root.remove();
     undo();
   }
 });

@@ -11,6 +11,7 @@ vi.mock('../gpu-grid', async (load) => ({
 }));
 
 let restore: () => void;
+let fixture: HTMLElement | undefined;
 let stop: (() => void) | undefined;
 beforeEach(() => {
   restore = fakeClock();
@@ -23,6 +24,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   stop?.();
+  fixture?.remove();
+  fixture = undefined;
   restore();
 });
 
@@ -32,6 +35,7 @@ const entry = () =>
     .find((e) => e.name === 'threshold-wipe');
 const start = () => {
   const root = document.body.appendChild(document.createElement('div'));
+  fixture = root;
   stop = wipe(root);
   const slider = root.querySelector('input') as HTMLInputElement;
   const button = (name: string) =>

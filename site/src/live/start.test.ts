@@ -11,7 +11,10 @@ beforeEach(() => {
   undo = fakeClock();
   root = document.body.appendChild(document.createElement('div'));
 });
-afterEach(() => undo());
+afterEach(() => {
+  root.remove();
+  undo();
+});
 
 it('keeps both starter stages restartable and leaves the host’s own content alone', () => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
