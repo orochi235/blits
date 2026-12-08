@@ -121,7 +121,8 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
     const slots = (k.mVoices[m] as Voice<I, O>).slots;
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i] as number;
-      const value = delta[this.names[slot] as string];
+      const key = this.names[slot] as string;
+      const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
       if (value === undefined) continue;
       const channel = this.channels[slot] as Channel<unknown>;
       if (together(k, slot, this.turns[slot] as number)) {

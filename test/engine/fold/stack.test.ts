@@ -90,3 +90,83 @@ describe('fold', () => {
     expect(fold(POSE, []).spin).not.toBe(POSE.spin.rest);
   });
 });
+
+it('reads only own contribution fields in standalone, general, and lane folds', () => {
+  type Keys = { toString: number; ordinary: number };
+  const channels = kit<Keys>({ toString: sum(), ordinary: sum() });
+  const delta = Object.assign(Object.create({ ordinary: 7 }), {});
+  expect(fold(channels, [delta])).toEqual({ toString: 0, ordinary: 0 });
+  for (const lanes of [false, true]) {
+    const m = mix<string, Keys>(channels, { lanes });
+    m.cue({ patch: patch(0, () => delta, { writes: ['toString', 'ordinary'] }) });
+    m.sync(0);
+    expect(m.probe('a')).toEqual({ toString: 0, ordinary: 0 });
+  }
+});
+
+it('copies the first and later typed-array deltas before clamping', () => {
+  const channels = kit<{ x: Float32Array }>({ x: { ...last<Float32Array>(), bounds: [0, 1] } });
+  const first = Float32Array.of(2);
+  const next = Float32Array.of(3);
+  const pose = fold(channels, [{ x: first }]);
+  expect(pose.x).toEqual(Float32Array.of(1));
+  expect(first[0]).toBe(2);
+  expect(fold(channels, [{ x: first }, { x: next }]).x).toEqual(Float32Array.of(1));
+  expect(next[0]).toBe(3);
+});
+
+it('clamps typed arrays to representable values on the inside of fractional bounds', () => {
+  const channels = kit<{ float: Float32Array; int: Int16Array }>({
+    float: { ...last<Float32Array>(), bounds: [-0.1, 0.1] },
+    int: { ...last<Int16Array>(), bounds: [0.5, 2.5] },
+  });
+  const pose = fold(channels, [{ float: Float32Array.of(-1, 1), int: Int16Array.of(0, 3) }]);
+  expect(pose.float[0]).toBeGreaterThanOrEqual(-0.1);
+  expect(pose.float[0]).toBeCloseTo(-0.1);
+  expect(pose.float[1]).toBeLessThanOrEqual(0.1);
+  expect(pose.float[1]).toBeCloseTo(0.1);
+  expect(pose.int).toEqual(Int16Array.of(1, 2));
+});
+
+it('refuses a mutating fold whose class-instance rest cannot be copied', () => {
+  class Value {
+    count = 0;
+  }
+  const rest = new Value();
+  const channels = kit<{ x: Value }>({
+    x: {
+      rest,
+      merge: (a) => a,
+      lerp: (a) => a,
+      scale: (value) => value,
+      fold: (a, b) => {
+        a.count += b.count;
+        return a;
+      },
+    },
+  });
+  expect(() => fold(channels, [{ x: Object.assign(new Value(), { count: 1 }) }])).toThrow(
+    /give the channel a copy/,
+  );
+  expect(rest.count).toBe(0);
+});
+
+it('preserves a small nonzero factor at full weight, with and without lanes', () => {
+  const channels = kit<{ x: number }>({ x: mul() });
+  expect(fold(channels, [{ x: 1e-17 }]).x).toBe(1e-17);
+  for (const lanes of [false, true]) {
+    const m = mix<string, { x: number }>(channels, { lanes });
+    m.cue({ patch: patch(0, () => ({ x: 1e-17 }), { writes: ['x'] }) });
+    m.sync(0);
+    expect(m.probe('a').x).toBe(1e-17);
+  }
+});
+
+it('refuses fractional bounds with no representable integer value', () => {
+  const channels = kit<{ x: Int16Array }>({
+    x: { ...last<Int16Array>(), bounds: [0.25, 0.75] },
+  });
+  const input = Int16Array.of(0);
+  expect(() => fold(channels, [{ x: input }])).toThrow(/no value this typed array can store/);
+  expect(input[0]).toBe(0);
+});

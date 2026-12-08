@@ -307,7 +307,7 @@ export function move<I, O>(
   lane.deltas[p] = delta;
   data[o + Row.SAMPLED] = lanes.fills;
   data[o + Row.SEEKS] = voice.seeks;
-  if (w > 0) lanes.foldInto(ch, slot, delta[ch.name]);
+  if (w > 0) lanes.foldInto(ch, slot, Object.hasOwn(delta, ch.name) ? delta[ch.name] : undefined);
 }
 
 /** The delta a motion voice's last sample for position `p` made, built from `samples`. */

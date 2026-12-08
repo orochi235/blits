@@ -5,7 +5,14 @@ import type { Channel, Kit } from '../../types.js';
 export const STOCK_BAND = { on: Number.MIN_VALUE, off: 0 } as const;
 
 /** The stock numeric channels' `lerp`, which `vec` applies per axis and lanes call directly. */
-export const lerpNumber = (a: number, b: number, u: number) => a + (b - a) * u;
+export function lerpNumber(a: number, b: number, u: number): number {
+  if (u === 0) return a;
+  if (u === 1) return b;
+  const delta = b - a;
+  return !Number.isFinite(delta) && Number.isFinite(a) && Number.isFinite(b)
+    ? a * (1 - u) + b * u
+    : a + delta * u;
+}
 
 /**
  * Writes `lerp(a, b, u)` into `out` and returns it, or returns a new array where `out` is absent or
@@ -82,7 +89,7 @@ export type Widen = (v: ArrayLike<number>, out: number[]) => ArrayLike<number>;
 const add = (a: number, b: number): number => a + b;
 export const times = (v: number, w: number): number => v * w;
 const product = (a: number, b: number): number => a * b;
-const toward = (v: number, w: number): number => 1 + (v - 1) * w;
+const toward = (v: number, w: number): number => (w === 1 ? v : 1 + (v - 1) * w);
 const larger = (a: number, b: number): number => (a > b ? a : b);
 
 const numerics = shared<object, Numeric>('numeric@1');
@@ -151,7 +158,7 @@ export function foldNumber(op: Numeric['op'], acc: number, v: number, w: number)
   // Written out rather than through `add`/`times`: callers inline it then, 3–18% a keys or motion
   // fill (bench/runs/2026-11-21-fold-sites.txt). channels.test.ts holds it to `merge`/`scale`.
   if (op === 'sum') return acc + v * w;
-  if (op === 'mul') return acc * (1 + (v - 1) * w);
+  if (op === 'mul') return acc * (w === 1 ? v : 1 + (v - 1) * w);
   if (op === 'max') {
     const s = v * w;
     return acc > s ? acc : s;
@@ -305,9 +312,11 @@ export function doubles(n: number, v: number): number[] {
  *
  * @category channel
  */
-export type NumberTuple<N extends number, T extends number[] = []> = T['length'] extends N
-  ? T
-  : NumberTuple<N, [...T, number]>;
+export type NumberTuple<N extends number, T extends number[] = []> = N extends N
+  ? T['length'] extends N
+    ? T
+    : NumberTuple<N, [...T, number]>
+  : never;
 
 /**
  * `N` numbers, as a tuple where `N` is a literal. `Vec<3>` is `[number, number, number]`, and a

@@ -3,13 +3,15 @@ import { shortWay } from '../../values/geometry/turns.js';
 import { recordBands } from '../history/history.js';
 import { Per } from '../lanes/lane.js';
 import type { Lanes } from '../lanes/lanes.js';
-import { copy as copyValue, first } from '../mix/debug/clone.js';
+import { arrayCopy, copy as copyValue, first } from '../mix/debug/clone.js';
 import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
 import { ownProto } from './blank.js';
 import { foldNumber, isVec, numericOf } from './channels.js';
+import { indexed, near } from './rest-equality.js';
+import { clampIndexed } from './typed-bounds.js';
 import { foldAxesApart } from './vec/axes.js';
 import { restsIn } from './vec/members.js';
 
@@ -23,23 +25,6 @@ function bandsFor(held: Subject<unknown>, n: number): Uint8Array {
   const bands = new Uint8Array(n);
   held.bands = bands;
   return bands;
-}
-
-/** An array of numbers a fold can read and write by index: a plain array or a typed one. */
-type Indexed = ArrayLike<unknown> & { [i: number]: unknown };
-
-function indexed(v: unknown): v is Indexed {
-  return Array.isArray(v) || (ArrayBuffer.isView(v) && !(v instanceof DataView));
-}
-
-export function near(a: unknown, b: unknown): boolean {
-  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) < 1e-9;
-  if (indexed(a) && indexed(b)) {
-    if (a.length !== b.length) return false;
-    for (let i = 0; i < a.length; i++) if (!near(a[i], b[i])) return false;
-    return true;
-  }
-  return a === b;
 }
 
 /**
@@ -81,6 +66,7 @@ const axesOfRest = (rest: unknown): number => (indexed(rest) ? rest.length : 1);
 
 /** Whether a number is its channel's rest number: within 1e-9, or for an angle, of whole turns from it. */
 export function nearRest(v: number, rest: number, turn: number): boolean {
+  if (v === rest) return true;
   const d = v - rest;
   return Math.abs(turn > 0 ? shortWay(d, turn) : d) < 1e-9;
 }
@@ -94,7 +80,7 @@ export function axesRest(
   sign: 1 | -1,
 ): boolean {
   for (let a = 0; a < axes; a++)
-    if (!(Math.abs((values[base + a] as number) - sign * (rest[a] as number)) < 1e-9)) return false;
+    if (!nearRest(values[base + a] as number, sign * (rest[a] as number), 0)) return false;
   return true;
 }
 
@@ -105,7 +91,8 @@ export function axesRest(
  */
 export function merged(channel: Channel<unknown>, acc: unknown, b: unknown): unknown {
   const r = channel.merge(acc, b);
-  if (r !== b || !Array.isArray(r)) return r;
+  if (r !== b) return r;
+  if (!Array.isArray(r)) return arrayCopy(r);
   if (!Array.isArray(acc) || acc.length !== r.length) return [...r];
   for (let i = 0; i < r.length; i++) acc[i] = r[i];
   return acc;
@@ -150,8 +137,14 @@ export function apply<I, O>(
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i] as number;
     const key = this.names[slot] as string;
-    const value = delta[key];
-    if (value === undefined) continue;
+    const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
+    if (value === undefined) {
+      if (held.bands?.[i] === 1 && !this.passes(true, weight)) {
+        held.bands[i] = 2;
+        banded = true;
+      }
+      continue;
+    }
     const op = this.scalars[slot];
     if (op !== undefined && typeof value === 'number') {
       // Called through the channel, `scale` boxes the double it hands `merge`.
@@ -200,10 +193,7 @@ export function bound(channel: Channel<unknown>, v: unknown): unknown {
   const [lo, hi] = channel.bounds as readonly [number, number];
   if (typeof v === 'number') return v < lo ? lo : v > hi ? hi : v;
   if (indexed(v) && !(v instanceof BigInt64Array || v instanceof BigUint64Array))
-    for (let i = 0; i < v.length; i++) {
-      const x = v[i] as number;
-      v[i] = x < lo ? lo : x > hi ? hi : x;
-    }
+    clampIndexed(v, lo, hi);
   return v;
 }
 

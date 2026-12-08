@@ -278,10 +278,10 @@ function viewCopy(v: ArrayBufferView): unknown {
 
 /**
  * A value that starts a channel no fold writes into: only `merged` touches it after, and that
- * writes into arrays alone, so an object is the patch's own, not a copy made each frame.
+ * writes into indexed arrays alone, so other objects remain the patch's own.
  */
 export function first(v: unknown): unknown {
-  return Array.isArray(v) ? [...v] : v;
+  return arrayCopy(v);
 }
 
 /** Whether `copy` can copy `v` faithfully, when it is an object. */

@@ -391,3 +391,38 @@ it('allows a settling voice to return an undeclared diagnostic property', () => 
   m.sync(10);
   expect(m.probe(part).crawl).toBe(0);
 });
+
+const customRest = <T>(rest: T): Channel<T> => ({
+  rest,
+  merge: (_a, b) => b,
+  lerp: (_a, b) => b,
+});
+
+it('reports an unchanged copy of a structured object rest', () => {
+  const rest = { gain: 0, nested: { cutoff: 1 } };
+  const m = mix<Part, { value: typeof rest }>(kit({ value: customRest(rest) }));
+  m.sync(0);
+  expect(m.probe(part).value).not.toBe(rest);
+  expect(m.atRest(part)).toBe(true);
+});
+
+it('reports an unchanged copy of a circular array rest', () => {
+  const rest: unknown[] = [];
+  rest.push(rest, 2);
+  const m = mix<Part, { value: unknown[] }>(kit({ value: customRest(rest) }));
+  m.sync(0);
+  expect(m.probe(part).value).not.toBe(rest);
+  expect(m.atRest(part)).toBe(true);
+});
+
+it('reports an infinite rest unchanged', () => {
+  const rest = Number.POSITIVE_INFINITY;
+  const m = mix<Part, { value: number }>(
+    kit({
+      value: { rest, merge: Math.min, lerp: (_a, b) => b },
+    }),
+  );
+  m.sync(0);
+  expect(m.probe(part).value).toBe(rest);
+  expect(m.atRest(part)).toBe(true);
+});

@@ -22,6 +22,25 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - A `Mix.call` callback cannot sync its own transport. Rate writes in recorded callbacks change the recorded pace even while a host drive is active. Wake listeners run after the callback is recorded.
 - Cues in recorded callbacks count from the wake time of the mix they affect, including other mixes sharing the transport.
 - Tape replay preserves each call's read phase and keeps early and late calls in the same frame during projection. Nested tape replay preserves the outer projection.
+- A rest-less channel turns off when its weight falls below the band even if the patch omits the channel on that frame.
+
+- Folded poses use only a delta’s own channel fields, including when a channel name matches an inherited property.
+
+- Typed-array channels clamp to representable values inside their bounds and reject ranges that the array cannot represent.
+
+- Standalone folds reject an in-place channel whose class-instance rest cannot be copied.
+
+- Rest checks compare copied plain objects and cyclic arrays without mistaking them for activity.
+
+- An unchanged infinite numeric rest reports as at rest.
+
+- Folding rest-less typed-array channels copies the values before clamping, leaving the caller’s contributions intact.
+
+- The vector channel type preserves every length in a union of supported lengths.
+
+- Multiplicative channels preserve small nonzero factors at full weight.
+
+- Numeric interpolation returns the exact endpoints and stays finite between finite stops even when their difference overflows.
 
 - The playground can wire timing links across owners on a named score, and a host announcement can break a timing cycle. Invalid group weights record a fault and fold as zero. A blend selector that fails to compile marks every omitted member.
 

@@ -129,3 +129,27 @@ describe('a rest-less channel sought back', () => {
       expect(JSON.stringify(m.probe(a).tint)).toBe(shown);
     });
 });
+
+it.each([false, true])('turns off a sparse rest-less channel below its band, lanes %s', (lanes) => {
+  const m = mix<Part, Pose>(kit<Pose>({ x: sum(), tint: color(last()) }), {
+    lanes,
+    band: { on: 0.7, off: 0.3 },
+  });
+  let w = 0.8;
+  let writes = true;
+  m.cue({
+    patch: patch<Part, Pose>(1000, () => (writes ? { tint: RED } : {}), { writes: ['tint'] }),
+    weight: () => w,
+  });
+  const subject = parts[0] as Part;
+  m.sync(0);
+  expect(m.probe(subject).tint).toBeDefined();
+  writes = false;
+  w = 0.2;
+  m.sync(16);
+  expect(m.probe(subject).tint).toBeUndefined();
+  writes = true;
+  w = 0.5;
+  m.sync(32);
+  expect(m.probe(subject).tint).toBeUndefined();
+});

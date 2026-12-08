@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
   foldAxes,
   foldNumber,
@@ -263,4 +263,23 @@ describe('numericOf and foldNumber', () => {
       });
     }
   });
+});
+
+it('keeps both numeric interpolation endpoints exactly', () => {
+  const { lerp } = sum();
+  expect(lerp(1e16, 1, 1)).toBe(1);
+  expect(lerp(-0, 5, 0)).toBe(-0);
+});
+
+it('interpolates across finite stops even when their difference overflows', () => {
+  expect(sum().lerp(-1e308, 1e308, 0.5)).toBe(0);
+});
+
+it('types vectors of union lengths with a tuple for each possible length', () => {
+  const length = 3 as 2 | 3;
+  const channel = vec(length, sum());
+  expectTypeOf(channel.rest).toEqualTypeOf<
+    [number, number] | [number, number, number] | undefined
+  >();
+  expect(channel.rest).toEqual([0, 0, 0]);
 });

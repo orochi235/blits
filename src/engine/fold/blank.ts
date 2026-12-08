@@ -1,5 +1,5 @@
 import type { Channel } from '../../types.js';
-import { copy } from '../mix/debug/clone.js';
+import { copy, copyable } from '../mix/debug/clone.js';
 
 /**
  * A maker of empty poses for one kit: plain objects holding each channel with a rest, in kit order,
@@ -43,4 +43,13 @@ export function ownProto(pose: Record<string, unknown>): void {
     enumerable: true,
     configurable: true,
   });
+}
+
+/** An in-place fold must receive a rest it can write into. */
+export function checkFoldCopy(channel: Channel<unknown>, key: PropertyKey): void {
+  const rest = channel.rest;
+  if (channel.fold && !channel.copy && typeof rest === 'object' && rest !== null && !copyable(rest))
+    throw new TypeError(
+      `blits: channel ${String(key)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,
+    );
 }
