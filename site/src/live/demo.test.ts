@@ -16,10 +16,12 @@ describe('a live demo whose setup throws', () => {
     const stop = run(root);
     expect(undone).toEqual(['canvas']);
     expect(root.querySelector('canvas')).toBeNull();
-    expect(root.textContent).toContain('no WebGL');
+    expect(root.querySelector('[role=status]')?.textContent).toContain('no WebGL');
+    expect(root.dataset.failed).toBe('');
     stop();
     expect(undone).toEqual(['canvas']);
     expect(root.querySelector('.live-failed')).toBeNull();
+    expect(root.dataset.failed).toBeUndefined();
     quiet.mockRestore();
   });
 });

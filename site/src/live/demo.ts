@@ -1,5 +1,6 @@
 import type { MixOptions } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
+import { failDemo } from './failure';
 import { type LoopOptions, loop } from './loop';
 
 /** How far back a demo's mixes can seek unless it says otherwise, ms. */
@@ -74,11 +75,7 @@ export function demo(setup: (d: Demo) => void): (root: HTMLElement) => () => voi
       // A setup that fails partway, as WebGL refused does, undoes what it built and says so.
       stop();
       console.error(err);
-      const note = document.createElement('p');
-      note.className = 'live-failed';
-      note.textContent = `This demo could not start: ${err instanceof Error ? err.message : String(err)}`;
-      root.replaceChildren(note);
-      undo.push(() => note.remove());
+      undo.push(failDemo(root, err));
     }
     return stop;
   };

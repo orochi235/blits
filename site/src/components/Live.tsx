@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocused, useReducedMotion } from '../explainers/kit/hooks';
 import { onSpace } from '../explainers/kit/space';
+import { failDemo } from '../live/failure';
 import { setHeld } from '../live/loop';
 
 /** A file in `src/live/`: draws into `root` and returns a function that stops it and clears up. */
@@ -23,12 +24,16 @@ export default function Live({ of }: { of: string }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const current = loaded?.file === of ? loaded : null;
   const run = current && 'run' in current ? current.run : null;
-  const [requested, setRequested] = useState(false);
+  const [permission, setPermission] = useState({ file: of, requested: false });
+  if (permission.file !== of) setPermission({ file: of, requested: false });
+  const requested = permission.file === of && permission.requested;
   const reduced = useReducedMotion();
   const allowed = requested || !reduced;
   const [visible, setVisible] = useState(false);
   const [round, setRound] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [failedFile, setFailedFile] = useState<string | null>(null);
+  const failed = failedFile === of;
   const focused = useFocused();
   const figure = useRef<HTMLElement>(null);
 
@@ -72,8 +77,20 @@ export default function Live({ of }: { of: string }) {
     if (el === null || run === null || !allowed || !visible) return;
     el.style.removeProperty('min-height');
     el.style.removeProperty('box-sizing');
-    const stop = run(el);
+    let stop: () => void;
+    try {
+      stop = run(el);
+    } catch (error) {
+      console.error(error);
+      stop = failDemo(el, error);
+    }
+    setFailedFile('failed' in el.dataset ? of : null);
+    const watch = new MutationObserver(() => {
+      if ('failed' in el.dataset) setFailedFile(of);
+    });
+    watch.observe(el, { attributes: true, attributeFilter: ['data-failed'] });
     return () => {
+      watch.disconnect();
       const height = el.getBoundingClientRect().height;
       if (height > 0) {
         el.style.boxSizing = 'border-box';
@@ -88,20 +105,20 @@ export default function Live({ of }: { of: string }) {
   }, [of, run, allowed, visible, round]);
 
   const toggle = useCallback(() => {
-    if (run === null) return;
+    if (run === null || failed) return;
     if (!allowed) {
-      setRequested(true);
+      setPermission({ file: of, requested: true });
       setPaused(false);
     } else setPaused((p) => !p);
-  }, [allowed, run]);
+  }, [allowed, failed, of, run]);
 
   useEffect(() => {
     const el = figure.current;
-    if (el === null || run === null) return;
+    if (el === null || run === null || failed) return;
     return onSpace({ el, toggle });
-  }, [run, toggle]);
+  }, [failed, run, toggle]);
 
-  const playing = allowed && !paused;
+  const playing = allowed && !paused && !failed;
   return (
     <figure className="live" ref={figure}>
       <div ref={root} className="live-stage">
@@ -112,15 +129,17 @@ export default function Live({ of }: { of: string }) {
         )}
       </div>
       <span className="stage-controls">
-        <button
-          type="button"
-          className="stage-control"
-          data-glyph={playing ? 'pause' : 'play'}
-          aria-disabled={run === null}
-          onClick={toggle}
-        >
-          {playing ? 'Pause' : 'Play'}
-        </button>
+        {!failed && (
+          <button
+            type="button"
+            className="stage-control"
+            data-glyph={playing ? 'pause' : 'play'}
+            aria-disabled={run === null}
+            onClick={toggle}
+          >
+            {playing ? 'Pause' : 'Play'}
+          </button>
+        )}
         {allowed && run !== null && (
           <button
             type="button"
