@@ -1,0 +1,199 @@
+{
+ "run": 152,
+ "area": "apps.playground.blits.kit",
+ "commit": "0d33131f558286073c97ca5ce4179771e66f14e0",
+ "on": "main",
+ "ledgerCommit": "d4546249c4f56c98d5b0d7c20b0e7ee9742a66ee",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:01:25.416Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "defects": [
+    {
+     "id": "D25",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueBlend.ts"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueBlend.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueBlend.ts",
+      "src/engine/mix/mixer.ts",
+      "apps/playground/src/blits/cueGroups.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/cueBlend.ts",
+      "src/engine/time/spans.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts",
+      "src/engine/fold/roles/roles.ts"
+     ]
+    },
+    {
+     "id": "D27",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/playerColumns.ts"
+     ]
+    },
+    {
+     "id": "D18",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/playerColumns.ts"
+     ]
+    },
+    {
+     "id": "D26",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/AimField.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/kit.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts",
+      "apps/playground/src/blits/player.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D25",
+     "verdict": "fixed",
+     "line": "[D25] (scour): fixed d3e030d821 (guided)",
+     "sha": "d3e030d821"
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed d3e030d821 (guided)",
+     "sha": "d3e030d821"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 5d84fbeddb (guided)",
+     "sha": "5d84fbeddb"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 5d84fbeddb (guided)",
+     "sha": "5d84fbeddb"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 5d84fbeddb (guided)",
+     "sha": "5d84fbeddb"
+    },
+    {
+     "id": "D27",
+     "verdict": "fixed",
+     "line": "[D27] (scour): fixed 9967abe1bd (guided)",
+     "sha": "9967abe1bd"
+    },
+    {
+     "id": "D18",
+     "verdict": "fixed",
+     "line": "[D18] (scour): fixed 9967abe1bd (guided)",
+     "sha": "9967abe1bd"
+    },
+    {
+     "id": "D26",
+     "verdict": "fixed",
+     "line": "[D26] (scour): fixed d3e030d821 (guided)",
+     "sha": "d3e030d821"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 9967abe1bd (guided)",
+     "sha": "9967abe1bd"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 9967abe1bd (guided)",
+     "sha": "9967abe1bd"
+    }
+   ],
+   "commits": 9,
+   "branch": "scour152-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 24,
+    "testFiles": {
+     "failed": 0,
+     "passed": 369,
+     "total": 369
+    },
+    "tip": "fc70a9f57f4905cb8aaf452eba8c41415ed5bf37"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 16.64828333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 152,
+   "area": "apps.playground.blits.kit"
+  },
+  {
+   "run": 153,
+   "area": "apps.playground.blits.presets.owner-fade"
+  }
+ ],
+ "groupFiles": [
+  "apps/playground/src/blits/cueBlend.ts",
+  "src/engine/mix/mixer.ts",
+  "apps/playground/src/blits/cueGroups.ts",
+  "src/engine/time/spans.ts",
+  "src/engine/fold/roles/roles.ts",
+  "apps/playground/src/blits/playerColumns.ts",
+  "apps/playground/src/app/AimField.tsx",
+  "apps/playground/src/blits/kit.ts",
+  "apps/playground/src/blits/course.ts",
+  "apps/playground/src/blits/player.ts",
+  "apps/playground/src/blits/presets/owner-fade.ts",
+  "apps/playground/src/blits/presets/pointer-glow.ts",
+  "apps/playground/src/blits/presets/span-fit.ts"
+ ]
+}
