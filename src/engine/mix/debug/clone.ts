@@ -136,13 +136,19 @@ function copiedNative(v: unknown, s: Scratch): unknown {
   }
 }
 
+const enumerable = Object.prototype.propertyIsEnumerable;
+// Exact for an own key: it stops at the first object that holds the key.
+const lookupGetter = (Object.prototype as { __lookupGetter__(key: string): unknown })
+  .__lookupGetter__;
+
 function properties(v: object, out: object, depth: number, s: Scratch): unknown {
   meet(s, v, out);
   const input = v as Record<string, unknown>;
-  for (const k of Object.keys(v)) {
-    const own = Object.getOwnPropertyDescriptor(v, k);
-    if (own?.enumerable !== true) continue;
-    if (own.get !== undefined) s.readGetter = true;
+  // `for…in` with this check, not `Object.keys` and a descriptor: those made a list and an object
+  // a record, `seek` 10,000×3 1.65 MB a frame.
+  for (const k in v) {
+    if (!enumerable.call(v, k)) continue;
+    if (!s.readGetter && lookupGetter.call(v, k) !== undefined) s.readGetter = true;
     let value: unknown;
     try {
       value = input[k];

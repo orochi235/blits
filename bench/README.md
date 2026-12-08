@@ -282,6 +282,15 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   falls back to the loop): `probed` 10,000×2 2.281 → 1.945 ms, against 1.804 at `7eac013f`
   (`runs/2026-12-08-seek-exclusive.txt`).
 
+- **A key list and a descriptor for every object a record copy meets** (`f10d4c68` and
+  `4126df7f`, scour fixes to `clone` in `src/engine/mix/debug/clone.ts`: keep holes, skip
+  inherited keys, read a getter once). `Object.keys` made a list an object and
+  `Object.getOwnPropertyDescriptor` an object a key; a kB bisect put 0.5 and 1.1 MB of `seek` on
+  them. `for…in` checked with `propertyIsEnumerable`, and `__lookupGetter__` for a getter, ask
+  the same without allocating: `seek` 10,000×3 10,637 → 8,984 kB, `kept` 10,000×3 6,754 → 6,212
+  kB and 7.80 → 7.11 ms, `back` 1000×3 1.082 → 0.876 ms a frame, against 7,583 kB, 7.34 ms and
+  0.825 ms at v1.8.2 (`runs/2026-12-08-clone-keys.txt`).
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,
