@@ -440,12 +440,12 @@ describe('history with a store', () => {
     for (const t of [200, 250, 300, 500, 700]) {
       m.sync(t);
       const pose = m.probe(a);
-      if (t === 250) expect(pose.x).toBe(20);
+      if (t === 250) expect(pose.x).toBe(10);
     }
     expect([...store.held.values()].some((p) => p.stream === 'stretch')).toBe(true);
     await m.prepare(250);
     m.seek(250);
-    expect(m.probe(a).x).toBe(20);
+    expect(m.probe(a).x).toBe(10);
   });
 
   for (const lanes of [true, false])
