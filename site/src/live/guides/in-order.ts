@@ -172,7 +172,8 @@ export default demo((d) => {
     scrub.value = String(m.now);
     draw();
   };
-  d.stops(redraws(m, refresh).stop);
+  const redraw = redraws(m, refresh);
+  d.stops(redraw.stop);
 
   // Scrubbing holds the mix by not syncing it, and seeks it; letting go rebases and plays on.
   let held = false;
@@ -195,7 +196,7 @@ export default demo((d) => {
     m,
     (now) => {
       if (!held) m.sync(now);
-      refresh();
+      redraw.draw(now);
     },
     { settle: false },
   );

@@ -3,6 +3,7 @@ import { createHistory } from '@weasel-js/history';
 import {
   createContext,
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -16,6 +17,8 @@ interface CardPose {
   y: number;
   scale: number;
 }
+
+const TITLES = ['Channel', 'Patch', 'Voice', 'Mix'];
 
 const CARD = kit<CardPose>({ y: sum(), scale: mul() });
 
@@ -73,10 +76,30 @@ function StageProvider({
     };
     const redraw = redraws(m, draw);
     requestDraw.current = redraw.request;
-    const stop = loop(m, root, (now) => {
-      m.sync(now);
-      draw();
-    });
+    const settle = {
+      get now() {
+        return m.now;
+      },
+      get rate() {
+        return m.rate;
+      },
+      get reduced() {
+        return m.reduced;
+      },
+      voices() {
+        const hovers = new Set(TITLES.flatMap((title) => m.voices(`hover ${title}`)));
+        return m.voices().filter((voice) => !hovers.has(voice));
+      },
+    };
+    const stop = loop(
+      m,
+      root,
+      (now) => {
+        m.sync(now);
+        redraw.draw(now);
+      },
+      { settle: [settle] },
+    );
     return () => {
       stop();
       redraw.stop();
@@ -129,23 +152,41 @@ function Card({ title }: { title: string }) {
   const lifts = `lift ${title}`;
   const hovers = `hover ${title}`;
   const [lifted, setLifted] = useState(false);
+  const button = useRef<HTMLButtonElement | null>(null);
+  const track = useCallback(
+    (el: HTMLButtonElement | null) => {
+      button.current = el;
+      const untrack = stage.track(el);
+      return () => {
+        button.current = null;
+        untrack?.();
+      };
+    },
+    [stage.track],
+  );
   useRendered();
   // Read from every lift on this card in the mix each frame, so a seek into any of them, or one
   // that takes a lift back, shows; React renders only when the answer changes.
   useEffect(
     () =>
       stage.everyFrame(() => {
-        const on = stage.mix?.voices(lifts).some((v) => v.state === 'live' || v.state === 'fading');
+        const m = stage.mix;
+        const on = m?.voices(lifts).some((v) => v.state === 'live' || v.state === 'fading');
         setLifted(on ?? false);
+        const tape = m?.tape;
+        if (tape !== undefined && tape.depthAt(Infinity) > tape.undoDepth()) return;
+        if (!button.current?.matches(':hover')) {
+          for (const voice of m?.voices(hovers) ?? []) if (voice.state !== 'fading') voice.fade();
+        }
       }),
-    [stage, lifts],
+    [stage, lifts, hovers],
   );
   return (
     <div className="react-card">
       <button
         type="button"
         className="card"
-        ref={stage.track}
+        ref={track}
         onPointerEnter={(e) => {
           const m = stage.mix;
           if (m === null) return;
@@ -262,7 +303,7 @@ export function Demo({
     <RenderCount.Provider value={onRender}>
       <StageProvider root={root} onFrame={onFrame}>
         <div className="cards">
-          {['Channel', 'Patch', 'Voice', 'Mix'].map((title) => (
+          {TITLES.map((title) => (
             <Card key={title} title={title} />
           ))}
         </div>
