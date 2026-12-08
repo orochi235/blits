@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { componentChecks } from './component-checks.mjs';
 import { explainerChecks } from './explainer-checks.mjs';
 import { referenceChecks } from './reference-checks.mjs';
 
@@ -171,6 +172,13 @@ try {
   console.log('ok    narrow and high-contrast explainers');
 } catch (error) {
   console.log('FAIL  narrow and high-contrast explainers', error);
+  failed++;
+}
+try {
+  await componentChecks(browser, origin + base);
+  console.log('ok    clipboard feedback, listing declarations, and demo startup recovery');
+} catch (error) {
+  console.log('FAIL  clipboard feedback, listing declarations, and demo startup recovery', error);
   failed++;
 }
 await browser.close();
