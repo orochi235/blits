@@ -1,14 +1,15 @@
+declare const card: Card;
+declare function drawGhost(card: Card, pose: CardPose): void;
+
+// ---
+import { kit, mix, sum } from '@msb235/blits';
+
 interface Card {
   el: HTMLElement;
 }
 interface CardPose {
   y: number;
 }
-declare const card: Card;
-declare function drawGhost(card: Card, pose: CardPose): void;
-
-// ---
-import { kit, mix, sum } from '@msb235/blits';
 
 const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), { name: 'cards' });
 

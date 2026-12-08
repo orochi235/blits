@@ -1,14 +1,15 @@
+declare function draw(): void;
+
+// ---
+import { kit, mix, sum } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
+
 interface Card {
   el: HTMLElement;
 }
 interface CardPose {
   y: number;
 }
-declare function draw(): void;
-
-// ---
-import { kit, mix, sum } from '@msb235/blits';
-import { createHistory } from '@weasel-js/history';
 
 const m = mix<Card, CardPose>(kit<CardPose>({ y: sum() }), {
   name: 'cards',

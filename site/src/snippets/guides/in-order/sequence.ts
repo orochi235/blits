@@ -1,9 +1,5 @@
 import type { Patch } from '@msb235/blits';
 
-interface Pose {
-  reveal: number;
-  glow: number;
-}
 declare const typeIn: Patch<HTMLElement, Pose>;
 declare const underline: Patch<HTMLElement, Pose>;
 declare const shine: Patch<HTMLElement, Pose>;
@@ -15,6 +11,11 @@ declare function draw(): void;
 // ---
 import { kit, mix, sum, ticker } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
+
+interface Pose {
+  reveal: number;
+  glow: number;
+}
 
 const m = mix<HTMLElement, Pose>(kit<Pose>({ reveal: sum(), glow: sum() }), {
   name: 'heading',

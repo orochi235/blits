@@ -1,15 +1,3 @@
-// The parts of three's Mesh this uses, so the site needn't depend on three.
-interface Mesh {
-  position: { set(x: number, y: number, z: number): unknown };
-  quaternion: { set(x: number, y: number, z: number, w: number): unknown };
-  scale: { setScalar(s: number): unknown };
-  material: Material;
-}
-interface Material {
-  color: { setHex(hex: number): unknown };
-  clone(): Material;
-  dispose(): void;
-}
 declare const meshes: Mesh[];
 declare const scene: object;
 declare const camera: object;
@@ -33,6 +21,19 @@ import {
   vec,
 } from '@msb235/blits';
 import { createHistory } from '@weasel-js/history';
+
+// The parts of three's Mesh this uses, so the site needn't depend on three.
+interface Mesh {
+  position: { set(x: number, y: number, z: number): unknown };
+  quaternion: { set(x: number, y: number, z: number, w: number): unknown };
+  scale: { setScalar(s: number): unknown };
+  material: Material;
+}
+interface Material {
+  color: { setHex(hex: number): unknown };
+  clone(): Material;
+  dispose(): void;
+}
 
 // The subject: a mesh, where it rests, and its place in the row.
 interface Part {
