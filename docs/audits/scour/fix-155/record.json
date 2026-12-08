@@ -1,0 +1,155 @@
+{
+ "run": 155,
+ "area": "apps.stress.scenarios.kiosk",
+ "commit": "14de7e482d021f5842e558db26de57fcdea80669",
+ "on": "main",
+ "ledgerCommit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:06:51.147Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "14de7e482d021f5842e558db26de57fcdea80669",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/kiosk/scenario.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/main.ts",
+      "apps/stress/src/scenario.ts",
+      "apps/stress/src/scenarios/kiosk/scenario.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/kiosk/scenario.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/kiosk/scenario.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/kiosk/scenario.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/kiosk/scenario.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/kiosk/scenario.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/kiosk/view.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 96f44019f4 (guided)",
+     "sha": "96f44019f4"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed a54e27d3ea (guided)",
+     "sha": "a54e27d3ea"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed b7b9cdd27c (guided)",
+     "sha": "b7b9cdd27c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 5df8c6c745 (guided)",
+     "sha": "5df8c6c745"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 3f044cd91f (guided)",
+     "sha": "3f044cd91f"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 3f044cd91f (guided)",
+     "sha": "3f044cd91f"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 926b837808 (guided)",
+     "sha": "926b837808"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour154-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 14,
+     "total": 14
+    },
+    "tip": "b00faab826b2763367d911dd4611ca8a3e7d699b"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 20.38805,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 154,
+   "area": "apps.stress.records"
+  },
+  {
+   "run": 155,
+   "area": "apps.stress.scenarios.kiosk"
+  }
+ ]
+}

@@ -1,0 +1,217 @@
+{
+ "area": "apps.stress.scenarios.kiosk",
+ "commit": "d8b31a915a333e45b6325147cd78ab129f6784bb",
+ "files": [
+  "apps/stress/src/scenarios/kiosk/pattern.ts",
+  "apps/stress/src/scenarios/kiosk/scenario.ts",
+  "apps/stress/src/scenarios/kiosk/view.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1884564,
+   "minutes": 1.1891333333333334,
+   "at": "2026-12-07T02:28:28.476Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1359036,
+   "minutes": 1.3283333333333334,
+   "at": "2026-12-07T02:31:28.958Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1472888,
+   "minutes": 1.2158499999999999,
+   "at": "2026-12-07T02:32:42.784Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The browser kiosk advances on a synthetic frame clock",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:46 (host)",
+   "severity": "medium",
+   "scenario": "Open the stress page with the kiosk selected on a 120 Hz display. Each animation callback advances the mix by 16.67 ms, so a 4-second pattern takes about 2 seconds of wall time even when no frames are dropped. The browser demo should sync to the host timestamp and let blits keep playback time. The CLI's deterministic soak needs its synthetic timestamps.",
+   "fix": [
+    "apps/stress/src/main.ts",
+    "apps/stress/src/scenario.ts",
+    "apps/stress/src/scenarios/kiosk/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic soak clock reused in browser playback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The browser kiosk mix has no history of its own for panel seeking",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:30 (kiosk)",
+   "severity": "medium",
+   "scenario": "Open the kiosk demo and attach a panel to its already running mix. The mix was constructed without history, so unless a debug registry supplied a history default before construction, the panel cannot seek back through its playback. CLAUDE.md requires demo mixes to keep history for this purpose.",
+   "size": "function",
+   "cause": "history omitted from mix options",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A zero-frame run reports drift for a wall pattern it never cued",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:130 (settle)",
+   "severity": "low",
+   "scenario": "Run the CLI with kiosk size 0.000001 and no explicit frame count. The accepted size rounds to zero frames. The final check sets halted before stepping frame 0, which cues the clock but suppresses the first wall show. The checkpoint then compares the empty wall with a freshly cued show and reports drift. A run with no workload should report insufficient coverage, which the existing checks === 0 branch cannot do because settle always runs a checkpoint.",
+   "size": "function",
+   "cause": "unconditional checkpoint after terminal stepping",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The quiet voice check accepts extra voices left behind by the workload",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:101 (checkpoint)",
+   "severity": "medium",
+   "scenario": "A fade or burst regression leaves one extra active voice through the first quiet checkpoint, and later checkpoints keep the same count. The scenario records three voices as its baseline and reports success. It also accepts up to two additional voices beyond the baseline. At an hourly checkpoint the burst and fade windows have both elapsed, so only the active wall show and the independent clock loop should remain.",
+   "size": "function",
+   "cause": "observed baseline and slack replace the known quiet voice count",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Hourly drift checks always sample the first show.",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:99 (checkpoint)",
+   "severity": "medium",
+   "scenario": "Run the default 72-hour soak. Each hour contains exactly 12 swaps, which is a multiple of the three shows, and the checkpoint happens 3,100 frames into each hour. Every hourly checkpoint samples show 0. The final settle suppresses swaps and checks show 2, leaving show 1 untested throughout the run.",
+   "size": "function",
+   "cause": "checkpoint cadence aliases the show rotation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Checking the same run twice creates false drift failures.",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:159 (check)",
+   "severity": "low",
+   "scenario": "Step through a short normal kiosk run and call check twice, for example to obtain the same run's findings for two consumers. The first call mutes all voices. The second advances the muted mix and compares both empty subject sets against active reference loops, adding failures after a successful first check.",
+   "size": "function",
+   "cause": "destructive finalization runs on every check",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The fixed tile inset collapses cells on a small canvas.",
+   "where": "apps/stress/src/scenarios/kiosk/view.ts:18 (draw)",
+   "severity": "low",
+   "scenario": "Draw the 2,000 tiles into a 40 by 40 CSS-pixel canvas. The grid has 45 columns and 45 rows, making both cell dimensions smaller than one pixel. Subtracting a full pixel makes both rectangle dimensions negative, so each fill extends back from its inset and has only about one-eightieth of its allocated cell area. The wall should keep drawing visible tiles within their cells when the canvas gets small.",
+   "size": "function",
+   "cause": "fixed one-pixel gap exceeds the tile dimensions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The outgoing show starts fading one frame before the incoming show.",
+   "where": "apps/stress/src/scenarios/kiosk/scenario.ts:49 (show)",
+   "severity": "low",
+   "scenario": "At the first swap on frame 18000, the untimed fade starts at the mix's last synced time on frame 17999, while the incoming show starts at the host timestamp for frame 18000. The equal-length ramps are staggered by 16.67 ms instead of starting together, so the old show is already dimming when the new show enters at zero weight.",
+   "size": "line",
+   "cause": "fade anchored to the previous sync while cue is scheduled at the next sync",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 238
+}
