@@ -56,12 +56,20 @@ function guide() {
   return { root, stop, slider, dot, mix, seek, finish };
 }
 
-it('cleans up a reused root and plays a hop clicked before the first animation frame', () => {
-  const { root, stop, dot, finish } = guide();
+it('plays a hop clicked before the first animation frame after mounting late', () => {
+  const { dot, finish } = guide();
   try {
     dot.click();
-    vi.advanceTimersByTime(120);
-    expect(parseFloat(dot.style.transform.slice('translateY('.length))).toBeLessThan(-10);
+    vi.advanceTimersByTime(220);
+    expect(parseFloat(dot.style.transform.slice('translateY('.length))).toBeLessThan(-28);
+  } finally {
+    finish();
+  }
+});
+
+it('cleans up a reused root', () => {
+  const { root, stop, finish } = guide();
+  try {
     stop();
     expect(root.childElementCount).toBe(0);
     const again = run(root);
