@@ -188,6 +188,12 @@ Owner tags:
     descriptor object may share the first's changes.
   - The `Along` store (`src/engine/history/seek/store.ts`) may lose a delete once a later copy sets that key again, so
     an earlier copy asked afterwards rebuilds the record from the live mix.
+- **[agent] Probe history keeps an object subject alive through a channel value that references it**
+  (2026-12-07, `core.lanes.pull.probes` D13): `Probes.other` holds a probe's non-numeric values
+  strongly, and `copySample` keeps class instances by identity, so a `last<Model>()` channel whose
+  value is (or points back to) the subject itself pins the subject and its row for good, though
+  object subjects are weakly keyed. Keep those values on the chain head instead, where the subject's
+  weak entry owns them, and measure the probe frame before and after (`bench/README.md`).
 
 ## Speed
 
