@@ -71,6 +71,17 @@ export function scoredJoin<I, O>(mix: Mixer<I, O>): void {
   for (const v of mix.cued) if (v.spec.score !== undefined) hold(mix, v.spec.score);
   for (const v of mix.gone) if (v.spec.score !== undefined) hold(mix, v.spec.score);
   for (const d of mix.departed.all) if (d.score !== undefined) hold(mix, d.score);
+  for (const score of mix.scored.held) unholdEmpty(mix, score);
+}
+
+/** Releases membership as soon as no voice on the score can answer. */
+export function unholdEmpty<I, O>(mix: Mixer<I, O>, score: string): void {
+  if (
+    !mix.departed.hasScore(score) &&
+    scored(mix, score).size === 0 &&
+    scoredGone(mix, score).length === 0
+  )
+    unhold(mix, score);
 }
 
 /** A mix leaving its transport. */
@@ -164,8 +175,8 @@ export function scoredCut<I, O>(
   out: readonly Voice<I, O>[],
 ): void {
   const ix = mix.scored;
-  if (ix.gone !== was) return;
-  ix.gone = mix.gone;
+  const indexed = ix.gone === was;
+  if (indexed) ix.gone = mix.gone;
   const by = new Map<string, Set<Voice<I, O>>>();
   for (const v of out) {
     const score = v.spec.score;
@@ -175,9 +186,12 @@ export function scoredCut<I, O>(
     else set.add(v);
   }
   for (const [score, gone] of by) {
-    const left = (ix.goneBy.get(score) ?? []).filter((v) => !gone.has(v));
-    if (left.length === 0) ix.goneBy.delete(score);
-    else ix.goneBy.set(score, left);
+    if (indexed) {
+      const left = (ix.goneBy.get(score) ?? []).filter((v) => !gone.has(v));
+      if (left.length === 0) ix.goneBy.delete(score);
+      else ix.goneBy.set(score, left);
+    }
+    unholdEmpty(mix, score);
   }
 }
 
@@ -190,16 +204,14 @@ export function scoredAdd<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
 }
 
 /** Voices no longer cued. */
-export function scoredRemove<I, O>(mix: Mixer<I, O>, voices: Iterable<Voice<I, O>>): void {
-  for (const v of voices) scoreTouched(mix, v);
-  const ix = mix.scored;
-  if (ix.cued !== mix.cued) return;
-  for (const v of voices) {
-    const score = v.spec.score;
-    if (score === undefined) continue;
-    const set = ix.by.get(score);
-    if (set === undefined) continue;
-    set.delete(v);
-    if (set.size === 0) ix.by.delete(score);
-  }
+export function scoredRemove<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
+  scoreTouched(mix, voice);
+  const score = voice.spec.score;
+  if (score === undefined) return;
+  scored(mix, score);
+  const by = mix.scored.by;
+  const set = by.get(score);
+  if (set === undefined) return;
+  set.delete(voice);
+  if (set.size === 0) by.delete(score);
 }

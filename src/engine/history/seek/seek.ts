@@ -3,6 +3,7 @@ import type { Motions } from '../../../values/motion/motions.js';
 import { recount } from '../../fold/roles/roster.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
+import { scoredJoin } from '../../marks/scored.js';
 import { moveEach } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
@@ -481,6 +482,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   leapBack(mix, kept, seq);
   mix.cued = kept;
   mix.gone = gone;
+  scoredJoin(mix);
   mix.retired = [];
   mix.markIx.reset();
 

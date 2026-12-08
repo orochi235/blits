@@ -197,9 +197,8 @@ function timeOf<I, O>(
     const m = mixes[i] as Mixer<I, O>;
     // Whether it keeps any forgotten voice on the score, matched by this query or not: one it keeps
     // holds it on the score's list for every query.
-    let departed = false;
+    const departed = score !== undefined && m.departed.hasScore(score);
     for (const d of m.departed.all) {
-      if (d.score === score) departed = true;
       if (departedMatches(d, q, score, anywhere, owner))
         forgotten.take(d.id, departedMark(d, mark), true);
     }

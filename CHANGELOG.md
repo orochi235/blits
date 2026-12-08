@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An incoming arc motion contributes its starting value throughout the lead-in to its blend. Releasing an arc after seeking back places its exit at the new boundary.
+- Rewinding releases score membership for mixes that no longer have any voices or departures on the score.
+
 - Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
 
 - Hue interpolation preserves authored endpoints and keeps hue motion on ink channels from another loaded copy. Neutral sRGB colors contribute no hue to an ink pose.
