@@ -1,11 +1,11 @@
-import { grownInts } from './grow.js';
+import { grown, grownInts } from './grow.js';
 /**
  * By subject number, the laned voices whose first meeting with the subject its probes fold on the
  * general path this fill, after the lanes' values. Subjects meeting the same voices share one list.
  */
 export class Owed {
   /** By subject number, the fill it owes in, and which of `lists` it owes. */
-  private fill = new Int32Array(0);
+  private fill = new Float64Array(0);
   private at = new Int32Array(0);
   private readonly lists: number[][] = [];
   /** The fill now under way. */
@@ -19,8 +19,13 @@ export class Owed {
 
   /** Makes room for subject numbers below `cap`. */
   grow(cap: number): void {
-    this.fill = grownInts(this.fill, cap);
+    this.fill = grown(this.fill, cap);
     this.at = grownInts(this.at, cap);
+  }
+
+  /** A reused subject number must not inherit the debt from its previous subject. */
+  forget(slot: number): void {
+    this.fill[slot] = 0;
   }
 
   /** Whether any subject owes a laned voice this fill. */
@@ -35,7 +40,7 @@ export class Owed {
 
   /** Whether the subject at `slot` owes voice `id` this fill. */
   owesVoice(slot: number, id: number): boolean {
-    return (this.lists[this.at[slot] as number] as number[]).includes(id);
+    return this.owes(slot) && (this.lists[this.at[slot] as number] as number[]).includes(id);
   }
 
   /** The subject at `slot` owes the first `n` voices of `met`, which the caller may reuse after. */
