@@ -1,5 +1,12 @@
 import type { Kit } from '@msb235/blits';
 
+declare const PART: Kit<Pose>;
+declare const part: Part;
+
+// ---
+import { mix, watched } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
+
 interface Part {
   id: string;
   el: HTMLElement;
@@ -7,12 +14,6 @@ interface Part {
 interface Pose {
   y: number;
 }
-declare const PART: Kit<Pose>;
-declare const part: Part;
-
-// ---
-import { mix, watched } from '@msb235/blits';
-import { createHistory } from '@weasel-js/history';
 
 // A name for the mix and a label for each subject, for debuggers and error messages, and the
 // history a debugger seeks back through.
@@ -29,5 +30,10 @@ for (const h of m.voices()) {
 
 // Every mix on the page, whichever copy of blits made it, with what it calls each of its subjects.
 for (const entry of watched().entries()) {
-  console.log(entry.id, entry.name, entry.channels, entry.subjects().map((s) => entry.label(s)));
+  console.log(
+    entry.id,
+    entry.name,
+    entry.channels,
+    entry.subjects().map((s) => entry.label(s)),
+  );
 }

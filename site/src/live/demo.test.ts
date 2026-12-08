@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import { transport } from '@msb235/blits';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { demo } from './demo';
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('a live demo whose setup throws', () => {
   it('undoes what it registered, says why, and still hands back a stop', () => {
@@ -16,10 +18,12 @@ describe('a live demo whose setup throws', () => {
     const stop = run(root);
     expect(undone).toEqual(['canvas']);
     expect(root.querySelector('canvas')).toBeNull();
-    expect(root.textContent).toContain('no WebGL');
+    expect(root.querySelector('[role=status]')?.textContent).toContain('no WebGL');
+    expect(root.dataset.failed).toBe('');
     stop();
     expect(undone).toEqual(['canvas']);
     expect(root.querySelector('.live-failed')).toBeNull();
+    expect(root.dataset.failed).toBeUndefined();
     quiet.mockRestore();
   });
 });

@@ -1,0 +1,887 @@
+{
+ "area": "site.src.components.Source",
+ "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+ "files": [
+  "site/src/components/CopyCode.astro",
+  "site/src/components/DebugPanel.astro",
+  "site/src/components/Listing.astro",
+  "site/src/components/Live.tsx",
+  "site/src/components/Pager.astro",
+  "site/src/components/Source.astro",
+  "site/src/components/sourceFiles.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.18497280000000002,
+   "minutes": 1.99485,
+   "at": "2026-12-07T19:42:23.595Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.134236,
+   "minutes": 1.2607166666666667,
+   "at": "2026-12-07T19:43:39.855Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2542024,
+   "minutes": 1.9606333333333332,
+   "at": "2026-12-07T19:45:38.220Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Repeated copies clear the latest feedback early",
+   "where": "site/src/components/CopyCode.astro:16 (copy)",
+   "severity": "low",
+   "scenario": "Click Copy, then copy the same block again one second later. The first click's timer resets the second click's feedback after about half a second. Each completed copy should get its own full feedback interval.",
+   "size": "function",
+   "cause": "independent timers write to the same button",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "CRLF listings expose declarations meant only for the type checker",
+   "where": "site/src/components/Listing.astro:23 (component frontmatter)",
+   "severity": "low",
+   "scenario": "Save a snippet with a checker prelude and the documented `// ---` delimiter using Windows CRLF line endings. Splitting on LF leaves a CR on the delimiter, so the listing shows the entire prelude and separator instead of starting after them.",
+   "size": "line",
+   "cause": "LF-only line splitting before exact delimiter comparison",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Switching windows discards keyboard focus on live playback controls",
+   "where": "site/src/components/Live.tsx:72 (Live)",
+   "severity": "low",
+   "scenario": "Tab to Run again or Pause, switch to another application, then return. The blur branch unmounts the focused control and the focus branch mounts a different DOM node, so the keyboard user loses their place. The current control should retain focus across the window switch.",
+   "size": "function",
+   "cause": "focus status replaces the interactive controls",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D3",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An older demo import can replace the current demo",
+   "where": "site/src/components/Live.tsx:31 (Live)",
+   "severity": "medium",
+   "scenario": "A React caller switches `of` from one demo to another before the first import finishes. If the newer module resolves first and the older one resolves second, the older module tears down and replaces the requested demo. Only the import for the current prop should be allowed to start a demo.",
+   "size": "function",
+   "cause": "import result has no effect cleanup or current-request check",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A failed demo import leaves a blank stage with working-looking controls",
+   "where": "site/src/components/Live.tsx:31 (Live)",
+   "severity": "medium",
+   "scenario": "Open an example from a cached page whose demo chunk now returns 404. The dynamic import rejects without a handler, the stage stays empty, and Play or Run again changes UI state without loading any demo. The stage should report the load failure.",
+   "size": "function",
+   "cause": "import rejection has no rendered error state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A failed debug panel import rejects without user feedback",
+   "where": "site/src/components/DebugPanel.astro:33 (panel bootstrap)",
+   "severity": "low",
+   "scenario": "Open an already cached guide with the panel enabled after a deployment removes its old panel chunk. A failed fetch leaves the panel absent and produces an unhandled rejection, with no indication in the page that the requested panel failed to open.",
+   "size": "function",
+   "cause": "panel bootstrap promise has no failure handler",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D6",
+    "sightings": [
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D6",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Source discovery mistakes prose for imports and skips valid imports",
+   "where": "site/src/components/Source.astro:34 (component frontmatter)",
+   "severity": "medium",
+   "scenario": "An explainer using `import { draw } from \"./draw\"` works as TypeScript but its Source section omits draw. Conversely, a comment such as `// import './old-example' was removed` makes the Source component try to resolve a nonexistent file and throw during rendering. Dependency discovery should use the explainer's actual import declarations.",
+   "size": "function",
+   "cause": "single-quote text regex instead of syntax-aware import discovery",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D7",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "Source discovery rejects TSX directory entry points",
+   "where": "site/src/components/Source.astro:25 (resolve)",
+   "severity": "low",
+   "scenario": "Move an explainer helper into `widgets/index.tsx` and import it as `./widgets`. The site's TypeScript module resolver can find the TSX entry and the raw glob includes it, but rendering the Source section throws because its directory lookup only checks `index.ts`.",
+   "size": "line",
+   "cause": "missing TSX index candidate",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The copy button covers the first line of long code blocks",
+   "where": "site/src/components/CopyCode.astro:51 (code-block copy styles)",
+   "severity": "low",
+   "scenario": "Open the Get started listings on a narrow touch screen → the always-visible, right-aligned button overlays the first line of a horizontally scrolling listing because the header and the code share the same space. The first line should stay readable while the button is visible.",
+   "size": "line",
+   "cause": "absolute overlay with no space reserved above the code",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D9",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The install button reports clipboard failure only through generated content",
+   "where": "site/src/components/CopyCode.astro:19 (data-copy click handler)",
+   "severity": "low",
+   "scenario": "Activate the home page's install command with a screen reader when clipboard permission is denied → the focused button's text stays the command and the failure appears only as an attribute-driven CSS tooltip, with no live status to announce that manual selection is needed.",
+   "size": "function",
+   "cause": "clipboard feedback has no live status",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D10",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D10",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Running the frame-loop demo again while paused skips its opening trip",
+   "where": "site/src/components/Live.tsx:87 (Live)",
+   "severity": "medium",
+   "scenario": "On The frame loop and hidden tabs, pause the demo, click Run again, then click Play → the restarted demo remains idle because its initializer skips the opening cue when the root is held, and resuming only wakes its ticker. A replay followed by Play should show the opening trip again.",
+   "fix": [
+    "site/src/live/guides/frame-loop.ts"
+   ],
+   "size": "function",
+   "cause": "restarting a held root bypasses the demo's initial cue",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D11",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D11",
+     "sightings": [
+      2
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D12",
+   "claim": "Changing the system motion preference leaves mounted demos autoplaying",
+   "where": "site/src/components/Live.tsx:19 (Live)",
+   "severity": "medium",
+   "scenario": "Turn on the operating system's reduced-motion setting while a guide is open, then scroll down to a demo that has yet to play → its existing island still autostarts even though the current setting calls for waiting for Play.",
+   "size": "function",
+   "cause": "reduced-motion preference is sampled only on mount",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D12",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D12",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The focus hint incorrectly promises to resume a manually paused demo.",
+   "where": "site/src/components/Live.tsx:71 (Live)",
+   "severity": "low",
+   "scenario": "Pause a live example, then switch to another window. The Play control becomes “Paused — focus to resume,” but returning focus leaves the stage held because the paused state still applies. The unfocused control should reflect the manual pause instead of promising that focus will resume playback.",
+   "size": "line",
+   "cause": "focus hint ignores manual pause state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "site.src.components.CopyCode",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D13",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Changing the demo file can leave the previous demo running.",
+   "where": "site/src/components/Live.tsx:36 (Live)",
+   "severity": "low",
+   "scenario": "Rerender a mounted Live with a different valid of value. The old demo continues until the replacement import completes, and if the older import completes after the new one it can replace the new demo indefinitely. Only the module for the current prop should run.",
+   "size": "function",
+   "cause": "unkeyed asynchronous module state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D14",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Stopping a scrolled-off demo removes its height from the page.",
+   "where": "site/src/components/Live.tsx:54 (Live)",
+   "severity": "medium",
+   "scenario": "Scroll past a tall canvas demo so that its stage leaves the viewport. Removing the canvas reduces the stage to its CSS minimum height, moving all following content upward in document coordinates. Scrolling back up rebuilds the tall stage as soon as the short placeholder intersects, moving the following content down again. Navigation and scroll position should stay stable across the demo's stop and restart.",
+   "fix": [
+    "site/src/styles/live.css"
+   ],
+   "size": "function",
+   "cause": "teardown removes the stage's measured layout",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D15",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The pager leads to a final page with no Previous link",
+   "where": "site/src/components/Pager.astro:10 (Pager)",
+   "severity": "low",
+   "scenario": "Follow Next from Built on blits to Playground → the sequence ends on a standalone layout without the pager. A reader opening Playground directly cannot use Previous to reach Built on blits, even though both pages are adjacent in the declared reading order.",
+   "fix": [
+    "site/src/pages/playground.astro"
+   ],
+   "size": "design",
+   "cause": "reading order includes a page outside the shared layout",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D16",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Live can act on a stale visibility entry when the observer batches updates",
+   "where": "site/src/components/Live.tsx:42 (Live)",
+   "severity": "low",
+   "scenario": "An enter and a subsequent exit for the stage reach the same observer delivery → the callback reads only the enter, so an offscreen demo starts or keeps running until another threshold crossing. The most recent entry should determine whether the demo runs.",
+   "size": "line",
+   "cause": "observer callback discards later entries",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D17",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Keyboard users lose focus when starting a reduced-motion demo",
+   "where": "site/src/components/Live.tsx:98 (Live)",
+   "severity": "low",
+   "scenario": "With reduced motion enabled, tab to a demo's Play button and press Enter → React removes the focused button and replaces it with a new control group. Focus falls back to the page, so the reader cannot immediately use the keyboard to pause from the same control.",
+   "size": "function",
+   "cause": "activating Play replaces the focused control",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D18",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Clicking Run again while a demo is paused leaves it paused.",
+   "where": "site/src/components/Live.tsx:92 (Live)",
+   "severity": "medium",
+   "scenario": "Pause the Start page demo and click Run again. The old run stops and a fresh run reads the stage's existing held attribute, so it draws one frame and waits. Run again should start playback from the beginning.",
+   "size": "function",
+   "cause": "restart leaves the held state set",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.components.Live",
+    "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+    "id": "D19",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Listings hide declarations and imports their displayed code still needs",
+   "where": "site/src/components/Listing.astro:24 (Listing)",
+   "severity": "medium",
+   "scenario": "Copy the app listing in Shipping your own patches and supply the host's lamps, as the prose assumes. The displayed mix still uses the Lamp type, but its import from ./glow is above the separator and gets stripped. The Effects in order and frame-loop listings likewise hide the Pose or Card and CardPose interfaces they pass to the mix and kit. Keep the declarations and imports readers need for the displayed code to typecheck.",
+   "fix": [
+    "site/src/snippets/guides/patch-library/app.ts",
+    "site/src/snippets/guides/in-order/sequence.ts",
+    "site/src/snippets/guides/frame-loop/by-hand.ts"
+   ],
+   "size": "function",
+   "cause": "the cutoff groups required source with checker-only scaffolding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A synchronous demo startup error escapes the live example",
+   "where": "site/src/components/Live.tsx:75 (Live)",
+   "severity": "medium",
+   "scenario": "A valid live module exports a setup function that throws when a browser API is unavailable. Loading succeeds and Live calls the function from a React effect. The exception reaches React and can remove the island, and there is no registered cleanup to clear any DOM inserted before the throw. The fallback for a failed module import never runs. Keep the stage mounted, clear partial DOM and report startup failure.",
+   "size": "function",
+   "cause": "startup runs outside the failure handling path",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "fix": [
+    "site/src/live/start-canvas.ts",
+    "site/src/live/start/field.ts"
+   ]
+  },
+  {
+   "id": "D22",
+   "claim": "A live demo that fails to start still claims to be playing",
+   "where": "site/src/components/Live.tsx:104 (Live)",
+   "severity": "low",
+   "scenario": "Open Driving three.js in a browser with WebGL unavailable. The demo wrapper reports the renderer startup error inside the stage and returns a no-op cleanup, but Live treats the module's presence as successful playback and offers Pause. It can also announce that focusing the window will resume the failed run. Keep retry available while showing playback controls that reflect startup failure.",
+   "fix": [
+    "site/src/live/demo.ts"
+   ],
+   "size": "design",
+   "cause": "setup failure is only communicated through stage DOM",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Source fails to render for a JavaScript-spelled import of a TypeScript file",
+   "where": "site/src/components/sourceFiles.ts:28 (resolve)",
+   "severity": "medium",
+   "scenario": "An explainer imports './chart.js' while its implementation is in chart.ts. TypeScript can resolve the emitted JavaScript spelling to that source file, but the Source panel's resolver tries chart.js, chart.js.ts, chart.js.tsx and directory entries. It throws during page rendering. Resolve the corresponding TypeScript file for that spelling.",
+   "size": "function",
+   "cause": "the resolver appends extensions without substituting JavaScript extensions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Source rejects directory imports that end in a slash",
+   "where": "site/src/components/sourceFiles.ts:24 (resolve)",
+   "severity": "low",
+   "scenario": "An explainer imports './widgets/' and the directory contains index.tsx. The resolver retains the trailing empty segment and checks widgets//index.tsx, which cannot match the normalized keys in Source's file glob. The page throws even though the same directory import without the trailing slash is supported.",
+   "size": "line",
+   "cause": "empty path segments survive normalization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Code-block clipboard feedback can go unannounced",
+   "where": "site/src/components/CopyCode.astro:51 (copyOnClick callback for code blocks)",
+   "severity": "medium",
+   "scenario": "Activate a code-block Copy button with a screen reader, with clipboard access denied. The only feedback is a temporary change to the focused button's accessible name, which is not reliably announced as a status update. The reader can miss the instruction to select and copy manually. Use a status region like the one already used for inline copy buttons.",
+   "size": "function",
+   "cause": "code-block clipboard results have no live status region",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Pausing the live demo leaves the mix rate unchanged.",
+   "where": "site/src/components/Live.tsx:66 (Live)",
+   "severity": "medium",
+   "scenario": "On Get started, press Pause on the DOM demo → Live sets a hold attribute and the loop stops calling sync, while the mix retains its playing rate. The control should pause ordinary demos through the mix rate as required by CLAUDE.md. Suspending sync is reserved for whole-mix scrubbing, where a rate change could interfere with replay.",
+   "fix": [
+    "site/src/live/loop.ts",
+    "site/src/live/demo.ts",
+    "site/src/live/start-dom.ts"
+   ],
+   "size": "design",
+   "cause": "playback control only signals a host loop hold",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Source listings omit lazily imported explainer files.",
+   "where": "site/src/components/sourceFiles.ts:10 (dependencies)",
+   "severity": "low",
+   "scenario": "An explainer loads a companion with `await import('./Controls')` → the explainer can load Controls.tsx at runtime, but the Source disclosure omits the companion and its dependencies. A static import of the same module includes those files.",
+   "size": "function",
+   "cause": "dependency scan only visits top-level import and export declarations",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Source listings omit dependencies referenced through TypeScript import types.",
+   "where": "site/src/components/sourceFiles.ts:10 (dependencies)",
+   "severity": "low",
+   "scenario": "An explainer declares `type Props = import('./controls').Props` with Props in controls.ts → the Source disclosure omits controls.ts, although the equivalent `import type { Props } from './controls'` includes it.",
+   "size": "function",
+   "cause": "dependency scan skips import type expressions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "The install button's copy confirmation can appear outside the viewport.",
+   "where": "site/src/components/CopyCode.astro:96 (inline copy status styling)",
+   "severity": "low",
+   "scenario": "Open the home page on a narrow phone where the install button wraps onto its own row, then tap the npm command. The button can fit while the space to its right cannot fit the confirmation. The absolutely positioned, nonwrapping status extends past the viewport, hiding some or all of the confirmation until it expires. The result should remain readable at the width where the command can be copied.",
+   "size": "line",
+   "cause": "status forced outside the button without viewport space",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Code-block copy buttons are invisible to touch users on hybrid devices.",
+   "where": "site/src/components/CopyCode.astro:116 (copy button visibility)",
+   "severity": "low",
+   "scenario": "Use the touchscreen on a convertible whose primary input reports hover support. The touch input has no hover preview, but the Copy button starts transparent and only the primary input's hover capability controls the touch fallback. The user can tap the invisible button by chance, but cannot discover it before tapping.",
+   "size": "line",
+   "cause": "visibility depends on the primary pointer while the fallback is needed for touch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A replacement demo inherits permission to animate under reduced motion.",
+   "where": "site/src/components/Live.tsx:27 (Live)",
+   "severity": "low",
+   "scenario": "With reduced motion enabled, press Play on one demo, then update the same Live instance's `of` prop to another file. The previous run stops, but the replacement starts automatically because the first file's Play request is still set. The replacement should wait for its own Play request.",
+   "size": "function",
+   "cause": "playback consent survives file replacement",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.components.Live",
+  "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.17079039999999998,
+    "minutes": 1.4479,
+    "at": "2026-12-07T17:21:10.926Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.1835588,
+    "minutes": 1.6591833333333332,
+    "at": "2026-12-07T17:22:51.171Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 13
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.15557680000000002,
+    "minutes": 1.161,
+    "at": "2026-12-07T17:24:01.616Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   }
+  ],
+  "after": 3
+ },
+ "lines": 520
+}

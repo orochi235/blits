@@ -33,3 +33,25 @@ describe('source files', () => {
     );
   });
 });
+
+it.each([
+  ["async function setup() { await import('./Controls'); }", 'Controls.tsx'],
+  ["type Props = import('./controls').Props;", 'controls.ts'],
+  ["import './widgets/';", 'widgets/index.tsx'],
+  ["import './chart.js';", 'chart.ts'],
+])('follows %s and its transitive dependencies', (code, path) => {
+  const files = new Map([
+    ['Main.tsx', code],
+    [path, `export * from '${path.includes('/') ? '..' : '.'}/shared';`],
+    ['shared.ts', 'export type Props = object;'],
+  ]);
+  expect(sourceFiles('Main.tsx', (name) => files.get(name))).toEqual([
+    'Main.tsx',
+    path,
+    'shared.ts',
+  ]);
+});
+
+it('ignores a dynamic import with a computed path', () => {
+  expect(sourceFiles('Main.tsx', () => 'import("./" + which);')).toEqual(['Main.tsx']);
+});
