@@ -4,12 +4,41 @@ import type { Clip, ClipEdit, Link } from './index';
 export const playheadIn = (time: number, duration: number): number =>
   Math.max(0, Math.min(time, duration));
 
+type Point = Link['from'];
+const pointKey = ({ clip, edge }: Point) => JSON.stringify([clip, edge]);
+
 export function editLink(links: Link[], edit: Extract<ClipEdit, { kind: 'link' }>): Link[] {
-  const from = edit.link.from;
-  return [
-    ...links.filter((link) => link.from.clip !== from.clip || link.from.edge !== from.edge),
-    edit.link,
-  ];
+  const from = pointKey(edit.link.from);
+  const next = [...links.filter((link) => pointKey(link.from) !== from), edit.link];
+  const dependencies = new Map<string, Link[]>();
+  for (const link of next) {
+    const key = pointKey(link.from);
+    const siblings = dependencies.get(key);
+    if (siblings) siblings.push(link);
+    else dependencies.set(key, [link]);
+  }
+
+  const visiting = new Set<string>();
+  function waits(point: Point): boolean {
+    const key = pointKey(point);
+    if (key === from) return true;
+    if (visiting.has(key)) return false;
+    visiting.add(key);
+    const related = dependencies.get(key) ?? [];
+    const reachesSource = (link: Link) => waits(targetOf(link.to));
+    const cycle =
+      (point.edge === 'end' && waits({ clip: point.clip, edge: 'start' })) ||
+      (related[0]?.join === 'any' ? related.every(reachesSource) : related.some(reachesSource));
+    visiting.delete(key);
+    return cycle;
+  }
+
+  return waits(targetOf(edit.link.to)) ? links : next;
+}
+
+function targetOf(to: Link['to']): Point {
+  if (to.mark === undefined) return to;
+  return { clip: to.clip, edge: to.mark === 'out' || to.mark === 'end' ? 'end' : 'start' };
 }
 
 function group(clips: Clip[], edit: Extract<ClipEdit, { kind: 'group' }>): Clip[] {
