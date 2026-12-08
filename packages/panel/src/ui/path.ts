@@ -46,9 +46,10 @@ export function rangeOf(
 function visibleValues(
   times: readonly number[],
   values: readonly number[],
-  [lo, hi]: readonly [number, number],
+  span: readonly [number, number],
   include: (value: number) => void,
 ): void {
+  const [lo, hi] = span;
   let previousTime = Number.NaN;
   let previousValue = Number.NaN;
   for (const [i, t] of times.entries()) {
@@ -56,7 +57,7 @@ function visibleValues(
     if (Number.isFinite(t) && Number.isFinite(v)) {
       if (t >= lo && t <= hi) include(v);
       if (Number.isFinite(previousTime) && Number.isFinite(previousValue)) {
-        for (const edge of [lo, hi]) {
+        for (const edge of span) {
           if (edge <= Math.min(previousTime, t) || edge >= Math.max(previousTime, t)) continue;
           const progress = (edge - previousTime) / (t - previousTime);
           include((1 - progress) * previousValue + progress * v);
@@ -78,8 +79,7 @@ export function timeSpan(
   times: readonly number[],
   span?: readonly [number, number],
 ): [number, number] {
-  if (span !== undefined && span.every(Number.isFinite) && span[1] > span[0])
-    return [span[0], span[1]];
+  if (span?.every(Number.isFinite) && span[1] > span[0]) return [span[0], span[1]];
   let lo = Number.POSITIVE_INFINITY;
   let hi = Number.NEGATIVE_INFINITY;
   for (const t of times) {

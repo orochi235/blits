@@ -53,3 +53,21 @@ describe('ColorStrip', () => {
     expect(cells.every((c) => c.x1 > c.x0)).toBe(true);
   });
 });
+
+it('a missing color sample clears any earlier sample in its pixel', () => {
+  const times = [9, 10.1, 10.8, 12];
+  const cells = cellsOf(times, [['green'], ['red'], undefined, ['blue']], (t) => t, 320);
+  expect(cells).toEqual([
+    { x0: 9, x1: 10, colors: ['green'] },
+    { x0: 12, x1: 13, colors: ['blue'] },
+  ]);
+});
+
+it('a final sample before the range does not paint even a partial pixel', () => {
+  expect(cellsOf([99.5], [['red']], (t) => t - 100, 320)).toEqual([]);
+  expect(cellsOf([99.5, 101], [['red'], ['blue']], (t) => t - 100, 320)[0]).toEqual({
+    x0: 0,
+    x1: 1,
+    colors: ['red'],
+  });
+});

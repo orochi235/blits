@@ -17,3 +17,20 @@ describe('the weightOf plot', () => {
     expect(series.map((s) => s.label)).toEqual(['fade', 'fade', '#3']);
   });
 });
+
+it('labels retired weight series from retained marks', () => {
+  const weights = new Map([
+    [1, [1]],
+    [2, [0.5]],
+    [3, [0]],
+  ]);
+  const series = weightSeriesFor(
+    weights,
+    [voice(1, 'live'), voice(2, null)],
+    [
+      { voice: 1, name: 'old live name', at: 0, track: null, tags: [], mark: 'start' },
+      { voice: 2, name: 'retired', at: 10, track: null, tags: [], mark: 'end' },
+    ],
+  );
+  expect(series.map((s) => s.label)).toEqual(['live', 'retired', '#3']);
+});
