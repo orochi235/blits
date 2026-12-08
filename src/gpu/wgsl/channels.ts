@@ -315,6 +315,6 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
     input: 4,
     rest: [rule.tag, 0, ...Array.from({ length: 4 * rule.layers }, () => 0)],
     ...travel(rule),
-    fold: `let cov = v[3]; let n = u32(acc[1]); if (w > 0.0 && cov > 0.0 && n < ${rule.layers}u) { ${LAYER} let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = c.x; acc[at + 1u] = c.y; acc[at + 2u] = c.z; acc[at + 3u] = w * min(cov, 1.0); }`,
+    fold: `let cov = v[3]; let alpha = w * min(cov, 1.0); let n = u32(acc[1]); if (w > 0.0 && alpha > 0.0 && n < ${rule.layers}u) { ${LAYER} let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = c.x; acc[at + 1u] = c.y; acc[at + 2u] = c.z; acc[at + 3u] = alpha; }`,
   };
 }

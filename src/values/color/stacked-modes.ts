@@ -91,9 +91,10 @@ function layOn(into: number[], v: ArrayLike<number>, w: number, full: object): n
     return into;
   }
   const cov = v[3] ?? 0;
-  if (!(cov > 0)) return into;
+  const a = w * Math.min(cov, 1);
+  if (!(a > 0)) return into;
   const rgb = clippedOf(v, cov);
-  push(into, rgb[0] as number, rgb[1] as number, rgb[2] as number, w * (cov < 1 ? cov : 1), full);
+  push(into, rgb[0] as number, rgb[1] as number, rgb[2] as number, a, full);
   return into;
 }
 

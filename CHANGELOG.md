@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A layer whose final opacity rounds to zero leaves room for the next ordered layer.
+
 - Color readers reject a malformed ordered pose before iterating through its layers.
 
 - Ordered blend rules reject layer capacities whose poses cannot fit in a JavaScript array.

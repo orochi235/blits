@@ -365,6 +365,15 @@ it.each([-1, 0.5, 2, Number.POSITIVE_INFINITY, Number.NaN])(
   },
 );
 
+it('leaves room for a visible layer when the prior opacity rounds to zero', () => {
+  const channel = color(overlay({ layers: 1 }));
+  const invisible = channel.scale([0, 0, 0, 1e-200], 1e-200);
+  expect(layersOf(invisible)).toEqual([]);
+  expect(layersOf(channel.merge(invisible, oklab(0xffffff)))).toEqual(
+    layersOf(channel.scale(oklab(0xffffff), 1)),
+  );
+});
+
 describe('layersOf', () => {
   it("lists an ordered mode's layers bottom first, and nothing for any other pose", () => {
     const m = mix<string, { c: number[] }>(kit({ c: color(overlay()) }));
