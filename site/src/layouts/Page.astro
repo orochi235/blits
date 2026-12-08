@@ -19,14 +19,16 @@ interface Props {
   frontmatter?: { title?: string; description?: string };
   title?: string;
   description?: string;
+  notFound?: boolean;
 }
 const fm = Astro.props.frontmatter ?? {};
+const notFound = Astro.props.notFound ?? false;
 const title = Astro.props.title ?? fm.title ?? 'blits';
 const description = Astro.props.description ?? fm.description;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const full = title === 'blits' ? 'blits' : `blits: ${title}`;
 const shareUrl = Astro.site ? new URL(shareImage, Astro.site).href : shareImage;
-const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const canonical = !notFound && Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
 ---
 <!doctype html>
 <html lang="en">
@@ -53,11 +55,11 @@ const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : un
       href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@87.5,500;87.5,700&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap"
     />
   </head>
-  <body>
+  <body data-pagefind-ignore={notFound ? 'all' : undefined}>
     <a class="skip" href="#main">Skip to the page</a>
     <div class="frame">
       <Rail />
-      <main id="main" class="page" data-pagefind-body>
+      <main id="main" class="page" data-pagefind-body={notFound ? undefined : true}>
         <slot />
         <Pager />
       </main>
