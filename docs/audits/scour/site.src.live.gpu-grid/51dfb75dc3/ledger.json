@@ -1,0 +1,666 @@
+{
+ "area": "site.src.live.gpu-grid",
+ "commit": "51dfb75dc393061f4b07430e44fed97000374e93",
+ "files": [
+  "site/src/live/gpu-grid.ts",
+  "site/src/live/handoff.ts",
+  "site/src/live/test-clock.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2243172,
+   "minutes": 1.9570333333333332,
+   "at": "2026-12-07T19:46:52.381Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.17697439999999998,
+   "minutes": 1.6175666666666666,
+   "at": "2026-12-07T19:48:30.069Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1923936,
+   "minutes": 2.4955666666666665,
+   "at": "2026-12-07T19:51:00.620Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A lost WebGPU device stays cached for the life of the page",
+   "where": "site/src/live/gpu-grid.ts:24 (gpuDevice)",
+   "severity": "medium",
+   "scenario": "A browser resets the device after the demos have started. Later mounts on the same page receive the resolved promise for that lost device and try to render with it. They should acquire a usable device or choose their CPU drawing path.",
+   "size": "design",
+   "cause": "device cache never invalidated on device loss",
+   "confidence": "sure",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.gpu-grid",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Destroying a grid leaves its canvas presentation configured",
+   "where": "site/src/live/gpu-grid.ts:211 (gpuGrid.destroy)",
+   "severity": "low",
+   "scenario": "A host stops a GPU grid while retaining its canvas. Destroy releases the storage and uniform buffers but leaves the context configured and its presentation texture alive. Grid teardown should release the canvas presentation resources too.",
+   "size": "function",
+   "cause": "missing context unconfigure",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.gpu-grid",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "CPU fallback drops samples returned by probes that produce a fresh pose",
+   "where": "site/src/live/gpu-grid.ts:233 (probed)",
+   "severity": "low",
+   "scenario": "A wrapper supplies probe as (cell) => mix.probe(cell), which satisfies the declared signature. The grid ignores the returned pose and uploads the missing value for every cell when its GPU channel falls back. It should copy the returned channel values.",
+   "size": "line",
+   "cause": "probe result ignored",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.gpu-grid",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D4",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Stack shader locals can shadow the color variable that should receive the result",
+   "where": "site/src/live/gpu-grid.ts:248 (layStack)",
+   "severity": "low",
+   "scenario": "A grid body declares var t = under and inserts layStack('gel', 't'). The generated let t shadows the color with the stack tag, so the assignment in the loop is invalid and the shader cannot render. The generated code should update the caller's color variable.",
+   "size": "function",
+   "cause": "generated locals capture the caller's output variable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.gpu-grid",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D5",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Generated channel readers can read components from the next cell",
+   "where": "site/src/live/gpu-grid.ts:120 (gpuGrid)",
+   "severity": "low",
+   "scenario": "A shader uses the documented four-component helper on a three-axis channel such as RGB. In the packed CPU fallback, the fourth component of the first cell is the red component of the next cell. The helper should keep reads within the cell or reject a four-component read of that channel.",
+   "size": "function",
+   "cause": "unchecked axis index within a cell",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.gpu-grid",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D6",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Chained GPU blends skip the byte rounding between CPU compositing stages",
+   "where": "site/src/live/gpu-grid.ts:254 (layStack)",
+   "severity": "low",
+   "scenario": "The white-balance demo's corrected canvas passes the unrounded linear output of its multiply stage into the divide stack. Its CPU canvas and gray-card readout pass a rounded 8-bit color into that stack via toHex. For example, multiplying sRGB byte 128 by 0.01 in linear light rounds to byte 7 on the CPU. Dividing that by 0.01 gives byte 127, while dividing the unrounded GPU value restores byte 128. The corrected canvas should use the same stage boundaries as the CPU and readout. The light-board's gel, spot, and master stages have the same discrepancy.",
+   "fix": [
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/examples/light-board.ts"
+   ],
+   "size": "function",
+   "cause": "clipping preserves sub-byte values that toHex rounds between stages",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.gpu-grid",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D8",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Grid initialization throws when the canvas cannot provide a WebGPU context",
+   "where": "site/src/live/gpu-grid.ts:101 (gpuGrid)",
+   "severity": "low",
+   "scenario": "A host has a WebGPU device but hands the grid a canvas that already has a 2D context. getContext returns null and configure throws, leaving the demo without a renderer. The initialization should surface the unavailable context so the host can use its CPU path.",
+   "fix": [
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/white-balance.ts"
+   ],
+   "size": "design",
+   "cause": "nullable canvas context cast as configured context",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.gpu-grid",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D8",
+   "claim": "A grid with eight channels exceeds the default WebGPU storage-binding limit",
+   "where": "site/src/live/gpu-grid.ts:147 (gpuGrid)",
+   "severity": "low",
+   "scenario": "Put the eight number-rules channels in one comparison grid. The grid declares nine fragment-stage storage bindings including the bases, exceeding WebGPU's default limit of eight. The pipeline cannot draw even if the shader uses only some of the declared channels. The grid should fit the device limit or take a supported fallback path.",
+   "size": "design",
+   "cause": "reserves one storage binding per declared channel plus the bases",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D26",
+    "sightings": [],
+    "from": {
+     "area": "site.src.live.gpu-grid",
+     "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+     "id": "D7",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "An active GPU demo cannot recover when its device is lost.",
+   "where": "site/src/live/gpu-grid.ts:178 (gpuGrid.draw)",
+   "severity": "medium",
+   "scenario": "Leave a GPU-backed demo such as hit-flash mounted when the browser resets the GPU device. The mix can return null for its channels, and the grid computes their CPU values, but it still uploads and submits them on the lost device. Clearing the shared device promise only helps newly started demos. The mounted grid needs a replacement device or a CPU renderer to draw again.",
+   "fix": [
+    "site/src/live/examples/hit-flash.ts",
+    "site/src/live/examples/threshold-wipe.ts",
+    "site/src/live/examples/stack-order.ts",
+    "site/src/live/examples/blend-modes.ts",
+    "site/src/live/examples/light-board.ts",
+    "site/src/live/examples/number-rules.ts",
+    "site/src/live/examples/white-balance.ts",
+    "site/src/live/gpu-grid.ts"
+   ],
+   "size": "design",
+   "cause": "device recovery only applies to future acquisitions",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D31",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D10",
+   "claim": "A failed GPU device request prevents further attempts for the rest of the page.",
+   "where": "site/src/live/gpu-grid.ts:34 (gpuDevice)",
+   "severity": "low",
+   "scenario": "The first request for an adapter or device fails temporarily, then the user moves to another GPU demo after WebGPU is available again → the second demo gets the first request's cached null and never asks for the device.",
+   "size": "function",
+   "cause": "cached negative result has no invalidation path",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "site.src.live",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D38",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D11",
+   "claim": "Fake clock leaves the document timeline overridden after undo",
+   "where": "site/src/live/test-clock.ts:18 (fakeClock)",
+   "severity": "medium",
+   "scenario": "A test installs the clock and calls its undo, then a later test reads document.timeline → it still sees the helper's synthetic object rather than the original property, even though performance and the focus spy have been restored.",
+   "size": "function",
+   "cause": "manually defined property is outside Vitest mock restoration",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A scalar probe writes into the wrong cell when the output reserves multiple axes",
+   "where": "site/src/live/gpu-grid.ts:249 (probed)",
+   "severity": "low",
+   "scenario": "A two-cell fill requests two axes per cell and the probe returns scalar values 7 and 9 → it writes [7, 9, 0, 0], putting both values in the first cell. The cells should get [7, 0, 9, 0] with the default missing value, including when the buffer previously held vector values.",
+   "size": "line",
+   "cause": "scalar branch bypasses the cell stride and missing-axis fill",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Handoff copies the first subject's effective weight to every subject",
+   "where": "site/src/live/handoff.ts:15 (handoff)",
+   "severity": "medium",
+   "scenario": "An outgoing scene has a subject-dependent weight of 0 for the first subject and 1 for the second → the helper discards it completely and starts the incoming scene at full weight, so the second subject jumps instead of fading. With the weights reversed, the outgoing scene also appears on the previously unaffected subject.",
+   "size": "design",
+   "cause": "a single subject's contribution stands in for the entire subject list",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Handoff resets the outgoing voice's playback rate",
+   "where": "site/src/live/handoff.ts:28 (handoff)",
+   "severity": "low",
+   "scenario": "An outgoing loop is frozen with handle.rate = 0 or plays at half speed when a handoff starts → its replacement takes the current elapsed position but advances from it at the default rate during the fade. The outgoing motion should continue with its current playback behavior.",
+   "size": "function",
+   "cause": "recreation snapshots position without playback rate",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "An invalid handoff duration can silence the outgoing scene before throwing",
+   "where": "site/src/live/handoff.ts:22 (handoff)",
+   "severity": "low",
+   "scenario": "Pass a negative duration while an outgoing scene is visible → the helper first silences and fades the original voice out at zero duration, then cues a replacement and throws when it tries to fade that replacement with the negative duration. The mix has already changed and can retain the replacement indefinitely instead of rejecting the transition before mutation.",
+   "size": "line",
+   "cause": "duration validation occurs after mutating the mix",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Re-cuing an outgoing scene moves it above intervening layers",
+   "where": "site/src/live/handoff.ts:27 (handoff)",
+   "severity": "medium",
+   "scenario": "Cue a scene into an ordered color stack, then cue an independent overlay on the same subjects. Hand off the first scene while leaving the overlay alone → its outgoing copy is appended after the overlay and immediately composites on top of it, even at the start of the fade when the incoming scene has zero weight.",
+   "size": "design",
+   "cause": "outgoing contributions are recreated at the end of the cue order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "An outgoing stateful patch loses its accumulated state at handoff",
+   "where": "site/src/live/handoff.ts:28 (handoff)",
+   "severity": "low",
+   "scenario": "An outgoing patch accumulates pointer-driven state in its subject record and a switch starts while that state is visible → the helper retires or silences the old voice and cues a new voice at the same elapsed time. The new record cannot recover the accumulated input-dependent state from time alone, so the visible outgoing result can jump when its fade starts.",
+   "size": "design",
+   "cause": "recreating the voice discards its subject records",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Repeated teardown of an old grid can unconfigure its successor's canvas.",
+   "where": "site/src/live/gpu-grid.ts:223 (gpuGrid.destroy)",
+   "severity": "low",
+   "scenario": "Destroy a grid, create another grid on the same canvas, then call the first grid's destroy again during outer cleanup → it unconfigures the shared context and the successor's next getCurrentTexture call fails.",
+   "size": "function",
+   "cause": "teardown is unguarded",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Handoff applies the first subject's membership to every subject.",
+   "where": "site/src/live/handoff.ts:15 (handoff)",
+   "severity": "medium",
+   "scenario": "Hand off subjects A and B from a voice that has faded out only A. The first subject reads zero and the helper drops the voice at once for B, which was still fully covered. Reversing the subject order makes the replacement voice contribute to A again.",
+   "size": "design",
+   "cause": "one subject's effective weight is reused for the full list",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Rapid handoffs accumulate outgoing voices.",
+   "where": "site/src/live/handoff.ts:27 (handoff)",
+   "severity": "medium",
+   "scenario": "Press the crossfade switch repeatedly with a frame between presses and each press less than 1200 ms apart. Every still-positive outgoing voice is cloned and given another full fade, and each new choice adds another voice. Even the first scene can still be folded after many fade durations, with growing probe and cue work until the clicks stop or the old weights reach numerical zero.",
+   "size": "design",
+   "cause": "every handoff renews every positive contribution's lifetime",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Fake clock teardown removes fixtures it did not create.",
+   "where": "site/src/live/test-clock.ts:29 (fakeClock)",
+   "severity": "low",
+   "scenario": "A test creates a shared container before installing fakeClock, then undoes the clock after the demo stops. Undo deletes the container and every other node in the body, including fixtures owned by the caller.",
+   "fix": [
+    "site/src/live/guides/status-lights.test.ts",
+    "site/src/live/logo.test.ts",
+    "site/src/live/examples/threshold-wipe.test.ts",
+    "site/src/live/examples/reveal.test.ts",
+    "site/src/live/guides/in-order.test.ts",
+    "site/src/live/examples/burst.test.ts",
+    "site/src/live/examples/glow.test.ts",
+    "site/src/live/examples/sequence.test.ts",
+    "site/src/live/examples/handoffs.test.ts",
+    "site/src/live/guides/frame-loop.test.ts",
+    "site/src/live/guides/scrubbing.test.ts"
+   ],
+   "size": "function",
+   "cause": "clock undo clears the entire document body",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A channel name containing a hyphen creates an invalid shader",
+   "where": "site/src/live/gpu-grid.ts:130 (gpuGrid)",
+   "severity": "low",
+   "scenario": "A grid requests the mix channel named key-light and relies on the documented default alias. The grid emits declarations such as fn c_key-light, so WebGPU rejects the shader and the grid does not draw.",
+   "size": "function",
+   "cause": "arbitrary channel names interpolated into WGSL identifiers",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "site.src.live",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.2443532,
+    "minutes": 3.0189833333333334,
+    "at": "2026-12-07T17:23:31.241Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.268586,
+    "minutes": 2.6618666666666666,
+    "at": "2026-12-07T17:26:11.619Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.34206519999999996,
+    "minutes": 2.9793166666666666,
+    "at": "2026-12-07T17:29:10.982Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   }
+  ],
+  "after": 0
+ },
+ "lines": 340
+}
