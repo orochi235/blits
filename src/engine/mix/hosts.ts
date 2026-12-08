@@ -307,7 +307,10 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
     },
     landed: (voice) => landed(mix, voice, mix.now),
     landsIn: (voice) => landsIn(mix, voice, mix.now),
-    read: (voice, subject, at) => readOf(mix, voice, subject, voice.patch.writes[0] as never, at),
+    read: (voice, subject, at) =>
+      mix.aims(voice, subject) && voice.subjects.get(subject)?.reaches !== false
+        ? readOf(mix, voice, subject, voice.patch.writes[0] as never, at)
+        : undefined,
     taping: () => taping(mix),
     attached: () => mix.attached(),
     hush: () => {

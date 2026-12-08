@@ -59,14 +59,38 @@ export function finiteRate(rate: number): void {
     throw new RangeError(`blits: a voice's rate is a finite number, not ${rate}`);
 }
 
-/** Refuses a voice weight that is no number: NaN would fold into every channel the voice writes. */
+/** Refuses scalar weights that can give a nonfinite product with a fade or subject signal. */
 export function plainWeight(weight: number): void {
-  if (Number.isNaN(weight)) throw new RangeError('blits: a voice’s weight is a number, not NaN');
+  if (!Number.isFinite(weight))
+    throw new RangeError(`blits: a voice's weight is a finite number, not ${weight}`);
+}
+
+/** An owner can rewind over a child clock write. Several writes at one anchor share its past. */
+function replaceOwnedClock<I, O>(voice: Voice<I, O>, now: number): void {
+  if (voice.owner === null) return;
+  if (voice.anchorNow !== now) replacing(voice);
+  else voice.later = null;
+}
+
+/** Snapshot the accepted fields, including inherited getters and an explicitly undefined subject. */
+function fadeOptions<I>(opts: FadeOptions<I>): FadeOptions<I> {
+  const over = opts.over;
+  if (
+    'subject' in opts &&
+    (opts.subject !== undefined || (!('at' in opts) && !('deadline' in opts)))
+  )
+    return { subject: opts.subject as I, over };
+  return {
+    over,
+    ...('at' in opts ? { at: opts.at } : {}),
+    ...('deadline' in opts ? { deadline: opts.deadline } : {}),
+  };
 }
 
 /** What a handle answers for a voice a history store paged out, which left long ago. */
 export interface Gone {
   weight: number;
+  rate: number;
   played: boolean;
 }
 
@@ -167,8 +191,8 @@ export class VoiceHandle<I, O> implements Handle<I> {
 
   get rate(): number {
     const voice = this.#voice;
-    if (voice === null) return 0;
-    if (voice.state === 'pending') return voice.ramp?.from ?? voice.rate;
+    if (voice === null) return this.#gone?.rate ?? 0;
+    if (voice.unstarted(this.#host.mixNow())) return voice.ramp?.from ?? voice.rate;
     return voice.rateAt(this.#host.nowFor(voice));
   }
 
@@ -185,7 +209,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.hush();
     try {
       voice.written = true;
-      if (voice.state === 'pending') {
+      if (voice.unstarted(this.#host.mixNow())) {
         // Its clock is anchored at its start, wherever that comes, and its rate is taken from there.
         const from = voice.ramp === null ? voice.rate : voice.ramp.from;
         voice.ramp = over > 0 && r !== from ? { from, to: r, over } : null;
@@ -195,12 +219,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
         voice.later = null;
       } else {
         const now = this.#host.nowFor(voice);
-        // An owner running back over the write takes the clock from before it, as a fit's change.
-        // Writes at one moment keep only the clock from before the first.
-        if (voice.owner !== null) {
-          if (voice.anchorNow !== now) replacing(voice);
-          else voice.later = null;
-        }
+        replaceOwnedClock(voice, now);
         leave(voice, now);
         retime(voice, now, r, over);
         this.#host.anchored(voice, now);
@@ -220,18 +239,19 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return 'exact';
-    const options = opts === undefined ? undefined : { ...opts };
+    const options = opts === undefined ? undefined : { state: opts.state };
     this.#host.hush();
     try {
       voice.written = true;
       // A pending voice's clock is anchored at its start, so it starts there on time.
       let ahead = false;
-      if (voice.state === 'pending') {
+      if (voice.unstarted(this.#host.mixNow())) {
         voice.anchorElapsed = elapsed;
         voice.pendingSeek = true;
       } else {
         const u = this.#host.nowFor(voice);
         const before = elapsedWith(voice, u);
+        replaceOwnedClock(voice, u);
         leave(voice, u, true, options?.state === 'keep');
         voice.rebase(u);
         this.#host.anchored(voice, u);
@@ -254,11 +274,11 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return;
-    const options = opts === undefined ? undefined : { ...opts };
+    const options = opts === undefined ? undefined : fadeOptions(opts);
     this.#host.hush();
     try {
-      voice.written = true;
       this.#host.fade(voice, options);
+      voice.written = true;
       if (this.#host.taping()) this.#host.record(this, 'fade', (h) => h.fade(options));
     } finally {
       this.#host.unhush();
@@ -269,11 +289,11 @@ export class VoiceHandle<I, O> implements Handle<I> {
     this.#host.attached();
     const voice = this.#cued;
     if (voice === null) return;
-    const options = opts === undefined ? undefined : { ...opts };
+    const options = opts === undefined ? undefined : { over: opts.over };
     this.#host.hush();
     try {
-      voice.written = true;
       this.#host.rise(voice, options);
+      voice.written = true;
       if (this.#host.taping()) this.#host.record(this, 'rise', (h) => h.rise(options));
     } finally {
       this.#host.unhush();
