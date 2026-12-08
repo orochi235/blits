@@ -47,7 +47,11 @@ export default {
       'Read the repo\'s CLAUDE.md first. A demo or explainer under `site/` or `apps/` that keeps its own clock,',
       'animates in frame-loop math, or leaves a mix unnamed breaks its rules, and that is a defect.',
     ].join(' '),
-    fixer: 'Every fix a user of the published packages could notice gets a line under "Unreleased" in that package\'s CHANGELOG.md.',
+    fixer: [
+      'Every fix a user of the published packages could notice gets a line under "Unreleased" in that package\'s CHANGELOG.md.',
+      'A mix\'s `sync` and everything it calls under `src/engine/` and `src/gpu/` run every frame: no new check goes on that path.',
+      'Validate a spec where it is built (cue, voice, and mix construction, and loading), or narrow its type.',
+    ].join(' '),
   },
 
   record: {
