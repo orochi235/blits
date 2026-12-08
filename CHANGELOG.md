@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU timing keeps short fades smooth after long delays, packs signed zero delays together, and releases retired staging buffers even when every channel stays on the CPU.
+
 - GPU motion preserves short retargets after long staggers by packing each release relative to its own delayed clock.
 
 - GPU motion updates every occurrence of a registered subject, refreshes first stretches after drops, and retries pending retargets after a failed frame.

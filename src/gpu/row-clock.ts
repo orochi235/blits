@@ -3,6 +3,7 @@ import { clampWeight, envelope } from '../engine/time/clock.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { Col, passBits } from './columns.js';
 import type { Slot } from './table.js';
+import { fadeEnd } from './timings.js';
 import type { Weighs } from './weight.js';
 import { Flag, NONE } from './wgsl/timing.js';
 
@@ -56,7 +57,7 @@ export function rowClock<I, O>(
   const fadeIn = voice.fade.in ?? 0;
   const out = voice.out;
   const reduced = mix.reducedNow;
-  const end = out !== null && !out.rest && out.at < now ? out.at : now;
+  const end = fadeEnd(voice as Voice<unknown, unknown>, now);
   // A block with no origins has `latest` -Infinity, which leaves FADE off.
   const fading = fadeIn > 0 && !reduced && end - timing.latest < fadeIn;
   // The envelope with the fade in taken as done: under FADE the kernel multiplies each subject's,

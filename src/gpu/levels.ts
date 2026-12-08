@@ -40,7 +40,7 @@ function distinct(delays: Float64Array): Levels {
   let size = 0;
   for (let i = 0; i < n; i++) {
     const d = delays[i] as number;
-    bits[0] = d;
+    bits[0] = d === 0 ? 0 : d;
     let h = Math.imul((words[0] as number) ^ (words[1] as number), 0x9e3779b1) >>> SHIFT;
     let level: number;
     for (;;) {
