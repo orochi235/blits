@@ -293,7 +293,7 @@ describe('the event log', () => {
       expect(p.events.booked.every((b) => b.item.tags.includes(' sound '))).toBe(true);
       expect(p.events.sent).toEqual([]);
     } finally {
-      p.close();
+      p.list(false);
     }
   });
 
