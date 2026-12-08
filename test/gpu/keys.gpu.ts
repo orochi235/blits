@@ -180,7 +180,7 @@ test('keys: an almost half-turn keeps its authored direction before and at the e
     {
       stops: [
         { at: 0, delta: { a: 0 } },
-        { at: 0.5, delta: { a: Math.PI - 1e-8 } },
+        { at: 0.5, delta: { a: 179.999999 } },
         { at: 1, delta: { a: 0 } },
       ],
       opts: { ease: 'linear' },
@@ -203,6 +203,7 @@ test('keys: a long piecewise-linear easing after a large stop list', async (d) =
   m.cue({ patch: keys(9999, stops), subjects });
   const side = gpuOf(m);
   side.subjects(subjects, () => ({}));
+  side.channel('s');
   await side.ready;
   m.sync(0.5);
   const channel = side.channel('s');
