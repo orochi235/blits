@@ -11,16 +11,30 @@ import {
 import { describe, expect, it } from 'vitest';
 
 describe('stage draw math', () => {
-  it('draws color 0 as the base color and pads others to six hex digits', () => {
-    expect(cssColor(0)).toBe('#7aa2ff');
+  it('draws opaque black and uses the palette only for an unwritten color', () => {
+    expect(cssColor(0)).toBe('#000000');
     expect(cssColor(Number.NaN)).toBe('#7aa2ff');
     expect(cssColor(0x00ff08)).toBe('#00ff08');
-    expect(cssColor(0, 'rgb(1, 2, 3)')).toBe('rgb(1, 2, 3)');
+    expect(cssColor(0, 'rgb(1, 2, 3)')).toBe('#000000');
+    expect(cssColor(Number.NaN, 'rgb(1, 2, 3)')).toBe('rgb(1, 2, 3)');
   });
   it('spreads dots corner to corner inside a 40px pad', () => {
     const stage = { cols: 3, rows: 2 };
     expect(dotsLayout(stage, 480, 280, 0)).toMatchObject({ x: 40, y: 40 });
     expect(dotsLayout(stage, 480, 280, 5)).toMatchObject({ x: 440, y: 240 });
+  });
+  it('fits and picks each resting dot when the canvas is too small for a 40px pad', () => {
+    const stage = { kind: 'dots', cols: 3, rows: 2 } as const;
+    const subjects = subjectsOf(stage);
+    const w = 48;
+    const h = 25;
+    for (let i = 0; i < subjects.length; i++) {
+      const { x, y, size } = dotsLayout(stage, w, h, i);
+      expect(size).toBeLessThanOrEqual(Math.min(x, y, w - x, h - y));
+      expect(pickAt(stage, subjects, x, y, w, h)).toBe(i);
+    }
+    expect(dotsLayout(stage, w, h, 2).x).toBeGreaterThan(dotsLayout(stage, w, h, 1).x);
+    expect(dotsLayout(stage, w, h, 3).y).toBeGreaterThan(dotsLayout(stage, w, h, 0).y);
   });
   it('centers a lone dot and a lone letter', () => {
     expect(dotsLayout({ cols: 1, rows: 1 }, 200, 100, 0)).toMatchObject({ x: 100, y: 50 });

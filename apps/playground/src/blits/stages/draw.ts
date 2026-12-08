@@ -16,8 +16,13 @@ export const cssColor = (c: number, base = DEFAULT_PALETTE.base) =>
   Number.isFinite(c) ? hexOf(c) : base;
 
 /** Normalizes the canvas palette to the packed sRGB value the engine blends over. */
-function packedBase(css: string): number {
+const bases = new WeakMap<Palette, number>();
+
+function packedBase(palette: Palette): number {
+  const css = palette.base;
   if (/^#[\da-f]{6}$/i.test(css)) return Number.parseInt(css.slice(1), 16);
+  const saved = bases.get(palette);
+  if (saved !== undefined) return saved;
   const one = document.createElement('canvas');
   one.width = one.height = 1;
   const ctx = one.getContext('2d', { willReadFrequently: true });
@@ -26,7 +31,9 @@ function packedBase(css: string): number {
   ctx.fillStyle = css;
   ctx.fillRect(0, 0, 1, 1);
   const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
-  return (r << 16) | (g << 8) | b;
+  const packed = (r << 16) | (g << 8) | b;
+  bases.set(palette, packed);
+  return packed;
 }
 
 /**
@@ -153,7 +160,7 @@ export function drawDots(
 ): void {
   ctx.clearRect(0, 0, w, h);
   const n = stage.cols * stage.rows;
-  const base = packedBase(palette.base);
+  const base = packedBase(palette);
   for (let i = 0; i < n; i++)
     paint(ctx, dotsLayout(stage, w, h, i), cols, i, i === picked, palette, dot, axes, base);
 }
@@ -175,7 +182,7 @@ export function drawLetters(
   if (n === 0) return;
   // Set outside paint's save/restore, so an unscaled letter keeps it without reassigning.
   const base = lettersLayout(n, w, h, 0).size;
-  const under = packedBase(palette.base);
+  const under = packedBase(palette);
   ctx.font = fontFor(base);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
