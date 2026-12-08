@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
-import { tween } from '../../../src/values/motion/motion.js';
+import { spring, tween } from '../../../src/values/motion/motion.js';
 import { keys } from '../../../src/values/motion/patch.js';
 
 type Part = { id: number };
@@ -148,6 +148,26 @@ it.each([false, true])('applies an immediate set after a silent lane read, crowd
   h.weight = 1;
   expect(m.probe(first).x).toBe(90);
 });
+
+it.each([false, true])(
+  'settles silent motions after the stagger reaches their first read, crowd %s',
+  (crowd) => {
+    const { m, parts, read } = scene(true);
+    const cue = (subjects?: Part[]) =>
+      m.cue({
+        patch: spring<Part, Pose>('x', { from: 1, to: 2 }),
+        stagger: () => 100,
+        weight: 0,
+        subjects,
+      });
+    if (crowd) for (const part of parts) cue([part]);
+    else cue();
+    expect(read(0)).toEqual([0, 0, 0]);
+    expect(m.inert).toBe(false);
+    expect(read(400)).toEqual([0, 0, 0]);
+    expect(m.inert).toBe(true);
+  },
+);
 
 it('refreshes both named voices sharing a tween after retargeting the first', () => {
   const { m, parts, read } = scene(true);

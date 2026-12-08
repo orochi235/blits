@@ -114,6 +114,7 @@ export function runMotion<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, run: Motio
       w = faded;
     }
     data[o + Row.WEIGHT] = w;
+    // A silent first read still clears the motion's outstanding staggered subject.
     if (data[o + Row.MET] === 0) {
       if (Number.isNaN((records[p] as Subject<unknown>).probed)) {
         unbareLane(lane, p);
