@@ -53,3 +53,15 @@ export function checkFoldCopy(channel: Channel<unknown>, key: PropertyKey): void
       `blits: channel ${String(key)} folds into a copy of its rest, which the mix cannot copy; give the channel a copy`,
     );
 }
+
+/** Whether a pose field can reuse its array without changing another channel. */
+export function exclusiveArray(
+  pose: Record<string, unknown>,
+  names: readonly string[],
+  key: string,
+  value: unknown,
+): value is unknown[] {
+  if (!Array.isArray(value)) return false;
+  for (const name of names) if (name !== key && pose[name] === value) return false;
+  return true;
+}

@@ -1,3 +1,4 @@
+import { exclusiveArray, ownProto } from '../../fold/blank.js';
 import type { Laned } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { written } from './written.js';
@@ -10,7 +11,7 @@ export type Copier = (pose: Record<string, unknown>, slot: number) => void;
  * for it where that is the length a new one would be, as a host's `out` holds from its last probe.
  */
 export function copy<I, O>(this: Lanes<I, O>, slot: number, pose: Record<string, unknown>): void {
-  if (this.copier === null) this.copier = copier(this.laned);
+  if (this.copier === null) this.copier = copier(this.laned, this.host.names);
   this.copier(pose, slot);
 }
 
@@ -38,38 +39,56 @@ export function filled(ch: Laned, slot: number, held: unknown): number[] {
  * A copier for these channels, written out with each channel's name in place: a store under a name
  * that varies boxes every number it writes. Where `Function` is refused, a loop over them.
  */
-export function copier(laned: readonly Laned[]): Copier {
+export function copier(laned: readonly Laned[], names: readonly string[]): Copier {
   const lines: string[] = [];
   for (let c = 0; c < laned.length; c++) {
     const ch = laned[c] as Laned;
-    const key = `o[${JSON.stringify(ch.name)}]`;
+    const name = JSON.stringify(ch.name);
+    const key = `o[${name}]`;
     const at = ch.scalar ? 's' : `s * ${ch.axes}`;
     // Never `delete`: it drops a reused out object into dictionary mode for good.
     const absent = `if (${key} !== undefined) ${key} = undefined;`;
     const write = ch.scalar
       ? `${key} = v;`
-      : `{ const h = ${key}, a = f(c${c}, s, h); if (a !== h) ${key} = a; }`;
+      : `{ const h = ${key}, a = f(c${c}, s, own(o, names, ${name}, h) ? h : undefined); if (a !== h) ${key} = a; }`;
+    if (ch.name === '__proto__') lines.push('if (!Object.hasOwn(o, "__proto__")) proto(o);');
     lines.push(`{ const v = c${c}.values[${at}];`);
     lines.push(ch.op === 'last' ? `if (v !== v) { ${absent} } else ${write} }` : `${write} }`);
   }
   const bind = laned.map((_, c) => `const c${c} = chans[${c}];`).join(' ');
-  const make = written<(chans: readonly Laned[], fill: typeof filled) => Copier>(
-    ['chans', 'f'],
+  const make = written<
+    (
+      chans: readonly Laned[],
+      fill: typeof filled,
+      allNames: readonly string[],
+      unique: typeof exclusiveArray,
+      proto: typeof ownProto,
+    ) => Copier
+  >(
+    ['chans', 'f', 'names', 'own', 'proto'],
     `${bind}\nreturn function copyLaned(o, s) {\n${lines.join('\n')}\n};`,
   );
-  return make === undefined ? (pose, slot) => loop(laned, pose, slot) : make(laned, filled);
+  return make === undefined
+    ? (pose, slot) => loop(laned, names, pose, slot)
+    : make(laned, filled, names, exclusiveArray, ownProto);
 }
 
-function loop(laned: readonly Laned[], pose: Record<string, unknown>, slot: number): void {
+function loop(
+  laned: readonly Laned[],
+  names: readonly string[],
+  pose: Record<string, unknown>,
+  slot: number,
+): void {
   for (let c = 0; c < laned.length; c++) {
     const ch = laned[c] as Laned;
+    if (ch.name === '__proto__' && !Object.hasOwn(pose, ch.name)) ownProto(pose);
     const v = ch.values[ch.scalar ? slot : slot * ch.axes] as number;
     if (ch.op === 'last' && Number.isNaN(v)) {
       if (pose[ch.name] !== undefined) pose[ch.name] = undefined;
     } else if (ch.scalar) pose[ch.name] = v;
     else {
       const held = pose[ch.name];
-      const arr = filled(ch, slot, held);
+      const arr = filled(ch, slot, exclusiveArray(pose, names, ch.name, held) ? held : undefined);
       if (arr !== held) pose[ch.name] = arr;
     }
   }

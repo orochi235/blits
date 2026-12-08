@@ -15,7 +15,7 @@ export function written<F>(params: readonly string[], body: string): F | undefin
   let make = made.get(key);
   if (make === undefined && !refused) {
     try {
-      make = new Function(...params, body);
+      make = new Function(...params, `"use strict";\n${body}`);
       if (made.size >= KEPT) made.clear();
       made.set(key, make);
     } catch {
