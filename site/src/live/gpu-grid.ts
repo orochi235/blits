@@ -31,12 +31,13 @@ export function gpuDevice(): Promise<GpuDevice | null> {
     }
   })();
   shared = p;
-  // A lost device is let go, so the next demo asks for a new one or draws on the CPU.
-  void p.then((device) =>
-    device?.lost.then(() => {
-      if (shared === p) shared = undefined;
-    }),
-  );
+  const release = () => {
+    if (shared === p) shared = undefined;
+  };
+  void p.then((device) => {
+    if (device === null) release();
+    else void device.lost.then(release);
+  });
   return p;
 }
 

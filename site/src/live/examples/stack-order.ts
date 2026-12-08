@@ -28,8 +28,9 @@ import {
   toHex,
   transport,
 } from '@msb235/blits/gpu';
-import { demo } from '../demo';
-import { type Grid, gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import type { Demo } from '../demo';
+import { gpuDemo } from '../gpu-demo';
+import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
 import { playPause, showPlay } from '../play';
 
 interface Cell {
@@ -160,7 +161,7 @@ function differing(a: ImageData, b: ImageData, out: ImageData): number {
   return n / (a.data.length / 4);
 }
 
-export default demo((d) => {
+export default gpuDemo((d, ready) => {
   const { root } = d;
   const wrap = document.createElement('div');
   wrap.className = 'rig';
@@ -199,6 +200,7 @@ export default demo((d) => {
   readout.className = 'rig-read';
   wrap.append(any.row, ord.row, pair, orderRow, readout);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
   let mode: Mode = 'overlay';
   let order: Name[] = ['C', 'A', 'B'];
@@ -242,15 +244,9 @@ export default demo((d) => {
     });
   drawOrder();
 
-  let gone = false;
-  d.stops(() => {
-    gone = true;
-  });
-  void gpuDevice().then((device) => {
-    if (!gone) start(device);
-  });
+  ready(start);
 
-  function start(device: GpuDevice | null): void {
+  function start(device: GpuDevice | null, d: Demo): void {
     const show = transport({ history: d.history(2 * PERIOD) });
     let left: Mix<Cell, Tint> | undefined;
     let right: Mix<Cell, Tint> | undefined;

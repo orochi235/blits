@@ -14,8 +14,9 @@ import {
   toHex,
   transport,
 } from '@msb235/blits/gpu';
-import { demo } from '../demo';
-import { gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import type { Demo } from '../demo';
+import { gpuDemo } from '../gpu-demo';
+import { gpuGrid, layStack, probed } from '../gpu-grid';
 import { playPause } from '../play';
 import { type BoardLook, HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
 
@@ -160,7 +161,7 @@ const LOOKS: BoardLook<Cell, Light>[] = [
   { name: 'Blackout', spots: [], blackout: true },
 ];
 
-export default demo((d) => {
+export default gpuDemo((d, ready) => {
   const { root } = d;
   const wrap = document.createElement('div');
   wrap.className = 'rig';
@@ -184,16 +185,11 @@ export default demo((d) => {
   row.append(auto, play);
   wrap.append(el, row);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
-  let gone = false;
-  d.stops(() => {
-    gone = true;
-  });
-  void gpuDevice().then((device) => {
-    if (!gone) start(device);
-  });
+  ready(start);
 
-  function start(device: GpuDevice | null): void {
+  function start(device: GpuDevice | null, d: Demo): void {
     const show = transport({ history: d.history(4 * HOLD) });
     const m = mix<Cell, Light>(
       BOARD,
