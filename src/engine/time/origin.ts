@@ -187,6 +187,12 @@ export function ownerReading<I, O>(owner: Voice<I, O>, now: number): number {
   return t >= owner.start ? childTimeFor(owner, elapsedWith(owner, t)) : Number.NEGATIVE_INFINITY;
 }
 
+/** Reads an owner's clock for an anchor, whose mark may precede the owner's opening. */
+export function ownerAnchor<I, O>(owner: Voice<I, O>, now: number): number {
+  const t = owner.owner === null ? now : ownerAnchor(owner.owner, now);
+  return childTimeFor(owner, elapsedWith(owner, t));
+}
+
 /** Reads the clock an owner ran when a child was cued. */
 function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number): number {
   const t = owner.owner === null ? now : ownerReadingAt(owner.owner, now);

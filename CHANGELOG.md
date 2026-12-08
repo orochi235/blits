@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Anchors before an owner opens resolve on its extended clock. Children can start on remap plateaus, and writing a new rate drops superseded changes.
+
 - Validate paged seeks before consuming prepared history, and restore each paged announcement once.
 
 - Paging a retired motion voice saves its own runs when a later voice reuses the patch.

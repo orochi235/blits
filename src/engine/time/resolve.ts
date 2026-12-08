@@ -5,6 +5,7 @@ import type { Mixer } from '../mix/mixer.js';
 import { departedMark, departedMatches } from '../voice/gone/departed.js';
 import { none, type Voice } from '../voice/voice.js';
 import { nowSoFar } from './now.js';
+import { ownerAnchor } from './origin.js';
 import { ownerReading } from './owner.js';
 import { Pick } from './pick.js';
 import { startOf } from './place.js';
@@ -24,8 +25,8 @@ export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
 /**
  * The time an anchor answers on its voice's owner's clock: undefined while its target has none, so
  * its voice waits, and null where nothing it could follow is left, so its voice keeps where its
- * target last put it. A time before the owner starts answers `before`: undefined, so a start
- * waits, or -Infinity for a floor, which is no bound at all.
+ * target last put it. A mark before its owner opens is
+ * mapped by extending the owner’s clock back to that mark.
  */
 export function resolve<I, O>(
   mix: Mixer<I, O>,
@@ -85,7 +86,7 @@ export function resolve<I, O>(
   const t = timeOf(mix, query, mark, self);
   if (t === undefined || t === null) return t;
   if (o === null) return t + by;
-  const local = ownerReading(o, t);
+  const local = ownerAnchor(o, t);
   if (local === Number.NEGATIVE_INFINITY) return before;
   return Number.isFinite(local) ? local + by : undefined;
 }

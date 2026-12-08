@@ -6,7 +6,7 @@ import { ownerReading, startedAt } from './origin.js';
 export { ownerReading };
 
 import type { Patch } from '../../types.js';
-import { ownTimeFor } from '../../values/motion/easing/remap.js';
+import { childSpeed, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
 
 /** What an owner is cued with in place of a patch: it writes nothing, so no fold ever meets it. */
@@ -230,7 +230,10 @@ export function startsOn<I, O>(
  */
 export function heading<I, O>(voice: Voice<I, O>, now: number): number {
   let way = 1;
-  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner)
-    way *= Math.sign(v.rateAt(v.owner === null ? now : ownerReading(v.owner, now)));
+  for (let v: Voice<I, O> | null = voice; v !== null; v = v.owner) {
+    const t = v.owner === null ? now : ownerReading(v.owner, now);
+    if (v.remap !== null && childSpeed(v.remap, elapsedWith(v, t)) === 0) return 0;
+    way *= Math.sign(v.rateAt(t));
+  }
   return way;
 }
