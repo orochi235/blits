@@ -40,5 +40,6 @@ export function cueBlend(
 }
 
 function silent(p: Spec['patch']): Spec['patch'] {
-  return patch<Subject, Mixed>(p.duration, () => ({}), { writes: p.writes, kit: p.kit });
+  const empty = patch<Subject, Mixed>(p.duration, () => ({}), { writes: p.writes, kit: p.kit });
+  return p.form === 'keys' ? { ...empty, form: 'keys', keys: [] } : empty;
 }

@@ -422,3 +422,14 @@ it('matches an anchor by a silent blend member’s written channel', () => {
   expect(start(solo)).toBe(start(built.mix));
   expect(start(solo)).toBe(400);
 });
+
+it('silences only values when a keys blend captures the current value', () => {
+  const c = blended([member(0, { from: 'current' }), member(1, { from: 'current' })], '() => 0');
+  const built = compile(c, subjects, { solos: true });
+  built.transport.sync(0);
+  built.transport.sync(150);
+  const sample = subjects[0] as Subject;
+  expect(built.errors).toEqual([]);
+  expect(built.solos.get('m0')?.probe(sample).scale).toBeGreaterThan(1);
+  expect(built.solos.get('m1')?.probe(sample).scale).toBe(1);
+});

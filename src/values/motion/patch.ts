@@ -250,6 +250,7 @@ export function fraction(phase: number, a: number, b: number): number {
  * phase 0, which is how `from: 'current'` starts a voice wherever the subject already is.
  */
 export function segment(track: Track, phase: number, base: unknown): number {
+  if (track.all.length === 0) return NOTHING;
   let lo: number;
   const o = base === undefined ? 0 : 1;
   const pts = o === 0 ? track.all : track.tail;
