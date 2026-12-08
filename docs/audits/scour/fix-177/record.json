@@ -1,0 +1,101 @@
+{
+ "run": 177,
+ "area": "core.geometry.sphere",
+ "commit": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:04:20.779Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d747b171abd357a9eb8a96f8422aea7dc76ebb37",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/sphere.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/sphere.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/values/geometry/rotation.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motions.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed d44e5fe231 (guided)",
+     "sha": "d44e5fe231"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d44e5fe231 (guided)",
+     "sha": "d44e5fe231"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d44e5fe231 (guided)",
+     "sha": "d44e5fe231"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d44e5fe231 (guided)",
+     "sha": "d44e5fe231"
+    }
+   ],
+   "commits": 3,
+   "branch": "scour176-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 376,
+     "total": 376
+    },
+    "tip": "ef1760aefb64890ba1c545efb65ab94c44c0907e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 14.937566666666667,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 176,
+   "area": "rapier.frames"
+  },
+  {
+   "run": 177,
+   "area": "core.geometry.sphere"
+  }
+ ]
+}
