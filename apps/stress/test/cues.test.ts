@@ -28,11 +28,13 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   return { s, trace };
 };
 
-test('the cue stack shows the levels a plain model of the cue sheet gives', () => {
+test('the cue stack shows the levels a plain model of the cue sheet gives', async () => {
   const { s } = play('cues', 0.1, 1200);
   // Blits departing from blending.mdx's reading of `from: 'current'` is a finding the check reports
   // once; the model then holds blits to the reading it implements.
-  const fails = s.check().filter((f) => f.kind === 'fail' && f.key !== 'cues/from-current-speed');
+  const fails = (await s.check()).filter(
+    (f) => f.kind === 'fail' && f.key !== 'cues/from-current-speed',
+  );
   expect(fails).toEqual([]);
   expect(s.stats().gos).toBeGreaterThan(2);
   s.close();
@@ -75,7 +77,7 @@ function checked(s: ReturnType<typeof cueDesk>, frames: number): void {
   }
 }
 
-test('keeps a manual BACK fade after the canceled follow would have started', () => {
+test('keeps a manual BACK fade after the canceled follow would have started', async () => {
   const s = cueDesk(
     fixture(
       [cue(100, 320), cue(210, 500), cue(320, 300, 600.37)],
@@ -89,13 +91,13 @@ test('keeps a manual BACK fade after the canceled follow would have started', ()
   try {
     checked(s, 230);
     expect(s.stats()).toMatchObject({ backs: 1, follows: 0 });
-    expect(s.check()).toEqual([]);
+    expect(await s.check()).toEqual([]);
   } finally {
     s.close();
   }
 });
 
-test('a second BACK fades out the first BACK at the rise weight it reached', () => {
+test('a second BACK fades out the first BACK at the rise weight it reached', async () => {
   const s = cueDesk(
     fixture(
       [cue(100, 320), cue(210, 500), cue(320, 300)],
@@ -111,13 +113,13 @@ test('a second BACK fades out the first BACK at the rise weight it reached', () 
   try {
     checked(s, 450);
     expect(s.stats().backs).toBe(2);
-    expect(s.check()).toEqual([]);
+    expect(await s.check()).toEqual([]);
   } finally {
     s.close();
   }
 });
 
-test('counts a started follow before another button press and keeps it after BACK', () => {
+test('counts a started follow before another button press and keeps it after BACK', async () => {
   const s = cueDesk(
     fixture(
       [cue(100, 320), cue(210, 500, 100.37)],
@@ -136,7 +138,7 @@ test('counts a started follow before another button press and keeps it after BAC
       if (f === 35) expect(s.stats()).toMatchObject({ cue: 1, follows: 1, backs: 0 });
     }
     expect(s.stats()).toMatchObject({ cue: 0, follows: 1, backs: 1 });
-    expect(s.check()).toEqual([]);
+    expect(await s.check()).toEqual([]);
   } finally {
     s.close();
   }

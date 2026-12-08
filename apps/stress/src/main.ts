@@ -13,8 +13,8 @@ const blurb = $<HTMLElement>('blurb');
 const ctx = stage.getContext('2d') as CanvasRenderingContext2D;
 
 // blits' debug panel, over every mix the scenarios name, as on the site.
-if (new URLSearchParams(location.search).has('panel'))
-  void import('@msb235/blits-panel').then(({ mount }) => mount());
+const debug = new URLSearchParams(location.search).has('panel');
+if (debug) void import('@msb235/blits-panel').then(({ mount }) => mount());
 
 const SHOW_EVERY = 6;
 /** Frames one animation callback steps at most. */
@@ -48,7 +48,7 @@ if (!(pick.value in scenarios)) pick.value = 'heatmap';
 /** Installs a run only after its replacement can be made. */
 function replace(settings: RunSettings): void {
   const entry = scenarios[settings.name] as Entry;
-  const made = entry.make(settings);
+  const made = entry.make({ ...settings, debug });
   live?.close();
   live = made;
   running = settings;

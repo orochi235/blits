@@ -23,7 +23,7 @@ export interface Scenario {
   /** Counts worth recording each window: voices, subjects, anything the demo cares about. */
   stats(): Record<string, number>;
   /** Runs after the frames have played; empty when all is right. */
-  check(): Finding[];
+  check(): Finding[] | Promise<Finding[]>;
   /** Draws the current state, scaled to the canvas. Only the page calls it. */
   draw?(ctx: CanvasRenderingContext2D, w: number, h: number): void;
   close(): void;
@@ -37,6 +37,8 @@ export interface MakeOptions {
   lanes?: boolean;
   /** Frames the run will play, for demos that spread checks across it. */
   frames?: number;
+  /** Keep extra debug state when the browser opens the panel. */
+  debug?: boolean;
 }
 
 export type Make = (opts: MakeOptions) => Scenario;

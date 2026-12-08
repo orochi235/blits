@@ -12,8 +12,12 @@ import type { Series } from './path.js';
 export function weightSeriesFor(
   weights: ReadonlyMap<number, readonly number[]>,
   voices: readonly VoiceInfo[],
+  marks: readonly MarkInfo[] = [],
 ): Series[] {
-  const names = new Map(voices.map((v) => [v.id, v.name]));
+  const names = new Map<number, string>();
+  for (const m of marks)
+    if (m.voice !== null && m.name !== null && !names.has(m.voice)) names.set(m.voice, m.name);
+  for (const v of voices) if (v.name !== null) names.set(v.id, v.name);
   return [...weights].map(([id, w]) => ({
     id: String(id),
     label: names.get(id) ?? `#${id}`,
@@ -54,7 +58,7 @@ export function Plots({
       </div>
     );
   const unread = read[read.length - 1] === true ? ' · read, not shown' : '';
-  const weighed = weightSeriesFor(weights, voices);
+  const weighed = weightSeriesFor(weights, voices, marks);
   return (
     <div className="bp-plots">
       {plan}

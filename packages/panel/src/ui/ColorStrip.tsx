@@ -49,8 +49,11 @@ export function cellsOf(
   times.forEach((t, i) => {
     const c = colors[i];
     const at = x(t);
-    const next = i + 1 < times.length ? x(times[i + 1] as number) : at + 1;
-    if (c === undefined || next <= 0 || at > width) return;
+    const following = times[i + 1];
+    const projected = following === undefined ? Number.NaN : x(following);
+    const hasNext = Number.isFinite(projected);
+    if (!Number.isFinite(at) || at > width || (hasNext ? projected <= 0 : at < 0)) return;
+    const next = hasNext ? projected : at + 1;
     const x0 = Math.max(0, Math.min(width - 1, Math.floor(at)));
     const x1 = Math.min(width, Math.max(x0 + 1, Math.floor(next)));
     for (let last = cells.at(-1); last !== undefined && last.x1 > x0; last = cells.at(-1)) {
@@ -60,7 +63,7 @@ export function cellsOf(
       }
       cells.pop();
     }
-    cells.push({ x0, x1, colors: c });
+    if (c !== undefined) cells.push({ x0, x1, colors: c });
   });
   return cells;
 }

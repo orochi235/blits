@@ -113,13 +113,7 @@ older ones are not.
 "fixes" have impacted perf?" — there is no 2.0; v1.8.2 is the last release).** `bench/runs/2026-12-07-v1.8.2-vs-7eac013f.txt`
 (teitou, 5 rounds, FRAMES=1500; reduce with `node bench/lineage.mjs <file> [kB]`): runs not overlapping, `blend`
 10k×3 +81% (kB/frame ×4.95), `back` 1k×3 +52%, `churn` +29%, `seek` 10k×3 +13%, `swap` +13%, `rest` +10%; most
-other rows +3–8% with overlap. Mike said "ok" to bisecting `blend`, `back` and `churn`: three `onto` jobs
-(`blits-bisect-<row>`, `onto jobs`) run `bench/bisect.sh v1.8.2 7eac013f <row> 3`, output in
-`/private/tmp/claude-501/s/035224027589/scratchpad/bisect-<row>.txt` (outside the synced tree on purpose:
-writing into it during upload fails the hash check). Next: read each "first slow:" line (a merge prints the
-branch range to bisect next), copy the outputs into `bench/runs/`, and report the culprit commits to Mike.
-The fix should keep the behavior the scour ruling asked for; measure the fix against its parent with
-`AB_EACH=1 bench/ab.sh`.
+other rows +3–8% with overlap. Bisected (`bench/runs/2026-12-07-bisect-since-v1.8.2.txt`): `blend` was `8dc48cb4` (scour D9), fixed in `a60bb950` (9.6 → 5.6 ms, 10.2 → 2.8 MB a frame). `back` was `0eff383f`'s per-step time in `tick`; unfixed, a `[maintainer]` entry in `docs/TODO.md` Speed with the options. `churn` rose gradually, no one commit. `bench/bisect.sh` takes `BISECT_ON=kB` for rows whose time is too noisy to split. Not yet re-measured: `seek`, `swap`, `rest`.
 
 Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
 `HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.

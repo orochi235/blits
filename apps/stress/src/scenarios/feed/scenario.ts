@@ -1,6 +1,7 @@
-import { type Handle, keys, kit, max, mix, mul, spring, sum } from '@msb235/blits';
+import { type Handle, keys, kit, max, mix, spring, sum } from '@msb235/blits';
 import { type Rng, rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
+import { createHistory as tape } from '@weasel-js/history';
 import { poisson } from './poisson';
 import { draw } from './view';
 
@@ -18,23 +19,25 @@ interface Item {
   /** Index in `all`. */
   at: number;
   gone: boolean;
+  /** Whether this departing item was visible when it left the feed. */
+  visibleExit?: boolean;
   entrance?: Handle<Item>;
   /** The `done` hooked when the item departed. */
   done?: Promise<void>;
   resolved?: boolean;
 }
 
-const ITEM = kit<Pose>({ y: sum(), alpha: mul(), shown: max() });
+const ITEM = kit<Pose>({ y: sum(), alpha: sum(), shown: max() });
 const FRAME_MS = 1000 / 60;
 const PER_SIZE = 100;
 /** Up to 100,000 simulated arrivals or departures per second. */
 export const MAX_FEED_SIZE = 1000;
 const TARGET = 400;
-const ROWS = 500;
 const ROW_PX = 20;
 const EVENT_FRAMES = 180;
 const FADE_MS = 200;
 const GRACE_FRAMES = 60;
+const HISTORY_MS = 10_000;
 const KEEP_DROPPED = 64;
 /** Steady state is an entrance per item plus the spring that moves them all (measured). */
 const STEADY_EXTRA = 1;
@@ -49,12 +52,17 @@ const entrance = keys<Item, Pose>(
   {},
 );
 
-export const feed: Make = ({ seed, size, lanes }) => {
+export const feed: Make = ({ seed, size, lanes, debug }) => {
   if (!Number.isFinite(size) || size <= 0 || size > MAX_FEED_SIZE)
     throw new RangeError(`feed size must be positive and at most ${MAX_FEED_SIZE}`);
   const rand: Rng = rng(seed);
   const perFrame = (size * PER_SIZE * FRAME_MS) / 1000;
-  const m = mix<Item, Pose>(ITEM, { name: 'feed', lanes });
+  const rows = TARGET + Math.ceil((2 * perFrame * FADE_MS) / FRAME_MS) + 1;
+  const m = mix<Item, Pose>(ITEM, {
+    name: 'feed',
+    lanes,
+    ...(debug ? { history: { ms: HISTORY_MS, tape } } : {}),
+  });
   m.sync(0);
   const move = spring<Item, Pose>('y', {
     from: (it) => it.row * ROW_PX,
@@ -67,12 +75,13 @@ export const feed: Make = ({ seed, size, lanes }) => {
   const leaving: Item[] = [];
   const pulled: Item[] = [];
   const dropped: Item[] = [];
-  const y = new Float64Array(ROWS);
-  const alpha = new Float64Array(ROWS);
-  const share = new Float64Array(ROWS);
+  const y = new Float64Array(rows);
+  const alpha = new Float64Array(rows);
+  const share = new Float64Array(rows);
   let nextId = 0;
   let events = 0;
   let frame = -1;
+  let lastDrop = -1;
   let filled = false;
   let maxVoices = 0;
   let overBudget: Finding | undefined;
@@ -119,6 +128,7 @@ export const feed: Make = ({ seed, size, lanes }) => {
       last.at = i;
     }
     if (it.row >= 0) {
+      it.visibleExit = true;
       const tail = list.pop() as Item;
       if (tail !== it) {
         list[it.row] = tail;
@@ -137,8 +147,7 @@ export const feed: Make = ({ seed, size, lanes }) => {
   function hook(it: Item, p: Promise<void>): void {
     it.done = p;
     void p.then(() => {
-      if (it.resolved) doubled++;
-      else resolved++;
+      resolved++;
       it.resolved = true;
       awaiting.delete(it);
     });
@@ -161,10 +170,14 @@ export const feed: Make = ({ seed, size, lanes }) => {
       const it = leaving[i] as Item;
       const h = it.entrance as Handle<Item>;
       if (h.state !== 'done') continue;
-      // A second promise would be a second resolution of one departure.
-      if (h.done !== it.done) hook(it, h.done);
+      const done = h.done;
+      if (done !== it.done)
+        void Promise.all([it.done, done]).then(() => {
+          doubled++;
+        });
       if (!it.resolved) awaiting.set(it, frame);
       m.drop(it);
+      lastDrop = frame;
       leaving[i] = leaving[leaving.length - 1] as Item;
       leaving.pop();
       dropped.push(it);
@@ -176,7 +189,7 @@ export const feed: Make = ({ seed, size, lanes }) => {
     frame = f;
     if (churn) {
       const arrivals = poisson(rand, perFrame);
-      for (let k = 0; k < arrivals && all.length < ROWS - leaving.length; k++) arrive();
+      for (let k = 0; k < arrivals && all.length < rows - leaving.length; k++) arrive();
       if (all.length >= TARGET) filled = true;
       if (filled) {
         const due = Math.max(0, perFrame + (all.length - TARGET) * 0.05);
@@ -185,8 +198,8 @@ export const feed: Make = ({ seed, size, lanes }) => {
       }
       if (f > 0 && f % EVENT_FRAMES === 0) reshuffle();
     }
-    release();
     m.sync(f * FRAME_MS);
+    release();
     const voices = m.voices().length;
     if (voices > maxVoices) maxVoices = voices;
     const items = all.length + leaving.length;
@@ -211,8 +224,12 @@ export const feed: Make = ({ seed, size, lanes }) => {
     }
   }
 
-  function check(): Finding[] {
-    for (let g = 1; g <= GRACE_FRAMES; g++) advance(frame + 1, false);
+  async function check(): Promise<Finding[]> {
+    const began = frame;
+    while (frame - Math.max(began, lastDrop) <= GRACE_FRAMES) {
+      advance(frame + 1, false);
+      await null;
+    }
     const found: Finding[] = overBudget ? [overBudget] : [];
     if (late) {
       found.push(
@@ -254,21 +271,24 @@ export const feed: Make = ({ seed, size, lanes }) => {
     return found;
   }
 
+  function pullVisible(): void {
+    pulled.length = 0;
+    for (const it of list) pulled.push(it);
+    for (const it of leaving) if (it.visibleExit) pulled.push(it);
+    m.pull(pulled, { y, alpha });
+  }
+
   const scenario: Scenario = {
     name: 'feed',
     frameMs: FRAME_MS,
-    width: ROWS * 2,
+    width: rows * 2,
     step: (f) => advance(f, true),
     read: (out) => {
-      pulled.length = 0;
-      for (const it of list) pulled.push(it);
-      for (const it of leaving) pulled.push(it);
-      if (pulled.length > ROWS) pulled.length = ROWS;
-      m.pull(pulled, { y, alpha });
+      pullVisible();
       y.fill(Number.NaN, pulled.length);
       alpha.fill(Number.NaN, pulled.length);
       out.set(y, 0);
-      out.set(alpha, ROWS);
+      out.set(alpha, rows);
     },
     stats: () => ({
       voices: m.voices().length,
@@ -282,10 +302,9 @@ export const feed: Make = ({ seed, size, lanes }) => {
     }),
     check,
     draw: (ctx, w, h) => {
-      const rows = [...list, ...leaving].slice(0, ROWS);
-      m.pull(rows, { y, alpha });
-      for (let i = 0; i < rows.length; i++) share[i] = (((rows[i] as Item).id * 37) % 97) / 97;
-      draw(ctx, w, h, rows.length, { y, alpha, share }, ROW_PX, list.length);
+      pullVisible();
+      for (let i = 0; i < pulled.length; i++) share[i] = (((pulled[i] as Item).id * 37) % 97) / 97;
+      draw(ctx, w, h, pulled.length, { y, alpha, share }, ROW_PX, list.length, rows);
     },
     close: () => m.close(),
   };

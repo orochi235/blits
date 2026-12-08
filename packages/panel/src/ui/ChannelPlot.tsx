@@ -41,8 +41,12 @@ export function ChannelPlot({
   height = 90,
 }: ChannelPlotProps) {
   const clip = `bp-clip${useId().replace(/[^\w-]/g, '')}`;
-  const [yMin, yMax] = insetRange(rangeOf(series), LABEL_ROOM, height);
   const [xMin, xMax] = timeSpan(times, span);
+  const [yMin, yMax] = insetRange(
+    rangeOf(series, { times, span: [xMin, xMax] }),
+    LABEL_ROOM,
+    height,
+  );
   const range = { xMin, xMax, yMin, yMax };
   const size = { width, height };
   const x = (t: number) => modelToPlot({ x: t, y: yMin }, range, size).x;
