@@ -440,3 +440,42 @@ it('does not reuse a backward crossing from before a rebuild seek', () => {
   h.seek(-20);
   expect(pastRunBack(voice, 0)).toBeNaN();
 });
+
+it('restores a reverse-frozen voice to the same state in its recorded frame', () => {
+  const m = mix<Part, Pose>(PART, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const h = m.cue({ patch: ramp(), rate: -1, freeze: 'before' });
+  m.sync(120);
+  const frame = m.seq;
+  expect(h.state).toBe('frozen');
+  m.sync(200);
+  m.seek({ frame });
+  expect(h.state).toBe('frozen');
+  expect(m.probe(part).crawl).toBe(10);
+});
+
+it.each([true, false])(
+  'shows only the first frame before a pending seeked cue, lanes %s',
+  (lanes) => {
+    const m = mix<Part, Pose>(PART, { lanes });
+    m.sync(0);
+    const h = m.cue({ patch: ramp(), start: 200, seek: 50, freeze: 'before' });
+    expect(h.state).toBe('pending');
+    expect(m.probe(part).crawl).toBe(10);
+    m.sync(200);
+    expect(m.probe(part).crawl).toBeCloseTo(15);
+  },
+);
+
+it.each([true, false])(
+  'hides a voice above its last pass while its ramp still runs backward, lanes %s',
+  (lanes) => {
+    const m = mix<Part, Pose>(PART, { lanes, history: { ms: 1000, tape } });
+    m.sync(0);
+    const h = m.cue({ patch: ramp(), rate: -1, seek: 200 });
+    expect(m.probe(part).crawl).toBe(0);
+    h.ramp(1, 100);
+    m.sync(10);
+    expect(m.probe(part).crawl).toBe(0);
+  },
+);

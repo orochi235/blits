@@ -47,6 +47,7 @@ import {
 import {
   childPlayed,
   Holding,
+  heading,
   mixTime,
   ownedElapsed,
   ownerPatch,
@@ -752,7 +753,10 @@ export class Voice<I, O> {
       !(cut !== undefined && within(cut, this.begunSeq, true))
     )
       return 'pending';
-    if (this.freezesAfter && this.elapsedAt(t) >= this.span + this.latest) return 'frozen';
+    const elapsed = this.elapsedAt(t);
+    if (heading(this, t) < 0) {
+      if (this.freezesBefore && !this.beginless && elapsed <= this.soonest) return 'frozen';
+    } else if (this.freezesAfter && elapsed >= this.span + this.latest) return 'frozen';
     return 'live';
   }
 
@@ -770,9 +774,9 @@ export class Voice<I, O> {
     if (this.skipped && ownerReading(this.owner as Voice<I, O>, now) < this.start) return true;
     const at = this.elapsedAt(now);
     const end = this.span + this.latest;
-    const back = this.backs !== (this.owner !== null && turnedBack(this));
-    if (at > end || (at === end && !back)) return true;
-    return !this.beginless && (at < this.soonest || (at === this.soonest && back));
+    const way = heading(this, now);
+    if (at > end || (at === end && way >= 0)) return true;
+    return !this.beginless && (at < this.soonest || (at === this.soonest && way <= 0));
   }
 
   /**
@@ -837,16 +841,26 @@ export class Voice<I, O> {
     return !this.freezesAfter && this.backs !== (this.owner !== null && turnedBack(this));
   }
 
+  /** The actual direction of a ramp at this frame decides whether the last pass is still ahead. */
+  hidesPastAt(now: number): boolean {
+    if (this.freezesAfter) return false;
+    const way = heading(this, now);
+    return way < 0 || (way === 0 && this.hidesPast);
+  }
+
   /** A subject's voice time at `raw` once the voice's freezes apply; NaN where it shows nothing. */
-  shownAt(raw: number): number {
+  shownAt(raw: number, now: number): number {
     if (this.beginless) return raw;
-    if (raw > this.span && this.hidesPast) return Number.NaN;
+    if (raw > this.span && this.hidesPastAt(now)) return Number.NaN;
     return frozenTime(raw, this.holdsFirst, this.freezesAfter, this.span);
   }
 
   /** The time a subject at voice time `raw` shows, `early` as `before` says; NaN where it shows nothing. */
-  shownTime(raw: number, early: boolean): number {
-    return early && !this.holdsFirst ? Number.NaN : this.shownAt(raw);
+  shownTime(raw: number, early: boolean, now: number): number {
+    if (!early) return this.shownAt(raw, now);
+    if (!this.holdsFirst) return Number.NaN;
+    // An owned voice fading at the end it opened from still holds that last frame.
+    return this.out?.opening === true ? this.shownAt(raw, now) : 0;
   }
 
   /** Records this voice's controls as they stand, from mix time `at` in frame `seq`. */

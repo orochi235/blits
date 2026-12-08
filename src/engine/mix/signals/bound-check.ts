@@ -57,7 +57,7 @@ export function check<I, O>(b: Bound<I, O>, list: Int32Array, n: number): void {
     const held = voice.subjects.get(subject);
     if (!(held?.reaches ?? mix.aims(voice, subject))) continue;
     const raw = voice.rawAt(now, held?.delay ?? delayAhead(mix, voice, subject, false));
-    const elapsed = voice.shownTime(raw, voice.before(raw, now));
+    const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
     if (Number.isNaN(elapsed)) continue;
     setting.pass = passAt(elapsed, voice.duration, voice.passes);
     const remap = voice.remap;

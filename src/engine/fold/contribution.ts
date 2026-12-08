@@ -106,7 +106,7 @@ export function contribution<I, O>(
 
   const raw = voice.rawAt(now, held.delay);
   const early = voice.before(raw, now);
-  const elapsed = voice.shownTime(raw, early);
+  const elapsed = voice.shownTime(raw, early, now);
   if (Number.isNaN(elapsed)) {
     // Kept as made, so a seek back into its wait puts it back rather than meeting it again later.
     if (held.snaps === undefined && this.opts.history !== undefined)
@@ -425,7 +425,7 @@ export function tick<I, O>(
     for (n++; n <= due; n++) {
       setting.timestamp = held.since + n * tick;
       const raw = voice.elapsedAt(setting.timestamp) - held.delay;
-      const elapsed = voice.shownAt(raw);
+      const elapsed = voice.shownAt(raw, setting.timestamp);
       setting.elapsed =
         remap === null ? elapsed : sourceOf(remap, phaseOf(elapsed, duration, voice.passes));
       setting.pass = passAt(elapsed, duration, voice.passes);
@@ -604,7 +604,7 @@ export function slopeFor<I, O>(
   const remap = voice.remap;
   const duration = voice.duration;
   const raw = voice.rawAt(at, voice.subjects.get(subject)?.delay ?? 0);
-  const phase = phaseOf(voice.shownAt(raw), duration, voice.passes);
+  const phase = phaseOf(voice.shownTime(raw, voice.before(raw, at), at), duration, voice.passes);
   const speed =
     clockSpeed(voice, at) *
     (remap === null ? 1 : duration > 0 ? remapSlope(remap, phase) / duration : 0);
@@ -701,7 +701,8 @@ export function read<I, O>(
     if (held.reaches && held.probed === now && held.delta && held.seeks === voice.seeks) {
       const setting = voice.setting;
       // The setting the probe that read the delta had, but for `dt`: a dry read advances nothing.
-      const elapsed = voice.shownAt(voice.rawAt(now, held.delay));
+      const raw = voice.rawAt(now, held.delay);
+      const elapsed = voice.shownTime(raw, voice.before(raw, now), now);
       const remap = voice.remap;
       setting.timestamp = now;
       setting.dt = 0;

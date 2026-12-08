@@ -191,3 +191,15 @@ describe.each([true, false])('an owner’s played, lanes %s', (lanes) => {
     expect(await o.played).toBe(true);
   });
 });
+
+it('keeps a quiet child hidden while paused exactly at the start edge', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ patch: ramp, owner, rate: -1, fade: { out: 0 } });
+  m.sync(100);
+  expect(m.probe(a).y).toBe(0);
+  child.rate = 0;
+  m.sync(110);
+  expect(m.probe(a).y).toBe(0);
+});

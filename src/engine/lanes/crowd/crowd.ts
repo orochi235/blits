@@ -339,7 +339,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
           ? 0
           : Number.NaN
         : elapsed > voice.span
-          ? voice.hidesPast
+          ? voice.hidesPastAt(now)
             ? Number.NaN
             : voice.freezesAfter
               ? voice.span
@@ -506,7 +506,7 @@ function copyVoice<I, O>(c: Crowd<I, O>, p: number): number {
   if (
     v.freezesBefore ||
     v.freezesAfter ||
-    (v.motion === undefined && (v.owner !== null || v.hidesPast))
+    (v.motion === undefined && (v.owner !== null || v.turns || v.hidesPast))
   )
     f |= Flag.FREEZES;
   if (
