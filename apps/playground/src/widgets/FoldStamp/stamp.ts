@@ -56,6 +56,9 @@ export function stampSvg({
   const hue = encode === 'hue' || encode === 'both';
   const fade = encode === 'opacity' || encode === 'both';
   const at = (u: number) => (PAD + u * (1 - 2 * PAD)) * size;
+  const glowing = line === 'glowing';
+  // Each curve adds its light to the curves already drawn.
+  const blend = glowing ? ' style="mix-blend-mode:plus-lighter"' : '';
   const paths = stampCurves(rule, look.count, weight)
     .map((c) => {
       const d = c.runs
@@ -67,13 +70,10 @@ export function stampSvg({
         .join('');
       const stroke = hue ? RAMPS[ramp](c.t) : look.ink;
       const opacity = fade ? 0.12 + c.t * 0.78 : look.opacity;
-      return `<path d="${d}" stroke="${stroke}" stroke-opacity="${opacity.toFixed(2)}"/>`;
+      return `<path d="${d}" stroke="${stroke}" stroke-opacity="${opacity.toFixed(2)}"${blend}/>`;
     })
     .join('');
-  const glowing = line === 'glowing';
-  // Overlapping curves add light, so where they crowd the stamp burns toward white.
-  const blend = glowing ? ' style="mix-blend-mode:plus-lighter"' : '';
-  const lines = `<g${blend}>${paths}</g>`;
+  const lines = `<g>${paths}</g>`;
   const halo = glowing
     ? `<filter id="g" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${(1.4 * size) / 128}"/></filter><g filter="url(#g)">${lines}</g>`
     : '';

@@ -2,6 +2,9 @@ import { flowOf } from '@pg/blits/flow';
 import crossfade from '@pg/blits/presets/crossfade';
 import staggerWave from '@pg/blits/presets/stagger-wave';
 import { delaysOf, stampDelays, stampWeights } from '@pg/blits/stamps';
+import { stampCurves } from '@pg/widgets/FoldStamp/curves';
+import { gridHeight, gridSvg } from '@pg/widgets/FoldStamp/grid';
+import { stampSvg } from '@pg/widgets/FoldStamp/stamp';
 import { describe, expect, it } from 'vitest';
 
 describe('delaysOf', () => {
@@ -85,4 +88,64 @@ it('clears stale delay data when the replacement stagger cannot compile', () => 
   expect(step).toBeDefined();
   expect(step?.grid).toBeUndefined();
   expect(step?.params?.some(([name]) => name === 'spread')).not.toBe(true);
+});
+
+it('plots a last rule at the given weight against the held value', () => {
+  expect(stampCurves('last', 2, 0, 2).map((c) => c.runs)).toEqual([
+    [
+      [
+        [0, 0],
+        [0.5, 0.5],
+        [1, 1],
+      ],
+    ],
+    [
+      [
+        [0, 0],
+        [0.5, 0.5],
+        [1, 1],
+      ],
+    ],
+  ]);
+  expect(stampCurves('last', 2, 1, 2).map((c) => c.runs)).toEqual([
+    [
+      [
+        [0, 0.25],
+        [0.5, 0.25],
+        [1, 0.25],
+      ],
+    ],
+    [
+      [
+        [0, 0.75],
+        [0.5, 0.75],
+        [1, 0.75],
+      ],
+    ],
+  ]);
+});
+
+it('blends glowing paths individually', () => {
+  const svg = stampSvg({ rule: 'sum', weight: 0 });
+  expect(svg.match(/<path[^>]+mix-blend-mode:plus-lighter/g)).toHaveLength(44);
+  expect(stampSvg({ rule: 'sum', line: 'bold' })).not.toContain('plus-lighter');
+});
+
+it('keeps tall grid proportions and sizes an empty ring for its cell', () => {
+  expect(gridHeight(1, 8, 48)).toBe(384);
+  const ring = gridSvg({ cols: 64, rows: 1, values: [NaN], size: 96 }).match(
+    /r="([\d.]+)" fill="none" stroke="#45596a" stroke-width="([\d.]+)"/,
+  );
+  expect(Number(ring?.[2])).toBeGreaterThan(0);
+  expect(Number(ring?.[2])).toBeLessThan(Number(ring?.[1]));
+});
+
+it('ranges over large grids and finite extremes without clipping the glow to the dot group', () => {
+  const size = 512;
+  const large = gridSvg({ cols: size, rows: size, values: Array(size * size).fill(0) });
+  expect(large.indexOf('<circle')).toBeGreaterThan(0);
+  const extremes = gridSvg({ cols: 2, rows: 1, values: [-1e308, 1e308] });
+  expect(extremes).toContain('hsl(205 95% 66%)');
+  expect(extremes).toContain('hsl(320 95% 66%)');
+  expect(extremes).toContain('filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="64"');
 });

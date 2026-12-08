@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { compose } from '@brand/glyphs.js';
 import { logoHues } from '@brand/hues.js';
-import { input, type SpanHandle } from '@msb235/blits';
+import { input, type SpanHandle, toHex } from '@msb235/blits';
 import { compile } from '@pg/blits/compile';
 import type { Expr } from '@pg/blits/composition';
 import { compileExpr, scopeOf } from '@pg/blits/expr';
+import { flowOf } from '@pg/blits/flow';
 import { FRAME } from '@pg/blits/frame';
 import { load } from '@pg/blits/load';
 import { Player } from '@pg/blits/player';
@@ -42,6 +43,24 @@ it('freeze handover: rise freezes, then fades out as drop starts', () => {
   expect([state('rise'), state('drop')]).toEqual(['fading', 'live']);
   p.seek(2600);
   expect([state('rise'), state('drop')]).toEqual(['done', 'live']);
+});
+
+it('freeze handover: fades the gold continuously toward the stage color', () => {
+  const comp = PRESETS.find((x) => x.name === 'freeze handover')?.comp;
+  if (!comp) throw new Error('no freeze handover');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  const subject = subjects[0] as Subject;
+  const colorAt = (at: number) => {
+    p.seek(at);
+    return toHex(p.built.mix.probe(subject).color, 0x223344);
+  };
+  const full = colorAt(1900);
+  expect(full).toBe(0xffd36b);
+  const partial = colorAt(2200);
+  expect(partial).not.toBe(full);
+  expect(partial).not.toBe(0x223344);
+  expect(colorAt(2500)).toBe(0x223344);
 });
 
 it('owner fade: the owner fades its voices in and out as one', () => {
@@ -124,6 +143,36 @@ it('bounded glow: the glow follows the pointer, and a replay starts it where the
   expect(p.columns.glow[at(1, 0)]).toBeGreaterThan(0);
 });
 
+it('bounded glow: shimmer is already staggered at the loop seam and the spot tints gradually', () => {
+  const comp = PRESETS.find((x) => x.name === 'bounded glow')?.comp;
+  if (!comp) throw new Error('no bounded glow');
+  const subjects = subjectsOf(comp.stage);
+  const p = new Player(() => compile(comp, subjects), subjects, { levels: [] });
+  p.seek(comp.length - FRAME);
+  const lastFrame = Array.from(p.columns.opacity.subarray(0, 2));
+  p.seek(comp.length);
+  const seam = Array.from(p.columns.opacity.subarray(0, 2));
+  p.lap(comp.length);
+  expect(Array.from(p.columns.opacity.subarray(0, 2))).toEqual(seam);
+  for (const [i, value] of lastFrame.entries())
+    expect(Math.abs(value - (seam[i] as number))).toBeLessThan(0.01);
+  expect(p.columns.opacity[1]).toBeLessThan(1);
+  p.point(0, 0);
+  const tint = (col: number) => toHex(p.built.mix.probe(subjects[col] as Subject).color, 0x223344);
+  expect(tint(0)).toBe(0xffe08a);
+  expect(tint(5)).not.toBe(tint(0));
+  expect(tint(5)).not.toBe(tint(8));
+  expect(tint(8)).toBe(0x223344);
+});
+
+it('keeps the marks-and-hits counter on the flow diagram without an opacity wire', () => {
+  const comp = PRESETS.find((x) => x.name === 'marks and hits')?.comp;
+  if (!comp) throw new Error('no marks and hits');
+  const flow = flowOf(comp);
+  expect(flow.nodes.some((n) => n.label === 'count')).toBe(true);
+  expect(flow.nodes.some((n) => n.id === 'ch:opacity')).toBe(false);
+});
+
 it('every weight and blend built on a level stays an input, so a history records it', () => {
   for (const { name, comp } of PRESETS) {
     const scope = { ...scopeOf(comp.levels), around: () => input<Subject>(() => 1) };
@@ -151,6 +200,12 @@ describe('logo', () => {
     p.point(10, 5);
     return { p, subjects };
   };
+
+  it('fits whole rainbow turns in the score', () => {
+    const rainbow = comp.voices.find((v) => v.id === 'rainbow');
+    if (rainbow?.patch.kind !== 'fn') throw new Error('no rainbow');
+    expect(comp.length % rainbow.patch.period).toBe(0);
+  });
 
   it("turns its hues on the rail sign's whole board, the rows below the word included", () => {
     const voice = comp.voices.find((v) => v.id === 'hues');
