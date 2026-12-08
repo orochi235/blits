@@ -1,0 +1,155 @@
+{
+ "run": 179,
+ "area": "core.lanes.lanes",
+ "commit": "e07a37a58de48ffdaf1442c99ec03185cf76a009",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:10:43.228Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "e07a37a58de48ffdaf1442c99ec03185cf76a009",
+   "defects": [
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/lanes.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/keys/fill.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/meet.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/meet.ts",
+      "src/engine/lanes/lanes.ts",
+      "src/engine/lanes/keys/fill.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/off.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D4",
+     "verdict": "not fixed",
+     "line": "[D4] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 227f96d05b (guided)",
+     "sha": "227f96d05b"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 227f96d05b (guided)",
+     "sha": "227f96d05b"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 227f96d05b (guided)",
+     "sha": "227f96d05b"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 227f96d05b (guided)",
+     "sha": "227f96d05b"
+    },
+    {
+     "id": "D7",
+     "verdict": "not fixed",
+     "line": "[D7] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 4,
+   "branch": "scour178-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 375,
+     "total": 375
+    },
+    "tip": "d5fa91c58b76145c25137d186498774bad3c2b44"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.609633333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 178,
+   "area": "core.lanes.crowd.crowd"
+  },
+  {
+   "run": 179,
+   "area": "core.lanes.lanes"
+  }
+ ]
+}
