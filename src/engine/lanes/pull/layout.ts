@@ -37,7 +37,14 @@ export function columnsOf<I, O>(mix: Mixer<I, O>, into: Columns<O>): Column[] {
   const columns: Column[] = [];
   mix.pullColumns ??= new Map();
   const known = mix.pullColumns;
-  for (const key of Object.keys(into)) {
+  const keys = new Set(Object.keys(into));
+  for (
+    let proto = Object.getPrototypeOf(into);
+    proto !== null && proto !== Object.prototype;
+    proto = Object.getPrototypeOf(proto)
+  )
+    for (const key of mix.names) if (Object.hasOwn(proto, key)) keys.add(key);
+  for (const key of keys) {
     const out = (into as Record<string, Float64Array | undefined>)[key];
     if (out === undefined) continue;
     const had = known.get(key);
@@ -67,4 +74,24 @@ export function columnsOf<I, O>(mix: Mixer<I, O>, into: Columns<O>): Column[] {
     columns.push({ ...column, out });
   }
   return columns;
+}
+
+/** Whether row-major and column-major writes would visit the same destination twice. */
+export function overlaps(columns: readonly Column[], rows: number): boolean {
+  for (let i = 0; i < columns.length; i++) {
+    const a = columns[i] as Column;
+    const start = a.out.byteOffset;
+    const end = start + rows * a.axes * Float64Array.BYTES_PER_ELEMENT;
+    for (let j = 0; j < i; j++) {
+      const b = columns[j] as Column;
+      const other = b.out.byteOffset;
+      if (
+        a.out.buffer === b.out.buffer &&
+        start < other + rows * b.axes * Float64Array.BYTES_PER_ELEMENT &&
+        other < end
+      )
+        return true;
+    }
+  }
+  return false;
 }

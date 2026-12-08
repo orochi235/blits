@@ -17,6 +17,7 @@ export function pullRun<I, O>(
   was: readonly I[],
   since: number,
   from: number,
+  size: number,
   columns: readonly Column[],
   now: number,
   version: number,
@@ -46,7 +47,7 @@ export function pullRun<I, O>(
   const unprobed = lanes.probes === frame;
   const stamp = lanes.probes;
   queueFor(lanes, columns, slots);
-  room(lanes, lanes.queued + list.length - from);
+  room(lanes, lanes.queued + size - from);
   let n = from;
   // The run being gathered: its first slot and row, and how far it has reached.
   let first = -1;
@@ -55,7 +56,7 @@ export function pullRun<I, O>(
   let lo = lanes.cap;
   let hi = 0;
   let apart = true;
-  for (; n < list.length; n++) {
+  for (; n < size; n++) {
     const subject = list[n] as I;
     if (was[n] !== subject) break;
     const slot = slots[n] as number;

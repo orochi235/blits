@@ -6,7 +6,7 @@ import { readEarly } from '../../mix/debug/early-reads.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Lanes } from '../lanes.js';
-import { type Column, columnsOf } from './layout.js';
+import { type Column, columnsOf, overlaps } from './layout.js';
 import { Probes, Trail } from './trail.js';
 
 /** What `pull` remembers at a position it has read no subject at. */
@@ -75,6 +75,30 @@ export function pull<I, O>(
   into: Columns<O>,
   read?: PullRead<I>,
 ): void {
+  const nested = mix.pullDepth++ > 0;
+  try {
+    pullBatch(mix, subjects, into, nested, read);
+  } finally {
+    mix.pullDepth--;
+  }
+}
+
+interface Batch<I, O> {
+  was: I[];
+  heads: (Subject<unknown> | undefined)[];
+  slots: Int32Array;
+  scratch: O;
+  size: number;
+  nested: boolean;
+}
+
+function pullBatch<I, O>(
+  mix: Mixer<I, O>,
+  subjects: Iterable<I>,
+  into: Columns<O>,
+  nested: boolean,
+  read?: PullRead<I>,
+): void {
   const columns = columnsOf(mix, into);
   let room = Number.POSITIVE_INFINITY;
   let tightest = '';
@@ -95,63 +119,65 @@ export function pull<I, O>(
     for (const subject of iterable) if (taken.push(subject) > room) break;
     list = taken;
   }
-  if (list.length > room)
+  const size = list.length;
+  if (size > room)
     throw new RangeError(
       `blits: pull's array for ${tightest} has room for ${room} subjects, and was given more`,
     );
-  const lanes = mix.lanes;
+  const lanes = nested ? null : mix.lanes;
   const now = mix.now;
-  if (mix.scratch === undefined) mix.scratch = mix.pose();
-  const whole = lanes !== null && !mix.wantsPose;
-  // An array read again in the same order reuses each position's chain head while it is current:
-  // all of them at once while nothing has relinked since the last pull, else one by one.
-  const was = mix.pulled;
-  const heads = mix.pulledHeads;
-  if (mix.pulledSlots.length < list.length) {
-    const slots = new Int32Array(Math.max(64, list.length)).fill(-1);
-    slots.set(mix.pulledSlots);
-    mix.pulledSlots = slots;
+  const whole = lanes !== null && !mix.wantsPose && !overlaps(columns, size);
+  // A nested pull must not replace the outer pull's partial pose, head cache or lane queue.
+  const was = nested ? [] : mix.pulled;
+  const heads = nested ? [] : mix.pulledHeads;
+  let slots = nested ? new Int32Array(size).fill(-1) : mix.pulledSlots;
+  if (slots.length < size) {
+    const grown = new Int32Array(Math.max(64, size)).fill(-1);
+    grown.set(slots);
+    slots = mix.pulledSlots = grown;
   }
-  // A position the list no longer has, or has anew, holds no head: its slot says so.
-  if (list.length < was.length) mix.pulledSlots.fill(-1, list.length, was.length);
-  // A new position holds a mark no subject equals: a hole would read as `undefined`, a subject.
-  for (let n = was.length; n < list.length; n++) was.push(UNREAD as I);
-  was.length = list.length;
-  heads.length = list.length;
+  if (size < was.length) slots.fill(-1, size, was.length);
+  for (let n = was.length; n < size; n++) was.push(UNREAD as I);
+  was.length = size;
+  heads.length = size;
+  const scratch = nested ? mix.pose() : (mix.scratch ??= mix.pose());
+  const batch = { was, heads, slots, scratch, size, nested };
   const version = mix.version;
   const relinks = mix.relinks;
   const live = !Number.isNaN(now);
-  const current = live && mix.pulledVersion === version && mix.pulledRelinks === relinks;
+  const current = !nested && live && mix.pulledVersion === version && mix.pulledRelinks === relinks;
   // Which remembered heads `pullRun` takes as current: all while nothing has changed; those
   // `unlink` has not stamped since `pulledRelinks` while the version they were linked at stands;
   // none otherwise.
   const since = current
     ? Number.POSITIVE_INFINITY
-    : live && mix.pulledVersion === version
+    : !nested && live && mix.pulledVersion === version
       ? mix.pulledRelinks
       : -1;
-  if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list);
+  if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list, size);
   const readSubjects: I[] | undefined = read === undefined ? undefined : [];
+  const trail = live && !mix.wantsPose && !mix.projecting ? (mix.pullTrail ??= new Trail()) : null;
+  trail?.begin();
   try {
-    readAll(mix, list, columns, live, current, since, whole, readSubjects);
-  } finally {
-    if (lanes !== null) {
-      lanes.pulling = 0;
-      lanes.pulls.flush(lanes);
+    try {
+      readAll(mix, list, columns, batch, live, current, since, whole, readSubjects);
+    } finally {
+      if (lanes !== null) {
+        lanes.pulling = 0;
+        lanes.pulls.flush(lanes);
+      }
     }
+    if (mix.owners !== null && lanes !== null)
+      for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
+    if (!mix.wantsPose) trail?.record(now, was, columns, size);
+  } finally {
+    trail?.end();
   }
-  if (mix.owners !== null && lanes !== null)
-    for (let i = 0; i < list.length; i++)
-      laneOwnerWeights(mix, list[i] as I, mix.pulledSlots[i] as number);
-  // Until a retarget asks for poses, none are kept, so the columns are, to give it a speed.
-  if (live && !mix.wantsPose && !mix.projecting) {
-    mix.pullTrail ??= new Trail();
-    mix.pullTrail.record(now, list, columns);
+  if (!nested) {
+    const unchanged = live && mix.version === version && mix.relinks === relinks;
+    mix.pulledVersion = unchanged ? version : Number.NaN;
+    mix.pulledRelinks = relinks;
   }
-  // Every head is current only if nothing relinked or changed version while they were read.
-  const unchanged = live && mix.version === version && mix.relinks === relinks;
-  mix.pulledVersion = unchanged ? version : Number.NaN;
-  mix.pulledRelinks = relinks;
   if (readSubjects !== undefined) read?.(readSubjects, columns);
 }
 
@@ -159,7 +185,12 @@ export function pull<I, O>(
  * Marks each subject `list` holds where the last pull read the same one, at the slot it read it
  * at, which `current` says still holds, as one this pull reads for certain.
  */
-function markRead<I, O>(mix: Mixer<I, O>, lanes: Lanes<I, O>, list: readonly I[]): void {
+function markRead<I, O>(
+  mix: Mixer<I, O>,
+  lanes: Lanes<I, O>,
+  list: readonly I[],
+  size: number,
+): void {
   if (lanes.readBy.length < lanes.cap) {
     const grown = new Int32Array(Math.max(64, lanes.cap * 2));
     grown.set(lanes.readBy);
@@ -169,7 +200,7 @@ function markRead<I, O>(mix: Mixer<I, O>, lanes: Lanes<I, O>, list: readonly I[]
   const was = mix.pulled;
   const slots = mix.pulledSlots;
   const at = ++lanes.pullCount;
-  for (let n = 0; n < list.length; n++) {
+  for (let n = 0; n < size; n++) {
     const slot = slots[n] as number;
     if (slot >= 0 && slot < marks.length && was[n] === list[n]) marks[slot] = at;
   }
@@ -185,23 +216,21 @@ function readAll<I, O>(
   mix: Mixer<I, O>,
   list: readonly I[],
   columns: readonly Column[],
+  batch: Batch<I, O>,
   live: boolean,
   current: boolean,
   since: number,
   whole: boolean,
   readSubjects?: I[],
 ): void {
-  const lanes = mix.lanes;
+  const { was, heads, slots, scratch, size, nested } = batch;
+  const lanes = nested ? null : mix.lanes;
   const now = mix.now;
-  const scratch = mix.scratch as O;
-  const was = mix.pulled;
-  const heads = mix.pulledHeads;
-  const slots = mix.pulledSlots;
   const version = mix.version;
   const relinks = mix.relinks;
   // Every subject read from the lanes, at the positions it had last time, goes in one run.
   const runs = live && whole;
-  for (let n = 0; n < list.length; n++) {
+  for (let n = 0; n < size; n++) {
     const ready = runs && !mix.wantsPose && version === mix.version && relinks === mix.relinks;
     if (ready) {
       n = (lanes as Lanes<I, O>).pulls.pullRun(
@@ -211,12 +240,13 @@ function readAll<I, O>(
         was,
         since,
         n,
+        size,
         columns,
         now,
         mix.version,
         readSubjects,
       );
-      if (n === list.length) break;
+      if (n === size) break;
     }
     const subject = list[n] as I;
     readSubjects?.push(subject);
@@ -238,7 +268,7 @@ function readAll<I, O>(
         // Unless the list shifted up past a removal, as `splice` leaves it: its numbers still run on
         // from this one, and renumbering each subject after the gap would cost a pass of the list.
         const d = slot - to;
-        const shifted = d > 0 && n + 1 < list.length && list[n + 1] === was[n + 1 + d];
+        const shifted = d > 0 && n + 1 < size && list[n + 1] === was[n + 1 + d];
         if (ready && slot >= 0 && slot !== to && to >= 0 && !shifted) {
           if ((lanes as Lanes<I, O>).pulls.renumber(mix, subject, head, to)) {
             // A position remembered at `to` held a dropped subject, whose number this hands on.

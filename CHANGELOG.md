@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Pulls preserve row order across overlapping columns, accept inherited output getters, and keep nested reads and mid-pull drops from overwriting their results or retarget history.
+
 - Spatial mutators reject calls made after a transport drops the mix.
 
 - Seeking back preserves the last lane qualification shown by a mix outline.
