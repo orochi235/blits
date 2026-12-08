@@ -205,14 +205,15 @@ Owner tags:
 
 Measure every change on the fleet before the next starts; `bench/README.md` has the method.
 
-- **[maintainer] `back` allocates 720 kB a frame more since `0eff383f`** (2026-12-07): that
-  commit's `tick` sets `setting.elapsed` and `setting.pass` before every step, as the scour73
-  ruling asked, and computing them (`elapsedAt`, `shownAt`, `passAt`, all inlined into `tick`'s
-  `try`) allocates though none of them does alone. `back:1000:3` went 2751 → 3447 kB a frame and
-  about +25% ms (measured; `bench/runs/2026-12-07-back-allocation.txt`). A voice copy's setting as
-  a class and the computation in its own function changed nothing. Open: compute the per-step
-  time only for a `step` that can see its setting (`step.length` of 0 or 4+), or take the cost.
-  A smaller, spread-out rise (2464 → 2740 kB) came before it across scour32–55; no one commit.
+- **[agent] Make a step's `setting.elapsed` and `setting.pass` lazy** (ruled 2026-12-08): since
+  `0eff383f`, `tick` computes both before every step, which costs `back:1000:3` 700 kB a frame and
+  30% of its time (1.45 → 1.03 ms with it skipped; `bench/README.md`, Regressions since v1.8.2).
+  Mike's call over gating on `step.length` or taking the cost: `tick` stores only the step's
+  timestamp, and `VoiceSetting`'s `elapsed` and `pass` become getters that compute on first read
+  (a setter for each, for the other writers in `weigh.ts`, `contribution.ts` and `bound-check.ts`).
+  A voice copy's setting is a spread literal (`Voice.copy`), which would drop the getters: make it
+  a `VoiceSetting` too. A host's `{ ...setting }` must still see values, so check what spreading a
+  setting with prototype getters gives before settling on them.
 
 - **[agent] Measure what `metSeq`, `bandLog` and `mix.sends` cost** (2026-11-24): the review
   pass added a field and a band-change log to every record, and a per-record send log under
