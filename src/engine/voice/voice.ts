@@ -265,6 +265,8 @@ export class Voice<I, O> {
   floorSeen = Number.NaN;
   /** Whether its patch has kept state on a record through `setting.keep`, which makes it stateful. */
   keeping = false;
+  /** `calls` for it, which never changes: undefined until first asked. */
+  callsLane: boolean | undefined = undefined;
   /** Subjects fading out of this voice alone, by the ramp each started; null while none are. */
   parts: Map<I, Parting> | null = null;
   /**

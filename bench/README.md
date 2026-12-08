@@ -262,6 +262,13 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   `tween` 0.950 → 0.824 ms, `keys` 1000×1 0.090 → 0.069, against 0.850 and 0.067 at `7eac013f`
   (`runs/2026-12-08-alias-check.txt`).
 
+- **A walk over every voice each frame one retires** (`1acf0324`, `retiredWriters`, which checks
+  that something still writes the retired voice's channels) cost `churn` 15% of its frame, asking
+  each voice's `calls` afresh. That answer never changes, so the voice keeps it: `churn`
+  1.503 → 1.199 ms, `swap` 2.802 → 2.552, `swapkeys` 2.000 → 1.702, against 1.028, 2.288 and 1.549
+  at `7eac013f` (`runs/2026-12-08-retired-writers.txt`). What is left is the walk itself, which
+  needs a count of each channel's writers to drop.
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,

@@ -254,11 +254,11 @@ export function setCallsOff(on: boolean): void {
  * CALLS_OFF, msb-uai, 2026-10-21).
  */
 export function calls<I, O>(v: Voice<I, O>, channels: readonly Channel<unknown>[]): boolean {
-  return (
+  v.callsLane ??=
     v.built === null &&
     v.motion === undefined &&
-    v.slots.every((s) => vector(channels[s] as Channel<unknown>))
-  );
+    v.slots.every((s) => vector(channels[s] as Channel<unknown>));
+  return v.callsLane;
 }
 
 /** A channel folding arrays with a rest, not `last`: what the rule was timed on. */
@@ -411,11 +411,17 @@ function retiredWriters<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[
   // A voice joining in this touch keeps a channel too: `retouch` lanes it there or qualifies.
   const joining = new Set(touched);
   const kept = new Set<number>();
-  for (const v of lanes.host.voices) {
+  const channels = lanes.host.channels;
+  // Run once a frame a voice retires, over every voice: `churn` spent 15% of its frame here.
+  const voices = lanes.host.voices;
+  for (let i = 0; i < voices.length; i++) {
+    const v = voices[i] as Voice<I, O>;
     if (v.state === 'done' || !(v.laned || joining.has(v))) continue;
-    for (const slot of v.slots) {
+    const slots = v.slots;
+    for (let k = 0; k < slots.length; k++) {
+      const slot = slots[k] as number;
       if (!lost.has(slot)) continue;
-      if (callsOff && calls(v, lanes.host.channels)) return true;
+      if (callsOff && calls(v, channels)) return true;
       kept.add(slot);
     }
   }
