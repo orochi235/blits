@@ -60,6 +60,13 @@ function covering(transport: Transport, t: number, seq?: number): NonNullable<Pa
     const last = pager.last;
     throw new HistoryMiss(last?.mix ?? '', last?.stream ?? 'history', t);
   }
+  if (
+    seq === undefined &&
+    t < transport.now &&
+    transport.frames.at(t) === undefined &&
+    !loaded.records.some((r) => r.stream === 'frame' && r.mix === '' && r.at <= t)
+  )
+    throw new HistoryMiss('', 'frame', t);
   for (const m of [...transport.members, ...transport.dropped.map((d) => d.mix)]) {
     const name = m.name ?? '';
     const id = m.outs?.missing(loaded.t, seq, (v) =>
@@ -107,7 +114,7 @@ function preparedFrame(transport: Transport, seq: number): Paged | undefined {
 }
 
 function whole(seq: number): void {
-  if (!Number.isInteger(seq))
+  if (!Number.isInteger(seq) || seq < 1)
     throw new RangeError(`blits: a frame is a number \`seq\` read, not ${seq}`);
 }
 
@@ -169,9 +176,14 @@ function unpageTransport(transport: Transport, records: readonly Paged[]): void 
     .sort((a, b) => a.seq - b.seq);
   transport.frames.set(before(frames, transport.frames.all()));
   const held = new Set(transport.announced.map((a) => a.order));
-  const marks = own
-    .filter((r) => r.stream === 'mark' && !held.has((r.data as Announced).order))
-    .map((r) => r.data as Announced);
+  const marks: Announced[] = [];
+  for (const r of own) {
+    if (r.stream !== 'mark') continue;
+    const mark = r.data as Announced;
+    if (held.has(mark.order)) continue;
+    held.add(mark.order);
+    marks.push(mark);
+  }
   if (marks.length > 0)
     transport.announced = [...marks, ...transport.announced].sort((a, b) => a.order - b.order);
 }
