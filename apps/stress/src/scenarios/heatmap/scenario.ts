@@ -102,7 +102,7 @@ export const heatmap: Make = (opts) => {
         found.push({
           kind: 'fail',
           at: frame + QUIET_FRAMES,
-          what: `cell ${i} read ${out[i]} ${QUIET_FRAMES} frames after its last tick; its target is ${live.target[i]}`,
+          what: `cell ${i} read ${out[i]} ${QUIET_FRAMES} frames after retargeting stopped; its target is ${live.target[i]}`,
         });
       }
     }
