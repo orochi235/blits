@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A probe keeps visiting later shared voices when a patch unshares an earlier one.
+
 - A subject’s mix releases role-band entries for roles that have retired.
 
 - A role turns off a rest-less channel when all its members stop writing that channel.

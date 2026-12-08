@@ -7,7 +7,7 @@ import { type RoleKey, roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Share } from '../../voice/records/everyone.js';
 import type { Voice } from '../../voice/voice.js';
-import { merged, unband } from '../fold.js';
+import { merged, shareAfter, unband } from '../fold.js';
 import { foldTaken } from '../vec/axes.js';
 import { keepDelta, roleScratch } from './role.js';
 
@@ -51,7 +51,7 @@ export function foldRoles<I, O>(
     k.n = 0;
     k.m = 0;
     k.names.length = 0;
-    const sharers = this.sharers;
+    let sharers = this.sharers;
     let q = 0;
     let at: Subject<unknown> | null = head;
     while (at !== null || q < sharers.length) {
@@ -71,10 +71,13 @@ export function foldRoles<I, O>(
       if (voice.id === except || voice.state === 'done') continue;
       const held: Subject<unknown> = rec;
       if (!mine) (this.share as Share).open(voice, held, head.slot);
+      const next = sharers[q];
       const read = this.read(voice, subject, now, dry, held);
       const delta = read === null || !(this.w > 0) ? read : keepDelta(voice, read);
       if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
       if (!mine) q = this.shared(voice, head.slot, held, q);
+      sharers = this.sharers;
+      if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
       const role = roleKey(voice);
       if (delta === null && (role === undefined || !held.reaches || voice.state === 'pending')) {
         if (role === undefined && !(held.weight > 0) && unband(held))
