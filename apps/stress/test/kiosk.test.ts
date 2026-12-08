@@ -39,18 +39,21 @@ test('seeds differ', () => {
 test('starts the old show fading at the incoming show timestamp', () => {
   const fade = vi.spyOn(VoiceHandle.prototype, 'fade');
   const cue = vi.spyOn(Mixer.prototype, 'cue');
+  const sync = vi.spyOn(Mixer.prototype, 'sync');
   const s = scenarios.kiosk?.make({ seed: 1, size: 1 });
   if (!s) throw new Error('kiosk');
   try {
     for (let f = 0; f <= 18_000; f++) s.step(f);
     expect(fade).toHaveBeenCalledTimes(1);
-    const incoming = cue.mock.calls.at(-1)?.[0]?.start;
-    expect(incoming).toBeTypeOf('number');
-    expect(fade).toHaveBeenCalledWith({ at: incoming });
+    const fadeOrder = fade.mock.invocationCallOrder[0] as number;
+    expect(sync.mock.invocationCallOrder.at(-1)).toBeLessThan(fadeOrder);
+    expect(cue.mock.invocationCallOrder.at(-1)).toBeGreaterThan(fadeOrder);
+    expect(fade).toHaveBeenCalledWith({ at: s.stats().now });
   } finally {
     s.close();
     fade.mockRestore();
     cue.mockRestore();
+    sync.mockRestore();
   }
 });
 

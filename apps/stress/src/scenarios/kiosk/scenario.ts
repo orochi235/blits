@@ -51,7 +51,7 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
   const host = (f: number) => f * FRAME_MS + hostGap;
 
   function show(f: number, pattern: number): void {
-    current?.fade({ at: host(f) });
+    current?.fade({ at: m.now });
     current = m.cue({
       patch: (shows[pattern] as Loop).patch,
       subjects: tiles,
@@ -122,11 +122,9 @@ export const kiosk: Make = ({ seed, size, lanes, browser }) => {
       skipped++;
     }
     if (f === 0) m.cue({ patch: clock.patch, subjects: clockTiles, loop: true, start: host(0) });
-    if (!halted) {
-      if (f % SWAP_EVERY === 0) show(f, f === 0 ? 0 : (showing + 1) % shows.length);
-      if (f % BURST_EVERY === burstAt) m.cue({ patch: burst, subjects: tiles });
-    }
+    if (!halted && f % BURST_EVERY === burstAt) m.cue({ patch: burst, subjects: tiles });
     m.sync(host(f));
+    if (!halted && f % SWAP_EVERY === 0) show(f, f === 0 ? 0 : (showing + 1) % shows.length);
     // An hour holds a whole number of show rotations, so advance the check by one show each hour.
     if (!halted && at === CHECK_AT + (hour(f) % shows.length) * SWAP_EVERY) checkpoint(f);
   }
