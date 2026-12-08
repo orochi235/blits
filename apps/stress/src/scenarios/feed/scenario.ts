@@ -290,7 +290,7 @@ export const feed: Make = ({ seed, size, lanes }) => {
     draw: (ctx, w, h) => {
       pullVisible();
       for (let i = 0; i < pulled.length; i++) share[i] = (((pulled[i] as Item).id * 37) % 97) / 97;
-      draw(ctx, w, h, pulled.length, { y, alpha, share }, ROW_PX, list.length);
+      draw(ctx, w, h, pulled.length, { y, alpha, share }, ROW_PX, list.length, rows);
     },
     close: () => m.close(),
   };

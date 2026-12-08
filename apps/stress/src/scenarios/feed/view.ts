@@ -5,7 +5,7 @@ interface Columns {
   share: Float64Array;
 }
 
-/** One bar per item at its `y`, faded by `alpha`, the list squeezed to fit; the first `listed` are on the list, the rest leaving. */
+/** One bar per item at its `y`, faded by `alpha`, the capacity squeezed to fit; the first `listed` are on the list, the rest leaving. */
 export function draw(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -14,8 +14,9 @@ export function draw(
   { y, alpha, share }: Columns,
   rowPx: number,
   listed: number,
+  rows: number,
 ): void {
-  const scale = Math.min(1, (h - 2) / (Math.max(listed, 1) * rowPx));
+  const scale = Math.min(1, (h - 2) / (rows * rowPx));
   const bar = Math.max(1, rowPx * scale - 1);
   for (let i = 0; i < n; i++) {
     const a = alpha[i] as number;
