@@ -14,7 +14,7 @@ export interface DeskPanelProps {
   player: Player;
   /** The selected voice's or group's id. */
   selected: string | null;
-  onVoice: (id: string) => void;
+  onVoice: (id: string | null) => void;
 }
 
 export function DeskPanel({ comp, faulted, player, selected, onVoice }: DeskPanelProps) {
@@ -34,7 +34,7 @@ export function DeskPanel({ comp, faulted, player, selected, onVoice }: DeskPane
             desk={litDesk(desk, samples.at(-1))}
             width={size.width}
             selected={selected}
-            onSelect={(id) => id !== null && onVoice(id)}
+            onSelect={onVoice}
           />
         )}
       </div>

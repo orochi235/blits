@@ -17,7 +17,7 @@ export interface DiagramTabsProps {
   player: Player;
   /** The selected voice's or group's id. */
   selected: string | null;
-  onVoice: (id: string) => void;
+  onVoice: (id: string | null) => void;
   onComp: (c: Composition) => void;
 }
 

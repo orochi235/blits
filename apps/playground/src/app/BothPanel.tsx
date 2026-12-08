@@ -20,7 +20,7 @@ export interface BothPanelProps {
   player: Player;
   /** The selected voice's or group's id. */
   selected: string | null;
-  onVoice: (id: string) => void;
+  onVoice: (id: string | null) => void;
   /** An edit made by joining two ports. */
   onComp: (c: Composition) => void;
 }
@@ -59,7 +59,8 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
   const nodeOf = (id: string) =>
     comp.groups?.some((g) => g.id === id) ? `group:${id}` : `voice:${id}`;
   const pick = (id: string | null) => {
-    if (id?.startsWith('voice:') || id?.startsWith('group:'))
+    if (id === null) onVoice(null);
+    else if (id.startsWith('voice:') || id.startsWith('group:'))
       onVoice(id.slice(id.indexOf(':') + 1));
   };
   const join = (a: End, b: End) => wired(comp, flow.code, a, b);
@@ -101,7 +102,7 @@ export function BothPanel({ comp, faulted, player, selected, onVoice, onComp }: 
             flow={shown}
             width={size.width}
             height={size.height}
-            selected={selected ? nodeOf(selected) : null}
+            selected={selected === null ? null : nodeOf(selected)}
             onSelect={pick}
             positions={positions}
             hold={editing}
