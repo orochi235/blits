@@ -38,6 +38,10 @@ export function statusLights(m: Mix<Light, LightPose>) {
     ms: 250,
   });
   m.cue({ patch: tint, name: 'status' });
+  let statusByLight = new WeakMap<Light, Status>();
+  m.onSeek(() => {
+    statusByLight = new WeakMap();
+  });
   const tags = new WeakMap<Light, string>();
   let next = 0;
   const active = (tag: string) => m.voices(tag).find((h) => h.state !== 'fading');
@@ -45,7 +49,10 @@ export function statusLights(m: Mix<Light, LightPose>) {
   return {
     /** Shows `light` in `status`, pulsing while `busy`. */
     show(light: Light, status: Status, busy: boolean) {
-      tint.to(light, TINTS[status]);
+      if (statusByLight.get(light) !== status) {
+        tint.to(light, TINTS[status]);
+        statusByLight.set(light, status);
+      }
       let tag = tags.get(light);
       if (tag === undefined) {
         tag = `busy:${next++}`;
@@ -69,6 +76,7 @@ export function statusLights(m: Mix<Light, LightPose>) {
     },
     /** Forgets a light that is gone. */
     drop(light: Light) {
+      statusByLight.delete(light);
       const tag = tags.get(light);
       if (tag !== undefined) active(tag)?.fade({ over: 0 });
       m.drop(light);
