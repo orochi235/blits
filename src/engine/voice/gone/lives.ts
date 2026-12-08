@@ -28,7 +28,7 @@ export type Released<I> = {
   voice: number;
 } & Run;
 
-type PagedStretch = Segment & { endingOrd?: number };
+type PagedStretch = Segment & { endingOrd?: number; paused?: true };
 
 /** Whether two subjects are one, as the patch numbers them: 0 and -0 alike. */
 const sameSubject = (x: unknown, y: unknown): boolean => x === y || Object.is(x, y);
@@ -47,17 +47,33 @@ const same = (a: Segment, b: Segment): boolean =>
   Object.is(a.change?.made, b.change?.made) &&
   a.change?.ord === b.change?.ord;
 
-/**
- * `segs`, in time order, ahead of `list`: those no later than its first and not in it already. One
- * released at the same time as its first, as under a clock at rate 0, is still the one before it.
- */
-function ahead(segs: readonly Segment[], list: Segment[]): Segment[] {
+/** Adds paged stretches to their life, interleaving entries pruned from a pause. */
+function ahead(segs: readonly PagedStretch[], list: Segment[]): Segment[] {
   const first = (list[0] as Segment).at;
-  const out: Segment[] = [];
-  for (const seg of [...segs].sort((x, y) => x.at - y.at))
-    if (seg.at <= first && !out.some((o) => same(o, seg)) && !list.some((o) => same(o, seg)))
-      out.push(seg);
-  return out.length === 0 ? list : [...out, ...list];
+  const older: Segment[] = [];
+  const paused: Segment[] = [];
+  for (const seg of [...segs].sort((x, y) => x.at - y.at)) {
+    if (list.some((o) => same(o, seg))) continue;
+    if (seg.paused) paused.push(seg);
+    else if (seg.at <= first && !older.some((o) => same(o, seg))) older.push(seg);
+  }
+  if (older.length === 0 && paused.length === 0) return list;
+  const out = [...older, ...list];
+  for (const seg of paused) {
+    if (out.some((o) => same(o, seg))) continue;
+    const seq = seg.change?.seq ?? Number.NEGATIVE_INFINITY;
+    const ord = seg.change?.ord ?? 0;
+    const at = out.findIndex(
+      (o) =>
+        o.at > seg.at ||
+        (o.at === seg.at &&
+          ((o.change?.seq ?? Number.NEGATIVE_INFINITY) > seq ||
+            (o.change?.seq === seq && (o.change?.ord ?? 0) > ord))),
+    );
+    // The current stretch is still in memory and is never replaced by a paged predecessor.
+    if (at >= 0) out.splice(at, 0, seg);
+  }
+  return out;
 }
 
 /**
@@ -404,7 +420,8 @@ export function prune<I>(this: Motions<I>, s: number): void {
       if (i >= n && !removed.has(i)) continue;
       const by = byFrame(this, s, list, i);
       const r = records.get(by.seq);
-      const seg = { ...(list[i] as Segment), endingOrd: by.ord };
+      const seg: PagedStretch = { ...(list[i] as Segment), endingOrd: by.ord };
+      if (removed.has(i)) seg.paused = true;
       if (r === undefined) records.set(by.seq, { at: by.at, seq: by.seq, data: [seg] });
       else (r.data as PagedStretch[]).push(seg);
     }
