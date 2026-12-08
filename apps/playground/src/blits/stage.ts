@@ -12,8 +12,15 @@ export interface Subject {
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 /** The letters of `text` as a reader sees them, each with its combining marks: one per cell. */
-export const lettersIn = (text: string): string[] =>
-  Array.from(graphemes.segment(text), (g) => g.segment);
+export function lettersIn(text: string, limit = Infinity): string[] {
+  const out: string[] = [];
+  if (limit <= 0) return out;
+  for (const { segment } of graphemes.segment(text)) {
+    out.push(segment);
+    if (out.length === limit) break;
+  }
+  return out;
+}
 
 const unit = (i: number, n: number) => (n > 1 ? i / (n - 1) : 0);
 

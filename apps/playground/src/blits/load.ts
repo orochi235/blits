@@ -208,7 +208,7 @@ const level = (v: unknown) => obj(v) && str(v.name) && num(v.value) && num(v.min
 const stage = (v: unknown) =>
   obj(v) &&
   ((v.kind === 'dots' && count(v.cols, MAX_COLS) && count(v.rows, MAX_ROWS)) ||
-    (v.kind === 'letters' && str(v.text) && lettersIn(v.text).length <= MAX_TEXT));
+    (v.kind === 'letters' && str(v.text) && lettersIn(v.text, MAX_TEXT + 1).length <= MAX_TEXT));
 
 const mixSettings = (v: unknown) =>
   obj(v) &&
