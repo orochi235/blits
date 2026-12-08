@@ -523,7 +523,11 @@ it.each([
   { seek: 500, delay: 200, passes: Infinity },
 ])('projects a paused stagger at seek $seek and delay $delay', ({ seek, delay, passes }) => {
   const c = comp([once('a', { rate: 0, seek, stagger: { code: `() => ${delay}` } })]);
-  expect(drawn(c).clip('a')).toMatchObject({ pass: 0, passes });
+  const a = drawn(c).clip('a');
+  expect(a).toMatchObject({ pass: 0, passes });
+  if (passes === 0 && a !== undefined) {
+    expect(clipPolygon(a, scaleOf(2000, 120), 0, 20, 2000)).toBe('');
+  }
 });
 
 it('does not draw passes for a backward stagger that has no playing subjects', () => {
@@ -535,8 +539,14 @@ it('does not draw passes for a backward stagger that has no playing subjects', (
     target: { code: '() => false' },
   });
   const { clip } = drawn(comp([expired, unmatched]));
-  expect(clip('late')?.passes).toBe(0);
-  expect(clip('none')).toMatchObject({ passes: 0, stops: [] });
+  const late = clip('late');
+  const none = clip('none');
+  expect(late).toMatchObject({ passes: 0, empty: true });
+  expect(none).toMatchObject({ passes: 0, empty: true, stops: [] });
+  for (const a of [late, none]) {
+    if (a === undefined) throw new Error('missing clip');
+    expect(clipPolygon(a, scaleOf(2000, 120), 0, 20, 2000)).toBe('');
+  }
 });
 
 it('ignores an already expired subject when locating a backward stagger', () => {

@@ -125,8 +125,10 @@ export function clipOf(
   };
   if (delays !== null) {
     const window = staggeredWindow(period, passes, clock, v.seek, delays);
-    if (window === undefined) replay(clip, { pass: clip.pass, passes: 0 });
-    else assignWindow(clip, period, clock, passes, window, 0);
+    if (window === undefined) {
+      replay(clip, { pass: clip.pass, passes: 0 });
+      clip.empty = true;
+    } else assignWindow(clip, period, clock, passes, window, 0);
   }
   if ((startsPartway(v) || delays !== null) && clip.pass > 0)
     clip.stops = stopsOf(v, (loop) => passesLeft(v, loop, delays)).map((s) => s.passes);
@@ -291,6 +293,8 @@ function assignWindow(
       play.pass > 0 ? (window.end - window.at) / play.pass : window.end > window.at ? Infinity : 0,
     ...(lead > 0 ? { lead } : {}),
   });
+  if (window.end <= window.at) clip.empty = true;
+  else delete clip.empty;
   clip.spread = window.spread;
   delete clip.spreadAt;
   if (lead > 0) clip.spreadAt = lead;
@@ -341,6 +345,7 @@ export function placeFrom(
   }
   if (shed && p.end === p.start && period > 0 && v.rate > 0) {
     clip.skipped = true;
+    delete clip.empty;
     replay(clip, playOf(period, v.rate * clockOf(h.owner), clip.passes));
     return;
   }

@@ -104,7 +104,7 @@ export const outOf = (c: Clip): number =>
   Math.max(passEnd(c), c.marks?.out ?? Number.NEGATIVE_INFINITY);
 
 /** Where the clip ends: its fade out over, after its out. */
-export const clipEnd = (c: Clip): number => outOf(c) + c.fadeOut;
+export const clipEnd = (c: Clip): number => (c.empty ? c.start : outOf(c) + c.fadeOut);
 
 /** Where the clip's group cuts it, when that comes before its own end. */
 export const cutOf = (c: Clip): Clip['cut'] => (c.cut && c.cut.at < clipEnd(c) ? c.cut : undefined);
@@ -179,6 +179,7 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
 }
 
 export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: number): string {
+  if (c.empty) return '';
   const cut = cutOf(c);
   const own = clipEnd(c) - c.fadeOut;
   const fadeOut = cut

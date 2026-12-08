@@ -17,6 +17,8 @@ export interface Clip {
   /** The hatch a member would inherit after clearing its own. */
   groupHatch?: Hatch;
   pending?: boolean;
+  /** No subject has a visible pass, even if the engine has placed the voice's authored marks. */
+  empty?: boolean;
   group?: string;
   locked?: boolean; // start is set elsewhere (anchored): body drag disabled
   depth?: number; // headers above it; the label indents per step
