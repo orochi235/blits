@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { kit, sum, vec } from '../../../src/engine/fold/channels.js';
+import { markBounds } from '../../../src/engine/lanes/off.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 
@@ -98,7 +99,10 @@ it('retries a finder that threw while marking off-lane subjects', () => {
   }
   m.sync(30);
   inside = failing = true;
-  expect(() => m.pull(parts, { y })).toThrow('finder failed');
+  const lanes = m.lanes;
+  if (lanes === null) throw new Error('missing lanes');
+  expect(() => markBounds(lanes)).toThrow('finder failed');
+  expect(lanes.boundsAt).toBeNaN();
   m.pull(parts, { y });
   expect([...y]).toEqual([3, 3, 3]);
 });
@@ -111,7 +115,12 @@ it('updates the off-lane mask when a subject enters a bound in the same frame', 
     m.pull(parts, { y });
   }
   expect([...y]).toEqual([0, 0, 0]);
+  const lanes = m.lanes;
+  if (lanes === null) throw new Error('missing lanes');
+  markBounds(lanes);
+  expect(lanes.boundsAt).toBe(m.frame);
   m.put(parts[0] as object, 0, 0);
+  expect(lanes.boundsAt).toBeNaN();
   m.pull(parts, { y });
   expect([...y]).toEqual([3, 0, 0]);
 });
