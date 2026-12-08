@@ -12,19 +12,16 @@ interface Lifted {
   envelope: number;
 }
 
-const FADE_DURATION = 4400;
+const LAST_CALL = 4200;
+const FADE_OUT = 1200;
+export const FADE_DURATION = LAST_CALL + FADE_OUT + 200;
 
 const fadeConfig = f.schema({
   ease: f
     .enum('ease-in-out', [...EASES])
     .radio()
     .label('Fade ease'),
-  at: f
-    .number(2600)
-    .range(0, FADE_DURATION - 200)
-    .step(100)
-    .suffix('ms')
-    .label('Call fade() at'),
+  at: f.number(2600).range(0, LAST_CALL).step(100).suffix('ms').label('Call fade() at'),
 });
 type FadeConfig = ReturnType<typeof fadeConfig.defaults>;
 
@@ -39,7 +36,7 @@ const wave = patch<Dot, Lifted>(
   { writes: ['lift', 'envelope'] },
 );
 
-function fadeScene(c: FadeConfig): Scene<Dot, Lifted, FadeConfig> {
+export function fadeScene(c: FadeConfig): Scene<Dot, Lifted, FadeConfig> {
   return {
     kit: kit<Lifted>({ lift: sum(), envelope: sum() }),
     subjects: () => fadeRow,
@@ -50,7 +47,7 @@ function fadeScene(c: FadeConfig): Scene<Dot, Lifted, FadeConfig> {
         spec: {
           patch: wave,
           loop: true,
-          fade: { in: 1000, out: 1200, ease: c.ease as Easing },
+          fade: { in: 1000, out: FADE_OUT, ease: c.ease as Easing },
         },
       },
     ],
