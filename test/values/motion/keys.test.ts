@@ -506,3 +506,11 @@ it('does not invent inherited stops on sparse keyframe channels', () => {
   ]);
   expect(p.at(0.5, null, {} as never)).toEqual({ toString: 5, opacity: 1 });
 });
+
+it('writes a __proto__ keyframe channel as an own delta property', () => {
+  const p = keys<null, { __proto__: number }>(100, [{ at: 0, delta: { ['__proto__']: 5 } }]);
+  const delta = p.at(0, null, {} as never);
+  expect(Object.hasOwn(delta, '__proto__')).toBe(true);
+  expect(Object.getOwnPropertyDescriptor(delta, '__proto__')?.value).toBe(5);
+  expect(Object.getPrototypeOf(delta)).toBe(Object.prototype);
+});

@@ -490,8 +490,15 @@ export function readKeys(
     );
     if (into !== undefined && value === lastRead.wrote)
       (scratch as Scratch)[i] = value as unknown[];
-    if (value !== undefined) out[track.channel] = value;
-    else if (out[track.channel] !== undefined) out[track.channel] = undefined;
+    const channel = track.channel;
+    if (value !== undefined && channel === '__proto__' && !Object.hasOwn(out, channel)) {
+      Object.defineProperty(out, channel, {
+        value,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    } else if (value !== undefined || Object.hasOwn(out, channel)) out[channel] = value;
   }
   return out;
 }
