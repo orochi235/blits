@@ -5,7 +5,7 @@ Repeated blind reviews of the area `core.index` (9 files, 876 lines) at the froz
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (12.2%). The next defect should cost about $0.13. `skulkr scour report core.index` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.12. `skulkr scour report core.index` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,8 +26,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         6 |       30 |       35.2 |    5.2 |    12.2% |       – |
-| all sources | Chao2     |         6 |       30 |        3.0 |    5.2 |    12.2% |       – |
+| all sources | Chao2     |         6 |       51 |        3.0 |    9.6 |    13.3% |       – |
 
 ## Defects
 
@@ -65,3 +64,24 @@ Each source's column counts the occasions that found the defect.
 | D28 | The lean entry can retain lane code in a tree-shaken bundle.                                       | src/lean.ts:1 (mix)                                                                                   |     3 |     1 | medium   |
 | D29 | onWake can observe a show before any of its cues are installed.                                    | src/show.ts:228 (play)                                                                                |     3 |     1 | medium   |
 | D30 | checkPatch never exercises timestamp-dependent reads beyond time zero.                             | src/testing.ts:138 (checkPatch)                                                                       |     3 |     1 | low      |
+| D31 | A missing kind can pass preflight through the object prototype                                     | src/show.ts:108 (check)                                                                               |     – |     0 | medium   |
+| D32 | Numeric ends before a cue's start throw instead of making it an instant                            | src/show.ts:144 (playKind)                                                                            |     – |     0 | low      |
+| D33 | Large shows can fail while computing the longest fade                                              | src/show.ts:218 (play)                                                                                |     – |     0 | low      |
+| D34 | A length after an any anchor can skip its fade-out                                                 | src/show.ts:44 (shifted)                                                                              |     – |     0 | medium   |
+| D35 | A thrown step escapes checkPatch after the checker catches it                                      | src/testing.ts:134 (checkPatch)                                                                       |     – |     0 | medium   |
+| D36 | Checking a patch can throw on a valid subject with a function property                             | src/testing.ts:110 (checkPatch)                                                                       |     – |     0 | medium   |
+| D37 | The checker can miss differing or mutated Map state                                                | src/testing.ts:135 (checkPatch)                                                                       |     – |     0 | medium   |
+| D38 | The checker discards kept state between step and at                                                | src/testing.ts:105 (checkPatch)                                                                       |     – |     0 | medium   |
+| D39 | The synthetic step setting always reports elapsed zero                                             | src/testing.ts:105 (checkPatch)                                                                       |     – |     0 | medium   |
+| D40 | The checker rejects packed state that the patch contract allows                                    | src/testing.ts:146 (checkPatch)                                                                       |     – |     0 | medium   |
+| D41 | A shallow state clone passes despite sharing nested mutable state                                  | src/testing.ts:139 (checkPatch)                                                                       |     – |     0 | medium   |
+| D42 | The checker accepts a clone that mutates its source before copying                                 | src/testing.ts:138 (checkPatch)                                                                       |     – |     0 | medium   |
+| D43 | Infinite step counts hang the checker                                                              | src/testing.ts:100 (checkPatch)                                                                       |     – |     0 | low      |
+| D44 | checkPatch reports unchanged NaN fields as mutations.                                              | src/testing.ts:131 (checkPatch)                                                                       |     – |     0 | medium   |
+| D45 | checkPatch misses mutations and nondeterminism inside Sets.                                        | src/testing.ts:131 (checkPatch)                                                                       |     – |     0 | medium   |
+| D46 | The show API types omit release from the returned arc handle.                                      | src/show.ts:173 (playArc)                                                                             |     – |     0 | medium   |
+| D47 | checkPatch overflows the stack when comparing an unchanged cyclic subject.                         | src/testing.ts:131 (checkPatch)                                                                       |     – |     0 | medium   |
+| D48 | checkPatch can accept a pack callback that overwrites live state.                                  | src/testing.ts:138 (checkPatch)                                                                       |     – |     0 | medium   |
+| D49 | The patch checker flags a write to a declared numeric channel as undeclared.                       | src/testing.ts:124 (checkPatch)                                                                       |     – |     0 | low      |
+| D50 | The patch checker misses mutations to Date values in the subject.                                  | src/testing.ts:131 (checkPatch)                                                                       |     – |     0 | medium   |
+| D51 | An empty arc part can cut off the preceding piece.                                                 | src/show.ts:174 (playArc)                                                                             |     – |     0 | medium   |

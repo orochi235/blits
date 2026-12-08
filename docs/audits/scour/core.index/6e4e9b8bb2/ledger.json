@@ -700,6 +700,456 @@
      3
     ]
    }
+  },
+  {
+   "id": "D31",
+   "claim": "A missing kind can pass preflight through the object prototype",
+   "where": "src/show.ts:108 (check)",
+   "severity": "medium",
+   "scenario": "Pass a normal kinds object and a show with a valid first cue followed by kind \"toString\" or \"constructor\", neither registered. Preflight accepts the inherited function, allowing the first cue to be created before playback fails with an unrelated patch error. The missing kind should be rejected before anything is cued.",
+   "size": "line",
+   "cause": "kind membership includes inherited Object members",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D10",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Numeric ends before a cue's start throw instead of making it an instant",
+   "where": "src/show.ts:144 (playKind)",
+   "severity": "low",
+   "scenario": "Play a kind cue with start 100 and end 50. The negative inferred length throws before the factory runs. Keep the same effective times but use an anchor for end, and the cue reaches the placement resolver and becomes the documented zero-length instant.",
+   "size": "line",
+   "cause": "numeric placement end treated as an explicit negative length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D11",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "Large shows can fail while computing the longest fade",
+   "where": "src/show.ts:218 (play)",
+   "severity": "low",
+   "scenario": "Play a generated show of 200,000 valid short cues with no owner fade override. Spreading all cue fade lengths as arguments to Math.max can exceed the JS engine's argument limit and throw before scheduling any cue. The maximum only needs a running scan.",
+   "size": "line",
+   "cause": "argument spread over an unbounded cue array",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D12",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "A length after an any anchor can skip its fade-out",
+   "where": "src/show.ts:44 (shifted)",
+   "severity": "medium",
+   "scenario": "Start a cue on any of two start marks. One occurs at 100 ms and the other is still pending. Give the cue length 200 and fade.out 50. Its start resolves at 100, but the shifted any for its end stays unresolved until 300 because one alternative is still pending. On a sync at 275 the cue is still at full weight instead of halfway through its fade.",
+   "fix": [
+    "src/engine/time/place.ts",
+    "src/types/place.ts"
+   ],
+   "size": "design",
+   "cause": "offsetting any members postpones when the join becomes known",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D13",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A thrown step escapes checkPatch after the checker catches it",
+   "where": "src/testing.ts:134 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Check a stateful patch whose step always throws. The read pass catches the error and adds a diagnostic, then the state validation calls stepped again outside the try block. checkPatch throws rather than returning the diagnostic. A throw from state, clone, pack, or unpack also escapes their respective checks.",
+   "size": "function",
+   "cause": "only the delta read pass guards callback failures",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D14",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Checking a patch can throw on a valid subject with a function property",
+   "where": "src/testing.ts:110 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Use a subject such as { id: 1, onHit: () => {} } with an ordinary patch that only reads id. A mix can play it, but cloning the subject before the protected read falls back to structuredClone and throws before the checker produces any results.",
+   "size": "function",
+   "cause": "mutation check assumes subjects are structured-cloneable",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D15",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "The checker can miss differing or mutated Map state",
+   "where": "src/testing.ts:135 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Let step write a random number to a Map created by state, and let at always return a fixed delta. Both maps have zero enumerable own keys, so same reports equal and checkPatch returns no problem for the nondeterministic step. The same comparison misses mutations to a Map on the subject. With a cyclic plain object it can recurse until it throws.",
+   "fix": [
+    "src/engine/history/history.ts"
+   ],
+   "size": "function",
+   "cause": "structural comparison uses enumerable string keys alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D16",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The checker discards kept state between step and at",
+   "where": "src/testing.ts:105 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch increments a counter obtained from setting.keep in step and reads the same counter in at. A mix retains the per-subject value, but every synthetic step and phase gets a fresh keep map, so at sees its initializer instead of the stepped counter. Code that expects a kept record initialized by step can fail in the checker alone.",
+   "size": "function",
+   "cause": "a new setting owns new storage for each invocation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D17",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "The synthetic step setting always reports elapsed zero",
+   "where": "src/testing.ts:105 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Check a patch that switches to an alternate integration branch once setting.elapsed exceeds 100 ms. The check runs 30 ticks by default, but the step callback sees elapsed 0 on all of them so it cannot find a failure in that branch as a real voice advances.",
+   "size": "function",
+   "cause": "step settings update timestamp but omit elapsed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D18",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "The checker rejects packed state that the patch contract allows",
+   "where": "src/testing.ts:146 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch packs its state as a Map and unpacks it with get. That data survives structuredClone as required by Patch.pack, but checkPatch round-trips it through JSON, passes {} to unpack and throws. Typed arrays can likewise lose their type in the check.",
+   "size": "function",
+   "cause": "JSON used in place of the contract's structured-clone round trip",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D19",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "A shallow state clone passes despite sharing nested mutable state",
+   "where": "src/testing.ts:139 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Return { ...state } from clone for a state containing a nested mutable object. Equality succeeds and the top-level references differ, so checkPatch reports no problem. A later projection can mutate the live state through the shared object, contrary to the clone contract.",
+   "size": "function",
+   "cause": "aliasing check only compares the top-level object",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D20",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "The checker accepts a clone that mutates its source before copying",
+   "where": "src/testing.ts:138 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A clone callback increments state.x and returns { ...state }. The checker compares the copy with the already incremented source and passes it. Calling this clone for a projection edits the live state instead of merely copying it.",
+   "size": "function",
+   "cause": "equality baseline is taken after the callback can mutate it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D21",
+    "sightings": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D43",
+   "claim": "Infinite step counts hang the checker",
+   "where": "src/testing.ts:100 (checkPatch)",
+   "severity": "low",
+   "scenario": "A caller computes steps as duration / stepMs and accidentally passes Infinity, for example with a zero stepMs. A patch with step causes the unguarded loop to run forever. Invalid step counts should fail before invoking the patch.",
+   "size": "line",
+   "cause": "unchecked loop limit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D22",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D44",
+   "claim": "checkPatch reports unchanged NaN fields as mutations.",
+   "where": "src/testing.ts:131 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Check a pure patch with a subject like { measured: NaN } where NaN means the reading is missing. The detached copy preserves NaN, but same compares it with === and reports that the patch changed its subject.",
+   "size": "function",
+   "cause": "plain-data equality treats NaN as unequal to itself",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D24",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D45",
+   "claim": "checkPatch misses mutations and nondeterminism inside Sets.",
+   "where": "src/testing.ts:131 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch adds an entry to a Map stored on its subject, or its step leaves different Map entries on otherwise identical runs. Cloning preserves the original Map contents, but same compares enumerable object keys, so the checker accepts the changed contents.",
+   "size": "function",
+   "cause": "equality ignores built-in collection contents",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D25",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D46",
+   "claim": "The show API types omit release from the returned arc handle.",
+   "where": "src/show.ts:173 (playArc)",
+   "severity": "medium",
+   "scenario": "Play an arc cue with hold: \"open\" and call release on the corresponding entry in play(...).cues. The object has release at runtime, but both playArc and the public ShowHandle.cues type expose only Handle, so the documented use requires a cast to compile.",
+   "fix": [
+    "src/types/show.ts"
+   ],
+   "size": "function",
+   "cause": "arc handle narrowed to base handle",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D26",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D47",
+   "claim": "checkPatch overflows the stack when comparing an unchanged cyclic subject.",
+   "where": "src/testing.ts:131 (checkPatch)",
+   "severity": "medium",
+   "scenario": "Check a pure patch with a scene node whose child links back to its parent. structuredClone preserves the cycle, then same follows it indefinitely and throws a stack overflow instead of reporting results.",
+   "size": "function",
+   "cause": "equality has no visited-pair tracking",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D28",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D48",
+   "claim": "checkPatch can accept a pack callback that overwrites live state.",
+   "where": "src/testing.ts:138 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A clone callback mistakenly runs state.items.splice(0) and returns a copy of the emptied state. checkPatch compares the returned copy to the already emptied input and accepts it. A history read using that callback would erase the items from the live state. The round-trip pack check similarly compares against its input only after calling pack.",
+   "size": "function",
+   "cause": "comparison baseline is captured after the callback can mutate it",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D29",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D49",
+   "claim": "The patch checker flags a write to a declared numeric channel as undeclared.",
+   "where": "src/testing.ts:124 (checkPatch)",
+   "severity": "low",
+   "scenario": "Define a patch with writes: [0] that returns { 0: 1 } on a pose type with numeric key 0 → the declaration stays numeric in the set and Object.keys yields the string \"0\", so the checker flags a declared write.",
+   "size": "function",
+   "cause": "declared and returned keys use different representations",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D31",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D50",
+   "claim": "The patch checker misses mutations to Date values in the subject.",
+   "where": "src/testing.ts:131 (checkPatch)",
+   "severity": "medium",
+   "scenario": "A patch mutates a subject's Date with setTime or adds a Map entry and returns a stable delta → cloning preserves the original built-in value, but the plain-data equality check sees zero enumerable keys on both instances and reports no mutation.",
+   "size": "function",
+   "cause": "plain-data equality ignores built-in object contents",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D32",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D51",
+   "claim": "An empty arc part can cut off the preceding piece.",
+   "where": "src/show.ts:174 (playArc)",
+   "severity": "medium",
+   "scenario": "Build a show with an enter piece, hold: 1000 and active: [] because no active layers are enabled → the empty array reaches mix.arc as a present part, so the enter piece's segment ends at the start of the hold and nothing supplies the held pose. Omitting the empty part lets the enter pose hold through that interval.",
+   "size": "function",
+   "cause": "an empty piece list is forwarded as a present part",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core",
+    "commit": "99595a446e62b6ac388c36d0b360e76225338a82",
+    "id": "D34",
+    "sightings": [
+     3
+    ]
+   }
   }
  ],
  "carried": {
@@ -740,5 +1190,15 @@
    }
   ]
  },
- "lines": 876
+ "lines": 876,
+ "reviewAt": "a6019b101eac871ffe255211c1ae3feaafc36002",
+ "fixMoves": [
+  {
+   "run": 13,
+   "after": 3,
+   "from": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+   "to": "a6019b101eac871ffe255211c1ae3feaafc36002",
+   "changed": true
+  }
+ ]
 }
