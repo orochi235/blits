@@ -445,3 +445,46 @@ it('withholds a signal fragment that captures its enclosing method receiver', ()
   expect([...diagram.code.keys()].some((id) => id.startsWith('sig:'))).toBe(false);
   expect(diagram.code.get('expr:voice:v:weight')).toBe(code);
 });
+
+it('offers a self-contained signal with a class receiver in a field or static block', () => {
+  for (const body of ['static delay = this.ms', 'static delay; static { this.delay = this.ms }']) {
+    const code = `lag(level("a"), { riseMs: (class { static ms = 100; ${body} }).delay })`;
+    expect(flowOf(comp([voice({ weight: { code } })])).code.get('sig:voice:v:weight:0')).toBe(code);
+  }
+});
+
+it('withholds signal fragments that capture a private name from the enclosing class', () => {
+  for (const callback of ['o => o.#gain', 'o => Number(#gain in o)']) {
+    const code = `new (class { #gain = 0.8; make() { return gate(${callback}, 0.5); } })().make()`;
+    const flow = flowOf(comp([voice({ weight: { code } })]));
+    expect(flow.nodes.some((n) => n.kind === 'signal')).toBe(true);
+    expect([...flow.code.keys()].some((id) => id.startsWith('sig:'))).toBe(false);
+    expect(flow.code.get('expr:voice:v:weight')).toBe(code);
+  }
+});
+
+it('draws the level edge for a name made by concatenating string literals', () => {
+  const c = comp([voice({ weight: { code: 'level("master" + (` gain`))' } })]);
+  expect(edges(c)).toContainEqual(['level:master gain', 'step:voice:v:weight', '']);
+});
+
+it('offers a signal using the browser structuredClone global', () => {
+  const code = 'gate(level("gain"), structuredClone({ on: 0.8, off: 0.2 }))';
+  expect(flowOf(comp([voice({ weight: { code } })])).code.get('sig:voice:v:weight:0')).toBe(code);
+});
+
+it('preserves literal whitespace in a flow label', () => {
+  const code = 's =>   level("lead  voice")(s)';
+  const c = comp([voice({ weight: { code } })]);
+  expect(node(c, 'expr:voice:v:weight')?.label).toBe('level("lead  voice")(s)');
+});
+
+it.each(['0.5', 'async () => level("a")()', '(gate(level("a"), 0.5), 0.5)'])(
+  'draws an invalid weight without offering its source for wiring (%s)',
+  (code) => {
+    const c = comp([voice({ weight: { code } })]);
+    const flow = flowOf(c);
+    expect(flow.nodes.find((n) => n.id === 'expr:voice:v:weight')?.faulted).toBe(true);
+    expect([...flow.code.keys()].filter((id) => !id.startsWith('level:'))).toEqual([]);
+  },
+);

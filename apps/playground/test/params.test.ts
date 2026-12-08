@@ -177,3 +177,41 @@ it('shows different bodies of custom fits with identical parameters', () => {
   expect(fit('plan')).toContainEqual(['fit', 'plan']);
   expect(fit('({ ...plan, share: 0.75 })')).toContainEqual(['fit', '({ ...plan, share: 0.75…']);
 });
+
+it('shows a keyframe easing override at its authored phase', () => {
+  const patch = {
+    kind: 'keys' as const,
+    period: 1000,
+    ease: 'linear' as const,
+    stops: [{ at: 0.5, delta: { glow: 1 }, ease: 'ease-in' as const }],
+  };
+  expect(voiceParams(voice({ patch }), false)).toEqual(
+    expect.arrayContaining([
+      ['ease', 'linear'],
+      ['ease · 50%', 'ease-in'],
+    ]),
+  );
+});
+
+it('previews a parenthesized fit body and preserves whitespace inside its strings', () => {
+  const g = group({
+    id: 's',
+    kind: 'span',
+    span: { fit: [{ kind: 'code', code: '((span, kids, plan) => level("a  b"))' }] },
+  });
+  expect(groupParams(g)).toContainEqual(['fit', 'level("a  b")']);
+});
+
+it('labels an explicit zero step as the frame gap', () => {
+  expect(voiceParams(voice({ stepMs: 0 }), false)).toContainEqual(['step', 'frame gap']);
+  expect(voiceParams(voice({ stepMs: 16 }), false)).toContainEqual(['step', '16 ms']);
+});
+
+it('preserves spaces inside a string in the motion preview', () => {
+  const patch: PatchSource = {
+    kind: 'spring',
+    channel: 'glow',
+    opts: { from: { code: 's => level("a  b")(s)' } },
+  };
+  expect(voiceParams(voice({ patch }), false)).toContainEqual(['from', 's => level("a  b")(s)']);
+});

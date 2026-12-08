@@ -13,7 +13,7 @@ import {
   slew,
 } from '@msb235/blits';
 import { parse } from 'acorn';
-import { expressionBody, freeOf, parseExpression } from './ast';
+import { expressionBody, expressionSource, freeOf, parseExpression } from './ast';
 import type { Expr, Level } from './composition';
 import type { Subject } from './stage';
 
@@ -46,7 +46,7 @@ export type Compiled<F> = { fn: F; faults: Faults } | { error: string; line: num
 /** What `err` says; a thrown value with no conversion to text still gets its kind named. */
 function message(err: unknown): string {
   try {
-    return err instanceof Error ? err.message : String(err);
+    return String(err instanceof Error ? err.message : err);
   } catch {
     try {
       return Object.prototype.toString.call(err);
@@ -69,7 +69,7 @@ function lineOf(err: unknown): number | null {
 /** The author line of a syntax error, which V8's stack does not carry; acorn's parse does. */
 function syntaxLineOf(code: string): number | null {
   try {
-    parse(expressionBody(code), { ecmaVersion: 'latest', allowReturnOutsideFunction: true });
+    parse(expressionSource(code), { ecmaVersion: 'latest' });
     return null;
   } catch (err) {
     const loc = (err as { loc?: { line: number } }).loc;
@@ -121,14 +121,18 @@ function compileIn<F extends (...args: never[]) => unknown>(
       return fallback(...args);
     }
   }) as unknown as F;
-  // The wrapper has to stay an input where `inner` is one, or a read back trusts it.
-  return {
-    fn: input(
-      fn as unknown as Signal<unknown>,
-      [inner, ...reads] as Signal<unknown>[],
-    ) as unknown as F,
-    faults,
-  };
+  try {
+    // The wrapper has to stay an input where `inner` is one, or a read back trusts it.
+    return {
+      fn: input(
+        fn as unknown as Signal<unknown>,
+        [inner, ...reads] as Signal<unknown>[],
+      ) as unknown as F,
+      faults,
+    };
+  } catch (err) {
+    return { error: message(err), line: lineOf(err) };
+  }
 }
 
 /** The names compiled code sees, reading `scope`. */
@@ -214,8 +218,7 @@ function fitPlanOf(x: unknown, count: number): ReturnType<Fit> | null {
     !Number.isFinite(share) ||
     share < 0 ||
     share > 1 ||
-    !Number.isFinite(allow) ||
-    allow < 0
+    !(allow >= 0)
   )
     return null;
   return { rate: rates, skip: skips, share, allow };
@@ -232,7 +235,11 @@ export function compileFit(code: string): Compiled<Fit> {
     try {
       const draft = { ...plan, rate: [...plan.rate], skip: [...plan.skip] };
       const faults = r.faults.count;
-      const out: unknown = r.fn(span, kids, draft);
+      const out: unknown = r.fn(
+        { ...span },
+        kids.map((kid) => ({ ...kid })),
+        draft,
+      );
       if (r.faults.count !== faults) return plan;
       const valid = fitPlanOf(out, kids.length);
       if (valid !== null) return valid;

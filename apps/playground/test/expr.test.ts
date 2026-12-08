@@ -124,3 +124,21 @@ it('accepts a synchronous function with a throwing constructor getter', () => {
   if ('error' in made) throw new Error(made.error);
   expect(made.fn()).toBe(1);
 });
+
+it('reports an input getter that throws during compilation', () => {
+  const code = 'Object.defineProperty(() => 1, "input", { get() { throw Error("broken"); } })';
+  expect(compileExpr({ code }, scope, 0)).toMatchObject({ error: 'broken' });
+});
+
+it('stores a text message when an Error has a non-text message', () => {
+  const code = '() => { throw Object.assign(new Error(), { message: { reason: "bad value" } }); }';
+  const result = compileExpr<() => number>({ code }, scope, 0);
+  if ('error' in result) throw new Error(result.error);
+  expect(result.fn()).toBe(0);
+  expect(result.faults.first).toBe('[object Object]');
+});
+
+it('locates a syntax error after a valid new.target', () => {
+  const code = '() => {\n  const target = new.target;\n  return 1 + ;\n}';
+  expect(compileExpr({ code }, scope, 0)).toMatchObject({ line: 3 });
+});

@@ -154,3 +154,24 @@ it('compiles a fit pipeline longer than a function argument list', () => {
   const steps = new Array<FitStep>(200_000).fill({ kind: 'condense' });
   expect(fitOf(steps, compileFit)).toBeTypeOf('function');
 });
+
+it('allows a custom fit to ask for unlimited overrun', () => {
+  const c = compileFit('(_s, _k, plan) => ({ ...plan, allow: Infinity })');
+  if ('error' in c) throw new Error(c.error);
+  expect(c.fn(SPAN, [KID], PLAN)).toEqual({ ...PLAN, allow: Infinity });
+  expect(c.faults.count).toBe(0);
+});
+
+it('isolates a fit that reorders and edits its claims before failing', () => {
+  const c = compileFit('(span, kids) => { span.left = 0; kids.reverse(); kids[0].natural = 0; }');
+  if ('error' in c) throw new Error(c.error);
+  const span = { ...SPAN };
+  const kids = [
+    { ...KID, natural: 100 },
+    { ...KID, natural: 200 },
+  ];
+  const plan = { ...PLAN, rate: [1, 1], skip: [false, false] };
+  expect(c.fn(span, kids, plan)).toBe(plan);
+  expect(span).toEqual(SPAN);
+  expect(kids.map((kid) => kid.natural)).toEqual([100, 200]);
+});
