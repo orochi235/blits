@@ -108,7 +108,11 @@ export class Trail<I> {
   }
 
   forget(subject: I): void {
-    for (let i = 0; i < this.reading.length; i++) (this.reading[i] ??= new Set()).add(subject);
+    for (let i = 0; i < this.reading.length; i++) {
+      const forgotten = this.reading[i] ?? new Set<I>();
+      forgotten.add(subject);
+      this.reading[i] = forgotten;
+    }
     for (const f of [this.now, this.before]) {
       for (let k = 0; k < f.count; k++) {
         const p = f.pulls[k] as Pulled<I>;

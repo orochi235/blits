@@ -51,7 +51,8 @@ export function markReach<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
  * lanes alone. Each mark is bit 2 of `Lanes.off`, cleared at the next frame's marking.
  */
 export function markBounds<I, O>(lanes: Lanes<I, O>): void {
-  lanes.boundsAt = lanes.host.clock.frame;
+  const at = lanes.host.clock.frame;
+  lanes.boundsAt = Number.NaN;
   const off = lanes.off;
   const marked = lanes.boundSlots;
   for (let k = 0; k < marked.length; k++) {
@@ -60,17 +61,16 @@ export function markBounds<I, O>(lanes: Lanes<I, O>): void {
   }
   marked.length = 0;
   lanes.offAll = lanes.offWide;
-  if (lanes.offAll) return;
   const cap = lanes.cap;
   for (const v of lanes.offBounds) {
     const b = v.bound as Bound<I, O>;
     const reads = b.reads;
     if (reads === null) {
       lanes.offAll = true;
-      return;
+      continue;
     }
     const places = b.mix.places as Places<I>;
-    const count = findIn(b);
+    const count = lanes.offAll ? 0 : findIn(b);
     const found = b.found;
     for (let k = 0; k < count; k++) {
       const slot = places.slots[found[k] as number] ?? -1;
@@ -89,11 +89,12 @@ export function markBounds<I, O>(lanes: Lanes<I, O>): void {
         reads.delete(held);
         continue;
       }
-      if (slot >= cap || (off[slot] as number) & 2) continue;
+      if (lanes.offAll || slot >= cap || (off[slot] as number) & 2) continue;
       off[slot] = (off[slot] as number) | 2;
       marked.push(slot);
     }
   }
+  lanes.boundsAt = at;
 }
 
 function unbanded(bands: Uint8Array | null): boolean {

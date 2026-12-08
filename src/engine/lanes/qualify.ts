@@ -328,8 +328,8 @@ export function open<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): number {
  * Takes the voices `touch` named on or off their crowds, each as it now stands; false at the
  * first that cannot be, which needs a qualify: a role member leaving a lane, one leaving the
  * general path where a voice still present writes one of its channels, which may open, or one that
- * joins anything but a crowd on a laned channel. Neither a voice
- * that fits joining laned channels nor a laned one leaving moves the fixed point `qualify` finds.
+ * joins anything but a crowd on a laned channel. Any retirement that could close a channel or
+ * change the array-call heuristic also qualifies again.
  * A crowd a quarter empty rows is compacted.
  */
 export function retouch<I, O>(lanes: Lanes<I, O>): boolean {
@@ -344,6 +344,7 @@ export function retouch<I, O>(lanes: Lanes<I, O>): boolean {
     lanes.touched = touched;
     return false;
   };
+  if (retiredWriters(lanes, touched)) return qualify();
   const left: Voice<I, O>[] = [];
   for (const v of touched) {
     const known = v.id <= lanes.known;
@@ -391,6 +392,32 @@ export function retouch<I, O>(lanes: Lanes<I, O>): boolean {
   // As a qualify leaving nothing on lanes: no fill comes to let go of what the last probes held.
   if (lanes.lanes.length === 0 && lanes.crowds.every((c) => c.dead === c.size)) lanes.subjects = [];
   return true;
+}
+
+/** Whether a retiring lane can change qualification or stop a bound from being watched. */
+function retiredWriters<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[]): boolean {
+  let lost: Set<number> | undefined;
+  for (const v of touched) {
+    if (v.state !== 'done' || (!lanes.byId.has(v.id) && seatOf(lanes, v) === null)) continue;
+    let watched = false;
+    eachBall(v.blend?.of.by ?? v.spec.weight, () => {
+      watched = true;
+    });
+    if (watched) return true;
+    lost ??= new Set();
+    for (const slot of v.slots) lost.add(slot);
+  }
+  if (lost === undefined || lost.size === 0) return false;
+  const kept = new Set<number>();
+  for (const v of lanes.host.voices) {
+    if (v.state === 'done' || !v.laned) continue;
+    for (const slot of v.slots) {
+      if (!lost.has(slot)) continue;
+      if (callsOff && calls(v, lanes.host.channels)) return true;
+      kept.add(slot);
+    }
+  }
+  return kept.size !== lost.size;
 }
 
 /**

@@ -140,7 +140,8 @@ function pullBatch<I, O>(
   for (let n = was.length; n < size; n++) was.push(UNREAD as I);
   was.length = size;
   heads.length = size;
-  const scratch = nested ? mix.pose() : (mix.scratch ??= mix.pose());
+  if (!nested) mix.scratch ??= mix.pose();
+  const scratch = nested ? mix.pose() : (mix.scratch as O);
   const batch = { was, heads, slots, scratch, size, nested };
   const version = mix.version;
   const relinks = mix.relinks;
@@ -156,7 +157,9 @@ function pullBatch<I, O>(
       : -1;
   if (lanes !== null && current && mix.opts.history === undefined) markRead(mix, lanes, list, size);
   const readSubjects: I[] | undefined = read === undefined ? undefined : [];
-  const trail = live && !mix.wantsPose && !mix.projecting ? (mix.pullTrail ??= new Trail()) : null;
+  const keepsTrail = live && !mix.wantsPose && !mix.projecting;
+  if (keepsTrail) mix.pullTrail ??= new Trail();
+  const trail = keepsTrail ? mix.pullTrail : null;
   trail?.begin();
   try {
     try {
