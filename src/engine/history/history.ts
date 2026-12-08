@@ -146,7 +146,8 @@ function past<T extends { at: number }>(list: readonly T[], reach: number): numb
 /**
  * Whether a record put back or read back for mix time `t` had rested by then, from `restedAt`, when
  * the live one did: a subject may have rested and moved on since, so a probe at `t` would not find
- * it at rest again.
+ * it at rest again. The cut comes as its fields: an object made for it each record cost `seek`
+ * 10,000×3 1.2 MB a frame.
  */
 export function restedBy(
   h: Subject<unknown>,
@@ -154,10 +155,11 @@ export function restedBy(
   restedSeq: number,
   rests: Subject<unknown>['rests'],
   t: number,
-  cut: Cut,
+  cutSeq: number,
+  strict: boolean,
 ): void {
   h.rests = rests;
-  const wasRested = restedAt < t || (restedAt === t && restedSeq <= cut.seq);
+  const wasRested = restedAt < t || (restedAt === t && restedSeq <= cutSeq);
   h.restedAt = wasRested ? restedAt : Number.NaN;
   h.restedSeq = wasRested ? restedSeq : Number.POSITIVE_INFINITY;
   if (!Number.isNaN(h.restedAt) || rests === undefined) return;
@@ -165,8 +167,8 @@ export function restedBy(
     const [at, until, seq, early, from = Number.NEGATIVE_INFINITY] = rests[i] as NonNullable<
       Subject<unknown>['rests']
     >[number];
-    if (until < t || (until === t && within(cut, seq, early))) break;
-    if (at < t || (at === t && from <= cut.seq)) {
+    if (until < t || (until === t && within({ seq: cutSeq, strict }, seq, early))) break;
+    if (at < t || (at === t && from <= cutSeq)) {
       h.restedAt = at;
       h.restedSeq = from;
       break;

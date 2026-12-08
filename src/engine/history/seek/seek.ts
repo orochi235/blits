@@ -67,7 +67,7 @@ function restore<I, O>(
     // stands for every subject a voice does not reach, so that one is copied.
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);
     if (h.stepped > t) h.stepped = h.since > t && !voice.freezesBefore ? h.since : t;
-    restedBy(h, live.restedAt, live.restedSeq, live.rests, t, { seq: at.seq, strict: false });
+    restedBy(h, live.restedAt, live.restedSeq, live.rests, t, at.seq, false);
     h.weight = 0;
     h.inputs = inputs;
     bandsAt(h, bandLog, at.seq);
@@ -100,7 +100,7 @@ function restore<I, O>(
     h.restored = restored;
   } else h = copyHeld(voice, snap.held, true);
   h.weight = 0;
-  restedBy(h, restedAt, restedSeq, rests, t, { seq: at.seq, strict: false });
+  restedBy(h, restedAt, restedSeq, rests, t, at.seq, false);
   if (snap.at < t) h.copied = true;
   const kept = i + 1;
   // The record replaced is let go, so its list is cut where it stands.

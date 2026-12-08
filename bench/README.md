@@ -269,6 +269,19 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   at `7eac013f` (`runs/2026-12-08-retired-writers.txt`). What is left is the walk itself, which
   needs a count of each channel's writers to drop.
 
+- **An object made for the cut each record a seek puts back** (`ebd7efb7`, a defect fix: a seek
+  must find a subject at rest where it had rested then, even if it has risen since). `restedBy`
+  takes the cut's `seq` and `strict` as arguments instead: `seek` 10,000×3 11,812 → 10,639 kB and
+  12.14 → 11.77 ms a frame (`runs/2026-12-08-seek-exclusive.txt`). That is 1.2 MB of the 2.1 MB a
+  kB bisect put on `ebd7efb7`.
+
+- **The alias check still 13% of `probed`** after it named only array channels: one call site
+  reading `pose[name]` for each name is still a slow keyed lookup. Each mix now generates its own
+  check with every array channel's name written in (`createExclusive` in
+  `src/engine/fold/blank.ts`, through `written`, so a page whose policy forbids `new Function`
+  falls back to the loop): `probed` 10,000×2 2.281 → 1.945 ms, against 1.804 at `7eac013f`
+  (`runs/2026-12-08-seek-exclusive.txt`).
+
 ## Still allocating
 
 Numbers that are still boxed on their way out: a role's `gatherInto`, a crowd's `KeyRows.fold`,
