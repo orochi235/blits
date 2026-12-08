@@ -398,3 +398,120 @@ it('records a handle write before an onWake listener writes to the same handle',
   m.sync(140);
   expect(h.weight).toBe(0.25);
 });
+
+it('seeks and ramps a fading voice from its scheduled start', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    start: 100,
+  });
+  h.fade({ over: 300 });
+  h.seek(25);
+  h.ramp(2, 100);
+  m.sync(100);
+  expect(h.elapsed).toBe(25);
+  expect(h.rate).toBe(1);
+  m.sync(150);
+  expect(h.elapsed).toBeCloseTo(87.5);
+  expect(h.rate).toBeCloseTo(1.5);
+});
+
+it('restores a rate segment when an owner rewinds over a child seek', () => {
+  const m = mix<Part, Pose>(K, { history: { ms: 1000, tape } });
+  m.sync(0);
+  const owner = m.owns({});
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    owner,
+    loop: true,
+  });
+  m.sync(100);
+  h.rate = 2;
+  m.sync(200);
+  h.seek(500);
+  owner.seek(150);
+  m.sync(201);
+  expect(h.rate).toBe(2);
+  expect(h.elapsed).toBeCloseTo(202);
+});
+
+it('uses option getters for a subject fade, a rise, and a state-preserving seek', () => {
+  const b = { id: 'b' };
+  class PartFade {
+    over = 0;
+    get subject() {
+      return a;
+    }
+  }
+  class Rise {
+    get over() {
+      return 0;
+    }
+  }
+  class Keep {
+    get state() {
+      return 'keep' as const;
+    }
+  }
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({
+    patch: patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] }),
+    fade: { in: 500, out: 500 },
+  });
+  m.sync(500);
+  h.fade(new PartFade());
+  expect(m.probe(a).x).toBe(0);
+  expect(m.probe(b).x).toBe(1);
+  h.fade();
+  m.sync(750);
+  expect(m.probe(b).x).toBeLessThan(1);
+  h.rise(new Rise());
+  expect(m.probe(b).x).toBe(1);
+  const initializing = vi.fn(() => 0);
+  const stateful = m.cue({
+    patch: patch<Part, Pose, number>(1000, (_p, _s, t) => ({ x: t.state }), {
+      writes: ['x'],
+      state: initializing,
+    }),
+  });
+  m.probe(b);
+  stateful.seek(100, new Keep());
+  m.probe(b);
+  expect(initializing).toHaveBeenCalledTimes(1);
+});
+
+it('keeps history-free readback after a rejected fade or rise', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const h = m.cue({ patch: patch<Part, Pose>(1000, (phase) => ({ x: phase }), { writes: ['x'] }) });
+  m.sync(100);
+  expect(m.project(50).probe(a).x).toBeCloseTo(0.05);
+  expect(() => h.fade({ over: -1 })).toThrow(RangeError);
+  expect(() => h.rise({ over: -1 })).toThrow(RangeError);
+  expect(m.project(50).probe(a).x).toBeCloseTo(0.05);
+});
+
+it('does not read an excluded subject through a motion handle at an explicit time', () => {
+  const m = mix<Part, Pose>(K);
+  const b = { id: 'b' };
+  const springing = spring<Part, Pose>('x', { from: 0, to: 0 });
+  springing.set(b, 5, 0);
+  m.sync(0);
+  const h = m.cue({ patch: springing, subjects: [a] });
+  expect(springing.read(b, 0)?.value).toBe(5);
+  expect(h.read(b, 0)).toBeUndefined();
+});
+
+it('rejects nonfinite scalar weights when cueing and writing a handle', () => {
+  const m = mix<Part, Pose>(K);
+  const p = patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] });
+  m.sync(0);
+  expect(() => m.cue({ patch: p, weight: Infinity })).toThrow(RangeError);
+  const h = m.cue({ patch: p, weight: () => 0 });
+  expect(() => {
+    h.weight = Infinity;
+  }).toThrow(RangeError);
+  expect(m.probe(a).x).toBe(0);
+});

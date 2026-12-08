@@ -197,7 +197,11 @@ export function pageVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, reach: num
     reach,
   );
   const h = voice.handle as VoiceHandle<I, O>;
-  VoiceHandle.page(h, { weight: voice.weight, played: voice.settled.played === true });
+  VoiceHandle.page(h, {
+    weight: voice.weight,
+    rate: h.rate,
+    played: voice.settled.played === true,
+  });
   (mix.outs as Outs).add(voice.id, voice.reachedTo, voice.doneSeq, h);
   mix.parters.delete(voice);
   return true;

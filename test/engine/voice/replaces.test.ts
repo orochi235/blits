@@ -358,3 +358,27 @@ it('takes each voice target at cue when callers reuse the spec', () => {
   expect(m.probe({ id: 'a-2' }).x).toBe(1);
   expect(m.probe({ id: 'b' }).x).toBe(1);
 });
+
+it('replaces only the explicit subject and keeps the undefined subject named by an array hole', () => {
+  const m = mix<string | undefined, Pose>(K);
+  m.sync(0);
+  const subjects = new Array<string | undefined>(2);
+  subjects[1] = 'a';
+  const prior = m.cue({
+    patch: spring<string | undefined, Pose>('x', { from: 0, to: 10 }),
+    subjects,
+    tags: ['old'],
+  });
+  m.sync(16);
+  m.probe(undefined);
+  m.probe('a');
+  m.cue({
+    patch: spring<string | undefined, Pose>('x', { from: 0, to: 0 }),
+    subjects: ['a'],
+    replaces: 'old',
+  });
+  m.sync(32);
+  expect(prior.state).toBe('live');
+  expect(m.probe(undefined).x).toBeGreaterThan(0);
+  expect(prior.weightOf('a')).toBe(0);
+});

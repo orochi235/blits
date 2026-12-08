@@ -24,21 +24,20 @@ export class Named<I> {
   readonly soonest: number = 0;
 
   constructor(subjects: Iterable<I>, stagger?: (subject: I) => number, recent?: Recent<I>) {
-    // An array of distinct subjects, as nearly every voice names, is copied, a long one placed as it is.
-    const short = Array.isArray(subjects) && distinct(subjects);
-    const same = short || !Array.isArray(subjects) ? undefined : recent?.find(subjects);
-    const placed =
-      short || same !== undefined || !Array.isArray(subjects) ? null : placesOf(subjects);
+    const given = [...subjects];
+    const short = distinct(given);
+    const same = short ? undefined : recent?.find(given);
+    const placed = short || same !== undefined ? null : placesOf(given);
     if (same !== undefined) {
       this.list = same.list;
       this.places = same.places;
     } else if (short || placed !== null) {
-      this.list = (subjects as I[]).slice();
+      this.list = given;
       this.places = placed;
     } else {
       const list: I[] = [];
       let places: Map<I, number> | null = null;
-      for (const s of subjects) {
+      for (const s of given) {
         if (places !== null) {
           if (places.get(s) === undefined) {
             places.set(s, list.length);
@@ -119,7 +118,7 @@ export class Recent<I> {
       if (named === undefined || named.list.length !== n) continue;
       const list = named.list;
       let i = 0;
-      while (i < n && list[i] === subjects[i]) i++;
+      while (i < n && Object.is(list[i], subjects[i])) i++;
       if (i === n) return named;
     }
     return undefined;
