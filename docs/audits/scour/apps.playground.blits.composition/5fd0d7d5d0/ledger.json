@@ -44,6 +44,61 @@
    "at": "2026-12-08T00:07:01.798Z",
    "matcher": "gpt-6.2-sol",
    "findings": 7
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.6464478,
+   "minutes": 4.2284500000000005,
+   "at": "2026-12-08T18:16:01.462Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.9008722,
+   "minutes": 4.800233333333334,
+   "at": "2026-12-08T18:20:50.023Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 10
+  },
+  {
+   "n": 6,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/06-codex.md",
+   "costUsd": 0.6400578,
+   "minutes": 3.5679666666666665,
+   "at": "2026-12-08T18:24:24.800Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 6
+  },
+  {
+   "n": 7,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/07-codex.md",
+   "costUsd": 0.620248,
+   "minutes": 3.051083333333333,
+   "at": "2026-12-08T18:27:28.387Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
+  },
+  {
+   "n": 8,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/08-codex.md",
+   "costUsd": 0.6192902,
+   "minutes": 3.5524999999999998,
+   "at": "2026-12-08T18:31:02.356Z",
+   "matcher": "claude-opus-5-5",
+   "findings": 7
   }
  ],
  "defects": [
@@ -142,11 +197,19 @@
    "cause": "unbounded cache keyed by easing object identity",
    "confidence": "sure",
    "sightings": [
-    2
+    2,
+    4,
+    6,
+    7,
+    8
    ],
    "sources": {
     "codex": [
-     2
+     2,
+     4,
+     6,
+     7,
+     8
     ]
    },
    "carried": {
@@ -350,6 +413,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D81"
    }
   },
   {
@@ -371,6 +438,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D82"
    }
   },
   {
@@ -391,6 +462,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D83"
    }
   },
   {
@@ -411,6 +486,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D84"
    }
   },
   {
@@ -442,6 +521,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D85"
    }
   },
   {
@@ -468,6 +551,10 @@
       1
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D86"
    }
   },
   {
@@ -497,6 +584,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D87"
    }
   },
   {
@@ -526,6 +617,10 @@
       3
      ]
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D88"
    }
   },
   {
@@ -572,6 +667,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D89"
    }
   },
   {
@@ -613,6 +712,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D90"
    }
   },
   {
@@ -653,6 +756,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D91"
    }
   },
   {
@@ -691,6 +798,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D92"
    }
   },
   {
@@ -736,6 +847,10 @@
       }
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D93"
    }
   },
   {
@@ -771,6 +886,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D94"
    }
   },
   {
@@ -806,6 +925,10 @@
       ]
      }
     }
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D95"
    }
   },
   {
@@ -844,8 +967,14 @@
    "size": "function",
    "cause": "zero-rate handling bypasses seek bounds",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   },
    "carried": {
     "area": "apps.playground.blits.score",
     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
@@ -859,7 +988,8 @@
       1
      ]
     }
-   }
+   },
+   "firstOccasion": 5
   },
   {
    "id": "D28",
@@ -1269,8 +1399,14 @@
    "fix": [
     "apps/playground/src/widgets/ScoreLanes/geometry.ts"
    ],
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   },
    "carried": {
     "area": "apps.playground.blits.score",
     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
@@ -1294,7 +1430,8 @@
       }
      }
     }
-   }
+   },
+   "firstOccasion": 4
   },
   {
    "id": "D40",
@@ -1491,8 +1628,16 @@
    "size": "function",
    "cause": "remaining window length used as absolute voice position",
    "confidence": "sure",
-   "sightings": [],
-   "sources": {},
+   "sightings": [
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     6,
+     7
+    ]
+   },
    "carried": {
     "area": "apps.playground.blits.score",
     "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
@@ -1512,7 +1657,8 @@
       ]
      }
     }
-   }
+   },
+   "firstOccasion": 6
   },
   {
    "id": "D46",
@@ -1760,6 +1906,10 @@
     "sightings": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D96"
    }
   },
   {
@@ -1788,6 +1938,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D97"
    }
   },
   {
@@ -1808,6 +1962,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D98"
    }
   },
   {
@@ -1828,6 +1986,10 @@
     "sightings": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D99"
    }
   },
   {
@@ -1851,6 +2013,10 @@
     "sightings": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D100"
    }
   },
   {
@@ -2009,17 +2175,23 @@
    "where": "apps/playground/src/blits/course.ts:215 (tracksOf)",
    "severity": "medium",
    "scenario": "On a 120-second score, a looping 500 ms function patch returns turn = 360 * phase using the angle fold rule. The default 241 sample points are 500 ms apart. Each sample sees the same wrapped angle, so the track can omit the rotation entirely even though tracing already probes the intermediate frames and each frame moves only 12 degrees.",
-   "size": "function",
+   "size": "design",
    "cause": "rotation is unwrapped after intermediate readings are discarded",
    "confidence": "sure",
    "firstOccasion": 1,
    "sightings": [
-    1
+    1,
+    4
    ],
    "sources": {
     "codex": [
-     1
+     1,
+     4
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D101"
    }
   },
   {
@@ -2041,6 +2213,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.blits.load",
+    "id": "D102"
    }
   },
   {
@@ -2168,11 +2344,318 @@
    "confidence": "sure",
    "firstOccasion": 3,
    "sightings": [
-    3
+    3,
+    5
    ],
    "sources": {
     "codex": [
-     3
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D74",
+   "claim": "A reverse clip shows a full run while every staggered subject is still before its start",
+   "where": "apps/playground/src/blits/clip.ts:172 (clipOf)",
+   "severity": "medium",
+   "scenario": "Set a 400 ms one-pass voice to rate -1 with a stagger of `() => 500` and no freeze. Every subject starts at local time -100 and runs farther negative. The score draws an ordinary 400 ms clip because the empty staggered window falls back to the unstaggered play. No subject plays that interval.",
+   "size": "function",
+   "cause": "an empty window is treated as no stagger",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    6,
+    7
+   ],
+   "sources": {
+    "codex": [
+     4,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "D75",
+   "claim": "A negative stagger adds a phantom lead to a backward clip",
+   "where": "apps/playground/src/blits/clip.ts:203 (passWindow)",
+   "severity": "medium",
+   "scenario": "Run a 400 ms one-pass voice backward from its default seek, with a stagger returning 400 for one subject and -100 for another. The first is already at its exit and only the second can play, from 100 to 500 ms after the cue. The expired subject is included as an entry at the cue, so the score draws a 500 ms body starting immediately.",
+   "size": "line",
+   "cause": "zero-length intersections count as visible playback",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D76",
+   "claim": "A paused clip ignores the stagger when deciding whether anything plays",
+   "where": "apps/playground/src/blits/clip.ts:159 (clipOf)",
+   "severity": "medium",
+   "scenario": "Pause a 400 ms voice at its default seek with a stagger of `() => 100` and no freeze. Every subject is at local time -100 and stays hidden, but the score draws an open-ended playing clip. Conversely, a seek of 500 with a delay of 200 holds every subject at local time 300 but the score shows zero passes.",
+   "size": "function",
+   "cause": "the zero-rate decision uses cue time instead of subject-local time",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D77",
+   "claim": "A forward clip draws its pass before any staggered subject can play",
+   "where": "apps/playground/src/blits/clip.ts:159 (clipOf)",
+   "severity": "medium",
+   "scenario": "Use a 400 ms one-pass voice at rate 1, seek 200, stagger `() => 300`, and no freeze. The only subject-local interval starts 100 ms after the cue and lasts 400 ms. The clip starts its body at the cue, shows a half-pass starting at phase 200, and ends it 200 ms after the cue. The computed spread offset never moves the body or its pass dividers.",
+   "size": "function",
+   "cause": "playback windows account for subject delays only in reverse",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  },
+  {
+   "id": "D78",
+   "claim": "An owner can carry span settings that playback drops and that break reload",
+   "where": "apps/playground/src/blits/composition.ts:129 (Group)",
+   "severity": "medium",
+   "scenario": "Define a composition preset with a group of kind `owner` and `span: { duration: 1000 }`. It typechecks, and cueing silently ignores the duration. The same group's JSON fails the load check because an owner may not carry span settings.",
+   "size": "design",
+   "cause": "the group type does not tie span settings to the span kind",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ]
+   },
+   "fix": [
+    "apps/playground/src/app/GroupPanel.tsx",
+    "apps/playground/src/blits/groupEdits.ts"
+   ]
+  },
+  {
+   "id": "D79",
+   "claim": "A reverse stagger that matches no subjects falls back to an unstaggered clip",
+   "where": "apps/playground/src/blits/clip.ts:152 (clipOf), apps/playground/src/blits/clip.ts:227 (passesLeft)",
+   "severity": "medium",
+   "scenario": "In the backward preset, change the backward voice's target to `() => false` and clear its freeze. Every delay is NaN because no subject matches. The score still draws two passes and offers loop stops as though the voice reached subjects at delay zero.",
+   "size": "function",
+   "cause": "empty window and absent stagger share the same fallback",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D80",
+   "claim": "A clip under a reverse owner ignores its own anchored cut",
+   "where": "apps/playground/src/blits/clip.ts:334 (placeFrom)",
+   "severity": "medium",
+   "scenario": "With an owner at rate −1 seeking from 1000 ms, cue a 400 ms child at owner time 500 with seek 200 and end anchored to owner time 400. The score calculates a pass window from score time 300 to 700 and returns before applying the child's resolved end at 600.",
+   "size": "function",
+   "cause": "reverse placement exits before applying placed end",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    7,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D81",
+   "claim": "Group weight tracks keep a subject's strength after the last child contributing to it leaves",
+   "where": "apps/playground/src/blits/course.ts:105 (weighing)",
+   "severity": "medium",
+   "scenario": "Give an owner weight `s => s.col === 0 ? 1 : 0.25`. Give it a short child targeting column zero and a long child targeting column one. After the short child ends, the group stays live but the engine no longer updates its column-zero weight record. The track still takes the stale 1 from that record as its maximum instead of showing the remaining contribution of 0.25.",
+   "fix": [
+    "src/engine/mix/hosts.ts",
+    "src/engine/fold/weigh.ts"
+   ],
+   "size": "function",
+   "cause": "max includes owner records from earlier pulls",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D82",
+   "claim": "A forward stagger can keep playing after the score's pass bar ends",
+   "where": "apps/playground/src/blits/clip.ts:152 (clipOf), apps/playground/src/blits/clip.ts:160 (clipOf)",
+   "severity": "medium",
+   "scenario": "In a two-column stage, use a single 400 ms forward pass with seek 200 and stagger `s => s.col * 500`. The first column plays until 200 ms after cue and the second plays from 300 to 700 ms after cue. The score draws the pass body only through 200 ms. The separate spread marker shows when the second column starts but the bar has already ended and shows none of that column's play.",
+   "size": "function",
+   "cause": "only reverse stagger participates in pass extent calculation",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D83",
+   "claim": "A durationless child under a backward owner draws its body on the wrong side of the cue",
+   "where": "apps/playground/src/blits/clip.ts:244 (entryOf), apps/playground/src/blits/clip.ts:336 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Start an owner at zero, rate −1, seek 1000. Give it a durationless function child with rate 1, start 500, no fade or freeze, and a constant glow. The child runs while the owner reads from 1000 down to 500, and ends at score time 500. The score skips window calculation for period zero and draws an open bar starting at 500 instead.",
+   "size": "function",
+   "cause": "reverse-owner placement requires a fixed pass period",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5,
+    8
+   ],
+   "sources": {
+    "codex": [
+     5,
+     8
+    ]
+   }
+  },
+  {
+   "id": "D84",
+   "claim": "The course erases a pending owner's weight even when a frozen child uses it",
+   "where": "apps/playground/src/blits/course.ts:105 (weighing)",
+   "severity": "medium",
+   "scenario": "Start an owner at 500 ms with weight 0.5, no fades and freeze before, and give it a child holding a visible first key. Before the cue, the child inherits the freeze and its fold uses the owner's 0.5 weight. The voice track records that weight but the group track forces it to zero because the owner is pending.",
+   "size": "line",
+   "cause": "pending state used as a proxy for zero contribution",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D85",
+   "claim": "Under a reverse owner, the score hides the beginless part of an endlessly looping child",
+   "where": "apps/playground/src/blits/clip.ts:255 (entryOf), apps/playground/src/blits/clip.ts:200 (passWindow)",
+   "severity": "medium",
+   "scenario": "Set an owner to rate -1 with seek 1,000. Give its child start 500, rate -1, loop true and a 400 ms keys patch. At score time 0 the child has started on its owner's clock and reads -500. The engine's beginless loop plays at that time. The score window clips the child to nonnegative local time and starts its bar at 500.",
+   "size": "function",
+   "cause": "the reverse window assigns a lower pass boundary to a beginless voice",
+   "confidence": "sure",
+   "firstOccasion": 6,
+   "sightings": [
+    6
+   ],
+   "sources": {
+    "codex": [
+     6
+    ]
+   }
+  },
+  {
+   "id": "D86",
+   "claim": "Hit ticks are drawn before the start of a voice that is cued to begin partway through.",
+   "where": "apps/playground/src/blits/clip.ts:178 (clipOf)",
+   "severity": "medium",
+   "scenario": "Cue a 1000 ms pass at score time 2000 with seek 500 and hits at 250 and 750. The tick origin becomes 1500 and ScoreLanes uses that origin as its lower bound, drawing the 250 hit at 1750 even though the voice is still pending. Only the 750 hit should appear, at 2250.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+   ],
+   "size": "line",
+   "cause": "phase origin reused as visibility bound",
+   "confidence": "sure",
+   "firstOccasion": 7,
+   "sightings": [
+    7
+   ],
+   "sources": {
+    "codex": [
+     7
+    ]
+   }
+  },
+  {
+   "id": "D87",
+   "claim": "Hit notches are drawn at shifted positions when a reverse owner moves the clip's visible start",
+   "where": "apps/playground/src/blits/clip.ts:334 (placeFrom)",
+   "severity": "medium",
+   "scenario": "Use an owner at rate -1 starting at local time 1000 ms and a child cued at owner time 500 ms, with rate -1, a 1000 ms pass, explicit seek 100 ms, and a hit at 50 ms. The child's effective rate is +1, its cue is at score time 500 ms, and its visible entry is at 400 ms. The hit is due at 450 ms. placeFrom moves clip.start to 400 ms and keeps tickStart at -100 ms, so the notch is drawn at 350 ms.",
+   "size": "function",
+   "cause": "hit origin remains cue-relative after changing clip origin",
+   "confidence": "sure",
+   "firstOccasion": 8,
+   "sightings": [
+    8
+   ],
+   "sources": {
+    "codex": [
+     8
     ]
    }
   }
@@ -2217,5 +2700,26 @@
   ],
   "after": 3
  },
- "lines": 999
+ "lines": 999,
+ "reviewAt": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+ "fixMoves": [
+  {
+   "run": 120,
+   "after": 3,
+   "from": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+   "to": "dbb0ca997072e8e568a391404b9af1661df83275",
+   "changed": true
+  }
+ ],
+ "spotFixes": [
+  {
+   "id": "D5",
+   "run": null,
+   "verdict": "fixed",
+   "after": 8,
+   "from": "dbb0ca997072e8e568a391404b9af1661df83275",
+   "to": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+   "changed": true
+  }
+ ]
 }

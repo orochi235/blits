@@ -1,0 +1,209 @@
+{
+ "run": 205,
+ "area": "apps.playground.blits.composition",
+ "commit": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+ "on": "main",
+ "ledgerCommit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+ "size": 13,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T18:31:25.481Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a95e75baf662c63196c7a6fc7f178a410c3085a1",
+   "defects": [
+    {
+     "id": "D79",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D82",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D76",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D77",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D74",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D75",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D83",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D85",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D80",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D87",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D86",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Marks.tsx"
+     ]
+    },
+    {
+     "id": "D81",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/hosts.ts",
+      "src/engine/fold/weigh.ts"
+     ]
+    },
+    {
+     "id": "D84",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D79",
+     "verdict": "fixed",
+     "line": "[D79] (scour): fixed 75f1de295b (guided)",
+     "sha": "75f1de295b"
+    },
+    {
+     "id": "D82",
+     "verdict": "fixed",
+     "line": "[D82] (scour): fixed 75f1de295b (guided)",
+     "sha": "75f1de295b"
+    },
+    {
+     "id": "D76",
+     "verdict": "fixed",
+     "line": "[D76] (scour): fixed 75f1de295b (guided)",
+     "sha": "75f1de295b"
+    },
+    {
+     "id": "D77",
+     "verdict": "fixed",
+     "line": "[D77] (scour): fixed 75f1de295b (guided)",
+     "sha": "75f1de295b"
+    },
+    {
+     "id": "D74",
+     "verdict": "fixed",
+     "line": "[D74] (scour): fixed 75f1de295b (guided)",
+     "sha": "75f1de295b"
+    },
+    {
+     "id": "D75",
+     "verdict": "fixed",
+     "line": "[D75] (scour): fixed 75f1de295b (guided)",
+     "sha": "75f1de295b"
+    },
+    {
+     "id": "D83",
+     "verdict": "not fixed",
+     "line": "[D83] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D85",
+     "verdict": "not fixed",
+     "line": "[D85] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D80",
+     "verdict": "not fixed",
+     "line": "[D80] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D87",
+     "verdict": "not fixed",
+     "line": "[D87] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D86",
+     "verdict": "fixed",
+     "line": "[D86] (scour): fixed f8c6b1ebac (guided)",
+     "sha": "f8c6b1ebac"
+    },
+    {
+     "id": "D81",
+     "verdict": "fixed",
+     "line": "[D81] (scour): fixed f8c6b1ebac (guided)",
+     "sha": "f8c6b1ebac"
+    },
+    {
+     "id": "D84",
+     "verdict": "fixed",
+     "line": "[D84] (scour): fixed f8c6b1ebac (guided)",
+     "sha": "f8c6b1ebac"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour205-apps.playground.blits.composition-b1",
+   "verify": {
+    "ok": true,
+    "files": 10,
+    "testFiles": {
+     "failed": 0,
+     "passed": 14,
+     "total": 14
+    },
+    "tip": "3549f707a532dfd0f68ec0fa1f415d9492977c0f"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 8.321433333333333,
+   "guided": true
+  }
+ ]
+}
