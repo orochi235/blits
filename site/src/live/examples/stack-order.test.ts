@@ -169,7 +169,9 @@ it('settles live light-board spots on blur', async () => {
   vi.advanceTimersByTime(32);
   button('Warm').click();
   vi.advanceTimersByTime(64);
-  const warm = entry('light-board')?.mix.voices()[0];
+  const warm = entry('light-board')
+    ?.mix.voices()
+    .find((voice) => voice.state === 'live');
   expect(warm?.state).toBe('live');
   window.dispatchEvent(new Event('blur'));
   expect(warm?.state).toBe('fading');
@@ -183,6 +185,8 @@ it('does not cut recorded light-board looks on blur while rewound', async () => 
   const entryAt = entry('light-board');
   if (!entryAt) throw new Error('missing light board');
   const original = entryAt.mix.now;
+  const warm = entryAt.mix.voices().find((voice) => voice.state === 'live');
+  expect(warm).toBeDefined();
   vi.advanceTimersByTime(64);
   button('Cool').click();
   vi.advanceTimersByTime(64);
@@ -193,7 +197,7 @@ it('does not cut recorded light-board looks on blur while rewound', async () => 
   hold.seek(original);
   hold.free();
   window.dispatchEvent(new Event('blur'));
-  expect(entryAt.mix.voices()[0]?.state).toBe('live');
+  expect(entryAt.mix.voices().find((voice) => voice.id === warm?.id)?.state).toBe('live');
   const check = entryAt.hold();
   try {
     check.seek(after);
