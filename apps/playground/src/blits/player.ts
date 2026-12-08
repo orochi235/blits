@@ -3,7 +3,7 @@ import { type Built, close } from './compile';
 import type { Level } from './composition';
 import { EventLog } from './events';
 import { movedElsewhere } from './follow';
-import type { Mixed } from './kit';
+import { COLOR_AXES, type Mixed } from './kit';
 import { type Columns, columnsFor, type FrameSample, sampleOf, tryPull } from './playerColumns';
 import { type Act, coalesceHold, foldHistory, type Op, prefixThrough } from './playerOps';
 import type { Subject } from './stage';
@@ -92,7 +92,7 @@ export class Player {
     }
     if (init) this.author(init.levels);
     this.built = this.fresh();
-    const { colorAxes } = this.built;
+    const colorAxes = Math.max(COLOR_AXES, this.built.colorAxes);
     this.columns = Player.columnsFor(subjects.length, colorAxes);
     this.scratch = Player.columnsFor(subjects.length, colorAxes);
     this.soloScratch = Player.columnsFor(subjects.length, colorAxes);

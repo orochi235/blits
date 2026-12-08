@@ -377,10 +377,19 @@ it('refuses to enable a blend whose shared anchor would make a member wait on it
 it('keeps wave metadata out of silent siblings and cueing active alternatives', () => {
   const c = blended(
     [
-      member(0, { patch: { kind: 'wave', period: 400, shape: 'sine', depth: { turn: 30 } } }),
+      member(0, {
+        patch: {
+          kind: 'wave',
+          period: 400,
+          shape: 'sine',
+          cycles: 1,
+          phase: 0,
+          depth: { turn: 30 },
+        },
+      }),
       member(1),
     ],
-    '1',
+    '() => 1',
   );
   const built = compile(c, subjects, { solos: true });
   built.transport.sync(100);
@@ -399,7 +408,7 @@ it('matches an anchor by a silent blend member’s written channel', () => {
       member(1, { loop: false }),
       voice({ id: 'follow', patch: patchOf(4), anchor: { start: { after: { writes: 'glow' } } } }),
     ],
-    '0',
+    '() => 0',
   );
   const built = compile(c, subjects, { solos: true });
   built.transport.sync(0);

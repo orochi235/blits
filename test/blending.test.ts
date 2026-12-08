@@ -1054,7 +1054,7 @@ describe.each([true, false])('a last() channel in a role, lanes %s', (lanes) => 
 it('reports the exact rejected member with its original validation failure', () => {
   const m = mix<Part, Pose>(PART);
   m.sync(0);
-  const p = holds('crawl', 1);
+  const p = patch<Part, Pose>(400, () => ({ crawl: 1 }), { writes: ['crawl'] });
   try {
     m.blend(
       [
