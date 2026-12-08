@@ -35,6 +35,17 @@ vi.mock('../live/guides/scrubbing.ts', () => {
   throw new Error('chunk missing');
 });
 
+const startup = vi.hoisted(() => ({ fail: true }));
+
+vi.mock('../live/guides/in-order.ts', () => ({
+  default(root: HTMLElement) {
+    const canvas = document.createElement('canvas');
+    root.append(canvas);
+    if (startup.fail) throw new Error('canvas unavailable');
+    return () => canvas.remove();
+  },
+}));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let host: HTMLDivElement;
@@ -44,6 +55,7 @@ let motion: (reduce: boolean) => void;
 
 beforeEach(() => {
   starts.length = 0;
+  startup.fail = true;
   host = document.body.appendChild(document.createElement('div'));
   ReactRoot = createRoot(host);
   vi.spyOn(document, 'hasFocus').mockReturnValue(true);
@@ -147,4 +159,43 @@ it('stops the old file while loading, rejects stale imports, and shows a load er
   await loaded();
   expect(stage().textContent).toContain('This demo could not load.');
   expect(button().getAttribute('aria-disabled')).toBe('true');
+});
+
+it('waits for a separate Play request for each file under reduced motion', async () => {
+  startup.fail = false;
+  motion(true);
+  await render('guides/frame-loop.ts');
+  await loaded();
+  show(true);
+  act(() => button().click());
+  expect(stage().textContent).toBe('frame loop');
+  await render('guides/in-order.ts');
+  await loaded();
+  expect(stage().querySelector('canvas')).toBeNull();
+  expect(button().textContent).toBe('Play');
+  act(() => button().click());
+  expect(stage().querySelector('canvas')).not.toBeNull();
+  await render('guides/frame-loop.ts');
+  await loaded();
+  expect(stage().textContent).toBe('');
+  expect(button().textContent).toBe('Play');
+});
+
+it('clears partial startup output, announces the failure, and retries successfully', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await render('guides/in-order.ts');
+  await loaded();
+  show(true);
+  expect(stage().querySelector('canvas')).toBeNull();
+  expect(stage().querySelector('[role=status]')?.textContent).toContain('canvas unavailable');
+  act(() => window.dispatchEvent(new Event('blur')));
+  expect(host.textContent).not.toContain('focus to resume');
+  expect(Array.from(host.querySelectorAll('button'), (b) => b.textContent)).toEqual(['Run again']);
+  motion(true);
+  expect(button().textContent).toBe('Run again');
+  startup.fail = false;
+  act(() => button().click());
+  expect(stage().querySelector('[role=status]')).toBeNull();
+  expect(stage().querySelector('canvas')).not.toBeNull();
+  expect(button().textContent).toBe('Pause');
 });

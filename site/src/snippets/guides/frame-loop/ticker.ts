@@ -1,14 +1,15 @@
+declare const cards: Card[];
+
+// ---
+import { kit, mix, sum, ticker } from '@msb235/blits';
+import { createHistory } from '@weasel-js/history';
+
 interface Card {
   el: HTMLElement;
 }
 interface CardPose {
   y: number;
 }
-declare const cards: Card[];
-
-// ---
-import { kit, mix, sum, ticker } from '@msb235/blits';
-import { createHistory } from '@weasel-js/history';
 
 const CARD = kit<CardPose>({ y: sum() });
 
