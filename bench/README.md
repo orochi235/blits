@@ -352,6 +352,11 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   `runs/2026-12-08-filled-reads-clock.txt`; the second is kept, `swapkeys` −5%). `probe` and
   `atRest` now decrement in place and call `endRead` only for the outermost read of a stirred mix:
   31–42 kB (`runs/2026-12-08-probe-endread-guarded.txt`).
+- **`Steps.patch` reading voices and removal records from one list** (`cf9d27f0`, a scour fix)
+  made each `id` and `sharing` read polymorphic: `patch` 7.9% → 12.4% of `swapkeys`' self time
+  against v1.8.2. A `Removal` class in their place was tried before and kept two shapes. Parallel
+  arrays, ids and voices with null for a removed one, keep it to one: `swap` 10,000×1 2.654 →
+  2.512 ms, rounds apart; `swapkeys` and `churn` within noise (`runs/2026-12-08-steps-parallel.txt`).
 - **`churn`'s kB against v1.8.2 depend on the node and the run's length**: 195 → 370 kB a frame on
   teitou over 1,500 frames, but level elsewhere at 600, 1,500 and 3,000 frames (56.6/41.4,
   35.6/30.6, 21.6/24.7), falling with length as setup amortizes. Judge it on teitou.

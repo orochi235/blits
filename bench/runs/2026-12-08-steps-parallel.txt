@@ -1,0 +1,58 @@
+  waiting for room
+keiei  chosen: 4.4 cores free, 7.1G available (sh -c npm ci --silent && FRAMES=1500 be…: no past runs)
+  msb-uai  it runs quiet, and onto jobs there already claim 11.4 of the 9 cores it allows
+  orochi   has 0.0 of its 12 cores free, too few to start on
+  studio   queued jobs already hold 9.0 of this node's 9.0 cores
+  teitou   queued jobs already hold 16.3 of this node's 17.0 cores
+  fleet    -80.9 cores spare: 6.7 free on 5 nodes, 85.6 wanted by 9 queued jobs, 2 held back for quick jobs
+  cost     no past runs to size it against the fleet's -80.9 cores spare
+  base   1542b555
+  commits sent directly, 1.9 KiB (not on origin)
+  updated blits-wt1 on keiei at 1542b555
+  loaded 4.8s: sync blits commits 1.7s, sync blits apply 1.0s, sync blits check 0.8s, start 0.5s, other 0.5s, sync blits diff 0.2s, sync blits upload 0.0s, gate 0.0s
+  job    cd6d8cd1 on keiei
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built 7b765c63 (7b765c6369006ab4ea6967b9579b643c2599faa3)
+built 1542b555 (1542b555262f2efe88507cb2d5758e9c575a2641)
+== round 1/5 7b765c63
+ 1/3  swap       N= 10000 V=1     2.654 ms/frame    265 ns/subject·voice  p50    2.408  p99    4.923  worst   15.758  first    88.7 ms  gc   80   65.4 ms    2088.0 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.777 ms/frame    178 ns/subject·voice  p50    1.642  p99    2.820  worst   12.750  first    76.5 ms  gc   53   24.5 ms    1124.7 kB/frame
+ 3/3  churn      N= 10000 V=1     1.054 ms/frame    105 ns/subject·voice  p50    1.019  p99    1.532  worst    1.893  first    56.6 ms  gc    1    4.8 ms      21.0 kB/frame
+== round 1/5 1542b555
+ 1/3  swap       N= 10000 V=1     2.607 ms/frame    261 ns/subject·voice  p50    2.437  p99    4.577  worst   10.553  first    88.9 ms  gc   80   56.2 ms    2087.5 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.979 ms/frame    198 ns/subject·voice  p50    1.661  p99    5.308  worst   27.213  first    56.6 ms  gc   53   18.7 ms    1130.3 kB/frame
+ 3/3  churn      N= 10000 V=1     1.107 ms/frame    111 ns/subject·voice  p50    1.055  p99    1.745  worst    6.856  first    61.9 ms  gc    1    3.7 ms      17.7 kB/frame
+== round 2/5 1542b555
+ 1/3  swap       N= 10000 V=1     2.570 ms/frame    257 ns/subject·voice  p50    2.369  p99    4.623  worst   12.020  first    87.1 ms  gc   80   71.3 ms    2088.4 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.703 ms/frame    170 ns/subject·voice  p50    1.655  p99    2.541  worst    4.691  first    71.9 ms  gc   52   17.3 ms    1115.2 kB/frame
+ 3/3  churn      N= 10000 V=1     1.034 ms/frame    103 ns/subject·voice  p50    1.005  p99    1.213  worst    5.712  first    50.6 ms  gc    3    6.3 ms      28.6 kB/frame
+== round 2/5 7b765c63
+ 1/3  swap       N= 10000 V=1     3.470 ms/frame    347 ns/subject·voice  p50    3.216  p99    9.329  worst   24.540  first    96.5 ms  gc   80   69.2 ms    2089.2 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.678 ms/frame    168 ns/subject·voice  p50    1.606  p99    2.656  worst    6.224  first    62.2 ms  gc   53   16.8 ms    1127.8 kB/frame
+ 3/3  churn      N= 10000 V=1     1.033 ms/frame    103 ns/subject·voice  p50    1.004  p99    1.212  worst    4.862  first    53.9 ms  gc    1    3.3 ms      19.7 kB/frame
+== round 3/5 7b765c63
+ 1/3  swap       N= 10000 V=1     2.611 ms/frame    261 ns/subject·voice  p50    2.369  p99    4.623  worst   14.825  first   108.7 ms  gc   80   58.6 ms    2087.0 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.671 ms/frame    167 ns/subject·voice  p50    1.618  p99    2.287  worst    4.667  first    62.9 ms  gc   53   15.5 ms    1126.7 kB/frame
+ 3/3  churn      N= 10000 V=1     1.020 ms/frame    102 ns/subject·voice  p50    1.009  p99    1.165  worst    1.244  first    64.0 ms  gc    0    0.0 ms      18.8 kB/frame
+== round 3/5 1542b555
+ 1/3  swap       N= 10000 V=1     2.512 ms/frame    251 ns/subject·voice  p50    2.369  p99    4.222  worst   10.837  first    89.1 ms  gc   80   82.8 ms    2085.8 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.723 ms/frame    172 ns/subject·voice  p50    1.614  p99    2.797  worst    5.532  first    64.6 ms  gc   52   17.5 ms    1114.6 kB/frame
+ 3/3  churn      N= 10000 V=1     1.008 ms/frame    101 ns/subject·voice  p50    0.995  p99    1.176  worst    5.387  first    52.0 ms  gc    3    6.4 ms      26.2 kB/frame
+== round 4/5 1542b555
+ 1/3  swap       N= 10000 V=1     2.492 ms/frame    249 ns/subject·voice  p50    2.369  p99    4.593  worst   11.346  first    88.2 ms  gc   80   58.1 ms    2086.4 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.688 ms/frame    169 ns/subject·voice  p50    1.610  p99    2.642  worst    9.489  first    62.4 ms  gc   53   15.7 ms    1128.6 kB/frame
+ 3/3  churn      N= 10000 V=1     1.088 ms/frame    109 ns/subject·voice  p50    1.042  p99    1.559  worst    2.629  first    56.4 ms  gc    1    5.4 ms      19.0 kB/frame
+== round 4/5 7b765c63
+ 1/3  swap       N= 10000 V=1     2.709 ms/frame    271 ns/subject·voice  p50    2.494  p99    5.108  worst   11.573  first    85.1 ms  gc   80   73.6 ms    2086.4 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.647 ms/frame    165 ns/subject·voice  p50    1.581  p99    2.410  worst    7.467  first    65.7 ms  gc   53   15.7 ms    1122.7 kB/frame
+ 3/3  churn      N= 10000 V=1     1.036 ms/frame    104 ns/subject·voice  p50    1.025  p99    1.194  worst    1.302  first    66.3 ms  gc    0    0.0 ms      18.5 kB/frame
+== round 5/5 7b765c63
+ 1/3  swap       N= 10000 V=1     2.612 ms/frame    261 ns/subject·voice  p50    2.395  p99    4.570  worst   11.289  first    86.9 ms  gc   80   71.0 ms    2086.8 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.774 ms/frame    177 ns/subject·voice  p50    1.730  p99    2.543  worst    4.511  first    63.5 ms  gc   53   16.3 ms    1121.0 kB/frame
+ 3/3  churn      N= 10000 V=1     1.015 ms/frame    101 ns/subject·voice  p50    1.014  p99    1.184  worst    1.957  first    65.2 ms  gc    1    5.0 ms      19.3 kB/frame
+== round 5/5 1542b555
+ 1/3  swap       N= 10000 V=1     2.486 ms/frame    249 ns/subject·voice  p50    2.366  p99    4.259  worst   11.463  first    77.6 ms  gc   80   58.2 ms    2088.2 kB/frame
+ 2/3  swapkeys   N= 10000 V=1     1.692 ms/frame    169 ns/subject·voice  p50    1.578  p99    2.760  worst   11.461  first    58.2 ms  gc   53   22.6 ms    1126.1 kB/frame
+ 3/3  churn      N= 10000 V=1     1.484 ms/frame    148 ns/subject·voice  p50    1.401  p99    4.044  worst    9.142  first    52.9 ms  gc    0    0.0 ms      21.7 kB/frame
