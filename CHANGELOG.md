@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A role member with a NaN weight stays silent without dropping other members’ contributions.
+
 - Nested probes leave already gathered keyframe values intact when the outer mix folds a role.
 
 - A failed role fold releases its axis marks so the next probe can fold whole vectors normally.

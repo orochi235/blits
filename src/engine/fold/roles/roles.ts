@@ -87,7 +87,7 @@ export function foldRoles<I, O>(
         const m = k.m++;
         k.mVoices[m] = voice;
         k.mDeltas[m] = delta;
-        k.mWeights[m] = this.w;
+        k.mWeights[m] = this.w > 0 ? this.w : 0;
         if (group >= 0) {
           k.mGroups[m] = group;
           continue;
