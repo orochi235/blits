@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Hard Mix renders opaque white over black as white on the CPU and GPU.
+
 - A positive subnormal coverage keeps its color finite when folded into a blend layer.
 
 - A layer whose final opacity rounds to zero leaves room for the next ordered layer.

@@ -209,6 +209,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
 
 /** OKLab to linear sRGB, unclipped: `linearOf` in `oklab.ts`. */
 export const LINEAR_WGSL = `fn blits_linear(L: f32, A: f32, B: f32) -> vec3f {
+  if (A == 0.0 && B == 0.0) { return vec3f(L * L * L); }
   let l_ = L + 0.3963377774 * A + 0.2158037573 * B;
   let m_ = L - 0.1055613458 * A - 0.0638541728 * B;
   let s_ = L - 0.0894841775 * A - 1.291485548 * B;

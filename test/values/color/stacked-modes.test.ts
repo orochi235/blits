@@ -381,6 +381,11 @@ it('keeps colors finite when unpremultiplying subnormal coverage', () => {
   expect(toHex(pose, 0xaabbcc)).toBe(0xaabbcc);
 });
 
+it('hard mixes opaque white over black as white', () => {
+  expect(toHex(pose(color(hardMix()), [[0xffffff, 1]]))).toBe(0xffffff);
+  expect(toHex(pose(color(hardMix()), [[0xfefefe, 1]]))).toBe(0);
+});
+
 describe('layersOf', () => {
   it("lists an ordered mode's layers bottom first, and nothing for any other pose", () => {
     const m = mix<string, { c: number[] }>(kit({ c: color(overlay()) }));
