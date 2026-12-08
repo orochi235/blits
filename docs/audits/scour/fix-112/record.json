@@ -1,0 +1,196 @@
+{
+ "run": 112,
+ "area": "apps.stress.scenarios.timeline",
+ "commit": "ad46bf07992b48253fe97d847ce357bc14b2ebc5",
+ "on": "main",
+ "ledgerCommit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-07T23:52:41.525Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "ad46bf07992b48253fe97d847ce357bc14b2ebc5",
+   "defects": [
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/scenario.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/scenario.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/scenario.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/scenario.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/scenario.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/script.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/script.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/scenario.ts",
+      "apps/stress/src/scenarios/timeline/script.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/view.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/view.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/view.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/stress/src/scenarios/timeline/build.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed d29ed3bab1 (guided)",
+     "sha": "d29ed3bab1"
+    }
+   ],
+   "commits": 13,
+   "branch": "scour112-apps.stress.scenarios.timeline-b1",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 9,
+     "total": 9
+    },
+    "tip": "ae02191c04d2587e1a02b2e739aca98e93147648"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 10.684533333333333,
+   "guided": true
+  }
+ ]
+}

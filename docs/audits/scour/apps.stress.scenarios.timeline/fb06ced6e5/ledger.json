@@ -1,0 +1,362 @@
+{
+ "area": "apps.stress.scenarios.timeline",
+ "commit": "fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2",
+ "files": [
+  "apps/stress/src/scenarios/timeline/build.ts",
+  "apps/stress/src/scenarios/timeline/scenario.ts",
+  "apps/stress/src/scenarios/timeline/script.ts",
+  "apps/stress/src/scenarios/timeline/view.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1466076,
+   "minutes": 1.3449,
+   "at": "2026-12-07T02:37:24.672Z",
+   "findings": 9
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.30465760000000003,
+   "minutes": 1.8226333333333333,
+   "at": "2026-12-07T02:39:15.530Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.17622120000000002,
+   "minutes": 1.6341333333333332,
+   "at": "2026-12-07T02:40:54.548Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 12
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The browser timeline runs at the display's frame rate",
+   "where": "apps/stress/src/scenarios/timeline/scenario.ts:54 (step)",
+   "severity": "medium",
+   "scenario": "Select the timeline on a 120 Hz display. The page calls step once per animation frame, and each call advances the host timestamp by 16.67 ms. The reel and its ramps therefore advance roughly twice as fast in wall time as on a 60 Hz display. The interactive demo should sync to the frame's host timestamp while the CLI can continue using synthetic timestamps for repeatable stress runs.",
+   "fix": [
+    "apps/stress/src/main.ts",
+    "apps/stress/src/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "synthetic stress timestamps used for interactive playback",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The playhead reports zero when the reel has moved before zero",
+   "where": "apps/stress/src/scenarios/timeline/build.ts:153 (playhead)",
+   "severity": "medium",
+   "scenario": "Take a forward mix-time seek while the reel is close to the head and running backward. The seek can carry the reel clock below zero before the next frame's head guard. The tracer freezes at its first key and the readout and checkpoint record zero, so the checker compares a negative reel position against a fresh timeline at zero. The reel handle exposes its clock directly through elapsed.",
+   "fix": [
+    "apps/stress/src/scenarios/timeline/scenario.ts"
+   ],
+   "size": "function",
+   "cause": "finite frozen cue used as clock readout",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The checkpoint comparator accepts infinity in place of finite output",
+   "where": "apps/stress/src/scenarios/timeline/scenario.ts:21 (same)",
+   "severity": "medium",
+   "scenario": "If a fresh run produces a finite clip position and a live run produces positive infinity, both the absolute difference and relative tolerance are infinity. The less-than-or-equal check accepts the corrupt live value and emits no failure. Opposite-sign infinities also compare equal.",
+   "size": "line",
+   "cause": "relative tolerance used on nonfinite values",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Reference playback changes its cadence at every checkpoint",
+   "where": "apps/stress/src/scenarios/timeline/scenario.ts:78 (check)",
+   "severity": "medium",
+   "scenario": "If two retained checkpoints are 20 ms apart, the nominal 60 Hz and 61 Hz references both sync in two 10 ms increments. The checker treats their agreement as evidence about different frame rates, although neither took its nominal frame step and both took identical syncs. Each checkpoint gap is repartitioned this way, so the reported frame rates do not describe the tested schedules.",
+   "size": "function",
+   "cause": "checkpoint-aligned subdivisions replace the nominal frame grid",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Playback continues advancing during a whole-mix scrub",
+   "where": "apps/stress/src/scenarios/timeline/script.ts:121 (act)",
+   "severity": "medium",
+   "scenario": "Start a 20-frame scrub by −100 ms at 1×, with no other controls changing. Each scrub frame seeks back 5 ms and then step advances the mix by about 16.67 ms, so the mix moves forward overall instead of scrubbing backward. Syncs also replay calls between scrub positions. The repository's demo rules require skipping sync during a mix scrub and rebasing on resume.",
+   "fix": [
+    "apps/stress/src/scenarios/timeline/scenario.ts",
+    "apps/stress/src/scenarios/timeline/script.ts"
+   ],
+   "size": "design",
+   "cause": "scrub state does not gate frame sync",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A new shuttle command can leave a reversal ramp running",
+   "where": "apps/stress/src/scenarios/timeline/script.ts:73 (direction), apps/stress/src/scenarios/timeline/script.ts:98 (apply)",
+   "severity": "medium",
+   "scenario": "Ramp the reel from +1 to −1 over 1,400 mix ms. Issue a positive rate command after 300 mix ms, when reel.rate is still positive. The sign check skips the reel write, so it later reverses despite the latest command. A positive ramp command at the same point also leaves the old reversal in place.",
+   "size": "function",
+   "cause": "current ramp speed mistaken for commanded direction",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Legal history eviction is reported as a seek failure after rewinding",
+   "where": "apps/stress/src/scenarios/timeline/script.ts:47 (seek)",
+   "severity": "medium",
+   "scenario": "Play to mix time 80,000 ms, then rewind to 30,000 ms. The mix has already discarded history before 20,000 ms. A later back-seek to 10,000 ms correctly throws, yet the editor reports a defect because it computes the lower bound as 30,000 − 60,000. The mix exposes its actual seekable lower bound as horizon.",
+   "size": "function",
+   "cause": "rolling history estimate ignores the retained high-water floor",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A large clip count can throw while drawing",
+   "where": "apps/stress/src/scenarios/timeline/view.ts:15 (draw)",
+   "severity": "low",
+   "scenario": "Raise the browser's timeline size to 1000, producing 300,000 positions. Spreading the array into Math.max exceeds browser call-argument limits, throws, and prevents the animation callback from scheduling the next frame. The maximum can be computed without passing each position as a call argument.",
+   "size": "line",
+   "cause": "unbounded spread into a function call",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Clip bars paint over neighboring clip rows at the default size",
+   "where": "apps/stress/src/scenarios/timeline/view.ts:25 (draw)",
+   "severity": "medium",
+   "scenario": "With 300 clips on a 400 px canvas, a clip row is about 1.33 px high. An active clip paints an 8 px bar starting 4 px above its row, so several inactive neighbors look occupied and a later active clip can overpaint an earlier clip's bar. The first row's bar also clips at the top of the canvas.",
+   "size": "line",
+   "cause": "fixed bar offset and minimum height exceed row bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Increasing stress size to 3 can eliminate all active clips",
+   "where": "apps/stress/src/scenarios/timeline/build.ts:103 (build)",
+   "severity": "high",
+   "scenario": "Size 3 gives each 2,000 ms scene 30 clips. Even if every clip takes the 400 ms minimum and plays at its 3× limit, a 50% stagger requires at least (29 × 0.5 + 1) × 400 / 3, or 2,066.7 ms. No clip opts into closer overlap and every clip has the default weak priority. The scene's default instant spill skips all of them, so increasing the stress size produces empty scenes instead of more animating layers.",
+   "size": "design",
+   "cause": "fixed scene budget with bounded speedup and instant spill",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Clip motion can disappear beyond the left edge",
+   "where": "apps/stress/src/scenarios/timeline/view.ts:25 (draw)",
+   "severity": "medium",
+   "scenario": "The clip generator can send a fully visible clip from x near zero toward x = −190. On a wide canvas, projecting an in-flight x such as −150 through the positive-only horizontal scale puts its whole 60 px bar left of the canvas even though its opacity and tint are still visible. The viewport should include the generated negative positions.",
+   "size": "function",
+   "cause": "horizontal projection covers only nonnegative clip positions",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Timeline playback keeps editing after the window loses focus",
+   "where": "apps/stress/src/scenarios/timeline/scenario.ts:52 (step)",
+   "severity": "low",
+   "scenario": "Put another window in front while the browser still delivers animation callbacks. Timeline keeps syncing and can issue scheduled seeks and shuttle edits while it is unfocused. The repository's focus behavior stops the demo clock while unfocused and rebases on return. This seek-back demo needs the focus loop's `settle: false` path to preserve its tape.",
+   "fix": [
+    "apps/stress/src/main.ts"
+   ],
+   "size": "design",
+   "cause": "browser step runs without a focus-aware pause",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The playhead marker can lag behind a mix seek.",
+   "where": "apps/stress/src/scenarios/timeline/scenario.ts:145 (timeline draw callback)",
+   "severity": "medium",
+   "scenario": "Seek the named mix through a debug control after step has sampled its tracer, then draw. Clip poses are pulled from the sought mix, while the marker uses the cached playhead from the previous step. Even the next step runs editor boundary checks against the stale position before it probes again.",
+   "size": "function",
+   "cause": "playhead cached across mix controls",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "The frozen tracer conflates preroll with the exact first frame.",
+   "where": "apps/stress/src/scenarios/timeline/build.ts:88 (build)",
+   "severity": "medium",
+   "scenario": "Jump the reel to a position less than one frame's travel from zero while reversing at 4x. The next sync can take it below zero before the editor checks the head again. The tracer freezes at zero, so check compares the preroll, where the clips have yet to start, with a fresh forward run exactly at zero, where the first clip can already contribute position and tint.",
+   "fix": [
+    "apps/stress/src/scenarios/timeline/scenario.ts"
+   ],
+   "size": "design",
+   "cause": "frozen animation used as an unclamped clock reading",
+   "confidence": "likely",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 472
+}
