@@ -13,7 +13,7 @@ it('copies just the written color width to the output', () => {
   const m = mix<Subject, Mixed>(KIT);
   m.cue({ patch: keys(100, [{ at: 0, delta: { scale: 2 } }]) });
   m.sync(0);
-  const out = columnsFor(2, 4);
+  const out = { ...columnsFor(2), color: new Float64Array(8) };
   expect(tryPull(m, pair, out)).toBeNull();
   expect([...out.scale]).toEqual([2, 2]);
 });
