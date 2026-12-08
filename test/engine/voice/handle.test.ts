@@ -496,7 +496,7 @@ it('keeps history-free readback after a rejected fade or rise', () => {
 it('does not read an excluded subject through a motion handle at an explicit time', () => {
   const m = mix<Part, Pose>(K);
   const b = { id: 'b' };
-  const springing = spring<Part, Pose>('x', { from: 0 });
+  const springing = spring<Part, Pose>('x', { from: 0, to: 0 });
   springing.set(b, 5, 0);
   m.sync(0);
   const h = m.cue({ patch: springing, subjects: [a] });

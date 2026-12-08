@@ -373,7 +373,7 @@ it('replaces only the explicit subject and keeps the undefined subject named by 
   m.probe(undefined);
   m.probe('a');
   m.cue({
-    patch: spring<string | undefined, Pose>('x', { from: 0 }),
+    patch: spring<string | undefined, Pose>('x', { from: 0, to: 0 }),
     subjects: ['a'],
     replaces: 'old',
   });
