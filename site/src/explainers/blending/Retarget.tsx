@@ -45,24 +45,24 @@ export function retargetScene(c: RetargetConfig): Scene<Dot, Placed, RetargetCon
     kit: kit<Placed>({ x: sum() }),
     subjects: () => [one],
     voices: () => [
-      { name: 'there', color: 'v1', spec: { patch: there, loop: false, freeze: 'after' } },
-    ],
-    events: () => [
       {
-        at: c.at,
-        afterSync: true,
-        run: (m, handles) => {
-          handles[0]?.fade({ over: 0 });
-          m.cue({
-            name: 'back',
-            patch: back,
-            loop: false,
-            freeze: 'after',
-            from: c.current ? 'current' : undefined,
-          });
+        name: 'there',
+        color: 'v1',
+        spec: { patch: there, loop: false, freeze: 'after', anchor: { out: { with: 'handoff' } } },
+      },
+      {
+        name: 'back',
+        color: 'v2',
+        spec: {
+          patch: back,
+          loop: false,
+          freeze: 'after',
+          anchor: { start: { with: 'handoff' } },
+          from: c.current ? 'current' : undefined,
         },
       },
     ],
+    events: () => [{ at: c.at, afterSync: true, run: (m) => m.announce('handoff') }],
     record: ({ poses }) => [poses[0]?.x ?? 0],
   };
 }
@@ -115,7 +115,7 @@ export function Retarget() {
         }
         const x = frame.poses[0]?.x;
         if (x !== undefined) {
-          const second = frame.t >= c.at;
+          const second = frame.handles[1]?.state !== 'pending';
           ctx.fillStyle = ink.voice(second ? 'v2' : 'v1');
           ctx.beginPath();
           ctx.arc(px(x), y, 10, 0, Math.PI * 2);
