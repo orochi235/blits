@@ -40,8 +40,9 @@ export function rowClock<I, O>(
     (voice.beginless ? Flag.BEGINLESS : 0) |
     (voice.holdsFirst ? Flag.HOLDS_FIRST : 0) |
     (voice.freezesAfter ? Flag.FREEZES_AFTER : 0) |
-    (voice.hidesPast ? Flag.HIDES_PAST : 0) |
+    (voice.hidesPastAt(now) ? Flag.HIDES_PAST : 0) |
     (voice.unstarted(now) ? Flag.UNSTARTED : 0) |
+    (voice.out?.opening === true ? Flag.OPENING : 0) |
     (finite ? Flag.FINITE : 0);
   if (Number.isNaN(raw)) flags |= Flag.NO_CLOCK;
   rows[o + Col.CLOCK] = Number.isNaN(raw) ? 0 : raw - base;

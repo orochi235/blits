@@ -86,10 +86,10 @@ function reference(c: Case, raw: number) {
     holdsFirst: { value: has(Flag.HOLDS_FIRST) },
     hidesPastAt: { value: () => has(Flag.HIDES_PAST) },
     unstarted: { value: () => has(Flag.UNSTARTED) },
+    out: { value: has(Flag.OPENING) ? { opening: true } : null },
   }) as Voice<unknown, unknown>;
   const hidden = { shows: false, elapsed: Number.NaN, phase: Number.NaN, pass: Number.NaN };
-  if (v.before(raw, 0) && !v.holdsFirst) return hidden;
-  const e = v.shownAt(raw, 0);
+  const e = v.shownTime(raw, v.before(raw, 0), 0);
   if (Number.isNaN(e)) return hidden;
   return {
     shows: true,
@@ -99,7 +99,7 @@ function reference(c: Case, raw: number) {
   };
 }
 
-test('blits_clock matches before, shownAt, phaseAt, passAt and phaseBefore', async (device) => {
+test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', async (device) => {
   const cases: Case[] = [];
   for (const duration of [0, 1, 1000])
     for (const passes of [1, 3, Number.POSITIVE_INFINITY]) {
@@ -111,7 +111,7 @@ test('blits_clock matches before, shownAt, phaseAt, passAt and phaseBefore', asy
         (B, k, all) => all.indexOf(B) === k && (!finite || B <= (passes - 1) * duration),
       );
       for (const B of Bs)
-        for (let bits = 0; bits < 32; bits++) {
+        for (let bits = 0; bits < 64; bits++) {
           const beginless = (bits & 1) !== 0;
           const freezes = (bits & 2) !== 0;
           const hides = (bits & 4) !== 0;
@@ -123,6 +123,7 @@ test('blits_clock matches before, shownAt, phaseAt, passAt and phaseBefore', asy
             (hides ? Flag.HIDES_PAST : 0) |
             (bits & 8 ? Flag.HOLDS_FIRST : 0) |
             (bits & 16 ? Flag.UNSTARTED : 0) |
+            (bits & 32 ? Flag.OPENING : 0) |
             (finite ? Flag.FINITE : 0);
           cases.push({ duration, passes, B, flags });
         }

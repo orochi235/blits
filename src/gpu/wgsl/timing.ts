@@ -14,6 +14,8 @@ export const enum Flag {
   /** Its raw time is NaN: `frozenTime`'s pending voice at rate 0. */
   NO_CLOCK = 128,
   FADE = 256,
+  /** Fading before its start from an owner opening, so it still reads the last frame. */
+  OPENING = 512,
 }
 
 /** The absent-offset sentinel, as a u32. */
@@ -21,7 +23,7 @@ export const NONE = 0xffffffff;
 
 /**
  * `blits_clock(raw, flags, start, span, duration, pass_base, last_pass)`: a subject's clock as
- * `Voice.before`, `Voice.shownAt` and `phaseOf`/`passAt` in `src/engine/fold/contribution.ts` read it, with
+ * `Voice.before`, `Voice.shownTime` and `phaseOf`/`passAt` in `src/engine/fold/contribution.ts` read it, with
  * every time less B, the start of the voice's pass: `start` is -B, `span` is span - B (read only
  * under `FINITE`), `pass_base` is B / duration, `last_pass` is passes - 1. Needs nothing in scope.
  */
@@ -35,7 +37,10 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
   let finite = (flags & ${Flag.FINITE}u) != 0u;
   let no_clock = (flags & ${Flag.NO_CLOCK}u) != 0u;
   let early = ((no_clock || raw < start) && !beginless) || (flags & ${Flag.UNSTARTED}u) != 0u;
-  if (early && !holds) { return hidden; }
+  if (early) {
+    if (!holds) { return hidden; }
+    if ((flags & ${Flag.OPENING}u) == 0u) { return BlitsClock(true, start, 0.0, 0i); }
+  }
   if (no_clock && beginless) { return hidden; }
   var e = raw;
   var at_start = false;
