@@ -72,3 +72,17 @@ it('replaces the old spread when stamping delays again', () => {
   );
   expect(step?.params?.filter(([name]) => name === 'spread')).toEqual([['spread', '0 ms–110 ms']]);
 });
+
+it('clears stale delay data when the replacement stagger cannot compile', () => {
+  const flow = stampDelays(flowOf(staggerWave), staggerWave);
+  const next = {
+    ...staggerWave,
+    voices: staggerWave.voices.map((v) => ({ ...v, stagger: { code: 's =>' } })),
+  };
+  const step = stampDelays(flow, next).nodes.find(
+    (n) => n.kind === 'step' && n.label === 'stagger',
+  );
+  expect(step).toBeDefined();
+  expect(step?.grid).toBeUndefined();
+  expect(step?.params?.some(([name]) => name === 'spread')).not.toBe(true);
+});
