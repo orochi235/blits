@@ -37,13 +37,14 @@ export function columnsOf<I, O>(mix: Mixer<I, O>, into: Columns<O>): Column[] {
   const columns: Column[] = [];
   mix.pullColumns ??= new Map();
   const known = mix.pullColumns;
-  const keys = new Set(Object.keys(into));
+  const keys = Object.keys(into);
   for (
     let proto = Object.getPrototypeOf(into);
     proto !== null && proto !== Object.prototype;
     proto = Object.getPrototypeOf(proto)
   )
-    for (const key of mix.names) if (Object.hasOwn(proto, key)) keys.add(key);
+    for (const key of mix.names)
+      if (Object.hasOwn(proto, key) && !keys.includes(key)) keys.push(key);
   for (const key of keys) {
     const out = (into as Record<string, Float64Array | undefined>)[key];
     if (out === undefined) continue;

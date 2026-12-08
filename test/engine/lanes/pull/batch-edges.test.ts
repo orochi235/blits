@@ -80,6 +80,9 @@ it.each([false, true])(
     const columns = new Output();
     for (const t of [0, 10, 20, 30]) {
       m.sync(t);
+      m.pull([1, 2], { x, y: columns.y });
+      expect([...space]).toEqual([1, 2, 20]);
+      space.fill(0);
       m.pull([1, 2], columns);
       expect([...space]).toEqual([1, 2, 20]);
     }
