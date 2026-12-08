@@ -11,7 +11,7 @@ import { memoryStore } from '../../store.js';
 
 type P = { x: number };
 const K = kit<P>({ x: sum() });
-const motion = (from: number | (() => number) = 1) => spring<string, P>('x', { from });
+const motion = (from: number | (() => number) = 1) => spring<string, P>('x', { from, to: from });
 const as = (kind: string) => ({ kind, data: null });
 const voice = (ms = 100) => patch<string, P>(ms, () => ({ x: 1 }), { writes: ['x'] });
 const archive = (store = memoryStore(), revive: NonNullable<HistoryOptions['revive']>) =>
@@ -95,6 +95,8 @@ it('revives a bounded voice with its excluding finder', async () => {
   const h = m.cue({ ...spec, as: as('bounded') });
   m.sync(20);
   expect([m.probe('a').x, m.probe('b').x]).toEqual([1, 0]);
+  m.sync(60);
+  h.fade({ over: 0 });
   m.sync(230);
   expect(pages(store, 'voice', h.id)).toHaveLength(1);
   await m.prepare(20);
@@ -253,7 +255,7 @@ it('keeps open stretch pages in weak object-subject storage', () => {
     keyOf: () => 'a',
     history: { ms: 100, tape, store },
   });
-  const p = spring<object, P>('x', { from: 1 });
+  const p = spring<object, P>('x', { from: 1, to: 1 });
   m.sync(0);
   m.cue({ patch: p });
   m.probe(subject);
