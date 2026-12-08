@@ -1,0 +1,291 @@
+{
+ "area": "core.voice.voice",
+ "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "files": [
+  "src/engine/voice/setting.ts",
+  "src/engine/voice/voice.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2505812,
+   "minutes": 1.6828,
+   "at": "2026-12-07T05:30:25.961Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.335782,
+   "minutes": 2.1316333333333333,
+   "at": "2026-12-07T05:32:34.860Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.42678640000000007,
+   "minutes": 2.6752333333333334,
+   "at": "2026-12-07T05:35:16.113Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Nested keep initializers restore one another's state from a history store",
+   "where": "src/engine/voice/setting.ts:20 (keeping)",
+   "severity": "medium",
+   "scenario": "A patch calls `keep(A, () => { keep(B, makeB); return makeA(); })` on a new subject. The map inserts B before A, so a stored record contains B's value first. On loading that record for the same patch, the first call for A consumes B's value and skips its initializer. A can receive a value of the wrong type even though the patch runs the same code.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "design",
+   "cause": "persistence assumes insertion order matches call entry order",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "History restores reverse-frozen voices as live",
+   "where": "src/engine/voice/voice.ts:728 (Voice.stateAt)",
+   "severity": "medium",
+   "scenario": "Cue a finite voice at rate -1 with `freeze: 'before'` and advance past the start of its first pass. Live playback enters `frozen`. Seek back to the exact recorded frame during that freeze. The restored state is `live` because stateAt only recognizes the freeze at the end of the passes. The handle reports a different state for the same frame.",
+   "size": "function",
+   "cause": "state reconstruction omits the reverse freeze",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Restoring a span child's controls leaves its future skip flag in effect",
+   "where": "src/engine/voice/voice.ts:529 (Voice.take)",
+   "severity": "medium",
+   "scenario": "A span fit leaves time for a child, then a tighter fit skips that child. Seek to a frame before the tighter fit and fade the restored child out while its siblings still have time to play. The child regains its earlier clock but still has `skipped === true`, so retirement suppresses the refit that would normally let the remaining siblings use its time.",
+   "size": "design",
+   "cause": "control snapshots omit the active clock's skip flag",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ]
+  },
+  {
+   "id": "D4",
+   "claim": "Pausing at the start edge wakes a child that has already faded out",
+   "where": "src/engine/voice/voice.ts:748 (Voice.quietAt)",
+   "severity": "medium",
+   "scenario": "Under history, let an owned child run backwards to elapsed 0 and finish its zero-duration fade on that exact frame. Set its rate to 0 at the edge and sync again. Its clock is still at 0, but quietAt treats the absence of backward motion as reentry and the frame calls rouse, clearing the fade and showing the child again while it is paused.",
+   "size": "function",
+   "cause": "the start-edge test conflates paused and forward motion",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A reversing ramp shows a voice before it reaches its passes",
+   "where": "src/engine/voice/voice.ts:811 (Voice.hidesPast)",
+   "severity": "medium",
+   "scenario": "Cue a 100 ms voice at rate -1 with `seek: 200` and no freeze. At first it contributes nothing because it is running backward toward its last pass. Ramp its rate to +1 over 100 ms. On a probe 10 ms into the ramp it is still running backward and still above 100 ms, but backsWith classifies the entire sign-changing ramp as neither backward nor forward. shownAt then hands the out-of-range time to the fold and the voice can contribute before it reaches its passes.",
+   "fix": [
+    "src/engine/fold/contribution.ts",
+    "src/values/motion/easing/velocity.ts"
+   ],
+   "size": "function",
+   "cause": "visibility uses ramp endpoints instead of the rate at the probe time",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Reading ahead can move a live subject's sleeping fade.",
+   "where": "src/engine/voice/voice.ts:865 (Voice.copy)",
+   "severity": "medium",
+   "scenario": "Start a per-subject fade while the mix is asleep, then project ahead with no tape call due before the projection time. The projection wakes its copy, and wakeVoice puts the retimed ramp into the shared parts map. The real next sync finds the ramp already marked awake at the projected time. It should start the fade at the real sync.",
+   "fix": [
+    "src/engine/time/transport/doze.ts",
+    "src/engine/history/tape/ahead.ts"
+   ],
+   "size": "function",
+   "cause": "projection aliases the live map of parting ramps",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A numeric channel key throws when its patch is cued.",
+   "where": "src/engine/voice/voice.ts:137 (written)",
+   "severity": "medium",
+   "scenario": "Use a pose type with channel 0, a kit with property 0, and a custom patch with writes: [0]. Kit validation finds the property, but the voice looks up the number 0 in a map built from Object.keys, which contains the string \"0\". The constructor reads lerp from undefined instead of cueing the patch.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "design",
+   "cause": "property key cast without runtime normalization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Consuming restored keep state can mutate the history store's record.",
+   "where": "src/engine/voice/setting.ts:20 (keeping)",
+   "severity": "medium",
+   "scenario": "An in-memory HistoryStore returns the same paged record objects from successive loads. A restored voice claims queued keep values by shifting the store's array and can then mutate the claimed objects. A later load of the same record can lose or see advanced state instead of the original snapshot.",
+   "fix": [
+    "src/engine/history/pack.ts"
+   ],
+   "size": "function",
+   "cause": "restored keep queue and values alias paged data",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Replaying a parked cue can read subject records from its discarded future.",
+   "where": "src/engine/voice/voice.ts:559 (Voice.park)",
+   "severity": "medium",
+   "scenario": "After a cue, replace the voice for one of its subjects and let that subject fade out under history. Seek to before the cue, replay the cue, and branch before the replacement. A historical projection on the new branch can recall the old leaving record because park cleared the live subjects and fade maps but retained left. The replayed cue should have no record of that discarded leaving.",
+   "fix": [
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "function",
+   "cause": "subject leaving history survives parking",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Hit booking loses the crossing time when both a child and its owner run backward.",
+   "where": "src/engine/voice/voice.ts:673 (Voice.timeAt)",
+   "severity": "medium",
+   "scenario": "A child starts at its 100 ms end with rate -1 under a forward owner. The owner reaches 60 ms and reverses, so the child's elapsed rises from 40 ms and crosses a hit at 70 ms when the owner reaches 30 ms. timeAt uses the forward-only inverse on the child, which maps 70 ms to its anchor at owner time 0. Booking receives the time the child reaches its end instead of the hit crossing and can discard the hit at the end boundary.",
+   "fix": [
+    "src/engine/time/transport/book.ts"
+   ],
+   "size": "function",
+   "cause": "inverse ignores the child's negative local rate",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A pending voice configured to freeze before its start can display a middle frame before it starts.",
+   "where": "src/engine/voice/voice.ts:823 (Voice.shownTime)",
+   "severity": "medium",
+   "scenario": "On the general fold path, cue a 100 ms keys patch with linear stops from 0 to 100 for a future start with freeze: 'before' and seek: 50. Probe before the start. rawAt supplies 50 and before marks it early, but shownTime still returns 50. The patch shows its midpoint during the wait, although freeze: 'before' promises the first frame until the voice starts.",
+   "size": "function",
+   "cause": "early frozen reads pass the pending anchor elapsed through as playing time",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 981
+}

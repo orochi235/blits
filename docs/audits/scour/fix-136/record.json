@@ -1,0 +1,187 @@
+{
+ "run": 136,
+ "area": "core.voice.voice",
+ "commit": "010003dd7f5e31df5df4313abba3735487b6da27",
+ "on": "main",
+ "ledgerCommit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:20:35.874Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "010003dd7f5e31df5df4313abba3735487b6da27",
+   "defects": [
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/voice.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/voice.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/voice.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/pack.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/pack.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/mixer.ts",
+      "src/engine/voice/cue.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/gone/revive.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/book.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/contribution.ts",
+      "src/values/motion/easing/velocity.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/transport/doze.ts",
+      "src/engine/history/tape/ahead.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed fb0840bb43 (guided)",
+     "sha": "fb0840bb43"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 44a4b9f831 (guided)",
+     "sha": "44a4b9f831"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed fb0840bb43 (guided)",
+     "sha": "fb0840bb43"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed c49696f42d (guided)",
+     "sha": "c49696f42d"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed fa2f8cd16c (guided)",
+     "sha": "fa2f8cd16c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 78262e01ba (guided)",
+     "sha": "78262e01ba"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed fa2f8cd16c (guided)",
+     "sha": "fa2f8cd16c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 150e0c86ca (guided)",
+     "sha": "150e0c86ca"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 44a4b9f831 (guided)",
+     "sha": "44a4b9f831"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed cca723f9f7 (guided)",
+     "sha": "cca723f9f7"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed cc2eb19888 (guided)",
+     "sha": "cc2eb19888"
+    }
+   ],
+   "commits": 47,
+   "branch": "scour136-core.voice.voice-b1",
+   "verify": {
+    "ok": true,
+    "files": 64,
+    "testFiles": {
+     "failed": 0,
+     "passed": 361,
+     "total": 361
+    },
+    "tip": "52381ea5e6e7aa6a0b5d0577377993db4b810dd7"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 57.639066666666665,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-08T02:14:02.242Z",
+ "relanded": "2026-12-08T02:18:14.542Z"
+}
