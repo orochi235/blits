@@ -37,7 +37,7 @@ vi.mock('../live/guides/scrubbing.ts', () => {
 
 const startup = vi.hoisted(() => ({ fail: true }));
 
-vi.mock('../live/guides/react-stage.ts', () => ({
+vi.mock('../live/guides/in-order.ts', () => ({
   default(root: HTMLElement) {
     const canvas = document.createElement('canvas');
     root.append(canvas);
@@ -169,7 +169,7 @@ it('waits for a separate Play request for each file under reduced motion', async
   show(true);
   act(() => button().click());
   expect(stage().textContent).toBe('frame loop');
-  await render('guides/react-stage.ts');
+  await render('guides/in-order.ts');
   await loaded();
   expect(stage().querySelector('canvas')).toBeNull();
   expect(button().textContent).toBe('Play');
@@ -183,7 +183,7 @@ it('waits for a separate Play request for each file under reduced motion', async
 
 it('clears partial startup output, announces the failure, and retries successfully', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  await render('guides/react-stage.ts');
+  await render('guides/in-order.ts');
   await loaded();
   show(true);
   expect(stage().querySelector('canvas')).toBeNull();
