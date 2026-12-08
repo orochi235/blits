@@ -20,6 +20,8 @@ const m = mix<Card, CardPose>(CARD, {
 
 // Keep the recorded range while scrubbing. A drag ends on pointer release; keys keep the
 // range open until focus leaves the slider.
+scrubber.step = 'any';
+scrubber.disabled = true;
 let held = false;
 let pointer: number | null = null;
 function frame(now: number) {
@@ -28,6 +30,7 @@ function frame(now: number) {
     scrubber.min = String(m.horizon);
     scrubber.max = String(m.now);
     scrubber.value = String(m.now);
+    scrubber.disabled = m.horizon >= m.now;
   }
   requestAnimationFrame(frame);
 }
@@ -37,6 +40,7 @@ scrubber.addEventListener('pointerdown', (event) => {
   if (event.isPrimary && event.button === 0) pointer = event.pointerId;
 });
 scrubber.addEventListener('input', () => {
+  if (scrubber.disabled) return;
   m.seek(Math.max(m.horizon, Number(scrubber.value)));
   held = true;
   // Draw the new pose here if the animation loop is paused.

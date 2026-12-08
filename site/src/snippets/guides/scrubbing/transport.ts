@@ -47,4 +47,7 @@ requestAnimationFrame(function frame(now) {
   show.sync(now);
   requestAnimationFrame(frame);
 });
-back.addEventListener('click', () => show.seek(show.now - 2000));
+back.addEventListener('click', () => {
+  const to = Math.max(show.horizon, show.now - 2000);
+  if (to < show.now) show.seek(to);
+});
