@@ -93,3 +93,22 @@ it('exposes the live badge only while its reveal is visible, including after rew
   scrubTo(before);
   expect(badge?.getAttribute('aria-hidden')).toBe('true');
 });
+
+it('stops offering the recorded future when an announcement starts a new branch', () => {
+  vi.advanceTimersByTime(2500);
+  const before = Number(scrub().max);
+  setHeld(root, true);
+  scrubTo(scrub().min);
+  expect(Number(scrub().max)).toBe(before);
+  load().click();
+  expect(scrub().max).toBe(scrub().value);
+  expect(Number(scrub().max)).toBeLessThan(before);
+});
+
+it('removes the report and controls on stop so the guide can be restarted', () => {
+  stop();
+  expect(root.childElementCount).toBe(0);
+  stop = run(root);
+  expect(root.querySelectorAll('article.in-order')).toHaveLength(1);
+  expect(root.querySelectorAll('input[type=range]')).toHaveLength(1);
+});
