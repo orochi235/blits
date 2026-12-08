@@ -86,13 +86,17 @@ export class Stamps {
   }
 
   /** Notes a call made at `s`, after the call stamped `prev`; `current` is its stamp until the next. */
-  mint(prev: number, s: Stamp, sibling = Number.NEGATIVE_INFINITY): Made | undefined {
+  mint(prev: number, s: Stamp, siblings?: readonly { timestamp: number }[]): Made | undefined {
     if (Number.isNaN(s.u)) {
       this.k = Number.NEGATIVE_INFINITY;
       return undefined;
     }
-    const after = Math.max(prev, sibling);
-    const k = s.u > after ? s.u : above(after);
+    let k = s.u > prev ? s.u : above(prev);
+    // A distinct timestamp keeps its original position on the new branch.
+    if (siblings?.some(({ timestamp }) => timestamp === k)) {
+      for (const { timestamp } of siblings) k = Math.max(k, timestamp);
+      k = above(k);
+    }
     this.k = k;
     return { k, prev, s: s.seq === this.heldSeq ? { ...s, held: this.step } : s };
   }

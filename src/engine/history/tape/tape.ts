@@ -156,10 +156,8 @@ export function record(
   const depth = tape.undoDepth();
   const first = depth > 0 ? tape.timestampAt(0) : undefined;
   const second = first === undefined ? undefined : stampEntry(t, tape, 1);
-  let sibling = Number.NEGATIVE_INFINITY;
-  if (tape.idAt === undefined)
-    for (const branch of tape.branches()) sibling = Math.max(sibling, branch.timestamp);
-  const made = t.stamps.mint(prev, { at: t.now, u: t.u, seq: t.seq, jump, early }, sibling);
+  const siblings = tape.idAt === undefined ? tape.branches() : undefined;
+  const made = t.stamps.mint(prev, { at: t.now, u: t.u, seq: t.seq, jump, early }, siblings);
   tape.recordEntry([op], label);
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) t.stamps.put(made, id);
