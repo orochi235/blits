@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- If moving a mix throws during the final frame of a forward seek, all mixes return to the preceding frame.
+
 - A failed taped seek restores the replay watermark and discards time accumulated by abandoned jumps.
 
 - Seeking by number to the current frame leaves future calls on the active run in jump mode.

@@ -325,6 +325,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     const { seq, ticked, lag } = transport;
     const depth = tape.undoDepth();
     const left = transport.left;
+    const before = transport.frames.numbered(seq) as Frame;
     let u: number;
     let last = Number.NaN;
     try {
@@ -357,26 +358,27 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         u = transport.jump(t);
         drives = true;
       }
+      transport.u = u;
+      // A call played at `t` itself moved the mixes there before it, as a sync does. The move begins
+      // a frame first, as a sync's does, so a voice that ends on the way is done in that frame.
+      transport.tick(t);
+      if (Number.isNaN(last) || transport.now !== t) moveEach(transport.members, t);
+      // With no mix on it, its clock still moves, as a sync's does.
+      transport.now = t;
     } catch (e) {
       transport.lag = lag;
       transport.ticked = ticked;
       if (transport.seq !== seq || tape.undoDepth() !== depth) {
-        const f = transport.frames.all().find((f) => f.seq === seq) as Frame;
         tape.goto(depth);
-        backTo(transport, f.at, f);
+        if (transport.frames.numbered(seq) === undefined)
+          transport.frames.set([...transport.frames.all().filter((f) => f.seq < seq), before]);
+        backTo(transport, before.at, before);
         transport.seq = seq;
         transport.left = left;
         for (const m of transport.members) m.stir();
       }
       throw e;
     }
-    transport.u = u;
-    // A call played at `t` itself moved the mixes there before it, as a sync does. The move begins
-    // a frame first, as a sync's does, so a voice that ends on the way is done in that frame.
-    transport.tick(t);
-    if (Number.isNaN(last) || transport.now !== t) moveEach(transport.members, t);
-    // With no mix on it, its clock still moves, as a sync's does.
-    transport.now = t;
   } else {
     transport.left = { t: transport.now, u: transport.u };
     const end = endOf(transport, frame);
