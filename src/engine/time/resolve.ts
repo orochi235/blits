@@ -85,10 +85,12 @@ export function resolve<I, O>(
     mark = 'start';
     by = -by;
   }
-  const t = timeOf(mix, query, mark, self);
+  const picked = pickMark(mix, query, mark, self);
+  const t = picked.answer();
   if (t === undefined || t === null) return t;
   if (o === null) return t + by;
-  let local = t < mix.now ? ownerReadingAt(o, t) : ownerReading(o, t);
+  // A sibling's mark was projected through our owner's current clock. Invert on that same clock.
+  let local = !picked.sibling && t < mix.now ? ownerReadingAt(o, t) : ownerReading(o, t);
   if (local === Number.NEGATIVE_INFINITY) {
     if (mark !== 'start' || (typeof query !== 'string' && query.score !== undefined)) return before;
     local = ownerAnchor(o, t);
@@ -163,18 +165,18 @@ interface Fold<I, O> {
 }
 
 /**
- * The mix time a query answers: `mark` of the voice it picks, among those cued and those that have
+ * A query's pick of `mark` from the voices it matches, among those cued and those that have
  * left, never the asker; or a mark the host announced on the score, which is the same time for
  * any mark. Undefined while what it picks has no such time, null where it meets nothing that will
  * have one. A query naming no score looks
  * among the asker's siblings, the voices its owner holds.
  */
-function timeOf<I, O>(
+function pickMark<I, O>(
   mix: Mixer<I, O>,
   key: string | Query,
   mark: MarkName,
   self: Voice<I, O>,
-): number | undefined | null {
+): Pick {
   const q = typeof key === 'string' ? { name: key } : key;
   const score = q.score ?? self.spec.score;
   const anywhere = q.score !== undefined;
@@ -200,6 +202,7 @@ function timeOf<I, O>(
       : (mix.transport.members as unknown as Mixer<I, O>[]);
   // Voices forgotten on leaving answer only where no voice the mix still knows does.
   const owner = self.owner?.id ?? -1;
+  const sibling = (v: Voice<I, O>) => v.owner !== null && v.owner === self.owner;
   const forgotten = new Pick(resolver, now);
   for (let i = 0; i < mixes.length; i++) {
     const m = mixes[i] as Mixer<I, O>;
@@ -210,11 +213,11 @@ function timeOf<I, O>(
       if (!departedMatches(d, q, score, anywhere, owner)) continue;
       const at = departedMark(d, mark);
       if (resolver !== 'next' || (at !== undefined && at >= m.departed.nextFrom))
-        forgotten.take(d.id, at, true);
+        forgotten.take(d.id, at, true, d.clock !== null && d.clock === self.owner);
     }
     if (score === undefined || m.projecting || mix.projecting) {
       for (const v of [...m.gone, ...m.cued])
-        if (matches(v)) picked.take(v.id, markOf(m, v, mark), v.state === 'done');
+        if (matches(v)) picked.take(v.id, markOf(m, v, mark), v.state === 'done', sibling(v));
       continue;
     }
     const cued = scored(m, score);
@@ -228,8 +231,9 @@ function timeOf<I, O>(
     }
     // `next` asks what is still ahead of now, which a running pick cannot keep.
     if (resolver === 'next') {
-      for (const v of cued) if (matches(v)) picked.take(v.id, markOf(m, v, mark));
-      for (const v of list) if (matches(v)) picked.take(v.id, markOf(m, v, mark), true);
+      for (const v of cued)
+        if (matches(v)) picked.take(v.id, markOf(m, v, mark), false, sibling(v));
+      for (const v of list) if (matches(v)) picked.take(v.id, markOf(m, v, mark), true, sibling(v));
       continue;
     }
     const fold = foldOf(m, list, key, mark, self, resolver);
@@ -246,7 +250,7 @@ function timeOf<I, O>(
       for (const v of cued) {
         if (!matches(v)) continue;
         if (v.owner !== null || v.holding !== null || v.fitting !== null) keeps = false;
-        live.take(v.id, markOf(m, v, mark));
+        live.take(v.id, markOf(m, v, mark), false, sibling(v));
       }
       fold.live = live;
       fold.liveOf = keeps ? m.cued : null;
@@ -261,12 +265,12 @@ function timeOf<I, O>(
       else fold.owned.push(v);
     }
     picked.merge(fold.pick);
-    for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark), true);
+    for (const v of fold.owned) picked.take(v.id, markOf(m, v, mark), true, sibling(v));
   }
   for (const a of mix.announced)
     if (hears(a, q, score, anywhere, self.owner === null, mix.slot))
       picked.take(a.order, Number.isNaN(a.at) ? undefined : markAt(mix.pace, a, mix.u));
-  return (picked.any ? picked : forgotten).answer();
+  return picked.any ? picked : forgotten;
 }
 
 /**

@@ -172,20 +172,25 @@ function remaining<I, O>(child: Voice<I, O>, local: number, by: number): number 
  * may change rate, a pending one is placed. A span held by a span is fitted again by its own span
  * after. A span its clock ran back over keeps the layout it made going forward.
  */
-export function refit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from = mix.now): void {
+export function refit<I, O>(
+  mix: Mixer<I, O>,
+  span: Voice<I, O>,
+  from = mix.now,
+  historical = false,
+): void {
   if (span.state === 'done') return;
   const outer = fitFrame;
   fitFrame = from === mix.now ? mix.transport.seq : Number.NaN;
   try {
-    fit(mix, span, from);
+    fit(mix, span, from, historical);
   } finally {
     fitFrame = outer;
   }
 }
 
-function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number): void {
+function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number, historical: boolean): void {
   const fitting = span.fitting as Fitting;
-  const local = clockOf(span, from);
+  const local = clockOf(span, from, historical);
   if (ranBackOver(span, local)) return;
   const by = from < mix.now ? local : Number.NEGATIVE_INFINITY;
   const { kids, floors, waiting } = lineUp(mix, span, local, by);
@@ -306,7 +311,7 @@ function fit<I, O>(mix: Mixer<I, O>, span: Voice<I, O>, from: number): void {
   if (end !== fitting.end) {
     fitting.end = end;
     noted(mix, span);
-    if (span.owner?.fitting) refit(mix, span.owner, from);
+    if (span.owner?.fitting) refit(mix, span.owner, from, historical);
   } else if (
     report.length !== was.length ||
     report.over !== was.over ||

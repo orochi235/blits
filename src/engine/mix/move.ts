@@ -238,7 +238,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     beginFade(
       mix,
       voice,
-      { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver },
+      { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver, authored: voice.outSet },
       voice.outAt,
     );
   else {
@@ -267,7 +267,7 @@ function visitOne<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, now: number, wait 
     beginFade(
       mix,
       voice,
-      { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver },
+      { over: Number.isNaN(voice.outOver) ? undefined : voice.outOver, authored: voice.outSet },
       Math.max(startedAt(voice, now), voice.outAt),
     );
   if (voice.state !== 'pending') {

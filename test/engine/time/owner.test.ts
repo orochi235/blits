@@ -812,18 +812,20 @@ it('steps through the time an owner held its child at the stagger edge', () => {
   expect(x(m, 175)).toBeCloseTo(before + 50);
 });
 
-it('reads a span’s historical clock when a child fade is backdated before a rate write', () => {
+it('refits a span from its historical clock when a child fade is backdated', () => {
   const m = mix<Part, Pose>(K) as Mixer<Part, Pose>;
   m.sync(0);
   const span = m.span({ duration: 1000 });
   const first = m.cue({ owner: span, patch: counted(400), loop: false });
-  m.cue({ owner: span, patch: counted(400), loop: false });
+  const next = m.cue({ owner: span, patch: counted(400), loop: false });
   m.sync(200);
   span.rate = 2;
   first.fade({ at: 150, over: 0 });
   const voice = m.cued.find((v) => v.id === span.id);
   if (voice === undefined) throw new Error('missing span');
-  expect(clockOf(voice, 150)).toBe(150);
+  expect(clockOf(voice, 150, true)).toBe(150);
+  const mark = m.marks(0, 1000).find((mark) => mark.voice === next.id && mark.mark === 'start');
+  expect(mark?.timestamp).toBe(175);
 });
 
 it.each([100, 101])('keeps a frozen state when seeking to elapsed %s without rebuilding', (at) => {
