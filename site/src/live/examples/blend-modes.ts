@@ -10,6 +10,7 @@ import {
   divide,
   exclusion,
   type GpuDevice,
+  type GpuSide,
   gpu,
   gpuOf,
   type Handle,
@@ -292,7 +293,7 @@ export default gpuDemo((d, ready) => {
       };
       const tiles = thumbs.map((t) => view(t.el, m, small, t.name));
       let large1: Grid | undefined;
-      const sides = new WeakMap<Mix<Cell, Tint>, ReturnType<typeof gpuOf<Cell, Tint>>>();
+      const sides = new WeakMap<Mix<Cell, Tint>, GpuSide<Cell>>();
       picked = (mx) => {
         large1?.destroy();
         let side = sides.get(mx);

@@ -1,5 +1,6 @@
 import {
   type GpuDevice,
+  type GpuSide,
   gpu,
   gpuOf,
   type Handle,
@@ -288,7 +289,7 @@ export default gpuDemo((d, ready) => {
         });
       const tiles = thumbs.map((t) => view(t.el, m, small, t.name));
       let large1: Grid | undefined;
-      const sides = new WeakMap<Mix<Cell, Values>, ReturnType<typeof gpuOf<Cell, Values>>>();
+      const sides = new WeakMap<Mix<Cell, Values>, GpuSide<Cell>>();
       picked = (mx) => {
         large1?.destroy();
         let side = sides.get(mx);
