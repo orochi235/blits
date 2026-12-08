@@ -408,27 +408,43 @@ function retiredWriters<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[
     for (const slot of v.slots) lost.add(slot);
   }
   if (lost === undefined || lost.size === 0) return false;
-  // A voice joining in this touch keeps a channel too: `retouch` lanes it there or qualifies.
-  const joining = new Set(touched);
   const kept = new Set<number>();
   const channels = lanes.host.channels;
   // Run once a frame a voice retires, over every voice: `churn` spent 15% of its frame here. With
   // no voice that `calls`, it can stop once each lost channel has a writer.
   const asked = callsOff && (lanes.host.anyCalls || lanes.host.projecting);
+  // A voice joining in this touch keeps a channel too: `retouch` lanes it there or qualifies. The
+  // joining voices go first: a voice replaced in one touch, as `swap` does every frame, has its
+  // writer there, and the walk over every voice would find it last.
+  for (const v of touched) if (keeps(v, lost, kept, asked, channels)) return true;
+  if (!asked && kept.size === lost.size) return false;
   const voices = lanes.host.voices;
   for (let i = 0; i < voices.length; i++) {
     const v = voices[i] as Voice<I, O>;
-    if (v.state === 'done' || !(v.laned || joining.has(v))) continue;
-    const slots = v.slots;
-    for (let k = 0; k < slots.length; k++) {
-      const slot = slots[k] as number;
-      if (!lost.has(slot)) continue;
-      if (asked && calls(v, channels)) return true;
-      kept.add(slot);
-      if (!asked && kept.size === lost.size) return false;
-    }
+    if (!v.laned) continue;
+    if (keeps(v, lost, kept, asked, channels)) return true;
+    if (!asked && kept.size === lost.size) return false;
   }
   return kept.size !== lost.size;
+}
+
+/** Adds to `kept` the lost channels a voice still present writes; true where one of them `calls`. */
+function keeps<I, O>(
+  v: Voice<I, O>,
+  lost: Set<number>,
+  kept: Set<number>,
+  asked: boolean,
+  channels: readonly Channel<unknown>[],
+): boolean {
+  if (v.state === 'done') return false;
+  const slots = v.slots;
+  for (let k = 0; k < slots.length; k++) {
+    const slot = slots[k] as number;
+    if (!lost.has(slot)) continue;
+    if (asked && calls(v, channels)) return true;
+    kept.add(slot);
+  }
+  return false;
 }
 
 /**

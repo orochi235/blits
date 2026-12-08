@@ -277,7 +277,10 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   at cue whether any voice there `calls`; with none, `retiredWriters` stops once each lost channel
   has a writer. `retire` looks for another voice only where `mix.playing` counts more than one on
   the motion. `churn` 0.989 → 0.785 ms, against 0.724 at v1.8.2; `swap` and `swapkeys` unchanged
-  (`runs/2026-12-08-churn-walks.txt`).
+  (`runs/2026-12-08-churn-walks.txt`). In `swap` the only writer left is the voice replacing the retired one, last in
+  voice order, so the walk still crossed all 10,000; the voices joining in the same touch are now
+  asked first: `swap` 1.883 → 1.751 ms a frame, `swapkeys` and `churn` within noise
+  (`runs/2026-12-08-retired-joining.txt`).
 
 - **An object made for the cut each record a seek puts back** (`ebd7efb7`, a defect fix: a seek
   must find a subject at rest where it had rested then, even if it has risen since). `restedBy`
