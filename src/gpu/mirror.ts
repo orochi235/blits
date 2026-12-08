@@ -45,6 +45,9 @@ export class Mirror<I> {
   private readonly listen = (s: number) => {
     this.touched.add(s);
   };
+  private readonly forgot = (subject: I) => {
+    for (const row of this.numbering.forget(subject)) this.dirty.add(row);
+  };
 
   constructor(
     readonly motions: Motions<I>,
@@ -63,7 +66,7 @@ export class Mirror<I> {
   /** Takes the patch's one watch, from a mirror on another mix that may never let it go. */
   private watch(): void {
     this.motions.watch(null);
-    this.motions.watch(this.listen);
+    this.motions.watch(this.listen, this.forgot);
   }
 
   /** Matches every registered subject to its number, and sets every row to be written. */
@@ -105,10 +108,10 @@ export class Mirror<I> {
   /** Lets go of the number of each touched subject's row where the patch gave it up or to another. */
   private recheck(): void {
     for (const s of this.touched) {
-      const row = this.numbering.recheck(s);
-      if (row === undefined) continue;
+      const rows = this.numbering.recheck(s);
+      if (rows === undefined) continue;
       this.due.delete(s);
-      this.dirty.add(row);
+      for (const row of rows) this.dirty.add(row);
     }
   }
 
@@ -116,16 +119,16 @@ export class Mirror<I> {
     return this.motions.runs[this.motions.base(s) + 1] as number;
   }
 
-  private rowFor(s: number): number | undefined {
-    return this.numbering.rowFor(s);
-  }
-
   /**
    * Whether a run changed since the last `prepare`, so the fold made then is out of date. A mirror
    * whose watch another took cannot hear changes, so it counts as stirred until it takes it back.
    */
   get stirred(): boolean {
-    return this.touched.size > 0 || (!this.detached && this.motions.listener !== this.listen);
+    return (
+      this.touched.size > 0 ||
+      this.dirty.size > 0 ||
+      (!this.detached && this.motions.listener !== this.listen)
+    );
   }
 
   /** The rows that will be written next, in order. */
@@ -135,8 +138,7 @@ export class Mirror<I> {
     if (this.moved !== null)
       for (let row = this.moved[0]; row < this.moved[1]; row++) rows.add(row);
     for (const s of this.touched) {
-      const row = this.rowFor(s);
-      if (row !== undefined) rows.add(row);
+      for (const row of this.numbering.rowsFor(s) ?? []) rows.add(row);
     }
     return [...rows].sort((a, b) => a - b);
   }
@@ -178,13 +180,17 @@ export class Mirror<I> {
       reading.horizon = horizon;
       try {
         for (const s of work) {
-          const row = this.rowFor(s);
-          if (row === undefined) continue;
-          const at = this.at(row, t, holds);
-          if (Number.isNaN(at) || unread?.(row)) continue;
-          reading.horizon = horizon - (this.delays?.[row] ?? 0);
-          m.advance(s, at);
+          for (const row of this.numbering.rowsFor(s) ?? []) {
+            const at = this.at(row, t, holds);
+            if (Number.isNaN(at) || unread?.(row)) continue;
+            reading.horizon = horizon - (this.delays?.[row] ?? 0);
+            m.advance(s, at);
+            break;
+          }
         }
+      } catch (err) {
+        for (const s of work) this.touched.add(s);
+        throw err;
       } finally {
         reading.horizon = was;
       }
@@ -193,9 +199,9 @@ export class Mirror<I> {
     this.touched.clear();
     this.due = new Set();
     for (const s of work) {
-      const row = this.rowFor(s);
-      if (row === undefined) continue;
-      this.dirty.add(row);
+      const rows = this.numbering.rowsFor(s);
+      if (rows === undefined) continue;
+      for (const row of rows) this.dirty.add(row);
       if (this.flags(s) & (PENDING | OLDER)) this.due.add(s);
     }
     if (this.rewrite) {

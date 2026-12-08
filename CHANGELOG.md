@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU motion updates every occurrence of a registered subject, refreshes first stretches after drops, and retries pending retargets after a failed frame.
+
 - Blend validation identifies the rejected member and refuses spans that schedule alternatives separately. GPU blending keeps authored roles separate from generated blend roles.
 
 - Paged state stays with the correct subject life when the subject is dropped and probed again in the same frame.
