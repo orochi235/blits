@@ -178,6 +178,47 @@ function origin<I, O>(
   return voice.owner === null ? t : origin(voice.owner, ownTimeFor(voice.owner, t), rebuilt, false);
 }
 
+/** The latest forward crossing of an owned voice's end after a prior subject step. */
+export function endOrigin<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  now: number,
+  stepped: number,
+): number {
+  const first = originOf(voice, elapsed, true);
+  if (!(first <= stepped && stepped < now)) return first;
+  const recent = crossing(voice, elapsed, stepped, now, 1);
+  return recent > stepped ? recent : first;
+}
+
+function crossing<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  after: number,
+  now: number,
+  direction: number,
+): number {
+  const past = voice.clocks;
+  const from = past === null ? 0 : fresh(voice);
+  let latest = after;
+  for (let i = past?.length ?? 0; i >= from; i--) {
+    const p = past?.[i];
+    const clock = p ?? voice;
+    for (const way of [direction, -direction]) {
+      if (voice.owner === null && way !== direction) continue;
+      const at = way > 0 ? timeWith(clock, elapsed) : backWith(clock, elapsed);
+      if (!(at >= clock.anchorNow && at <= (p?.until ?? Number.POSITIVE_INFINITY))) continue;
+      if (!(Math.sign(rateWith(clock, at)) === way)) continue;
+      if (voice.owner === null) {
+        if (at <= now) latest = Math.max(latest, at);
+      } else {
+        latest = crossing(voice.owner, ownTimeFor(voice.owner, at), latest, now, direction * way);
+      }
+    }
+  }
+  return latest;
+}
+
 /**
  * What an owner's clock reads at mix time `now`, through every owner above it: -Infinity before it
  * starts, where its children show nothing.

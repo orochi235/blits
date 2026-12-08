@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An owned patch that freezes after playback steps to the end again after its owner reverses and resumes forward.
+
 - Anchors before an owner opens resolve on its extended clock. Children can start on remap plateaus, and writing a new rate drops superseded changes.
 
 - Validate paged seeks before consuming prepared history, and restore each paged announcement once.
