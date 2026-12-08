@@ -88,7 +88,6 @@ import { cueArc } from '../marks/arc-cue.js';
 import type { Arc } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
 import { MarkIndex } from '../marks/marked.js';
-import { hostOf, readingAt } from '../marks/marks.js';
 import { ScoreIndex } from '../marks/scored.js';
 import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
@@ -188,8 +187,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   slot = -1;
   /** Taken off its transport, so it takes no more calls until a seek puts it back. */
   dropped = false;
-  /** The transport's mix time when it was dropped, where its clock stands while it is. */
+  /** The mix time and host timestamp where its clock stopped. */
   droppedAt = Number.NaN;
+  droppedTimestamp = Number.NaN;
   readonly name: string | undefined;
   /**
    * This mix's frame among every mix's: moved by a sync or seek, and by a control change, drop,
@@ -648,7 +648,11 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.attached();
     if ((spec as { loop?: unknown }).loop !== undefined)
       throw new Error('blits: an owner does not loop: a pass would have to restart its children');
-    return cue(this, { ...spec, patch: ownerPatch as Patch<I, O, unknown> }, { fitting });
+    return cue(
+      this,
+      { ...spec, patch: ownerPatch as Patch<I, O, unknown> },
+      fitting === undefined ? undefined : { fitting },
+    );
   }
 
   span(spec: SpanSpec<I>): SpanHandle<I> {
@@ -679,6 +683,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   book<E = unknown>(opts: BookOptions<E, I>): Booker {
+    this.attached();
     return book(this, opts as BookOptions<unknown, I>);
   }
 
@@ -704,13 +709,17 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   time(timestamp: number): number {
-    if (this.transport.drive !== null) return this.transport.time(timestamp);
-    return readingAt(this, timestamp - this.offset);
+    if (this.dropped && (timestamp >= this.droppedTimestamp || Number.isNaN(this.droppedAt)))
+      return this.droppedAt;
+    return this.transport.time(timestamp);
   }
 
   when(time: number): number {
-    if (this.transport.drive !== null) return this.transport.when(time);
-    return hostOf(this, time);
+    if (this.dropped) {
+      if (time === this.droppedAt) return this.droppedTimestamp;
+      if (time > this.droppedAt || Number.isNaN(this.droppedAt)) return Number.POSITIVE_INFINITY;
+    }
+    return this.transport.when(time);
   }
 
   announce(

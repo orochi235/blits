@@ -119,3 +119,45 @@ describe("a dropped mix's announced marks", () => {
     expect(t.marks(-1e9, 1e9).map((m) => m.name)).toEqual(['m']);
   });
 });
+
+it('uses the exact transport reading at the last host timestamp after rebasing', () => {
+  const t = transport();
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0.1);
+  t.rebase();
+  t.sync(1000);
+  expect(t.time(1000)).toBe(0.1);
+  expect(a.time(1000)).toBe(t.time(1000));
+});
+
+it('stops forecasting a dropped mix clock and restores it on seek', () => {
+  const t = transport({ history: { ms: 100_000, tape } });
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  mix<Part, Pose>(KIT, { transport: t });
+  t.sync(0);
+  t.sync(50);
+  t.drop(a);
+  t.sync(100);
+  expect(a.now).toBe(50);
+  expect(a.time(25)).toBe(25);
+  expect(a.time(100)).toBe(a.now);
+  expect(a.when(50)).toBe(50);
+  expect(a.when(100)).toBe(Infinity);
+  t.seek(25);
+  expect(a.time(200)).toBe(t.time(200));
+  expect(a.when(100)).toBe(t.when(100));
+});
+
+it('refuses to book on a dropped mix', () => {
+  const t = transport();
+  const a = mix<Part, Pose>(KIT, { transport: t });
+  t.drop(a);
+  expect(() =>
+    a.book({
+      clock: () => 0,
+      ahead: 100,
+      late: 0,
+      take: () => undefined,
+    }),
+  ).toThrow(/dropped/);
+});
