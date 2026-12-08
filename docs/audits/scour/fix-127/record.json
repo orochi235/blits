@@ -1,0 +1,184 @@
+{
+ "run": 127,
+ "area": "apps.playground.widgets.ScoreLanes.index",
+ "commit": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 11,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T00:59:22.315Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "6a6cc297ee08d92da0b5a085aa44777b56dc27b3",
+   "defects": [
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D34",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D30",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D35",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D33",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D29",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D32",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D37",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Strips.tsx"
+     ]
+    },
+    {
+     "id": "D28",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Ruler.tsx"
+     ]
+    },
+    {
+     "id": "D38",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/Ruler.tsx"
+     ]
+    },
+    {
+     "id": "D36",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ScoreLanes/ScoreLanes.module.css"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed 097e7afe14 (guided)",
+     "sha": "097e7afe14"
+    },
+    {
+     "id": "D34",
+     "verdict": "fixed",
+     "line": "[D34] (scour): fixed 097e7afe14 (guided)",
+     "sha": "097e7afe14"
+    },
+    {
+     "id": "D30",
+     "verdict": "not fixed",
+     "line": "[D30] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D35",
+     "verdict": "not fixed",
+     "line": "[D35] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D33",
+     "verdict": "not fixed",
+     "line": "[D33] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D29",
+     "verdict": "fixed",
+     "line": "[D29] (scour): fixed 6a2457926b (guided)",
+     "sha": "6a2457926b"
+    },
+    {
+     "id": "D32",
+     "verdict": "fixed",
+     "line": "[D32] (scour): fixed 6a2457926b (guided)",
+     "sha": "6a2457926b"
+    },
+    {
+     "id": "D37",
+     "verdict": "fixed",
+     "line": "[D37] (scour): fixed 6a2457926b (guided)",
+     "sha": "6a2457926b"
+    },
+    {
+     "id": "D28",
+     "verdict": "fixed",
+     "line": "[D28] (scour): fixed 097e7afe14 (guided)",
+     "sha": "097e7afe14"
+    },
+    {
+     "id": "D38",
+     "verdict": "fixed",
+     "line": "[D38] (scour): fixed 097e7afe14 (guided)",
+     "sha": "097e7afe14"
+    },
+    {
+     "id": "D36",
+     "verdict": "fixed",
+     "line": "[D36] (scour): fixed 6a2457926b (guided)",
+     "sha": "6a2457926b"
+    }
+   ],
+   "commits": 4,
+   "branch": "scour127-apps.playground.widgets.ScoreLanes.index-b1",
+   "verify": {
+    "ok": true,
+    "files": 8,
+    "testFiles": {
+     "failed": 0,
+     "passed": 12,
+     "total": 12
+    },
+    "tip": "d0a7a8db54264d6e5d5c5483930ad14fe8a3d280"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 7.14255,
+   "guided": true
+  }
+ ]
+}
