@@ -425,3 +425,18 @@ it('remembers the backward leg of a turning ramp until a seek rebuilds state', (
   h.seek(-20);
   expect(pastRunBack(voice, 80)).toBeNaN();
 });
+
+it('does not reuse a backward crossing from before a rebuild seek', () => {
+  const m = mix<Part, Pose>(PART) as Mixer<Part, Pose>;
+  const h = m.cue({ patch: elapsedSteps(), freeze: 'before', loop: true });
+  m.sync(0);
+  m.sync(100);
+  h.rate = -1;
+  m.sync(210);
+  h.rate = 1;
+  const voice = m.cued[0];
+  if (voice === undefined) throw new Error('expected the frozen voice');
+  expect(pastRunBack(voice, 0)).toBeCloseTo(200);
+  h.seek(-20);
+  expect(pastRunBack(voice, 0)).toBeNaN();
+});
