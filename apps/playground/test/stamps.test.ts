@@ -1,6 +1,9 @@
+import { compile } from '@pg/blits/compile';
 import { flowOf } from '@pg/blits/flow';
+import { Player } from '@pg/blits/player';
 import crossfade from '@pg/blits/presets/crossfade';
 import staggerWave from '@pg/blits/presets/stagger-wave';
+import { subjectsOf } from '@pg/blits/stage';
 import { delaysOf, stampDelays, stampWeights } from '@pg/blits/stamps';
 import { stampCurves } from '@pg/widgets/FoldStamp/curves';
 import { gridHeight, gridSvg } from '@pg/widgets/FoldStamp/grid';
@@ -148,4 +151,34 @@ it('ranges over large grids and finite extremes without clipping the glow to the
   expect(extremes).toContain('hsl(205 95% 66%)');
   expect(extremes).toContain('hsl(320 95% 66%)');
   expect(extremes).toContain('filterUnits="userSpaceOnUse" x="0" y="0" width="128" height="64"');
+});
+
+it('previews stagger delays with the same level overrides the player replays', () => {
+  const comp = {
+    ...staggerWave,
+    stage: { kind: 'dots' as const, cols: 3, rows: 1 },
+    levels: [{ name: 'gap', value: 10, min: 0, max: 100 }],
+    voices: staggerWave.voices.map((v) => ({
+      ...v,
+      stagger: { code: 's => s.index * level("gap")(s)' },
+    })),
+  };
+  const subjects = subjectsOf(comp.stage);
+  const player = new Player(() => compile(comp, subjects), subjects, { levels: comp.levels });
+  try {
+    const previous = player.moved;
+    player.setLevel('gap', 30);
+    const grid = (moved: ReadonlyMap<string, number>) =>
+      stampDelays(flowOf(comp), comp, moved).nodes.find((n) => n.label === 'stagger');
+    expect(grid(previous)?.grid?.values).toEqual([0, 10, 20]);
+    expect(grid(player.moved)?.grid?.values).toEqual([0, 30, 60]);
+    expect(grid(player.moved)?.params).toContainEqual(['spread', '0 ms–60 ms']);
+  } finally {
+    player.close();
+  }
+});
+
+it('uses the fallback for a stagger result with a throwing numeric coercion', () => {
+  const step = delaysOf(staggerWave, '() => ({ valueOf: () => { throw 1; } })');
+  expect(step?.values.every((v) => v === 0)).toBe(true);
 });

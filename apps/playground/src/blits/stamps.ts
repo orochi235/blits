@@ -49,9 +49,14 @@ type PreviewScope = Scope & { subjects: readonly Subject[] };
  * A scope to read `comp`'s expressions ahead of play: its levels, and an `around` that reads as the
  * player's mix does, over the stage's positions with the pointer at its center.
  */
-function previewScopeOf(comp: Composition, ...extra: Expr[]): PreviewScope {
+function previewScopeOf(
+  comp: Composition,
+  moved: ReadonlyMap<string, number> | undefined,
+  ...extra: Expr[]
+): PreviewScope {
   const subjects = subjectsOf(comp.stage);
   const scope = { ...scopeOf(comp.levels), subjects };
+  for (const [name, value] of moved ?? []) scope.levels.get(name)?.set(value);
   if (!usesAround(comp, ...extra)) return scope;
   const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays' });
   layer.close();
@@ -68,7 +73,8 @@ export function delaysOf(
 ): Grid | null {
   const voice = { stagger: { code }, ...(opts.target ? { target: opts.target } : {}) };
   const scope =
-    opts.scope ?? previewScopeOf(comp, voice.stagger, ...(opts.target ? [opts.target] : []));
+    opts.scope ??
+    previewScopeOf(comp, undefined, voice.stagger, ...(opts.target ? [opts.target] : []));
   const { subjects } = scope;
   const values = delaysIn(voice, subjects, scope);
   if (values === null) return null;
@@ -81,8 +87,12 @@ const ms = (n: number) => `${Math.round(n)} ms`;
 
 /** `flow` with each voice's stagger step drawn as its stage, every subject shaded by its delay,
  *  and the delays' spread as a parameter beside it. */
-export function stampDelays(flow: Flow, comp: Composition): Flow {
-  const scope = previewScopeOf(comp);
+export function stampDelays(
+  flow: Flow,
+  comp: Composition,
+  overrides?: ReadonlyMap<string, number>,
+): Flow {
+  const scope = previewScopeOf(comp, overrides);
   const voices = new Map(comp.voices.map((v) => [`step:voice:${v.id}:stagger`, v]));
   let moved = false;
   const nodes = flow.nodes.map((n): FlowNode => {

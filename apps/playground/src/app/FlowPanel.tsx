@@ -24,7 +24,11 @@ export interface FlowPanelProps {
 
 export function FlowPanel({ comp, faulted, player, selected, onVoice }: FlowPanelProps) {
   const [fold, setFold] = useState<ChannelName | null>(null);
-  const built = useMemo(() => stampDelays(flowOf(comp, faulted), comp), [comp, faulted]);
+  const moved = player.moved;
+  const built = useMemo(
+    () => stampDelays(flowOf(comp, faulted), comp, moved),
+    [comp, faulted, moved],
+  );
   const kept = useRef({ key: flowKey(built), flow: built });
   const key = flowKey(built);
   if (kept.current.key !== key) kept.current = { key, flow: built };

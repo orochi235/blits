@@ -57,7 +57,7 @@ export class Player {
   private readonly scratch: Columns;
   private readonly soloScratch: Columns;
   // Slider moves outlive a rebuild: a replay plays them at their current value.
-  private readonly slid = new Map<string, number>();
+  private slid = new Map<string, number>();
   private authored: Map<string, number> | null = null;
   private isLive = false;
   // Where the stage's pointer last was, in dots, which a rebuild's `around` circles start at.
@@ -86,7 +86,7 @@ export class Player {
     if (from) {
       this.at = from.at;
       this.events.tag = from.events.tag;
-      for (const [name, v] of from.slid) this.slid.set(name, v);
+      this.slid = new Map(from.slid);
       this.authored = from.authored && new Map(from.authored);
       this.seekBy = from.seekBy;
     }
@@ -320,7 +320,7 @@ export class Player {
   setLevel(name: string, value: number): void {
     const level = this.built.levels.get(name);
     if (!level) return;
-    this.slid.set(name, value);
+    this.slid = new Map(this.slid).set(name, value);
     level.set(value);
     this.shown();
     this.emit();
@@ -328,12 +328,13 @@ export class Player {
 
   private author(levels: readonly Level[]): void {
     const next = new Map(levels.map((l) => [l.name, l]));
+    const slid = new Map<string, number>();
     for (const [name, value] of this.slid) {
       const level = next.get(name);
-      if (!level || (this.authored !== null && this.authored.get(name) !== level.value))
-        this.slid.delete(name);
-      else this.slid.set(name, Math.min(level.max, Math.max(level.min, value)));
+      if (level && (this.authored === null || this.authored.get(name) === level.value))
+        slid.set(name, Math.min(level.max, Math.max(level.min, value)));
     }
+    this.slid = slid;
     this.authored = new Map(levels.map((l) => [l.name, l.value]));
   }
 
