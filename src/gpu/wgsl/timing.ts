@@ -14,8 +14,8 @@ export const enum Flag {
   /** Its raw time is NaN: `frozenTime`'s pending voice at rate 0. */
   NO_CLOCK = 128,
   FADE = 256,
-  /** Fading before its start from an owner opening, so it still reads the last frame. */
-  OPENING = 512,
+  /** Before its start it holds a frame chosen by the handle or its owner opening. */
+  HELD_CLOCK = 512,
 }
 
 /** The absent-offset sentinel, as a u32. */
@@ -39,7 +39,7 @@ fn blits_clock(raw: f32, flags: u32, start: f32, span: f32, duration: f32, pass_
   let early = ((no_clock || raw < start) && !beginless) || (flags & ${Flag.UNSTARTED}u) != 0u;
   if (early) {
     if (!holds) { return hidden; }
-    if ((flags & ${Flag.OPENING}u) == 0u) { return BlitsClock(true, start, 0.0, 0i); }
+    if ((flags & ${Flag.HELD_CLOCK}u) == 0u) { return BlitsClock(true, start, 0.0, 0i); }
   }
   if (no_clock && beginless) { return hidden; }
   var e = raw;

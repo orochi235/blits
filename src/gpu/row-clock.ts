@@ -42,7 +42,7 @@ export function rowClock<I, O>(
     (voice.freezesAfter ? Flag.FREEZES_AFTER : 0) |
     (voice.hidesPastAt(now) ? Flag.HIDES_PAST : 0) |
     (voice.unstarted(now) ? Flag.UNSTARTED : 0) |
-    (voice.out?.opening === true ? Flag.OPENING : 0) |
+    (voice.readsHeldClock ? Flag.HELD_CLOCK : 0) |
     (finite ? Flag.FINITE : 0);
   if (Number.isNaN(raw)) flags |= Flag.NO_CLOCK;
   rows[o + Col.CLOCK] = Number.isNaN(raw) ? 0 : raw - base;

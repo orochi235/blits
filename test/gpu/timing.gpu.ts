@@ -86,7 +86,7 @@ function reference(c: Case, raw: number) {
     holdsFirst: { value: has(Flag.HOLDS_FIRST) },
     hidesPastAt: { value: () => has(Flag.HIDES_PAST) },
     unstarted: { value: () => has(Flag.UNSTARTED) },
-    out: { value: has(Flag.OPENING) ? { opening: true } : null },
+    readsHeldClock: { value: has(Flag.HELD_CLOCK) },
   }) as Voice<unknown, unknown>;
   const hidden = { shows: false, elapsed: Number.NaN, phase: Number.NaN, pass: Number.NaN };
   const e = v.shownTime(raw, v.before(raw, 0), 0);
@@ -123,7 +123,7 @@ test('blits_clock matches before, shownTime, phaseAt, passAt and phaseBefore', a
             (hides ? Flag.HIDES_PAST : 0) |
             (bits & 8 ? Flag.HOLDS_FIRST : 0) |
             (bits & 16 ? Flag.UNSTARTED : 0) |
-            (bits & 32 ? Flag.OPENING : 0) |
+            (bits & 32 ? Flag.HELD_CLOCK : 0) |
             (finite ? Flag.FINITE : 0);
           cases.push({ duration, passes, B, flags });
         }

@@ -25,6 +25,7 @@ interface PackedVoice {
   rate: number;
   rateWritten?: boolean;
   skipped?: boolean;
+  pendingSeek?: boolean;
   ramp: { from: number; to: number; over: number } | null;
   weight: number;
   out: Ramp | null;
@@ -201,6 +202,7 @@ function packVoice<I, O>(voice: Voice<I, O>, keys: Keys): PackedVoice {
     rate: voice.rate,
     rateWritten: voice.rateWritten,
     skipped: voice.skipped,
+    pendingSeek: voice.pendingSeek,
     ramp: voice.ramp,
     weight: voice.weight,
     out: voice.out,

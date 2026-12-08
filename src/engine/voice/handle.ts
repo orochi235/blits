@@ -223,8 +223,10 @@ export class VoiceHandle<I, O> implements Handle<I> {
       voice.written = true;
       // A pending voice's clock is anchored at its start, so it starts there on time.
       let ahead = false;
-      if (voice.state === 'pending') voice.anchorElapsed = elapsed;
-      else {
+      if (voice.state === 'pending') {
+        voice.anchorElapsed = elapsed;
+        voice.pendingSeek = true;
+      } else {
         const u = this.#host.nowFor(voice);
         const before = elapsedWith(voice, u);
         leave(voice, u, true, options?.state === 'keep');

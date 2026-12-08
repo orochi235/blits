@@ -68,6 +68,7 @@ export const none: readonly string[] = Object.freeze([]);
 export interface Controls extends Clock {
   rateWritten?: boolean;
   skipped?: boolean;
+  pendingSeek?: boolean;
   at: number;
   /** The frame it was made in. */
   seq: number;
@@ -252,6 +253,8 @@ export class Voice<I, O> {
   }
   /** Seeks that rebuild state; a record stamped with fewer makes its state again before stepping. */
   rebuilds = 0;
+  /** A handle seek while waiting also sets the frame held before starting. */
+  pendingSeek = false;
   /** Whether its span's last fit jumped it to its end, which leaves it no time in that fit. */
   skipped = false;
   /** What its `earliest` answered at its span's last fit, span ms; NaN while unknown or absent. */
@@ -548,6 +551,7 @@ export class Voice<I, O> {
   take(c: Omit<Controls, 'at' | 'seq' | 'sync'>): void {
     this.anchorNow = c.anchorNow;
     this.anchorElapsed = c.anchorElapsed;
+    this.pendingSeek = c.pendingSeek ?? false;
     this.rate = c.rate;
     this.rateWritten = c.rateWritten ?? false;
     const skipped = c.skipped ?? false;
@@ -833,6 +837,11 @@ export class Voice<I, O> {
     return this.freezesBefore || (out !== null && (out.back === true || out.opening === true));
   }
 
+  /** A handle seek while waiting holds the chosen frame; an owner opening holds its last. */
+  get readsHeldClock(): boolean {
+    return this.pendingSeek || this.out?.opening === true;
+  }
+
   /**
    * Whether a subject past the end of its passes shows nothing: its clock runs back, so it has yet
    * to reach them, and it does not freeze after.
@@ -860,8 +869,7 @@ export class Voice<I, O> {
   shownTime(raw: number, early: boolean, now: number): number {
     if (!early) return this.shownAt(raw, now);
     if (!this.holdsFirst) return Number.NaN;
-    // An owned voice fading at the end it opened from still holds that last frame.
-    return this.out?.opening === true ? this.shownAt(raw, now) : 0;
+    return this.readsHeldClock ? this.shownAt(raw, now) : 0;
   }
 
   /** Records this voice's controls as they stand, from mix time `at` in frame `seq`. */
@@ -875,6 +883,7 @@ export class Voice<I, O> {
       rate: this.rate,
       rateWritten: this.rateWritten,
       skipped: this.skipped,
+      pendingSeek: this.pendingSeek,
       ramp: this.ramp,
       weight: this.weight,
       out: this.out,
