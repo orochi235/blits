@@ -18,6 +18,8 @@ interface Item {
   /** Index in `all`. */
   at: number;
   gone: boolean;
+  /** Whether this departing item was visible when it left the feed. */
+  visibleExit?: boolean;
   entrance?: Handle<Item>;
   /** The `done` hooked when the item departed. */
   done?: Promise<void>;
@@ -119,6 +121,7 @@ export const feed: Make = ({ seed, size, lanes }) => {
       last.at = i;
     }
     if (it.row >= 0) {
+      it.visibleExit = true;
       const tail = list.pop() as Item;
       if (tail !== it) {
         list[it.row] = tail;
@@ -254,17 +257,20 @@ export const feed: Make = ({ seed, size, lanes }) => {
     return found;
   }
 
+  function pullVisible(): void {
+    pulled.length = 0;
+    for (const it of list) pulled.push(it);
+    for (const it of leaving) if (it.visibleExit) pulled.push(it);
+    m.pull(pulled, { y, alpha });
+  }
+
   const scenario: Scenario = {
     name: 'feed',
     frameMs: FRAME_MS,
     width: ROWS * 2,
     step: (f) => advance(f, true),
     read: (out) => {
-      pulled.length = 0;
-      for (const it of list) pulled.push(it);
-      for (const it of leaving) pulled.push(it);
-      if (pulled.length > ROWS) pulled.length = ROWS;
-      m.pull(pulled, { y, alpha });
+      pullVisible();
       y.fill(Number.NaN, pulled.length);
       alpha.fill(Number.NaN, pulled.length);
       out.set(y, 0);
@@ -282,10 +288,9 @@ export const feed: Make = ({ seed, size, lanes }) => {
     }),
     check,
     draw: (ctx, w, h) => {
-      const rows = [...list, ...leaving].slice(0, ROWS);
-      m.pull(rows, { y, alpha });
-      for (let i = 0; i < rows.length; i++) share[i] = (((rows[i] as Item).id * 37) % 97) / 97;
-      draw(ctx, w, h, rows.length, { y, alpha, share }, ROW_PX, list.length);
+      pullVisible();
+      for (let i = 0; i < pulled.length; i++) share[i] = (((pulled[i] as Item).id * 37) % 97) / 97;
+      draw(ctx, w, h, pulled.length, { y, alpha, share }, ROW_PX, list.length);
     },
     close: () => m.close(),
   };
