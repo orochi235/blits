@@ -1,0 +1,359 @@
+{
+ "area": "core.motion.motion",
+ "commit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+ "files": [
+  "src/values/motion/motion.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1887788,
+   "minutes": 1.32105,
+   "at": "2026-12-07T17:39:21.237Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.180662,
+   "minutes": 1.4986000000000002,
+   "at": "2026-12-07T17:40:52.286Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1683816,
+   "minutes": 1.4069166666666668,
+   "at": "2026-12-07T17:42:17.500Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Motion patches retain every distinct channel name for the lifetime of the module",
+   "where": "src/values/motion/motion.ts:65 (MotionPatch constructor)",
+   "severity": "medium",
+   "scenario": "An editor repeatedly opens and closes scenes with generated property names and creates a tween per animated property. Even after the scenes, mixes, and tweens are collected, each unique channel string and its writes array stay in the module-wide Map indefinitely.",
+   "size": "design",
+   "cause": "unbounded strong interning cache",
+   "confidence": "sure",
+   "fix": [
+    "src/values/motion/motion.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "Spring starts moving when its default start and target come from a sampled callback",
+   "where": "src/values/motion/motion.ts:197 (SpringShape constructor)",
+   "severity": "medium",
+   "scenario": "Create a spring with `to: () => randomPoint()` and omit `from` and `velocity` to give each subject a randomly chosen resting position. Initialization calls the same sampler for the start and target separately, so the subject springs from one random point toward another. The documented default starts the subject at its chosen target at rest.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "default start and target independently resolve the same callback",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "A reflecting glide can calculate its rest and its trajectory against different bounds",
+   "where": "src/values/motion/motion.ts:234 (GlideShape.aim)",
+   "severity": "low",
+   "scenario": "A bounds callback reads and consumes a pending layout limit, returning [0, 100] once and the current [0, 200] thereafter. An elastic glide from 0 at 150 units/s with a 1000 ms time constant calculates a resting point of 50 using the first call. The same release reads bounds again in edges and coasts toward 150 without bouncing. Stored edges and the goal for one release should use the same limits.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "aim and edge capture resolve bounds separately",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D4",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An infinite tween duration is accepted and the subject never advances",
+   "where": "src/values/motion/motion.ts:320 (TweenShape.ms)",
+   "severity": "medium",
+   "scenario": "A duration calculated as distance divided by a speed setting becomes Infinity when speed is zero and distance is positive. A tween from 0 to 10 with that duration constructs and every finite elapsed sample still has progress 0. A duration that cannot complete should be rejected when resolved, as it is for a glide's time constant.",
+   "size": "line",
+   "cause": "duration check admits Infinity",
+   "confidence": "sure",
+   "fix": [
+    "src/values/motion/motion.ts"
+   ],
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D5",
+   "claim": "A nested motion read can replace the result of the outer read",
+   "where": "src/values/motion/motion.ts:111 (MotionPatch.read)",
+   "severity": "medium",
+   "scenario": "In a fresh process, read a scalar tween whose custom easing samples a known six-axis glide with read(). When the nested read first widens the shared four-axis scratch buffer, the outer sampler finishes into the old buffer. The outer read then uses the new buffer and returns the glide's first axis instead of the tween's sample.",
+   "fix": [
+    "src/values/motion/motions.ts"
+   ],
+   "size": "function",
+   "cause": "result decoded from the current global buffer instead of the buffer used for sampling",
+   "confidence": "sure",
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D10",
+    "sightings": [
+     1
+    ]
+   },
+   "firstOccasion": 2
+  },
+  {
+   "id": "D6",
+   "claim": "The glide factory documents spring-back for edge modes that stop or reflect.",
+   "where": "src/values/motion/motion.ts:363 (glide)",
+   "severity": "low",
+   "scenario": "A reader configures `edge: 'stop'` and starts within the bounds with enough speed to reach an edge. The factory documentation says a coast past an edge springs back, but the glide stops at the edge. A reflecting glide reverses there instead. The stated behavior should be qualified as the default edge mode.",
+   "fix": [
+    "src/values/motion/motion.ts"
+   ],
+   "size": "line",
+   "cause": "factory documentation describes only the default bounded law",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.patch",
+    "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Reversed glide bounds can move a stationary subject even though no valid interval exists",
+   "where": "src/values/motion/motion.ts:285 (GlideShape.box)",
+   "severity": "low",
+   "scenario": "Use a scroll glide with `bounds: [0, contentSize - viewportSize]` when the content is 20 pixels shorter than the viewport, so the callback returns `[0, -20]`. A stationary subject at 0 springs to −20, which is below the declared minimum. The glide should reject inverted bounds when resolving them instead of building a stretch for an impossible interval.",
+   "size": "function",
+   "cause": "bounds validation checks axis counts only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A motion can classify a subject using a different callback result from the one it sampled.",
+   "where": "src/values/motion/motion.ts:181 (StockShape.scalar)",
+   "severity": "medium",
+   "scenario": "Give a glide a callback typed to return a number or a single-axis array which returns a scalar on its first lookup of a subject and an array on its next lookup. The first sample takes its position from the scalar but asks the callback again for its shape, so a numeric channel rejects that scalar sample as an array. Similarly, a spring with no explicit from uses separate calls to its to callback for the default start and target, so a callback that generates a fresh numeric target can start the spring moving even with default velocity. A fresh stretch should reuse each resolved value where its role is shared and derive its shape from the resolved value.",
+   "fix": [
+    "src/values/motion/motions.ts",
+    "src/values/motion/laws/stretch.ts"
+   ],
+   "size": "design",
+   "cause": "reevaluating per-subject values during stretch initialization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Changing a reused easing options object makes tween metadata disagree with its curve.",
+   "where": "src/values/motion/motion.ts:321 (TweenShape constructor)",
+   "severity": "low",
+   "scenario": "Construct a tween with a mutable options object `{ steps: 2 }`, then set its steps property to 4 while configuring another effect. At one quarter of its duration the original tween still follows the compiled two-step curve, while its public motion metadata describes a four-step curve and implies a quarter-step advance there. The metadata should describe the curve the tween actually uses.",
+   "size": "function",
+   "cause": "easing descriptor retained by reference after compilation",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "An outside glide whose coast ends exactly at the edge skips spring-back.",
+   "where": "src/values/motion/motion.ts:253 (GlideShape.aim)",
+   "severity": "low",
+   "scenario": "Start at -60 with velocity 60, ms 1000, bounds [0, 500], and settle 0. The coast approaches 0 without ever entering the interval. A reflecting glide springs back immediately, but the spring and stop edge modes use the same target 0 for a free coast and a spring-back, and the solver picks the free coast. The documented outside-release rule calls for spring-back in every edge mode unless the subject coasts inside.",
+   "fix": [
+    "src/values/motion/laws/closed.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "bounded stretch encodes two different trajectories with the same target",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.motion.patch",
+  "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.25749320000000003,
+    "minutes": 2.4782166666666665,
+    "at": "2026-12-07T03:55:13.996Z",
+    "findings": 11
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.21647639999999999,
+    "minutes": 1.8749833333333332,
+    "at": "2026-12-07T03:57:07.487Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2323736,
+    "minutes": 1.9792333333333332,
+    "at": "2026-12-07T03:59:06.929Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   }
+  ],
+  "after": 0
+ },
+ "lines": 441
+}

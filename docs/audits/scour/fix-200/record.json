@@ -1,0 +1,160 @@
+{
+ "run": 200,
+ "area": "core.motion.motion",
+ "commit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "on": "main",
+ "ledgerCommit": "32200d831e410c6f30a11e617f7b2fd5b4249ed4",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T13:43:46.241Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motions.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motions.ts",
+      "src/values/motion/laws/stretch.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motions.ts",
+      "src/values/motion/laws/stretch.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motions.ts",
+      "src/values/motion/laws/changes.ts",
+      "src/values/motion/laws/stretch.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed e162c9a09c (guided)",
+     "sha": "e162c9a09c"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e162c9a09c (guided)",
+     "sha": "e162c9a09c"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e162c9a09c (guided)",
+     "sha": "e162c9a09c"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e162c9a09c (guided)",
+     "sha": "e162c9a09c"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e162c9a09c (guided)",
+     "sha": "e162c9a09c"
+    },
+    {
+     "id": "D5",
+     "verdict": "not fixed",
+     "line": "[D5] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed e162c9a09c (guided)",
+     "sha": "e162c9a09c"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed e162c9a09c (guided)",
+     "sha": "e162c9a09c"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 1,
+   "branch": "scour200-core.motion.motion-b1",
+   "verify": {
+    "ok": true,
+    "files": 4,
+    "testFiles": {
+     "failed": 0,
+     "passed": 376,
+     "total": 376
+    },
+    "tip": "e162c9a09cd0a8fdc833ef9fa57179cb4c95e01d"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 4.78045,
+   "guided": true
+  }
+ ]
+}
