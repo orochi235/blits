@@ -1,4 +1,5 @@
-import { eventText, newest } from '@pg/app/EventsPanel';
+import type { Marked } from '@msb235/blits';
+import { eventText, marksNear, newest } from '@pg/app/EventsPanel';
 import { tagsOf } from '@pg/app/MarksFields';
 import {
   mergePlacement,
@@ -51,6 +52,26 @@ describe('the event tables', () => {
         },
       }),
     ).toBe('[Unserializable event]');
+  });
+
+  it('keeps a just-announced mark visible beside a crowded future score', () => {
+    const mark = (timestamp: number): Marked => ({
+      timestamp,
+      mark: undefined,
+      voice: undefined,
+      score: undefined,
+      name: 'beat',
+      tags: [],
+      track: undefined,
+      mix: undefined,
+    });
+    const live = mark(10);
+    const future = Array.from({ length: 150 }, (_, i) => mark(100 + i));
+    const shown = marksNear([live, ...future], 10);
+    expect(shown).toHaveLength(120);
+    expect(shown[0]).toBe(live);
+    expect(shown[1]).toBe(future[0]);
+    expect(shown.at(-1)).toBe(future[118]);
   });
 
   it('draw the newest rows of an earliest-first list, newest first', () => {

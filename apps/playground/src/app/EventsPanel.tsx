@@ -1,3 +1,4 @@
+import type { Marked } from '@msb235/blits';
 import type { Composition } from '@pg/blits/composition';
 import { withAhead } from '@pg/blits/edit';
 import { AHEAD } from '@pg/blits/events';
@@ -47,6 +48,17 @@ const SHOWN = 60;
 /** The last `n` of an earliest-first list, newest first. */
 export const newest = <T,>(list: readonly T[], n = SHOWN): T[] =>
   n > 0 ? list.slice(-n).reverse() : [];
+/** Keeps recent marks visible while also showing the next marks in the score. */
+export function marksNear(marks: readonly Marked[], now: number, n = SHOWN * 2): Marked[] {
+  const firstFuture = marks.findIndex((mark) => mark.timestamp > now);
+  if (firstFuture < 0) return newest(marks, n);
+  const next = Math.min(marks.length - firstFuture, Math.max(n - firstFuture, Math.floor(n / 2)));
+  return [
+    ...newest(marks.slice(0, firstFuture), n - next),
+    ...marks.slice(firstFuture, firstFuture + next),
+  ];
+}
+
 const eventValue = (value: unknown): unknown => {
   if (typeof value === 'bigint') return `${value}n`;
   if (value === undefined || typeof value === 'symbol' || typeof value === 'function')
@@ -196,7 +208,7 @@ export function EventsPanel({ player, comp, onComp, live, onActed }: EventsPanel
       <Table
         label="marks"
         columns={MARKS}
-        rows={newest(marks, SHOWN * 2).map((m, i) => ({
+        rows={marksNear(marks, built.transport.timestamp).map((m, i) => ({
           id: String(i),
           ms: ms(m.timestamp),
           mark: m.mark ?? 'announced',
