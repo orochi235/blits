@@ -78,7 +78,7 @@ it.each([false, true])(
     });
     m.sync(10);
     m.probe(subject);
-    m.sync(30);
+    m.sync(20);
     expect(m.probe(subject).tint).toEqual(expected);
     if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('tint');
     const second = colors[1] as number[];
@@ -104,7 +104,7 @@ it.each([false, true])('returns a one-axis replacement vector as an array, lanes
   m.sync(0);
   m.cue({
     patch: keys<object, Pose>(1000, [{ at: 1, delta: { x: [7] } }]),
-    subjects: [subject],
+    subjects: [subject, {}],
   });
   m.sync(10);
   m.probe(subject);
@@ -232,7 +232,7 @@ it.each([true, false])(
       m.probe(subject);
       const lanes = m.lanes;
       const head = m.chains.get(subject);
-      if (lanes === null || head === null) throw new Error('missing lane pose');
+      if (lanes === null || head === undefined) throw new Error('missing lane pose');
       expect(lanes.bySlot.filter(Boolean)).toHaveLength(3);
       const pose = {};
       lanes.copy(head.slot, pose);
