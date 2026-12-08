@@ -334,7 +334,10 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   per-subject cell. `signalled`'s own additions since (the bound check, the closing `probed`
   block) cost no kB (`runs/2026-12-08-signalled-variants.txt`). Keeping each slot's cell in an
   array, so a lane read skips the `Store` lookup, is flat too
-  (`runs/2026-12-08-blend-slot-cells.txt`): `nostore`'s 10% was not the lookup. Not to retry.
+  (`runs/2026-12-08-blend-slot-cells.txt`). Nor did skipping the lane path's cell writes, its
+  `SelectorSetting` (passing `voice.setting` as v1.8.2 did), or its lookup move time on keiei
+  (`runs/2026-12-08-blend-variants-2.txt`): `nostore`'s 10% did not reproduce, and the lane
+  path's cell costs nothing measurable. Not to retry. What is left of `blend` ×1.2 has no lead.
 
 - **`probe` grew 201 → 416 bytes of bytecode** since v1.8.2 (the read context saved around it,
   `endRead`, the rest stamps). Moving its stamps, early-read check, and owner weights out of line

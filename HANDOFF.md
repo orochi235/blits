@@ -166,8 +166,11 @@ only on teitou. Still open against v1.8.2: `blend` ×1.17 (splitting `blended` r
 ×~1.2, `swap` ×1.10, `swapkeys` ×~1.05–1.15, `keys` 1000×1 ×1.2 in ms.
 A later solo run on keiei (`runs/2026-12-08-v1.8.2-vs-7b765c63.txt`) read `blend` ×1.24, `swapkeys` ×1.15,
 `swap` ×1.12, `rest`, `keys` 1000×1, `tween` and `churn` ×1.06–1.08, kB level but `blend`'s. Since then
-`Steps` in parallel arrays (README) took `swap` −5%. Next leads: `probe` now shows as its own 3.5% of
-`swapkeys` where v1.8.2 inlined it into the bench's `read`; `blend`'s boxed share.
+`Steps` in parallel arrays (README) took `swap` −5%. Solo on teitou at `8e477397`
+(`runs/2026-12-08-v1.8.2-vs-8e477397.txt`): `blend` ×1.19, `swapkeys` ×1.15, `rest` ×1.12, `swap` and
+`churn` ×1.11, `tween` ×1.08, `keys` 1000×1 ×1.03; kB level but `blend` +230, `churn` +27, `tween` +4.6.
+The `probe` inlining and `blend` boxed-share leads are dead (README, "`blended` grew past" and
+"`probe` grew"); no row has a known lead left.
 
 **Stricter input instead of fuzzer fixes (Mike, 2026-12-08: "could we avoid a lot of the fuzzer finds by just being
 more strict about what we accept as input as a matter of course?", then "do the channel-name rule first").** Asked
