@@ -374,9 +374,8 @@ export function insert<I>(this: Motions<I>, s: number, seg: Segment): void {
     this.older[s] = chain;
     if (list === undefined) this.flag(s, OLDER, true);
   } else if (list !== undefined) {
-    const earlier = seed > first ? stretches.slice(first, seed) : undefined;
-    (this.older as (Segment[] | undefined)[])[s] = earlier;
-    this.flag(s, OLDER, earlier !== undefined);
+    (this.older as (Segment[] | undefined)[])[s] = undefined;
+    this.flag(s, OLDER, false);
   }
   if (last !== now) this.write(s, last);
 }
