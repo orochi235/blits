@@ -224,7 +224,7 @@ export class Player<I, O, C> {
     const m = this.main.mix;
     if (this.hidden || this.held || kept === undefined || frameOf(t) !== this.k) return frame;
     const to = kept.lead + t;
-    if (Math.abs(m.now - to) <= 1e-6) return frame;
+    if (to < m.horizon || Math.abs(m.now - to) <= 1e-6) return frame;
     this.own = true;
     try {
       this.clock.seek(to);
@@ -285,7 +285,8 @@ export class Player<I, O, C> {
       const ran = advances && !held && this.due(k, reached, false);
       this.k = k;
       if (!held) this.reached = Math.max(reached, k);
-      if (this.hiddenAt(k)) {
+      // A debugger waking the mix can hold or step it while the scene models missing frames.
+      if (!held && this.hiddenAt(k)) {
         if (!this.hidden || this.history.at(-1)?.t !== t) this.keep(t);
         this.hidden = true;
         return { frame: this.frame(), t: Math.max(t, planned) };

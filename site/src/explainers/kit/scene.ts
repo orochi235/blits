@@ -1,6 +1,6 @@
 import type { Handle, Kit, Mix, MixOptions, VoiceSpec } from '@msb235/blits';
 
-/** One frame of every explainer's clock. Explainers never read a wall clock, so a run replays. */
+/** The sample interval for explainer previews and history. Live playback uses host timestamps. */
 export const FRAME = 1000 / 60;
 
 export interface VoiceDef<I, O> {

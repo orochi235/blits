@@ -98,6 +98,37 @@ describe('where an explainer run stands', () => {
     }
   });
 
+  it('follows a debugger hold and seek inside a simulated gap', () => {
+    const hiding: Scene<string, Pose, object> = {
+      ...sceneWith(),
+      syncing: (t) => t < 200 || t >= 400,
+    };
+    const p = new Player(hiding, {}, { name: 'playhead-hidden-hold', duration: 1000 });
+    const head = new Playhead(p, 1000);
+    try {
+      const m = mixOf(p);
+      head.sync(1000, 'once');
+      const visible = head.sync(1100, 'once');
+      expect(head.sync(1250, 'once').frame.hidden).toBe(true);
+      const hold = watched()
+        .entries()
+        .find((entry) => entry.name === 'playhead-hidden-hold')
+        ?.hold();
+      expect(hold).toBeDefined();
+      head.sync(1300, 'once');
+      expect(head.t).toBeCloseTo(100);
+      head.sync(1350, 'once');
+      expect(head.t).toBeCloseTo(100);
+      hold?.seek(visible.frame.now - 50);
+      head.sync(1400, 'once');
+      expect(head.t).toBeCloseTo(50);
+      hold?.free();
+      expect(m.now).toBeLessThan(visible.frame.now);
+    } finally {
+      p.close();
+    }
+  });
+
   it('holds a time past a shortened run at its end', () => {
     const p = new Player(sceneWith(), {}, { name: 'playhead-clamp', duration: 1000 });
     const head = new Playhead(p, 1000);
