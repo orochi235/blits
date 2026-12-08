@@ -30,6 +30,10 @@
   cursor: grab;
 }
 
+.label:focus-visible {
+  outline: 1px solid var(--wzl-accent);
+}
+
 .drop {
   fill: var(--wzl-accent);
   opacity: 0.2;
