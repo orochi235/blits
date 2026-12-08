@@ -972,3 +972,4 @@
 {"area":"core.voice.gone.filed","commit":"881008916e32e19893b796ff39b3eeb21b1d62c2","id":"D4","ruling":"fixed","why":"The earlier change propagates authored store throws without suppressing them.","in":"b44f68e8","date":"2026-12-08T00:44:23.517Z"}
 {"area":"core.mix.mixer","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D1","ruling":"fixed","why":"All blend member placements are validated before any member is cued.","in":"4260697f","date":"2026-12-08T00:51:23.720Z"}
 {"area":"core.mix.mixer","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D5","ruling":"fixed","why":"Blend alternatives fold using a private role identity.","in":"427a156a","date":"2026-12-08T00:51:26.194Z"}
+{"area":"core.mix.mixer","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D7","ruling":"fixed","why":"Closing a sleeping mix unregisters its input wait.","in":"59501557","date":"2026-12-08T00:51:28.744Z"}
