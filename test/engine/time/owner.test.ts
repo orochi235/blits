@@ -576,3 +576,64 @@ it('keeps the cue time of a child added while its owner was paused', () => {
   owner.rate = 1;
   expect(m.probe({ id: 'new' }).y).toBe(2.5);
 });
+
+it('starts at the held time on a backward owner remap plateau', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({
+    remap: {
+      window: [0, 400],
+      length: 400,
+      curve: (u) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2),
+    },
+  });
+  m.sync(250);
+  owner.rate = -1;
+  m.sync(260);
+  const child = m.cue({ patch: clock, owner, start: 100 });
+  m.sync(270);
+  expect(child.state).toBe('live');
+});
+
+it('replaces a later rate after writing at a restored owner anchor', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ patch: clock, owner });
+  m.sync(100);
+  child.rate = 2;
+  m.sync(200);
+  child.rate = 3;
+  m.sync(250);
+  owner.rate = -1;
+  m.sync(400);
+  expect(child.rate).toBe(2);
+  child.rate = 4;
+  owner.rate = 1;
+  m.sync(510);
+  expect(child.rate).toBe(4);
+  expect(m.probe(a).x).toBe(540);
+});
+
+it('steps a frozen state to its second end crossing', () => {
+  const m = mix<Part, Pose>(K);
+  const child = patch<Part, Pose, { x: number }>(100, (_u, _s, h) => ({ x: h.state.x }), {
+    writes: ['x'],
+    state: () => ({ x: 0 }),
+    step: (s, dt) => {
+      s.x += dt;
+    },
+  });
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ patch: child, freeze: 'after', owner });
+  m.probe(a);
+  m.sync(120);
+  expect(m.probe(a).x).toBe(100);
+  owner.rate = -1;
+  m.sync(160);
+  const inside = m.probe(a).x;
+  owner.rate = 1;
+  m.sync(200);
+  expect(m.probe(a).x).toBe(inside + 20);
+});

@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import type { TapeMaker } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
 
@@ -107,3 +107,21 @@ for (const lanes of [true, false])
     }
     expect(got).toEqual(shown.slice(2));
   });
+
+it('drops stamp metadata when a paused bounded tape evicts entries', () => {
+  const bounded: TapeMaker = (adapter, opts) => tape(adapter, { ...opts, historyLimit: 10 });
+  const m = mix<{ id: string }, Pose>(K, { history: { ms: 100, tape: bounded } }) as Mixer<
+    { id: string },
+    Pose
+  >;
+  m.sync(0);
+  m.rate = 0;
+  const h = m.cue({ patch: flat });
+  for (let i = 1; i < 40; i++) {
+    m.sync(i);
+    h.weight = i / 40;
+  }
+  const { made } = m.transport.stamps as unknown as { made: Map<unknown, unknown> };
+  expect(m.now).toBe(0);
+  expect(made.size).toBe(10);
+});

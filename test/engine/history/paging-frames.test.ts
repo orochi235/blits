@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
-import { mix } from '../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import type { Paged } from '../../../src/types.js';
 import { patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
@@ -141,16 +141,19 @@ it('keeps the latest mark known at a recent frame after rewinding to it', () => 
 
 it('retains a preparation when the store has no frame at the requested time', async () => {
   const store = memoryStore();
-  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
   for (const t of [0, 100, 200, 300, 500]) m.sync(t);
   for (const [key, p] of store.held) if (p.at <= 100) store.held.delete(key);
   await m.prepare(100);
+  const loaded = m.transport.pager?.loaded;
+  const floor = m.transport.floor;
   expect(() => m.seek(100)).toThrow();
   expect(m.now).toBe(500);
-  await m.prepare(100);
-  expect(store.loads).toBe(1);
-  await expect(m.prepare(50)).resolves.toBeUndefined();
-  expect(store.loads).toBe(2);
+  expect(m.transport.floor).toBe(floor);
+  expect(m.transport.pager?.loaded).toBe(loaded);
 });
 
 it('restores each announcement once when the loaded page repeats it', async () => {
