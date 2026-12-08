@@ -4,7 +4,7 @@ import { recount } from '../../fold/roles/roster.js';
 import { unpull } from '../../lanes/pull/pull.js';
 import { readingAt } from '../../marks/marks.js';
 import { scoredJoin } from '../../marks/scored.js';
-import { moveEach } from '../../mix/each.js';
+import { moveEach, passDepartures } from '../../mix/each.js';
 import { laneHost } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { move, nextFrame } from '../../mix/move.js';
@@ -15,6 +15,8 @@ import { HELD } from '../../time/transport/stamps.js';
 import type { Frame, Transport } from '../../time/transport/transport.js';
 import { schedule } from '../../voice/due.js';
 import { fadesThen } from '../../voice/fade.js';
+import { departureReach } from '../../voice/gone/departed.js';
+import { resetGoneIndex } from '../../voice/gone/gone.js';
 import { heldAt } from '../../voice/records/chain.js';
 import { origin } from '../../voice/records/held.js';
 import { isRested } from '../../voice/records/record.js';
@@ -451,6 +453,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
   transport.u = u;
   transport.now = t;
   for (const m of transport.members) back(m, t, seq, frame.at < t);
+  passDepartures(transport.members, t);
   cut(transport, seq);
 }
 
@@ -460,7 +463,7 @@ function backTo(transport: Transport, t: number, frame: Frame): void {
  */
 function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void {
   mix.places?.back(seq);
-  mix.departed.back(seq, t);
+  mix.departed.back(seq, departureReach(mix, t));
   const all = byId([...mix.cued, ...mix.gone]);
   const kept: Voice<I, O>[] = [];
   const gone: Voice<I, O>[] = [];
@@ -482,6 +485,7 @@ function back<I, O>(mix: Mixer<I, O>, t: number, seq: number, on: boolean): void
   leapBack(mix, kept, seq);
   mix.cued = kept;
   mix.gone = gone;
+  resetGoneIndex(mix);
   scoredJoin(mix);
   mix.retired = [];
   mix.markIx.reset();

@@ -100,7 +100,6 @@ function moveTo<I, O>(mix: Mixer<I, O>, now: number): void {
   mix.inputs = reading.inputs;
   if (mix.retired.length > 0) prune(mix);
   forget(mix);
-  mix.departed.pass(now);
   mix.named.sweep();
   mix.goneIx.named.sweep();
 }

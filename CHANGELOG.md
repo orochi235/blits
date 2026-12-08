@@ -14,6 +14,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Departed voice marks remain available to next anchors through a transport frame and throughout history's reach. Rewinding discards departures from later frames, and inherited properties cannot answer as marks.
+- Large subject groups share and release their index entries correctly. Expiring gone voices preserves subject order and avoids repeatedly shifting retained history.
+
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
 - Rising after a backdated fade keeps the fade-in weight at the point where it stopped.
 - Frozen voices keep their original step cutoff across rate changes and keep-state seeks. A seek that rebuilds state discards older backward crossings.

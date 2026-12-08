@@ -23,7 +23,8 @@ export type MarkName = Mark | (string & {});
  * Naming a score looks across owners and mixes on the transport, even when the named score is
  * already the asker's own. Where several match, the resolver picks one:
  * `last` cued (the default), `first` cued, `next` (the earliest whose mark is still to come),
- * `earliest` or `latest` by the mark's time.
+ * `earliest` or `latest` by the mark's time. For departed voices, `next` includes marks within
+ * history's reach. Without history it only includes marks the mix has yet to pass.
  *
  * @category score
  */

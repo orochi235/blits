@@ -1,4 +1,5 @@
 import type { Tape, TapeOp } from '../../../types.js';
+import { passDepartures } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { move, waits } from '../../mix/move.js';
 import { dozing, type Woke } from '../../time/transport/doze.js';
@@ -206,6 +207,7 @@ function begin(onto: Transport, at: number, now: number, lands: boolean): void {
   onto.tick(later ? now : onto.now);
   const held = (now === onto.now && onto.pace !== null) || lands;
   for (const m of onto.members) if (later || (held && waits(m))) move(m, now);
+  passDepartures(onto.members, now);
   // With no mix on it to move, its clock still moves.
   if (later) onto.now = now;
 }
