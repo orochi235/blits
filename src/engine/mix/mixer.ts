@@ -346,15 +346,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   /** Ends a read; a change made inside it, as a patch retargeting its motion, wakes the mix now. */
   endRead(): void {
-    if (--this.readDepth === 0 && this.unwoken) this.readEnded();
-  }
-
-  /**
-   * Out of `endRead`, which every probe calls: inlined with `wake`, it pushed what `probe` inlines
-   * past TurboFan's budget, and `tween` 10,000×1 boxed 16 B a probe.
-   */
-  readEnded(): void {
-    if (this.transport.hushed > 0) return;
+    if (--this.readDepth > 0 || !this.unwoken || this.transport.hushed > 0) return;
     this.unwoken = false;
     if (!this.syncing) this.wake();
   }
