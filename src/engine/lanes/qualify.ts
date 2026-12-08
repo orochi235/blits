@@ -1,6 +1,7 @@
 import type { Channel, OffLane } from '../../types.js';
-import { foldAtOf, type Numeric, numericOf } from '../fold/channels.js';
-import { turnOf } from '../fold/vec/axes.js';
+import { blendRuleOf } from '../../values/color/blend-modes.js';
+import { foldAtOf, isVec, type Numeric, numericOf } from '../fold/channels.js';
+import { turnsOf } from '../fold/vec/axes.js';
 import { byId } from '../history/sorted.js';
 import { crowdable } from '../mix/hosts.js';
 import { eachBall } from '../mix/signals/around.js';
@@ -146,6 +147,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
         sum: new Float64Array(lanes.cap),
         values: [],
         taken: [],
+        raw: [],
         turnValues: [],
         turnWeights: [],
         contiguous: false,
@@ -198,16 +200,18 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
     const n = numericOf(channel) as Numeric;
     // A rest-less channel's values are NaN until some voice passes the band: absent from the pose.
     const rest = (channel.rest ?? Number.NaN) as number | number[];
-    const scalar = typeof rest === 'number' && n.axes === 1;
+    const scalar = typeof rest === 'number' && n.axes === 1 && !isVec(channel);
     const op = n.folds ?? (n.widens === undefined ? n.op : 'sum');
+    const turns = n.turn === undefined ? turnsOf(channel) : null;
     const ch: Laned = {
       name: host.names[slot] as string,
       op,
-      plain: op !== 'last' && op !== 'own' && n.turn === undefined && n.turns === undefined,
+      plain: op !== 'last' && op !== 'own' && n.turn === undefined && turns === null,
       straight: n.folds === undefined && n.widens === undefined,
       widen: n.widens ?? null,
       turn: n.turn ?? 0,
-      turns: n.turns === undefined ? null : Float64Array.from(n.turns),
+      turns: turns === null ? null : Float64Array.from(turns),
+      rawStack: blendRuleOf(channel)?.kind === 'stack',
       channel,
       foldAt: op === 'own' ? (foldAtOf(channel) ?? null) : null,
       scalar,
@@ -233,12 +237,6 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
 function whyOff<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): OffLane | undefined {
   // A voice writing nothing has no lane to fill, so it stays where its calls are made.
   if (v.slots.length === 0) return 'none';
-  if (v.spec.role !== undefined)
-    for (const slot of v.slots) {
-      const channel = lanes.host.channels[slot] as Channel<unknown>;
-      // A composite's role needs circular means and its own arithmetic on the remaining axes.
-      if (numericOf(channel)?.op === 'own' && turnOf(channel) > 0) return 'role';
-    }
   return lanes.host.unfit(v);
 }
 

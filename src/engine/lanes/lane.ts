@@ -24,9 +24,11 @@ export interface Laned {
   turn: number;
   /**
    * A `vec` with angle axes: by axis, each angle's full turn and 0 for a straight axis. Null for
-   * any other channel. Such a lane folds as a sum, each angle axis taken the short way round.
+   * any other channel. Each angle axis takes the short way round.
    */
   turns: Float64Array | null;
+  /** Role gathering keeps the first stack in its original representation. */
+  rawStack?: boolean;
   /** The channel, whose own `fold` and `lerp` an `'own'` lane calls. */
   channel: Channel<unknown>;
   /** An `'own'` channel's `fold` made on the lane's numbers, which `turnInto` calls in its place. */
@@ -54,6 +56,7 @@ export interface Role<I, O> {
   /** By laned channel, then subject number (times axes for `values`). */
   values: (Float64Array | undefined)[];
   taken: (Float64Array | undefined)[];
+  raw: ((number[] | undefined)[] | undefined)[];
   /**
    * By laned angle channel, each member's value and weight by subject number times members, since
    * angles meet at their mean direction, which takes every member at once.

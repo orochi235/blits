@@ -1,0 +1,221 @@
+import { expect, it, vi } from 'vitest';
+import { kit, last, mul, sum, vec } from '../../../../src/engine/fold/channels.js';
+import { Probes } from '../../../../src/engine/lanes/pull/probes.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import type { Subject } from '../../../../src/engine/subject/subject.js';
+import type { Channel } from '../../../../src/types.js';
+import { color, oklab } from '../../../../src/values/color/color.js';
+import { overlay } from '../../../../src/values/color/stack-rules.js';
+import { angle, quat } from '../../../../src/values/geometry/rotation.js';
+import { keys, patch } from '../../../../src/values/motion/patch.js';
+
+const subject = {};
+const head = () => ({ probeEpoch: -1, probeRow: -1 }) as Subject<unknown>;
+const channel = <T>(value: Channel<T>) => value as Channel<unknown>;
+
+it.each([false, true])('counts repeated angle writes in a role, lanes %s', (lanes) => {
+  const m = mix<object, { heading: number }>(kit({ heading: angle({ turn: 360 }) }), { lanes });
+  m.sync(0);
+  m.cue({
+    patch: patch(1000, () => ({ heading: 0 }), { writes: ['heading', 'heading'] }),
+    subjects: [subject],
+    role: 'heading',
+    weight: 0.25,
+  });
+  m.cue({
+    patch: patch(1000, () => ({ heading: 90 }), { writes: ['heading'] }),
+    subjects: [subject],
+    role: 'heading',
+    weight: 0.25,
+  });
+  m.sync(10);
+  expect(m.probe(subject).heading).toBeCloseTo(22.5);
+});
+
+it.each([false, true])(
+  'folds angle means through the arithmetic of mixed vectors, lanes %s',
+  (lanes) => {
+    type Pose = { bearing: [number, number] };
+    const m = mix<object, Pose>(kit({ bearing: vec([mul(), angle({ turn: 360 })]) }), { lanes });
+    m.sync(0);
+    for (const [gain, heading] of [
+      [2, 0],
+      [3, 200],
+      [4, 150],
+    ] as const)
+      m.cue({
+        patch: keys<object, Pose>(1000, [{ at: 1, delta: { bearing: [gain, heading] } }]),
+        subjects: [subject],
+        role: 'bearing',
+      });
+    m.sync(10);
+    const q = m.probe(subject).bearing;
+    expect(q[0]).toBeCloseTo(3);
+    expect(q[1]).toBeCloseTo(350 / 3);
+    if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('bearing');
+  },
+);
+
+it.each([false, true])(
+  'folds the original first color stack at the destination width, lanes %s',
+  (lanes) => {
+    type Pose = { tint: number[] };
+    const source = color(overlay({ layers: 4 }));
+    const colors = [0xf04020, 0x40e020, 0x2030e0].map((c) => oklab(c));
+    const tint = colors.reduce((acc, value) => source.merge(acc, value), source.rest as number[]);
+    const dest = color(overlay({ layers: 2 }));
+    const expected = dest.merge(dest.rest as number[], tint);
+    const m = mix<object, Pose>(kit({ tint: dest }), { lanes });
+    m.sync(0);
+    m.cue({
+      patch: patch<object, Pose>(1000, () => ({ tint }), { writes: ['tint'] }),
+      subjects: [subject],
+      role: 'tint',
+    });
+    m.sync(10);
+    expect(m.probe(subject).tint).toEqual(expected);
+    if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('tint');
+    const second = colors[1] as number[];
+    m.cue({
+      patch: patch<object, Pose>(1000, () => ({ tint: second }), { writes: ['tint'] }),
+      subjects: [subject],
+      role: 'tint',
+    });
+    m.sync(20);
+    expect(m.probe(subject).tint).toEqual(
+      dest.merge(dest.rest as number[], dest.lerp(tint, second, 0.5)),
+    );
+  },
+);
+
+it.each([false, true])('returns a one-axis replacement vector as an array, lanes %s', (lanes) => {
+  type Pose = { x: number[] };
+  const m = mix<object, Pose>(kit({ x: vec(1, last<number>()) }), { lanes });
+  m.sync(0);
+  m.cue({
+    patch: keys<object, Pose>(1000, [{ at: 1, delta: { x: [7] } }]),
+    subjects: [subject],
+  });
+  m.sync(10);
+  expect(m.probe(subject).x).toEqual([7]);
+});
+
+it.each([false, true])('detaches aliased array output fields, lanes %s', (lanes) => {
+  type Pose = { a: number[]; b: number[] };
+  const m = mix<object, Pose>(kit({ a: vec(2, sum()), b: vec(2, sum()) }), { lanes });
+  m.sync(0);
+  m.cue({
+    patch: keys<object, Pose>(1000, [{ at: 1, delta: { a: [1, 2], b: [3, 4] } }]),
+    subjects: [subject],
+  });
+  const shared = [0, 0];
+  const out = { a: shared, b: shared };
+  m.sync(10);
+  expect(m.probe(subject, out)).toBe(out);
+  expect(out).toEqual({ a: [1, 2], b: [3, 4] });
+  expect(out.a).not.toBe(out.b);
+});
+
+it.each([false, true])('keeps an out-of-bound leader’s role position, lanes %s', (lanes) => {
+  const rotation = quat();
+  const c = Math.SQRT1_2;
+  type Q = [number, number, number, number];
+  type Pose = { q: Q };
+  const x: Q = [c, 0, 0, c];
+  const y: Q = [0, c, 0, c];
+  const z: Q = [0, 0, c, c];
+  const m = mix<object, Pose>(kit({ q: rotation }), { lanes });
+  m.plot([subject], new Float64Array([10, 0]));
+  m.sync(0);
+  const turn = (q: Q) => keys<object, Pose>(1000, [{ at: 1, delta: { q } }]);
+  m.cue({ patch: turn(z), subjects: [subject], role: 'turn', weight: m.around({ x: 0, r: 1 }) });
+  m.cue({ patch: turn(x), subjects: [subject] });
+  m.cue({ patch: turn(y), subjects: [subject], role: 'turn' });
+  m.sync(10);
+  const expected = rotation.merge(y, x);
+  expect(m.probe(subject).q).toEqual(expected);
+});
+
+it.each([false, true])(
+  'records callback-valued poses without sharing mutable probe maps, lanes %s',
+  (lanes) => {
+    const callback = () => 1;
+    const entries = new Map([['count', 1]]);
+    type Pose = { data: { entries: Map<string, number>; activate: () => number } };
+    const m = mix<object, Pose>(kit({ data: last<Pose['data']>() }), { lanes }) as Mixer<
+      object,
+      Pose
+    >;
+    m.sync(0);
+    m.cue({
+      patch: patch<object, Pose>(1000, () => ({ data: { entries, activate: callback } }), {
+        writes: ['data'],
+      }),
+      subjects: [subject],
+    });
+    m.sync(10);
+    const posed = m.probe(subject);
+    expect(posed.data.activate).toBe(callback);
+    entries.set('count', 2);
+    const samples: Parameters<Probes['samples']>[1] = [];
+    m.probes?.samples(m.chains.get(subject), samples);
+    const stored = samples[0]?.pose.data as Pose['data'];
+    expect(stored.entries.get('count')).toBe(1);
+    stored.entries.set('count', 3);
+    samples.length = 0;
+    m.probes?.samples(m.chains.get(subject), samples);
+    expect((samples[0]?.pose.data as Pose['data'] | undefined)?.entries.get('count')).toBe(1);
+  },
+);
+
+it('keeps present NaNs and distinguishes absent from empty channels in adjacent probe rows', () => {
+  const probes = new Probes(
+    ['x', 'v', 'empty'],
+    [channel(last<number>()), channel(vec(2, last<number>())), channel(vec(0, last<number>()))],
+  );
+  const a = head();
+  const b = head();
+  probes.note(a, { x: 1, v: [1, 2], empty: [] }, { now: 10 });
+  probes.note(b, { x: 2, v: [2, 3] }, { now: 10 });
+  probes.note(a, { x: NaN, v: [NaN, 7] }, { now: 20 });
+  const first: Parameters<Probes['samples']>[1] = [];
+  const second: Parameters<Probes['samples']>[1] = [];
+  probes.samples(a, first);
+  probes.samples(b, second);
+  expect(first[0]?.pose).toEqual({ x: NaN, v: [NaN, 7] });
+  expect(first[1]?.pose).toEqual({ x: 1, v: [1, 2], empty: [] });
+  expect(second[0]?.at).toBe(10);
+  expect(second[0]?.pose).toEqual({ x: 2, v: [2, 3] });
+});
+
+it.each([true, false])(
+  'writes prototype-named fields and refuses readonly ones, generated %s',
+  (generated) => {
+    const stub = generated
+      ? undefined
+      : vi.spyOn(globalThis, 'Function').mockImplementation(() => {
+          throw new Error('CSP');
+        });
+    try {
+      type Pose = { __proto__: number[]; a?: number; b?: number };
+      const digit = generated ? 'a' : 'b';
+      const m = mix<object, Pose>(kit({ ['__proto__']: vec(2, sum()), [digit]: sum() }), {
+        lanes: true,
+      });
+      m.sync(0);
+      m.cue({
+        patch: keys<object, Pose>(1000, [{ at: 1, delta: { ['__proto__']: [1, 2], [digit]: 5 } }]),
+        subjects: [subject],
+      });
+      m.sync(10);
+      const pose = m.probe(subject, {} as Pose);
+      expect(Object.getPrototypeOf(pose)).toBe(Object.prototype);
+      expect(Object.hasOwn(pose, '__proto__')).toBe(true);
+      expect(Object.getOwnPropertyDescriptor(pose, '__proto__')?.value).toEqual([1, 2]);
+      const fixed = Object.defineProperty({}, digit, { value: 0 });
+      expect(() => m.probe(subject, fixed as Pose)).toThrow(TypeError);
+    } finally {
+      stub?.mockRestore();
+    }
+  },
+);
