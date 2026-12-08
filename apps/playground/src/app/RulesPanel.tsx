@@ -131,7 +131,7 @@ export function RulesPanel({
             layout="inline"
             label={ch}
             // The kind only says more than the rule where the channel is not one plain number.
-            hint={kind !== spec.rule && !spec.bounds ? kind : undefined}
+            hint={kind !== spec.rule && (ch === 'offset' || !spec.bounds) ? kind : undefined}
           >
             <span className={r.controls}>
               {select(`${ch} rule`, spec.rule, options, (v) => {
@@ -185,6 +185,7 @@ export function RulesPanel({
           step={0.1}
           onInput={ignore}
           onChange={burst(edit(i))}
+          onOffset={burst((delta: number) => edit(i)((i === 0 ? lo : hi) + delta))}
         />
       );
       return (

@@ -144,10 +144,14 @@ export function VoiceColumn(p: VoiceColumnProps) {
           errors={p.player.built.errors}
           elapsed={handle?.elapsed}
           rate={handle?.rate}
-          onSeek={(elapsed) => {
-            p.player.live(voice.id, (h) => h.seek(elapsed));
-            p.onActed();
-          }}
+          onSeek={
+            handle
+              ? (elapsed) => {
+                  p.player.live(voice.id, (h) => h.seek(elapsed));
+                  p.onActed();
+                }
+              : undefined
+          }
           onChange={p.onVoice}
         />
       )}

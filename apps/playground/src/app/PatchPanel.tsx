@@ -321,7 +321,9 @@ export function PatchPanel({
             const channel = next && tracks[next.trackPath[0] ?? -1]?.label;
             setSelectedKey(channel && next ? { channel, index: next.keyIndex } : null);
           }}
-          onSeek={(t) => onSeek?.(elapsedForPhase(t, elapsed, p.period, rate, v.loop))}
+          onSeek={
+            onSeek ? (t) => onSeek(elapsedForPhase(t, elapsed, p.period, rate, v.loop)) : undefined
+          }
           renderKeyEditor={(editor) => {
             const stop = stopOfKey(editor.key.easing);
             const channel = editor.track.label as ChannelName;
