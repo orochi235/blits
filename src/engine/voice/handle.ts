@@ -250,7 +250,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
         const u = this.#host.nowFor(voice);
         const before = elapsedWith(voice, u);
         replaceOwnedClock(voice, u);
-        leave(voice, u, true, options?.state === 'keep');
+        leave(voice, u, true, options?.state === 'keep', this.#host.mixNow());
         voice.rebase(u);
         this.#host.anchored(voice, u);
         ahead = elapsed > before;
