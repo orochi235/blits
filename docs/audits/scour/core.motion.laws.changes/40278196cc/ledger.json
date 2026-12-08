@@ -1,0 +1,498 @@
+{
+ "area": "core.motion.laws.changes",
+ "commit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+ "files": [
+  "src/values/motion/laws/chain.ts",
+  "src/values/motion/laws/changes.ts",
+  "src/values/motion/laws/stretch.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2048784,
+   "minutes": 1.6220666666666665,
+   "at": "2026-12-07T17:39:21.938Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2462724,
+   "minutes": 2.0178333333333334,
+   "at": "2026-12-07T17:41:24.095Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.20726,
+   "minutes": 1.6111666666666666,
+   "at": "2026-12-07T17:43:01.662Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Rewind keeps a backdated change made after the rewind frame",
+   "where": "src/values/motion/laws/changes.ts:157 (cut)",
+   "severity": "medium",
+   "scenario": "With history, read a subject at voice time 0, then at a later frame set it at explicit voice time -50 and let that change commit. Seek back before the set was called. The run still contains the set and an explicit read at -25 returns its value. The rewind should have removed the set from the run.",
+   "size": "design",
+   "cause": "the earliest stretch by voice time is exempt from filtering by creation frame",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D1",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A pending change before voice time zero is invisible to read",
+   "where": "src/values/motion/laws/changes.ts:94 (peek)",
+   "severity": "medium",
+   "scenario": "Call set(subject, 20, -50) on a fresh tween starting at 0. An explicit read(subject, -25) returns the original start value. With history retaining the earlier stretch, the same explicit read after a live probe commits the change returns a value from the set. The read at -25 should see the timed set while it is pending too.",
+   "size": "function",
+   "cause": "the initial stretch's timestamp is used as a lower bound for pending changes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D2",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Projection uses mix time as the voice timestamp of an untimed change",
+   "where": "src/values/motion/laws/changes.ts:87 (peek)",
+   "severity": "medium",
+   "scenario": "With a voice staggered by 100 ms, call an untimed set at mix time 50 for a subject it has yet to meet. Project the subject at mix time 120. Its voice time is 20, so peek sees the set's made time of 50 as still in the future. A first live probe at the same mix time stamps the set at voice time 20 and shows the new position immediately.",
+   "size": "design",
+   "cause": "a mix-clock creation timestamp substitutes for the subject's first voice read",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D3",
+     "sightings": [
+      1,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Projection can skip an explicit change that falls before a retimed sleeping change",
+   "where": "src/values/motion/laws/changes.ts:84 (peek)",
+   "severity": "medium",
+   "scenario": "Let a tween's mix sleep at voice time 100, queue an untimed retarget, then queue an explicit set for 200. Project to 300 without a sync. The retarget moves to 300 but is applied first in the old queue order, so the set at 200 is skipped. On a live wake at 300 the set is applied first and the retarget starts from the position it produced.",
+   "size": "function",
+   "cause": "substituted timestamps do not reorder the projection's queue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An invalid motion change can revive a faded-out subject",
+   "where": "src/values/motion/laws/changes.ts:17 (change)",
+   "severity": "medium",
+   "scenario": "Fade a subject out of a two-axis motion voice, then call set with a three-axis array. The call throws the expected dimension error, but revive has already unparted the subject so the voice can reach it again. The rejected change should leave it faded out.",
+   "size": "function",
+   "cause": "revival precedes dimension validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A failed stretch release leaves an empty queue marked pending",
+   "where": "src/values/motion/laws/changes.ts:254 (commit)",
+   "severity": "medium",
+   "scenario": "Give a tween a per-subject ms callback that initially returns 100. Queue one retarget, then have that callback temporarily return 0 when a live probe releases it. The probe throws the duration error after shifting the change off the queue. Restore the callback to 100 and probe on a later frame. Commit still sees PENDING and throws accessing .at on the missing tail. A failed release should leave the patch usable on subsequent frames.",
+   "size": "function",
+   "cause": "commit dequeues the change before evaluating callbacks that can throw",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Nested easing evaluation can discard the outer retarget's landing position",
+   "where": "src/values/motion/laws/changes.ts:208 (appliedLatest)",
+   "severity": "low",
+   "scenario": "A scalar tween's custom easing reads a pending change on a tween with more axes than the current landing buffer, such as five axes on a fresh process. The inner evaluation grows the shared landing buffers. The outer evaluator writes its position into the old buffer it received, but released copies the unrelated position from the new buffer. The retarget consequently starts from the wrong position. The same buffer replacement can affect applied.",
+   "size": "function",
+   "cause": "the release reads a global buffer reference that a nested evaluator can replace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D7",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A NaN change time disagrees between probe and read and poisons the run",
+   "where": "src/values/motion/laws/changes.ts:253 (commit)",
+   "severity": "low",
+   "scenario": "Pass a time calculated from an uninitialized clock to tween.to, yielding NaN. An explicit read treats the change as not due. A live probe passes the a > t check, commits a stretch with a NaN start time, and can return NaN. Future changes can then be inserted before that unusable latest stretch because comparisons against its timestamp are false. The invalid timestamp should be handled before it enters the queue.",
+   "size": "line",
+   "cause": "NaN is accepted into the release queue",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A tape change makes projection discard an untimed change already waiting for the subject",
+   "where": "src/values/motion/laws/changes.ts:109 (dueTo)",
+   "severity": "medium",
+   "scenario": "With a tape, queue an untimed set at mix time 50 for a subject the voice has never read. At mix time 100, queue a retarget for explicit voice time 300 on that same subject. Leave it unread, seek to 75, and project it at 150. The set remains in the live pending queue, but replaying the later call creates an ahead list. The merge filters out the set even though the replayed retarget is not due. A live first read at 150 would stamp and apply the set.",
+   "size": "function",
+   "cause": "merging tape changes filters out every pending change without a voice timestamp",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D9",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Reflecting glide releases can compute the destination and edges from different bounds.",
+   "where": "src/values/motion/laws/changes.ts:229 (released)",
+   "severity": "low",
+   "scenario": "A bounded reflecting glide uses a per-subject bounds callback that reads from a changing source, such as consuming one bounds update per invocation. During a push, aim calls it to compute the resting target and edges calls it again to compute the reflection limits. The resulting stretch can carry a target from the first interval and reflect inside the second. A release should use one bounds snapshot for both.",
+   "fix": [
+    "src/values/motion/motion.ts",
+    "src/values/motion/laws/stretch.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "two independent reads of a per-subject bounds callback for one release",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D23",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D10",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Inserting a change late leaves later stretches based on the superseded motion.",
+   "where": "src/values/motion/laws/changes.ts:290 (insert)",
+   "severity": "medium",
+   "scenario": "In a mix retaining stretch history, start a linear tween from 0 to 100 over 1000 ms, commit a retarget to 200 at voice time 200, then insert a set to 0 at voice time 100. The new stretch changes where the tween arrives at 200, but the committed retarget still starts at 20, the position on the original tween. Queueing both calls before advancing instead starts the retarget at 10. The retarget should start at the position reached by the stretch in effect immediately before it.",
+   "size": "design",
+   "cause": "inserting an earlier stretch never rebuilds its successors",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.motion.laws",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "core.motion.laws.changes",
+     "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+     "id": "D11",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "A failed backdated release leaves a partially rebuilt run",
+   "where": "src/values/motion/laws/changes.ts:325 (commit)",
+   "severity": "medium",
+   "scenario": "Commit a tween retarget at voice time 200, then queue one at 100. If the tween's per-subject duration callback succeeds for the new stretch but throws while rebuilding the stretch at 200, the queue has already dropped the change at 100 and insert has already spliced it into the older stretches. Once the callback recovers, a retry still uses the old start at 200, causing a discontinuity instead of rebuilding it from the new motion at 100.",
+   "size": "function",
+   "cause": "dequeue and history mutation before rebuild succeeds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A change before voice time zero is replaced by the original stretch at zero",
+   "where": "src/values/motion/laws/changes.ts:355 (insert)",
+   "severity": "medium",
+   "scenario": "Queue a tween retarget at voice time -50 and first sample at 0. The retarget is released from the original stretch but inserted before it. Rebuild skips the original stretch because it has no change, so the live sample at 0 follows the original goal and the retarget never takes effect at any nonnegative time. A negative release time should start the requested stretch before zero and leave it in force at zero.",
+   "fix": [
+    "src/values/motion/laws/chain.ts"
+   ],
+   "size": "design",
+   "cause": "initial stretch treated as a timed replacement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "A sleeping change and an explicit change at its wake run in opposite orders in preview and live",
+   "where": "src/values/motion/laws/chain.ts:51 (dueBy)",
+   "severity": "medium",
+   "scenario": "With a stationary tween at 0, let the mix sleep at voice time 1000. Call an untimed set to 10, then an explicit set to 20 at 2000. Project a wake at 2000 before syncing there. Projection sorts both to 2000, preserves the sleeping change's old queue position, and ends at 20. Waking removes the sleeping change from its old position and inserts it after the explicit change at 2000, so the live read ends at 10.",
+   "fix": [
+    "src/values/motion/laws/changes.ts"
+   ],
+   "size": "function",
+   "cause": "projected retiming preserves the pre-wake order on ties",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "A first-read change compares the mix clock with the subject's voice clock",
+   "where": "src/values/motion/laws/chain.ts:48 (dueBy)",
+   "severity": "medium",
+   "scenario": "Cue a stationary tween at mix time 1000. Before the voice has met a subject, set that subject to 20 without a time. If its first read is a projection at mix time 1100, the subject is sampled at voice time 100 and its set is excluded because made is 1000. A live first read there stamps the set at voice time 100 and yields 20. The same mismatch occurs for a staggered subject or a voice at a different rate.",
+   "fix": [
+    "src/values/motion/laws/changes.ts",
+    "src/values/motion/motions.ts"
+   ],
+   "size": "design",
+   "cause": "unstamped change uses mix time as a voice timestamp",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A release callback can cause commit to discard a different queued change",
+   "where": "src/values/motion/laws/changes.ts:325 (commit)",
+   "severity": "medium",
+   "scenario": "Commit a tween retarget scheduled for 200. Have its per-subject duration callback, with a one-shot guard, call set on the same patch and subject with an explicit time of 100. The callback inserts that set at the front of the same queue. When the callback returns, shift drops the set at 100 instead of the retarget being committed. The original retarget is then applied a second time and the set never lands.",
+   "size": "function",
+   "cause": "callback can reorder the queue before its head is removed",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A backdated change can permanently alter a stretch that must survive a rewind.",
+   "where": "src/values/motion/laws/changes.ts:358 (insert)",
+   "severity": "medium",
+   "scenario": "Use a linear tween with a 100 ms history window and a tape. Make a retarget at mix time 20 for voice time 50. Probe enough to commit it and let its predecessor age out by mix time 200, so the retarget is now the oldest retained stretch. At 200, queue a set to a different position at voice time 25, then sample it. Insertion rebuilds the retained retarget from the set and overwrites the only copy of its original start. Seek back to a recorded frame at 150 within the history window. Even though that frame predates the set, the tween still starts its retarget at the rebuilt position. The seek should recover the original retarget trajectory.",
+   "fix": [
+    "src/engine/voice/gone/lives.ts"
+   ],
+   "size": "design",
+   "cause": "backdated rebuild overwrites the retained rewind baseline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.motion.laws",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": [],
+  "after": 0
+ },
+ "lines": 610
+}

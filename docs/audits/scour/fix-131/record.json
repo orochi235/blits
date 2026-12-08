@@ -1,0 +1,172 @@
+{
+ "run": 131,
+ "area": "core.motion.laws.changes",
+ "commit": "358b7e50f632a79cb7adddc4b8af66b5319d835c",
+ "on": "main",
+ "ledgerCommit": "40278196cc4d1066ca580ffd18559976ec9301ae",
+ "size": 10,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T01:08:41.423Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "358b7e50f632a79cb7adddc4b8af66b5319d835c",
+   "defects": [
+    {
+     "id": "D15",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts",
+      "src/values/motion/motions.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/motion.ts",
+      "src/values/motion/laws/stretch.ts",
+      "src/values/motion/motions.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D16",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/changes.ts"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "src/values/motion/laws/chain.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/gone/lives.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D15",
+     "verdict": "fixed",
+     "line": "[D15] (scour): fixed cdc128194a (guided)",
+     "sha": "cdc128194a"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed cdc128194a (guided)",
+     "sha": "cdc128194a"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed cdc128194a (guided)",
+     "sha": "cdc128194a"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "not fixed",
+     "line": "[D10] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D11",
+     "verdict": "not fixed",
+     "line": "[D11] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed cdc128194a (guided)",
+     "sha": "cdc128194a"
+    },
+    {
+     "id": "D16",
+     "verdict": "fixed",
+     "line": "[D16] (scour): fixed cdc128194a (guided)",
+     "sha": "cdc128194a"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed cdc128194a (guided)",
+     "sha": "cdc128194a"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed cdc128194a (guided)",
+     "sha": "cdc128194a"
+    }
+   ],
+   "commits": 1,
+   "branch": "scour131-core.motion.laws.changes-b1",
+   "verify": {
+    "ok": true,
+    "files": 9,
+    "testFiles": {
+     "failed": 0,
+     "passed": 358,
+     "total": 358
+    },
+    "tip": "cdc128194a95e47f587ed531129a14957223531e"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 5.6252,
+   "guided": true
+  }
+ ]
+}
