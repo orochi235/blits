@@ -27,7 +27,7 @@ export interface TimingSlot {
 }
 
 /** Where a subject's fade-in stops advancing, as the voice starts to fade out. */
-export function fadeEnd(voice: Voice<unknown, unknown>, now: number): number {
+export function fadeEnd<I, O>(voice: Voice<I, O>, now: number): number {
   const out = voice.out;
   return out !== null && !out.rest && out.at < now ? out.at : now;
 }

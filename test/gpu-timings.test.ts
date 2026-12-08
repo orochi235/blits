@@ -443,7 +443,7 @@ describe('Timings', () => {
     expect(asked).toBeLessThanOrEqual(2);
   });
 
-  it('writes nothing when nothing moved', () => {
+  it('writes nothing when no fade is active and no origin moved', () => {
     const list = cells(6);
     const { m, mixer, voices, answers, timings } = setup(
       list,
@@ -454,12 +454,45 @@ describe('Timings', () => {
     const r = recording(3 + timings.length);
     timings.upload(r.device, r.enc, r.buffer, false);
     expect(r.writes.length).toBeGreaterThan(0);
-    m.sync(120);
+    m.sync(800);
     timings.place(mixer, voices, answers, 3);
     r.writes.length = 0;
     timings.upload(r.device, r.enc, r.buffer, false);
     expect(r.writes).toEqual([]);
   });
+  it('reanchors origins near a short fade after a long delay', () => {
+    const delay = 21_600_000;
+    const list = cells(1);
+    const { m, mixer, voices, answers, timings } = setup(list, {
+      subjects: list,
+      stagger: () => delay,
+      fade: { in: 4 },
+    });
+    timings.place(mixer, voices, answers, 0);
+    const r = uploaded(timings);
+    m.sync(delay + 1);
+    const [slot] = timings.place(mixer, voices, answers, 0) as [TimingSlot];
+    r.writes.length = 0;
+    timings.upload(r.device, r.enc, r.buffer, false);
+    expect(slot.anchor).toBe(delay + 1);
+    expect(shownAt(r.u32, r.f32, slot, 0)).toBe(-1);
+    expect(r.writes).toEqual([{ offset: slot.shown * 4, length: 4 }]);
+  });
+
+  it('prunes retired staging buffers even when no timing blocks were placed', () => {
+    const list = cells(32_768);
+    const { handles, voices, timings } = setup(
+      list,
+      { subjects: list, stagger: (c: C) => c.i % 2 },
+      { subjects: list, stagger: (c: C) => c.i % 3 },
+    );
+    const staging = recording(0);
+    timings.stage(staging.device, voices[0] as Voice<C, unknown>);
+    handles[0]?.fade({ over: 0 });
+    timings.stage(staging.device, voices[1] as Voice<C, unknown>);
+    expect(staging.buffers.map((b) => b.destroyed)).toEqual([true, false]);
+  });
+
   it('sends codes past 64 KB up once at cue, copied on the GPU wherever the block is laid', () => {
     const list = cells(40_000);
     const { m, mixer, voices, answers, timings } = setup(

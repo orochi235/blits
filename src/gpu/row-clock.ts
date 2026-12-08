@@ -57,7 +57,7 @@ export function rowClock<I, O>(
   const fadeIn = voice.fade.in ?? 0;
   const out = voice.out;
   const reduced = mix.reducedNow;
-  const end = fadeEnd(voice as Voice<unknown, unknown>, now);
+  const end = fadeEnd(voice, now);
   // A block with no origins has `latest` -Infinity, which leaves FADE off.
   const fading = fadeIn > 0 && !reduced && end - timing.latest < fadeIn;
   // The envelope with the fade in taken as done: under FADE the kernel multiplies each subject's,
