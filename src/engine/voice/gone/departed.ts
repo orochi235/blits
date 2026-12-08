@@ -14,6 +14,7 @@ import { none, type Voice } from '../voice.js';
 export interface Departed {
   readonly id: number;
   readonly cuedSeq: number;
+  readonly doneSeq: number;
   readonly score: string | undefined;
   /** Its owner's id, -1 for none. */
   readonly owner: number;
@@ -65,8 +66,15 @@ Object.setPrototypeOf(Marks.prototype, null);
 
 /** Mark `mark` of a departed voice as mix time. */
 export function departedMark(d: Departed, mark: MarkName): number | undefined {
-  const t = d.marks[mark];
+  const t = Object.hasOwn(d.marks, mark) ? d.marks[mark] : undefined;
   return t === undefined || d.clock === null ? t : mixTime(d.clock, t);
+}
+
+/** The oldest mix time still eligible for a departed voice's next mark. */
+export function departureReach<I, O>(mix: Mixer<I, O>, now: number): number {
+  const history = mix.opts.history;
+  if (history === undefined) return now;
+  return Math.max(mix.transport.floor, history.store === undefined ? now - history.ms : -Infinity);
 }
 
 /**
@@ -79,14 +87,14 @@ export class DepartedIndex {
   private readonly waiting = new Set<Bucket>();
   readonly all = new Set<Departed>();
   private readonly scores = new Map<string, number>();
+  nextFrom = Number.NEGATIVE_INFINITY;
 
   hasScore(score: string): boolean {
     return this.scores.has(score);
   }
 
   add<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
-    const now = nowSoFar(mix);
-    this.pass(now);
+    const reach = departureReach(mix, nowSoFar(mix));
     const owner = voice.owner;
     // Nothing can be cued beside a voice whose owner has gone, so only a query naming its score can
     // still ask for it.
@@ -108,6 +116,7 @@ export class DepartedIndex {
       const d: Departed = {
         id: voice.id,
         cuedSeq: voice.cuedSeq,
+        doneSeq: voice.doneSeq,
         score: voice.spec.score,
         owner: owner?.id ?? -1,
         name: voice.spec.name,
@@ -117,9 +126,9 @@ export class DepartedIndex {
         clock: clock as Voice<unknown, unknown> | null,
         held: 0,
       };
-      this.put(this.scopeOf(d.score, gone ? shared : d.owner), d, now);
+      this.put(this.scopeOf(d.score, gone ? shared : d.owner), d, Math.min(reach, this.nextFrom));
     }
-    if (voice.holding !== null) this.dropOwner(voice.id, now);
+    if (voice.holding !== null) this.dropOwner(voice.id, Math.min(reach, this.nextFrom));
   }
 
   /**
@@ -206,12 +215,13 @@ export class DepartedIndex {
     }
   }
 
-  /** Lets go of the departures whose every mark the mix has passed, from where only `next` kept them. */
-  pass(now: number): void {
+  /** Releases departures that only a `next` query outside the clock's reach could find. */
+  pass(reach: number): void {
+    this.nextFrom = reach;
     for (const b of this.waiting) {
       let n = 0;
       for (const d of b.ahead) {
-        if (lastOf(d) >= now) b.ahead[n++] = d;
+        if (lastOf(d) >= reach) b.ahead[n++] = d;
         else this.release(d);
       }
       b.ahead.length = n;
@@ -219,9 +229,10 @@ export class DepartedIndex {
     }
   }
 
-  /** When history branches, departures of voices cued on the discarded branch cease to answer. */
-  back(seq: number, now: number): void {
-    const retained = [...this.all].filter((d) => d.cuedSeq <= seq);
+  /** A rewind discards departures that had not happened in the sought frame. */
+  back(seq: number, reach: number): void {
+    this.nextFrom = reach;
+    const retained = [...this.all].filter((d) => d.cuedSeq <= seq && d.doneSeq <= seq);
     if (retained.length === this.all.size) return;
     this.scopes.clear();
     this.waiting.clear();
@@ -230,7 +241,7 @@ export class DepartedIndex {
     for (const d of retained) {
       d.held = 0;
       const scope = d.owner >= 0 && d.clock === null ? shared : d.owner;
-      this.put(this.scopeOf(d.score, scope), d, now);
+      this.put(this.scopeOf(d.score, scope), d, reach);
     }
   }
 
