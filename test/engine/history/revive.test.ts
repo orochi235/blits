@@ -1,0 +1,270 @@
+import { createHistory as tape } from '@weasel-js/history';
+import { describe, expect, it } from 'vitest';
+import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { Store } from '../../../src/engine/history/seek/store.js';
+import { mix } from '../../../src/engine/mix/mixer.js';
+import type { HistoryOptions, Paged } from '../../../src/types.js';
+import { quat } from '../../../src/values/geometry/rotation.js';
+import { motionOf, spring } from '../../../src/values/motion/motion.js';
+import { patch } from '../../../src/values/motion/patch.js';
+import { memoryStore } from '../../store.js';
+
+type P = { x: number };
+const K = kit<P>({ x: sum() });
+const motion = (from: number | (() => number) = 1) => spring<string, P>('x', { from });
+const as = (kind: string) => ({ kind, data: null });
+const voice = (ms = 100) => patch<string, P>(ms, () => ({ x: 1 }), { writes: ['x'] });
+const archive = (store = memoryStore(), revive: NonNullable<HistoryOptions['revive']>) =>
+  mix<string, P>(K, { history: { ms: 100, every: 50, tape, store, revive } });
+
+function pages(store: ReturnType<typeof memoryStore>, stream: Paged['stream'], id: number) {
+  return [...store.held.values()].filter((r) => r.stream === stream && r.voice === id);
+}
+
+/** Return immutable copies of the plain data a store saved. */
+function immutableStore() {
+  const store = memoryStore();
+  function freeze(value: unknown): void {
+    if (value === null || typeof value !== 'object' || ArrayBuffer.isView(value)) return;
+    Object.freeze(value);
+    for (const child of Object.values(value)) freeze(child);
+  }
+  return {
+    ...store,
+    async load(t: number) {
+      const out = await store.load(t);
+      for (const r of out) freeze(r);
+      return out;
+    },
+  };
+}
+
+describe('rebuilding a voice from an immutable archive', () => {
+  it('can cut a frozen control log on a rewind', async () => {
+    const store = immutableStore();
+    const spec = { patch: voice() };
+    const m = archive(store, () => spec);
+    m.sync(0);
+    const h = m.cue({ ...spec, as: as('still') });
+    m.sync(20);
+    h.weight = 0.5;
+    m.sync(40);
+    h.rate = 0.5;
+    m.sync(60);
+    h.fade({ over: 0 });
+    m.sync(200);
+    expect(pages(store, 'voice', h.id)).toHaveLength(1);
+    await m.prepare(20);
+    m.seek(20);
+    expect(m.probe('a').x).toBe(0.5);
+  });
+
+  it('can commit a pending change from a frozen archived run', async () => {
+    const store = immutableStore();
+    const make = () => ({ patch: motion() });
+    const { patch: spring } = make();
+    const m = archive(store, make);
+    m.sync(0);
+    const h = m.cue({ patch: spring, as: as('spring') });
+    m.probe('a');
+    m.sync(20);
+    spring.set('a', 7, 70);
+    m.sync(40);
+    m.sync(100);
+    h.fade({ over: 0 });
+    m.sync(250);
+    expect(pages(store, 'voice', h.id)).toHaveLength(1);
+    await m.prepare(40);
+    m.seek(40);
+    expect(m.probe('a').x).toBe(1);
+    m.seek(80);
+    expect(m.probe('a').x).toBe(7);
+  });
+});
+
+it('revives a bounded voice with its excluding finder', async () => {
+  const store = memoryStore();
+  const spec = {
+    patch: voice(),
+    weight: () => 1,
+    within: { x: 0, y: 0, r: 1 },
+  };
+  const m = archive(store, () => spec);
+  m.sync(0);
+  m.plot(['a', 'b'], Float64Array.of(0, 0, 10, 0), { cell: 1 });
+  const h = m.cue({ ...spec, as: as('bounded') });
+  m.sync(20);
+  expect([m.probe('a').x, m.probe('b').x]).toEqual([1, 0]);
+  m.sync(230);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  await m.prepare(20);
+  m.seek(20);
+  expect([m.probe('a').x, m.probe('b').x]).toEqual([1, 0]);
+});
+
+it('configures a revived spring with quaternion geometry before restoring its runs', async () => {
+  const store = memoryStore();
+  type Q = { q: number[] };
+  const make = () =>
+    spring<string, Q>('q', { from: [0, 0, 0, 1], to: [0, 0, Math.SQRT1_2, Math.SQRT1_2] });
+  let revived: ReturnType<typeof make> | undefined;
+  const m = mix<string, Q>(kit<Q>({ q: quat() }), {
+    history: {
+      ms: 100,
+      tape,
+      store,
+      revive: () => {
+        revived = make();
+        return { patch: revived };
+      },
+    },
+  });
+  m.sync(0);
+  const h = m.cue({ patch: make(), as: as('rotation') });
+  m.probe('a');
+  m.sync(35);
+  const expected = [...m.probe('a').q];
+  m.sync(65);
+  h.fade({ over: 0 });
+  m.sync(200);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  await m.prepare(35);
+  m.seek(35);
+  if (revived === undefined) throw new Error('expected a revived spring');
+  expect(motionOf(revived)?.space).not.toBeNull();
+  expect(m.probe('a').q).toEqual(expected);
+});
+
+it('restores an earlier voice’s run when a later cue reused its motion patch', async () => {
+  const store = memoryStore();
+  let from = 1;
+  const shared = motion(() => from);
+  const m = archive(store, () => ({ patch: motion(9) }));
+  m.sync(0);
+  const a = m.cue({ patch: shared, as: as('first') });
+  expect(m.probe('a').x).toBe(1);
+  m.sync(20);
+  expect(m.probe('a').x).toBe(1);
+  m.sync(40);
+  a.fade({ over: 0 });
+  m.sync(50);
+  m.cue({ patch: shared, as: as('second') });
+  m.drop('a');
+  from = 9;
+  expect(m.probe('a').x).toBe(9);
+  m.sync(200);
+  expect(pages(store, 'voice', a.id)).toHaveLength(1);
+  await m.prepare(20);
+  m.seek(20);
+  expect(m.probe('a').x).toBe(1);
+});
+
+it('pages a release under the original voice when its motion patch is reused', () => {
+  const store = memoryStore();
+  const shared = motion();
+  const m = archive(store, () => ({ patch: motion() }));
+  m.sync(0);
+  const a = m.cue({ patch: shared, as: as('first') });
+  m.probe('a');
+  m.sync(20);
+  m.drop('a');
+  a.fade({ over: 0 });
+  m.sync(40);
+  const b = m.cue({ patch: shared, as: as('second') });
+  m.sync(180);
+  expect(pages(store, 'released', a.id)).toHaveLength(1);
+  expect(pages(store, 'released', b.id)).toEqual([]);
+});
+
+it('pages new releases from a revived voice that is already done', async () => {
+  const store = memoryStore();
+  const m = archive(store, () => ({ patch: motion(9) }));
+  m.sync(0);
+  const h = m.cue({ patch: motion(1), as: as('spring') });
+  m.probe('a');
+  m.sync(20);
+  m.probe('a');
+  h.fade({ over: 0 });
+  m.sync(40);
+  m.sync(210);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  await m.prepare(40);
+  m.seek(40);
+  expect(h.state).toBe('done');
+  m.drop('a');
+  m.sync(360);
+  expect(pages(store, 'released', h.id)).toHaveLength(1);
+  await m.prepare(10);
+  m.seek(10);
+  expect(m.probe('a').x).toBe(1);
+});
+
+it('archives send counts for a subject that left before its whole voice pages', () => {
+  const store = memoryStore();
+  const make = () =>
+    patch<string, P, { steps: number }>(100, (_p, _s, st) => ({ x: st.state.steps }), {
+      writes: ['x'],
+      state: () => ({ steps: 0 }),
+      step: (state, _dt, _s, setting) => setting.send(++state.steps),
+      pack: (state) => ({ ...state }),
+      unpack: (data) => ({ ...(data as { steps: number }) }),
+    });
+  const m = archive(store, () => ({ patch: make() }));
+  m.sync(0);
+  const h = m.cue({ patch: make(), stepMs: 10, as: as('sending') });
+  for (const t of [0, 30, 55, 80, 100]) {
+    m.sync(t);
+    m.probe('a');
+  }
+  m.sync(150);
+  m.drop('a');
+  m.sync(210);
+  expect(pages(store, 'voice', h.id)).toHaveLength(1);
+  expect(pages(store, 'sent', h.id).some((r) => r.subject === 'a' && r.at === 55)).toBe(true);
+});
+
+it('prunes superseded paused stretches without changing the stretch before the pause', () => {
+  const m = mix<string, P>(K, { history: { ms: 100, tape } });
+  const p = motion();
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe('a');
+  m.sync(75);
+  const before = m.probe('a').x;
+  m.sync(100);
+  m.rate = 0;
+  for (let frame = 1; frame <= 150; frame++) {
+    m.sync(100 + frame * 5);
+    p.set('a', frame);
+    m.probe('a');
+  }
+  expect(m.now).toBe(100);
+  const stretches = motionOf(p)?.pack('a')?.stretches.length;
+  expect(stretches).toBeGreaterThan(1);
+  expect(stretches).toBeLessThan(60);
+  expect(m.project(75).probe('a').x).toBe(before);
+  expect(m.probe('a').x).toBe(150);
+});
+
+it('keeps open stretch pages in weak object-subject storage', () => {
+  const store = memoryStore();
+  const subject = {};
+  const m = mix<object, P>(K, {
+    keyOf: () => 'a',
+    history: { ms: 100, tape, store },
+  });
+  const p = spring<object, P>('x', { from: 1 });
+  m.sync(0);
+  m.cue({ patch: p });
+  m.probe(subject);
+  m.sync(20);
+  p.set(subject, 2, 30);
+  p.set(subject, 3, 1000);
+  m.sync(40);
+  m.probe(subject);
+  m.sync(200);
+  m.probe(subject);
+  const cache = motionOf(p)?.paged;
+  expect(cache?.get(subject)?.size).toBeGreaterThan(0);
+  expect(cache).toBeInstanceOf(Store);
+});
