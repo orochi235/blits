@@ -1,0 +1,714 @@
+{
+ "area": "panel.ui.Plots",
+ "commit": "96a19e5b5c02007d7440e7b6c87c972656c121f1",
+ "files": [
+  "packages/panel/src/ui/ChannelPlot.tsx",
+  "packages/panel/src/ui/ColorStrip.tsx",
+  "packages/panel/src/ui/Plan.tsx",
+  "packages/panel/src/ui/Plots.tsx",
+  "packages/panel/src/ui/hue.ts",
+  "packages/panel/src/ui/lanes.ts",
+  "packages/panel/src/ui/panel.css",
+  "packages/panel/src/ui/path.ts",
+  "packages/panel/src/ui/time.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.26089,
+   "minutes": 2.412916666666667,
+   "at": "2026-12-07T17:20:39.261Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 11
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.1852984,
+   "minutes": 1.7543499999999999,
+   "at": "2026-12-07T17:22:25.174Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.23376999999999998,
+   "minutes": 1.5378166666666666,
+   "at": "2026-12-07T17:23:58.044Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A numeric channel with one sample draws no value",
+   "where": "packages/panel/src/ui/path.ts:58 (pathOf)",
+   "severity": "medium",
+   "scenario": "Pick a subject while the mix is held, leaving one sample at the held time. The chart shows axes and the playhead but no value because the path contains only a move. The available value should be visible. The same happens to an isolated finite value surrounded by missing samples.",
+   "fix": [
+    "packages/panel/src/ui/ChannelPlot.tsx"
+   ],
+   "size": "function",
+   "cause": "isolated points have no rendered geometry",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Translucent color samples blend with neighboring samples",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:65 (ColorStrip)",
+   "severity": "medium",
+   "scenario": "At 60 Hz across a 12-second timeline, adjacent samples of a half-transparent color can be less than half a pixel apart. Each rectangle is at least a pixel wide and extends past its interval, so multiple half-transparent fills paint over each other and the strip shows greater opacity than the sampled color.",
+   "size": "function",
+   "cause": "overlapping solid-width sample rectangles",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The sample at the right edge of a color strip is discarded",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:62 (ColorStrip)",
+   "severity": "medium",
+   "scenario": "Render a sample series without an explicit range, as the playground inspector does, and make the final sample a distinct color. Its start maps to the SVG width and the guard drops the cell, so the strip never shows the sampled color at the final playhead.",
+   "size": "function",
+   "cause": "last sample starts at the viewport boundary",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Named tracks can absorb an unrelated untracked voice",
+   "where": "packages/panel/src/ui/lanes.ts:73 (lanesOf)",
+   "severity": "low",
+   "scenario": "An untracked voice with ID 1 and a different voice on a track named \"#1\" get the same map key. The plan merges both into one row even though the untracked voice should have a row of its own.",
+   "size": "line",
+   "cause": "track names and synthetic voice keys share a namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A short sample span under one second gets no default axis padding",
+   "where": "packages/panel/src/ui/path.ts:35 (timeSpan)",
+   "severity": "low",
+   "scenario": "Give a standalone plot times [0, 16]. Its documented default axis is at least a second wide, but it uses [0, 16]. An explicit positive range shorter than one millisecond has the reverse problem and gets replaced even though supplied bounds should be used.",
+   "size": "line",
+   "cause": "one-millisecond threshold shared by explicit and default spans",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D5",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D5",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Past voices can use all the visible plan lanes and hide upcoming voices",
+   "where": "packages/panel/src/ui/Plan.tsx:40 (Plan)",
+   "severity": "medium",
+   "scenario": "Pick a subject whose samples start at the current time, while the retained mark window still has twelve recently finished untracked voices and one upcoming voice. The finished voices sort first, occupy all twelve lanes, and draw no in-range bars or ticks. The upcoming voice disappears even though it is the only visible span.",
+   "size": "function",
+   "cause": "lane limit applied before visible-range filtering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D6",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "An open voice starting at the right edge looks like it starts earlier",
+   "where": "packages/panel/src/ui/Plan.tsx:150 (SpanBar)",
+   "severity": "low",
+   "scenario": "Schedule an indefinitely looping voice whose start is the furthest mark. Its start tick lands at the right edge. The fixed-width continuation arrow begins six pixels before that tick and is drawn on its left, implying the voice was already playing before its start.",
+   "size": "function",
+   "cause": "arrow width reserved without accounting for the span start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D7",
+     "sightings": [
+      1,
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Coincident voice marks conceal each other's hover details",
+   "where": "packages/panel/src/ui/Plan.tsx:168 (SpanBar)",
+   "severity": "medium",
+   "scenario": "Schedule a voice with no fade-in so its start and in marks land at the same time. Both ticks occupy identical geometry. Only the first label is drawn and the later tick receives hover, so the user cannot inspect both marks using the plan's labels and tooltips.",
+   "size": "function",
+   "cause": "one tick and tooltip per mark even when ticks coincide",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D9",
+   "claim": "An explicit time range lets numeric traces escape the plot",
+   "where": "packages/panel/src/ui/ChannelPlot.tsx:64 (ChannelPlot)",
+   "severity": "medium",
+   "scenario": "Pass times [0, 100, 200, 300] with an explicit view of [100, 200]. The outer samples are mapped outside the SVG viewport. Plot2D deliberately allows SVG overflow and renders the supplied paths without clipping, so the trace extends into the surrounding UI outside the requested span.",
+   "size": "function",
+   "cause": "unclipped data paths on an overflow-visible SVG",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D9",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D9",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A long mix name can push toolbar controls outside the panel",
+   "where": "packages/panel/src/ui/panel.css:42 (.bp-bar)",
+   "severity": "medium",
+   "scenario": "Register a mix with a long descriptive name and open the floating panel at its supported 360-pixel width. The native mix select keeps its automatic minimum width based on its options, alongside the scrubber's 80-pixel minimum and the other controls. The panel clips overflow, leaving controls such as collapse offscreen with no horizontal scrollbar.",
+   "size": "function",
+   "cause": "unbounded select minimum in a clipped flex toolbar",
+   "confidence": "sure",
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D10",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D11",
+   "claim": "The fixed sidebar can consume the entire width of a docked panel",
+   "where": "packages/panel/src/ui/panel.css:106 (.bp-side)",
+   "severity": "medium",
+   "scenario": "Dock the panel in a 200-pixel-wide pane. The sidebar alone requires 213 pixels including its padding and border. The plot pane starts beyond the parent's clipping edge, and its own scrollbar cannot make it reachable.",
+   "size": "function",
+   "cause": "sidebar cannot shrink with its docked container",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D11",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Extreme finite channel values produce invalid plot bounds",
+   "where": "packages/panel/src/ui/path.ts:23 (rangeOf)",
+   "severity": "low",
+   "scenario": "A channel stays at 1e20 → adding or subtracting 0.5 rounds back to 1e20, leaving a zero-span y-axis. Samples at -1e308 and 1e308 instead overflow the span to Infinity. Both channels should produce finite, distinct bounds and usable plot coordinates.",
+   "size": "function",
+   "cause": "unrepresentable padding and span arithmetic",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D12",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1,
+   "fix": [
+    "packages/panel/src/ui/ChannelPlot.tsx"
+   ]
+  },
+  {
+   "id": "D13",
+   "claim": "The time span guard changes explicit sub-millisecond ranges",
+   "where": "packages/panel/src/ui/path.ts:35 (timeSpan)",
+   "severity": "low",
+   "scenario": "Request [0, 0.5] ms → the plot instead uses [0, 1000] ms and compresses the requested interval into less than a pixel. Meanwhile the default span for samples 16.7 ms apart stays 16.7 ms despite the helper's stated one-second minimum.",
+   "size": "line",
+   "cause": "mixed seconds and milliseconds in span guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D13",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Repeated announcements produce duplicate React keys",
+   "where": "packages/panel/src/ui/Plan.tsx:67 (Plan)",
+   "severity": "low",
+   "scenario": "Two handlers announce the same name at the same clock time → both lines and both badge groups get duplicate sibling keys, so React cannot reliably reconcile them as the window changes. Occurrences need distinct keys or a single combined mark.",
+   "size": "function",
+   "cause": "announcement display fields used as occurrence identity",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D14",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "The floating window can open with its collapse control and resize grip offscreen",
+   "where": "packages/panel/src/ui/panel.css:30 (.bp-window)",
+   "severity": "medium",
+   "scenario": "Open the floating panel at its default left offset of 16 px in a 375 px viewport → its initial width is 640 px, so the right edge and resize grip are offscreen, along with the trailing toolbar controls. Moving it left stops at x = 0. The floating window should open with its frame and controls reachable on the current viewport.",
+   "fix": [
+    "packages/panel/src/ui/Panel.tsx"
+   ],
+   "size": "function",
+   "cause": "floating dimensions and saved position are not bounded together",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "panel.ui",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "panel.ui.Plots",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D15",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A visible track draws arrows for voices beyond the time window.",
+   "where": "packages/panel/src/ui/Plan.tsx:119 (LaneRow)",
+   "severity": "medium",
+   "scenario": "A track contains a voice intersecting the displayed range and a second voice starting after its right edge → the second voice gets an arrow at the right edge as if it were already playing there. Only spans intersecting the visible range should render.",
+   "fix": [
+    "packages/panel/src/ui/lanes.ts"
+   ],
+   "size": "function",
+   "cause": "lane-level visibility without span-level visibility",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A missing color sample can leave an earlier color painted in its pixel.",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:53 (cellsOf)",
+   "severity": "medium",
+   "scenario": "With identity projection, a red sample at x=10.1 is followed by an undefined sample at x=10.8 and a blue sample at x=12 → pixel 10 stays red even though the last sample in that pixel has no color. The missing sample should leave that pixel on the checkerboard.",
+   "size": "function",
+   "cause": "missing samples bypass pixel replacement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "A plan continuation arrow can extend past the right edge.",
+   "where": "packages/panel/src/ui/Plan.tsx:142 (SpanBar)",
+   "severity": "low",
+   "scenario": "A voice with no known end starts at the last visible mark, which is also the right edge of the shared axis → the arrow starts at x=320 and its tip reaches x=326. Its visible position implies time beyond the axis, and it can be clipped by the surrounding scroll pane. The marker should fit at the edge.",
+   "size": "function",
+   "cause": "fixed arrow length after clamping its base",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "The final mark label can overrun the right edge because its available space is unchecked.",
+   "where": "packages/panel/src/ui/Plan.tsx:201 (ticksFor)",
+   "severity": "low",
+   "scenario": "A future host announcement stretches the axis to the announcement's time → its tick lands at the right edge and the label starts another six pixels to the right. The label may be cut off by the plot pane or force horizontal scrolling even when the full time axis fits. Place the label within available space or leave its name on the tooltip.",
+   "size": "function",
+   "cause": "label spacing checks only the preceding tick",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "An empty requested time range discards the sample range.",
+   "where": "packages/panel/src/ui/path.ts:46 (timeSpan)",
+   "severity": "low",
+   "scenario": "Give a plot sample times of 0, 1000, and 3000 with a requested range of [2000, 2000], as when both range controls meet → the axis becomes [2000, 3000], hiding the earlier samples. The documented fallback for an empty range is the samples' own span, [0, 3000].",
+   "size": "line",
+   "cause": "rejected explicit span still supplies bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "The weight plot loses a voice's name while its samples are still visible.",
+   "where": "packages/panel/src/ui/Plots.tsx:16 (weightSeriesFor)",
+   "severity": "low",
+   "scenario": "A named voice finishes and disappears from the current voice list while its weight samples and end mark are still visible → its weight tooltip changes to a numeric ID, even though the plan can still identify it by name. Keep using the available name for the same recorded voice.",
+   "size": "function",
+   "cause": "historical series labeled from the current voice list alone",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A non-finite timestamp breaks a numeric trace.",
+   "where": "packages/panel/src/ui/path.ts:72 (pathOf)",
+   "severity": "low",
+   "scenario": "Pass times [0, NaN, 200, 300] and four finite values with a valid explicit range → pathOf emits an LNaN command, so the SVG parser stops and drops the valid segment from 200 to 300. Treat the bad timestamp as a gap and start a new stroke for subsequent valid points.",
+   "size": "line",
+   "cause": "path validation checks the value but not its timestamp",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A color sample before the selected range can paint inside it.",
+   "where": "packages/panel/src/ui/ColorStrip.tsx:52 (cellsOf)",
+   "severity": "low",
+   "scenario": "Set range to [100, 420] at the default width, with the last color sample at 99.5 → it projects to -0.5, and the synthetic next position of 0.5 makes it paint pixel zero even though all samples lie before the range. Giving the last sample a pixel should not pull a sample across the left boundary.",
+   "size": "line",
+   "cause": "synthetic final-cell width participates in range intersection",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Labels for adjacent voices on the same track overlap",
+   "where": "packages/panel/src/ui/Plan.tsx:159 (SpanBar)",
+   "severity": "medium",
+   "scenario": "One voice ends at the same instant the next voice on its track starts. Each SpanBar independently shows its respective end or start label at the same x and y, and the upper tick masks the tooltip of the one beneath it. Coincident marks across the lane should receive the same grouping and label collision handling as marks within one voice.",
+   "size": "function",
+   "cause": "tick grouping and spacing reset for every voice",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Samples outside the explicit time range affect the vertical scale and flatten the visible trace.",
+   "where": "packages/panel/src/ui/ChannelPlot.tsx:44 (ChannelPlot)",
+   "severity": "medium",
+   "scenario": "Draw times [0, 1, 2, 3], values [10000, 0, 1, 2], and range [1, 3]. The spike at time 0 is clipped but sets the vertical scale, so the visible 0-to-2 rise occupies a fraction of a pixel. Scaling to the displayed segment would preserve the visible variation.",
+   "fix": [
+    "packages/panel/src/ui/path.ts"
+   ],
+   "size": "function",
+   "cause": "vertical extent computed before applying the time window",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "panel.ui",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": [],
+  "after": 0
+ },
+ "lines": 943
+}
