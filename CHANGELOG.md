@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Active role members keep their fold order when their bound or a fade at rest leaves them silent.
+
 - A role member with a NaN weight stays silent without dropping other members’ contributions.
 
 - Nested probes leave already gathered keyframe values intact when the outer mix folds a role.

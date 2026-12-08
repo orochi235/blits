@@ -76,7 +76,7 @@ export function foldRoles<I, O>(
       if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
       if (!mine) q = this.shared(voice, head.slot, held, q);
       const role = roleKey(voice);
-      if (delta === null) {
+      if (delta === null && (role === undefined || !held.reaches || voice.state === 'pending')) {
         if (role === undefined && !(held.weight > 0) && unband(held))
           recordBands(this, subject, held);
         continue;
@@ -84,17 +84,20 @@ export function foldRoles<I, O>(
       let group = -1;
       if (role !== undefined) {
         group = k.names.indexOf(role);
-        const m = k.m++;
-        k.mVoices[m] = voice;
-        k.mDeltas[m] = delta;
-        k.mWeights[m] = this.w > 0 ? this.w : 0;
-        if (group >= 0) {
-          k.mGroups[m] = group;
-          continue;
+        const lead = group < 0;
+        if (lead) {
+          group = k.names.length;
+          k.names.push(role);
         }
-        group = k.names.length;
-        k.names.push(role);
-        k.mGroups[m] = group;
+        // An active member holds its place even when it has no contribution for this subject.
+        if (delta !== null && this.w > 0) {
+          const m = k.m++;
+          k.mVoices[m] = voice;
+          k.mDeltas[m] = delta;
+          k.mWeights[m] = this.w;
+          k.mGroups[m] = group;
+        }
+        if (!lead) continue;
       }
       const n = k.n++;
       k.voices[n] = voice;
