@@ -1,3 +1,22 @@
+/* Reference syntax and small badges need more contrast than the demo accent colors. */
+:root {
+  --api-function: #204da6;
+  --api-const: #765100;
+  --api-class: #96315e;
+  --api-interface: #17613c;
+  --api-type: #5e4097;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --api-function: var(--voice-1);
+    --api-const: var(--voice-2);
+    --api-class: var(--voice-3);
+    --api-interface: var(--voice-4);
+    --api-type: var(--voice-5);
+  }
+}
+
 .api {
   margin-top: 3rem;
   border-top: 1px solid var(--rule);
@@ -50,19 +69,19 @@
 }
 
 .api-badge-function {
-  background: var(--voice-1);
+  background: var(--api-function);
 }
 .api-badge-interface {
-  background: var(--voice-4);
+  background: var(--api-interface);
 }
 .api-badge-type {
-  background: var(--voice-5);
+  background: var(--api-type);
 }
 .api-badge-const {
-  background: var(--voice-2);
+  background: var(--api-const);
 }
 .api-badge-class {
-  background: var(--voice-3);
+  background: var(--api-class);
 }
 
 pre.api-sig {
@@ -73,21 +92,21 @@ pre.api-sig {
 }
 
 .tk-kw {
-  color: var(--voice-3);
+  color: var(--api-class);
 }
 .tk-name {
-  color: var(--voice-1);
+  color: var(--api-function);
   font-weight: 600;
 }
 .tk-type {
-  color: var(--voice-4);
+  color: var(--api-interface);
 }
 .tk-ref {
-  color: var(--voice-4);
-  text-decoration-color: color-mix(in srgb, var(--voice-4) 45%, transparent);
+  color: var(--api-interface);
+  text-decoration-color: color-mix(in srgb, var(--api-interface) 45%, transparent);
 }
 .tk-lit {
-  color: var(--voice-2);
+  color: var(--api-const);
 }
 
 .api-doc {
@@ -195,6 +214,10 @@ pre.api-sig {
   font: 500 0.75rem var(--label);
   color: var(--ink-soft);
   cursor: pointer;
+}
+
+.api-order button:focus-visible {
+  outline-offset: -2px;
 }
 
 .api-order button[aria-pressed='true'] {
