@@ -57,6 +57,7 @@ export function rejoin<I, O>(this: Lanes<I, O>, slot: number): void {
 
 export function forget<I, O>(this: Lanes<I, O>, slot: number): void {
   this.host.forgot(slot);
+  this.owed.forget(slot);
   this.live--;
   for (const lane of this.lanes) lane.remove(slot);
   const placed = this.placed;

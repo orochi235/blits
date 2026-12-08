@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { kit, sum } from '../../../src/engine/fold/channels.js';
+import { Row } from '../../../src/engine/lanes/lane.js';
 import { type Mixer, mix } from '../../../src/engine/mix/mixer.js';
 import { level } from '../../../src/engine/mix/signals/signals.js';
 import { spring, tween } from '../../../src/values/motion/motion.js';
@@ -338,4 +339,117 @@ it('keeps a bounded touch queue when voices expire without any probes', () => {
   expect(m.lanes?.touched.length).toBeLessThanOrEqual(256);
   m.cue({ patch: k, loop: 1 });
   expect(m.probe(parts[0] as Part).x).toBe(1);
+});
+
+it('reads another lane row’s last probed weight before that row runs', () => {
+  const { m, parts, read } = scene(true);
+  const second = parts[1] as Part;
+  let inspect = false;
+  let seen: number | undefined;
+  let weight = 1;
+  const h = m.cue({
+    patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
+    weight: (s) => {
+      if (inspect && s.id === 0 && m.lanes?.filling) seen = h.weightOf(second);
+      return s === second ? weight : 1;
+    },
+  });
+  read(0);
+  weight = 0.5;
+  expect(read(10)).toEqual([10, 5, 10]);
+  inspect = true;
+  weight = 0.25;
+  expect(read(20)).toEqual([10, 2.5, 10]);
+  expect(seen).toBe(0.5);
+});
+
+it.each([0, 2])('does not fold or swap a departing lane row mid-fill, slot %s', (leaving) => {
+  const { m, parts, read } = scene(true);
+  let armed = false;
+  let parted = false;
+  const h = m.cue({
+    patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
+    weight: (s) => {
+      if (armed && s.id === leaving && m.lanes?.filling && !parted) {
+        parted = true;
+        h.fade({ subject: s, over: 0 });
+      }
+      return 1;
+    },
+  });
+  expect(read(0)).toEqual([10, 10, 10]);
+  armed = true;
+  const want = parts.map((s) => (s.id === leaving ? 0 : 10));
+  expect(read(10)).toEqual(want);
+  expect(parted).toBe(true);
+  expect(read(20)).toEqual(want);
+});
+
+it('defers reusing a subject number released in a fill callback', () => {
+  const { m, parts, read } = scene(true);
+  const target = parts[0] as Part;
+  const fresh = { id: 9 };
+  let dropped = false;
+  let droppedSlot: number | undefined;
+  let freshSlot: number | undefined;
+  let armed = false;
+  m.cue({
+    patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
+    weight: (s) => {
+      if (armed && !dropped && s === target && m.lanes?.filling) {
+        dropped = true;
+        droppedSlot = m.chains.get(s)?.slot;
+        m.drop(s);
+        m.probe(fresh);
+        freshSlot = m.chains.get(fresh)?.slot;
+      }
+      return 1;
+    },
+  });
+  expect(read(0)).toEqual([10, 10, 10]);
+  armed = true;
+  const out = read(10);
+  expect(out.slice(1)).toEqual([10, 10]);
+  expect(droppedSlot).toBeGreaterThanOrEqual(0);
+  expect(freshSlot).toBeGreaterThanOrEqual(0);
+  expect(freshSlot).not.toBe(droppedSlot);
+  expect(m.probe(fresh).x).toBe(10);
+});
+
+it.each([0, 2])('keeps the live row mapped when a recycled motion number is on row %s', (old) => {
+  const { m, parts, read } = scene(true);
+  const h = m.cue({ patch: tween<Part, Pose>('x', { from: 1, to: 2, ms: 100 }) });
+  read(0);
+  read(10);
+  const lane = m.lanes?.byId.get(h.id);
+  const [drop, live, last] = parts.map((part) => m.chains.get(part)?.slot as number);
+  if (lane === undefined || drop === undefined || live === undefined || last === undefined)
+    throw new Error('expected three laned positions');
+  const stale = lane.positionOf(old === 0 ? drop : last);
+  const current = lane.positionOf(live);
+  const motion = 4;
+  lane.data[stale * Row.STRIDE + Row.MSLOT] = motion;
+  lane.numbered(stale, motion);
+  lane.data[current * Row.STRIDE + Row.MSLOT] = motion;
+  lane.numbered(current, motion);
+  lane.remove(drop);
+  expect(lane.positionOfMotion(motion)).toBe(lane.positionOf(live));
+});
+
+it('clears a dropped subject’s lane debt even above the signed 32-bit fill boundary', () => {
+  const { m, parts } = scene(true);
+  const lanes = m.lanes;
+  if (lanes === null) throw new Error('expected lanes');
+  const [a, b] = parts as [Part, Part, Part];
+  const slot = lanes.number(a);
+  const firstWideFill = 2 ** 31;
+  lanes.fills = firstWideFill;
+  lanes.owed.begin(firstWideFill);
+  lanes.owed.owe(slot, [1], 1);
+  expect(lanes.owes(slot)).toBe(true);
+  expect(lanes.owesVoice(slot, 1)).toBe(true);
+  lanes.release(slot);
+  expect(lanes.owes(slot)).toBe(false);
+  expect(lanes.number(b)).toBe(slot);
+  expect(lanes.owesVoice(slot, 1)).toBe(false);
 });

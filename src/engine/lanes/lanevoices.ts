@@ -5,7 +5,7 @@ import type { Voice } from '../voice/voice.js';
 import { Flag, Hot } from './crowd/crowd.js';
 import { reportedRow, unplace } from './crowd/rows.js';
 import { seatOf } from './crowd/seat.js';
-import { type Lane, Per, Row } from './lane.js';
+import { type Lane, Per, probedWeight, Row } from './lane.js';
 import type { Lanes } from './lanes.js';
 import { reach } from './meet.js';
 
@@ -14,6 +14,13 @@ import { reach } from './meet.js';
 
 /** A voice faded a subject out of itself alone: its lane lets the subject's position go. */
 export function part<I, O>(this: Lanes<I, O>, id: number, slot: number): void {
+  if (this.filling) {
+    this.leaving ??= new Map();
+    const slots = this.leaving.get(id);
+    if (slots === undefined) this.leaving.set(id, new Set([slot]));
+    else slots.add(slot);
+    return;
+  }
   const lane = this.byId.get(id);
   if (lane !== undefined) {
     if (lane.positionOf(slot) < 0) return;
@@ -31,7 +38,7 @@ export function part<I, O>(this: Lanes<I, O>, id: number, slot: number): void {
  * the voice is not on a lane.
  */
 export function weightOf<I, O>(this: Lanes<I, O>, id: number, slot: number): number | undefined {
-  if (slot < 0) return undefined;
+  if (slot < 0 || this.removed(id, slot)) return undefined;
   const lane = this.byId.get(id);
   if (lane !== undefined) return this.reported(lane, slot);
   const s = this.seats.get(id);
@@ -49,9 +56,7 @@ export function reported<I, O>(
     return undefined;
   const p = lane.positionOf(slot);
   if (p < 0) return undefined;
-  return lane.data[
-    p * Row.STRIDE + (this.per[o + Per.LANE_FILL] === this.fills ? Row.WEIGHT : Row.PROBED)
-  ];
+  return probedWeight(lane.data, p * Row.STRIDE, this.per[o + Per.LANE_FILL] as number);
 }
 
 /** Whether the subject at `slot` reads some laned voice from the general path this fill. */

@@ -180,6 +180,30 @@ export class Lanes<I, O> implements Watcher {
    * the general path has to make.
    */
   readonly late: number[] = [];
+  /** Drops and voice departures requested by a callback while a fill holds row positions. */
+  dropping: Set<number> | null = null;
+  leaving: Map<number, Set<number>> | null = null;
+
+  deferRelease(slot: number): boolean {
+    if (!this.filling) return false;
+    this.dropping ??= new Set();
+    this.dropping.add(slot);
+    return true;
+  }
+
+  removed(id: number, slot: number): boolean {
+    return this.dropping?.has(slot) === true || this.leaving?.get(id)?.has(slot) === true;
+  }
+
+  finishRemovals(): void {
+    const drops = this.dropping;
+    const parts = this.leaving;
+    this.dropping = null;
+    this.leaving = null;
+    if (drops !== null) for (const slot of drops) this.release(slot);
+    if (parts !== null)
+      for (const [id, slots] of parts) for (const slot of slots) this.part(id, slot);
+  }
   /**
    * What `writeLater` and `pullRun` have queued, for one set of columns, as runs of rows: each
    * run's first row and how many follow, and its first lane slot where its slots follow one apart

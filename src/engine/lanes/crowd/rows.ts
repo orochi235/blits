@@ -3,7 +3,7 @@ import { motionOf } from '../../../values/motion/motion.js';
 import type { Motions } from '../../../values/motion/motions.js';
 import type { Voice } from '../../voice/voice.js';
 import { KeyRows } from '../keys/keyrows.js';
-import { type Laned, Per, Row } from '../lane.js';
+import { type Laned, Per, probedWeight, Row } from '../lane.js';
 import type { Lanes } from '../lanes.js';
 import { reach } from '../meet.js';
 import { open } from '../qualify.js';
@@ -390,7 +390,5 @@ export function reportedRow<I, O>(
   if ((c.list[p] as number) !== slot) return undefined;
   const made = seatOf(lanes, c.voices[p] as Voice<I, O>)?.made ?? 0;
   if (!((lanes.per[o + Per.LANE_PROBE] as number) > made)) return undefined;
-  return c.data[
-    p * Row.STRIDE + (lanes.per[o + Per.LANE_FILL] === lanes.fills ? Row.WEIGHT : Row.PROBED)
-  ];
+  return probedWeight(c.data, p * Row.STRIDE, lanes.per[o + Per.LANE_FILL] as number);
 }
