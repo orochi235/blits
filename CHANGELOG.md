@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Color readers reject a malformed ordered pose before iterating through its layers.
+
 - Ordered blend rules reject layer capacities whose poses cannot fit in a JavaScript array.
 
 - Ordered colors retain the layer capacity chosen by another installed copy of blits.

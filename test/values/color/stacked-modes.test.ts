@@ -349,6 +349,22 @@ it('refuses a stack capacity whose pose cannot fit in an array', () => {
   expect(() => overlay({ layers: 2 ** 32 })).toThrow(RangeError);
 });
 
+it.each([-1, 0.5, 2, Number.POSITIVE_INFINITY, Number.NaN])(
+  'rejects a malformed stack count of %s before reading layers',
+  (n) => {
+    const fake = new Proxy([-6, n, 0, 0, 0, 1], {
+      get(pose, key, receiver) {
+        if (key === '5') throw new Error('read a layer from a malformed stack');
+        return Reflect.get(pose, key, receiver);
+      },
+    });
+    expect(toHex(fake, 0x222222)).toBe(0x222222);
+    expect(css(fake)).toBe('oklab(0 0 0 / 0)');
+    expect(layersOf(fake)).toBeUndefined();
+    expect(blendMode(fake)).toBe('normal');
+  },
+);
+
 describe('layersOf', () => {
   it("lists an ordered mode's layers bottom first, and nothing for any other pose", () => {
     const m = mix<string, { c: number[] }>(kit({ c: color(overlay()) }));

@@ -40,7 +40,14 @@ const capacities = shared<object, number>('stack-capacity@1');
  */
 function stackOf(pose: ArrayLike<number>): Stacked | undefined {
   const t = pose[0] ?? 0;
-  return t < 0 && pose.length % 4 === 2 ? BY_TAG[-6 - t] : undefined;
+  const n = pose[1] ?? -1;
+  return t < 0 &&
+    pose.length % 4 === 2 &&
+    Number.isInteger(n) &&
+    n >= 0 &&
+    n <= (pose.length - 2) / 4
+    ? BY_TAG[-6 - t]
+    : undefined;
 }
 
 /** An empty stack with room for `layers`, its mode `tag`. */
