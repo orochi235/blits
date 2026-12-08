@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { createFit } from './three-fit';
+import { describe, expect, it, vi } from 'vitest';
+import { createFit, watchPixelRatio } from './three-fit';
 
 const fake = () => {
   const calls: string[] = [];
@@ -47,4 +47,30 @@ it('waits for a positive width without disturbing the last projection', () => {
   expect(calls).toEqual(['ratio 1', 'size 300x360', 'projection']);
   expect(Number.isFinite(camera.aspect)).toBe(true);
   expect(camera.aspect).toBeGreaterThan(0);
+});
+
+it('requests redraws on successive pixel density changes, then stops listening', () => {
+  const queries = [new EventTarget(), new EventTarget(), new EventTarget()];
+  let i = 0;
+  const matchMedia = vi.fn(() => queries[i++]);
+  vi.stubGlobal('window', { matchMedia });
+  vi.stubGlobal('devicePixelRatio', 1);
+  const redraw = vi.fn();
+  try {
+    const stop = watchPixelRatio(redraw);
+    vi.stubGlobal('devicePixelRatio', 2);
+    queries[0]?.dispatchEvent(new Event('change'));
+    vi.stubGlobal('devicePixelRatio', 1.5);
+    queries[1]?.dispatchEvent(new Event('change'));
+    stop();
+    queries[2]?.dispatchEvent(new Event('change'));
+    expect(redraw).toHaveBeenCalledTimes(2);
+    expect(matchMedia.mock.calls).toEqual([
+      ['(resolution: 1dppx)'],
+      ['(resolution: 2dppx)'],
+      ['(resolution: 1.5dppx)'],
+    ]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
