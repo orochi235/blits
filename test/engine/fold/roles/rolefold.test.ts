@@ -171,3 +171,32 @@ describe('role', () => {
     );
   });
 });
+
+it('averages large finite values without overflowing the role', () => {
+  const values = [
+    { value: [1e308], weight: 1 },
+    { value: [1e308], weight: 1 },
+  ];
+  expect(folded(sum(), values)).toEqual([1e308]);
+});
+
+it('takes independent weights on a mixed-scalar vector', () => {
+  const f = role(vec([sum(), mul()]));
+  const out = new Float64Array(2);
+  const taken = new Float64Array(2);
+  f([10, 3], [0, 1], 1, out, 0, taken, 0);
+  expect(Array.from(out)).toEqual([0, 3]);
+  expect(Array.from(taken)).toEqual([0, 1]);
+});
+
+it('keeps a one-axis array member in a flat wide role', () => {
+  const v = vec([vec(1, sum()), quat()]);
+  expect(folded(v, [{ value: [4, 0, 0, 0, 1], weight: 1 }])).toEqual([4, 0, 0, 0, 1]);
+});
+
+it('averages the directions of an angle in a mixed vector in either fold path', () => {
+  const v = vec([mul(), angle({ turn: 360 })]);
+  const members = [120, 240, 0].map((heading) => ({ value: [1, heading], weight: 1 }));
+  expect(mixed(v as Channel<unknown>, members, false)).toEqual([1, 0]);
+  expect(mixed(v as Channel<unknown>, members, true)).toEqual([1, 0]);
+});

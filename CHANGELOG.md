@@ -21,6 +21,21 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - WebGPU keyframes preserve angle direction, long easings, and equivalent stock kits. The CPU takes over when a packed stop, spring, or wave loses essential precision, and large wave cycles retain their starting phase.
 - An incoming arc motion contributes its starting value throughout the lead-in to its blend. Releasing an arc after seeking back places its exit at the new boundary.
 - Rewinding releases score membership for mixes that no longer have any voices or departures on the score.
+- A probe keeps visiting later shared voices when a patch unshares an earlier one.
+
+- A subject’s mix releases role-band entries for roles that have retired.
+
+- A role turns off a rest-less channel when all its members stop writing that channel.
+
+- Active role members keep their fold order when their bound or a fade at rest leaves them silent.
+
+- A role member with a NaN weight stays silent without dropping other members’ contributions.
+
+- Nested probes leave already gathered keyframe values intact when the outer mix folds a role.
+
+- A failed role fold releases its axis marks so the next probe can fold whole vectors normally.
+
+- Flat numeric roles average finite alternatives without overflowing an intermediate weighted sum.
 
 - Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
 

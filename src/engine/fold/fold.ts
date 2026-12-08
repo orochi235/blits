@@ -217,9 +217,13 @@ export function shared<I, O>(
     (this.share as Share).shut(voice, rec, slot, lanes.cap);
     return q;
   }
-  const sharers = this.sharers;
+  return shareAfter(this.sharers, voice.id);
+}
+
+/** The first sharing voice not yet read, after the last voice visited in cue order. */
+export function shareAfter<I, O>(sharers: readonly Voice<I, O>[], id: number): number {
   let i = 0;
-  while (i < sharers.length && (sharers[i] as Voice<I, O>).id < voice.id) i++;
+  while (i < sharers.length && (sharers[i] as Voice<I, O>).id <= id) i++;
   return i;
 }
 
@@ -347,20 +351,24 @@ export function foldDetour<I, O>(
   if (this.roleVoices !== 0) return this.foldRoles(subject, pose, head, laned, dry, except, owed);
   const now = this.now;
   const lanes = this.lanes;
-  const sharers = this.sharers;
+  let sharers = this.sharers;
   let q = 0;
   for (let held: Subject<unknown> | null = head; held !== null; held = held.next) {
     const voice = held.voice as Voice<I, O> | null;
     if (voice === null) continue;
-    if (q < sharers.length && (sharers[q] as Voice<I, O>).id < voice.id)
+    if (q < sharers.length && (sharers[q] as Voice<I, O>).id < voice.id) {
       q = this.foldSharers(pose, subject, head, q, voice.id, laned, dry, except, owed);
+      sharers = this.sharers;
+    }
     if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
     if (voice.id === except || voice.state === 'done') continue;
+    const next = sharers[q];
     const delta = this.read(voice, subject, now, dry, held);
     if (owed >= 0 && voice.laned) (lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
     if (!(held.weight > 0) && unband(held)) recordBands(this, subject, held);
-    if (delta === null || this.w <= 0) continue;
-    this.apply(pose, voice, held, delta, this.w, subject);
+    if (delta !== null && this.w > 0) this.apply(pose, voice, held, delta, this.w, subject);
+    sharers = this.sharers;
+    if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
   }
   if (q < sharers.length)
     this.foldSharers(pose, subject, head, q, Number.MAX_SAFE_INTEGER, laned, dry, except, owed);
@@ -383,7 +391,7 @@ export function foldSharers<I, O>(
   except: number | undefined,
   owed: number,
 ): number {
-  const sharers = this.sharers;
+  let sharers = this.sharers;
   const now = this.now;
   while (q < sharers.length) {
     const voice = sharers[q] as Voice<I, O>;
@@ -394,11 +402,13 @@ export function foldSharers<I, O>(
     if (laned && voice.laned && !this.owedBy(owed, voice)) continue;
     if (voice.id === except || voice.state === 'done') continue;
     (this.share as Share).open(voice, rec, head.slot);
+    const next = sharers[q];
     const delta = this.read(voice, subject, now, dry, rec);
     if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, rec.weight);
     q = this.shared(voice, head.slot, rec, q);
-    if (delta === null || this.w <= 0) continue;
-    this.apply(pose, voice, rec, delta, this.w, subject);
+    if (delta !== null && this.w > 0) this.apply(pose, voice, rec, delta, this.w, subject);
+    sharers = this.sharers;
+    if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
   }
   return q;
 }

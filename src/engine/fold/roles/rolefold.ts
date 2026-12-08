@@ -1,6 +1,6 @@
 import type { Channel } from '../../../types.js';
 import { meanTurn, shortWay } from '../../../values/geometry/turns.js';
-import { foldNumber, lerpInto, numericOf } from '../channels.js';
+import { foldNumber, lerpInto, lerpNumber, numericOf } from '../channels.js';
 import { memberValue } from '../vec/member-value.js';
 import { membersOf } from '../vec/members.js';
 
@@ -84,15 +84,14 @@ export function role(channel: Channel<number> | Channel<number[]>): RoleFold {
         }
         if (total > 0) v = meanTurn(values, weights, from, to, turn);
       } else {
-        // The mean a mix reaches lerping each member into those before it, in one division.
-        let sum = 0;
         for (let i = from; i < to; i++) {
           const w = weights[i] as number;
           if (!(w > 0)) continue;
-          total += w;
-          sum += w * (values[i] as number);
+          const value = values[i] as number;
+          const next = total + w;
+          v = total === 0 ? value : lerpNumber(v, value, w / next);
+          total = next;
         }
-        if (total > 0) v = sum / total;
       }
       if (taken !== undefined) taken[takenAt + a] = total;
       const rest = rests[a] as number;

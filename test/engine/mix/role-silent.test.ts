@@ -82,3 +82,70 @@ describe('a role folds at its first member’s place whatever the members’ for
       expect(read('fn')).toBe(read('keys'));
     });
 });
+
+test('a role ignores a NaN weight when folding its healthy member', () => {
+  const m = mix<S, { x: number }>(kit({ x: sum() }), { lanes: false });
+  const constant = patch<S, { x: number }>(0, () => ({ x: 10 }), { writes: ['x'] });
+  m.cue({ patch: constant, role: 'r', weight: () => Number.NaN });
+  m.cue({ patch: constant, role: 'r' });
+  m.sync(0);
+  expect(m.probe(a).x).toBe(10);
+});
+
+test('a role unlatches an omitted channel even when another channel still contributes', () => {
+  type Pose = { x: number; tag: string };
+  const m = mix<S, Pose>(kit({ x: sum(), tag: last() }), {
+    lanes: false,
+    band: { on: 0.7, off: 0.3 },
+  });
+  let present = true;
+  let weight = 0.8;
+  m.cue({
+    patch: patch<S, Pose>(0, () => ({ x: 1, ...(present ? { tag: 'on' } : {}) }), {
+      writes: ['x', 'tag'],
+    }),
+    role: 'r',
+    weight: () => weight,
+  });
+  m.sync(0);
+  expect(m.probe(a).tag).toBe('on');
+  present = false;
+  m.sync(16);
+  const sparse = m.probe(a);
+  expect(sparse.x).toBeCloseTo(0.8);
+  expect(sparse.tag).toBeUndefined();
+  present = true;
+  weight = 0.5;
+  m.sync(32);
+  expect(m.probe(a).tag).toBeUndefined();
+});
+
+test('a bounded member fading at rest keeps its place ahead of an outside override', () => {
+  type Pose = { tag: string };
+  const m = mix<S, Pose>(kit({ tag: last() }), { lanes: false });
+  const b = { id: 'b' };
+  m.plot([a, b], Float64Array.of(0, 0, 1, 0));
+  let inside = true;
+  const tag = (text: string) => patch<S, Pose>(0, () => ({ tag: text }), { writes: ['tag'] });
+  const first = m.cue({
+    patch: tag('A'),
+    role: 'r',
+    weight: () => 1,
+    within: {
+      find(out) {
+        out[0] = inside ? 0 : 1;
+        out[1] = 1;
+        return inside ? 2 : 1;
+      },
+    },
+  });
+  m.cue({ patch: tag('B') });
+  m.cue({ patch: tag('C'), role: 'r' });
+  m.sync(0);
+  expect(m.probe(a).tag).toBe('B');
+  m.probe(b);
+  first.fade({ at: 'rest' });
+  inside = false;
+  m.sync(16);
+  expect(m.probe(a).tag).toBe('B');
+});

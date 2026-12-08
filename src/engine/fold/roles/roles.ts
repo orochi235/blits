@@ -7,9 +7,9 @@ import { type RoleKey, roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Share } from '../../voice/records/everyone.js';
 import type { Voice } from '../../voice/voice.js';
-import { merged, unband } from '../fold.js';
+import { merged, shareAfter, unband } from '../fold.js';
 import { foldTaken } from '../vec/axes.js';
-import { roleScratch } from './role.js';
+import { keepDelta, roleScratch } from './role.js';
 
 // V8 reads a local const as a constant, where it reads an import from its module on every call.
 
@@ -51,7 +51,7 @@ export function foldRoles<I, O>(
     k.n = 0;
     k.m = 0;
     k.names.length = 0;
-    const sharers = this.sharers;
+    let sharers = this.sharers;
     let q = 0;
     let at: Subject<unknown> | null = head;
     while (at !== null || q < sharers.length) {
@@ -71,11 +71,15 @@ export function foldRoles<I, O>(
       if (voice.id === except || voice.state === 'done') continue;
       const held: Subject<unknown> = rec;
       if (!mine) (this.share as Share).open(voice, held, head.slot);
-      const delta = this.read(voice, subject, now, dry, held);
+      const next = sharers[q];
+      const read = this.read(voice, subject, now, dry, held);
+      const delta = read === null || !(this.w > 0) ? read : keepDelta(voice, read);
       if (owed >= 0 && voice.laned) (this.lanes as Lanes<I, O>).paid(voice.id, owed, held.weight);
       if (!mine) q = this.shared(voice, head.slot, held, q);
+      sharers = this.sharers;
+      if (sharers[q] !== next) q = shareAfter(sharers, voice.id);
       const role = roleKey(voice);
-      if (delta === null) {
+      if (delta === null && (role === undefined || !held.reaches || voice.state === 'pending')) {
         if (role === undefined && !(held.weight > 0) && unband(held))
           recordBands(this, subject, held);
         continue;
@@ -83,17 +87,20 @@ export function foldRoles<I, O>(
       let group = -1;
       if (role !== undefined) {
         group = k.names.indexOf(role);
-        const m = k.m++;
-        k.mVoices[m] = voice;
-        k.mDeltas[m] = delta;
-        k.mWeights[m] = this.w;
-        if (group >= 0) {
-          k.mGroups[m] = group;
-          continue;
+        const lead = group < 0;
+        if (lead) {
+          group = k.names.length;
+          k.names.push(role);
         }
-        group = k.names.length;
-        k.names.push(role);
-        k.mGroups[m] = group;
+        // An active member holds its place even when it has no contribution for this subject.
+        if (delta !== null && this.w > 0) {
+          const m = k.m++;
+          k.mVoices[m] = voice;
+          k.mDeltas[m] = delta;
+          k.mWeights[m] = this.w;
+          k.mGroups[m] = group;
+        }
+        if (!lead) continue;
       }
       const n = k.n++;
       k.voices[n] = voice;
@@ -110,7 +117,12 @@ export function foldRoles<I, O>(
       if (live) for (const [name, on] of live) bands.set(name, on.slice());
       head.roles = bands;
     }
-    const logs = this.opts.history !== undefined && !this.projecting;
+    // Looking up a replacement's base omits a voice and must not change the live role's bands.
+    if (except !== undefined) bands = new Map([...bands].map(([name, on]) => [name, on.slice()]));
+    else if (!laned) {
+      for (const [name, on] of bands) if (!k.names.includes(name)) on.fill(2);
+    }
+    const logs = except === undefined && this.opts.history !== undefined && !this.projecting;
 
     for (let n = 0; n < k.n; n++) {
       const group = k.groups[n] as number;
@@ -139,11 +151,10 @@ export function foldRoles<I, O>(
         if (logs) keepRole(this, subject, lead, on ?? null);
         continue;
       }
-      if (on === undefined) {
-        on = new Uint8Array(this.channels.length);
-        bands.set(name, on);
+      if (on !== undefined) {
+        for (let slot = 0; slot < on.length; slot++)
+          if (on[slot] === 1 && k.values[slot] === undefined) on[slot] = 2;
       }
-      if (!this.passes(true, weight)) on.fill(2);
       for (let t = 0; t < k.touched.length; t++) {
         const slot = k.touched[t] as number;
         const value = k.values[slot];
@@ -166,13 +177,17 @@ export function foldRoles<I, O>(
             : merged(channel, pose[key], channel.scale(value, w));
           continue;
         }
+        if (on === undefined) {
+          on = new Uint8Array(this.channels.length);
+          bands.set(name, on);
+        }
         const band = on[slot] as number;
         const passes = this.passes(band === 0 ? undefined : band === 1, w);
         on[slot] = passes ? 1 : 2;
         if (passes)
           pose[key] = pose[key] === undefined ? first(value) : merged(channel, pose[key], value);
       }
-      if (logs) keepRole(this, subject, lead, on);
+      if (logs) keepRole(this, subject, lead, on ?? null);
     }
     return pose as O;
   } finally {
@@ -193,6 +208,7 @@ export function foldRoles<I, O>(
       k.axisTaken[slot] = undefined;
     }
     k.touched.length = 0;
+    k.axial.fill(0);
     this.roleDepth--;
   }
 }
