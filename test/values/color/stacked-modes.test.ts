@@ -342,6 +342,13 @@ it('keeps a stack capacity set by another copy of blits', async () => {
   ).toHaveLength(6);
 });
 
+it('refuses a stack capacity whose pose cannot fit in an array', () => {
+  const max = Math.floor((2 ** 32 - 1 - 2) / 4);
+  expect(() => overlay({ layers: max })).not.toThrow();
+  expect(() => overlay({ layers: max + 1 })).toThrow(RangeError);
+  expect(() => overlay({ layers: 2 ** 32 })).toThrow(RangeError);
+});
+
 describe('layersOf', () => {
   it("lists an ordered mode's layers bottom first, and nothing for any other pose", () => {
     const m = mix<string, { c: number[] }>(kit({ c: color(overlay()) }));

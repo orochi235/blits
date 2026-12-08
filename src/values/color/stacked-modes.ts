@@ -18,12 +18,13 @@ export interface StackOptions {
   /**
    * How many layers a subject's pose holds. Each voice laid on a subject takes one, a role one for
    * all its members; past this many, a layer is left off, with a warning outside production.
-   * Default 4.
+   * Default 4. The pose must fit in a JavaScript array.
    */
   layers?: number;
 }
 
 const LAYERS = 4;
+const MAX_LAYERS = Math.floor((2 ** 32 - 1 - 2) / 4);
 
 /** Every blend-mode color channel's rule; `blendRuleOf` reads it. */
 export const blends = shared<object, BlendRule>('blend-rule@1');
@@ -234,8 +235,10 @@ export function rule(mode: OrderedMode, opts: StackOptions | undefined): Channel
   const channel: Channel<number> = { kind: mode, merge: refuse, scale: refuse, lerp: refuse };
   const layers = opts?.layers;
   if (layers !== undefined) {
-    if (!(Number.isInteger(layers) && layers >= 1))
-      throw new Error(`${mode}() takes a whole number of layers, at least 1, not ${layers}`);
+    if (!(Number.isInteger(layers) && layers >= 1 && layers <= MAX_LAYERS))
+      throw new RangeError(
+        `${mode}() takes a whole number of layers between 1 and ${MAX_LAYERS}, not ${layers}`,
+      );
     capacities.set(channel, layers);
   }
   return channel;
