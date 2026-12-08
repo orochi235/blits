@@ -14,8 +14,9 @@ import {
   toHex,
   transport,
 } from '@msb235/blits/gpu';
-import { demo } from '../demo';
-import { type Grid, gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import type { Demo } from '../demo';
+import { gpuDemo } from '../gpu-demo';
+import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
 
 interface Cell {
@@ -97,7 +98,7 @@ const flash = flashing(FLASH);
 /** Every creature in turn, one every `EVERY` ms, staggered by creature. */
 const rounds = flashing(EVERY * CREATURES.length).with({ who: -1 });
 
-export default demo((d) => {
+export default gpuDemo((d, ready) => {
   const { root } = d;
   const wrap = document.createElement('div');
   wrap.className = 'rig';
@@ -119,6 +120,7 @@ export default demo((d) => {
   const auto = button('Auto');
   wrap.append(el, row);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
   const cells: Cell[] = [];
   for (let y = 0; y < ROWS; y++)
@@ -127,15 +129,9 @@ export default demo((d) => {
       cells.push({ x: x / (COLS - 1), y: y / (ROWS - 1), base: s.base, cov: s.cov, who: s.who });
     }
 
-  let gone = false;
-  d.stops(() => {
-    gone = true;
-  });
-  void gpuDevice().then((device) => {
-    if (!gone) start(device);
-  });
+  ready(start);
 
-  function start(device: GpuDevice | null): void {
+  function start(device: GpuDevice | null, d: Demo): void {
     const show = transport({ history: d.history(4 * EVERY) });
     show.sync(frameTime());
     let m: Mix<Cell, Flash> | undefined;

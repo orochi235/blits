@@ -109,6 +109,7 @@ beforeEach(() => {
 afterEach(() => {
   stop();
   vi.unstubAllGlobals();
+  link.remove();
   undo();
 });
 

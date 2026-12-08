@@ -19,6 +19,7 @@ it('bounds retained bursts when many clicks arrive without a frame', () => {
     expect(mix?.voices()).toHaveLength(33);
   } finally {
     stop();
+    root.remove();
     undo();
   }
 });

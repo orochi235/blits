@@ -37,8 +37,9 @@ import {
   transport,
   vividLight,
 } from '@msb235/blits/gpu';
-import { demo } from '../demo';
-import { type Grid, gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import type { Demo } from '../demo';
+import { gpuDemo } from '../gpu-demo';
+import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
 import { scrubbed } from '../play';
 
 interface Cell {
@@ -201,7 +202,7 @@ function drawn(name: Mode): { axes: number; body: string } {
   return { axes: (MODES[name].rest as number[]).length, body: layStack(name, 'shown') };
 }
 
-export default demo((d) => {
+export default gpuDemo((d, ready) => {
   const { root } = d;
   const wrap = document.createElement('div');
   wrap.className = 'picker';
@@ -234,16 +235,11 @@ export default demo((d) => {
   controls.append(play, scrub);
   wrap.append(big, caption, strip, controls);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
-  let gone = false;
-  d.stops(() => {
-    gone = true;
-  });
-  void gpuDevice().then((device) => {
-    if (!gone) start(device);
-  });
+  ready(start);
 
-  function start(device: GpuDevice | null): void {
+  function start(device: GpuDevice | null, d: Demo): void {
     const small = grid(48, 21);
     const large = grid(192, 84);
     const engine = device === null ? {} : { engine: gpu({ device }) };

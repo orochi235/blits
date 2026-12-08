@@ -1,0 +1,58 @@
+import { kit, mix, patch, sum } from '@msb235/blits';
+import { expect, it } from 'vitest';
+import { handoff } from './handoff';
+
+interface Pose {
+  x: number;
+}
+const subject = 'dot';
+const shape = patch<string, Pose>(1000, (p) => ({ x: p }), { writes: ['x'] });
+const scene = { patch: shape, loop: true };
+
+it('rejects a negative duration before silencing or replacing the original voice', () => {
+  const m = mix<string, Pose>(kit({ x: sum() }), { name: 'handoff' });
+  try {
+    m.sync(0);
+    const old = m.cue({ ...scene, subjects: [subject] });
+    m.sync(250);
+    const original = m.probe(subject).x;
+    expect(() => handoff(m, [subject], [old], () => scene, scene, -1)).toThrow(RangeError);
+    expect(m.voices()).toEqual([old]);
+    expect(m.probe(subject).x).toBe(original);
+  } finally {
+    m.close();
+  }
+});
+
+it.each([0, 0.5])('continues outgoing playback at rate %s', (rate) => {
+  const m = mix<string, Pose>(kit({ x: sum() }), { name: 'handoff' });
+  try {
+    m.sync(0);
+    const old = m.cue({ ...scene, subjects: [subject], seek: 250, rate });
+    handoff(m, [subject], [old], () => scene, scene, 200);
+    const replacement = m.voices().find((voice) => voice.state === 'fading');
+    expect(replacement?.rate).toBe(rate);
+    m.sync(100);
+    expect(replacement?.elapsed).toBe(250 + 100 * rate);
+  } finally {
+    m.close();
+  }
+});
+
+it('drops contributions below one part in 256 on repeated handoffs', () => {
+  const m = mix<string, Pose>(kit({ x: sum() }), { name: 'handoff' });
+  try {
+    m.sync(0);
+    m.cue({ ...scene, subjects: [subject], tags: ['first'] });
+    const first = { ...scene, tags: ['first'] };
+    for (let i = 1; i <= 100; i++) {
+      m.sync(i * 100);
+      const mark = new Set(m.voices('first'));
+      handoff(m, [subject], m.voices(), (h) => (mark.has(h) ? first : scene), scene, 1200);
+    }
+    expect(m.voices('first')).toEqual([]);
+    expect(m.voices().filter((h) => h.weight > 0).length).toBeLessThan(100);
+  } finally {
+    m.close();
+  }
+});

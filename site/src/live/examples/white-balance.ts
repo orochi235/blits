@@ -13,8 +13,9 @@ import {
   toHex,
   transport,
 } from '@msb235/blits/gpu';
-import { demo } from '../demo';
-import { gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import type { Demo } from '../demo';
+import { gpuDemo } from '../gpu-demo';
+import { gpuGrid, layStack, probed } from '../gpu-grid';
 import { playPause } from '../play';
 
 interface Cell {
@@ -84,7 +85,7 @@ function put(image: ImageData, i: number, rgb: number) {
   image.data.set([rgb >> 16, (rgb >> 8) & 0xff, rgb & 0xff, 255], i * 4);
 }
 
-export default demo((d) => {
+export default gpuDemo((d, ready) => {
   const { root } = d;
   const wrap = document.createElement('div');
   wrap.className = 'rig';
@@ -131,16 +132,11 @@ export default demo((d) => {
   controls.append(play);
   wrap.append(pair, castWeight.row, fixWeight.row, controls);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
-  let gone = false;
-  d.stops(() => {
-    gone = true;
-  });
-  void gpuDevice().then((device) => {
-    if (!gone) start(device);
-  });
+  ready(start);
 
-  function start(device: GpuDevice | null): void {
+  function start(device: GpuDevice | null, d: Demo): void {
     // Both voices loop on one period, cued together, so the correction divides by the very color
     // the cast multiplies by, whichever way the light has drifted. Their weights are the sliders.
     const show = transport({ history: d.history(2 * PERIOD) });

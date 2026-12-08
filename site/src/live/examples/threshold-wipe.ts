@@ -14,9 +14,10 @@ import {
   transport,
   vividLight,
 } from '@msb235/blits/gpu';
-import { demo } from '../demo';
+import type { Demo } from '../demo';
 import { failDemo } from '../failure';
-import { type Grid, gpuDevice, gpuGrid, layStack, probed } from '../gpu-grid';
+import { gpuDemo } from '../gpu-demo';
+import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
 import { scrubbed } from '../play';
 
@@ -86,7 +87,7 @@ out.w = array<f32, 4>(select(0.0, pow(s, 1.0 / 3.0), s > 0.0), 0.0, 0.0, 1.0);`,
   writes: ['w'],
 });
 
-export default demo((d) => {
+export default gpuDemo((d, ready) => {
   const { root } = d;
   const wrap = document.createElement('div');
   wrap.className = 'rig';
@@ -128,6 +129,7 @@ export default demo((d) => {
   controls.append(play, scrub);
   wrap.append(el, maps.r, modes.r, controls);
   root.append(wrap);
+  d.stops(() => wrap.remove());
 
   const cells: Cell[] = [];
   for (let y = 0; y < ROWS; y++)
@@ -161,15 +163,9 @@ export default demo((d) => {
   paintMap('iris');
   pressMode(mode);
 
-  let gone = false;
-  d.stops(() => {
-    gone = true;
-  });
-  void gpuDevice().then((device) => {
-    if (!gone) start(device);
-  });
+  ready(start);
 
-  function start(device: GpuDevice | null): void {
+  function start(device: GpuDevice | null, d: Demo): void {
     const ctx = device === null ? el.getContext('2d') : null;
     if (device === null && ctx === null) {
       d.stops(failDemo(d.root, 'the browser could not provide a canvas context.'));

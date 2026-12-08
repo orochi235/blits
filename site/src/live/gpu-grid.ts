@@ -31,12 +31,13 @@ export function gpuDevice(): Promise<GpuDevice | null> {
     }
   })();
   shared = p;
-  // A lost device is let go, so the next demo asks for a new one or draws on the CPU.
-  void p.then((device) =>
-    device?.lost.then(() => {
-      if (shared === p) shared = undefined;
-    }),
-  );
+  const release = () => {
+    if (shared === p) shared = undefined;
+  };
+  void p.then((device) => {
+    if (device === null) release();
+    else void device.lost.then(release);
+  });
   return p;
 }
 
@@ -46,7 +47,7 @@ export interface GridChannel<I = unknown> {
   axes: number;
   /** The mix's GPU side to read it from, where it is not the grid's own `side`. */
   side?: GpuSide<I>;
-  /** The name the body reads it by, where two mixes' channels share a name. Default `name`. */
+  /** The name the body reads it by. Defaults to `name`, with non-WGSL characters set to underscores. */
   as?: string;
   /** Fills it on the CPU, where it is not the grid's own `cpu`. */
   cpu?: Fill;
@@ -97,9 +98,16 @@ interface Raw {
   };
 }
 
+const gridAlias = (name: string): string => name.replace(/[^a-zA-Z0-9_]/g, '_');
+
 /** A grid drawn by WebGPU into `canvas`, a pixel a cell; size the canvas with CSS. */
 export function gpuGrid<I>(spec: GridSpec<I>): Grid {
   const { canvas, cols, rows, device, side, channels } = spec;
+  const aliases = channels.map((c) => gridAlias(c.as ?? c.name));
+  if (new Set(aliases).size !== aliases.length)
+    throw new Error(
+      'gpuGrid: channel aliases must be distinct; give colliding channels an explicit as',
+    );
   const n = cols * rows;
   const raw = device as unknown as Raw;
   const ctx = canvas.getContext('webgpu') as unknown as {
@@ -124,11 +132,11 @@ export function gpuGrid<I>(spec: GridSpec<I>): Grid {
     buf: device.createBuffer({ size: n * c.axes * 4, usage: 0x80 | 0x08 }),
   }));
 
-  const decls = channels
+  const decls = aliases
     .map(
-      (c, k) => `@group(0) @binding(${2 + k}) var<storage, read> ch_${k}: array<f32>;
-fn c_${c.as ?? c.name}(i: u32, a: u32) -> f32 { if (a >= grid.at[${k}].y) { return 0.0; } return ch_${k}[grid.at[${k}].x + i * grid.at[${k}].y + a]; }
-fn c4_${c.as ?? c.name}(i: u32) -> vec4f { return vec4f(c_${c.as ?? c.name}(i, 0u), c_${c.as ?? c.name}(i, 1u), c_${c.as ?? c.name}(i, 2u), c_${c.as ?? c.name}(i, 3u)); }`,
+      (alias, k) => `@group(0) @binding(${2 + k}) var<storage, read> ch_${k}: array<f32>;
+fn c_${alias}(i: u32, a: u32) -> f32 { if (a >= grid.at[${k}].y) { return 0.0; } return ch_${k}[grid.at[${k}].x + i * grid.at[${k}].y + a]; }
+fn c4_${alias}(i: u32) -> vec4f { return vec4f(c_${alias}(i, 0u), c_${alias}(i, 1u), c_${alias}(i, 2u), c_${alias}(i, 3u)); }`,
     )
     .join('\n');
   const code = `${OVER_WGSL}
@@ -172,8 +180,10 @@ ${decls}
     primitive: { topology: 'triangle-list' },
   });
 
+  let destroyed = false;
   return {
     draw() {
+      if (destroyed) return;
       // Channels the GPU gives back are filled per fill, so each cell is probed once a fill.
       const off = new Map<Fill, { name: string; out: Float32Array }[]>();
       const sources: Buf[] = channels.map((c, k) => {
@@ -220,6 +230,8 @@ ${decls}
       device.queue.submit([enc.finish()]);
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       ctx.unconfigure();
       baseBuf.destroy();
       meta.destroy();
@@ -246,9 +258,11 @@ export function probed<I>(
       wants.forEach(({ name, out }, k) => {
         const v = got[name];
         const n = axes[k] as number;
-        if (typeof v === 'number') out[i] = v;
-        else
-          for (let a = 0; a < n; a++) out[i * n + a] = (v as number[] | undefined)?.[a] ?? missing;
+        for (let a = 0; a < n; a++) {
+          const value =
+            typeof v === 'number' ? (a === 0 ? v : undefined) : (v as number[] | undefined)?.[a];
+          out[i * n + a] = value ?? missing;
+        }
       });
     });
   };
@@ -264,13 +278,14 @@ const STACK_LOCALS = ['grid_n', 'grid_t', 'grid_k', 'grid_at'];
 export function layStack(name: string, v: string): string {
   if (STACK_LOCALS.includes(v))
     throw new Error(`layStack: the color cannot be named ${v}, a name its own WGSL declares`);
+  const alias = gridAlias(name);
   return `{
-    let grid_n = u32(c_${name}(i, 1u));
-    let grid_t = c_${name}(i, 0u);
+    let grid_n = u32(c_${alias}(i, 1u));
+    let grid_t = c_${alias}(i, 0u);
     ${v} = grid_byte(${v});
     for (var grid_k = 0u; grid_k < grid_n; grid_k++) {
       let grid_at = 2u + 4u * grid_k;
-      ${v} = blits_lay(grid_t, ${v}, vec4f(c_${name}(i, grid_at), c_${name}(i, grid_at + 1u), c_${name}(i, grid_at + 2u), c_${name}(i, grid_at + 3u)));
+      ${v} = blits_lay(grid_t, ${v}, vec4f(c_${alias}(i, grid_at), c_${alias}(i, grid_at + 1u), c_${alias}(i, grid_at + 2u), c_${alias}(i, grid_at + 3u)));
     }
     ${v} = grid_byte(${v});
   }`;

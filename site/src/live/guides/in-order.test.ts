@@ -15,6 +15,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   stop();
+  root.remove();
   undo();
 });
 

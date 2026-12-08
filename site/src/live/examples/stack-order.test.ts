@@ -16,6 +16,7 @@ const image = (width: number, height: number) => ({
   data: new Uint8ClampedArray(4 * width * height),
 });
 let restore: () => void;
+let fixture: HTMLElement | undefined;
 let stop: (() => void) | undefined;
 
 beforeEach(() => {
@@ -40,6 +41,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   stop?.();
+  fixture?.remove();
+  fixture = undefined;
   restore();
   vi.unstubAllGlobals();
 });
@@ -50,6 +53,7 @@ const entry = (name: string) =>
     .find((e) => e.name === name);
 async function start(demo: typeof stack) {
   const root = document.body.appendChild(document.createElement('div'));
+  fixture = root;
   stop = demo(root);
   await Promise.resolve();
   return {

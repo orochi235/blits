@@ -25,6 +25,7 @@ afterEach(async () => {
   await act(async () => {
     root.unmount();
   });
+  host.remove();
   undo();
 });
 
