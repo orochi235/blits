@@ -97,3 +97,36 @@ describe('goneIndex', () => {
     expect(voices[1]?.goneGroup).toBe(voices[2]?.goneGroup);
   });
 });
+
+it('includes an out-of-order departure when its scan bound rounds to the previous end', () => {
+  const mix = stub([1000, 0.1]);
+  expireGone(mix as never, 0.10000000000000002);
+  expect(mix.gone.map((v) => v.reachedTo)).toEqual([1000]);
+});
+
+it('clears an ordering bound when no unsettled voices remain', () => {
+  const mix = stub([1000, 0.1]);
+  expireGone(mix as never, 1100);
+  expect(mix.gone).toHaveLength(0);
+  expect(mix.goneIx.slack).toBe(0);
+  expect(mix.goneIx.latest).toBe(-Infinity);
+});
+
+it('keeps the permanently retained general prefix in place when later voices page out', () => {
+  const mix = stub([1, 2, 10]);
+  expireGone(mix as never, 5, () => false);
+  const general = mix.goneIx.general;
+  expect(mix.goneIx.settledGeneral).toBe(2);
+  expireGone(mix as never, 15, () => true);
+  expect(mix.goneIx.general).toBe(general);
+  expect(mix.goneIx.general.map((v) => v.reachedTo)).toEqual([1, 2]);
+});
+
+it('batches an expired chronological prefix before shifting retained voices', () => {
+  const mix = stub(Array.from({ length: 32 }, (_, i) => i));
+  expireGone(mix as never, 1);
+  expect(mix.gone).toHaveLength(32);
+  expireGone(mix as never, 4);
+  expect(mix.gone).toHaveLength(28);
+  expect(mix.gone[0]?.reachedTo).toBe(4);
+});

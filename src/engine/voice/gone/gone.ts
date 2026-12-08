@@ -20,6 +20,7 @@ export class GoneIndex<I, O> {
   slack = 0;
   /** How many at the front of `of` history no longer reaches and that stay for good, unpaged. */
   settled = 0;
+  settledGeneral = 0;
 }
 
 function add<I, O>(ix: GoneIndex<I, O>, voice: Voice<I, O>): void {
@@ -44,24 +45,35 @@ function remove<I, O>(ix: GoneIndex<I, O>, out: readonly Voice<I, O>[]): void {
   }
   if (general) {
     const leaving = new Set(out);
-    ix.general = ix.general.filter((v) => !leaving.has(v));
+    const list = ix.general;
+    let kept = ix.settledGeneral;
+    for (let i = kept; i < list.length; i++) {
+      const voice = list[i] as Voice<I, O>;
+      if (!leaving.has(voice)) list[kept++] = voice;
+    }
+    list.length = kept;
   }
+}
+
+/** Releases references to a gone list a seek has replaced. */
+export function resetGoneIndex<I, O>(mix: Mixer<I, O>): void {
+  const ix = mix.goneIx;
+  ix.general = [];
+  ix.named.release();
+  ix.named = new Filed('goneGroup');
+  ix.count = 0;
+  ix.of = mix.gone;
+  ix.latest = Number.NEGATIVE_INFINITY;
+  ix.slack = 0;
+  ix.settled = 0;
+  ix.settledGeneral = 0;
 }
 
 /** The index caught up with `mix.gone`. */
 export function goneIndex<I, O>(mix: Mixer<I, O>): GoneIndex<I, O> {
   const ix = mix.goneIx;
   const list = mix.gone;
-  if (ix.of !== list || ix.count > list.length) {
-    ix.general = [];
-    ix.named.release();
-    ix.named = new Filed('goneGroup');
-    ix.count = 0;
-    ix.of = list;
-    ix.latest = Number.NEGATIVE_INFINITY;
-    ix.slack = 0;
-    ix.settled = 0;
-  }
+  if (ix.of !== list || ix.count > list.length) resetGoneIndex(mix);
   for (let i = ix.count; i < list.length; i++) add(ix, list[i] as Voice<I, O>);
   ix.count = list.length;
   return ix;
@@ -97,6 +109,7 @@ export function keepGone<I, O>(mix: Mixer<I, O>, keep: (v: Voice<I, O>) => boole
   } finally {
     // Where `keep` throws, the voice it threw on and those after it stay; those already out go.
     for (; i < list.length; i++) kept.push(list[i] as Voice<I, O>);
+    ix.settledGeneral = 0;
     remove(ix, out);
     forgot(mix, out);
     mix.gone = kept;
@@ -104,6 +117,13 @@ export function keepGone<I, O>(mix: Mixer<I, O>, keep: (v: Voice<I, O>) => boole
     ix.of = kept;
     ix.count = kept.length;
     ix.settled = 0;
+    ix.latest = Number.NEGATIVE_INFINITY;
+    ix.slack = 0;
+    for (const v of kept) {
+      const to = v.reachedTo;
+      if (to < ix.latest) ix.slack = Math.max(ix.slack, ix.latest - to);
+      else ix.latest = to;
+    }
   }
 }
 
@@ -125,27 +145,36 @@ export function expireGone<I, O>(
     return;
   }
   const list = mix.gone;
+  // In chronological in-memory history, compact once the expired front is a share of the list.
+  if (page === undefined && ix.slack === 0 && list.length > 0) {
+    const threshold = list[Math.ceil(list.length / 8) - 1] as Voice<I, O>;
+    if (threshold.reachedTo >= reach) return;
+  }
   const edge = reach + ix.slack;
   const from = ix.settled;
   let end = from;
-  let any = false;
-  for (let seen = Number.NEGATIVE_INFINITY; end < list.length && seen < edge; end++) {
+  let eligible = false;
+  for (let seen = Number.NEGATIVE_INFINITY; end < list.length && seen <= edge; end++) {
     const done = (list[end] as Voice<I, O>).reachedTo;
-    if (done < reach) any = true;
+    if (done < reach) eligible = true;
     if (done > seen) seen = done;
   }
-  if (!any) return;
+  if (!eligible) return;
   // Compacted in place: a spread into `splice` throws past the engine's argument limit.
   const out: Voice<I, O>[] = [];
   let w = from;
   let settled = from;
+  let settledGeneral = ix.settledGeneral;
   let i = from;
   try {
     for (; i < end; i++) {
       const v = list[i] as Voice<I, O>;
       if (v.reachedTo < reach && (page === undefined || page(mix, v, reach))) out.push(v);
       else {
-        if (page !== undefined && settled === w && v.reachedTo < reach) settled++;
+        if (page !== undefined && settled === w && v.reachedTo < reach) {
+          settled++;
+          if (v.named === null) settledGeneral++;
+        }
         list[w++] = v;
       }
     }
@@ -161,5 +190,10 @@ export function expireGone<I, O>(
     forgot(mix, out);
     scoredCut(mix, list, out);
     ix.count = list.length;
+    ix.settledGeneral = settledGeneral;
+    if (ix.count === ix.settled) {
+      ix.latest = Number.NEGATIVE_INFINITY;
+      ix.slack = 0;
+    }
   }
 }
