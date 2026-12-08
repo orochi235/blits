@@ -162,12 +162,27 @@ export function restedBy(
   const wasRested = restedAt < t || (restedAt === t && restedSeq <= cutSeq);
   h.restedAt = wasRested ? restedAt : Number.NaN;
   h.restedSeq = wasRested ? restedSeq : Number.POSITIVE_INFINITY;
-  if (!Number.isNaN(h.restedAt) || rests === undefined) return;
+  if (wasRested || rests === undefined) return;
+  restedIn(h, rests, t, cutSeq, strict);
+}
+
+/**
+ * `restedBy`'s search of the spells a subject rested and rose from, apart so that `restedBy` stays
+ * small enough to inline: called, it boxed the doubles it was handed, `seek` 10,000×3 1.4 MB a frame.
+ */
+function restedIn(
+  h: Subject<unknown>,
+  rests: NonNullable<Subject<unknown>['rests']>,
+  t: number,
+  cutSeq: number,
+  strict: boolean,
+): void {
   for (let i = rests.length - 1; i >= 0; i--) {
-    const [at, until, seq, early, from = Number.NEGATIVE_INFINITY] = rests[i] as NonNullable<
-      Subject<unknown>['rests']
-    >[number];
-    if (until < t || (until === t && within({ seq: cutSeq, strict }, seq, early))) break;
+    const r = rests[i] as NonNullable<Subject<unknown>['rests']>[number];
+    const at = r[0];
+    const until = r[1];
+    if (until < t || (until === t && within({ seq: cutSeq, strict }, r[2], r[3]))) break;
+    const from = r[4] ?? Number.NEGATIVE_INFINITY;
     if (at < t || (at === t && from <= cutSeq)) {
       h.restedAt = at;
       h.restedSeq = from;

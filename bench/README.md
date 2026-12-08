@@ -277,8 +277,13 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
 - **An object made for the cut each record a seek puts back** (`ebd7efb7`, a defect fix: a seek
   must find a subject at rest where it had rested then, even if it has risen since). `restedBy`
   takes the cut's `seq` and `strict` as arguments instead: `seek` 10,000×3 11,812 → 10,639 kB and
-  12.14 → 11.77 ms a frame (`runs/2026-12-08-seek-exclusive.txt`). That is 1.2 MB of the 2.1 MB a
-  kB bisect put on `ebd7efb7`.
+  12.14 → 11.77 ms a frame (`runs/2026-12-08-seek-exclusive.txt`). The rest: its search of past
+  spells grew `restedBy` past TurboFan's bytecode limit (`bench/inlines.sh seek:10000:3 restedBy`
+  said so), and called, it boxed `restedAt`, `restedSeq` and `t` each record. The search is now a
+  function of its own: `seek` 8,985 → 7,576 kB a frame, against 7,586 at v1.8.2
+  (`runs/2026-12-08-restedby-inline.txt`). `bench/allocab.sh` with
+  `NODE_FLAGS="--no-turbo-inlining --no-maglev-inlining"` charges each allocation to the function
+  that makes it, which is how this one was told from what `restore` inlines.
 
 - **The alias check still 13% of `probed`** after it named only array channels: one call site
   reading `pose[name]` for each name is still a slow keyed lookup. Each mix now generates its own
