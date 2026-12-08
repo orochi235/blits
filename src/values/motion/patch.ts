@@ -1,5 +1,5 @@
 import { endsKept, type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
-import { arrayCopy } from '../../engine/mix/debug/clone.js';
+import { arrayCopy, copySample } from '../../engine/mix/debug/clone.js';
 import type { Channel, Easing, Keyframe, Kit, Patch, Setting, Velocities } from '../../types.js';
 import { type Curve, curve, startSlope } from './easing/easing.js';
 
@@ -553,14 +553,24 @@ export function keys<I, O>(
   stops: readonly Keyframe<O>[],
   opts: KeysOptions<O> = {},
 ): Patch<I, O, void> {
-  const writes = [...new Set(stops.flatMap((s) => Object.keys(s.delta) as (keyof O)[]))];
-  const made = build(stops, writes, duration, opts);
+  const snapshot = stops.map(({ at, delta, ease }) => ({
+    at,
+    delta: Object.fromEntries(
+      Object.entries(delta as Record<string, unknown>).map(([name, value]) => [
+        name,
+        arrayCopy(value),
+      ]),
+    ) as Partial<O>,
+    ease: copySample(ease) as Easing | undefined,
+  }));
+  const writes = [...new Set(snapshot.flatMap((s) => Object.keys(s.delta) as (keyof O)[]))];
+  const made = build(snapshot, writes, duration, opts);
   const p: Patch<I, O, void> = {
     form: 'keys',
     duration,
     writes,
     kit: opts.kit,
-    keys: stops,
+    keys: snapshot,
     ...given(opts),
     // A copy of the patch carries this `at` with fields of its own, which it is read by.
     at(phase) {

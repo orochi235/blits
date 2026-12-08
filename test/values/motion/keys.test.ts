@@ -587,3 +587,19 @@ it.each([false, true])('uses the receiving mix lerp without an override, lanes %
   expect(m.probe('dot').x).toBe(5);
   if (lanes) expect(m.describe().voices[0]?.lane).toEqual({ on: true });
 });
+
+it('keeps copied keyframe patches independent of the authored stop list', () => {
+  const ease = { linear: [0, 1] };
+  const start = { at: 0, delta: { x: [0] } };
+  const end = { at: 1, delta: { x: [10] }, ease };
+  const stops = [start, end];
+  const p = keys<null, { x: number[] }>(100, stops);
+  end.delta.x[0] = 20;
+  end.at = 0.8;
+  ease.linear[1] = 0.5;
+  stops.push({ at: 1, delta: { x: [40] } });
+  const copied = { ...p };
+  expect(copied.at(0.5, null, {} as never)).toEqual(p.at(0.5, null, {} as never));
+  expect(copied.at(0.5, null, {} as never).x).toEqual([5]);
+  expect(copied.at(1, null, {} as never).x).toEqual([10]);
+});

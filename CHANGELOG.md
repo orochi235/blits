@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Copying a keys patch uses the same stop snapshot as the original, even if the author edits the input list.
+
 - Keyed voices interpolate through the receiving mix’s kit unless `lerpBy` overrides it. A patch kit still interpolates standalone samples.
 
 - Keyframe option callbacks type numeric channel names as strings, matching the names they receive.
