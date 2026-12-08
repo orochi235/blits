@@ -1,6 +1,6 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import type { Voice } from '../engine/voice/voice.js';
-import { type Answers, varies } from './answers.js';
+import { type Answers, delayAnchorOf, varies } from './answers.js';
 import type { Room } from './eligible.js';
 import type { Hosted } from './hosted.js';
 import type { Mirror } from './mirror.js';
@@ -88,7 +88,8 @@ export function prepare<I>(
     if (delays === null) m.prepare(elapsedOf(v, now), horizon, { unread });
     else {
       const t = v.unstarted(now) && !v.holdsFirst ? Number.NaN : v.rawAt(now, 0);
-      m.prepare(t, horizon, { holds: v.holdsFirst, unread });
+      const delayAnchor = answer === null ? 0 : delayAnchorOf(answer, v.duration);
+      m.prepare(t, horizon, { holds: v.holdsFirst, unread, delayAnchor });
     }
     mirrors.push(m as Mirror<unknown>);
     return { owner: v, values: m.values() };
@@ -123,7 +124,7 @@ export function prepare<I>(
             voice,
             reach: varies(voice as Voice<unknown, unknown>) ? answers.of(voice).reach : null,
             weigh: weighs[k] as Weighs,
-            reads: reads.of(voice),
+            reads: reads.preciseOf(voice),
           }
         : undefined,
     ),

@@ -98,7 +98,7 @@ describe('gpu weight', () => {
     }
   });
 
-  it("keeps an owner's level read for the frame, as the CPU does", () => {
+  it("refreshes an owner's level before the next sync, as the CPU does", () => {
     const m = mix<C, P>(K);
     m.sync(0);
     const gain = level<C>(0.5);
@@ -110,8 +110,8 @@ describe('gpu weight', () => {
     expect(ownedOf(mixer, child)).toBe(0.5);
     expect(mixer.ownedBy(child, c0)).toBe(0.5);
     gain.set(0.25);
-    expect(ownedOf(mixer, child)).toBe(0.5);
-    expect(mixer.ownedBy(child, c0)).toBe(0.5);
+    expect(ownedOf(mixer, child)).toBe(0.25);
+    expect(mixer.ownedBy(child, c0)).toBe(0.25);
     m.sync(200);
     expect(ownedOf(mixer, child)).toBe(0.25);
     expect(mixer.ownedBy(child, c0)).toBe(0.25);

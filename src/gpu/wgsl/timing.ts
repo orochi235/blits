@@ -100,7 +100,7 @@ const i32At = (c: Col) => `bitcast<i32>(${col(c)})`;
 
 /**
  * `blits_take(o, i)`: subject `i`'s take of the voice whose row starts at `o`: whether it shows,
- * its weight, phase and pass, and `lag`, how far its shown time is behind the voice's raw time.
+ * its weight, phase and pass, and `lag`, how far its shown time is behind the voice's time at the delay anchor.
  * Needs `table`, `persub`, `CLOCK_WGSL`, `FADE_WGSL` and `EASING_WGSL` (so `values`) in scope.
  */
 export const TAKE_WGSL = /* wgsl */ `

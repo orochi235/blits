@@ -3,7 +3,7 @@ import { reading } from '../engine/mix/signals/reading.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { curveData } from '../values/motion/easing/easing.js';
 import { remapped } from '../values/motion/easing/remap.js';
-import { type Answers, varies } from './answers.js';
+import { type Answers, delayWindow, MAX_DELAY_SPREAD, varies } from './answers.js';
 import { overRoom } from './bounds.js';
 import { IDENT } from './kernel.js';
 import { type ChannelLookup, packOf } from './runner.js';
@@ -102,8 +102,11 @@ function why<I, O>(
   if (!answer.finite) return 'its stagger gives a subject a delay that is not a finite number';
   const delays = answer.delays;
   if (delays === null) return null;
-  if (delays.some((d) => !Number.isFinite(Math.fround(d))))
+  const { min, max } = delayWindow(answer);
+  if (!Number.isFinite(Math.fround(min)) || !Number.isFinite(Math.fround(max)))
     return 'its stagger gives a subject a delay outside the GPU float range';
+  if (max - min > MAX_DELAY_SPREAD)
+    return 'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds';
   return staggered(voice, delays);
 }
 

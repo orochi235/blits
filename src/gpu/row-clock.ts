@@ -8,8 +8,8 @@ import { Flag, NONE } from './wgsl/timing.js';
 
 /**
  * Fills a staggered voice's clock, fade and timing flags into its row at `o`. Its raw time at
- * delay 0 and its span go in less B, the start of the pass that time is in, so f32 keeps whole ms
- * however long it has played; the kernel takes each subject's delay off and runs `blits_clock`.
+ * the delay anchor and its span go in less B, the start of that pass, so f32 keeps whole ms.
+ * The kernel subtracts each subject's remaining delay before running `blits_clock`.
  */
 export function rowClock<I, O>(
   mix: Mixer<I, O>,
@@ -27,7 +27,7 @@ export function rowClock<I, O>(
   const { passes, span } = voice;
   const duration = Number.isFinite(voice.duration) ? voice.duration : 0;
   const finite = Number.isFinite(span);
-  const raw = voice.rawAt(now, 0);
+  const raw = voice.rawAt(now, timing.delayAnchor);
   let first = 0;
   if (Number.isFinite(raw) && duration > 0) {
     // A beginless voice runs on below 0 for good, so its B follows it there.
@@ -48,6 +48,7 @@ export function rowClock<I, O>(
   rows[o + Col.START] = -base;
   rows[o + Col.SPAN] = finite ? span - base : 0;
   rows[o + Col.DURATION] = duration;
+  rows[o + Col.DELAY_ANCHOR] = timing.delayAnchor;
   bits[o + Col.PASS_BASE] = passBits(first);
   bits[o + Col.LAST_PASS] = passBits(finite ? passes - 1 : 0);
 
@@ -60,7 +61,7 @@ export function rowClock<I, O>(
   // The envelope with the fade in taken as done: under FADE the kernel multiplies each subject's,
   // and where it reads a per-subject weight, that too, clamping after both.
   const w =
-    weigh.base *
+    (slot.weights === undefined ? weigh.base : 1) *
     (envelope(0, out, voice.ease, reduced, now, 0, voice.back, voice.stalls) * weigh.owned);
   rows[o + Col.FADE_IN] = fadeIn;
   if (fading) {

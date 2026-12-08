@@ -4,6 +4,7 @@ import { last } from '../history/sorted.js';
 import { Arg } from '../lanes/lane.js';
 import type { Mixer } from '../mix/mixer.js';
 import { reading } from '../mix/signals/reading.js';
+import { heard } from '../mix/signals/signals.js';
 import type { Subject } from '../subject/subject.js';
 import { voiceEnvelope, weighed } from '../time/clock.js';
 import { elapsedRange } from '../time/history-range.js';
@@ -128,14 +129,20 @@ export function laneOwnerWeights<I, O>(mix: Mixer<I, O>, subject: I, slot: numbe
       mix.held(owner, subject, -1).weight = ownWeight(owner, mix.now, mix.reducedNow, () => 1);
 }
 
+const ownerInputs = new WeakMap<Subject<unknown>, number>();
+
 /**
- * An owner's signal read for a subject, once a frame: kept on the owner's record for it, which
+ * An owner's signal read for a subject, once a frame or reported input change: kept on its record, which
  * no fold links, in `phase`, with the frame it was read in `probed`.
  */
 export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: I): number {
   const now = this.now;
   const held = this.held(owner, subject, -1);
-  if (held.probed === this.frame) return held.phase;
+  const signal = owner.spec.weight;
+  const reports = typeof signal === 'function' && heard(signal);
+  const inputs = reading.inputs;
+  if (held.probed === this.frame && (!reports || ownerInputs.get(held) === inputs))
+    return held.phase;
   const kept = reading.kept;
   // An owner's record keeps a frame in `probed`, not a time, so `prime` leaves its `stepped` be.
   held.probed = Number.NaN;
@@ -149,6 +156,7 @@ export function ownerBase<I, O>(this: Mixer<I, O>, owner: Voice<I, O>, subject: 
   held.stepped = now;
   held.probed = this.frame;
   held.phase = base;
+  if (reports) ownerInputs.set(held, inputs);
   remember(this, owner, subject, held);
   return base;
 }
