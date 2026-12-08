@@ -1,0 +1,104 @@
+{
+ "run": 163,
+ "area": "core.gpu.timings",
+ "commit": "d777df06f3d3d306519d015b2c3bad5afa10c5ec",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:32:31.259Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "d777df06f3d3d306519d015b2c3bad5afa10c5ec",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/gpu/row-clock.ts",
+      "src/gpu/wgsl/timing.ts",
+      "src/gpu/eligible.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/gpu/row-clock.ts"
+     ]
+    },
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "src/gpu/levels.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/gpu/side.ts",
+      "src/engine/voice/cue.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "not fixed",
+     "line": "[D9] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed e5bd42a69b (guided)",
+     "sha": "e5bd42a69b"
+    },
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed e5bd42a69b (guided)",
+     "sha": "e5bd42a69b"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e5bd42a69b (guided)",
+     "sha": "e5bd42a69b"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour162-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 18,
+    "testFiles": {
+     "failed": 0,
+     "passed": 372,
+     "total": 372
+    },
+    "tip": "94ed6f10c755adfe6a3b9089d08ccba210b42a1d"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.0343,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 162,
+   "area": "core.gpu.mirror"
+  },
+  {
+   "run": 163,
+   "area": "core.gpu.timings"
+  }
+ ]
+}

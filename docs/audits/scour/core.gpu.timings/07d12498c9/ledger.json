@@ -1,0 +1,478 @@
+{
+ "area": "core.gpu.timings",
+ "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "files": [
+  "src/gpu/hosted.ts",
+  "src/gpu/lay.ts",
+  "src/gpu/levels.ts",
+  "src/gpu/mirrors.ts",
+  "src/gpu/origins.ts",
+  "src/gpu/prepare.ts",
+  "src/gpu/timings.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2831816,
+   "minutes": 1.8592666666666666,
+   "at": "2026-12-07T03:00:22.643Z",
+   "findings": 10
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3024444,
+   "minutes": 2.2459833333333337,
+   "at": "2026-12-07T03:02:38.413Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 10
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.2968432,
+   "minutes": 2.1448500000000004,
+   "at": "2026-12-07T03:04:48.443Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Hosted shader patches run for subjects outside their target",
+   "where": "src/gpu/hosted.ts:165 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "Compile a kernel, then cue a new shader patch targeted at one kind of registered subject, with a JS implementation that reads a field only that kind has. While the new kernel compiles, the host runner calls the patch for every registered subject and can throw on a subject the voice never reaches. The kernel's reach mask is applied after the JS calls, whereas CPU contribution checks reach before calling the patch.",
+   "fix": [
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "host sampling ignores reach",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D1"
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Hosted shader patches always read zero from setting.weight",
+   "where": "src/gpu/hosted.ts:158 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "Cue a shader patch at full weight with WGSL returning 1 and a matching JS implementation returning setting.weight. After an earlier kernel has compiled, the temporary host runner evaluates that JS implementation with setting.weight fixed at 0, so the voice contributes 0 until the new kernel finishes. A CPU sample of the same fully weighted voice supplies 1.",
+   "fix": [
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "host setting omits the computed subject weight",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D2"
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Values admission leaves out staggered fade curves",
+   "where": "src/gpu/prepare.ts:46 (roomOf)",
+   "severity": "medium",
+   "scenario": "Fill the GPU values binding near its limit with shader table data, then add a staggered voice with a non-linear fade-in curve. Admission counts only the packed runner values, but prepare appends the fade curve. Regions can compact holes but cannot reduce the live entries, and submission attempts to bind a buffer beyond the device limit instead of leaving an over-budget voice on the CPU.",
+   "fix": [
+    "src/gpu/timings.ts"
+   ],
+   "size": "function",
+   "cause": "timing curve omitted from the values budget",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D3"
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Hosted channel masks can put the values binding over its limit",
+   "where": "src/gpu/prepare.ts:62 (prepare)",
+   "severity": "low",
+   "scenario": "With an older kernel ready, cue a new shader voice with no parameters while other voices already use the full values budget. Its packed values cost zero during admission, but hosting substitutes a mask with one float per GPU-capable channel. If the per-subject rows fit, prepare still submits the oversized values binding.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "stand-in values are not included in the binding check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D4"
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "A motion mirror can remain subscribed after GPU folding stops",
+   "where": "src/gpu/mirrors.ts:42 (Mirrors)",
+   "severity": "medium",
+   "scenario": "GPU-fold a motion on the mix's only channel, then cue a CPU-only patch on that channel and retire the motion while the CPU-only patch stays active. Dispatch returns with zero eligible channels before calling Mirrors.place, so the retired motion's mirror, rows, and watch remain indefinitely while the side stays open.",
+   "fix": [
+    "src/gpu/side.ts"
+   ],
+   "size": "function",
+   "cause": "mirror pruning depends on a successful placement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D5"
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Staged timing code buffers accumulate without a GPU placement",
+   "where": "src/gpu/timings.ts:345 (Timings.place)",
+   "severity": "medium",
+   "scenario": "Keep a GPU side open on a mix whose only channel is occupied by a CPU-only voice. Repeatedly cue and retire short voices naming 32,768 subjects with a repeated stagger. Each cue stages a new 64 KiB code buffer before eligibility, and dispatch exits without placing any timing blocks. The map retains every retired voice and staged allocation until close or a later placement.",
+   "fix": [
+    "src/gpu/side.ts",
+    "src/engine/voice/cue.ts"
+   ],
+   "size": "design",
+   "cause": "staged buffers are pruned only during placement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The host fallback allocates and samples rows before checking their size",
+   "where": "src/gpu/prepare.ts:97 (prepare)",
+   "severity": "medium",
+   "scenario": "With a compiled kernel and a large registered list, cue several new parameterless shaders. Their normal GPU runners need no subject rows, so admission lets them all through. The stand-in path allocates and fills a full set of rows for every hosted voice before checking the total against the binding limit. A large enough frame can exhaust memory or throw in the typed-array allocation before reaching the fallback it already knows it needs.",
+   "fix": [
+    "src/gpu/hosted.ts",
+    "src/gpu/stand-in.ts",
+    "src/gpu/side.ts"
+   ],
+   "size": "design",
+   "cause": "stand-in row size is checked after materialization",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D6"
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "One refused hosted voice suppresses unrelated GPU channels",
+   "where": "src/gpu/prepare.ts:104 (prepare)",
+   "severity": "medium",
+   "scenario": "Start with a compiled kernel for x and y, then cue a new shader on x whose JS implementation calls setting.keep. Hosting correctly refuses that voice, but the frame returns unhosted and dispatch publishes neither channel until compilation completes. The existing kernel could still fold y, whose voices and inputs were unaffected.",
+   "fix": [
+    "src/gpu/hosted.ts",
+    "src/gpu/side.ts",
+    "src/gpu/stand-in.ts",
+    "src/gpu/kernels.ts"
+   ],
+   "size": "design",
+   "cause": "one voice's host refusal aborts the whole stand-in fold",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D7"
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Packing delays as single floats can move the start of a stagger",
+   "where": "src/gpu/timings.ts:96 (Block constructor)",
+   "severity": "low",
+   "scenario": "Register a named subject with a delay of 21,600,001 ms on a voice with no before-start freeze. On a sync at elapsed 21,600,000 ms, CPU contribution still hides the subject. The packed delay rounds down to 21,600,000, so the GPU can instead show the subject at the start of its first pass one millisecond early.",
+   "fix": [
+    "src/gpu/row-clock.ts",
+    "src/gpu/wgsl/timing.ts",
+    "src/gpu/eligible.ts"
+   ],
+   "size": "design",
+   "cause": "absolute subject delays lose precision in f32",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A long stagger can quantize a short fade-in",
+   "where": "src/gpu/timings.ts:217 (Block.lay)",
+   "severity": "low",
+   "scenario": "First fold a voice at mix time 0 with one subject delayed by exactly 21,600,000 ms and a 4 ms linear fade-in. Keep the same clock and fold at 21,600,001 ms. The delay itself is representable and the CPU fade reaches 25%, but the frame's fade end and the packed shown origin both round to 21,600,000 relative to the original anchor. The kernel gives zero fade weight.",
+   "fix": [
+    "src/gpu/row-clock.ts"
+   ],
+   "size": "design",
+   "cause": "the fade anchor stays fixed as the fade end moves away",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A mirror that throws during construction leaves an orphaned motion watch.",
+   "where": "src/gpu/mirrors.ts:81 (Mirrors.of)",
+   "severity": "medium",
+   "scenario": "Register a subject for which a motion's initial-value callback throws. Mirror installs its watch before numbering runs the callback. The constructor throws before Mirrors.of stores the mirror, so clearing the collection or closing the GPU side cannot detach that watch. A caller retaining the motion patch also retains the failed mirror and its subject list.",
+   "fix": [
+    "src/gpu/mirror.ts"
+   ],
+   "size": "line",
+   "cause": "watch installed before fallible initialization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D8"
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Signed zero can force an unnecessary per-subject timing layout.",
+   "where": "src/gpu/levels.ts:44 (distinct)",
+   "severity": "low",
+   "scenario": "A stagger returns both +0 and -0, such as a delay computed by multiplying an index of zero by a signed direction. They compare equal but start probing at different hash slots. If an empty slot occurs first, the same delay is counted twice. At the 4,096-level boundary this can switch an otherwise compressed stagger to a per-subject layout and put an otherwise fitting voice over the storage limit.",
+   "size": "line",
+   "cause": "bitwise hash disagrees with numeric equality for signed zero",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The stand-in evaluates shader patches at silent weights.",
+   "where": "src/gpu/hosted.ts:164 (Hosted.values)",
+   "severity": "medium",
+   "scenario": "A per-subject weight signal mutes subjects with no usable shader input. The CPU contribution and GPU kernel skip the patch for those subjects, but the stand-in calls JS at before applying the subject's weight. It can throw on missing input or refuse the whole standby fold when an otherwise uncalled branch uses keep or send.",
+   "fix": [
+    "src/gpu/prepare.ts"
+   ],
+   "size": "function",
+   "cause": "hosted evaluation runs before the subject's effective weight is applied",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Motion mirror setup initializes subjects excluded by the voice.",
+   "where": "src/gpu/prepare.ts:71 (prepare)",
+   "severity": "medium",
+   "scenario": "Register a mixed list and cue a spring targeted at the subjects with a position field. Its subject-dependent initializer expects that field. prepare constructs a mirror for the full list before constructing its unread predicate. Mirror numbering calls the initializer even for excluded subjects and can throw. CPU probing checks reach first, and the kernel discards those rows.",
+   "fix": [
+    "src/gpu/mirrors.ts",
+    "src/gpu/mirror.ts",
+    "src/gpu/numbering.ts"
+   ],
+   "size": "design",
+   "cause": "reach is checked for motion advancement but omitted from mirror initialization",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D10"
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Clearing mirrors retains their previous subject list and size.",
+   "where": "src/gpu/mirrors.ts:121 (Mirrors.clear)",
+   "severity": "medium",
+   "scenario": "After folding a large registered population with a spring, replace the population with an empty list or a list used only by shader patches. clear detaches the mirrors but leaves their old subject list strongly referenced and their old length exposed. The list is only replaced by the next motion mirror, which these registrations never create.",
+   "size": "line",
+   "cause": "clear leaves the cached subject list and length intact",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D11"
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The host runner cache grows across disposed mixes.",
+   "where": "src/gpu/hosted.ts:39 (hostRunner)",
+   "severity": "low",
+   "scenario": "Create and close GPU mixes whose numeric channels are named for the current document or imported fields, using different channel layouts over time. Every layout adds a generated host runner to the module-wide cache in runner.ts, which never evicts it. Closing a mix releases its kernels while these generated runners and their WGSL accumulate for the lifetime of the process.",
+   "fix": [
+    "src/gpu/runner.ts"
+   ],
+   "size": "function",
+   "cause": "host runners use a permanent cache keyed by user-defined layouts",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D12"
+   }
+  }
+ ],
+ "lines": 946
+}
