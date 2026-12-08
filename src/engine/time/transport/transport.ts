@@ -184,6 +184,7 @@ export class Transport implements TransportApi {
     scoredDrop(m);
     m.dropped = true;
     m.droppedAt = this.now;
+    m.droppedTimestamp = this.last;
     retireTap(m);
     // It hears no more syncs: nothing it booked ahead plays, and no input wakes it.
     if (m.bookers !== null) for (const b of m.bookers) b.sought();

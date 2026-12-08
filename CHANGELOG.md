@@ -18,6 +18,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Large subject groups share and release their index entries correctly. Expiring gone voices preserves subject order and avoids repeatedly shifting retained history.
 - Fling releases pointer capture when a gesture ends and recovers from a missed release. It reads current bounds while dragging, follows inward motion from beyond an edge, and holds a dragged spring at the pointer. A spring can take a `home` target on release.
 - The velocity tracker preserves sub-millisecond intervals in epoch timestamps. Fling and the tracker reject nonfinite scales and sample times.
+- Mixes agree with their transport at the last sync after a rebase. Dropped mixes keep their clock at the drop time and reject new bookers.
+
+- Owners cued by a span’s wake listener stay ordinary owners, and a blend’s stagger callback can cue an unrelated voice without changing its weight.
+
+- Input changes do not call wake listeners during a sync, and muting wakes listeners after every voice has been muted.
 
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
 - Rising after a backdated fade keeps the fade-in weight at the point where it stopped.

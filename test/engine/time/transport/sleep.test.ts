@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, sum } from '../../../../src/engine/fold/channels.js';
 import { mix } from '../../../../src/engine/mix/mixer.js';
+import { level } from '../../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../../src/engine/time/transport/transport.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
@@ -125,4 +126,42 @@ describe('a sync repeating the host time after a cue in a sleep', () => {
     m.sync(116);
     expect(m.probe(part).x).toBeCloseTo(0.16, 6);
   });
+});
+
+it('suppresses input wakes during sync and wakes normally on a later change', () => {
+  const weight = level<Part>(0.5);
+  let changeInReduce = false;
+  const m = mix<Part, Pose>(KIT, {
+    reduce: () => {
+      if (changeInReduce) weight.set(0.75);
+      return false;
+    },
+  });
+  m.cue({ patch: hold(), weight, freeze: 'after' });
+  m.sync(0);
+  m.sync(200);
+  m.probe(part);
+  expect(m.inert).toBe(true);
+  let wakes = 0;
+  m.onWake(() => wakes++);
+  changeInReduce = true;
+  m.sync(216);
+  expect(wakes).toBe(0);
+  expect(m.probe(part).x).toBe(7.5);
+
+  expect(m.inert).toBe(true);
+  weight.set(1);
+  expect(wakes).toBe(1);
+});
+
+it('wakes only after mute has retired all voices', () => {
+  const m = mix<Part, Pose>(KIT);
+  m.cue({ patch: hold() });
+  m.cue({ patch: hold() });
+  m.sync(0);
+  expect(m.probe(part).x).toBe(20);
+  const poses: number[] = [];
+  m.onWake(() => poses.push(m.probe(part).x));
+  m.mute({ over: 0 });
+  expect(poses).toEqual([0]);
 });

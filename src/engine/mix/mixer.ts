@@ -88,7 +88,6 @@ import { cueArc } from '../marks/arc-cue.js';
 import type { Arc } from '../marks/arcs.js';
 import { listed } from '../marks/listed.js';
 import { MarkIndex } from '../marks/marked.js';
-import { hostOf, readingAt } from '../marks/marks.js';
 import { ScoreIndex } from '../marks/scored.js';
 import { Recent } from '../subject/named.js';
 import type { Subject } from '../subject/subject.js';
@@ -109,7 +108,7 @@ import { DepartedIndex } from '../voice/gone/departed.js';
 import { Filed } from '../voice/gone/filed.js';
 import { GoneIndex } from '../voice/gone/gone.js';
 import { Outs } from '../voice/gone/revive.js';
-import type { HandleHost } from '../voice/handle.js';
+import { type HandleHost, VoiceHandle } from '../voice/handle.js';
 import { aims, chain, linkable, relink } from '../voice/records/chain.js';
 import type { Share } from '../voice/records/everyone.js';
 import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
@@ -188,8 +187,9 @@ export class Mixer<I, O> implements Mix<I, O> {
   slot = -1;
   /** Taken off its transport, so it takes no more calls until a seek puts it back. */
   dropped = false;
-  /** The transport's mix time when it was dropped, where its clock stands while it is. */
+  /** The mix time and host timestamp where its clock stopped. */
   droppedAt = Number.NaN;
+  droppedTimestamp = Number.NaN;
   readonly name: string | undefined;
   /**
    * This mix's frame among every mix's: moved by a sync or seek, and by a control change, drop,
@@ -272,9 +272,7 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   /** A signal's input reported a change while the mix slept. */
   nudge(): void {
-    if (this.stirred) return;
-    this.stirred = true;
-    this.wake();
+    this.queueWake();
   }
 
   /** Stops waiting for an input to report a change. */
@@ -313,6 +311,10 @@ export class Mixer<I, O> implements Mix<I, O> {
     this.stirs++;
     // A change a sync makes follows from the clock; one a host makes does not.
     if (!this.moving) this.transport.settle();
+    this.queueWake();
+  }
+
+  private queueWake(): void {
     if (this.stirred) return;
     this.stirred = true;
     if (this.syncing) return;
@@ -461,8 +463,6 @@ export class Mixer<I, O> implements Mix<I, O> {
   bookers: Book<I, O>[] | null = null;
   /** Voices with hits pruned since its bookers last synced, which they scan once more. */
   unbooked: Voice<I, O>[] = [];
-  /** The fit a span being cued takes, which `cue` hands its voice. */
-  fitting: Fitting | null = null;
   /** What an arc being cued keeps, which `cue` hands its voice. */
   arcing: Arc | null = null;
   /** Every owner still in the mix, null until one is cued. */
@@ -601,6 +601,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     by: Signal<I>,
     spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'locus' | 'within'> = {},
   ): Handle<I>[] {
+    this.attached();
     if (spec.replaces !== undefined)
       throw new Error("blits: a blend's members are alternatives, and replace no voice");
     const role = `blend:${this.nextId}`;
@@ -633,22 +634,25 @@ export class Mixer<I, O> implements Mix<I, O> {
     const transport = this.transport;
     transport.hushed++;
     try {
-      return owns.map((own, i) => {
-        const handle = this.cue(own);
-        const voice = this.cued[this.cued.length - 1] as Voice<I, O>;
-        voice.blend = { of, i };
-        of.members.push(voice);
-        return handle;
-      });
+      return owns.map((own, i) => cue(this, own, { blend: { of, i } }));
     } finally {
       transport.unhush();
     }
   }
 
   owns(spec: OwnerSpec<I>): OwnerHandle<I> {
+    return this.cueOwner(spec);
+  }
+
+  private cueOwner(spec: OwnerSpec<I>, fitting?: Fitting): VoiceHandle<I, O> {
+    this.attached();
     if ((spec as { loop?: unknown }).loop !== undefined)
       throw new Error('blits: an owner does not loop: a pass would have to restart its children');
-    return this.cue({ ...spec, patch: ownerPatch as Patch<I, O, unknown> });
+    return cue(
+      this,
+      { ...spec, patch: ownerPatch as Patch<I, O, unknown> },
+      fitting === undefined ? undefined : { fitting },
+    );
   }
 
   span(spec: SpanSpec<I>): SpanHandle<I> {
@@ -660,13 +664,13 @@ export class Mixer<I, O> implements Mix<I, O> {
       throw new Error(
         'blits: a span lays its children out on its own clock, so it takes no remap; remap a child',
       );
-    this.fitting = new Fitting(spec as SpanSpec<unknown>);
+    this.transport.hushed++;
     try {
-      const handle = this.owns(spec);
-      refit(this, this.owners?.find((v) => v.handle === handle) as Voice<I, O>);
+      const handle = this.cueOwner(spec, new Fitting(spec as SpanSpec<unknown>));
+      refit(this, VoiceHandle.voiceOf(handle) as Voice<I, O>);
       return handle as SpanHandle<I>;
     } finally {
-      this.fitting = null;
+      this.transport.unhush();
     }
   }
 
@@ -679,6 +683,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   book<E = unknown>(opts: BookOptions<E, I>): Booker {
+    this.attached();
     return book(this, opts as BookOptions<unknown, I>);
   }
 
@@ -704,13 +709,17 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   time(timestamp: number): number {
-    if (this.transport.drive !== null) return this.transport.time(timestamp);
-    return readingAt(this, timestamp - this.offset);
+    if (this.dropped && (timestamp >= this.droppedTimestamp || Number.isNaN(this.droppedAt)))
+      return this.droppedAt;
+    return this.transport.time(timestamp);
   }
 
   when(time: number): number {
-    if (this.transport.drive !== null) return this.transport.when(time);
-    return hostOf(this, time);
+    if (this.dropped) {
+      if (time === this.droppedAt) return this.droppedTimestamp;
+      if (time > this.droppedAt || Number.isNaN(this.droppedAt)) return Number.POSITIVE_INFINITY;
+    }
+    return this.transport.when(time);
   }
 
   announce(
@@ -801,11 +810,16 @@ export class Mixer<I, O> implements Mix<I, O> {
   mute(opts?: VoiceFade): void {
     this.attached();
     const owners = opts?.at === 'rest' ? { ...opts, at: undefined } : opts;
-    for (const voice of this.cued) {
-      voice.written = true;
-      fadeVoice(this, voice, voice.holding === null ? opts : owners);
+    this.transport.hushed++;
+    try {
+      for (const voice of this.cued) {
+        voice.written = true;
+        fadeVoice(this, voice, voice.holding === null ? opts : owners);
+      }
+      record(this, 'mute', (stage) => stage.mix(this)?.mute(opts));
+    } finally {
+      this.transport.unhush();
     }
-    record(this, 'mute', (stage) => stage.mix(this)?.mute(opts));
   }
 
   touch(...subjects: [subject?: I]): void {

@@ -536,3 +536,15 @@ describe('a child cued into a span mid-frame', () => {
     expect(startOf(m, 'second')).toEqual([116]);
   });
 });
+
+it('cues an ordinary owner when a span’s wake listener calls owns', () => {
+  const m = mix<Row, Pose>(K);
+  m.sync(0);
+  m.onWake(() => m.owns({ name: 'ordinary' }));
+  const span = m.span({ name: 'fit', duration: 500 });
+  expect(span.result.budget).toBe(500);
+  expect(m.describe().voices.map(({ name, kind }) => [name, kind])).toEqual([
+    ['fit', 'span'],
+    ['ordinary', 'owner'],
+  ]);
+});
