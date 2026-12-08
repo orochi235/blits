@@ -142,7 +142,11 @@ function fitLinear(f) {
     if (worstErr > LINEAR_TOL * 0.9 && depth < 24) {
       split(a, worstAt, depth + 1);
       split(worstAt, b, depth + 1);
-    } else points.push([round(b), round(fb)]);
+    } else {
+      const x = round(b);
+      // A point next to a jump can round onto an endpoint. Keep the exact endpoint's value.
+      if (x > 0 && (x < 1 || b === 1)) points.push([x, round(fb)]);
+    }
   };
   split(0, 1, 0);
   const g = (u) => {
