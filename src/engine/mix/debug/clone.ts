@@ -263,6 +263,52 @@ function clonedView(v: ArrayBufferView, s: Scratch): unknown {
   return out;
 }
 
+/**
+ * Isolates shared buffers in a driver output already cloned from the live value. Native cloning
+ * preserves shared storage, so make those buffers, and the views onto them, independent.
+ */
+export function isolateShared(v: unknown, seen = new Map<object, unknown>()): unknown {
+  if (typeof v !== 'object' || v === null || typeof SharedArrayBuffer === 'undefined') return v;
+  if (seen.has(v)) return seen.get(v);
+  if (v instanceof SharedArrayBuffer) {
+    const bytes = new Uint8Array(v);
+    const buffer = new SharedArrayBuffer(bytes.length);
+    new Uint8Array(buffer).set(bytes);
+    seen.set(v, buffer);
+    return buffer;
+  }
+  if (ArrayBuffer.isView(v)) {
+    const name = typedArrayName.call(v);
+    const buffer = name === undefined ? dataViewBuffer.call(v) : typedArrayBuffer.call(v);
+    if (!(buffer instanceof SharedArrayBuffer)) return v;
+    const isolated = isolateShared(buffer, seen) as SharedArrayBuffer;
+    const out =
+      name === undefined
+        ? new DataView(isolated, dataViewOffset.call(v), dataViewLength.call(v))
+        : new (typedArrayKinds[name] as TypedArrayConstructor)(
+            isolated,
+            typedArrayOffset.call(v),
+            typedArrayLength.call(v),
+          );
+    seen.set(v, out);
+    return out;
+  }
+  seen.set(v, v);
+  if (v instanceof Map) {
+    const entries = [...v];
+    v.clear();
+    for (const [k, x] of entries) v.set(isolateShared(k, seen), isolateShared(x, seen));
+  } else if (v instanceof Set) {
+    const items = [...v];
+    v.clear();
+    for (const x of items) v.add(isolateShared(x, seen));
+  } else {
+    const out = v as Record<string, unknown>;
+    for (const key of Object.keys(out)) out[key] = isolateShared(out[key], seen);
+  }
+  return v;
+}
+
 function flexibleBuffer(buffer: ArrayBufferLike): boolean {
   try {
     return resizable?.call(buffer) === true;

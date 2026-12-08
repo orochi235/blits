@@ -18,6 +18,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- An any join can take a known start despite a member waiting on itself. Rewinding restores the answers an unfinished join had learned by that frame.
+- Booking refuses nonfinite or negative lookahead. Driver checks detect emissions into rolling logs while paused and retain independent copies of shared output bytes.
+
 - Quaternion half-turns keep the same arc under equivalent endpoint signs, and a tween easing callback can read another rotation without changing its arc. Angle tweens and keyframes agree at a half-turn, and angle channels reject nonfinite turns.
 
 - GPU timing keeps short fades smooth after long delays, packs signed zero delays together, and releases retired staging buffers even when every channel stays on the CPU.

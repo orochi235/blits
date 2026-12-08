@@ -1,10 +1,10 @@
 import { same } from '../../history/history.js';
-import { clone } from './clone.js';
+import { clone, isolateShared } from './clone.js';
 
 /** An output as it stands, so a driver that reuses one object in place keeps each frame's own. */
 export function snapshot(v: unknown): unknown {
   try {
-    return clone(v);
+    return isolateShared(clone(v));
   } catch {
     // Kept live, a reused output would compare equal to itself on every frame.
     return plainCopy(v, new Map());
@@ -16,6 +16,11 @@ function plainCopy(v: unknown, met: Map<object, unknown>): unknown {
   if (typeof v !== 'object' || v === null) return v;
   const had = met.get(v);
   if (had !== undefined) return had;
+  if (
+    ArrayBuffer.isView(v) ||
+    (typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer)
+  )
+    return isolateShared(v, met);
   const out = Array.isArray(v) ? new Array(v.length) : {};
   met.set(v, out);
   for (const k of Object.keys(v))
@@ -90,12 +95,11 @@ export class Baseline {
     return n === undefined ? undefined : this.last.slice(0, n);
   }
 
-  /** Whether the outputs are a log that grew, each frame's extending the last. */
+  /** Whether the outputs grow as a log or repeatedly shift as a bounded log. */
   get cumulative(): boolean {
+    if (this.whole !== null) return hasRing(this.whole, new Set());
     const n = this.lengths.length;
-    return (
-      this.whole === null && n > 1 && (this.lengths[n - 1] as number) > (this.lengths[0] as number)
-    );
+    return n > 1 && (this.lengths[n - 1] as number) > (this.lengths[0] as number);
   }
 }
 
@@ -114,6 +118,55 @@ function extends_(from: unknown[], to: unknown[]): boolean {
     if (has !== Object.hasOwn(to, i) || (has && !same(from[i], to[i]))) return false;
   }
   return true;
+}
+
+/** At least two observed shifts distinguish a rolling log from a single overlapping frame. */
+function hasRing(frames: unknown[], ancestors: Set<object>): boolean {
+  const last = frames.at(-1);
+  if (typeof last !== 'object' || last === null || ancestors.has(last)) return false;
+  if (Array.isArray(last) && last.length > 1 && rolling(frames)) return true;
+  if (ArrayBuffer.isView(last)) return false;
+  ancestors.add(last);
+  const nested = Object.keys(last).some((key) =>
+    hasRing(
+      frames.map((v) =>
+        typeof v === 'object' && v !== null && Object.hasOwn(v, key)
+          ? (v as Record<string, unknown>)[key]
+          : undefined,
+      ),
+      ancestors,
+    ),
+  );
+  ancestors.delete(last);
+  return nested;
+}
+
+function rolling(frames: unknown[]): boolean {
+  let before: unknown[] | undefined;
+  let shifts = 0;
+  for (const v of frames) {
+    if (!Array.isArray(v) || !indexed(v)) return false;
+    if (before !== undefined && !same(before, v)) {
+      if (v.length === before.length && shifted(before, v)) shifts++;
+      else if (shifts > 0 || !extends_(before, v)) return false;
+    }
+    before = v;
+  }
+  return shifts >= 2;
+}
+
+function shifted(before: unknown[], after: unknown[]): boolean {
+  for (let n = 1; n < before.length; n++) {
+    let k = 0;
+    while (
+      k + n < before.length &&
+      Object.hasOwn(before, k + n) === Object.hasOwn(after, k) &&
+      same(before[k + n], after[k])
+    )
+      k++;
+    if (k + n === before.length) return true;
+  }
+  return false;
 }
 
 /** An array at any path grew while keeping the samples it had already emitted. */
