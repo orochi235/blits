@@ -964,3 +964,4 @@
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D32","ruling":"fixed","why":"Arc part hit marks stop at scheduled retirement.","in":"e2e8cde7","date":"2026-12-08T00:11:43.986Z"}
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D25","ruling":"fixed","why":"The arc validates replacement parts before cueing.","in":"aa8f8567","date":"2026-12-08T00:11:44.965Z"}
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D34","ruling":"fixed","why":"Mark listings filter announcements from dropped transport siblings.","in":"7124eafe","date":"2026-12-08T00:11:46.092Z"}
+{"area":"core.fold.roles","commit":"fb06ced6e5359dfc4314b04fa218aaa3b49b0ea2","id":"D7","ruling":"fixed","why":"Cue snapshots its authored options before registering the role.","in":"bf5da372","date":"2026-12-08T00:17:58.149Z"}
