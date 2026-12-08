@@ -1,0 +1,1319 @@
+{
+ "area": "apps.playground.blits.compile",
+ "commit": "889a98c2a189b231418760642a5d20381c0d3bec",
+ "files": [
+  "apps/playground/src/blits/compile.ts",
+  "apps/playground/src/blits/events.ts",
+  "apps/playground/src/blits/outline.ts",
+  "apps/playground/src/blits/placed.ts",
+  "apps/playground/src/blits/scoreHeaders.ts",
+  "apps/playground/src/blits/stage.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.34562200000000004,
+   "minutes": 2.226183333333333,
+   "at": "2026-12-07T16:53:57.884Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.3128292,
+   "minutes": 3.9074666666666666,
+   "at": "2026-12-07T16:57:53.607Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3420316,
+   "minutes": 2.757233333333333,
+   "at": "2026-12-07T17:00:39.884Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Enabling solos duplicates named-score announcements in the full mix",
+   "where": "apps/playground/src/blits/compile.ts:87 (compile)",
+   "severity": "medium",
+   "scenario": "Load a composition with an announcement on a named score and two voices. The full mix and both solos announce it on the same transport. Named-score marks are shared, so the full mix sees three distinct copies and can book all three instead of one.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts",
+    "src/engine/marks/listed.ts",
+    "src/engine/time/transport/announce.ts",
+    "apps/playground/src/blits/events.ts",
+    "apps/playground/src/app/EventsPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "replaying shared announcements per mix",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+    "id": "D3",
+    "sightings": [
+     1,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D2",
+   "claim": "A solo can satisfy a named-score query with a copy of the querying voice",
+   "where": "apps/playground/src/blits/compile.ts:91 (compile)",
+   "severity": "medium",
+   "scenario": "Give a voice an authored start and an end anchor querying its own tag on an explicit score, with the first resolver and a later voice carrying the same tag. The full-only compile excludes the querying voice and picks the later start. The player compile adds a solo copy with a different handle, which the cross-mix query can pick at the earlier start, so enabling solos changes placement in the full mix.",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "size": "design",
+   "cause": "solo replicas share the authored score namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D4",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The letters stage renders combining accents in separate cells",
+   "where": "apps/playground/src/blits/stage.ts:16 (subjectsOf)",
+   "severity": "medium",
+   "scenario": "Paste decomposed `café` into the letters stage. The final e and its combining accent become separate subjects, and each subject is drawn in its own cell with a separate fillText call. The accent is detached from the e and the word occupies five cells instead of four.",
+   "fix": [
+    "apps/playground/src/blits/stage.ts",
+    "apps/playground/src/blits/pointer.ts",
+    "apps/playground/src/blits/load.ts",
+    "apps/playground/src/blits/edit.ts"
+   ],
+   "size": "function",
+   "cause": "code-point segmentation before per-cell rendering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+    "id": "D5",
+    "sightings": [
+     2
+    ],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D8",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "An empty event tag applies different filters to booking and draining.",
+   "where": "apps/playground/src/blits/events.ts:43 (EventLog.attach)",
+   "severity": "low",
+   "scenario": "A caller sets the public tag to the empty string and attaches a build. The booker receives no tag and takes every event, while drain receives the empty tag and takes only events explicitly tagged with it. Remaining sent events are left queued because the cleanup also checks tag truthiness.",
+   "size": "line",
+   "cause": "mixing truthiness and undefined checks for the same tag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+    "id": "D7",
+    "sightings": [
+     1
+    ],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D16",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Read-only score builds still announce themselves to the debug panel.",
+   "where": "apps/playground/src/blits/compile.ts:81 (compile)",
+   "severity": "medium",
+   "scenario": "Open the debug panel and edit a composition, causing the score and course to compile with `listed: false` → each mix constructor still emits an add event to the registry before the compile emits a gone event. Subscribers observe the temporary mixes and process both events even though these builds are intended to stay off the panel.",
+   "fix": [
+    "src/types/mix.ts",
+    "src/engine/mix/mixer.ts"
+   ],
+   "size": "design",
+   "cause": "visibility applied after registration",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+    "id": "D8",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.compile",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D18",
+     "sightings": [
+      5
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D6",
+   "claim": "Disposing the player leaves its booker hooked",
+   "where": "apps/playground/src/blits/events.ts:32 (EventLog)",
+   "severity": "low",
+   "scenario": "Unmount a player with future bookings. Player.list(false) closes the mixes, which only removes them from the panel. The log cancels the booker only on a subsequent attach, so pending bookings remain uncanceled and a retained transport can keep calling into the disposed player.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/app/App.tsx"
+   ],
+   "size": "function",
+   "cause": "booking lifecycle lacks teardown",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+    "id": "D23",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Unnamed builds create unnamed mixes for the score and diagrams",
+   "where": "apps/playground/src/blits/compile.ts:83 (compile)",
+   "severity": "low",
+   "scenario": "Open the Score or Flow tab. Its auxiliary composition build omits opts.name, and compile creates the full mix and any solos without names. CLAUDE.md requires a name for every mix, including those created by demo code.",
+   "size": "line",
+   "cause": "optional caller name passed through without a default",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/compile.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+    "id": "D26",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A generated solo score can reuse an authored score.",
+   "where": "apps/playground/src/blits/compile.ts:136 (soloScoresOf)",
+   "severity": "low",
+   "scenario": "Use both beat and beat · solo v1 as score names in a composition with voice id v1. Compiling its solos puts the solo copy of beat on the full mix's beat · solo v1 score. Queries on that score can now resolve against the other mix, defeating the isolation the rewrite is meant to provide.",
+   "size": "function",
+   "cause": "generated score names are not checked against authored names",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Fitted nested spans place their budget and hits using the authored seek.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:54 (headerOf)",
+   "severity": "medium",
+   "scenario": "Put a span with a 500 ms budget, a hit at 200 ms and seek set to 100 ms inside another span. When the parent lays out the pending inner span, the fitter sets its start reading to zero. At effective rate 1, the score puts the budget and hit 400 ms and 100 ms after the inner span starts, while its fitted clock reaches them at 500 ms and 200 ms.",
+   "size": "function",
+   "cause": "the header uses authored seek after fitting replaces the clock origin",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   },
+   "fix": [
+    "src/engine/voice/handle.ts",
+    "src/types/voice.ts"
+   ]
+  },
+  {
+   "id": "D10",
+   "claim": "An outer owner masks an inner group's fade when both end together.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:82 (cutUnder)",
+   "severity": "medium",
+   "scenario": "Put a freezing child clip inside a group that fades out from 800 to 1000 ms. Make that group the last child of an owner with no separate fade. The outer owner ends at 1000 ms too. Since its header comes first, the child clip is drawn with a hard cut at 1000 ms even though the inner group fades it from 800 ms.",
+   "size": "line",
+   "cause": "equal end times keep the first header regardless of fade length",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "A group header misdraws a fade-in interrupted by a fade-out.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:39 (headerOf)",
+   "severity": "medium",
+   "scenario": "Give a group starting at 0 a linear 1000 ms fade-in and anchor its 400 ms fade-out to begin at 400 ms. The engine leaves the in mark absent and fades from the weight reached at 400 ms. The header falls back to the 1000 ms fade-in and draws intersecting ramps that keep rising after 400 ms.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/HeaderLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/geometry.ts"
+   ],
+   "size": "design",
+   "cause": "the header has no representation for the weight where a fade reverses",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Authored announcements follow host time when playback speed changes.",
+   "where": "apps/playground/src/blits/compile.ts:92 (compile)",
+   "severity": "medium",
+   "scenario": "Place an announced beat at 1000 ms and anchor a voice to it. Play at 2× from time zero. The compiler passes 1000 as a host timestamp, so the beat occurs around score time 2000 ms while the score still draws it at 1000 ms. An anchor that resolves from the announcement under that pace reads the shifted score time as well.",
+   "fix": [
+    "src/engine/time/transport/announce.ts",
+    "apps/playground/src/blits/composition.ts"
+   ],
+   "size": "design",
+   "cause": "a composition timestamp is passed to a host-timestamp API",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "A stopped group's hit at its initial reading is booked but omitted from the score.",
+   "where": "apps/playground/src/blits/scoreHeaders.ts:71 (hitTimes)",
+   "severity": "low",
+   "scenario": "Start a rate-zero owner at time zero with a hit at local time zero and a child that stays held. The initial booker scan reaches local time zero and timeAt returns the owner's start for that hit. The header rejects every hit at rate zero, so it shows no tick for the booked hit.",
+   "size": "function",
+   "cause": "positive-rate gate excludes the stopped clock's initial hit",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Invalid packed RGB key values silently become other colors",
+   "where": "apps/playground/src/blits/spec.ts:187 (mixedStop)",
+   "severity": "low",
+   "scenario": "Import a key patch whose color is 16711680.5 or -1. The loader accepts finite numbers and mixedStop passes the value to oklab, whose bitwise extraction silently yields red or white. The same invalid packed RGB in a function patch is reported as a fault. Key patches should report the invalid color instead of drawing a coerced one.",
+   "size": "function",
+   "cause": "key color conversion skips packed RGB validation",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/load.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Invalid weight-expression results bypass the voice fault handler",
+   "where": "apps/playground/src/blits/spec.ts:85 (specOf)",
+   "severity": "medium",
+   "scenario": "Set a voice's weight expression to () => undefined, or omit a return in one branch of a subject-dependent expression. The compiler sees a function and its runtime wrapper sees no exception. The mixer computes NaN for affected subjects and the fault readout stays empty. The author should see a weight fault, and those subjects should receive the zero fallback used when the expression throws.",
+   "size": "function",
+   "cause": "expression weight lacks return-value validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D8",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "A motion can accept an option that its constructor silently ignores",
+   "where": "apps/playground/src/blits/spec.ts:277 (patchOf)",
+   "severity": "medium",
+   "scenario": "Import a glide for offset with from [0, 0] and to [100, 0] and no velocity. The compiler explicitly validates and accepts to, but glide only reads its initial position and velocity, leaving the subject at [0, 0] with no indication that to was ignored. A tween's velocity is accepted by the same path and also ignored.",
+   "size": "function",
+   "cause": "per-subject option names shared across motion kinds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D12",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "Vector glide bounds compile but cannot round-trip through composition files",
+   "where": "apps/playground/src/blits/spec.ts:281 (patchOf)",
+   "severity": "medium",
+   "scenario": "An offset glide with bounds [[0, 0], [100, 100]] passes the compiler's pair-of-vectors check and plays with those bounds. Saving and reopening the same composition fails because the load option validator allows only flat arrays of numbers. Scalar glide bounds survive the same workflow.",
+   "fix": [
+    "apps/playground/src/blits/composition.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "motion bounds shapes differ between compiler and file schema",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D13",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Reversed glide bounds pass validation",
+   "where": "apps/playground/src/blits/spec.ts:163 (boundsRefusalOf)",
+   "severity": "low",
+   "scenario": "Load a scalar glide starting at 50 with zero velocity and bounds [100, 0]. The compiler accepts both endpoints and the glide treats 50 as below the alleged minimum, springing toward 100 despite the incompatible maximum. The bounds should be rejected as an inverted interval.",
+   "size": "function",
+   "cause": "bound shape checked without endpoint ordering",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D14",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Keyframes silently wrap colors outside the authored RGB range",
+   "where": "apps/playground/src/blits/spec.ts:185 (mixedStop)",
+   "severity": "medium",
+   "scenario": "Import keys with a stop delta of `{ \"color\": 16711680.5 }`. The loader accepts the finite number, then the bitwise RGB conversion truncates it and the voice displays red. A function patch returning the same value reports an invalid color. Keys should flag the invalid stop as well.",
+   "size": "function",
+   "cause": "RGB validation is missing before keyframe conversion",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/spec.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "Bounded glides accept an inverted interval and settle at the wrong edge",
+   "where": "apps/playground/src/blits/spec.ts:159 (boundsRefusalOf)",
+   "severity": "medium",
+   "scenario": "Import a scalar glide with `from: 5`, `velocity: 0`, and `bounds: [10, 0]`. Shape checking accepts the pair. The motion treats 10 as the lower edge and chooses it because the coast ends at 5, even though it is above the specified upper edge. Report the invalid interval before building the motion.",
+   "size": "function",
+   "cause": "bounds check verifies shape without checking edge order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D9",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Misspelled motion options are accepted and silently ignored",
+   "where": "apps/playground/src/blits/spec.ts:275 (patchOf)",
+   "severity": "low",
+   "scenario": "Import a spring with `opts: { \"to\": 1, \"dampng\": 2 }`. The finite value passes validation and is forwarded to spring, which reads damping and uses its default of 26. The composition plays differently from the supplied settings without reporting the unknown option.",
+   "size": "function",
+   "cause": "option validation checks values without checking the keys for each motion kind",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D22",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D10",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Tween velocity is accepted but has no effect.",
+   "where": "apps/playground/src/blits/spec.ts:275 (patchOf)",
+   "severity": "low",
+   "scenario": "Load a tween with `from: 0`, `to: 180`, `ms: 1000`, and `velocity: 720` on turn → the playground validates velocity as a supported option and reports no error, while the tween constructor ignores it. Unsupported options should be rejected so an authored setting cannot disappear silently.",
+   "size": "function",
+   "cause": "shared option validation ignores the motion kind",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D24",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D14",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "A voice weight that returns the wrong type is silently coerced.",
+   "where": "apps/playground/src/blits/spec.ts:86 (specOf)",
+   "severity": "medium",
+   "scenario": "Enter `() => true` as the weight on a voice that writes turn → the expression compiles without a fault and the mixer multiplies the boolean into a full weight of 1. An accidental boolean result should register a field fault and use the zero fallback instead of turning the voice fully on.",
+   "size": "function",
+   "cause": "weight compilation omits return-value validation",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/spec.ts",
+    "apps/playground/src/blits/course.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D25",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D15",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Vector glide bounds are accepted by the compiler but cannot be loaded",
+   "where": "apps/playground/src/blits/spec.ts:280 (patchOf)",
+   "severity": "medium",
+   "scenario": "Author an offset glide with `from: [0, 0]`, `velocity: [1, 1]`, and `bounds: [[0, 0], [10, 10]]`. The bounds check in the compiler requires this pair of vectors, but the composition option type and loader permit only flat numeric arrays. The bounded glide cannot survive import as a playground composition.",
+   "fix": [
+    "apps/playground/src/blits/composition.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "motion option schema and compiler disagree about bounds",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D18",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A color tween with a failing duration expression falls back to a vector",
+   "where": "apps/playground/src/blits/spec.ts:149 (fallbackOf)",
+   "severity": "medium",
+   "scenario": "A tween on color uses an ms expression that throws or returns zero → the fault is recorded but the tween receives four zeros as its duration instead of the positive one-frame fallback used for other channels.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "size": "line",
+   "cause": "color fallback bypasses the duration case",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D29",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D20",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D1",
+      "sightings": [
+       1,
+       2,
+       3
+      ],
+      "from": {
+       "area": "apps.playground.blits.spec",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D1",
+       "sightings": [
+        1,
+        3,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A blank score changes which voices can answer an anchor",
+   "where": "apps/playground/src/blits/spec.ts:112 (markInto)",
+   "severity": "medium",
+   "scenario": "Import two voices on score \"\" and give the second a start anchor of {\"after\":{\"name\":\"first\",\"score\":\"\"}} → the loader accepts the score and the editor matches it, but the cued first voice loses its score and the second waits indefinitely. The cue should preserve the score used by the query.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "size": "line",
+   "cause": "truthiness check on an optional string",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D30",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D21",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D2",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.spec",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D3",
+       "sightings": [
+        1,
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "An invalid numeric color becomes an opaque black contribution",
+   "where": "apps/playground/src/blits/spec.ts:211 (patchOf)",
+   "severity": "medium",
+   "scenario": "A function patch writes color from an invalid calculation such as 0 / 0 → mixedDelta sends NaN through the packed RGB conversion, where bitwise coercion turns it into opaque black. The subsequent finite-number check sees valid OKLab components, so it reports no fault and the default replace rule paints black. The authored color should be validated before conversion so it can use the invalid-write fallback.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "size": "function",
+   "cause": "color validation runs after lossy coercion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D32",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D23",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D6",
+      "sightings": [
+       1
+      ],
+      "from": {
+       "area": "apps.playground.blits.spec",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D11",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Keyframe playback ignores the selected channel interpolation.",
+   "where": "apps/playground/src/blits/spec.ts:179 (patchOf)",
+   "severity": "medium",
+   "scenario": "With the default ink color channel, create red and blue keys. The timeline interpolates around the hue with mixHex, but the generated keys patch receives neither the kit nor a channel interpolator and playback interpolates the raw OKLab components. The midpoint loses the hue and chroma the selected ink channel is meant to preserve.",
+   "size": "line",
+   "cause": "keyframe patch construction drops the channel kit",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D33",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D24",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D8",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.spec",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D17",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A valid scalar glide bounds option is rejected as a nonnumber.",
+   "where": "apps/playground/src/blits/spec.ts:253 (patchOf)",
+   "severity": "medium",
+   "scenario": "Import a glide on scale with opts `{from:1,velocity:2,bounds:[0,2]}`. The composition loader accepts the numeric pair, and blits glide accepts it as min and max. The spec builder treats bounds as a scalar field and leaves the voice uncued.",
+   "size": "function",
+   "cause": "generic numeric motion validation rejects the bounds tuple",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D34",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D25",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D9",
+      "sightings": [
+       1,
+       2
+      ],
+      "from": {
+       "area": "apps.playground.blits.spec",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D18",
+       "sightings": [
+        3,
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Color functions that return nonfinite values contribute black without raising a runtime fault.",
+   "where": "apps/playground/src/blits/spec.ts:158 (mixedDelta)",
+   "severity": "medium",
+   "scenario": "A function patch declaring color computes color: 0 / 0 for a subject. OKLab conversion bitwise-coerces NaN to black before patchOf checks the output, so the value passes validation and paints black. A malformed color should be reported and fall back like a nonfinite turn.",
+   "size": "function",
+   "cause": "packed RGB conversion precedes validation",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D36",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D27",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D11",
+      "sightings": [
+       1,
+       3
+      ],
+      "from": {
+       "area": "apps.playground.blits.spec",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D21",
+       "sightings": [
+        4,
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The replace-color documentation promises a weighted fade, but the color switches abruptly.",
+   "where": "apps/playground/src/blits/kit.ts:125 (ColorRuleSpec)",
+   "severity": "low",
+   "scenario": "Follow the comment's description and fade in an unroled replace-color voice over another color → the new color snaps in at the mix's weight band instead of easing with weight. The selected last channel has no rest or scale, so the fold switches the contribution on at its threshold.",
+   "size": "line",
+   "cause": "replace rule documentation describes continuous weighting",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D37",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D28",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D13",
+      "sightings": [],
+      "from": {
+       "area": "apps.playground.blits.spec",
+       "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+       "id": "D24",
+       "sightings": [
+        5
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Sparse vector results pass motion and patch value validation.",
+   "where": "apps/playground/src/blits/spec.ts:144 (refusalOf)",
+   "severity": "medium",
+   "scenario": "Return `Array(2)` from an offset tween's target expression, or as the offset of a function patch → the length is right and every skips both holes, so the validation accepts the value instead of recording a fault and using the fallback. The motion and vector fold consume non-numeric axes.",
+   "size": "line",
+   "cause": "Array.every skips holes",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/blits/spec.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D43",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D34",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D23",
+      "sightings": [
+       2,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "A target expression can silently select subjects it meant to exclude.",
+   "where": "apps/playground/src/blits/spec.ts:76 (specOf)",
+   "severity": "low",
+   "scenario": "A target expression adapted from string-valued subject data returns `\"false\"` for an excluded subject → the compiler's generic boolean type adds no runtime check, and the engine treats the nonempty string as an affirmative answer. The wrong return type should count as a fault and use the false fallback.",
+   "size": "line",
+   "cause": "target return values bypass the existing result validator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.kit",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D44",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.blits.spec",
+     "commit": "fdef09c2b0707a738f4a7fa0ba1894c40938540a",
+     "id": "D35",
+     "sightings": [],
+     "from": {
+      "area": "apps.playground.blits.cueGroups",
+      "commit": "6e4e9b8bb22c1a82ce9f43e061de1b65fc8a5214",
+      "id": "D24",
+      "sightings": [
+       2
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "Duplicate writes in an imported function patch fold the same value twice",
+   "where": "apps/playground/src/blits/spec.ts:264 (patchOf)",
+   "severity": "low",
+   "scenario": "Import a function patch whose writes are `[\"turn\", \"turn\"]` and whose at function returns `{ turn: 30 }`. The loader accepts both entries. The general fold visits the turn slot twice and the default sum rule produces 60 degrees from one voice.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "line",
+   "cause": "function patch writes are passed through without deduplication",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "A function patch with all write boxes unchecked compiles but fails to reload",
+   "where": "apps/playground/src/blits/spec.ts:264 (patchOf)",
+   "severity": "medium",
+   "scenario": "Uncheck the last channel in a function patch's writes editor. The spec passes the empty array to blits and reports no field error, while the loader rejects a saved composition containing that same patch. The editor and loader disagree about whether a patch can write zero channels.",
+   "fix": [
+    "apps/playground/src/blits/spec.ts",
+    "apps/playground/src/app/PatchPanel.tsx",
+    "apps/playground/src/blits/load.ts"
+   ],
+   "size": "function",
+   "cause": "function patch construction and loading use different writes validation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D5",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Function patches accept arrays where the authoring format requires packed RGB.",
+   "where": "apps/playground/src/blits/spec.ts:248 (patchOf)",
+   "severity": "medium",
+   "scenario": "Declare a function patch that writes color and returns `{ color: [0, 0, 0, 1] }`. The playground applies opaque black without recording a fault. Authored color must be an integer in the packed RGB range, as it is for keys.",
+   "size": "function",
+   "cause": "authored colors are checked using the folded value's shape",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D7",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "An exception while reading a function patch result bypasses the voice fault counter.",
+   "where": "apps/playground/src/blits/spec.ts:248 (patchOf)",
+   "severity": "medium",
+   "scenario": "Return `{ get glow() { throw new Error(\"missing glow\") } }` from a function patch that writes glow. The expression successfully returns the object, then the playground's validation throws while reading the getter outside the expression guard. The bulk pull fails and the previous stage frame stays visible instead of recording the voice fault and continuing with the other voices.",
+   "size": "function",
+   "cause": "reading and validating returned properties happens outside the runtime fault guard",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D11",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "An invalid function result still participates in a role handoff.",
+   "where": "apps/playground/src/blits/spec.ts:260 (patchOf)",
+   "severity": "medium",
+   "scenario": "Give two active voices the same role and weight 1. One writes scale 3 and the other accidentally returns a string for scale. The validator counts the fault but substitutes scale 1, so the handoff interpolates to scale 2. If the invalid channel rests by going unwritten, the healthy member keeps scale 3.",
+   "size": "line",
+   "cause": "rest inserted as a contribution before role interpolation",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D13",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D39",
+   "claim": "A loaded empty role is silently stripped from plain voices.",
+   "where": "apps/playground/src/blits/spec.ts:104 (specOf)",
+   "severity": "low",
+   "scenario": "Load two voices with role set to the empty string and each writing scale 2 at full weight. The loader accepts both strings and the editor sees a role as present. specOf omits the role, so the numeric contributions multiply to 4 instead of folding together as one role at scale 2.",
+   "size": "line",
+   "cause": "truthiness check on an optional role string",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.spec",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D14",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D40",
+   "claim": "An authored score can collide with a generated solo score.",
+   "where": "apps/playground/src/blits/compile.ts:140 (soloScoresOf)",
+   "severity": "medium",
+   "scenario": "Load a voice with id `a` on score `intro`, and an authored mark on score `intro · solo a`. The mark and the solo's copy of `intro` now share a score on the same transport. An explicit query for `intro` in solo `a` can pick the unrelated authored mark. The two scores should resolve independently.",
+   "size": "function",
+   "cause": "generated names share the authored score namespace",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D14",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D41",
+   "claim": "Solo copies of named announcements appear in the full mix's event log.",
+   "where": "apps/playground/src/blits/compile.ts:94 (compile)",
+   "severity": "medium",
+   "scenario": "Compile with solos and one authored announcement such as `beat` on score `intro`. Each solo announces a copy on its renamed score. The full mix's mark list still includes every scored announcement on the transport, and its unfiltered booker books those copies as well. One authored announcement consequently produces an extra row and booking per solo in the full mix's Events panel.",
+   "fix": [
+    "apps/playground/src/blits/events.ts",
+    "apps/playground/src/app/EventsPanel.tsx"
+   ],
+   "size": "design",
+   "cause": "renaming isolates anchor queries but not mark enumeration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D16",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D42",
+   "claim": "Read-only compiles announce temporary mixes to panel subscribers.",
+   "where": "apps/playground/src/blits/compile.ts:130 (compile)",
+   "severity": "medium",
+   "scenario": "Edit a score with a registry subscriber attached. The placement and flow compiles use listed:false, but each mix is registered at construction and emits an add event before close emits gone. A subscriber sees the temporary mixes on every edit even though listed:false promises to keep read-only mixes off the list.",
+   "fix": [
+    "src/engine/mix/mixer.ts",
+    "src/types/mix.ts",
+    "src/engine/mix/debug/watch.ts"
+   ],
+   "size": "design",
+   "cause": "unlisting happens after synchronous registration",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.blits.stage",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D19",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.blits.stage",
+  "commit": "baa8bd813ea4bff8af1e4e0cbc8c377a0bbd083b",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.6773644000000001,
+    "minutes": 4.513633333333333,
+    "at": "2026-12-07T14:22:18.574Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 16
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.4656236,
+    "minutes": 3.21505,
+    "at": "2026-12-07T14:25:32.270Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.48888159999999997,
+    "minutes": 3.6298,
+    "at": "2026-12-07T14:29:11.029Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 14
+   }
+  ]
+ },
+ "lines": 461
+}
