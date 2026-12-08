@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { watched } from '@msb235/blits';
 import { expect, it, vi } from 'vitest';
+import { setHeld } from '../loop';
 import { fakeClock } from '../test-clock';
 import run from './scrubbing';
 
@@ -29,5 +30,105 @@ it('keeps the left edge seekable after a delayed mount and a rewind', () => {
     stop();
     root.remove();
     undo();
+  }
+});
+
+function guide() {
+  const undo = fakeClock();
+  vi.advanceTimersByTime(1500);
+  const root = document.body.appendChild(document.createElement('div'));
+  const stop = run(root);
+  const slider = root.querySelector('input');
+  const dot = root.querySelector<HTMLButtonElement>('.scrub-dot');
+  const mix = watched()
+    .entries()
+    .find((entry) => entry.name === 'scrubbing')?.mix;
+  if (!slider || !dot || !mix) throw new Error('scrubbing guide did not start');
+  const seek = (value: string) => {
+    slider.value = value;
+    slider.dispatchEvent(new Event('input'));
+  };
+  const finish = () => {
+    stop();
+    root.remove();
+    undo();
+  };
+  return { root, stop, slider, dot, mix, seek, finish };
+}
+
+it('cleans up a reused root and plays a hop clicked before the first animation frame', () => {
+  const { root, stop, dot, finish } = guide();
+  try {
+    dot.click();
+    vi.advanceTimersByTime(120);
+    expect(parseFloat(dot.style.transform.slice('translateY('.length))).toBeLessThan(-10);
+    stop();
+    expect(root.childElementCount).toBe(0);
+    const again = run(root);
+    try {
+      expect(root.querySelectorAll('.scrub-dot')).toHaveLength(7);
+    } finally {
+      again();
+    }
+  } finally {
+    finish();
+  }
+});
+
+it('holds the keyboard range through separate input and change events until blur', () => {
+  const { slider, mix, seek, finish } = guide();
+  try {
+    vi.advanceTimersByTime(1000);
+    const latest = slider.max;
+    const older = String(Number(latest) - 500);
+    slider.focus();
+    seek(older);
+    slider.dispatchEvent(new Event('change'));
+    vi.advanceTimersByTime(64);
+    expect(slider.value).toBe(older);
+    expect(slider.max).toBe(latest);
+    seek(latest);
+    expect(mix.now).toBe(Number(latest));
+    slider.blur();
+    vi.advanceTimersByTime(64);
+    expect(mix.now).toBeGreaterThan(Number(latest));
+  } finally {
+    finish();
+  }
+});
+
+it('draws immediately after a seek while the stage is paused', () => {
+  const { root, slider, dot, seek, finish } = guide();
+  try {
+    vi.advanceTimersByTime(500);
+    setHeld(root, true);
+    const previous = dot.style.transform;
+    seek(slider.min);
+    expect(dot.style.transform).not.toBe(previous);
+  } finally {
+    finish();
+  }
+});
+
+it.each(['pointerup', 'blur'] as const)('resumes when a drag ends with %s', (event) => {
+  const { slider, mix, seek, finish } = guide();
+  try {
+    vi.advanceTimersByTime(1000);
+    const latest = slider.max;
+    slider.dispatchEvent(
+      new PointerEvent('pointerdown', { pointerId: 1, button: 0, isPrimary: true }),
+    );
+    seek(slider.min);
+    seek(latest);
+    if (event === 'blur') {
+      window.dispatchEvent(new Event('blur'));
+      window.dispatchEvent(new Event('focus'));
+    } else {
+      window.dispatchEvent(new PointerEvent(event, { pointerId: 1 }));
+    }
+    vi.advanceTimersByTime(64);
+    expect(mix.now).toBeGreaterThan(Number(latest));
+  } finally {
+    finish();
   }
 });
