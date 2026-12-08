@@ -177,12 +177,10 @@ class Block {
 
   /** Keeps fade origins near the end of the envelope so f32 preserves short fades after long waits. */
   follow(now: number, reduced: boolean): void {
-    const fading =
-      this.shown !== null &&
-      !reduced &&
-      fadeEnd(this.voice, now) - this.latest < (this.voice.fade.in ?? 0);
-    if (!this.stale && (!fading || now === this.anchor)) return;
-    this.lay(now);
+    const end = fadeEnd(this.voice, now);
+    const fading = this.shown !== null && !reduced && end - this.latest < (this.voice.fade.in ?? 0);
+    if (!this.stale && (!fading || end === this.anchor)) return;
+    this.lay(end);
     if (this.dirty === Dirty.NONE) this.dirty = Dirty.SHOWN;
   }
 

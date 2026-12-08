@@ -170,12 +170,12 @@ describe('voice table', () => {
     const four = [0, 1, 2, 3].map((x) => ({ x }));
     // Origins at 0, 100, 200 and 300: the last subject's fade in ends at 700.
     const at = staggered({ loop: true, weight: 0.5, fade: { in: 400 } }, four);
-    // The block is made, and anchored, at 100.
+    // While fading, the block's origins are relative to the end of the fade interval.
     expect((at(100).bits[Col.FLAGS] as number) & Flag.FADE).toBe(Flag.FADE);
     const fading = at(500);
     expect((fading.bits[Col.FLAGS] as number) & Flag.FADE).toBe(Flag.FADE);
     expect(fading.rows[Col.FADE_IN]).toBe(400);
-    expect(fading.rows[Col.FADE_END]).toBe(400);
+    expect(fading.rows[Col.FADE_END]).toBe(0);
     expect(fading.rows[Col.WEIGHT]).toBe(0.5);
     const done = at(800);
     expect((done.bits[Col.FLAGS] as number) & Flag.FADE).toBe(0);
