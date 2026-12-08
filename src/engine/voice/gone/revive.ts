@@ -9,7 +9,7 @@ import { handle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { leftCount, type Past } from '../../time/origin.js';
-import { playable, roleOf } from '../cue.js';
+import { motionChannel, playable, roleOf } from '../cue.js';
 import { VoiceHandle } from '../handle.js';
 import { trackStaggers } from '../stagger/ledger.js';
 import { type PackedStaggers, Staggers } from '../stagger/staggers.js';
@@ -263,6 +263,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   if (revive === undefined) throw new Error('blits: a paged voice needs history.revive');
   const spec = roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as });
   playable(mix, spec);
+  motionChannel(mix, spec.patch, true);
   const voice = new Voice<I, O>(
     id,
     spec,
