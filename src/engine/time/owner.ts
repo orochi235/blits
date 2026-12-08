@@ -159,9 +159,8 @@ export function ownWeight<I, O>(
   base: (owner: Voice<I, O>) => number,
 ): number {
   const b = typeof owner.spec.weight === 'function' ? base(owner) * owner.weight : owner.weight;
-  return clampWeight(
-    b * voiceEnvelope(owner, reduced, now, shownFrom(owner, startedAt(owner, now))),
-  );
+  const start = startedAt(owner, now);
+  return clampWeight(b * voiceEnvelope(owner, reduced, now, shownFrom(owner, start, start)));
 }
 
 /** What every owner above a voice multiplies into its weight. */
