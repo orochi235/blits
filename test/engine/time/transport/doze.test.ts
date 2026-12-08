@@ -272,3 +272,15 @@ describe('a read ahead past a retarget made in a sleep and one timed before its 
     expect(at(2050)).toBeCloseTo(20, 6);
   });
 });
+
+it('reads a sleeping set after an explicit set at the wake time', () => {
+  const { m, at } = rig();
+  const p = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+  const h = m.cue({ patch: p, subjects: [part] });
+  at(1000);
+  expect(m.inert).toBe(true);
+  h.set(part, 10);
+  h.set(part, 20, 2000);
+  expect(m.project(2000).probe(part).x).toBe(10);
+  expect(at(2000)).toBe(10);
+});
