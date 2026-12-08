@@ -1,0 +1,306 @@
+{
+ "area": "apps.playground.widgets.MixerDesk",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css",
+  "apps/playground/src/widgets/MixerDesk/MixerDesk.stories.tsx",
+  "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx",
+  "apps/playground/src/widgets/MixerDesk/index.ts",
+  "apps/playground/src/widgets/MixerDesk/layout.ts",
+  "apps/playground/src/widgets/MixerDesk/types.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1160928,
+   "minutes": 1.0200666666666667,
+   "at": "2026-12-07T02:19:39.238Z",
+   "findings": 7
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.08943240000000001,
+   "minutes": 1.0897333333333332,
+   "at": "2026-12-07T02:20:46.658Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.0929644,
+   "minutes": 0.9319333333333333,
+   "at": "2026-12-07T02:21:44.470Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.098736,
+   "minutes": 1.0619666666666667,
+   "at": "2026-12-07T02:22:49.056Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.09929079999999998,
+   "minutes": 0.9255666666666666,
+   "at": "2026-12-07T02:23:45.192Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Selecting a strip breaks the visible bus lines through its column",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css:64 (.strip.picked .hit)",
+   "severity": "medium",
+   "scenario": "Select the warm strip in Lit → its opaque highlight is painted over every horizontal bus line in that column, including buses it does not tap. The buses should remain continuous when a strip is highlighted.",
+   "fix": [
+    "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+   ],
+   "size": "design",
+   "cause": "strip highlights paint above the bus layer",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A group loses its live weight when its label needs the same space",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:95 (MixerDesk)",
+   "severity": "medium",
+   "scenario": "Open Lit at its default width of 360 → the two-strip crossfade pair has room for 12 characters, so its visible text drops the 1.00 weight and its tooltip contains only the name. The live weight should remain available when the label is shortened.",
+   "size": "function",
+   "cause": "overflow fallback discards the weight from every representation",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Switching desk presets leaves the story reporting an invisible selection",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.stories.tsx:56 (Picking)",
+   "severity": "low",
+   "scenario": "Select warm in the lit Controls preset, then switch to crowded → the heading still reports warm even though the new desk has no such strip or group. Switching back also resurrects that selection. The story should clear a selection that is absent from the current desk.",
+   "size": "function",
+   "cause": "selection state survives desk replacement without validating the id",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Keyboard users cannot clear the story's selection",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:46 (MixerDesk)",
+   "severity": "medium",
+   "scenario": "In Lit, tab to a strip and press Enter → the strip is selected. A pointer user can return the story to “picked: none” by clicking the SVG background, but the strip and group keyboard handlers only select IDs. Clearing should also be available from the keyboard.",
+   "size": "function",
+   "cause": "null selection is emitted only by the background click handler",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Truncation can display a replacement glyph inside a name",
+   "where": "apps/playground/src/widgets/MixerDesk/layout.ts:71 (clipped)",
+   "severity": "low",
+   "scenario": "Give a bus the label `Level 🎚️ Live` → the seven-code-unit prefix keeps only the emoji's high surrogate, so the visible name contains a replacement glyph before the ellipsis. Truncation should keep complete characters.",
+   "size": "function",
+   "cause": "truncation slices UTF-16 code units",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Repeated bus IDs make a tap look stronger than its meter",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:156 (MixerDesk)",
+   "severity": "low",
+   "scenario": "Supply a strip with `taps: ['scale', 'scale']` and `level: 0.5` → two circles with the same key are drawn at the same junction. Their fills composite to 75% opacity while the meter shows 50%. One junction should show the strip's given weight.",
+   "size": "line",
+   "cause": "one circle is rendered per array entry instead of per bus",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Long bus readouts spill out of the rule box",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:83 (MixerDesk)",
+   "severity": "medium",
+   "scenario": "Render a folded offset of `12345678.0, -12345678.0` → the right-aligned readout has roughly 89 pixels before the left edge of the rule box, and the text extends left over the last strip column. The full value should be available without crossing into the strip.",
+   "size": "function",
+   "cause": "folded readout is rendered with no width constraint",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/MixerDesk/layout.ts",
+    "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css"
+   ]
+  },
+  {
+   "id": "D8",
+   "claim": "Wide strip names can overlap group brackets or extend above the desk.",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx:146 (MixerDesk)",
+   "severity": "low",
+   "scenario": "A strip named `WWWWWWWWWWWW` passes the 13-character cap unchanged. The rotated 12 px text is wider than the roughly 86 px available above the ungrouped label baseline and clips at the SVG edge. With a group, it extends into the bracket area. The label should fit its allocated band.",
+   "size": "function",
+   "cause": "character cap ignores rendered text width",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/MixerDesk/layout.ts",
+    "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css"
+   ]
+  },
+  {
+   "id": "D9",
+   "claim": "Hovering over a strip obscures the bus lines beneath it.",
+   "where": "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css:59 (.strip:hover .hit)",
+   "severity": "medium",
+   "scenario": "Hover or select the Warm strip in the Lit story → its opaque hit rectangle paints over every horizontal bus in that column, including the buses Warm never taps. The highlight should preserve the continuous bus lines and their connections to the taps.",
+   "fix": [
+    "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+   ],
+   "size": "function",
+   "cause": "opaque hit rectangle paints after the buses",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     4,
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 522
+}

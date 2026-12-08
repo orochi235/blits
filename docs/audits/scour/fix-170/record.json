@@ -1,0 +1,184 @@
+{
+ "run": 170,
+ "area": "apps.playground.widgets.MixerDesk",
+ "commit": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:51:24.890Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/layout.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/layout.ts",
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/layout.ts",
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/MixerDesk/MixerDesk.stories.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    },
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed cdb46f4b97 (guided)",
+     "sha": "cdb46f4b97"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour170-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 22,
+     "total": 22
+    },
+    "tip": "24ae9de88d120ade4028581469cf646bba3b836b"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 19.214183333333335,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 170,
+   "area": "apps.playground.widgets.MixerDesk"
+  },
+  {
+   "run": 171,
+   "area": "apps.playground.app.VoiceColumn"
+  },
+  {
+   "run": 172,
+   "area": "apps.playground.widgets.ScoreLanes.ClipLane"
+  }
+ ],
+ "groupFiles": [
+  "apps/playground/src/widgets/MixerDesk/MixerDesk.tsx",
+  "apps/playground/src/widgets/MixerDesk/layout.ts",
+  "apps/playground/src/widgets/MixerDesk/MixerDesk.module.css",
+  "apps/playground/src/widgets/MixerDesk/MixerDesk.stories.tsx",
+  "apps/playground/src/app/RulesPanel.tsx",
+  "apps/playground/src/app/FileButtons.tsx",
+  "apps/playground/src/app/PatchPanel.tsx",
+  "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+  "apps/playground/src/widgets/ScoreLanes/index.ts",
+  "apps/playground/src/blits/clip.ts"
+ ]
+}
