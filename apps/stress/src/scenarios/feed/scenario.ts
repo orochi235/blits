@@ -32,7 +32,6 @@ const PER_SIZE = 100;
 /** Up to 100,000 simulated arrivals or departures per second. */
 export const MAX_FEED_SIZE = 1000;
 const TARGET = 400;
-const ROWS = 500;
 const ROW_PX = 20;
 const EVENT_FRAMES = 180;
 const FADE_MS = 200;
@@ -56,6 +55,7 @@ export const feed: Make = ({ seed, size, lanes }) => {
     throw new RangeError(`feed size must be positive and at most ${MAX_FEED_SIZE}`);
   const rand: Rng = rng(seed);
   const perFrame = (size * PER_SIZE * FRAME_MS) / 1000;
+  const rows = TARGET + Math.ceil((2 * perFrame * FADE_MS) / FRAME_MS) + 1;
   const m = mix<Item, Pose>(ITEM, { name: 'feed', lanes });
   m.sync(0);
   const move = spring<Item, Pose>('y', {
@@ -69,9 +69,9 @@ export const feed: Make = ({ seed, size, lanes }) => {
   const leaving: Item[] = [];
   const pulled: Item[] = [];
   const dropped: Item[] = [];
-  const y = new Float64Array(ROWS);
-  const alpha = new Float64Array(ROWS);
-  const share = new Float64Array(ROWS);
+  const y = new Float64Array(rows);
+  const alpha = new Float64Array(rows);
+  const share = new Float64Array(rows);
   let nextId = 0;
   let events = 0;
   let frame = -1;
@@ -179,7 +179,7 @@ export const feed: Make = ({ seed, size, lanes }) => {
     frame = f;
     if (churn) {
       const arrivals = poisson(rand, perFrame);
-      for (let k = 0; k < arrivals && all.length < ROWS - leaving.length; k++) arrive();
+      for (let k = 0; k < arrivals && all.length < rows - leaving.length; k++) arrive();
       if (all.length >= TARGET) filled = true;
       if (filled) {
         const due = Math.max(0, perFrame + (all.length - TARGET) * 0.05);
@@ -267,14 +267,14 @@ export const feed: Make = ({ seed, size, lanes }) => {
   const scenario: Scenario = {
     name: 'feed',
     frameMs: FRAME_MS,
-    width: ROWS * 2,
+    width: rows * 2,
     step: (f) => advance(f, true),
     read: (out) => {
       pullVisible();
       y.fill(Number.NaN, pulled.length);
       alpha.fill(Number.NaN, pulled.length);
       out.set(y, 0);
-      out.set(alpha, ROWS);
+      out.set(alpha, rows);
     },
     stats: () => ({
       voices: m.voices().length,
