@@ -1,5 +1,5 @@
-import { Input, useIdleSettle } from '@weasel-js/ui';
-import type { KeyboardEvent } from 'react';
+import { TextArea, useIdleSettle } from '@weasel-js/ui';
+import { type KeyboardEvent, useRef } from 'react';
 import { useDraft } from '../draft';
 import s from './ExprInput.module.css';
 
@@ -27,13 +27,18 @@ export function ExprInput({
   hideLabel = false,
 }: ExprInputProps) {
   const { draft, setDraft, commit: send, revert } = useDraft(value, onCommit);
+  const composing = useRef(false);
   const commit = () => {
     idle.stop();
-    send();
+    if (!composing.current) send();
   };
   const idle = useIdleSettle(commit);
   const key = (e: KeyboardEvent) => {
-    if (e.key === 'Enter') commit();
+    if (composing.current || e.nativeEvent.isComposing) return;
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      commit();
+    }
     if (e.key === 'Escape') {
       idle.stop();
       revert();
@@ -41,17 +46,28 @@ export function ExprInput({
     }
   };
   return (
-    <Input
+    <TextArea
+      rows={1}
       className={s.field}
       label={hideLabel ? undefined : label}
       aria-label={hideLabel ? label : undefined}
       value={draft}
       placeholder={placeholder}
       spellCheck={false}
+      autoCapitalize="none"
+      autoCorrect="off"
       invalid={Boolean(error)}
       errorMessage={error ?? undefined}
       onChange={(next) => {
         setDraft(next);
+        if (settleOnIdle && !composing.current) idle.typed();
+      }}
+      onCompositionStart={() => {
+        composing.current = true;
+        idle.stop();
+      }}
+      onCompositionEnd={() => {
+        composing.current = false;
         if (settleOnIdle) idle.typed();
       }}
       onBlur={commit}
