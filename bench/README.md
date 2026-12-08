@@ -339,6 +339,16 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   (`runs/2026-12-08-blend-variants-2.txt`): `nostore`'s 10% did not reproduce, and the lane
   path's cell costs nothing measurable. Not to retry. What is left of `blend` ×1.2 has no lead.
 
+- **About half of what is left is TurboFan's inlining budget.** `main` run with the budgets doubled
+  (`AB_NODE_FLAGS_B="--max-inlined-bytecode-size=920 --max-inlined-bytecode-size-cumulative=1840
+  --max-inlined-bytecode-size-absolute=10000"`, keiei, 5 rounds) read `swap` −4%, `swapkeys` −5%,
+  `rest` −7%, `tween` −3%, `churn` −7%, against gaps of 8–15% to v1.8.2; `blend` +6% in time and
+  +60% in kB (`runs/2026-12-08-inline-budget.txt`). The defect fixes grew hot functions until less
+  of each frame's call tree fits; no one function is the cause. The CPU profiles show where it
+  lands: `atRest`'s body is now `restsNow`, a call of its own, 3.4% of `rest`; `probe` 4.4% of
+  `swapkeys` (`runs/2026-12-08-profab-swapkeys-rest.txt`). Shrinking one function, as `probe`
+  above, does not free the budget.
+
 - **`probe` grew 201 → 416 bytes of bytecode** since v1.8.2 (the read context saved around it,
   `endRead`, the rest stamps). Moving its stamps, early-read check, and owner weights out of line
   (309 bytes) changed nothing `read` inlines; `swapkeys` flat, `rest` and `probed` 4–5% slower

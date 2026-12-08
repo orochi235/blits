@@ -1,0 +1,365 @@
+  waiting for room
+keiei  chosen: 4.8 cores free, 7.1G available (sh -c npm ci --silent; TOP=25 INTO=4 be…: no past runs)
+  msb-uai  queued jobs already hold 11.6 of this node's 13.0 cores
+  orochi   has 0.0 of its 12 cores free, too few to start on
+  studio   has 0.0 of its 10 cores free, too few to start on
+  teitou   needs 2.0 cores, has 1.6 free
+  fleet    -61.1 cores spare: 7.4 free on 5 nodes, 66.5 wanted by 7 queued jobs, 2 held back for quick jobs
+  cost     no past runs to size it against the fleet's -61.1 cores spare
+  base   d67730b0
+  commits sent directly, 14.5 KiB (not on origin)
+  updated blits-wt1 on keiei at d67730b0
+  loaded 5.3s: sync blits commits 2.0s, sync blits apply 1.0s, sync blits check 0.9s, other 0.7s, start 0.5s, sync blits diff 0.3s, sync blits upload 0.0s, gate 0.0s
+  job    6e9a668f on keiei
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+onto: plan 2
+ 1/1  swapkeys   N= 10000 V=1     1.629 ms/frame    163 ns/subject·voice  p50    1.510  p99    2.437  worst    4.441  first    70.8 ms  gc  174   40.6 ms    1124.2 kB/frame
+== v1.8.2 (6b934ecd) swapkeys:10000:1, self time
+  8.7%  patch  relink.js:30
+  7.9%  foldWith  fold.js:231
+  7.4%  get  store.js:20
+  6.8%  bareRows  bare.js:16
+  6.2%  runKeys  keyfill.js:10
+  5.9%  prepare  lanes.js:238
+  4.6%  add  lane.js:201
+  4.0%  relink  chain.js:18
+  4.0%  meet  meet.js:70
+  3.3%  linkable  chain.js:106
+  2.6%  copyLaned  :4
+  2.6%  linked  fold.js:210
+  2.5%  opened  qualify.js:430
+  2.4%  foldAxes  channels.js:92
+  2.3%  sight  everyone.js:90
+  2.0%  alone  lanesubjects.js:22
+  2.0%  setBit  bits.js:10
+  2.0%  probe  mixer.js:575
+  1.9%  keepProbed  lane.js:9
+  1.7%  (program)  :0
+  1.4%  hasBit  bits.js:3
+  1.4%  keep  pull.js:26
+  1.4%  filled  copyout.js:12
+  1.2%  read  frame.mjs:713
+  1.1%  current  lanes.js:281
+onto: progress 1/2
+ 1/1  swapkeys   N= 10000 V=1     1.730 ms/frame    173 ns/subject·voice  p50    1.628  p99    2.730  worst    4.429  first    92.5 ms  gc  181   71.7 ms    1120.0 kB/frame
+== d67730b0 (d67730b0) swapkeys:10000:1, self time
+ 10.5%  patch  relink.js:47
+  7.5%  get  store.js:20
+  7.4%  foldWith  fold.js:226
+  5.7%  runKeys  keyfill.js:10
+  5.5%  bareRows  bare.js:16
+  4.5%  relink  chain.js:21
+  4.4%  probe  probe.js:5
+  4.2%  prepare  lanes.js:262
+  3.9%  linkable  chain.js:143
+  3.9%  meet  meet.js:70
+  3.6%  add  lane.js:207
+  2.5%  foldAxes  channels.js:116
+  2.2%  linked  fold.js:205
+  2.2%  alone  lanesubjects.js:22
+  2.2%  copyLaned  :5
+  2.1%  keepProbed  lane.js:9
+  2.0%  filled  lanes.js:294
+  1.9%  opened  qualify.js:502
+  1.9%  setBit  bits.js:10
+  1.7%  sight  everyone.js:90
+  1.6%  filled  copyout.js:13
+  1.4%  read  frame.mjs:713
+  1.4%  chain  chain.js:16
+  1.2%  (program)  :0
+  1.1%  hasBit  bits.js:3
+onto: progress 2/2
+== v1.8.2 swapkeys:10000:1, lines
+patch  relink.js
+  3.1%     34  for (let k = version - this.from; k < list.length; k++) {
+  1.3%     39  if (want === null && voice.sharing)
+  1.3%     35  const voice = list[k];
+  0.9%     32  return undefined;
+  0.7%     36  if (voice === null || voice === undefined)
+  0.6%     31  if (!(version >= this.from))
+  0.5%     38  const want = mix.linkable(voice, subject, slot);
+  0.2%     30  patch(head, version, mix, subject, slot) {
+get  module_map
+  0.0%     66  
+get  filed.js
+get  store.js
+  6.5%     22  return this.weak.get(key);
+  0.9%     21  if (typeof key === 'object' && key !== null)
+get  util
+  0.0%    638  
+get  constructor
+foldWith  fold.js
+  2.1%    235  for (let i = 0; i < this.names.length; i++) {
+  2.0%    236  if (skip?.[i])
+  0.7%    249  if (Array.isArray(held) && held !== rest && held.length === rest.length) {
+  0.4%    238  const channel = this.channels[i];
+  0.3%    262  l.copy(head.slot, pose);
+  0.3%    243  if (pose[key] !== undefined)
+  0.3%    231  export function foldWith(subject, out, head, laned, dry, except) {
+  0.3%    234  const skip = laned ? lanes.copies : null;
+  0.2%    263  if (l.owes(head.slot))
+  0.2%    254  pose[key] = channel.copy ? channel.copy(rest) : copy(rest);
+  0.2%    256  if (head === null)
+  0.2%    233  const lanes = this.lanes;
+  0.2%    287  return this.foldDetour(subject, pose, head, laned, dry, except, owed);
+  0.1%    265  else if (l.alone(head.slot))
+  0.1%    239  const rest = channel.rest;
+  0.1%    240  const key = this.names[i];
+runKeys  keyfill.js
+  0.7%     42  for (let p = 0; p < list.length; p++) {
+  0.6%     65  if (!lane.read || !same(elapsed, lane.readAt)) {
+  0.6%     45  keepProbed(data, o, per, slot * 6 /* Per.SLOT */, fills);
+  0.6%     80  const kind = kinds[i];
+  0.5%     77  for (let i = 0; i < n; i++) {
+  0.4%     49  const elapsed = raw > span && hides ? Number.NaN : frozenTime(raw, before, after, span);
+  0.4%     79  const axes = ch.axes;
+  0.4%     81  if (kind === 1 /* Kind.NUMBERS */) {
+  0.3%     78  const ch = chans[i];
+  0.3%     84  foldAxes(ch.op, values, base, nums, k, axes, w);
+  0.3%     92  k += axes;
+  0.3%     63  const w = flat && !parts ? whole : weighed(voice.weight, lane.fade, lanes.parting(voice, slot));
+  0.2%     48  const raw = elapsedNow - data[o + 0 /* Row.DELAY */];
+  0.2%     50  if (!(elapsed >= 0)) {
+  0.1%     72  if (!(w > 0)) {
+  0.1%     83  const base = slot * axes;
+  0.1%     70  flatten(chans, read, nums, kinds);
+  0.0%     46  if (lately >= 0 && lanes.unread(slot))
+  0.0%     41  const kinds = lane.kinds;
+  0.0%     64  data[o + 2 /* Row.WEIGHT */] = w;
+== d67730b0 swapkeys:10000:1, lines
+patch  relink.js
+  2.2%     62  while (at !== null && at.voice.id < id) {
+  2.2%     52  for (let k = version - this.from; k < ids.length; k++) {
+  2.1%     58  if (want === null && live !== null && live.sharing)
+  1.0%     53  const id = ids[k];
+  0.8%     56  const live = voices[k];
+  0.5%     57  const want = live === null ? null : mix.linkable(live, subject, slot);
+  0.4%     47  patch(head, version, mix, subject, slot) {
+  0.4%     49  return undefined;
+  0.4%     48  if (!(version >= this.from))
+  0.3%     66  const here = at !== null && at.voice.id === id ? at : null;
+  0.3%     64  at = at.next;
+  0.0%     67  if (want === here)
+get  package_json_reader
+  0.0%     81  
+get  store.js
+  7.3%     22  return this.weak.get(key);
+  0.1%     21  if (typeof key === 'object' && key !== null)
+get  constructor
+foldWith  fold.js
+  2.0%    231  if (skip?.[i])
+  1.7%    230  for (let i = 0; i < this.names.length; i++) {
+  0.7%    244  if (this.exclusive(pose, key, held) &&
+  0.4%    238  if (pose[key] !== undefined)
+  0.4%    259  l.copy(head.slot, pose);
+  0.4%    233  const channel = this.channels[i];
+  0.4%    226  export function foldWith(subject, out, head, laned, dry, except) {
+  0.3%    228  const lanes = this.lanes;
+  0.3%    229  const skip = laned ? lanes.copies : null;
+  0.2%    262  else if (l.alone(head.slot))
+  0.2%    284  return this.foldDetour(subject, pose, head, laned, dry, except, owed);
+  0.1%    253  if (head === null)
+  0.1%    260  if (l.owes(head.slot))
+  0.1%    235  const key = this.names[i];
+  0.1%    234  const rest = channel.rest;
+  0.0%    251  pose[key] = channel.copy ? channel.copy(rest) : copy(rest);
+runKeys  keyfill.js
+  0.7%     45  keepProbed(data, o, per, slot * 6 /* Per.SLOT */, fills);
+  0.6%     69  if (!lane.read || !same(elapsed, lane.readAt)) {
+  0.5%     77  for (let i = 0; i < n; i++) {
+  0.4%     80  const kind = kinds[i];
+  0.4%     42  for (let p = 0; p < list.length; p++) {
+  0.4%     63  const w = flat && !parts ? whole : weighed(voice.weight, lane.fade, lanes.parting(voice, slot));
+  0.4%     92  k += axes;
+  0.3%     84  foldAxes(ch.op, values, base, nums, k, axes, w);
+  0.3%     49  const elapsed = raw > span && hides ? Number.NaN : frozenTime(raw, before, after, span);
+  0.3%     81  if (kind === 1 /* Kind.NUMBERS */) {
+  0.2%     65  if (!(w > 0)) {
+  0.2%     78  const ch = chans[i];
+  0.2%     41  const kinds = lane.kinds;
+  0.2%     79  const axes = ch.axes;
+  0.2%     50  if (!(elapsed >= 0)) {
+  0.2%     48  const raw = elapsedNow - data[o + 0 /* Row.DELAY */];
+  0.0%     83  const base = slot * axes;
+  0.0%     20  const lately = lanes.lately;
+  0.0%     37  lane.nums = new Float64Array(width);
+onto: plan 2
+ 1/1  rest       N= 10000 V=2     1.630 ms/frame     81 ns/subject·voice  p50    1.481  p99    2.715  worst    7.144  first    32.2 ms  gc  136   37.7 ms     867.6 kB/frame
+== v1.8.2 (6b934ecd) rest:10000:2, self time
+ 14.9%  patch.writes  frame.mjs:67
+ 11.0%  one  fill.js:311
+  8.8%  runMotion  sample.js:13
+  8.2%  get  store.js:20
+  7.9%  rests  lanes.js:359
+  7.4%  call  fill.js:462
+  5.7%  prepare  lanes.js:238
+  4.7%  foldDelta  gather.js:294
+  3.9%  atRest  rests.js:6
+  2.6%  linked  fold.js:210
+  2.3%  primeLaned  weigh.js:28
+  2.2%  run  fill.js:247
+  1.8%  subject  numbers.js:78
+  1.5%  ready  hosts.js:93
+  1.5%  keepProbed  lane.js:9
+  1.4%  chain  chain.js:13
+  1.2%  nearRest  fold.js:68
+  1.2%  current  lanes.js:281
+  0.9%  foldNumber  channels.js:73
+  0.9%  filled  lanes.js:268
+  0.9%  subjectAt  fill.js:219
+  0.8%  get now  mixer.js:436
+  0.7%  probedThisFrame  lanes.js:349
+  0.7%  owes  owed.js:28
+  0.7%  read  frame.mjs:713
+onto: progress 1/2
+ 1/1  rest       N= 10000 V=2     1.740 ms/frame     87 ns/subject·voice  p50    1.477  p99    3.916  worst   20.638  first    35.6 ms  gc  105   64.9 ms     869.8 kB/frame
+== d67730b0 (d67730b0) rest:10000:2, self time
+ 12.8%  patch.writes  frame.mjs:67
+ 10.5%  one  fill.js:333
+  8.8%  runMotion  sample.js:13
+  7.6%  get  store.js:20
+  6.7%  call  fill.js:478
+  6.6%  rests  lanes.js:386
+  4.6%  foldDelta  gather.js:320
+  4.0%  prepare  lanes.js:262
+  3.5%  atRest  rests.js:8
+  3.4%  restsNow  rests.js:37
+  2.6%  filled  lanes.js:294
+  2.3%  primeLaned  weigh.js:29
+  2.1%  linked  fold.js:205
+  1.8%  subject  numbers.js:81
+  1.4%  chain  chain.js:16
+  1.4%  run  fill.js:269
+  1.4%  nearRest  fold.js:54
+  1.3%  keepProbed  lane.js:9
+  1.3%  current  lanes.js:308
+  1.3%  ready  hosts.js:115
+  1.2%  (garbage collector)  :0
+  1.2%  restsKey  rests.js:169
+  1.1%  foldNumber  channels.js:97
+  1.0%  read  frame.mjs:713
+  1.0%  get now  mixer.js:468
+onto: progress 2/2
+== v1.8.2 rest:10000:2, lines
+patch.writes  frame.mjs
+ 14.9%     67  (ph, s) => ({ gain: 0.2 + 0.8 * Math.abs(Math.sin(ph * Math.PI + s.seed)), dark: ph * 0.1 }),
+one  fill.js
+  1.8%    411  return this.call(voice, lane.chans, rec, slot);
+  1.4%    340  if (!lane.placed || !same(elapsed, lane.placedAt)) {
+  1.0%    372  this.rec = lane.records[p] ?? null;
+  0.7%    348  const since = data[o + 1 /* Row.SINCE */];
+  0.6%    318  keepProbed(data, o, this.per, slot * 6 /* Per.SLOT */, this.fills);
+  0.6%    328  : raw > voice.span
+  0.5%    355  if (typeof voice.spec.weight === 'function') {
+  0.4%    311  export function one(lane, p, slot) {
+  0.4%    397  if (Number.isNaN(rec.probed) && !this.meeting && !lane.every) {
+  0.4%    349  if (!lane.flat && (!lane.weighed || !same(since, lane.weighedSince))) {
+  0.4%    367  w = weighed(voice.weight, lane.fade, this.parting(voice, slot));
+  0.3%    312  const host = this.host;
+  0.3%    317  const o = p * 8 /* Row.STRIDE */;
+  0.2%    319  if (this.lately >= 0 && this.unread(slot))
+  0.2%    374  if (!lane.read || !same(elapsed, lane.readAt)) {
+  0.2%    409  arg[2 /* Arg.PHASE */] = lane.phase;
+  0.2%    316  const data = lane.data;
+  0.2%    368  data[o + 2 /* Row.WEIGHT */] = w;
+  0.2%    403  arg[4 /* Arg.DELAY */] = delay;
+  0.2%    321  const delay = data[o + 0 /* Row.DELAY */];
+  0.2%    402  arg[1 /* Arg.ELAPSED */] = elapsed;
+  0.2%    407  return true;
+  0.1%    371  this.folding = lane;
+  0.0%    313  const voice = lane.voice;
+  0.0%    356  arg[1 /* Arg.ELAPSED */] = elapsed;
+runMotion  sample.js
+  1.3%    163  values[base + a] = values[base + a] + runs[g + a] * w;
+  1.1%    129  b = run.origin + ms * run.stride;
+  0.7%     55  for (let p = 0; p < list.length; p++) {
+  0.7%    146  if (own && folds && scalar === ch.scalar) {
+  0.5%    162  for (let a = 0; a < n; a++)
+  0.5%    155  const base = slot * n;
+  0.4%    115  data[o + 2 /* Row.WEIGHT */] = w;
+  0.3%     52  let fadeOf = Number.NaN;
+  0.3%    130  const f = run.runs[b + 1 /* RunField.FLAGS */];
+  0.3%    147  if (data[o + 5 /* Row.SAMPLED */] !== -2 /* Sampled.BARE */) {
+  0.3%     62  keepProbed(data, o, per, q, fills);
+  0.2%    136  (probed &&
+  0.2%    177  between(runs[x + a], runs[g + a], share) * w;
+  0.2%    161  if (sum)
+  0.2%     61  const q = slot * 6 /* Per.SLOT */;
+  0.2%    160  if (elapsed >= landed[p]) {
+  0.2%    133  scalar = (f & 1 /* RunFlag.SCALAR */) !== 0;
+  0.2%    103  else if (flat)
+  0.1%    101  else if (parts)
+  0.1%     67  const delay = data[o + 0 /* Row.DELAY */];
+  0.1%    175  values[base + a] =
+  0.1%    124  const ms = data[o + 4 /* Row.MSLOT */];
+  0.1%    157  const g = x + 2 * n;
+  0.1%     63  if (lately >= 0 && lanes.unread(slot)) {
+  0.1%    174  for (let a = 0; a < n; a++)
+get  store.js
+  7.8%     22  return this.weak.get(key);
+  0.4%     21  if (typeof key === 'object' && key !== null)
+get  constructor
+== d67730b0 rest:10000:2, lines
+patch.writes  frame.mjs
+ 12.8%     67  (ph, s) => ({ gain: 0.2 + 0.8 * Math.abs(Math.sin(ph * Math.PI + s.seed)), dark: ph * 0.1 }),
+one  fill.js
+  1.8%    427  return this.call(voice, lane.chans, rec, slot);
+  1.2%    362  if (!lane.placed || !same(elapsed, lane.placedAt)) {
+  1.0%    340  keepProbed(data, o, this.per, slot * 6 /* Per.SLOT */, this.fills);
+  0.9%    389  w = weighed(voice.weight, lane.fade, this.parting(voice, slot));
+  0.8%    413  if (Number.isNaN(rec.probed) && !this.meeting && !lane.every) {
+  0.6%    394  this.rec = lane.records[p] ?? null;
+  0.5%    333  export function one(lane, p, slot) {
+  0.5%    370  const since = data[o + 1 /* Row.SINCE */];
+  0.4%    350  : raw > voice.span
+  0.4%    377  if (typeof voice.spec.weight === 'function') {
+  0.4%    390  data[o + 2 /* Row.WEIGHT */] = w;
+  0.2%    339  const o = p * 9 /* Row.STRIDE */;
+  0.2%    418  arg[1 /* Arg.ELAPSED */] = elapsed;
+  0.2%    419  arg[4 /* Arg.DELAY */] = delay;
+  0.2%    338  const data = lane.data;
+  0.2%    423  return true;
+  0.2%    334  const host = this.host;
+  0.1%    425  arg[2 /* Arg.PHASE */] = lane.phase;
+  0.1%    341  if (this.lately >= 0 && this.unread(slot))
+  0.1%    396  if (!(w > 0) && this.into === null)
+  0.1%    378  arg[1 /* Arg.ELAPSED */] = elapsed;
+  0.1%    335  const voice = lane.voice;
+  0.0%    421  if (lane.motion !== undefined) {
+  0.0%    393  this.folding = lane;
+  0.0%    368  lane.mark = arg[6 /* Arg.MARK */];
+runMotion  sample.js
+  1.2%    160  values[base + a] = values[base + a] + runs[g + a] * w;
+  0.9%    128  b = run.origin + ms * run.stride;
+  0.7%    109  data[o + 2 /* Row.WEIGHT */] = w;
+  0.7%    145  if (own && folds && scalar === ch.scalar) {
+  0.5%    159  for (let a = 0; a < n; a++)
+  0.5%     55  for (let p = 0; p < list.length; p++) {
+  0.4%    129  const f = run.runs[b + 1 /* RunField.FLAGS */];
+  0.4%     61  const q = slot * 6 /* Per.SLOT */;
+  0.3%    135  (probed &&
+  0.3%     62  keepProbed(data, o, per, q, fills);
+  0.3%    123  const ms = data[o + 4 /* Row.MSLOT */];
+  0.3%     52  let fadeOf = Number.NaN;
+  0.2%    146  if (data[o + 5 /* Row.SAMPLED */] !== -2 /* Sampled.BARE */) {
+  0.2%    157  if (elapsed >= landed[p]) {
+  0.2%    152  const base = slot * n;
+  0.2%    154  const g = x + 2 * n;
+  0.2%    174  between(runs[x + a], runs[g + a], share) * w;
+  0.1%    132  scalar = (f & 1 /* RunFlag.SCALAR */) !== 0;
+  0.1%     95  else if (parts)
+  0.1%    158  if (sum)
+  0.1%    173  values[base + a] +
+  0.1%    153  const x = b + 3 /* RunField.X0 */;
+  0.1%     69  if (!(elapsed >= 0)) {
+  0.1%    111  if (data[o + 7 /* Row.MET */] === 0) {
+  0.1%    117  data[o + 7 /* Row.MET */] = 1;
+get  package_json_reader
+  0.0%     81  
+  0.0%     93  
+get  store.js
+  7.4%     22  return this.weak.get(key);
+  0.1%     21  if (typeof key === 'object' && key !== null)
+get  constructor
