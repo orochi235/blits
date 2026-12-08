@@ -80,8 +80,7 @@ export function bareRows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, p: number, id
     }
     keepProbed(data, o, per, q, fills);
     const w =
-      (lanes.dropping !== null || lanes.leaving !== null) &&
-      lanes.removed(hot[h + Hot.ID] as number, slot)
+      lanes.leaving !== null && lanes.removed(hot[h + Hot.ID] as number, slot)
         ? 0
         : (hot[h + Hot.WEIGHT] as number);
     data[o + Row.WEIGHT] = w;

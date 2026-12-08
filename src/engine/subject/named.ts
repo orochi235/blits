@@ -1,4 +1,5 @@
 import type { Store } from '../history/seek/store.js';
+import type { Reader } from '../mix/refuse.js';
 
 /** Past this many, a subject is looked up in a map of places rather than down the list. */
 const FEW = 8;
@@ -23,7 +24,12 @@ export class Named<I> {
   readonly latest: number = 0;
   readonly soonest: number = 0;
 
-  constructor(subjects: Iterable<I>, stagger?: (subject: I) => number, recent?: Recent<I>) {
+  constructor(
+    subjects: Iterable<I>,
+    stagger?: (subject: I) => number,
+    recent?: Recent<I>,
+    reader?: Reader,
+  ) {
     const given = [...subjects];
     const short = distinct(given);
     const same = short ? undefined : recent?.find(given);
@@ -59,12 +65,17 @@ export class Named<I> {
       let latest = 0;
       let soonest = 0;
       let finite = true;
-      for (let i = 0; i < ordered.length; i++) {
-        const d = stagger(this.list[i] as I) ?? 0;
-        ordered[i] = d;
-        if (d > latest) latest = d;
-        if (d < soonest) soonest = d;
-        if (!Number.isFinite(d)) finite = false;
+      if (reader !== undefined) reader.readDepth++;
+      try {
+        for (let i = 0; i < ordered.length; i++) {
+          const d = stagger(this.list[i] as I) ?? 0;
+          ordered[i] = d;
+          if (d > latest) latest = d;
+          if (d < soonest) soonest = d;
+          if (!Number.isFinite(d)) finite = false;
+        }
+      } finally {
+        if (reader !== undefined) reader.readDepth--;
       }
       this.ordered = ordered;
       this.latest = latest;

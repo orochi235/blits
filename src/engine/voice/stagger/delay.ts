@@ -1,5 +1,6 @@
 import { Store } from '../../history/seek/store.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { askIn } from '../../mix/refuse.js';
 import type { Voice } from '../voice.js';
 import { trackStaggers } from './ledger.js';
 import { Staggers } from './staggers.js';
@@ -34,16 +35,16 @@ export function staggerMet<I, O>(
   mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
-  ask: (voice: Voice<I, O>, subject: I) => number,
+  ask: (mix: Mixer<I, O>, voice: Voice<I, O>, subject: I) => number,
   had?: number,
 ): number {
   const kept = staggersOf(mix, voice);
   if (kept === null) {
     const delay = reservedDelay(voice, subject);
     if (delay !== undefined) clearReserved(voice, subject);
-    return delay ?? had ?? ask(voice, subject);
+    return delay ?? had ?? ask(mix, voice, subject);
   }
-  const delay = kept.take(subject) ?? had ?? ask(voice, subject);
+  const delay = kept.take(subject) ?? had ?? ask(mix, voice, subject);
   kept.give(
     subject,
     mix.now,
@@ -70,7 +71,7 @@ export function delayAhead<I, O>(
   const kept = voice.staggers;
   const next = kept?.next(subject) ?? reservedDelay(voice, subject);
   if (next !== undefined) return next;
-  const delay = asked(voice, subject);
+  const delay = asked(mix, voice, subject);
   const into = hold ? staggersOf(mix, voice) : null;
   if (into !== null)
     into.hold(
@@ -93,13 +94,13 @@ export function delayAhead<I, O>(
 }
 
 /** A subject's answer from what a gpu side or a read ahead keeps for the voice, else `stagger`'s. */
-function asked<I, O>(voice: Voice<I, O>, subject: I): number {
+function asked<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, subject: I): number {
   const a = voice.asked;
   if (a !== null) {
     const d = a.delay(subject);
     if (d !== undefined) return d;
   }
-  return voice.spec.stagger ? voice.spec.stagger(subject) : 0;
+  return voice.spec.stagger ? askIn(mix, voice.spec.stagger, subject) : 0;
 }
 
 /** The voice's kept answers, made on first need under history; null where a seek can never come. */

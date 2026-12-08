@@ -306,6 +306,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     mix.send,
     null,
     mix.recent,
+    mix,
   );
   confine(mix, voice);
   const motion = voice.motion;

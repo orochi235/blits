@@ -97,6 +97,13 @@ DevTools extension's are in their READMEs.
 - **A change made on a sleeping mix starts at the next frame, as a cue does** (2026-12-02).
   `src/engine/time/transport/doze.ts` does it per voice; the mix's own `rate` and `ramp` wait on the transport
   (`dozedRamp`) and are made right after the next sync.
+- **A callback that runs inside a read may read its mix but not change it** (2026-12-08). A patch,
+  channel function, easing, motion parameter, weight signal, `within` finder, `reduce`, `target` or
+  `stagger` may `probe`, `pull`, `atRest` or ask `velocity`; a call that changes the mix (`cue`,
+  `blend`, `span`, `arc`, `mute`, `rate`, `ramp`, `seek`, `sync`, `drop`, `touch`, a handle's
+  writes) throws. Listeners that run between reads (`onWake`, `onSeek`, `Mix.call`'s `fn`, a
+  booker's `take`, ticker callbacks, watchers) keep their documented freedoms. A callback that
+  throws still leaves the mix usable: the repairs after a throw stay.
 
 ## Releases
 

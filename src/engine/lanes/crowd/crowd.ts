@@ -331,7 +331,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
     const delay = data[o + Row.DELAY] as number;
     const fast = (f & Flag.FAST) !== 0;
     const voice = c.voices[p] as Voice<I, O>;
-    if ((lanes.dropping !== null || lanes.leaving !== null) && lanes.removed(voice.id, slot)) {
+    if (lanes.leaving !== null && lanes.removed(voice.id, slot)) {
       data[o + Row.WEIGHT] = 0;
       continue;
     }
@@ -373,7 +373,7 @@ function rows<I, O>(lanes: Lanes<I, O>, c: Crowd<I, O>, first: number, id: numbe
         lanes.host.envelope(voice, data[o + Row.SINCE] as number),
         lanes.parting(voice, slot),
       );
-    if ((lanes.dropping !== null || lanes.leaving !== null) && lanes.removed(voice.id, slot)) w = 0;
+    if (lanes.leaving !== null && lanes.removed(voice.id, slot)) w = 0;
     data[o + Row.WEIGHT] = w;
     if ((f & Flag.FLAT) !== 0) {
       if (w > 0)

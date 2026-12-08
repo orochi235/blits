@@ -137,6 +137,7 @@ import { book, laneHost } from './hosts.js';
 import { nextFrame } from './move.js';
 import { moved, place, plot, put } from './plot.js';
 import { probe, pull } from './probe.js';
+import { refuseInRead } from './refuse.js';
 import { around } from './signals/around.js';
 import { blended, blendOf, laneRead, type RoleKey, shareKept } from './signals/blend.js';
 import { atRest, restful, rests, restsKey, restsLaned, sleepOn, still } from './signals/rests.js';
@@ -610,7 +611,13 @@ export class Mixer<I, O> implements Mix<I, O> {
 
   get reduced(): boolean {
     const r = this.opts.reduce;
-    return typeof r === 'function' ? r() : r === true;
+    if (typeof r !== 'function') return r === true;
+    this.readDepth++;
+    try {
+      return r();
+    } finally {
+      this.readDepth--;
+    }
   }
 
   get band(): { on: number; off: number } {
@@ -618,6 +625,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   cue(spec: VoiceSpec<I, O>): Handle<I> {
+    refuseInRead(this, 'cue');
     this.attached();
     return cue(this, spec);
   }
@@ -627,6 +635,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     by: Signal<I>,
     spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'locus' | 'within'> = {},
   ): Handle<I>[] {
+    refuseInRead(this, 'blend');
     this.attached();
     if (spec.replaces !== undefined)
       throw new Error("blits: a blend's members are alternatives, and replace no voice");
@@ -684,6 +693,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   owns(spec: OwnerSpec<I>): OwnerHandle<I> {
+    refuseInRead(this, 'cue an owner');
     return this.cueOwner(spec);
   }
 
@@ -699,6 +709,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   span(spec: SpanSpec<I>): SpanHandle<I> {
+    refuseInRead(this, 'cue a span');
     if ((spec.rate ?? 1) < 0)
       throw new Error(
         'blits: a span lays out its children forward from its start, so it is not cued backward',
@@ -718,6 +729,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   arc(spec: ArcSpec<I, O>): ArcHandle<I> {
+    refuseInRead(this, 'cue an arc');
     return cueArc(this, spec);
   }
 
@@ -726,11 +738,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   book<E = unknown>(opts: BookOptions<E, I>): Booker {
+    refuseInRead(this, 'book');
     this.attached();
     return book(this, opts as BookOptions<unknown, I>);
   }
 
   seek(to: number | { readonly frame: number }): void {
+    refuseInRead(this, 'seek');
     if (this.projecting) throw new Error('blits: a projection does not seek');
     seek(this.own('seek'), to);
   }
@@ -769,6 +783,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     name: string,
     opts: { at?: number; score?: string; tags?: readonly string[] } = {},
   ): void {
+    refuseInRead(this, 'announce');
     this.attached();
     announce(this.transport, name, opts, this.slot, this.name);
   }
@@ -803,11 +818,16 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   velocity(subject: I, query: VelocityQuery<O>): Value | undefined {
-    const channel = query.channel ?? channelUnder(this, subject, query.tag);
-    if (channel === undefined) return undefined;
-    const under = velocityUnder(this, subject, query.tag, channel);
-    if (under === undefined) return undefined;
-    return under.scalar ? (under.sum[0] as number) : rateOf(under);
+    this.readDepth++;
+    try {
+      const channel = query.channel ?? channelUnder(this, subject, query.tag);
+      if (channel === undefined) return undefined;
+      const under = velocityUnder(this, subject, query.tag, channel);
+      if (under === undefined) return undefined;
+      return under.scalar ? (under.sum[0] as number) : rateOf(under);
+    } finally {
+      this.readDepth--;
+    }
   }
 
   describe(): Outline {
@@ -834,6 +854,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   set rate(r: number) {
+    refuseInRead(this, 'set the rate');
     this.own('rate').ramp(r, 0);
   }
 
@@ -846,11 +867,13 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   close(): void {
+    refuseInRead(this, 'close');
     this.unwait();
     unregister(this as unknown as Mixer<unknown, unknown>);
   }
 
   mute(opts?: VoiceFade): void {
+    refuseInRead(this, 'mute');
     this.attached();
     const owners = opts?.at === 'rest' ? { ...opts, at: undefined } : opts;
     this.transport.hushed++;
@@ -866,6 +889,7 @@ export class Mixer<I, O> implements Mix<I, O> {
   }
 
   touch(...subjects: [subject?: I]): void {
+    refuseInRead(this, 'touch');
     this.attached();
     touch(this, subjects);
     record(this, 'touch', (stage) => stage.mix(this)?.touch(...subjects));
@@ -884,6 +908,12 @@ export class Mixer<I, O> implements Mix<I, O> {
     }
     return out.sort((a, b) => a.timestamp - b.timestamp) as Sent<I, E>[];
   }
+
+  /**
+   * How many reads of this mix are under way: a probe, pull, `atRest`, `velocity` or projection, or
+   * a `target`, `stagger` or `reduce` asked. A call that changes the mix throws while it is above 0.
+   */
+  readDepth = 0;
 
   /** Voices whose stop 0 is mid-computation, so a fold for one cannot re-enter itself. */
   readonly folding = new Set<number>();

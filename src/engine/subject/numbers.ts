@@ -9,8 +9,6 @@ const unit: unique symbol = Symbol('unit');
 
 interface NumberOwner {
   forget(slot: number): void;
-  /** Keeps the number out of the free list until the owner can safely remove its rows. */
-  deferRelease?(slot: number): boolean;
 }
 
 /**
@@ -128,7 +126,7 @@ export class Numbers<I> {
 
   release(slot: number): void {
     const ref = this.refs[slot];
-    if (ref === undefined || this.owner.deferRelease?.(slot)) return;
+    if (ref === undefined) return;
     const live = ref instanceof WeakRef && ref !== this.lone && ref.deref() !== undefined;
     if (ref === this.lone) this.lone = null;
     this.refs[slot] = undefined;

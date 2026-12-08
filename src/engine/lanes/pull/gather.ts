@@ -206,7 +206,6 @@ export function foldRole<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>, g: Role<I, 
 
 /** Folds what a role gathered for the subject at `slot` into its laned values. */
 function foldAt<I, O>(lanes: Lanes<I, O>, g: Role<I, O>, slot: number): void {
-  if (lanes.dropping?.has(slot)) return;
   for (let k = 0; k < g.values.length; k++) {
     const takenAt = g.taken[k];
     const taken = takenAt === undefined ? 0 : (takenAt[slot] as number);

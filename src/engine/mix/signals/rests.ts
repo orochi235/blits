@@ -24,9 +24,11 @@ export function atRest<I, O>(this: Mixer<I, O>, subject: I): boolean {
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
+  this.readDepth++;
   try {
     return restsNow(this, subject);
   } finally {
+    this.readDepth--;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;

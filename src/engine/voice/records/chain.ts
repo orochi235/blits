@@ -1,6 +1,7 @@
 import { insertById } from '../../history/sorted.js';
 import type { Lanes } from '../../lanes/lanes.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { askIn } from '../../mix/refuse.js';
 import { roleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../voice.js';
@@ -173,11 +174,12 @@ export function aims<I, O>(this: Mixer<I, O>, voice: Voice<I, O>, subject: I): b
   if (voice.parted?.has(subject)) return false;
   const held = voice.subjects.get(subject) as Subject<unknown> | undefined;
   if (held !== undefined) return held.reaches;
-  return !unreached(voice, slotOf(this, subject)) && aimsAt(voice, subject, this.now);
+  return !unreached(voice, slotOf(this, subject)) && aimsAt(this, voice, subject, this.now);
 }
 
 /** As `aims` at mix time `now`, counting a subject as faded out only by frame `seq`. */
 export function aimsAt<I, O>(
+  mix: Mixer<I, O>,
   voice: Voice<I, O>,
   subject: I,
   now: number,
@@ -193,7 +195,7 @@ export function aimsAt<I, O>(
     const r = a.reaches(subject);
     if (r !== undefined) return r;
   }
-  return voice.spec.target(subject);
+  return askIn(mix, voice.spec.target, subject);
 }
 
 /**

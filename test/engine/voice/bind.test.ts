@@ -36,22 +36,23 @@ describe('bind', () => {
     expect(() => self.cue({ patch: push(1) })).toThrow(/dropped/);
   });
 
-  it('cuts an in-flight cue when its stagger callback drops the binding', () => {
+  it('refuses a drop from its stagger callback and leaves the binding whole', () => {
     const m = mix<object, Pose>(K);
     const a = {};
     const self = bind(m, a);
     m.sync(0);
-    const h = self.cue({
-      patch: push(2),
-      loop: true,
-      stagger: () => {
-        self.drop();
-        return 0;
-      },
-    });
+    let dropping = true;
+    const stagger = () => {
+      if (dropping) self.drop();
+      return 0;
+    };
+    expect(() => self.cue({ patch: push(2), stagger })).toThrow(
+      'blits: cannot drop inside a patch, easing or signal',
+    );
+    dropping = false;
+    self.cue({ patch: push(2), stagger });
     m.sync(16);
-    expect(h.state).toBe('done');
-    expect(m.probe(a).x).toBe(0);
+    expect(m.probe(a).x).toBe(2);
   });
 
   it('cuts what it cued on drop, and leaves voices cued otherwise', () => {

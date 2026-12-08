@@ -12,6 +12,7 @@ import { gave, historyFor } from '../../mix/debug/watch.js';
 import { moveEach } from '../../mix/each.js';
 import type { Mixer } from '../../mix/mixer.js';
 import { waits } from '../../mix/move.js';
+import { refuseInAnyRead } from '../../mix/refuse.js';
 import { standStill } from '../../mix/touch.js';
 import { expireReleased } from '../../voice/gone/lives.js';
 import { pruneStaggers } from '../../voice/stagger/ledger.js';
@@ -177,6 +178,7 @@ export class Transport implements TransportApi {
   }
 
   drop<I, O, H>(mix: Mix<I, O, H>): void {
+    refuseInAnyRead(this.members, 'drop a mix');
     const m = mix as unknown as Member;
     const i = this.members.indexOf(m);
     if (i < 0) throw new Error(`blits: ${m.name ?? 'that mix'} is not on this transport`);
@@ -210,16 +212,19 @@ export class Transport implements TransportApi {
   }
 
   seek(to: number | { readonly frame: number }): void {
+    refuseInAnyRead(this.members, 'seek');
     seek(this, to);
     // With no mix on it to stir, the transport itself was changed.
     if (this.members.length === 0) this.woke();
   }
 
   prepare(time: number): Promise<void> {
+    refuseInAnyRead(this.members, 'prepare');
     return prepare(this, time);
   }
 
   announce(name: string, opts: { at?: number; score: string; tags?: readonly string[] }): void {
+    refuseInAnyRead(this.members, 'announce');
     if (opts?.score === undefined)
       throw new Error('blits: a transport announces on a named score, which every mix on it sees');
     announce(this, name, opts, -1, undefined);
@@ -303,6 +308,7 @@ export class Transport implements TransportApi {
   }
 
   sync(timestamp: number): void {
+    refuseInAnyRead(this.members, 'sync');
     if (calling.has(this)) throw new Error('blits: cannot sync a transport inside Mix.call');
     const members = [...this.members];
     for (const m of members) m.syncing = true;
@@ -602,6 +608,7 @@ export class Transport implements TransportApi {
   }
 
   rebase(): void {
+    refuseInAnyRead(this.members, 'rebase');
     this.rebasing = true;
     this.settle();
   }
@@ -700,6 +707,7 @@ export class Transport implements TransportApi {
   }
 
   ramp(rate: number, over: number): void {
+    refuseInAnyRead(this.members, 'ramp');
     this.setRamp(rate, over, true);
   }
 

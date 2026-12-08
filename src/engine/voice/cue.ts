@@ -90,6 +90,7 @@ export function cue<I, O>(
     mix.send,
     owner,
     mix.recent,
+    mix,
   );
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = mix.offset;

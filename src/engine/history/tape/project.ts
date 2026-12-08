@@ -151,7 +151,7 @@ export function projectAll(
       reading.copies = spatial;
     }
   };
-  const read = <T>(f: () => T): T => {
+  const read = <T>(mix: Mixer<unknown, unknown>, f: () => T): T => {
     // A probe nested in another projection's read hands that read its own context back. Kept in
     // locals: a copy of `reading` was an object a probe, `back` 1000×3 120 kB a frame.
     const live = reading.live;
@@ -162,9 +162,11 @@ export function projectAll(
     reading.ahead = stood.ahead.size > 0 ? stood.ahead : null;
     reading.back = back;
     reading.retimed = retimed;
+    mix.readDepth++;
     try {
       return f();
     } finally {
+      mix.readDepth--;
       reading.live = live;
       reading.ahead = outerAhead;
       reading.back = outerBack;
@@ -194,12 +196,12 @@ export function projectAll(
       return {
         timestamp: t,
         probe: (subject, out) =>
-          read(() => {
+          read(key, () => {
             warm?.(subject);
             return fold(copy, subject, out);
           }),
         assess: (subject) =>
-          read(() => {
+          read(key, () => {
             warm?.(subject);
             fold(copy, subject);
             return doubts(copy, subject);

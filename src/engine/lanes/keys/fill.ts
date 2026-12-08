@@ -133,7 +133,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
   } finally {
     lanes.filling = false;
     lanes.late.length = 0;
-    if (lanes.dropping !== null || lanes.leaving !== null) lanes.finishRemovals();
+    if (lanes.leaving !== null) lanes.finishRemovals();
   }
 }
 
@@ -217,11 +217,9 @@ export function signalled<I, O>(
     arg[Arg.WEIGHT] = 0;
     return false;
   }
-  if ((this.dropping !== null || this.leaving !== null) && this.removed(voice.id, slot))
-    return false;
+  if (this.leaving !== null && this.removed(voice.id, slot)) return false;
   this.host.signal(voice, subject, rec, slot);
-  if ((this.dropping !== null || this.leaving !== null) && this.removed(voice.id, slot))
-    return false;
+  if (this.leaving !== null && this.removed(voice.id, slot)) return false;
   arg[Arg.WEIGHT] = weighed(
     arg[Arg.WEIGHT] as number,
     fade,
@@ -355,7 +353,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
   const data = lane.data;
   const o = p * Row.STRIDE;
   keepProbed(data, o, this.per, slot * Per.SLOT, this.fills);
-  if ((this.dropping !== null || this.leaving !== null) && this.removed(voice.id, slot)) {
+  if (this.leaving !== null && this.removed(voice.id, slot)) {
     data[o + Row.WEIGHT] = 0;
     return false;
   }
@@ -405,7 +403,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
     }
     w = arg[Arg.WEIGHT] as number;
   } else w = weighed(voice.weight, lane.fade, this.parting(voice, slot));
-  if ((this.dropping !== null || this.leaving !== null) && this.removed(voice.id, slot)) w = 0;
+  if (this.leaving !== null && this.removed(voice.id, slot)) w = 0;
   data[o + Row.WEIGHT] = w;
   if (!(w > 0)) unbandAt(this, lane.records[p], slot);
   this.folding = lane;
@@ -418,7 +416,7 @@ export function one<I, O>(this: Lanes<I, O>, lane: Lane<I, O>, p: number, slot: 
       lane.readAt = elapsed;
       this.gather(lane, lane.delta);
     }
-    if ((this.dropping !== null || this.leaving !== null) && this.removed(voice.id, slot)) {
+    if (this.leaving !== null && this.removed(voice.id, slot)) {
       data[o + Row.WEIGHT] = 0;
       return false;
     }
@@ -555,8 +553,7 @@ export function call<I, O>(
   else reading.horizon = Number.POSITIVE_INFINITY;
   const delta = voice.patch.at(phase, subject, voice.setting as never) as Record<string, unknown>;
   if (voice.unchecked) checkWrites(voice, delta);
-  if ((this.dropping !== null || this.leaving !== null) && this.removed(voice.id, slot))
-    return false;
+  if (this.leaving !== null && this.removed(voice.id, slot)) return false;
   // What `contribution` leaves on the record, so a probe on the general path this frame reuses it.
   rec.delta = delta;
   rec.probed = this.now;

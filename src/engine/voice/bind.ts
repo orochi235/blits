@@ -1,4 +1,5 @@
 import type { Handle, Mix, VoiceSpec } from '../../types.js';
+import { type Reader, refuseInRead } from '../mix/refuse.js';
 
 /**
  * A subject's own `cue` and `drop`, from {@link bind}.
@@ -36,6 +37,8 @@ export function bind<I, O, H = unknown>(mix: Mix<I, O, H>, subject: I): Binding<
       return h;
     },
     drop() {
+      // Refused before anything changes, so the binding stays whole.
+      refuseInRead(mix as unknown as Reader, 'drop');
       if (dropped) return;
       dropped = true;
       for (const h of mix.voices())

@@ -11,6 +11,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
   const sentVoice = this.sending.voice;
   const sentSubject = this.sending.subject;
   reading.mix = this;
+  this.readDepth++;
   try {
     const head = this.linked(subject);
     const folded = this.foldWith(subject, out ?? this.pose(), head, this.linkedLaned, false);
@@ -25,6 +26,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     return pose;
   } finally {
+    this.readDepth--;
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;

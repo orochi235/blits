@@ -93,7 +93,7 @@ export function held<I, O>(
     | undefined;
   if (held !== undefined) return held;
   const now = this.now;
-  const reaches = aimsAt(voice, subject, now);
+  const reaches = aimsAt(this, voice, subject, now);
   if (!reaches) {
     // Nothing is kept for a subject the voice does not reach, so one record stands for them all:
     // a voice per subject reached by `target` held one per subject it was asked about. Where lanes

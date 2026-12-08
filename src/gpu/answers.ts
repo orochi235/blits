@@ -1,5 +1,6 @@
 import { Store } from '../engine/history/seek/store.js';
 import type { Mixer } from '../engine/mix/mixer.js';
+import { askIn } from '../engine/mix/refuse.js';
 import type { Named } from '../engine/subject/named.js';
 import { headOf } from '../engine/voice/records/chain.js';
 import { unreached } from '../engine/voice/records/unreached.js';
@@ -233,15 +234,21 @@ export class Answers<I> {
     const held = voice.subjects.get(s);
     if (held !== undefined && (held.reaches || !parted)) return held.reaches ? held.delay : null;
     if (!parted && unreached(voice, headOf(this.mix, s)?.slot ?? -1)) return null;
-    if (had === null || (had === undefined && voice.spec.target?.(s) === false)) return null;
+    if (
+      had === null ||
+      (had === undefined &&
+        voice.spec.target !== undefined &&
+        askIn(this.mix, voice.spec.target, s) === false)
+    )
+      return null;
     if (voice.spec.stagger === undefined) return 0;
     return voice.staggers?.next(s) ?? had ?? delayAhead(this.mix, voice, s, false);
   }
 }
 
 /** The voice's `stagger` asked, never a gpu side's table, which may still hold an answer let go. */
-function staggerOf<I>(voice: Voice<I, unknown>, s: I): number {
-  return (voice.spec.stagger as (s: I) => number)(s);
+function staggerOf<I>(mix: Mixer<I, unknown>, voice: Voice<I, unknown>, s: I): number {
+  return askIn(mix, voice.spec.stagger as (s: I) => number, s);
 }
 
 /** Whether `named` is `list`, subject for subject, as a host naming every subject it registered has it. */

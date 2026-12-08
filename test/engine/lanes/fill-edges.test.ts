@@ -363,57 +363,39 @@ it('reads another lane row’s last probed weight before that row runs', () => {
   expect(seen).toBe(0.5);
 });
 
-it.each([0, 2])('does not fold or swap a departing lane row mid-fill, slot %s', (leaving) => {
-  const { m, parts, read } = scene(true);
+it.each([0, 2])('refuses a weight that fades its subject mid-fill, slot %s', (leaving) => {
+  const { m, read } = scene(true);
   let armed = false;
-  let parted = false;
   const h = m.cue({
     patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
     weight: (s) => {
-      if (armed && s.id === leaving && m.lanes?.filling && !parted) {
-        parted = true;
-        h.fade({ subject: s, over: 0 });
-      }
+      if (armed && s.id === leaving && m.lanes?.filling) h.fade({ subject: s, over: 0 });
       return 1;
     },
   });
   expect(read(0)).toEqual([10, 10, 10]);
   armed = true;
-  const want = parts.map((s) => (s.id === leaving ? 0 : 10));
-  expect(read(10)).toEqual(want);
-  expect(parted).toBe(true);
-  expect(read(20)).toEqual(want);
+  expect(() => read(10)).toThrow('blits: cannot fade inside a patch, easing or signal');
+  armed = false;
+  expect(read(20)).toEqual([10, 10, 10]);
 });
 
-it('defers reusing a subject number released in a fill callback', () => {
+it('refuses a drop from a weight signal mid-fill', () => {
   const { m, parts, read } = scene(true);
   const target = parts[0] as Part;
-  const fresh = { id: 9 };
-  let dropped = false;
-  let droppedSlot: number | undefined;
-  let freshSlot: number | undefined;
   let armed = false;
   m.cue({
     patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
     weight: (s) => {
-      if (armed && !dropped && s === target && m.lanes?.filling) {
-        dropped = true;
-        droppedSlot = m.chains.get(s)?.slot;
-        m.drop(s);
-        m.probe(fresh);
-        freshSlot = m.chains.get(fresh)?.slot;
-      }
+      if (armed && s === target && m.lanes?.filling) m.drop(s);
       return 1;
     },
   });
   expect(read(0)).toEqual([10, 10, 10]);
   armed = true;
-  const out = read(10);
-  expect(out.slice(1)).toEqual([10, 10]);
-  expect(droppedSlot).toBeGreaterThanOrEqual(0);
-  expect(freshSlot).toBeGreaterThanOrEqual(0);
-  expect(freshSlot).not.toBe(droppedSlot);
-  expect(m.probe(fresh).x).toBe(10);
+  expect(() => read(10)).toThrow('blits: cannot drop inside a patch, easing or signal');
+  armed = false;
+  expect(read(20)).toEqual([10, 10, 10]);
 });
 
 it.each([0, 2])('keeps the live row mapped when a recycled motion number is on row %s', (old) => {
@@ -454,19 +436,15 @@ it('clears a dropped subject’s lane debt even above the signed 32-bit fill bou
   expect(lanes.owesVoice(slot, 1)).toBe(false);
 });
 
-it('keeps adjacent crowd rows intact while a weight parts its own subject', () => {
+it('refuses a crowd row whose weight fades its own subject, and keeps the crowd', () => {
   const { m, parts, read } = scene(true);
   let armed = false;
-  let departed = false;
   for (const part of parts) {
     const h = m.cue({
       subjects: [part],
       patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
       weight: (subject) => {
-        if (armed && part.id === 1 && !departed && m.lanes?.filling) {
-          departed = true;
-          h.fade({ subject, over: 0 });
-        }
+        if (armed && part.id === 1 && m.lanes?.filling) h.fade({ subject, over: 0 });
         return 1;
       },
     });
@@ -474,7 +452,7 @@ it('keeps adjacent crowd rows intact while a weight parts its own subject', () =
   expect(read(0)).toEqual([10, 10, 10]);
   expect(m.lanes?.crowds.some((c) => c.size === 3)).toBe(true);
   armed = true;
-  expect(read(10)).toEqual([10, 0, 10]);
-  expect(departed).toBe(true);
-  expect(read(20)).toEqual([10, 0, 10]);
+  expect(() => read(10)).toThrow('blits: cannot fade inside a patch, easing or signal');
+  armed = false;
+  expect(read(20)).toEqual([10, 10, 10]);
 });

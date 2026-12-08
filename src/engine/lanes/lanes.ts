@@ -180,27 +180,19 @@ export class Lanes<I, O> implements Watcher {
    * the general path has to make.
    */
   readonly late: number[] = [];
-  /** Drops and voice departures requested by a callback while a fill holds row positions. */
-  dropping: Set<number> | null = null;
+  /**
+   * Voice departures made while a fill holds row positions: a motion retarget a motion parameter
+   * makes mid-fill can bring a subject back to a voice, which parts it from its lane.
+   */
   leaving: Map<number, Set<number>> | null = null;
 
-  deferRelease(slot: number): boolean {
-    if (!this.filling) return false;
-    this.dropping ??= new Set();
-    this.dropping.add(slot);
-    return true;
-  }
-
   removed(id: number, slot: number): boolean {
-    return this.dropping?.has(slot) === true || this.leaving?.get(id)?.has(slot) === true;
+    return this.leaving?.get(id)?.has(slot) === true;
   }
 
   finishRemovals(): void {
-    const drops = this.dropping;
     const parts = this.leaving;
-    this.dropping = null;
     this.leaving = null;
-    if (drops !== null) for (const slot of drops) this.release(slot);
     if (parts !== null)
       for (const [id, slots] of parts) for (const slot of slots) this.part(id, slot);
   }

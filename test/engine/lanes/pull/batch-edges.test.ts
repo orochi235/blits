@@ -111,7 +111,7 @@ it('keeps the most recent occurrence of a repeated subject in the retarget trail
   expect(m.pullTrail?.frames(a)[0]?.pose.x).toBe(6);
 });
 
-it('does not restore a row to the retarget trail after a later patch drops its subject', () => {
+it('refuses a patch that drops an earlier row mid-pull', () => {
   type Pose = { x: number };
   const m = mix<object, Pose>(counter, { lanes: false }) as Mixer<object, Pose>;
   m.cue({
@@ -126,10 +126,9 @@ it('does not restore a row to the retarget trail after a later patch drops its s
   });
   m.sync(0);
   const x = new Float64Array(2);
-  m.pull([a, b], { x });
-  expect([...x]).toEqual([8, 8]);
-  expect(m.pullTrail?.frames(a)).toEqual([]);
-  expect(m.pullTrail?.frames(b)[0]?.pose.x).toBe(8);
+  expect(() => m.pull([a, b], { x })).toThrow(
+    'blits: cannot drop inside a patch, easing or signal',
+  );
 });
 
 it('writes overlapping ordinary views in row order after warming the lane copy path', () => {

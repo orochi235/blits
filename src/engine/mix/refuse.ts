@@ -1,0 +1,27 @@
+/** A mix as `refuseInRead` sees it: how many reads of it are under way. */
+export interface Reader {
+  readDepth: number;
+}
+
+/**
+ * Throws where `mix` is being read: a callback the engine runs inside a read (a patch, easing,
+ * signal, `within`, `target`, `stagger` or `reduce`) may read its mix but not change it.
+ */
+export function refuseInRead(mix: Reader, what: string): void {
+  if (mix.readDepth > 0) throw new Error(`blits: cannot ${what} inside a patch, easing or signal`);
+}
+
+/** `fn(subject)` asked as a read of `mix`, which it may not change: a `target` or `stagger`. */
+export function askIn<I, R>(mix: Reader, fn: (subject: I) => R, subject: I): R {
+  mix.readDepth++;
+  try {
+    return fn(subject);
+  } finally {
+    mix.readDepth--;
+  }
+}
+
+/** As `refuseInRead`, for a call to a transport, which changes every mix on it. */
+export function refuseInAnyRead(members: readonly Reader[], what: string): void {
+  for (const m of members) refuseInRead(m, what);
+}

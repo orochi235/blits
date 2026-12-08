@@ -159,21 +159,18 @@ describe('a blend after a member retires', () => {
   });
 });
 
-it('keeps blend shares on the members when their stagger cues another voice', () => {
+it('refuses a cue from a member stagger and cues no member', () => {
   const m = mix<Part, Pose>(K, { lanes: false });
   const subject = { id: 'a' };
   m.sync(0);
-  let cued = false;
-  m.blend([holds(10), holds(30)], () => 0.25, {
-    subjects: [subject],
-    stagger: () => {
-      if (!cued) {
-        cued = true;
+  expect(() =>
+    m.blend([holds(10), holds(30)], () => 0.25, {
+      subjects: [subject],
+      stagger: () => {
         m.cue({ patch: holds(2), subjects: [subject] });
-      }
-      return 0;
-    },
-  });
-  expect(cued).toBe(true);
-  expect(m.probe(subject).crawl).toBe(17);
+        return 0;
+      },
+    }),
+  ).toThrow('blits: cannot cue inside a patch, easing or signal');
+  expect(m.voices()).toEqual([]);
 });

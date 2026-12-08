@@ -4,6 +4,7 @@ import { Masked } from '../history/seek/store.js';
 import { forkStaggers, record, taping, unplayable } from '../history/tape/tape.js';
 import type { Mixer } from '../mix/mixer.js';
 import { nextFrame } from '../mix/move.js';
+import { refuseInRead } from '../mix/refuse.js';
 import { unread } from '../mix/signals/blend.js';
 import type { Subject } from '../subject/subject.js';
 import { leaveVoice, unrecord } from './fade.js';
@@ -15,6 +16,7 @@ import type { Voice } from './voice.js';
 const maskedPoses = new WeakSet<object>();
 
 export function drop<I, O>(this: Mixer<I, O>, subject: I): void {
+  refuseInRead(this, 'drop');
   this.attached();
   forkStaggers(this);
   this.frame = nextFrame();

@@ -73,7 +73,7 @@ it('clears axis scratch when another role channel throws in the same probe', () 
 });
 
 it.each([false, true])(
-  'keeps the next sharer after a patch unshares an earlier one, role %s',
+  'refuses a patch that fades a subject out of an earlier sharer, role %s',
   (role) => {
     type Pose = { x: number };
     // An unregistered sum keeps these sharing voices on the general fold path.
@@ -93,7 +93,7 @@ it.each([false, true])(
     });
     m.cue({ patch: constant(4) });
     m.sync(0);
-    expect(m.probe(a).x).toBe(7);
+    expect(() => m.probe(a)).toThrow('blits: cannot fade inside a patch, easing or signal');
   },
 );
 

@@ -77,7 +77,7 @@ describe('voice records', () => {
     },
   );
 
-  it.each([false, true])('relinks a cue added inside a target callback (named: %s)', (named) => {
+  it.each([false, true])('refuses a cue inside a target callback (named: %s)', (named) => {
     const m = mix<Part, Pose>(K, { lanes: false });
     const a = {};
     m.sync(0);
@@ -91,8 +91,7 @@ describe('voice records', () => {
         return true;
       },
     });
-    m.probe(a);
-    expect(m.probe(a).x).toBe(2);
+    expect(() => m.probe(a)).toThrow('blits: cannot cue inside a patch, easing or signal');
   });
 
   it('releases a retired voice from its steps and releases the successor from its record', () => {

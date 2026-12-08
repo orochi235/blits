@@ -3,6 +3,7 @@ import { production, warnOnce } from '../../warn.js';
 import { Places } from '../history/seek/places.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
+import { refuseInRead } from './refuse.js';
 import { confine } from './signals/bound.js';
 
 const NUMBERS = ['', 'one number', 'two numbers', 'three numbers'];
@@ -20,6 +21,7 @@ export function plot<I, O>(
   xy: Float64Array,
   opts?: PlotOptions | number,
 ): void {
+  refuseInRead(this, 'plot');
   this.attached();
   let o: PlotOptions | undefined = opts as PlotOptions | undefined;
   if (typeof opts === 'number') {
@@ -48,6 +50,7 @@ export function plot<I, O>(
 
 /** `Mix.place`: the subject's index, its own or a new one, which a `within` finder names it by. */
 export function place<I, O>(this: Mixer<I, O>, subject: I): number {
+  refuseInRead(this, 'place');
   this.attached();
   const places = placesOf(this);
   if (this.transport.tape !== undefined) places.prune(this.transport.keepsFrom());
@@ -68,6 +71,7 @@ function placesOf<I, O>(mix: Mixer<I, O>): Places<I> {
 
 /** `Mix.moved`: the host wrote new positions into the `xy` it gave `plot`. */
 export function moved<I, O>(this: Mixer<I, O>): void {
+  refuseInRead(this, 'report a move');
   this.attached();
   if (this.places !== null) this.places.dirty = true;
   this.lanes?.refill();
@@ -80,6 +84,7 @@ export function moved<I, O>(this: Mixer<I, O>): void {
  * indices have left their cells.
  */
 export function put<I, O>(this: Mixer<I, O>, subject: I, x: number, y = 0, z = 0): void {
+  refuseInRead(this, 'put');
   this.attached();
   const places = this.places;
   const i = places === null ? undefined : places.at.get(subject);

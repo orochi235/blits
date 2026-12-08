@@ -161,6 +161,8 @@ function pullBatch<I, O>(
   if (keepsTrail) mix.pullTrail ??= new Trail();
   const trail = keepsTrail ? mix.pullTrail : null;
   trail?.begin();
+  // Raised past the iterator, which is the host's own, read before the pull begins.
+  mix.readDepth++;
   try {
     try {
       readAll(mix, list, columns, batch, live, current, since, whole, readSubjects);
@@ -174,6 +176,7 @@ function pullBatch<I, O>(
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
     if (!mix.wantsPose) trail?.record(now, was, columns, size);
   } finally {
+    mix.readDepth--;
     trail?.end();
   }
   if (!nested) {

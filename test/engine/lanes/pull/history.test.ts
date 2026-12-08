@@ -71,35 +71,30 @@ it('leaves no completed caller buffers in its column cache or lane queue', () =>
   expect(m.lanes?.queueFrom).toBeNull();
 });
 
-it.each([false, true])(
-  'relinks a later row after an earlier patch cues its voice, lanes %s',
-  (lanes) => {
-    const host = { armed: false };
-    const m = mix<Part, { x: number }, typeof host>(scalar, { lanes, host });
-    const [a, b] = parts as [Part, Part, Part];
-    m.cue({
-      patch: patch<Part, { x: number }, void, typeof host>(
-        100,
-        (_phase, subject, setting) => {
-          if (subject === a && setting.host.armed) {
-            setting.host.armed = false;
-            m.cue({ patch: keys(100, [{ at: 0, delta: { x: 30 } }]), subjects: [b] });
-          }
-          return { x: 1 };
-        },
-        { writes: ['x'], reads: ['armed'] },
-      ),
-    });
-    const x = new Float64Array(2);
-    m.sync(0);
-    m.pull([a, b], { x });
-    m.sync(16);
-    host.armed = true;
-    m.pull([a, b], { x });
-    expect(host.armed).toBe(false);
-    expect([...x]).toEqual([1, 31]);
-  },
-);
+it.each([false, true])('refuses a patch that cues a voice for a later row, lanes %s', (lanes) => {
+  const host = { armed: false };
+  const m = mix<Part, { x: number }, typeof host>(scalar, { lanes, host });
+  const [a, b] = parts as [Part, Part, Part];
+  m.cue({
+    patch: patch<Part, { x: number }, void, typeof host>(
+      100,
+      (_phase, subject, setting) => {
+        if (subject === a && setting.host.armed) {
+          setting.host.armed = false;
+          m.cue({ patch: keys(100, [{ at: 0, delta: { x: 30 } }]), subjects: [b] });
+        }
+        return { x: 1 };
+      },
+      { writes: ['x'], reads: ['armed'] },
+    ),
+  });
+  const x = new Float64Array(2);
+  m.sync(0);
+  m.pull([a, b], { x });
+  m.sync(16);
+  host.armed = true;
+  expect(() => m.pull([a, b], { x })).toThrow('blits: cannot cue inside a patch, easing or signal');
+});
 
 function column(key: string, values: number[], axes = 1): Column {
   return {

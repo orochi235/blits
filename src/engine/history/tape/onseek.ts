@@ -1,5 +1,6 @@
 import type { Sought } from '../../../types/mix.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { refuseInRead } from '../../mix/refuse.js';
 import { dozing } from '../../time/transport/doze.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
@@ -54,6 +55,7 @@ function tell(fns: ((s: Sought) => void)[], s: Sought, transport: Transport, n: 
 
 /** As `Mix.call`. */
 export function call<I, O>(this: Mixer<I, O>, label: string, fn: () => void): void {
+  refuseInRead(this, 'call');
   this.attached();
   const transport = this.transport;
   if (deferHeldCall.get(transport)?.(() => (call<I, O>).call(this, label, fn))) return;

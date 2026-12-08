@@ -35,6 +35,7 @@ import { cuedById } from '../voice/stagger/strays.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 import { nextFrame } from './move.js';
+import { refuseInRead } from './refuse.js';
 import { UNREAD } from './signals/blend.js';
 import { reading } from './signals/reading.js';
 import { landed, landsIn } from './signals/rests.js';
@@ -314,14 +315,37 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       if (held !== undefined) return held.weight;
       return mix.share === null ? 0 : mix.share.weightAt(voice, slot);
     },
-    landed: (voice) => landed(mix, voice, mix.now),
-    landsIn: (voice) => landsIn(mix, voice, mix.now),
-    read: (voice, subject, at) =>
-      voice.motion !== undefined && !mix.aims(voice, subject)
-        ? undefined
-        : readOf(mix, voice, subject, voice.patch.writes[0] as never, at),
+    landed: (voice) => {
+      mix.readDepth++;
+      try {
+        return landed(mix, voice, mix.now);
+      } finally {
+        mix.readDepth--;
+      }
+    },
+    landsIn: (voice) => {
+      mix.readDepth++;
+      try {
+        return landsIn(mix, voice, mix.now);
+      } finally {
+        mix.readDepth--;
+      }
+    },
+    read: (voice, subject, at) => {
+      mix.readDepth++;
+      try {
+        return voice.motion !== undefined && !mix.aims(voice, subject)
+          ? undefined
+          : readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
+      } finally {
+        mix.readDepth--;
+      }
+    },
     taping: () => taping(mix),
-    attached: () => mix.attached(),
+    writable: (what) => {
+      refuseInRead(mix, what);
+      mix.attached();
+    },
     hush: () => {
       mix.transport.hushed++;
     },

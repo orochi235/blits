@@ -42,7 +42,7 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
     const slot = list[p] as number;
     const o = p * Row.STRIDE;
     keepProbed(data, o, per, slot * Per.SLOT, fills);
-    if ((lanes.dropping !== null || lanes.leaving !== null) && lanes.removed(voice.id, slot)) {
+    if (lanes.leaving !== null && lanes.removed(voice.id, slot)) {
       data[o + Row.WEIGHT] = 0;
       continue;
     }
@@ -75,7 +75,7 @@ export function runKeys<I, O>(lanes: Lanes<I, O>, lane: Lane<I, O>): void {
       lanes.gather(lane, lane.delta);
       flatten(chans, read, nums, kinds);
     }
-    if ((lanes.dropping !== null || lanes.leaving !== null) && lanes.removed(voice.id, slot)) {
+    if (lanes.leaving !== null && lanes.removed(voice.id, slot)) {
       data[o + Row.WEIGHT] = 0;
       continue;
     }

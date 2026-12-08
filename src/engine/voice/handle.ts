@@ -46,8 +46,11 @@ export interface HandleHost<I, O> {
   anchored(voice: Voice<I, O>, at: number): void;
   /** Counts what `anchored` marked, once the change is whole. */
   settled(voice: Voice<I, O>): void;
-  /** Throws for a voice of a mix taken off its transport, which takes no more writes. */
-  attached(): void;
+  /**
+   * Throws for a voice of a mix taken off its transport, which takes no more writes, or for a
+   * write `what` made while the mix is being read.
+   */
+  writable(what: string): void;
   /** Defers wake listeners until a handle write and its tape record are complete. */
   hush(): void;
   unhush(): void;
@@ -160,7 +163,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
 
   set weight(w: number) {
     plainWeight(w);
-    this.#host.attached();
+    this.#host.writable('set a weight');
     const voice = this.#cued;
     if (voice === null) return;
     this.#host.hush();
@@ -198,7 +201,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   ramp(r: number, over: number): void {
     finiteRate(r);
     rampTime(over);
-    this.#host.attached();
+    this.#host.writable('ramp');
     const voice = this.#cued;
     if (voice === null) return;
     this.#host.hush();
@@ -231,7 +234,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   seek(elapsed: number, opts?: SeekOptions): Doubt {
     if (!Number.isFinite(elapsed))
       throw new RangeError(`blits: a voice seeks to a finite time, not ${elapsed}`);
-    this.#host.attached();
+    this.#host.writable('seek');
     const voice = this.#cued;
     if (voice === null) return 'exact';
     const options = opts === undefined ? undefined : { state: opts.state };
@@ -266,7 +269,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   fade(opts?: FadeOptions<I>): void {
-    this.#host.attached();
+    this.#host.writable('fade');
     const voice = this.#cued;
     if (voice === null) return;
     const options = opts === undefined ? undefined : fadeOptions(opts);
@@ -281,7 +284,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   rise(opts?: RiseOptions): void {
-    this.#host.attached();
+    this.#host.writable('rise');
     const voice = this.#cued;
     if (voice === null) return;
     const options = opts === undefined ? undefined : { over: opts.over };
@@ -296,7 +299,7 @@ export class VoiceHandle<I, O> implements Handle<I> {
   }
 
   release(): void {
-    this.#host.attached();
+    this.#host.writable('release');
     const voice = this.#cued;
     if (voice === null) return;
     this.#host.hush();
@@ -327,20 +330,20 @@ export class VoiceHandle<I, O> implements Handle<I> {
   // The patch records each of these itself, so a seek plays them again without the handle. A done
   // voice's patch has no mix to record to, and a seek back that brings it back would apply the call.
   to(subject: I, target: Value, at?: number): void {
-    this.#host.attached();
+    this.#host.writable('retarget');
     const voice = this.#cued;
     if (voice !== null) moves(voice.patch, 'to', 'a spring or a tween').to(subject, target, at);
   }
 
   push(subject: I, velocity: Value, at?: number): void {
-    this.#host.attached();
+    this.#host.writable('push');
     const voice = this.#cued;
     if (voice !== null)
       moves(voice.patch, 'push', 'a spring or a glide').push(subject, velocity, at);
   }
 
   set(subject: I, value: Value, at?: number): void {
-    this.#host.attached();
+    this.#host.writable('set');
     const voice = this.#cued;
     if (voice !== null) moves(voice.patch, 'set', 'a motion patch').set(subject, value, at);
   }

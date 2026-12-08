@@ -12,6 +12,11 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - `kit` and `mix` refuse a channel named for a property every object inherits, such as `toString`,
   `constructor` or `__proto__`. Such a channel never folded correctly: a pose or delta read by its
   name finds `Object.prototype`'s.
+- A callback the mix runs inside a read (a patch, channel function, easing, motion parameter,
+  weight signal, `within`, `target`, `stagger` or `reduce`) may read its mix but not change it. A
+  call that changes the mix or its transport from one, such as `cue`, `drop`, `sync`, `rate` or a
+  handle's `fade`, throws `blits: cannot <call> inside a patch, easing or signal`. `onWake`,
+  `onSeek`, `Mix.call`'s `fn` and a booker's `take` run between reads and are unchanged.
 
 ### Added
 
