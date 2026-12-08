@@ -81,7 +81,11 @@ export class GpuSide<I> {
     this.kernels = new Kernels(device, () => {
       this.frame = Number.NaN;
     });
-    this.met = new Met(mix, () => this.answers);
+    this.met = new Met(
+      mix,
+      () => this.answers,
+      (row) => this.reads.drop(row),
+    );
     this.buffers = new Buffers(device);
     this.readback = new Readback(device);
     // Before `reads` follows a seek back, as it reads the answers made again.

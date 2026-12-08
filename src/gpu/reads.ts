@@ -165,6 +165,16 @@ export class Reads<I> {
     }
   }
 
+  /** A dropped subject counts from its own origin if it is read again. */
+  drop(row: number): void {
+    for (const held of this.held.values()) {
+      const n = held.values.length;
+      held.steps ??= new Float64Array(n).fill(held.stepped);
+      held.probes ??= new Float64Array(n).fill(held.probed);
+      held.steps[row] = held.probes[row] = Number.NaN;
+    }
+  }
+
   /** Lets go of every voice's reads; called from `GpuSide.close`. */
   clear(): void {
     this.held.clear();
