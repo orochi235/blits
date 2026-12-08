@@ -26,8 +26,7 @@ interface Part {
 
 const every: (keyof Pose)[] = ['gain', 'crawl', 'dark', 'color', 'position'];
 
-// Values chosen so a shortcut past the fold shows: mul at 0.1 does not round-trip through
-// 1 + (v - 1) * w, a sum of -0 folds to +0, and a negative max loses to rest.
+// A sum of -0 folds to +0, and a negative max loses to rest. Full-weight mul preserves its factor.
 const all = patch<Part, Pose>(
   1000,
   (phase) => ({

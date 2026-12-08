@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Flat numeric roles average finite alternatives without overflowing an intermediate weighted sum.
+
 - Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
 
 - Hue interpolation preserves authored endpoints and keeps hue motion on ink channels from another loaded copy. Neutral sRGB colors contribute no hue to an ink pose.
