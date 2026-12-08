@@ -1,3 +1,4 @@
+import { endLength } from './engine/time/place.js';
 import type {
   Anchor,
   ArcCue,
@@ -82,7 +83,13 @@ function voicesOf<I, O, H>(
       ? made
       : [made as KindVoice<I, O, H>];
   if (list.length === 0) throw new Error(`blits: ${where}'s kind "${cue.kind}" made no voice`);
-  return list.map((v) => eased(v, cue.ease));
+  return list.map((voice) => {
+    if ('score' in voice)
+      throw new Error(
+        `blits: ${where}'s kind "${cue.kind}" supplied a score; use tags to route show voices`,
+      );
+    return eased(voice, cue.ease);
+  });
 }
 
 const listOf = <T>(x: T | readonly T[] | undefined): readonly T[] | undefined =>
@@ -162,12 +169,14 @@ function playKind<I, O, H>(
   const start = cue.start ?? 0;
   const length = lengthOf(cue, show);
   const voices = voicesOf(kinds, cue, length, where);
-  const anchor: Placement = { start };
+  let anchor: Placement = { start };
   const frozen = cue.freeze === 'after' || cue.freeze === 'both';
   if (!frozen) {
     if (cue.end !== undefined) anchor.end = cue.end;
-    else if (length !== undefined)
-      anchor.end = typeof start === 'number' ? start + length : shifted(start, length);
+    else if (length !== undefined) {
+      if (typeof start === 'number') anchor.end = start + length;
+      else anchor = endLength({ start, end: shifted(start, length) }, length);
+    }
   }
   return voices.map((v, i) => {
     const spec: VoiceSpec<I, O, H> = { ...v, owner, anchor };

@@ -141,7 +141,9 @@ export interface Show {
  *
  * @category show
  */
-export type KindVoice<I, O, H = unknown> = Omit<ArcVoice<I, O, H>, 'duration'>;
+export type KindVoice<I, O, H = unknown> = Omit<ArcVoice<I, O, H>, 'duration' | 'score'> & {
+  score?: never;
+};
 
 /**
  * What a kind is handed besides its params.
@@ -157,7 +159,8 @@ export interface KindInput {
 
 /**
  * Turns a cue's params into what data cannot carry: a patch, or voices with their subjects and
- * weights, several of which play layered.
+ * weights, several of which play layered. Show cues share their owner’s score for local anchors.
+ * Use `tags` on the voices to route them.
  *
  * @category show
  */

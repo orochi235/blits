@@ -70,6 +70,22 @@ describe('play checks a show before cueing any of it', () => {
   });
 });
 
+it.each([{ kind: 'music' }, { active: { kind: 'music' } }])(
+  'refuses a score returned by a kind for %o',
+  (cue) => {
+    const m = make();
+    const { kind } = counting();
+    const music: Kind<Row, Pose> = (params, input) => ({
+      patch: kind(params, input) as never,
+      // @ts-expect-error Kinds must use tags; untyped callers are checked at runtime.
+      score: 'music',
+    });
+    expect(() => play(m, { cues: [{ name: 'intro', ...cue }] }, { music })).toThrow(
+      /intro.*kind "music".*score/,
+    );
+  },
+);
+
 describe('play as one host call', () => {
   it('wakes onWake listeners once, with every cue of the show in place', () => {
     const m = make();
