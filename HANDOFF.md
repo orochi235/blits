@@ -153,6 +153,20 @@ one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.s
 functions. A helper that does a property read shares one lookup cache across its callers, which is what made the
 first `ownField` slower than `Object.hasOwn`.
 
+**Stricter input instead of fuzzer fixes (Mike, 2026-12-08: "could we avoid a lot of the fuzzer finds by just being
+more strict about what we accept as input as a matter of course?", then "do the channel-name rule first").** Asked
+whether the ~3,300 defect fixes since v1.8.2 were worth it, a 50-entry sample of the unreleased CHANGELOG
+(every 12th of 610 entries, judged from the text) read: 12 a user could hit, 28 rare but legal feature combinations,
+8 degenerate input, 2 not fixes. Done: the channel-name rule, `a684590a` (Breaking entry in CHANGELOG; ruling above).
+Proposed to Mike, not yet ruled or built, in this order: (1) **a callback contract** — say which calls a patch,
+easing or `target` may make on its mix mid-fold (`atRest` is one it deliberately supports), refuse the rest with one
+"inside a callback" flag on the mix, and let a throwing callback leave the mix needing a reset; this would let the
+`try`/`finally` in `meet`/`linkAll` and the scratch-list copies in `foldNow` go. (2) Refuse non-finite or
+out-of-range numbers where `scale`, tweens and springs are made, and treat NaN arriving each frame as garbage in,
+garbage out. (3) Write the contract where scour reads it, so an out-of-contract input getting a clear error is not
+filed as a defect; move tests for degenerate input to the on-demand hardening set. Bring (1) as a concrete design
+before building it.
+
 Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
 `HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.
 
