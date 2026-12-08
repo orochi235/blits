@@ -51,21 +51,24 @@ export interface FlowDiagramProps {
   hold?: boolean;
 }
 
+const FACE = '400 11px Oswald';
+
 /** Waits for the diagram's baked text, without blocking the surrounding editor. */
 export function FlowDiagram(props: FlowDiagramProps) {
-  const [ready, setReady] = useState(() => document.fonts?.check('400 11px Oswald') ?? true);
+  const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+  const [ready, setReady] = useState(() => fonts?.check(FACE) ?? true);
   useEffect(() => {
-    if (ready) return;
+    if (ready || fonts === undefined) return;
     let mounted = true;
     const finish = () => {
       if (mounted) setReady(true);
     };
     // A failed load leaves the canvas's fallback font available.
-    void document.fonts.load('400 11px Oswald').then(finish, finish);
+    void fonts.load(FACE).then(finish, finish);
     return () => {
       mounted = false;
     };
-  }, [ready]);
+  }, [fonts, ready]);
   return ready ? (
     <DrawnFlowDiagram {...props} />
   ) : (
