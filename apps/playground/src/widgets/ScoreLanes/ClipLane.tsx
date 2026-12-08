@@ -110,8 +110,7 @@ export function ClipLane(p: ClipLaneProps) {
   const classes = [s.clip, p.selected && s.selected, c.locked && s.locked, tracked && s.tracked];
   return (
     <g className={classes.filter(Boolean).join(' ')}>
-      {/* The label drags onto another lane's label to group; the clip menu is its keyboard path. */}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the label is a button when the body is outside the score */}
+      {/* The label is the keyboard selection target when the clip body is outside the viewport. */}
       <text
         className={s.label}
         x={6 + INDENT * (c.depth ?? 0)}
