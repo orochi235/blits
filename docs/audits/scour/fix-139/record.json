@@ -1,0 +1,165 @@
+{
+ "run": 139,
+ "area": "core.history.unpage",
+ "commit": "249b09697fbcce1726aa3068e0c9a26351890738",
+ "on": "main",
+ "ledgerCommit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T03:09:55.740Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "249b09697fbcce1726aa3068e0c9a26351890738",
+   "defects": [
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/unpage.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/paging.ts",
+      "src/engine/history/unpage.ts"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/unpage.ts"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/unpage.ts"
+     ]
+    },
+    {
+     "id": "D17",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/paging.ts",
+      "src/engine/voice/gone/revive.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/seek/seek.ts"
+     ]
+    },
+    {
+     "id": "D14",
+     "recurrent": false,
+     "files": [
+      "src/engine/history/history.ts",
+      "src/types/history.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 2da8bbabe6 (guided)",
+     "sha": "2da8bbabe6"
+    },
+    {
+     "id": "D3",
+     "verdict": "not fixed",
+     "line": "[D3] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 2da8bbabe6 (guided)",
+     "sha": "2da8bbabe6"
+    },
+    {
+     "id": "D17",
+     "verdict": "fixed",
+     "line": "[D17] (scour): fixed 6ef43d5de8 (guided)",
+     "sha": "6ef43d5de8"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2da8bbabe6 (guided)",
+     "sha": "2da8bbabe6"
+    },
+    {
+     "id": "D14",
+     "verdict": "fixed",
+     "line": "[D14] (scour): fixed f23a01ef78 (guided)",
+     "sha": "f23a01ef78"
+    }
+   ],
+   "commits": 25,
+   "branch": "scour139-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 29,
+    "testFiles": {
+     "failed": 0,
+     "passed": 369,
+     "total": 369
+    },
+    "tip": "5af97e9cee02270e5c41b91c70d31516b2e54ee3"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 38.72913333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 139,
+   "area": "core.history.unpage"
+  },
+  {
+   "run": 140,
+   "area": "core.time.transport.stamps"
+  },
+  {
+   "run": 141,
+   "area": "core.time.owner"
+  }
+ ],
+ "groupFiles": [
+  "src/engine/history/unpage.ts",
+  "src/engine/history/paging.ts",
+  "src/engine/voice/gone/revive.ts",
+  "src/engine/history/seek/seek.ts",
+  "src/engine/history/history.ts",
+  "src/types/history.ts",
+  "src/engine/time/transport/transport.ts",
+  "src/engine/history/tape/tape.ts",
+  "src/engine/history/tape/ahead.ts",
+  "src/engine/fold/contribution.ts",
+  "src/engine/time/place.ts",
+  "src/engine/time/resolve.ts",
+  "src/engine/time/owner.ts",
+  "src/engine/voice/handle.ts"
+ ],
+ "verifyRefused": "2026-12-08T03:29:49.778Z",
+ "relanded": "2026-12-08T03:48:39.909Z"
+}
