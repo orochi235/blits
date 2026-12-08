@@ -1003,3 +1003,4 @@
 {"area":"core.voice.voice","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D7","ruling":"fixed","why":"Attribute guided run 136 to its own fix commit after merging main.","in":"bf092852af","date":"2026-12-08T02:30:13.069Z"}
 {"area":"core.voice.voice","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D3","ruling":"fixed","why":"Attribute guided run 136 to its own fix commit after merging main.","in":"f03cbb310d","date":"2026-12-08T02:30:14.409Z"}
 {"area":"core.voice.voice","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D9","ruling":"fixed","why":"Attribute guided run 136 to its own fix commit after merging main.","in":"f03cbb310d","date":"2026-12-08T02:30:14.409Z"}
+{"area":"core.voice.voice","commit":"9be5a1cbc710ce98c7eb573eb8c464c106b2be40","id":"D10","ruling":"fixed","why":"Attribute guided run 136 to its own fix commit after merging main.","in":"eae89b975a","date":"2026-12-08T02:30:16.468Z"}
