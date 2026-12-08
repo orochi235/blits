@@ -962,3 +962,4 @@
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D26","ruling":"fixed","why":"Mark listings contain only fade and transition times the voice can reach.","in":"3eb46c0e","date":"2026-12-08T00:11:42.964Z"}
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D28","ruling":"fixed","why":"Mark listings contain only fade and transition times the voice can reach.","in":"3eb46c0e","date":"2026-12-08T00:11:42.964Z"}
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D32","ruling":"fixed","why":"Arc part hit marks stop at scheduled retirement.","in":"e2e8cde7","date":"2026-12-08T00:11:43.986Z"}
+{"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D25","ruling":"fixed","why":"The arc validates replacement parts before cueing.","in":"aa8f8567","date":"2026-12-08T00:11:44.965Z"}
