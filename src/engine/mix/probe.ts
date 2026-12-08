@@ -19,14 +19,9 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
       this.bounded.length === 0 ? folded : this.clamp(folded as Record<string, unknown>)
     ) as O;
     this.keep(subject, pose, out, head);
-    if (head === null && Number.isNaN(this.now) && !this.projecting) readEarly(this, subject);
-    // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
-    if (this.restStamps !== null) {
-      const key = this.restsKey();
-      this.restStamps.set(subject, 2 * key + (this.rests(pose) ? 1 : 0));
-      this.restsStamped = key;
-    }
-    if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
+    // Out of line, so `probe` stays small enough for its caller to inline what it calls.
+    if (head === null || this.restStamps !== null || this.owners !== null)
+      probedAfter(this, subject, pose, head);
     return pose;
   } finally {
     // `endRead` called on every probe cost `tween` 10,000×1 16 B a probe on some machines, ~160 kB
@@ -37,6 +32,22 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     this.sending.subject = sentSubject;
     reading.mix = outer;
   }
+}
+
+function probedAfter<I, O>(
+  mix: Mixer<I, O>,
+  subject: I,
+  pose: O,
+  head: ReturnType<Mixer<I, O>['linked']>,
+): void {
+  if (head === null && Number.isNaN(mix.now) && !mix.projecting) readEarly(mix, subject);
+  // Kept where lanes serve it too: a later fill, after an input changed, is not this pose.
+  if (mix.restStamps !== null) {
+    const key = mix.restsKey();
+    mix.restStamps.set(subject, 2 * key + (mix.rests(pose) ? 1 : 0));
+    mix.restsStamped = key;
+  }
+  if (mix.owners !== null && head !== null) laneOwnerWeights(mix, subject, head.slot);
 }
 
 export function pull<I, O>(
