@@ -1,4 +1,4 @@
-import { fadeRoom } from './drag';
+import { clipEdit } from './clip-edit';
 import type { Clip, ClipEdit, Link } from './index';
 
 export const playheadIn = (time: number, duration: number): number =>
@@ -34,21 +34,5 @@ function group(clips: Clip[], edit: Extract<ClipEdit, { kind: 'group' }>): Clip[
 
 export function editClips(clips: Clip[], edit: ClipEdit): Clip[] {
   if (edit.kind === 'group') return group(clips, edit);
-  return clips.map((clip) => {
-    if (clip.id !== edit.clip) return clip;
-    if (edit.kind === 'move') return { ...clip, start: edit.start };
-    if (edit.kind === 'passes') {
-      const next = { ...clip, passes: edit.passes };
-      return { ...next, fadeIn: Math.min(next.fadeIn, fadeRoom(next, 'fadeIn')) };
-    }
-    if (edit.kind === 'fadeIn') return { ...clip, fadeIn: edit.ms };
-    if (edit.kind === 'fadeOut') return { ...clip, fadeOut: edit.ms };
-    if (edit.kind === 'hatch')
-      return {
-        ...clip,
-        freezeBefore: edit.hatch === 'before' || edit.hatch === 'both',
-        freezeAfter: edit.hatch === 'after' || edit.hatch === 'both',
-      };
-    return clip;
-  });
+  return clips.map((clip) => clipEdit(clip, edit));
 }

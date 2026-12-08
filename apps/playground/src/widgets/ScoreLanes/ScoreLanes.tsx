@@ -1,6 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef } from 'react';
 import { ClipLane } from './ClipLane';
+import { clipEdit } from './clip-edit';
 import { dragEdit, type Handle, limitEdit, stepEnd } from './drag';
 import {
   blockEnd,
@@ -59,14 +60,7 @@ function Lanes(props: ScoreLanesProps) {
   });
   const { drag, preview } = g;
 
-  const shown = (c: Clip): Clip => {
-    if (!preview || preview.clip !== c.id) return c;
-    if (preview.kind === 'move') return { ...c, start: preview.start };
-    if (preview.kind === 'passes') return { ...c, passes: preview.passes };
-    if (preview.kind === 'fadeIn') return { ...c, fadeIn: preview.ms };
-    if (preview.kind === 'fadeOut') return { ...c, fadeOut: preview.ms };
-    return c;
-  };
+  const shown = (c: Clip): Clip => (preview ? clipEdit(c, preview) : c);
 
   const keyEdit = (e: KeyboardEvent, clip: Clip, handle: Handle) => {
     if (clip.skipped) return;
