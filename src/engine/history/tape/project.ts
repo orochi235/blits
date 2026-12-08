@@ -152,8 +152,12 @@ export function projectAll(
     }
   };
   const read = <T>(f: () => T): T => {
-    // A probe nested in another projection's read hands that read its own context back.
-    const outer = { ...reading };
+    // A probe nested in another projection's read hands that read its own context back. Kept in
+    // locals: a copy of `reading` was an object a probe, `back` 1000×3 120 kB a frame.
+    const live = reading.live;
+    const outerAhead = reading.ahead;
+    const outerBack = reading.back;
+    const outerRetimed = reading.retimed;
     reading.live = false;
     reading.ahead = stood.ahead.size > 0 ? stood.ahead : null;
     reading.back = back;
@@ -161,10 +165,10 @@ export function projectAll(
     try {
       return f();
     } finally {
-      reading.live = outer.live;
-      reading.ahead = outer.ahead;
-      reading.back = outer.back;
-      reading.retimed = outer.retimed;
+      reading.live = live;
+      reading.ahead = outerAhead;
+      reading.back = outerBack;
+      reading.retimed = outerRetimed;
     }
   };
   return {

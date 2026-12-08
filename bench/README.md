@@ -290,6 +290,13 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   `NODE_FLAGS="--no-turbo-inlining --no-maglev-inlining"` charges each allocation to the function
   that makes it, which is how this one was told from what `restore` inlines.
 
+- **A copy of the whole read context each probe of a projection** (`a0c122ac`, a defect fix: a
+  probe nested in another projection's read must hand that read its own context back).
+  `{ ...reading }` copied every field to put four back; they are now kept in locals: `back`
+  1000×3 2,647 → 2,503 kB a frame, against 2,461 at v1.8.2 (`runs/2026-12-08-read-context.txt`).
+  Most of the rest is two fields every record gained (`rests`, `restedSeq`), which `back`
+  copies a record a subject a frame.
+
 - **The alias check still 13% of `probed`** after it named only array channels: one call site
   reading `pose[name]` for each name is still a slow keyed lookup. Each mix now generates its own
   check with every array channel's name written in (`createExclusive` in
