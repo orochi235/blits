@@ -182,32 +182,36 @@ describe('a forward seek that throws', () => {
     expect(clock.lag).toBe(0);
   });
 
-  it('rolls back both mixes when the last frame move throws in a span fit', () => {
-    const t = transport({ history: H });
-    const first = mix<string, Pose>(K, { name: 'first', transport: t });
-    const second = mix<string, Pose>(K, { name: 'second', transport: t });
-    const fault = new Error('fit fault');
-    let fail = false;
-    t.sync(0);
-    first.cue({ patch: run(100), freeze: 'after' });
-    const span = second.span({
-      duration: 1000,
-      fit: (_span, _kids, plan) => {
-        if (fail) throw fault;
-        return plan;
-      },
-    });
-    const a = second.cue({ patch: run(100), owner: span });
-    const b = second.cue({ patch: run(100), owner: span, earliest: 300 });
-    t.sync(50);
-    const before = { at: t.now, frame: t.seq, x: first.probe('a').x };
-    fail = true;
-    expect(() => t.seek(150)).toThrow(fault);
-    fail = false;
-    expect({ at: t.now, frame: t.seq, x: first.probe('a').x }).toEqual(before);
-    expect(a.state).toBe('live');
-    expect(b.state).toBe('pending');
-    t.seek(150);
-    expect(t.now).toBe(150);
-  });
+  it.each(['play', 'jump'] as const)(
+    'rolls back both mixes when the last frame move throws, mode %s',
+    (seek) => {
+      const t = transport({ history: H, seek });
+      const first = mix<string, Pose>(K, { name: 'first', transport: t }) as Mixer<string, Pose>;
+      const second = mix<string, Pose>(K, { name: 'second', transport: t });
+      const fault = new Error('fit fault');
+      let fail = false;
+      t.sync(0);
+      first.cue({ patch: run(100), freeze: 'after' });
+      const span = second.span({
+        duration: 1000,
+        fit: (_span, _kids, plan) => {
+          if (fail) throw fault;
+          return plan;
+        },
+      });
+      const a = second.cue({ patch: run(100), owner: span });
+      const b = second.cue({ patch: run(100), owner: span, earliest: 300 });
+      t.sync(50);
+      const before = { at: t.now, frame: t.seq, x: first.probe('a').x };
+      fail = true;
+      expect(() => t.seek(150)).toThrow(fault);
+      fail = false;
+      expect({ at: t.now, frame: t.seq, x: first.probe('a').x }).toEqual(before);
+      expect(first.transport.pace).toBeNull();
+      expect(a.state).toBe('live');
+      expect(b.state).toBe('pending');
+      t.seek(150);
+      expect(t.now).toBe(150);
+    },
+  );
 });
