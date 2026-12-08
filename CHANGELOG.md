@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Revived voices keep their explicit spatial bounds when a history store brings them back.
+
 - A revived spring or glide uses the same quaternion, angle, or other channel geometry it used before paging.
 
 - A motion can commit its queued changes after revival from an immutable history store.

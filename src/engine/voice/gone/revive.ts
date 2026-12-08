@@ -7,6 +7,7 @@ import { cuedEarly, doneEarly, noteCue, noteDone } from '../../history/seek/cut.
 import { Leavings } from '../../history/seek/leavings.js';
 import { handle } from '../../mix/hosts.js';
 import type { Mixer } from '../../mix/mixer.js';
+import { checkWithin, confine } from '../../mix/signals/bound.js';
 import type { Parted, Parting } from '../../subject/subject.js';
 import { leftCount, type Past } from '../../time/origin.js';
 import { motionChannel, playable, roleOf } from '../cue.js';
@@ -264,6 +265,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
   const spec = roleOf(mix, { ...(revive(d.as) as VoiceSpec<I, O>), as: d.as });
   playable(mix, spec);
   motionChannel(mix, spec.patch, true);
+  checkWithin(mix, spec);
   const voice = new Voice<I, O>(
     id,
     spec,
@@ -278,6 +280,7 @@ export function reviveVoice<I, O>(mix: Mixer<I, O>, id: number, d: PackedVoice):
     null,
     mix.recent,
   );
+  confine(mix, voice);
   voice.clocks = d.clocks;
   voice.take(d);
   voice.cuedAt = d.cuedAt;
