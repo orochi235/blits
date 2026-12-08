@@ -584,3 +584,10 @@ it('isolates shared output bytes while keeping their views and aliases', () => {
   expect(first.map.get('buffer')).toBe(first.bytes.buffer);
   expect(first.bytes.buffer).not.toBe(buffer);
 });
+
+it('copies an ordinary view from an output that has to use the fallback', () => {
+  const bytes = new Uint8Array([1, 2]);
+  const held = snapshot({ bytes, callback: () => {} });
+  bytes[0] = 99;
+  expect(held).toMatchObject({ bytes: { 0: 1, 1: 2 } });
+});

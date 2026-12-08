@@ -19,8 +19,10 @@ function plainCopy(v: unknown, met: Map<object, unknown>): unknown {
   if (
     ArrayBuffer.isView(v) ||
     (typeof SharedArrayBuffer !== 'undefined' && v instanceof SharedArrayBuffer)
-  )
-    return isolateShared(v, met);
+  ) {
+    const isolated = isolateShared(v, met);
+    if (isolated !== v) return isolated;
+  }
   const out = Array.isArray(v) ? new Array(v.length) : {};
   met.set(v, out);
   for (const k of Object.keys(v))
