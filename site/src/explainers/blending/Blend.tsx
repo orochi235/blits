@@ -109,7 +109,7 @@ export function Blend() {
         const k = blendBy(c, frame.now);
         const left = 60;
         const right = size.w - 60;
-        const y = size.h * 0.86;
+        const y = Math.min(size.h * 0.86, size.h - 27);
         const px = (u: number) => left + u * (right - left);
         ctx.strokeStyle = ink.rule;
         ctx.lineWidth = 2;
