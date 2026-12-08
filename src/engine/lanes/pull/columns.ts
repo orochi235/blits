@@ -24,7 +24,7 @@ export function pullRun<I, O>(
   readSubjects?: I[],
 ): number {
   const at = lanes.host.clock.frame;
-  const ready = lanes.filled(now, version) ? Begin.READY : lanes.begin(now, version);
+  const ready = lanes.filled(version) ? Begin.READY : lanes.begin(now, version);
   if (ready !== Begin.READY || at !== lanes.host.clock.frame) return from;
   if (!lanes.whole && lanes.offBounds.length > 0 && lanes.boundsAt !== lanes.host.clock.frame)
     markBounds(lanes);

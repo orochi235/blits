@@ -308,9 +308,7 @@ export class Lanes<I, O> implements Watcher {
    * this frame, which is where it is first seen; so does one probed from inside a fill.
    */
   prepare(slot: number, subject: I, version: number, head: Subject<unknown> | null): boolean {
-    // Read, not passed: a double passed to a call V8 does not inline is boxed, once a probe.
-    const now = this.host.clock.now;
-    if (!this.filled(now, version) && this.begin(now, version) === Begin.GENERAL)
+    if (!this.filled(version) && this.begin(this.host.clock.now, version) === Begin.GENERAL)
       return this.general(slot);
     if (this.offBounds.length > 0 && this.boundsAt !== this.host.clock.frame) markBounds(this);
     if (slot < 0) return false;
@@ -331,8 +329,13 @@ export class Lanes<I, O> implements Watcher {
     return lane;
   }
 
-  /** Whether this frame's lanes are filled and nothing since asks `begin` to look again. */
-  filled(now: number, version: number): boolean {
+  /**
+   * Whether this frame's lanes are filled and nothing since asks `begin` to look again. Reads the
+   * clock rather than taking it: V8 stops inlining this into `probe` as `probe` grows, and a double
+   * passed to a call it does not inline is boxed, 16 B a probe (`tween` 10,000×1, 2026-12-08).
+   */
+  filled(version: number): boolean {
+    const now = this.host.clock.now;
     return (
       this.frameAt === now &&
       this.qualifiedVersion === version &&
