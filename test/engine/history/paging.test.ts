@@ -8,7 +8,7 @@ import { level } from '../../../src/engine/mix/signals/signals.js';
 import { transport } from '../../../src/engine/time/transport/transport.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 import type { Handle, Mix, MixOptions, Patch } from '../../../src/types.js';
-import { glide, spring } from '../../../src/values/motion/motion.js';
+import { glide, spring, tween } from '../../../src/values/motion/motion.js';
 import { keys, patch } from '../../../src/values/motion/patch.js';
 import { memoryStore } from '../../store.js';
 
@@ -408,6 +408,44 @@ describe('history with a store', () => {
       await run.m.prepare(t);
       replays(run, frames, t);
     }
+  });
+
+  it('loads the stretch active at a read when its start was written after its end', async () => {
+    const store = memoryStore();
+    const all = store.load.bind(store);
+    store.load = async (time) => {
+      const records = await all(time);
+      const latest = new Map<string, (typeof records)[number]>();
+      const rest = records.filter((p) => {
+        if (p.stream !== 'stretch' || p.at > time) return true;
+        const key = JSON.stringify([p.mix, p.voice, p.subject]);
+        const prev = latest.get(key);
+        if (prev === undefined || prev.at < p.at || (prev.at === p.at && prev.seq < p.seq))
+          latest.set(key, p);
+        return false;
+      });
+      return [...rest, ...latest.values()];
+    };
+    const m = mix<Part, Pose>(KP, paged(store));
+    const tw = tween<Part, Pose>('x', { from: 0, to: 0, ms: 100, ease: 'linear' });
+    m.sync(0);
+    m.cue({ patch: tw });
+    m.probe(a);
+    m.sync(100);
+    tw.set(a, 30, 300);
+    m.probe(a);
+    m.sync(150);
+    tw.set(a, 20, 200);
+    m.probe(a);
+    for (const t of [200, 250, 300, 500, 700]) {
+      m.sync(t);
+      const pose = m.probe(a);
+      if (t === 250) expect(pose.x).toBe(20);
+    }
+    expect([...store.held.values()].some((p) => p.stream === 'stretch')).toBe(true);
+    await m.prepare(250);
+    m.seek(250);
+    expect(m.probe(a).x).toBe(20);
   });
 
   for (const lanes of [true, false])

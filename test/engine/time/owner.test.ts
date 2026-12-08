@@ -637,3 +637,98 @@ it('steps a frozen state to its second end crossing', () => {
   m.sync(200);
   expect(m.probe(a).x).toBe(inside + 20);
 });
+
+const counted = (ms: number) =>
+  patch<Part, Pose, { time: number }>(ms, (_u, _s, h) => ({ x: h.state.time }), {
+    writes: ['x'],
+    state: () => ({ time: 0 }),
+    step: (s, dt) => {
+      s.time += dt;
+    },
+  });
+
+it('keeps a nested fade origin when the outer clock compacts its rate writes', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const outer = m.owns({});
+  const inner = m.owns({ owner: outer, start: 100, fade: { in: 1000 } });
+  m.cue({ owner: inner, patch: ten });
+  m.sync(200);
+  expect(m.probe(a).y).toBeCloseTo(1);
+  for (let t = 201; t <= 480; t++) {
+    m.sync(t);
+    outer.rate = t % 2 ? 2 : 3;
+  }
+  expect(m.probe(a).y).toBeCloseTo(3.8);
+});
+
+it('steps a frozen stagger to the crossing before its owner changed reverse speed', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: counted(400), freeze: 'before', stagger: () => 60 });
+  x(m, 100);
+  owner.rate = -1;
+  expect(x(m, 110)).toBeCloseTo(50);
+  m.sync(160);
+  owner.rate = -2;
+  expect(m.probe(a).x).toBeCloseTo(80);
+});
+
+it('steps a frozen child to the backward crossing even when its owner has paused', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: counted(400), start: 100, freeze: 'before' });
+  x(m, 100);
+  x(m, 200);
+  owner.rate = -1;
+  expect(x(m, 250)).toBeCloseTo(150);
+  m.sync(325);
+  owner.rate = 0;
+  expect(m.probe(a).x).toBeCloseTo(200);
+});
+
+it('steps a frozen child to its owner’s keep-state seek past the end', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.cue({ owner, patch: counted(200), freeze: 'after' });
+  m.probe(a);
+  expect(x(m, 50)).toBe(50);
+  m.sync(100);
+  owner.seek(1000, { state: 'keep' });
+  expect(m.probe(a).x).toBe(100);
+});
+
+it('dates a backwards crossing at the far edge of a remap plateau', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({
+    remap: {
+      window: [0, 400],
+      length: 400,
+      curve: (u) => (u < 0.25 ? u : u < 0.75 ? 0.25 : 3 * u - 2),
+    },
+  });
+  const child = m.cue({ owner, patch: ramp, start: 100, freeze: 'both' });
+  m.sync(400);
+  owner.rate = -1;
+  const mark = m.marks(400, 800).find((mark) => mark.voice === child.id && mark.mark === 'start');
+  expect(mark?.timestamp).toBeCloseTo(500);
+});
+
+it('keeps an owned ramp on both sides of its remembered turn', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  const child = m.cue({ owner, patch: clock });
+  m.sync(100);
+  child.ramp(-1, 100);
+  expect(x(m, 175)).toBeCloseTo(118.75);
+  owner.rate = -1;
+  expect(x(m, 225)).toBeCloseTo(118.75);
+  owner.rate = 1;
+  expect(x(m, 275)).toBeCloseTo(118.75);
+  expect(x(m, 300)).toBeCloseTo(100);
+});
