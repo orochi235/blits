@@ -217,3 +217,45 @@ function carriedFrom30(seek: boolean) {
 it('keeps holding a body through a seek to the frame the mix stands on', () => {
   expect(carriedFrom30(true)).toEqual(carriedFrom30(false));
 });
+
+it('keeps the speed of a hold when its pose changes at the same mix time', () => {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, gravity: [0, 0], stepMs: 16 });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  ball.simulated.weight = 0;
+  const authored = ball.cue({
+    patch: patch<object, Pose2>(160, (u) => ({ position: [u * 10, 0], rotation: u }), {
+      writes: ['position', 'rotation'],
+    }),
+    role: sim.role,
+  });
+  sim.sync(0);
+  sim.sync(16);
+  sim.mix.rate = 0;
+  authored.seek(160 - 1e-6);
+  sim.sync(32);
+  expect(sim.mix.probe(ball).position[0]).toBeCloseTo(10, 5);
+  ball.simulated.weight = 1;
+  sim.mix.rate = 1;
+  sim.sync(48);
+  const got = state(sim);
+  expect(got.x).toBeCloseTo(11, 5);
+  expect(got.vx).toBeCloseTo(62.5, 5);
+  expect(got.vr).toBeCloseTo(6.25, 5);
+});
+
+it('samples authored velocity from every positive advance, however short', () => {
+  const sim = physics<Pose2>(kit<Pose2>(channels2), { rapier: R2, gravity: [0, 0], stepMs: 16 });
+  const ball = sim.body(R2.RigidBodyDesc.dynamic(), R2.ColliderDesc.ball(0.5));
+  ball.simulated.weight = 0;
+  ball.cue({
+    patch: patch<object, Pose2>(1000, (u) => ({ position: [u, 0] }), { writes: ['position'] }),
+    role: sim.role,
+  });
+  sim.sync(0);
+  sim.mix.rate = 1e-10; // 1.6e-9 mix ms per host frame, below the replay tolerance.
+  for (let n = 1; n <= 10; n++) sim.sync(n * 16);
+  ball.simulated.weight = 1;
+  sim.mix.rate = 1;
+  sim.sync(176);
+  expect(state(sim).vx).toBeCloseTo(1, 6);
+});

@@ -34,6 +34,25 @@ function under(
   out[3] = aw * bw - ax * bx - ay * by - az * bz;
 }
 
+/** Hemisphere of the target, with a canonical relative axis at an exact half turn. */
+export function sphereSide(
+  ax: number,
+  ay: number,
+  az: number,
+  aw: number,
+  bx: number,
+  by: number,
+  bz: number,
+  bw: number,
+  dot: number,
+): number {
+  if (dot !== 0) return dot < 0 ? -1 : 1;
+  const x = aw * bx - ax * bw - ay * bz + az * by;
+  const y = aw * by + ax * bz - ay * bw - az * bx;
+  const z = aw * bz - ax * by + ay * bx - az * bw;
+  return (x || y || z) < 0 ? -1 : 1;
+}
+
 /** `a ⊗ b`, `a` from `aa[ai]`, into `out`, which is neither. */
 function times(out: Float64Array, aa: ArrayLike<number>, ai: number, b: Float64Array): void {
   const ax = aa[ai] as number;
@@ -163,7 +182,8 @@ function place(
     let gz = to[g + 2] as number;
     let gw = to[g + 3] as number;
     const gn = Math.sqrt(gx * gx + gy * gy + gz * gz + gw * gw) || 1;
-    const side = gx * qx + gy * qy + gz * qz + gw * qw < 0 ? -gn : gn;
+    const dot = gx * qx + gy * qy + gz * qz + gw * qw;
+    const side = gn * sphereSide(qx, qy, qz, qw, gx, gy, gz, gw, dot);
     gx /= side;
     gy /= side;
     gz /= side;
@@ -189,6 +209,7 @@ function place(
 /** A placed stretch: its base, then its start, rate and goal as a rotation vector from the base. */
 const SIZE = 13;
 const PLACED = new Float64Array(SIZE);
+let placing = false;
 
 /** {@link Placed.place} on the sphere: the base `closedSphere` solves from, and where the stretch
  *  starts and heads as a rotation vector from it. */
@@ -278,8 +299,16 @@ export function closedSphere(
   xo: Float64Array,
   vo: Float64Array,
 ): boolean {
-  placeSphere(law, x0, x, v0, v, to, g, PLACED, 0);
-  return solveSphere(law, ease, at, ms, PLACED, 0, t, xo, vo);
+  // An easing callback may evaluate another motion before this stretch is done with its placement.
+  const placed = placing ? new Float64Array(SIZE) : PLACED;
+  const nested = placing;
+  placing = true;
+  try {
+    placeSphere(law, x0, x, v0, v, to, g, placed, 0);
+    return solveSphere(law, ease, at, ms, placed, 0, t, xo, vo);
+  } finally {
+    placing = nested;
+  }
 }
 
 /**
