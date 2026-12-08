@@ -72,8 +72,7 @@ export function linearOf(L: number, A: number, B: number): number[] {
  * sRGB, each axis clipped to [0, 1].
  */
 export function clippedOf(v: ArrayLike<number>, cov: number): number[] {
-  const s = 1 / cov;
-  const rgb = linearOf((v[0] ?? 0) * s, (v[1] ?? 0) * s, (v[2] ?? 0) * s);
+  const rgb = linearOf((v[0] ?? 0) / cov, (v[1] ?? 0) / cov, (v[2] ?? 0) / cov);
   rgb[0] = clip(rgb[0] as number);
   rgb[1] = clip(rgb[1] as number);
   rgb[2] = clip(rgb[2] as number);
