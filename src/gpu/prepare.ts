@@ -62,6 +62,7 @@ export function prepare<I>(
 ): { table: Table; placed: Placement } | { refused: Voice<I, unknown>[] } | 'unfit' | 'unhosted' {
   const { mix, voices, runners, codes, list, answers, mirrors: all, timings, reads, hosting } = p;
   const mirrors: (Mirror<unknown> | undefined)[] = [];
+  const commit: (() => void)[] = [];
   const weighs = voices.map((v) => weighsOf(mix, v));
   const entries: Entry[] = voices.map((v, k) => {
     if (runners[k] === ROLE_PLACEHOLDER) {
@@ -81,18 +82,21 @@ export function prepare<I>(
     const answer = varies(u as Voice<unknown, unknown>) ? answers.of(u) : null;
     const delays = answer?.delays ?? null;
     const m = all.of(v, packed.perSubject, packed.values, list, delays, answer?.reach ?? null);
-    // A host reading only these buffers never samples, so the changes it made are committed here.
-    const now = mix.now;
-    const horizon = mix.horizonFor(v, 0, now);
-    const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
-    if (delays === null) m.prepare(elapsedOf(v, now), horizon, { unread });
-    else {
-      const t = v.unstarted(now) && !v.holdsFirst ? Number.NaN : v.rawAt(now, 0);
-      const delayAnchor = answer === null ? 0 : delayAnchorOf(answer, v.duration);
-      m.prepare(t, horizon, { holds: v.holdsFirst, unread, delayAnchor });
-    }
     mirrors.push(m as Mirror<unknown>);
-    return { owner: v, values: m.values() };
+    commit.push(() => {
+      // A host reading only these buffers never samples. Commit only once the fold can run.
+      const now = mix.now;
+      const horizon = mix.horizonFor(v, 0, now);
+      const unread = unreadOf(mix, u, answers, timings, reads.preciseOf(u), weighs[k] as Weighs);
+      if (delays === null) m.prepare(elapsedOf(v, now), horizon, { unread });
+      else {
+        const t = v.unstarted(now) && !v.holdsFirst ? Number.NaN : v.rawAt(now, 0);
+        const delayAnchor = answer === null ? 0 : delayAnchorOf(answer, v.duration);
+        m.prepare(t, horizon, { holds: v.holdsFirst, unread, delayAnchor });
+      }
+      entries[k] = { owner: v, values: m.values() };
+    });
+    return { owner: v, values: packed.values };
   });
   // A patch packed before it met a subject could not check its axes; its mirror has met them now.
   const unfit = voices.filter((_, k) => {
@@ -135,6 +139,7 @@ export function prepare<I>(
   );
   if (host === null) return 'unhosted';
   if ('refused' in host) return host;
+  for (const apply of commit) apply();
   const placed = p.regions.frame(entries, p.limit / 4);
   const slots: Slot[] = runners.map((r, k) => {
     const c = curves[k];
