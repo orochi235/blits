@@ -152,6 +152,12 @@ one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.s
 functions. A helper that does a property read shares one lookup cache across its callers, which is what made the
 first `ownField` slower than `Object.hasOwn`.
 
+**Rows left (Mike, 2026-12-08 evening: "fix the smoke failure and start on the perf gaps", then "chase down
+those remaining gaps", then "push, write a handoff, and then do some more perf checks").** The number: each
+row's median ms a frame over v1.8.2, read with `node bench/lineage.mjs <file> kB` on a `--solo` teitou run of
+`FRAMES=1500 bench/lineage.sh 5 v1.8.2 <rev> -- blend:10000:3 swap:10000:1 swapkeys:10000:1 rest:10000:2
+keys:1000:1 tween:10000:1 churn:10000:1` (last: `runs/2026-12-08-v1.8.2-vs-9f441f39.txt`, before the fixes
+below). Judge kB on teitou: `tween`'s and `churn`'s regressions show there and not on studio.
 Later the same day (`0a02883d` → `5397c64e`, teitou, `runs/2026-12-08-perf-fixes-after.txt`): `tween`'s
 171.8 → 15.0 kB a frame was `endRead` in `probe` (README, "`endRead` called at the end of every probe");
 `rest` 1.278 → 1.128 ms from skipping `atRest`'s stamp lookup in an epoch with none (A/B'd alone,
