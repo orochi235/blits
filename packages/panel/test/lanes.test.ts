@@ -91,3 +91,18 @@ describe('the plan', () => {
     expect(axisOf(1000, [], [])).toEqual([1000 - AHEAD_MS, 1000 + AHEAD_MS]);
   });
 });
+
+it('keeps only the spans in the visible time window on a shared track', () => {
+  const { lanes } = lanesOf(
+    [
+      mark(0, 1, 'start', 'old', 'lead'),
+      mark(50, 1, 'end', 'old', 'lead'),
+      mark(100, 2, 'start', 'current', 'lead'),
+      mark(400, 3, 'start', 'future', 'lead'),
+    ],
+    [],
+  );
+  expect(
+    lanesIn(lanes, [100, 300]).map((lane) => [lane.from, lane.spans.map((s) => s.voice)]),
+  ).toEqual([[100, [2]]]);
+});

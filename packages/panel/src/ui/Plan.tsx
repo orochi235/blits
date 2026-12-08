@@ -5,8 +5,8 @@ import { clockText } from './time.js';
 
 const LANE = 30;
 const MAX_LANES = 12;
-/** Roughly how wide one character of a 9 px label draws, for keeping labels apart. */
-const CHAR_PX = 5.2;
+/** A conservative width for one character of a 9 px label, for keeping labels apart. */
+const CHAR_PX = 9;
 
 const CSS = `
 .bp-plan { margin: 0 0 8px; display: grid; gap: 2px; font-variant-numeric: tabular-nums; }
@@ -17,7 +17,7 @@ const CSS = `
 .bp-plan-bar { opacity: 0.4; }
 .bp-plan-tick { stroke-width: 1.5; }
 .bp-plan-said { stroke: var(--wzl-fg-muted); stroke-dasharray: 3 3; stroke-width: 1; }
-.bp-plan-playhead { stroke: var(--wzl-danger); stroke-width: 1; }
+.bp-plan-playhead { stroke: var(--wzl-danger); stroke-width: 1; pointer-events: none; }
 `;
 
 export interface PlanProps {
@@ -40,7 +40,7 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
   const announced = told.filter((m) => m.at >= xMin && m.at <= xMax);
   const shown = lanes.slice(0, MAX_LANES);
   const x = (t: number) => ((Math.min(xMax, Math.max(xMin, t)) - xMin) / (xMax - xMin)) * width;
-  const said = ticksFor(announced, x);
+  const said = ticksFor(announced, x, width, 6);
   const rows = shown.length + (announced.length > 0 ? 1 : 0);
   const height = Math.max(1, rows) * LANE;
   const head = Number.isFinite(playhead) ? x(playhead) : null;
@@ -61,13 +61,13 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
             nothing planned
           </text>
         )}
-        {shown.map((l, i) => (
-          <LaneRow key={l.key} lane={l} y={i * LANE} x={x} xMin={xMin} xMax={xMax} />
-        ))}
         {said.map((g) => (
           <line key={g.at} className="bp-plan-said" x1={g.at} x2={g.at} y1={0} y2={height}>
             <title>{g.title}</title>
           </line>
+        ))}
+        {shown.map((l, i) => (
+          <LaneRow key={l.key} lane={l} y={i * LANE} x={x} xMin={xMin} xMax={xMax} />
         ))}
         {announced.length > 0 && (
           <g transform={`translate(0 ${shown.length * LANE})`}>
@@ -76,7 +76,7 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
             </text>
             {said.map((g) => (
               <g key={g.at}>
-                <path d={`M${g.at} 12l4 4l-4 4l-4 -4z`} fill="var(--wzl-fg)" aria-label={g.title}>
+                <path d={diamondAt(g.at, width)} fill="var(--wzl-fg)" aria-label={g.title}>
                   <title>{g.title}</title>
                 </path>
                 {g.show && (
@@ -96,6 +96,11 @@ export function Plan({ marks, voices, range, playhead, width = 320 }: PlanProps)
   );
 }
 
+function diamondAt(at: number, width: number): string {
+  const radius = Math.min(4, width / 2);
+  return `M${at} 12L${Math.min(width, at + radius)} 16L${at} 20L${Math.max(0, at - radius)} 16z`;
+}
+
 function LaneRow({
   lane,
   y,
@@ -111,55 +116,22 @@ function LaneRow({
 }) {
   const color = hueColor(lane.hue);
   const x0 = x(lane.from);
+  const right = x(xMax);
+  const ticks = ticksFor(
+    lane.spans.flatMap((s) => s.marks.filter((m) => m.at >= xMin && m.at <= xMax)),
+    x,
+    right,
+    2,
+  );
   return (
     <g transform={`translate(0 ${y})`} aria-label={lane.label}>
-      <text className="bp-plan-name" x={Math.max(2, Math.min(x0, x(xMax) - 60)) + 2} y={9}>
+      <text className="bp-plan-name" x={Math.max(2, Math.min(x0, right - 60)) + 2} y={9}>
         {lane.label}
       </text>
       {lane.spans.map((s) => (
-        <SpanBar key={s.voice} span={s} color={color} x={x} xMin={xMin} xMax={xMax} />
+        <SpanBar key={s.voice} span={s} color={color} x={x} xMax={xMax} />
       ))}
-    </g>
-  );
-}
-
-function SpanBar({
-  span,
-  color,
-  x,
-  xMin,
-  xMax,
-}: {
-  span: Span;
-  color: string;
-  x: (t: number) => number;
-  xMin: number;
-  xMax: number;
-}) {
-  const x0 = x(span.from);
-  const open = !(span.to <= xMax);
-  // The arrow takes the last 6 px, or starts at the start where that is later.
-  const x1 = open ? Math.max(x0, x(xMax) - 6) : x(span.to);
-  const ends =
-    span.to === Number.POSITIVE_INFINITY
-      ? 'no end known: plays on'
-      : `gone at ${clockText(span.to)}`;
-  return (
-    <g aria-label={`${span.label}: ${ends}`}>
-      {x1 > x0 && (
-        <rect className="bp-plan-bar" x={x0} y={13} width={x1 - x0} height={5} fill={color}>
-          <title>{`${span.label}: ${ends}`}</title>
-        </rect>
-      )}
-      {open && (
-        <path d={`M${x1} 10l6 5.5l-6 5.5z`} fill={color}>
-          <title>{ends}</title>
-        </path>
-      )}
-      {ticksFor(
-        span.marks.filter((m) => m.at >= xMin && m.at <= xMax),
-        x,
-      ).map((g) => (
+      {ticks.map((g) => (
         <g key={g.at}>
           <line className="bp-plan-tick" x1={g.at} x2={g.at} y1={10} y2={21} stroke={color}>
             <title>{g.title}</title>
@@ -175,6 +147,42 @@ function SpanBar({
   );
 }
 
+function SpanBar({
+  span,
+  color,
+  x,
+  xMax,
+}: {
+  span: Span;
+  color: string;
+  x: (t: number) => number;
+  xMax: number;
+}) {
+  const x0 = x(span.from);
+  const open = span.to > xMax;
+  const right = x(xMax);
+  const arrow = Math.min(6, right);
+  const x1 = open ? right - arrow : x(span.to);
+  const ends =
+    span.to === Number.POSITIVE_INFINITY
+      ? 'no end known: plays on'
+      : `gone at ${clockText(span.to)}`;
+  return (
+    <g aria-label={`${span.label}: ${ends}`}>
+      {x1 > x0 && (
+        <rect className="bp-plan-bar" x={x0} y={13} width={x1 - x0} height={5} fill={color}>
+          <title>{`${span.label}: ${ends}`}</title>
+        </rect>
+      )}
+      {open && (
+        <path d={`M${x1} 10l${arrow} 5.5l${-arrow} 5.5z`} fill={color}>
+          <title>{ends}</title>
+        </path>
+      )}
+    </g>
+  );
+}
+
 /**
  * The marks as ticks, left to right: marks that land on one pixel share a tick, its label and
  * title naming them all, and a tick shows its label where there is room beside it.
@@ -182,10 +190,12 @@ function SpanBar({
 export function ticksFor(
   marks: readonly MarkInfo[],
   x: (t: number) => number,
+  right: number,
+  inset: number,
 ): { at: number; text: string; title: string; show: boolean }[] {
   const ticks: { at: number; texts: string[]; titles: string[] }[] = [];
   for (const m of [...marks].sort((a, b) => a.at - b.at)) {
-    const at = Math.round(x(m.at));
+    const at = Math.min(right, Math.round(x(m.at)));
     const text = (m.voice === null ? m.name : m.mark) ?? '';
     let tick = ticks.at(-1);
     if (tick?.at !== at) {
@@ -198,8 +208,9 @@ export function ticksFor(
   let free = Number.NEGATIVE_INFINITY;
   return ticks.map(({ at, texts, titles }) => {
     const text = texts.join('/');
-    const show = at >= free;
-    if (show) free = at + 4 + text.length * CHAR_PX;
+    const end = at + inset + text.length * CHAR_PX;
+    const show = at + inset >= free && end <= right;
+    if (show) free = end + 4;
     return { at, text, title: titles.join('\n'), show };
   });
 }
