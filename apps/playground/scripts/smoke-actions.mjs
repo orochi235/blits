@@ -51,6 +51,13 @@ export async function actions(browser, origin, shots) {
     await page.getByText('could not read legacy.json').waitFor({ timeout: 2000 });
     await deskKeys(page);
 
+    // Reload with an animated composition, so a debugger step changes stage pixels.
+    await pickPreset(page, 'stagger wave');
+    await page.waitForFunction(
+      () =>
+        JSON.parse(localStorage.getItem('blits-playground:composition') ?? 'null')?.title ===
+        'stagger wave',
+    );
     await page.goto(`${origin}?panel`, { waitUntil: 'networkidle' });
     errors.push(...(await panelHolds(page)));
     await page.screenshot({ path: join(shots, 'panel.png') });
