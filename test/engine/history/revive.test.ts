@@ -69,6 +69,7 @@ describe('rebuilding a voice from an immutable archive', () => {
     m.probe('a');
     m.sync(20);
     spring.set('a', 7, 70);
+    spring.set('b', 12);
     m.sync(40);
     m.sync(100);
     h.fade({ over: 0 });
@@ -77,6 +78,7 @@ describe('rebuilding a voice from an immutable archive', () => {
     await m.prepare(40);
     m.seek(40);
     expect(m.probe('a').x).toBe(1);
+    expect(m.probe('b').x).toBe(12);
     m.seek(70);
     expect(m.probe('a').x).toBe(7);
   });
