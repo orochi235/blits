@@ -1,4 +1,4 @@
-import { type Handle, keys, kit, max, mix, mul, spring, sum } from '@msb235/blits';
+import { type Handle, keys, kit, max, mix, spring, sum } from '@msb235/blits';
 import { type Rng, rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
 import { poisson } from './poisson';
@@ -24,7 +24,7 @@ interface Item {
   resolved?: boolean;
 }
 
-const ITEM = kit<Pose>({ y: sum(), alpha: mul(), shown: max() });
+const ITEM = kit<Pose>({ y: sum(), alpha: sum(), shown: max() });
 const FRAME_MS = 1000 / 60;
 const PER_SIZE = 100;
 /** Up to 100,000 simulated arrivals or departures per second. */
