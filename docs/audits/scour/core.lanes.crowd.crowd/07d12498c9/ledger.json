@@ -1,0 +1,228 @@
+{
+ "area": "core.lanes.crowd.crowd",
+ "commit": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+ "files": [
+  "src/engine/lanes/crowd/bare.ts",
+  "src/engine/lanes/crowd/crowd.ts",
+  "src/engine/lanes/crowd/placed.ts",
+  "src/engine/lanes/crowd/seat.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.44227120000000003,
+   "minutes": 3.60195,
+   "at": "2026-12-07T03:16:11.826Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.4469732,
+   "minutes": 2.6665,
+   "at": "2026-12-07T05:15:45.432Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.41412879999999996,
+   "minutes": 2.5503666666666667,
+   "at": "2026-12-07T05:18:20.236Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A silent crowd motion can hide a retarget on its first audible probe",
+   "where": "src/engine/lanes/crowd/crowd.ts:460 (rows)",
+   "severity": "medium",
+   "scenario": "Establish a numbered, cached single-subject tween, set its voice weight to 0, and probe it from the crowd on a new frame. Before the next probe in that frame, queue a past-timed retarget and set the weight back to 1. The closed-stretch path stamped the silent fill as a sample. On the refill, move calls settle, which puts that old value on the subject record as a same-frame delta and reuses it. The general path has no delta from the silent probe and applies the due retarget on the first audible one.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts",
+    "src/engine/lanes/crowd/bare.ts"
+   ],
+   "size": "function",
+   "cause": "zero-weight fills marked as sampled",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Crowd keys and motion signals receive an increasingly stale dt",
+   "where": "src/engine/lanes/crowd/crowd.ts:360 (rows)",
+   "severity": "medium",
+   "scenario": "Cue a single-subject numeric keys voice with a weight signal that returns Math.min(1, setting.dt / 100), then probe the subject every 16 ms. Once the crowd supplies the pose, neither its flat keys path nor its fallback keys path updates the record's probed time after calling the signal. The signal's dt grows from the last general read, so the contribution grows from 16% toward 100% even though the subject is read every 16 ms. Cached crowd motion rows have the same gap. The ordinary keys and motion lanes advance the record after a signal read.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "signal reads leave the record timestamp stale",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A NaN signal weight poisons the crowd's cached motion fold",
+   "where": "src/engine/lanes/crowd/crowd.ts:462 (rows)",
+   "severity": "medium",
+   "scenario": "Give a named tween on a sum channel a level signal. Probe it at weight 1 until its stretch is cached, set the level to NaN, and probe in the next frame. The closed-stretch crowd path passes the NaN weight through its <= 0 guard and adds sample × NaN to the channel. The general path treats the weight as silent, leaving the rest value and any other voices' contributions intact.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "line",
+   "cause": "guard accepts unordered weights",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A retarget queued during a fill can be missed by a later crowd row",
+   "where": "src/engine/lanes/crowd/crowd.ts:171 (Crowd.restale)",
+   "severity": "medium",
+   "scenario": "On a new frame, an earlier stateless patch queues a retarget due at the current voice time for a later, already cached single-subject tween. The crowd's stale pass has already run. The later row retains Flag.BARE even though the retarget marks it stale, so it folds the old stretch and never takes the current fill's pending-motion path. In voice order on the general path, the later tween would commit the change on its first read. The fill also records the updated motion version, so another probe in that frame can reuse the stale fold.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "invalidated stretch remains eligible for cached sampling",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Retargeting a lodged tween overwrites the data needed to recover its previous sample.",
+   "where": "src/engine/lanes/crowd/crowd.ts:171 (Crowd.restale)",
+   "severity": "medium",
+   "scenario": "Probe a busy crowd's single-subject tween halfway through its run, queue a set at that voice time, then evaluate the patch directly via its public at method at that time before the mix refills. That commits the change without updating the mix's subject record. Motions.write notifies the watcher, but restale only clears READY. The write changes the same hot buffer unbare reads, so a repeat mix probe can settle the replacement stretch as though the first probe had read it.",
+   "fix": [
+    "src/engine/lanes/lanevoices.ts"
+   ],
+   "size": "function",
+   "cause": "lazy sample aliases mutable lodged run",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A silent crowd probe can make a later audible probe reuse a sample the voice never gave.",
+   "where": "src/engine/lanes/crowd/bare.ts:84 (bareRows)",
+   "severity": "medium",
+   "scenario": "Warm up a single-subject tween so its stretch is numbered. Set its weight to zero, sync to a new time, and probe the subject. Queue a set at the current voice time, restore a positive weight, and probe again without syncing. The zero-weight fill marked the row sampled. On the refill, move settles the silent fill's old tween value into the record and reuses it, leaving the set unapplied to that probe. A silent general read leaves no delta to reuse, so the newly audible read applies the set.",
+   "fix": [
+    "src/engine/lanes/crowd/crowd.ts"
+   ],
+   "size": "function",
+   "cause": "silent rows record reusable motion samples",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Repeated edits of one stale stretch grow the stale-row queue without bound.",
+   "where": "src/engine/lanes/crowd/crowd.ts:174 (Crowd.restale)",
+   "severity": "medium",
+   "scenario": "Repeatedly retarget a placed crowd voice while probes are suspended → every patch write or flag change appends the same row, even though it is already stale. The queue retains one entry per notification until a fill and that fill must walk them all. The crowd needs only one queued entry per row.",
+   "size": "function",
+   "cause": "stale notifications queued without coalescing",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Fixing a muted tween can invoke its easing for a sample that was never read.",
+   "where": "src/engine/lanes/crowd/bare.ts:85 (bareRows)",
+   "severity": "low",
+   "scenario": "Place a crowd tween with a custom easing, mute it, then probe on its next busy fill and stop it before advancing the frame → bareRows marks the zero-weight row as sampled but skips easing, and leaveCrowd calls settle, which invokes unbare to reconstruct the nonexistent sample. A silent tween should not acquire a sample or invoke its easing for that fill.",
+   "size": "function",
+   "cause": "sample marker installed before the silent-weight check",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 847
+}
