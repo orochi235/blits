@@ -37,6 +37,10 @@ describe('min', () => {
     expect(folded(min({ bounds: [0, 10] }), [[2, 0.5]])).toBe(6);
   });
 
+  it('preserves a fully weighted value when the top bound is large', () => {
+    expect(folded(min({ bounds: [0, 1e18] }), [[1, 1]])).toBe(1);
+  });
+
   it('folds as darken does on numbers, resting at 1', () => {
     const voices: [number, number][] = [
       [0.3, 0.5],

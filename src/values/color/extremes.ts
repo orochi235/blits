@@ -35,7 +35,7 @@ export function min(opts?: NumberOptions): Channel<number> {
     bounds,
     rest: top,
     merge: (a, b) => (a < b ? a : b),
-    scale: (v, w) => top + (v - top) * w,
+    scale: (v, w) => (w === 1 ? v : top + (v - top) * w),
     lerp: lerpNumber,
   };
   extremes.set(channel, { op: 'min', top });
