@@ -147,8 +147,7 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   function hook(it: Item, p: Promise<void>): void {
     it.done = p;
     void p.then(() => {
-      if (it.resolved) doubled++;
-      else resolved++;
+      resolved++;
       it.resolved = true;
       awaiting.delete(it);
     });
@@ -171,8 +170,11 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
       const it = leaving[i] as Item;
       const h = it.entrance as Handle<Item>;
       if (h.state !== 'done') continue;
-      // A second promise would be a second resolution of one departure.
-      if (h.done !== it.done) hook(it, h.done);
+      const done = h.done;
+      if (done !== it.done)
+        void Promise.all([it.done, done]).then(() => {
+          doubled++;
+        });
       if (!it.resolved) awaiting.set(it, frame);
       m.drop(it);
       lastDrop = frame;

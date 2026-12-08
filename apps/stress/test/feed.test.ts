@@ -122,31 +122,38 @@ test('a filtered item retires without coming back in the read or the drawing', (
   }
 });
 
-test('one check catches a completion that never settles after the final departure drops', async () => {
-  const { s, through, depart } = controlled();
-  try {
-    through(30);
-    const voices = watched()
-      .entries()
-      .find((entry) => entry.name === 'feed')
-      ?.mix.voices()
-      .filter((voice) => voice.state === 'frozen');
-    expect(voices).toHaveLength(400);
-    for (const voice of voices ?? [])
-      vi.spyOn(voice, 'done', 'get').mockReturnValue(new Promise<void>(() => {}));
-    depart();
-    through(31);
-    expect(await s.check()).toEqual([
-      {
-        kind: 'fail',
-        at: expect.any(Number),
-        what: expect.stringMatching(/done has not resolved 61 frames on/),
-      },
-    ]);
-  } finally {
-    s.close();
-  }
-});
+test.each([false, true])(
+  'one check catches a stalled original completion, with replacement %s',
+  async (replacement) => {
+    const { s, through, depart } = controlled();
+    try {
+      through(30);
+      const voices = watched()
+        .entries()
+        .find((entry) => entry.name === 'feed')
+        ?.mix.voices()
+        .filter((voice) => voice.state === 'frozen');
+      expect(voices).toHaveLength(400);
+      const stalled = new Promise<void>(() => {});
+      const other = Promise.resolve();
+      for (const voice of voices ?? [])
+        vi.spyOn(voice, 'done', 'get').mockImplementation(() =>
+          replacement && voice.state === 'done' ? other : stalled,
+        );
+      depart();
+      through(31);
+      expect(await s.check()).toEqual([
+        {
+          kind: 'fail',
+          at: expect.any(Number),
+          what: expect.stringMatching(/done has not resolved 61 frames on/),
+        },
+      ]);
+    } finally {
+      s.close();
+    }
+  },
+);
 
 test('size ten keeps room for about 400 live items while more than 100 depart', async () => {
   const s = feed({ seed: 1, size: 10 });
