@@ -5,6 +5,7 @@ import { clipEdit } from './clip-edit';
 import { dragEdit, type Handle, limitEdit, stepEnd } from './drag';
 import {
   blockEnd,
+  clampScoreTime,
   groupBrackets,
   labelWidthOf,
   laneCount,
@@ -32,7 +33,12 @@ export function ScoreLanes(props: ScoreLanesProps) {
     return () => onScrubbing?.(false);
   }, [open, onScrubbing]);
 
-  return props.open === false ? <Strips {...props} /> : <Lanes {...props} />;
+  const playhead = clampScoreTime(props.playhead, props.duration);
+  return open === false ? (
+    <Strips {...props} playhead={playhead} />
+  ) : (
+    <Lanes {...props} playhead={playhead} />
+  );
 }
 
 function Lanes(props: ScoreLanesProps) {
@@ -106,7 +112,7 @@ function Lanes(props: ScoreLanesProps) {
   const hatchMask = `url(#${uid}-hatch)`;
   const played = `url(#${uid}-played)`;
   const ahead = `url(#${uid}-ahead)`;
-  const playedWidth = scale.x(Math.max(0, Math.min(playhead, duration)));
+  const playedWidth = scale.x(playhead);
   const dropLane = g.dropLane;
 
   return (
@@ -252,13 +258,7 @@ function Lanes(props: ScoreLanesProps) {
         </text>
       )}
       <MarkLines marks={props.marks ?? []} scale={scale} duration={duration} height={height} />
-      <line
-        className={s.playhead}
-        x1={scale.x(playhead)}
-        x2={scale.x(playhead)}
-        y1={0}
-        y2={height}
-      />
+      <line className={s.playhead} x1={playedWidth} x2={playedWidth} y1={0} y2={height} />
     </svg>
   );
 }

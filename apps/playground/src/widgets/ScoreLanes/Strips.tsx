@@ -23,7 +23,7 @@ export function Strips(props: ScoreLanesProps) {
   const uid = useId().replace(/[^\w-]/g, '');
   const played = `${uid}-played`;
   const ahead = `${uid}-ahead`;
-  const playedWidth = scale.x(Math.max(0, Math.min(playhead, duration)));
+  const playedWidth = scale.x(playhead);
   const scrub = (e: PointerEvent) => {
     const box = svg.current?.getBoundingClientRect();
     if (!box) return;
@@ -97,13 +97,7 @@ export function Strips(props: ScoreLanesProps) {
           />
         );
       })}
-      <line
-        className={s.playhead}
-        x1={scale.x(playhead)}
-        x2={scale.x(playhead)}
-        y1={0}
-        y2={height}
-      />
+      <line className={s.playhead} x1={playedWidth} x2={playedWidth} y1={0} y2={height} />
     </svg>
   );
 }

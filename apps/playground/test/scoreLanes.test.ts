@@ -650,3 +650,26 @@ it('previews the fade clamp while a pass is being removed', () => {
   pointer(svg, 'pointerup', 250);
   expect(control(svg, 'a fade in')?.getAttribute('aria-valuetext')).toBe('1000 ms');
 });
+
+it.each([false, true])(
+  'keeps the ruler and line inside a fractional score when open=%s',
+  (open) => {
+    const onScrub = vi.fn();
+    const svg = mount({ open, playhead: 1300, duration: 1000.6, onScrub });
+    const ruler = svg.querySelector('[role="slider"]');
+    expect(ruler?.getAttribute('aria-valuenow')).toBe('1000.6');
+    expect(ruler?.getAttribute('aria-valuemax')).toBe('1000.6');
+    expect(svg.querySelector('line[x1="1000"][y1="0"]')).not.toBeNull();
+    act(() => ruler?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })));
+    expect(onScrub).toHaveBeenCalledWith(1000.6);
+  },
+);
+
+it('anchors the last ruler label inside the score', () => {
+  const svg = mount({ duration: 5000 });
+  const label = [...svg.querySelectorAll('[role="slider"] text')].find(
+    (t) => t.textContent === '5s',
+  );
+  expect(label?.getAttribute('text-anchor')).toBe('end');
+  expect(Number(label?.getAttribute('x'))).toBeLessThan(1000);
+});

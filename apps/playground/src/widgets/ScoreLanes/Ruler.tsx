@@ -1,6 +1,14 @@
 import numeric from '@weasel-js/theme/numeric.module.css';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { clearTicks, marksIn, rulerTicks, type Scale, tickText, WIDTH } from './geometry';
+import {
+  clearTicks,
+  marksIn,
+  rulerLabel,
+  rulerTicks,
+  type Scale,
+  tickText,
+  WIDTH,
+} from './geometry';
 import type { ScoreMark } from './index';
 import { nudge, seconds } from './keys';
 import s from './ScoreLanes.module.css';
@@ -42,17 +50,20 @@ export function Ruler(p: RulerProps) {
       aria-label="playhead"
       aria-valuemin={0}
       aria-valuemax={duration}
-      aria-valuenow={Math.round(playhead)}
+      aria-valuenow={playhead}
       aria-valuetext={seconds(playhead)}
       onPointerDown={p.onBeginScrub}
       onKeyDown={key}
     >
       <rect x={p.labelW} y={0} width={WIDTH - p.labelW} height={p.height - 2} />
-      {ticks.map((t) => (
-        <text key={t} className={numeric.numeric} x={p.scale.x(t) + 3} y={15}>
-          {tickText(t)}
-        </text>
-      ))}
+      {ticks.map((t) => {
+        const label = rulerLabel(t, p.scale);
+        return (
+          <text key={t} className={numeric.numeric} x={label.x} y={15} textAnchor={label.anchor}>
+            {tickText(t)}
+          </text>
+        );
+      })}
     </g>
   );
 }
