@@ -190,9 +190,9 @@ export function stackHex(pose: ArrayLike<number>, under: number): number | undef
 }
 
 /**
- * A stack as a CSS `oklab()` color: its layers' average, their opacities summed and capped as the
- * alpha, so one layer is laid on by `mix-blend-mode` as `toHex` lays it. Undefined for any other
- * pose.
+ * A stack as one CSS `oklab()` color: its layers' average, their opacities summed and capped as
+ * the alpha. For ordered compositing, draw the colors from `layersOf` separately with the stack
+ * mode. Undefined for any other pose.
  */
 export function stackCss(pose: ArrayLike<number>): string | undefined {
   if (stackOf(pose) === undefined) return undefined;

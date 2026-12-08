@@ -274,11 +274,12 @@ export function blendCss(pose: ArrayLike<number>): string | undefined {
 }
 
 /**
- * The CSS `mix-blend-mode` that lays `css(pose)` over what is under it as `toHex` does: a blend
- * mode's own, `plus-lighter` for `add`, and `normal` for any other color. A blend mode CSS lacks,
- * such as `subtract()` or `hardMix()`, gives `normal` too, and warns once outside production, since
- * a browser cannot lay it; draw those with `toHex`. Browsers blend in
- * gamma-encoded sRGB, not the linear light `toHex` uses, so the two differ in the midtones.
+ * The CSS `mix-blend-mode` for a pose: its blend mode's own, `plus-lighter` for `add`, and
+ * `normal` for any other color. For an ordered stack, `css(pose)` collapses its layers to one
+ * average. To apply each layer in order, draw the colors from `layersOf(pose)` separately with
+ * this mode. Browsers blend in gamma-encoded sRGB, so their midtones differ from the linear light
+ * used by `toHex`. If CSS lacks the mode, as with `subtract()` or `hardMix()`, this gives
+ * `normal` and warns once outside production. Use `toHex` to render those modes.
  *
  * @category channel
  */

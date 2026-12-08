@@ -341,7 +341,8 @@ export function toHex(pose: ArrayLike<number>, under = 0x000000): number {
  * A pose as a CSS `oklab()` color for a browser to lay over the backdrop. An averaged or
  * replacing color uses coverage as alpha, capped at 1. A commuting blend mode such as
  * `multiply()` already encodes partial coverage in its channels and emits an opaque color.
- * Use `blendMode` for its CSS blend mode, or `layersOf` to draw an ordered mode layer by layer.
+ * An ordered stack collapses to a single average. To apply an ordered mode layer by layer, draw
+ * each color from `layersOf(pose)` with `blendMode(pose)` where CSS supports the mode.
  *
  * @category channel
  */
