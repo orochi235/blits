@@ -1,15 +1,44 @@
-import { fadeRoom } from './drag';
+import { clipEdit } from './clip-edit';
 import type { Clip, ClipEdit, Link } from './index';
 
 export const playheadIn = (time: number, duration: number): number =>
   Math.max(0, Math.min(time, duration));
 
+type Point = Link['from'];
+const pointKey = ({ clip, edge }: Point) => JSON.stringify([clip, edge]);
+
 export function editLink(links: Link[], edit: Extract<ClipEdit, { kind: 'link' }>): Link[] {
-  const from = edit.link.from;
-  return [
-    ...links.filter((link) => link.from.clip !== from.clip || link.from.edge !== from.edge),
-    edit.link,
-  ];
+  const from = pointKey(edit.link.from);
+  const next = [...links.filter((link) => pointKey(link.from) !== from), edit.link];
+  const dependencies = new Map<string, Link[]>();
+  for (const link of next) {
+    const key = pointKey(link.from);
+    const siblings = dependencies.get(key);
+    if (siblings) siblings.push(link);
+    else dependencies.set(key, [link]);
+  }
+
+  const visiting = new Set<string>();
+  function waits(point: Point): boolean {
+    const key = pointKey(point);
+    if (key === from) return true;
+    if (visiting.has(key)) return false;
+    visiting.add(key);
+    const related = dependencies.get(key) ?? [];
+    const reachesSource = (link: Link) => waits(targetOf(link.to));
+    const cycle =
+      (point.edge === 'end' && waits({ clip: point.clip, edge: 'start' })) ||
+      (related[0]?.join === 'any' ? related.every(reachesSource) : related.some(reachesSource));
+    visiting.delete(key);
+    return cycle;
+  }
+
+  return waits(targetOf(edit.link.to)) ? links : next;
+}
+
+function targetOf(to: Link['to']): Point {
+  if (to.mark === undefined) return to;
+  return { clip: to.clip, edge: to.mark === 'out' || to.mark === 'end' ? 'end' : 'start' };
 }
 
 function group(clips: Clip[], edit: Extract<ClipEdit, { kind: 'group' }>): Clip[] {
@@ -34,21 +63,5 @@ function group(clips: Clip[], edit: Extract<ClipEdit, { kind: 'group' }>): Clip[
 
 export function editClips(clips: Clip[], edit: ClipEdit): Clip[] {
   if (edit.kind === 'group') return group(clips, edit);
-  return clips.map((clip) => {
-    if (clip.id !== edit.clip) return clip;
-    if (edit.kind === 'move') return { ...clip, start: edit.start };
-    if (edit.kind === 'passes') {
-      const next = { ...clip, passes: edit.passes };
-      return { ...next, fadeIn: Math.min(next.fadeIn, fadeRoom(next, 'fadeIn')) };
-    }
-    if (edit.kind === 'fadeIn') return { ...clip, fadeIn: edit.ms };
-    if (edit.kind === 'fadeOut') return { ...clip, fadeOut: edit.ms };
-    if (edit.kind === 'hatch')
-      return {
-        ...clip,
-        freezeBefore: edit.hatch === 'before' || edit.hatch === 'both',
-        freezeAfter: edit.hatch === 'after' || edit.hatch === 'both',
-      };
-    return clip;
-  });
+  return clips.map((clip) => clipEdit(clip, edit));
 }

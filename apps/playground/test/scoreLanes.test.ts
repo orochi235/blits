@@ -15,6 +15,7 @@ vi.mock('@weasel-js/forge/preview-api', () => ({ useArgs: () => [forge.args, for
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root | null = null;
+let updateScore: (props: Partial<ScoreLanesProps>) => void;
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
@@ -52,7 +53,11 @@ function mount(props: Partial<ScoreLanesProps>) {
     onScrub: () => {},
     ...props,
   };
-  act(() => root?.render(createElement(ScoreLanes, all)));
+  updateScore = (props) => {
+    Object.assign(all, props);
+    root?.render(createElement(ScoreLanes, { ...all }));
+  };
+  act(() => updateScore({}));
   const svg = host.querySelector('svg[aria-label="score"]') as SVGSVGElement;
   svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 100 }) as DOMRect;
   return svg;
@@ -454,4 +459,194 @@ it('commits an unlocked clip’s keyboard move in the Groups story', () => {
     settle?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
   );
   expect(host.querySelector('polygon[aria-label^="settle"]')?.getAttribute('points')).not.toBe(was);
+});
+
+const key = (el: Element | null, value: string, shiftKey = false) =>
+  act(() =>
+    el?.dispatchEvent(new KeyboardEvent('keydown', { key: value, shiftKey, bubbles: true })),
+  );
+
+const numberAttr = (el: Element | null | undefined, name: string) =>
+  Number(el?.getAttribute(name) ?? Number.NaN);
+
+const control = (svg: SVGSVGElement, name: string) => svg.querySelector(`[aria-label="${name}"]`);
+
+it('keeps the fade-out control available after its fade grows beyond the score', () => {
+  let clips = [clip({ fadeOut: 250 })];
+  const svg = mount({
+    clips,
+    duration: 2000,
+    onEdit: (edit) => {
+      clips = editClips(clips, edit);
+      updateScore({ clips });
+    },
+  });
+  const fade = control(svg, 'a fade out');
+  key(fade, 'ArrowRight', true);
+  expect(control(svg, 'a fade out')).toBe(fade);
+  expect(fade?.getAttribute('aria-valuetext')).toBe('1250 ms');
+  key(fade, 'ArrowLeft', true);
+  expect(fade?.getAttribute('aria-valuetext')).toBe('250 ms');
+});
+
+it('clamps pre-roll and group-cut fade-in handles to their visible clip extents', () => {
+  const svg = mount({
+    clips: [
+      clip({ start: -300, fadeIn: 100 }),
+      clip({
+        id: 'b',
+        label: 'b',
+        lane: 1,
+        start: 1500,
+        passes: Infinity,
+        fadeIn: 1200,
+        cut: { at: 2200, fade: 0 },
+      }),
+    ],
+    duration: 4000,
+  });
+  expect(numberAttr(control(svg, 'a fade in'), 'cx')).toBeGreaterThanOrEqual(140);
+  const cutFade = control(svg, 'b fade in');
+  expect(numberAttr(cutFade, 'cx')).toBeCloseTo(140 + (860 * 2200) / 4000);
+  expect(numberAttr(cutFade, 'aria-valuemax')).toBe(700);
+});
+
+it.each([clip({ fadeIn: 1000 }), clip({ start: 900, fadeIn: 300, cut: { at: 1000, fade: 0 } })])(
+  'gives the pass and fade handles distinct targets in a minimum-height lane',
+  (raw) => {
+    const svg = mount({ duration: 1000, laneHeight: 16, clips: [raw] });
+    const passes = control(svg, 'a passes');
+    const rect = passes?.querySelector('rect') ?? passes;
+    const x = numberAttr(rect, 'x') + numberAttr(rect, 'width') / 2;
+    const y = numberAttr(rect, 'y') + numberAttr(rect, 'height') / 2;
+    for (const name of ['a fade in', 'a fade out']) {
+      const fade = control(svg, name);
+      if (!fade) continue;
+      expect(Math.hypot(x - numberAttr(fade, 'cx'), y - numberAttr(fade, 'cy'))).toBeGreaterThan(
+        numberAttr(fade, 'r'),
+      );
+    }
+  },
+);
+
+it('puts fade out on the slope onset instead of its far end', () => {
+  const svg = mount({ clips: [clip({ fadeOut: 250 })], duration: 4000, labelWidth: 0 });
+  expect(numberAttr(control(svg, 'a fade out'), 'cx')).toBe(250);
+});
+
+it('supports Home and End for both pass count and a bounded fade', () => {
+  const onEdit = vi.fn();
+  const svg = mount({ clips: [clip({ fadeIn: 150, stops: [1, 2, 4] })], onEdit });
+  for (const name of ['a passes', 'a fade in']) {
+    key(control(svg, name), 'Home');
+    key(control(svg, name), 'End');
+  }
+  expect(onEdit.mock.calls.flat()).toEqual([
+    { clip: 'a', kind: 'passes', passes: 1 },
+    { clip: 'a', kind: 'passes', passes: 4 },
+    { clip: 'a', kind: 'fadeIn', ms: 0 },
+    { clip: 'a', kind: 'fadeIn', ms: 1000 },
+  ]);
+});
+
+it('keeps the same focusable control when a loop is ended by keyboard', () => {
+  let clips = [clip({ passes: Infinity })];
+  const svg = mount({
+    clips,
+    onEdit: (edit) => {
+      clips = editClips(clips, edit);
+      updateScore({ clips });
+    },
+  });
+  const loop = control(svg, "end a's loop");
+  key(loop, 'Enter');
+  expect(control(svg, 'a passes')).toBe(loop);
+  key(loop, 'ArrowRight');
+  expect(loop?.getAttribute('aria-valuenow')).toBe('2');
+});
+
+it('keeps the open-loop arrow away from an editable fade near the edge', () => {
+  const svg = mount({
+    duration: 1000,
+    laneHeight: 16,
+    clips: [clip({ start: 1000, passes: Infinity })],
+  });
+  const arrow = control(svg, "end a's loop");
+  const inner = arrow?.querySelector('[transform]') ?? arrow;
+  const transform = inner?.getAttribute('transform');
+  const arrowX = Number(transform?.match(/translate\(([^ ]+)/)?.[1]);
+  const fade = control(svg, 'a fade in');
+  expect(arrowX + 16).toBeLessThanOrEqual(numberAttr(fade, 'cx') - numberAttr(fade, 'r'));
+});
+
+it('shows a passive continuation arrow for an open loop without stops', () => {
+  const svg = mount({ clips: [clip({ passes: Infinity, stops: [] })] });
+  expect(control(svg, "end a's loop")).toBeNull();
+  expect(svg.querySelector('g[transform][aria-hidden="true"]')).not.toBeNull();
+});
+
+it('keeps off-score clips selectable through the lane label without an empty body button', () => {
+  const onSelect = vi.fn();
+  const onEdit = vi.fn();
+  const svg = mount({ duration: 1000, clips: [clip({ start: 2000 })], onSelect, onEdit });
+  const label = svg.querySelector('text[role="button"]');
+  expect(svg.querySelector('polygon[role="button"]')).toBeNull();
+  expect(label?.getAttribute('tabindex')).toBe('0');
+  key(label, 'Enter');
+  key(label, 'ArrowRight');
+  expect(onSelect).toHaveBeenCalledWith('a');
+  expect(onEdit).not.toHaveBeenCalled();
+});
+
+it('puts the selected menu inside the SVG even with its label column collapsed', () => {
+  const svg = mount({ clips: [clip({})], selected: 'a', labelWidth: 0 });
+  const menu = svg.querySelector('foreignObject');
+  expect(numberAttr(menu, 'x')).toBeGreaterThanOrEqual(0);
+  expect(numberAttr(menu, 'x') + numberAttr(menu, 'width')).toBeLessThanOrEqual(1000);
+});
+
+it('starts the tail hatch at time zero when the whole clip precedes the score', () => {
+  const svg = mount({ clips: [clip({ start: -2000, freezeAfter: true })] });
+  expect(numberAttr(svg.querySelector('rect[mask]'), 'x')).toBe(140);
+});
+
+it('keeps a skipped outline selectable without exposing its edit controls', () => {
+  const onSelect = vi.fn();
+  const onEdit = vi.fn();
+  const svg = mount({ clips: [clip({ skipped: true })], onSelect, onEdit });
+  const body = svg.querySelector('polygon[role="button"]');
+  key(body, 'Enter');
+  key(body, 'ArrowRight');
+  expect(onSelect).toHaveBeenCalledWith('a');
+  expect(onEdit).not.toHaveBeenCalled();
+  for (const name of ['a passes', 'a fade in', 'a fade out']) expect(control(svg, name)).toBeNull();
+});
+
+it('refuses circular waits without discarding the earlier arrangement link', () => {
+  const links = [
+    { from: { clip: 'spin', edge: 'start' as const }, to: { clip: 'wave', edge: 'end' as const } },
+  ];
+  const link = {
+    from: { clip: 'wave', edge: 'end' as const },
+    to: { clip: 'spin', edge: 'start' as const },
+  };
+  expect(editLink(links, { clip: 'wave', kind: 'link', link })).toBe(links);
+});
+
+it('previews the fade clamp while a pass is being removed', () => {
+  vi.spyOn(Element.prototype, 'setPointerCapture').mockImplementation(() => {});
+  let clips = [clip({ pass: 1000, passes: 2, fadeIn: 1400 })];
+  const svg = mount({
+    clips,
+    labelWidth: 0,
+    onEdit: (edit) => {
+      clips = editClips(clips, edit);
+      updateScore({ clips });
+    },
+  });
+  pointer(control(svg, 'a passes') as Element, 'pointerdown', 500);
+  pointer(svg, 'pointermove', 250);
+  expect(control(svg, 'a fade in')?.getAttribute('aria-valuetext')).toBe('1000 ms');
+  pointer(svg, 'pointerup', 250);
+  expect(control(svg, 'a fade in')?.getAttribute('aria-valuetext')).toBe('1000 ms');
 });

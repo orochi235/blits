@@ -1,7 +1,7 @@
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import type { ClipLaneProps } from './ClipLane';
 import { endLoop, endRange, fadeRoom } from './drag';
-import { bodyStart, cutOf, shownEnd, WIDTH } from './geometry';
+import { bodyStart, cutOf, outOf, shownEnd, WIDTH } from './geometry';
 import { activates, seconds } from './keys';
 import s from './ScoreLanes.module.css';
 
@@ -20,13 +20,26 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
   const cut = cutOf(c);
   const open = !Number.isFinite(end);
   const range = c.pass > 0 && c.stops?.length !== 0 ? endRange(c) : undefined;
-  const outVisible = !open && !cut && end <= duration;
-  const fadeInX = scale.x(Math.min(duration, start + c.fadeIn));
-  const endX = scale.x(Math.min(end, duration));
-  const apart =
-    outVisible && Math.abs(endX - fadeInX) < 2 * RADIUS
-      ? Math.max(2 * RADIUS + 2, height - RADIUS)
-      : 0;
+  const outVisible = !open && !cut;
+  const left = scale.x(0);
+  const inView = (time: number) => Math.min(WIDTH - RADIUS, Math.max(left + RADIUS, scale.x(time)));
+  const fadeInAt = Math.min(end, start + Math.min(c.fadeIn, fadeRoom(c, 'fadeIn')));
+  const fadeInX = Math.min(scale.x(end), inView(fadeInAt));
+  const fadeOutX = inView(outOf(c));
+  const fadeInY = outVisible && Math.abs(fadeOutX - fadeInX) < 2 * RADIUS ? top + 9 : top;
+  const endX = inView(end);
+  const passX =
+    fadeInY !== top && Math.abs(endX - fadeInX) < RADIUS + 3
+      ? fadeInX - left >= 12
+        ? fadeInX - 9
+        : fadeInX + 9
+      : endX;
+  const arrowRight = WIDTH - 18;
+  const arrowX =
+    fadeInX + RADIUS > arrowRight && fadeInX - RADIUS < arrowRight + GLYPH_PX
+      ? fadeInX - RADIUS - GLYPH_PX - 2
+      : arrowRight;
+  const arrowAt = `translate(${arrowX} ${top + height / 2 - GLYPH_PX / 2})`;
   const fade = (handle: 'fadeIn' | 'fadeOut', x: number, y: number) => {
     const room = fadeRoom(raw, handle);
     const bounded = Number.isFinite(room);
@@ -54,56 +67,54 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
 
   return (
     <>
-      {!open && range && (
-        <rect
-          className={s.edge}
-          x={endX - 3}
-          y={top}
-          width={6}
-          height={height}
-          role="slider"
+      {range && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: both dynamic roles are interactive
+        // biome-ignore lint/a11y/useAriaPropsSupportedByRole: only the slider has numeric attributes
+        <g
+          className={open ? s.arrow : s.passControl}
+          role={open ? 'button' : 'slider'}
           tabIndex={0}
-          aria-label={`${c.label} passes`}
-          aria-valuemin={range.min}
-          aria-valuemax={range.max}
-          aria-valuenow={range.value}
+          aria-label={open ? `end ${c.label}'s loop` : `${c.label} passes`}
+          aria-valuemin={open ? undefined : range.min}
+          aria-valuemax={open ? undefined : range.max}
+          aria-valuenow={open ? undefined : range.value}
           aria-valuetext={
-            cut
-              ? `cut at ${seconds(cut.at)} by its group`
-              : `${c.passes} ${c.passes === 1 ? 'pass' : 'passes'}`
+            open
+              ? undefined
+              : cut
+                ? `cut at ${seconds(cut.at)} by its group`
+                : `${c.passes} ${c.passes === 1 ? 'pass' : 'passes'}`
           }
           onPointerDown={(e) => actions.onBegin(e, raw, 'end')}
-          onKeyDown={(e) => actions.onKeyEdit(e, raw, 'end')}
-        />
-      )}
-      {fade('fadeIn', fadeInX, top + apart)}
-      {outVisible && fade('fadeOut', endX, top)}
-      {open && range && (
-        // biome-ignore lint/a11y/useSemanticElements: an SVG group cannot be a <button>
-        <g
-          className={s.arrow}
-          transform={`translate(${WIDTH - 18} ${top + height / 2 - GLYPH_PX / 2})`}
-          role="button"
-          tabIndex={0}
-          aria-label={`end ${c.label}'s loop`}
-          onPointerDown={(e) => actions.onBegin(e, raw, 'end')}
           onKeyDown={(e) => {
-            if (!activates(e)) return;
-            e.preventDefault();
-            const edit = endLoop(raw);
-            if (edit) actions.onEdit(edit);
+            if (!open) actions.onKeyEdit(e, raw, 'end');
+            else if (activates(e)) {
+              e.preventDefault();
+              const edit = endLoop(raw);
+              if (edit) actions.onEdit(edit);
+            }
           }}
         >
-          <rect className={s.hit} width={GLYPH_PX} height={GLYPH_PX} />
-          <Glyph name="ui:arrowRight" />
+          {open ? (
+            <g transform={arrowAt}>
+              <rect className={s.hit} width={GLYPH_PX} height={GLYPH_PX} />
+              <Glyph name="ui:arrowRight" />
+            </g>
+          ) : (
+            <rect
+              className={s.edge}
+              x={passX - 3}
+              y={top + RADIUS + 1}
+              width={6}
+              height={Math.max(6, height - RADIUS - 1)}
+            />
+          )}
         </g>
       )}
-      {open && c.pass <= 0 && (
-        <g
-          className={s.arrowStill}
-          transform={`translate(${WIDTH - 18} ${top + height / 2 - GLYPH_PX / 2})`}
-          aria-hidden
-        >
+      {fade('fadeIn', fadeInX, fadeInY)}
+      {outVisible && fade('fadeOut', fadeOutX, top)}
+      {open && !range && (
+        <g className={s.arrowStill} transform={arrowAt} aria-hidden>
           <Glyph name="ui:arrowRight" />
         </g>
       )}

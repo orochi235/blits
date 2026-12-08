@@ -1,0 +1,1035 @@
+{
+ "area": "apps.playground.widgets.ScoreLanes.ClipLane",
+ "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+ "files": [
+  "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx",
+  "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+  "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx",
+  "apps/playground/src/widgets/ScoreLanes/keys.ts",
+  "apps/playground/src/widgets/ScoreLanes/story-edits.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.191826,
+   "minutes": 2.05215,
+   "at": "2026-12-07T23:59:54.064Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 13
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2300044,
+   "minutes": 2.1945666666666668,
+   "at": "2026-12-08T00:02:07.214Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1757244,
+   "minutes": 1.6562333333333334,
+   "at": "2026-12-08T00:03:47.931Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Fade sliders announce a maximum below their current value",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:211 (ClipLane)",
+   "severity": "medium",
+   "scenario": "A 1000 ms clip starts 100 ms before the end of the view with a 300 ms fade-in. The slider reports a maximum of 100 ms and a current value of 300 ms, while its keyboard edit handler still permits fades based on the full clip. The slider should describe the range it actually edits.",
+   "size": "function",
+   "cause": "the slider range uses viewport-clipped length",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The passes slider can report a value below its minimum or no numeric value",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:244 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Seek 750 ms into a one-pass 1000 ms voice, or place an infinite loop under a finite group cut. The first slider exposes 0.25 against a minimum of 1, and the second omits its numeric value because the actual pass count is infinite. The slider should expose a valid range and current position for the available end stops.",
+   "size": "function",
+   "cause": "fixed whole-pass range paired with raw pass count",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A clip starting after the visible range still puts an end handle on the viewport edge",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:234 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Set the Arrangement story's duration to 1000 ms. The finite Settle clip starts at 3000 ms, yet its end slider is rendered at x=997 through x=1003 and remains focusable and draggable. The clip has no visible extent to edit at the right edge.",
+   "size": "function",
+   "cause": "the clamped end is rendered without checking whether the clip intersects the view",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D4",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The fade-out handle covers the fade-in handle when the fades meet",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:217 (ClipLane)",
+   "severity": "medium",
+   "scenario": "A 1000 ms clip has a 400 ms fade-in and a 600 ms fade-out. Both four-unit circles are drawn at the same point, and the later fade-out circle receives every pointer press there. The user can no longer grab the fade-in handle to shorten it.",
+   "size": "function",
+   "cause": "coincident controls share the same hit region",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D5",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Clicking the end-loop button does not end the loop",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:264 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Click and release the right arrow on an indefinite clip without moving the pointer. The score selects the clip and clears the drag without a passes edit. Enter on the same button applies the first finite stop. Pointer activation should perform the same end-loop action, while a drag can remain a separate gesture.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "function",
+   "cause": "pointer activation starts a drag but only keyboard activation commits without movement",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D6",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "The pass handle intercepts interaction with the zero-length fade-out handle.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:235 (ClipLane)",
+   "severity": "medium",
+   "scenario": "A finite, uncut looping clip ends inside the view with fadeOut=0. Its fade-out circle is centered at the end, and the pass rectangle paints afterward over the middle of that circle. Pressing the center of the fade handle and dragging starts a passes edit instead of adding a fade-out.",
+   "size": "line",
+   "cause": "overlapping controls painted in the wrong hit-test order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D13",
+    "sightings": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A skipped clip still displays its solo channel trace",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:117 (ClipLane)",
+   "severity": "medium",
+   "scenario": "A fitted span skips a voice that animates a numeric channel. Course sampling still supplies the solo voice's channel values, and the clip draws that trace despite having been skipped. The skipped lane should show the skipped outline without suggesting that the channel played.",
+   "size": "line",
+   "cause": "skipped state suppresses fallback but forwards the sampled track",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D17",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The loop-end slider appears active even when the loop end cannot be edited.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:234 (ClipLane)",
+   "severity": "low",
+   "scenario": "Give a voice a backward start at zero, which produces an empty list of valid pass stops. The end still receives pointer and keyboard input as a slider, but dragEdit rejects every end edit. A non-operable end should have no editing affordance.",
+   "size": "function",
+   "cause": "Handle visibility ignores whether the clip has valid stops",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+    "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+    "id": "D19",
+    "sightings": [
+     5
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Relinking one edge removes the other edge's dependency",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:137 (Harness)",
+   "severity": "medium",
+   "scenario": "Alt-drag rewind's end handle onto pulse. Rewind gains the new end link but loses both existing start links to spin and settle. An end edit should preserve the two start dependencies.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+   ],
+   "size": "line",
+   "cause": "link replacement ignores the source edge",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D5",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Grouping with a former member silently adds unrelated clips",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:105 (apply)",
+   "severity": "medium",
+   "scenario": "Group pulse with wave, then spin with pulse. Have wave leave its group, then group rewind with wave. Wave is ungrouped but still lends the same g-wave ID to the new pair, so pulse and spin also become members. The new pair should form a separate group.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "group IDs are reused after their original target leaves",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D6",
+    "sightings": [
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Shortening a clip can leave fades longer than its new length",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:111 (apply)",
+   "severity": "medium",
+   "scenario": "In Arrangement, lengthen wave's fade-in to 1.4 s while it has two 1 s passes, then shorten it to one pass. The stored 1.4 s fade-in and 250 ms fade-out survive, so the bar doubles back and the fade-in handle extends beyond the clip. The committed fades should fit within the new length.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "pass edits preserve fades without rechecking their available room",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D7",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D3",
+     "sightings": [
+      1,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Groups exposes edit controls that discard every edit",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:258 (GroupsHarness)",
+   "severity": "medium",
+   "scenario": "Open Groups and drag the unlocked settle clip's body. The preview moves, then jumps back on release. Selecting a clip and choosing a different hatch also leaves it unchanged. The story should apply edits offered by its controls or present those lanes as read-only.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "the edit callback is a no-op",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D8",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "The playhead can leave the visible score through ordinary control changes",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:147 (Harness)",
+   "severity": "medium",
+   "scenario": "In Controls, lower duration to 1000 ms with the default playhead at 1300 ms. Both score variants pass the out-of-range value to the ruler, whose slider reports a value above its maximum while the playhead line falls outside the SVG. The value passed to the score should stay within the current duration, as it does when scrubbing the ruler.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "a duration change does not constrain the playhead",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D9",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D5",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Leaving a two-clip group strands the remaining clip in an invisible group",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:106 (apply)",
+   "severity": "low",
+   "scenario": "In Arrangement, choose Leave group on pulse. The echo bracket vanishes, but selecting settle still offers an enabled Leave group command even though it has no partner. In the playground's composition editor this same edit dissolves the remaining singleton.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+   ],
+   "size": "function",
+   "cause": "group edits do not clear the last member of the previous group",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D10",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D6",
+     "sightings": [
+      1,
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Scrubbing the score leaves its Controls playhead slider stale",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:150 (Harness)",
+   "severity": "low",
+   "scenario": "In Controls, leave the playhead control at 1300 and press End on the score ruler → the score reports 6000 while the Controls playhead slider still shows 1300. The groups variant has the same split. Direct scrubbing and the playhead control should update the same position.",
+   "size": "design",
+   "cause": "scrub updates local state while the slider reads story args",
+   "confidence": "sure",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D11",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D7",
+     "sightings": [
+      2,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Story scrubbing updates local time without seeking the blits mix.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:149 (Harness)",
+   "severity": "medium",
+   "scenario": "Scrub Arrangement or Groups → the harness moves the marker by writing a React-owned timestamp, and there is no mix whose position the debug panel can inspect or seek. CLAUDE.md requires demo scrubbing to go through a blits seek.",
+   "size": "design",
+   "cause": "the story owns the playhead time",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D15",
+    "sightings": [
+     3
+    ]
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D17",
+   "claim": "Scrubbing updates the stories’ local playhead without updating the blits transport.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:133 (Harness), apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:240 (GroupsHarness)",
+   "severity": "medium",
+   "scenario": "Scrub the ruler or set the Controls playhead. Both harnesses only update React state, so the displayed time has no corresponding blits seek and panel seeks cannot move the playhead. CLAUDE.md requires demo scrubbing to seek a mix or voice and the slider to show its position.",
+   "size": "design",
+   "cause": "playhead position owned by the story",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D8",
+     "sightings": [
+      3,
+      5
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D18",
+   "claim": "Arrangement dependencies do not move their anchored clips.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ScoreLanes.stories.tsx:110 (apply)",
+   "severity": "medium",
+   "scenario": "Move wave 500 ms to the right. Its end moves from 2000 to 2500 ms, and the dependency curve redraws, but spin stays locked at 2000 ms. The dependent start should follow the edge it waits on, as it does at the fixture's initial position.",
+   "size": "design",
+   "cause": "dependency links decorate independently stored clip positions",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.widgets.ScoreLanes.TrackLayers",
+    "commit": "f5a0972b86498c74fc05f87c78d4796e912fe0c2",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.stories",
+     "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+     "id": "D9",
+     "sightings": [
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Clips outside the time viewport lose their keyboard selection target",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:150 (ClipLane)",
+   "severity": "medium",
+   "scenario": "In Controls, set duration to 1 s and tab to the spin clip, which starts at 2 s. Its label is hidden from assistive technology and only handles mouse presses. The keyboard button has empty polygon geometry, so there is no visible focus target on the lane. The lane label should provide a visible keyboard selection target when the body is outside the viewport.",
+   "size": "function",
+   "cause": "selection semantics attached only to the body polygon",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "The selected clip's menu can render entirely outside the SVG",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:162 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Use a score with labelWidth set to 0 and select any clip. With no group brackets menuRight is -4 and the foreignObject runs from x=-32 to x=-6, making grouping and hatch actions inaccessible by pointer. A selected clip needs an onscreen menu even when the label column is collapsed.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "function",
+   "cause": "menu placement assumes a minimum label width",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "Post-hatch can cover the score before time zero",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:202 (ClipLane)",
+   "severity": "low",
+   "scenario": "Give a clip a visible end before zero and enable freezeAfter. The trailing hatch begins at scale.x(end), goes into the label column, and can run off the left edge. It should begin at time zero when the entire clip precedes the viewport.",
+   "size": "line",
+   "cause": "trailing hatch only clamps the right endpoint of the clip",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "Pass sliders omit Home and End keyboard controls",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:76 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "Focus wave's passes slider in Arrangement and press Home to set the minimum. Its handler delegates to nudge, which ignores Home and End, even though the slider exposes both endpoints. The keys should reach the smallest and largest allowed stops.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx",
+    "apps/playground/src/widgets/ScoreLanes/drag.ts"
+   ],
+   "size": "function",
+   "cause": "slider only has incremental key handling",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Bounded fade sliders omit Home and End keyboard controls",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:50 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "Focus wave's fade-in slider and press Home to clear its fade or End to fill the available fade room. Both keys are ignored because its handler only handles arrow nudges.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "function",
+   "cause": "bounded fade uses incremental-only key editing",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "An unsnappable open loop loses its continuation arrow",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:101 (ClipHandles)",
+   "severity": "low",
+   "scenario": "Render an open clip with a positive pass duration and stops set to an empty array. The empty array suppresses its editable range, and the passive continuation arrow also goes missing because that requires a nonpositive pass duration. The open clip should still show its continuation.",
+   "size": "line",
+   "cause": "passive arrow condition ignores empty stop lists",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "The skipped clip in Groups still accepts loop and fade edits",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:213 (ClipLane)",
+   "severity": "medium",
+   "scenario": "In Groups, tab to flash's passes control and press Right. The dashed outline grows by one pass even though flash was skipped by the fit. The README specifies that the dashed outline is shown at its natural length and has no edit action. Both fade handles also accept edits.",
+   "size": "line",
+   "cause": "unconditional handle rendering for a skipped clip",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Ending an open loop from the keyboard drops focus",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:79 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "Tab to pulse's end-loop button in Arrangement and press Enter. The edit makes the clip finite, so the focused SVG group unmounts and the newly rendered passes slider has no focus transfer. Keyboard users lose their place when trying to make a follow-up passes edit.",
+   "size": "function",
+   "cause": "mutually exclusive controls replace the focused DOM node",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "The committed story edit shows a different fade from its drag preview",
+   "where": "apps/playground/src/widgets/ScoreLanes/story-edits.ts:42 (editClips)",
+   "severity": "medium",
+   "scenario": "In Arrangement, extend wave's fade-in to 1500 ms and drag its right edge back from two passes to one. The preview keeps the 1500 ms fade as part of the new polygon, then release silently changes it to 1000 ms in story state and the slopes jump. Preview and commit should render the same passes edit.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/story-edits.ts",
+    "apps/playground/src/widgets/ScoreLanes/ScoreLanes.tsx"
+   ],
+   "size": "function",
+   "cause": "only the commit clamps the fade when applying a passes edit",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "The open-loop arrow intercepts interaction with the fade-in handle near the viewport edge",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:79 (ClipHandles)",
+   "severity": "low",
+   "scenario": "In Controls, set the duration to 1 s and inspect pulse, which starts at 1 s with a zero-length fade-in. With lane height 16, the arrow hit rectangle covers x=982 through 998 and y=top-6 through top+10. It is painted above the fade-in circle at x=1000, y=top and takes pointer presses on the circle's left edge, while the rest of that circle is largely clipped by the SVG boundary. Move or separate the hit targets so the visible fade control can reliably start a fade edit.",
+   "size": "function",
+   "cause": "open-end arrow and clamped fade handle are laid out independently",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Selecting No hatch can restore a hatch from the owning group",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:38 (menuItems)",
+   "severity": "medium",
+   "scenario": "Set a group's hatch to before and override a member to after. The member now enables No hatch because its current hatch is explicit. Choosing it removes the member's override and immediately displays the group's before hatch. The menu should describe the inherited result of clearing the override.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx",
+    "apps/playground/src/widgets/ScoreLanes/index.ts",
+    "apps/playground/src/blits/clip.ts"
+   ],
+   "size": "design",
+   "cause": "the menu only knows whether the current hatch is inherited",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Negative-time fade-in handles enter the label column",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:25 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "Render a clip that starts before zero and continues into view with its fade-in already complete at zero. The body is clipped at the time origin, but the fade-in control is placed at the negative fade completion time. It lands over the lane label or outside the SVG, where a keyboard user can tab to an invisible control. The fade control should respect the same time viewport as the body.",
+   "size": "line",
+   "cause": "fade-in position lacks the body's lower viewport clamp",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "Dragging the right edge of a clipped loop to the right can shorten it.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:59 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "In Controls, set duration to 1000 ms. Wave has two 1000 ms passes, with its pass handle drawn at the viewport boundary. Drag that handle 100 ms right and it emits one pass. A rightward drag should preserve or extend the loop.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/drag.ts"
+   ],
+   "size": "function",
+   "cause": "the direction guard compares the snapped pass count with the viewport boundary in passes",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D32",
+   "claim": "Extending a fade past the score boundary removes the control needed to shorten it.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:23 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "In Arrangement, tab to wave's fade-out spinbutton and press Shift+Right four times. The 250 ms fade grows to 4250 ms and its end passes the 6000 ms score boundary. The spinbutton unmounts and loses focus, so Shift+Left can no longer reverse the edit. The fade should remain keyboard-editable while its clip is visible.",
+   "size": "function",
+   "cause": "fade-out control visibility follows the unbounded fade end",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D33",
+   "claim": "The fade-out handle misses the documented slope corner.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:80 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "In Arrangement, grab wave's fade-out slope at the upper corner at 2000 ms. The handle is centered at 2250 ms on the top line, past that corner. The documented drag at the top corner falls on the clip body and moves the clip instead of adjusting its fade.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/drag.ts"
+   ],
+   "size": "function",
+   "cause": "fade-out edits are anchored to the end of the fade instead of its onset",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D34",
+   "claim": "The fade-out circle covers the pass handle at the minimum lane height.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:80 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "Set Controls lane height to 16 and try dragging down the center of wave's right edge, where the pass slider is drawn. Its rect is only four units tall, and the fade-out circle painted above it covers its entire centerline. The pointer edits the fade instead of the loop. The two targets should have separate usable hit areas at the supported lane height.",
+   "size": "function",
+   "cause": "the pass hit strip and fade-out circle share a centerline",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D35",
+   "claim": "The fade-in handle covers most of the pass handle's pointer target.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:26 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "In Controls set duration to 1000 ms and lane height to 16, then move wave's start past 700 ms but before 1000 ms → its fade-in and displayed end both clamp to the right edge. The four-unit-high pass handle sits under the later-painted four-unit-radius fade circle, and only a small lower wedge remains inside the score. A press at the center of the pass control starts a fade edit instead.",
+   "size": "function",
+   "cause": "collision check requires a visible fade-out handle",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D36",
+   "claim": "Clips outside the visible score leave invisible buttons in the tab order.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipLane.tsx:148 (ClipLane)",
+   "severity": "medium",
+   "scenario": "Set Controls duration to 1000 ms and tab through the clip buttons → spin starts at 2000 ms, so its polygon has no points or visible focus outline, yet the tab stop still accepts selection and move commands.",
+   "size": "function",
+   "cause": "empty clip polygon rendered as a focusable button",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D37",
+   "claim": "A group-cut clip can display its fade-in handle beyond the end of its body.",
+   "where": "apps/playground/src/widgets/ScoreLanes/ClipHandles.tsx:24 (ClipHandles)",
+   "severity": "medium",
+   "scenario": "In Groups, increase the settle fade-in to 1200 ms → the open loop's own fade limit is unbounded, but its parent cuts its body at 4200 ms. The handle sits at 4500 ms over empty space, beyond the clip it adjusts.",
+   "fix": [
+    "apps/playground/src/widgets/ScoreLanes/drag.ts"
+   ],
+   "size": "function",
+   "cause": "fade-in handle placement and allowed range ignore the group cut",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D38",
+   "claim": "The Arrangement story accepts circular wait dependencies.",
+   "where": "apps/playground/src/widgets/ScoreLanes/story-edits.ts:7 (editLink)",
+   "severity": "medium",
+   "scenario": "Alt-drag the wave end onto the spin start → the story adds a wait from wave end to spin start while the seeded wait from spin start to wave end remains. It displays two mutually dependent anchors that the playground's composition editor rejects.",
+   "size": "function",
+   "cause": "link edits skip dependency cycle validation",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.widgets.ScoreLanes.ScoreLanes.module",
+  "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.20799440000000002,
+    "minutes": 1.9073,
+    "at": "2026-12-07T02:21:36.159Z",
+    "findings": 12
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.156298,
+    "minutes": 1.5264666666666666,
+    "at": "2026-12-07T02:23:08.630Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 11
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.21671880000000002,
+    "minutes": 1.9344333333333332,
+    "at": "2026-12-07T02:25:05.492Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.13729080000000002,
+    "minutes": 1.5837833333333333,
+    "at": "2026-12-07T02:26:41.212Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 12
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.1900824,
+    "minutes": 1.6442666666666668,
+    "at": "2026-12-07T02:28:21.113Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 10
+   }
+  ],
+  "after": 5
+ },
+ "lines": 703
+}

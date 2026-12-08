@@ -53,8 +53,9 @@ export function useGesture(o: GestureOptions) {
   const begin = (e: PointerEvent, clip: Clip, handle: Handle) => {
     e.stopPropagation();
     if (!primary(e) || drag) return;
-    capture(e);
     o.onSelect(clip.id);
+    if (clip.skipped) return;
+    capture(e);
     const p = local(e);
     if (e.altKey && (handle === 'body' || handle === 'end'))
       setDrag({
@@ -76,8 +77,9 @@ export function useGesture(o: GestureOptions) {
   const beginGroup = (e: PointerEvent, clip: Clip) => {
     e.stopPropagation();
     if (!primary(e) || drag) return;
-    capture(e);
     o.onSelect(clip.id);
+    if (clip.skipped) return;
+    capture(e);
     const p = local(e);
     setDrag({ pointerId: e.pointerId, group: clip.id, label: clip.label, x: p.x, y: p.y });
   };

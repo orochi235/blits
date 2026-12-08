@@ -151,3 +151,8 @@ describe('stepEnd', () => {
     expect(stepEnd(clip({ passes: 2.25 }), -1)).toEqual(to(2));
   });
 });
+
+it('does not reduce passes on a rightward drag from a clipped end', () => {
+  const edit = dragEdit(clip({ start: 0, pass: 1000, passes: 2 }), 'end', 100, 1000);
+  expect(edit).toBeNull();
+});
