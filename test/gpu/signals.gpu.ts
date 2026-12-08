@@ -67,7 +67,7 @@ const CASES: Case[] = [
       return {
         owners: [{ weight: LEVEL, start: 100 }],
         cues: [{ owner: 0, weight: (c: C) => (c.id % 3) / 2 }],
-        // An owner's signal is read once a frame on the CPU, so both keep 1 until the next sync.
+        // A reporting owner input reaches its children before the next sync on either engine.
         acts: [{ at: 999, after: true, act: () => LEVEL.set(0.5) }],
         times: TIMES,
       };

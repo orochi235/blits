@@ -37,16 +37,12 @@ const ownerReads = new WeakMap<object, { frame: number; inputs: number; read: nu
 
 /** An owner's uniform signal read once per frame or reported input change. */
 function ownerRead<I, O>(mix: Mixer<I, O>, owner: Voice<I, O>): number {
+  const signal = owner.spec.weight as Signal<unknown>;
+  const inputs = heard(signal) ? reading.inputs : 0;
   const hit = ownerReads.get(owner);
-  if (hit !== undefined && hit.frame === mix.frame && hit.inputs === reading.inputs)
-    return hit.read;
-  const read = sampled(owner.spec.weight as Signal<unknown>);
-  if (hit === undefined) ownerReads.set(owner, { frame: mix.frame, inputs: reading.inputs, read });
-  else {
-    hit.frame = mix.frame;
-    hit.inputs = reading.inputs;
-    hit.read = read;
-  }
+  if (hit !== undefined && hit.frame === mix.frame && hit.inputs === inputs) return hit.read;
+  const read = sampled(signal);
+  ownerReads.set(owner, { frame: mix.frame, inputs, read });
   return read;
 }
 
