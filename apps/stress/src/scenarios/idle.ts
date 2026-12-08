@@ -37,6 +37,15 @@ export const idle: Make = ({ lanes }) => {
       m.probe(dot, pose);
       out[0] = pose.x;
     },
+    draw: (ctx, w, h) => {
+      m.probe(dot, pose);
+      const radius = Math.min(w, h) / 24;
+      const x = radius + pose.x * (w - 2 * radius);
+      ctx.fillStyle = '#65b5ea';
+      ctx.beginPath();
+      ctx.arc(x, h / 2, radius, 0, 2 * Math.PI);
+      ctx.fill();
+    },
     stats: () => ({ voices: m.voices().length }),
     check: () => [],
     close: () => m.close(),

@@ -1,3 +1,4 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import type { Channel, OutlineVoice } from '../../../src/index.js';
 import { color, kit, last, level, max, mix, patch, sum, vec } from '../../../src/index.js';
@@ -101,6 +102,19 @@ describe('describe', () => {
     expect(o.voices[2]?.id).toBe(kid.id);
   });
 
+  it("copies a span child's earliest anchor without giving it a direct placement", () => {
+    const m = mix<Row, Pose>(K);
+    const span = m.span({ name: 'span' });
+    m.cue({ name: 'lead', patch: writing('a'), owner: span, loop: 1 });
+    const earliest = { after: { name: 'lead' } };
+    m.cue({ name: 'follow', patch: writing('a'), owner: span, loop: 1, earliest });
+    const child = byName(m.describe().voices, 'follow');
+    expect(child.anchor).toBeUndefined();
+    expect(child.earliest).toEqual(earliest);
+    earliest.after.name = 'changed';
+    expect(child.earliest).toEqual({ after: { name: 'lead' } });
+  });
+
   it('lists an arc with its parts', () => {
     const m = mix<Row, Pose>(K);
     const arc = m.arc({
@@ -130,6 +144,44 @@ describe('describe', () => {
     expect(got).not.toBe(anchor);
     expect(got?.start).not.toBe(anchor.start);
     expect(JSON.parse(JSON.stringify(o))).toEqual(o);
+  });
+
+  it('snapshots placement, anchors, and queries supplied by prototype getters', () => {
+    const m = mix<Row, Pose>(K);
+    class ByName {
+      get name() {
+        return 'lead';
+      }
+    }
+    class After {
+      get after() {
+        return new ByName();
+      }
+    }
+    class Placement {
+      get start() {
+        return 500;
+      }
+      get end() {
+        return { all: [new After()] };
+      }
+    }
+    m.cue({ name: 'follow', patch: writing('a'), anchor: new Placement() });
+    const got = byName(m.describe().voices, 'follow').anchor;
+    expect(got).toEqual({ start: 500, end: { all: [{ after: { name: 'lead' } }] } });
+    expect(Object.getPrototypeOf(got)).toBe(Object.prototype);
+    expect(Object.keys(got ?? {})).toEqual(['start', 'end']);
+  });
+
+  it('does not follow unrelated circular placement or query fields', () => {
+    const m = mix<Row, Pose>(K);
+    const context: { self?: unknown } = {};
+    context.self = context;
+    const anchor = { start: { with: { name: 'lead', context } }, context };
+    m.cue({ name: 'follow', patch: writing('a'), anchor });
+    const got = byName(m.describe().voices, 'follow').anchor;
+    expect(got).toEqual({ start: { with: { name: 'lead' } } });
+    expect(got).not.toHaveProperty('context');
   });
 
   it('leaves out a voice that is done, as voices() does', () => {
@@ -282,6 +334,19 @@ describe('describe: whether a voice runs on a lane', () => {
     expect(byName(voices, 'kept').lane).toEqual({ on: false, why: 'state' });
     expect(byName(voices, 'more').lane).toEqual({ on: true });
     expect(byName(voices, 'odd').lane).toEqual({ on: false, why: 'kind' });
+  });
+
+  it('remembers the last lane decision immediately after seeking backward', () => {
+    const m = mix<Row, LanePose>(LK, { lanes: true, history: { ms: 1000, tape } });
+    const subject = { id: 'x' };
+    m.cue({ name: 'lead', patch: writes('a'), loop: true });
+    m.sync(0);
+    m.probe(subject);
+    m.sync(16);
+    m.probe(subject);
+    expect(byName(m.describe().voices, 'lead').lane).toEqual({ on: true });
+    m.seek(0);
+    expect(byName(m.describe().voices, 'lead').lane).toEqual({ on: true });
   });
 
   it('reports a voice moving off its lane as of the last probe', () => {

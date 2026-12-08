@@ -70,7 +70,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
   for (const v of host.voices) {
     if (v.state === 'done') continue;
     if (v.holding === null) present.push(v);
-    else v.offLane = 'none';
+    else v.laneDecision = v.offLane = 'none';
   }
   for (const v of present) if (v.id > lanes.known) lanes.known = v.id;
   const numeric = host.channels.map((c) => numericOf(c) !== undefined);
@@ -110,6 +110,7 @@ export function requalify<I, O>(lanes: Lanes<I, O>, version: number): void {
   lanes.balls = [];
   present.forEach((v, i) => {
     v.offLane = voices.has(v.id) ? undefined : off(v, i);
+    v.laneDecision = v.offLane ?? true;
     if (v.offLane === undefined) holdBall(lanes, v);
   });
   for (const lane of lanes.lanes) if (!voices.has(lane.voice.id)) leave(lanes, lane);
@@ -374,7 +375,7 @@ export function retouch<I, O>(lanes: Lanes<I, O>): boolean {
     const fits = why === undefined;
     // As `keepCallsOff`: with none of its channels laned, no fitting voice but its like writes them.
     if (!laned && (!fits || (callsOff && crowdable(v) && calls(v, lanes.host.channels)))) {
-      v.offLane = why ?? 'calls';
+      v.laneDecision = v.offLane = why ?? 'calls';
       lanes.whole = false;
       markReach(lanes, v);
       continue;
@@ -478,6 +479,7 @@ function enlane<I, O>(lanes: Lanes<I, O>, v: Voice<I, O>): void {
   const lane = new Lane<I, O>(v);
   lane.made = lanes.probes;
   v.laned = true;
+  v.laneDecision = true;
   if (v.bound !== null) v.bound.reads = null;
   if (v.state !== 'pending') opened(lanes, lane);
   lane.chans = v.slots.map((s) => lanes.bySlot[s] as Laned);

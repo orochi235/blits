@@ -14,6 +14,10 @@ export function draw(
   const ch = h / rows;
   for (let i = 0; i < n; i++) {
     ctx.fillStyle = hex(heat.subarray(i * per, (i + 1) * per));
-    ctx.fillRect((i % cols) * cw, Math.floor(i / cols) * ch, Math.ceil(cw), Math.ceil(ch));
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    const left = Math.round(col * cw);
+    const top = Math.round(row * ch);
+    ctx.fillRect(left, top, Math.round((col + 1) * cw) - left, Math.round((row + 1) * ch) - top);
   }
 }

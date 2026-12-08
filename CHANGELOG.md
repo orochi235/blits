@@ -8,11 +8,19 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- Mix outlines include a span child’s earliest placement when specified.
+
 - Mix registry entries report whether a debugger holds their transport clock.
 
 - Watched pull records report the width of their columns.
 
 ### Fixed
+
+- Spatial mutators reject calls made after a transport drops the mix.
+
+- Seeking back preserves the last lane qualification shown by a mix outline.
+
+- Mix outlines read placement getters and omit unrelated host data from anchors.
 
 - Paging a retired motion voice saves its own runs when a later voice reuses the patch.
 
