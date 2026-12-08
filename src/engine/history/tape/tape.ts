@@ -153,17 +153,18 @@ export function record(
   };
   const early = before.length > 0;
   const prev = madeTo(tape);
-  const first = tape.timestampAt(0);
+  const depth = tape.undoDepth();
+  const first = depth > 0 ? tape.timestampAt(0) : undefined;
   const second = first === undefined ? undefined : stampEntry(t, tape, 1);
   let sibling = Number.NEGATIVE_INFINITY;
-  if (tape.idAt === undefined && tape.timestampAt(tape.undoDepth()) !== undefined)
+  if (tape.idAt === undefined)
     for (const branch of tape.branches()) sibling = Math.max(sibling, branch.timestamp);
   const made = t.stamps.mint(prev, { at: t.now, u: t.u, seq: t.seq, jump, early }, sibling);
   tape.recordEntry([op], label);
   const id = tape.idAt?.(tape.undoDepth() - 1);
   if (made !== undefined) t.stamps.put(made, id);
   const oldest = tape.timestampAt(0);
-  if (oldest !== undefined && first !== undefined && oldest > first)
+  if (oldest !== undefined && first !== undefined && oldest > first && tape.undoDepth() <= depth)
     t.stamps.prune(oldest, oldest === made?.k ? made : second);
 }
 

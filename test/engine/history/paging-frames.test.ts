@@ -167,13 +167,16 @@ it('restores each announcement once when the loaded page repeats it', async () =
       return [...records, ...records.filter((r) => r.stream === 'mark')];
     },
   };
-  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } });
+  const m = mix<string, { x: number }>(K, { history: { ms: 100, tape, store } }) as Mixer<
+    string,
+    { x: number }
+  >;
   for (const at of [0, 50, 100, 150, 400]) {
     m.sync(at);
     if (at < 400) m.announce('beat', { at });
   }
   await m.prepare(0);
-  m.seek(0);
+  expect(cover(m.transport, 0)).toBe(true);
   expect(
     m
       .marks(0, 150)
@@ -207,6 +210,8 @@ it('restores a paged same-frame snapshot to the new subject life', async () => {
   const value = patch<string, Pose, { x: number }>(0, (_p, _s, h) => ({ x: h.state.x }), {
     writes: ['x'],
     state: () => ({ x: 0 }),
+    pack: (state) => state.x,
+    unpack: (x) => ({ x: x as number }),
     step: (s, dt) => {
       s.x += dt;
     },

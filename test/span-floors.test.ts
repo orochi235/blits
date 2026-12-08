@@ -275,7 +275,7 @@ describe('an anchored earliest across a seek', () => {
 it('anchors a sibling to a start mark before their owner opens', () => {
   const m = mix<Row, Pose>(K);
   m.sync(0);
-  const owner = m.span({ name: 'span', start: 1000, seek: 500, order: 'together' });
+  const owner = m.owns({ name: 'span', start: 1000, seek: 500 });
   m.cue({ patch: write(700), owner, start: 0, name: 'lead' });
   m.cue({ patch: write(700), owner, name: 'follow', anchor: { start: { with: 'lead' } } });
   expect(at(m, 'follow', 'start')).toEqual([500]);

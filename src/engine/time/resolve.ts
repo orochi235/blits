@@ -25,8 +25,8 @@ export function mixAt<I, O>(mix: Mixer<I, O>, u: number): number {
 /**
  * The time an anchor answers on its voice's owner's clock: undefined while its target has none, so
  * its voice waits, and null where nothing it could follow is left, so its voice keeps where its
- * target last put it. A mark before its owner opens is
- * mapped by extending the owner’s clock back to that mark.
+ * target last put it. A sibling’s start before their owner opens is read on the extended owner
+ * clock. Other pre-opening marks answer `before`.
  */
 export function resolve<I, O>(
   mix: Mixer<I, O>,
@@ -86,8 +86,11 @@ export function resolve<I, O>(
   const t = timeOf(mix, query, mark, self);
   if (t === undefined || t === null) return t;
   if (o === null) return t + by;
-  const local = ownerAnchor(o, t);
-  if (local === Number.NEGATIVE_INFINITY) return before;
+  let local = ownerReading(o, t);
+  if (local === Number.NEGATIVE_INFINITY) {
+    if (mark !== 'start' || (typeof query !== 'string' && query.score !== undefined)) return before;
+    local = ownerAnchor(o, t);
+  }
   return Number.isFinite(local) ? local + by : undefined;
 }
 
