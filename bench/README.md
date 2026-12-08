@@ -310,6 +310,10 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   first). The answer is now looked up before the context is touched, since linking a subject
   changes nothing `restsKey` reads: `probed` 10,000×2 2.222 → 1.661 ms, against 1.649 at v1.8.2;
   `rest` 1.401 → 1.304, rounds overlapping (`runs/2026-12-08-atrest-stamp.txt`).
+  That put a `Store` lookup in front of every `atRest`, where v1.8.2 answered a laned subject
+  from its lanes first: `atRest` 3% of `rest`'s self time then, 12% after. The mix now keeps the
+  epoch of its latest stamp and looks up only when it is this one: `rest` 10,000×2 1.278 → 1.128
+  ms, against 0.967 at v1.8.2; `probed` within noise (`runs/2026-12-08-rest-stamped.txt`).
 
 - **`blended` grew past TurboFan's bytecode limit** (718 bytes against 460) when it began keeping
   a cell a subject for the selector's `dt`. v1.8.2's was small enough to inline; now its callers

@@ -1,0 +1,66 @@
+  waiting for room
+teitou  chosen: 16.0 cores free, 40.8G available (sh -c npm ci --silent && npx tsc -b && …: no past runs)
+  studio   scored 0.43 against teitou's 0.54
+  msb-uai  scored 0.39 against teitou's 0.54
+  keiei    has 0.8 of its 8 cores free, too few to start on
+  orochi   has 0.0 of its 12 cores free, too few to start on
+  fleet    29.9 cores spare: 31.9 free on 5 nodes, 2 held back for quick jobs
+  cost     no past runs to size it against the fleet's 29.9 cores spare
+  base   25ef1ca7
+  commits sent directly, 7.6 KiB (not on origin)
+  updated blits-wt1 on teitou at 25ef1ca7
+  loaded 4.1s: sync blits commits 1.5s, sync blits apply 0.9s, sync blits check 0.9s, other 0.5s, sync blits diff 0.2s, start 0.0s, sync blits upload 0.0s, gate 0.0s
+  job    a34570ff on teitou
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/Users/mike/.config/onto/work/blits-wt1[39m
+
+ [32m✓[39m test/events.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m test/values/motion/landed.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m test/pulled.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 58[2mms[22m[39m
+ [32m✓[39m test/rest.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 60[2mms[22m[39m
+ [32m✓[39m test/freeze.test.ts [2m([22m[2m36 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+[90mstderr[2m | test/rest.test.ts[2m > [22m[2mallows a settling voice to return an undeclared diagnostic property
+[22m[39mblits: voice 1's patch returns diagnostic from at(), which is not in its writes, so the mix drops it
+
+ [32m✓[39m apps/playground/test/events.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 183[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[32m122 passed[39m[22m[90m (122)[39m
+[2m   Start at [22m 15:49:11
+[2m   Duration [22m 1.35s[2m (transform 2.44s, setup 2.71s, import 733ms, tests 423ms, environment 0ms)[22m
+
+built 0a02883d (0a02883dc9a2900684b0a426d06f222f8eac8ec1)
+built 25ef1ca7 (25ef1ca7163f54f32f5650eb9e4f014724b2562f)
+== round 1/5 0a02883d
+ 1/2  rest       N= 10000 V=2     1.278 ms/frame     64 ns/subject·voice  p50    1.215  p99    1.889  worst    4.735  first    23.2 ms  gc   50   10.5 ms    1044.0 kB/frame
+ 2/2  probed     N= 10000 V=2     1.700 ms/frame     85 ns/subject·voice  p50    1.611  p99    2.686  worst    4.088  first    20.2 ms  gc   57   13.3 ms    1201.4 kB/frame
+== round 1/5 25ef1ca7
+ 1/2  rest       N= 10000 V=2     0.999 ms/frame     50 ns/subject·voice  p50    0.964  p99    1.579  worst    4.841  first    23.2 ms  gc   45   11.3 ms    1063.7 kB/frame
+ 2/2  probed     N= 10000 V=2     1.465 ms/frame     73 ns/subject·voice  p50    1.421  p99    2.315  worst    3.860  first    22.3 ms  gc   37   11.6 ms    1223.4 kB/frame
+== round 2/5 25ef1ca7
+ 1/2  rest       N= 10000 V=2     1.153 ms/frame     58 ns/subject·voice  p50    1.048  p99    1.855  worst    4.207  first    23.8 ms  gc   50    9.6 ms    1041.5 kB/frame
+ 2/2  probed     N= 10000 V=2     1.695 ms/frame     85 ns/subject·voice  p50    1.565  p99    2.737  worst    4.776  first    20.6 ms  gc   56   14.8 ms    1202.2 kB/frame
+== round 2/5 0a02883d
+ 1/2  rest       N= 10000 V=2     1.282 ms/frame     64 ns/subject·voice  p50    1.199  p99    1.842  worst    4.617  first    23.8 ms  gc   50   10.0 ms    1045.0 kB/frame
+ 2/2  probed     N= 10000 V=2     1.643 ms/frame     82 ns/subject·voice  p50    1.546  p99    2.422  worst    5.417  first    20.6 ms  gc   56   14.6 ms    1203.1 kB/frame
+== round 3/5 0a02883d
+ 1/2  rest       N= 10000 V=2     1.256 ms/frame     63 ns/subject·voice  p50    1.179  p99    1.822  worst    5.286  first    24.0 ms  gc   50    9.6 ms    1043.1 kB/frame
+ 2/2  probed     N= 10000 V=2     1.624 ms/frame     81 ns/subject·voice  p50    1.528  p99    2.467  worst    4.902  first    20.5 ms  gc   56   14.6 ms    1202.0 kB/frame
+== round 3/5 25ef1ca7
+ 1/2  rest       N= 10000 V=2     1.128 ms/frame     56 ns/subject·voice  p50    1.073  p99    1.532  worst    4.250  first    22.8 ms  gc   50    9.2 ms    1044.5 kB/frame
+ 2/2  probed     N= 10000 V=2     1.676 ms/frame     84 ns/subject·voice  p50    1.586  p99    2.436  worst    4.992  first    20.5 ms  gc   56   14.6 ms    1201.9 kB/frame
+== round 4/5 25ef1ca7
+ 1/2  rest       N= 10000 V=2     1.128 ms/frame     56 ns/subject·voice  p50    1.069  p99    1.565  worst    4.318  first    22.6 ms  gc   50    9.1 ms    1044.9 kB/frame
+ 2/2  probed     N= 10000 V=2     1.572 ms/frame     79 ns/subject·voice  p50    1.494  p99    2.209  worst    3.562  first    20.7 ms  gc   57   12.4 ms    1201.8 kB/frame
+== round 4/5 0a02883d
+ 1/2  rest       N= 10000 V=2     1.355 ms/frame     68 ns/subject·voice  p50    1.245  p99    2.201  worst    4.772  first    23.2 ms  gc   50   10.4 ms    1041.8 kB/frame
+ 2/2  probed     N= 10000 V=2     1.591 ms/frame     80 ns/subject·voice  p50    1.501  p99    2.648  worst    5.484  first    21.1 ms  gc   56   14.1 ms    1203.2 kB/frame
+== round 5/5 0a02883d
+ 1/2  rest       N= 10000 V=2     1.256 ms/frame     63 ns/subject·voice  p50    1.186  p99    1.865  worst    4.370  first    23.2 ms  gc   50   10.0 ms    1043.2 kB/frame
+ 2/2  probed     N= 10000 V=2     1.582 ms/frame     79 ns/subject·voice  p50    1.501  p99    2.374  worst    4.677  first    21.3 ms  gc   56   13.8 ms    1204.0 kB/frame
+== round 5/5 25ef1ca7
+ 1/2  rest       N= 10000 V=2     1.083 ms/frame     54 ns/subject·voice  p50    1.037  p99    1.494  worst    4.344  first    22.6 ms  gc   50    8.9 ms    1045.0 kB/frame
+ 2/2  probed     N= 10000 V=2     1.717 ms/frame     86 ns/subject·voice  p50    1.571  p99    2.781  worst    5.194  first    20.6 ms  gc   56   14.9 ms    1201.8 kB/frame
