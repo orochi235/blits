@@ -1050,3 +1050,35 @@ describe.each([true, false])('a last() channel in a role, lanes %s', (lanes) => 
     expect(read([0.4, 0.2, 0.4])).toBe('c');
   });
 });
+
+it('reports the exact rejected member with its original validation failure', () => {
+  const m = mix<Part, Pose>(PART);
+  m.sync(0);
+  const p = holds('crawl', 1);
+  try {
+    m.blend(
+      [
+        { patch: p, name: 'valid' },
+        { patch: p, name: 'bad', hits: [{ at: 1e9, event: 'late' }] },
+      ],
+      level<Part>(0),
+    );
+    throw new Error('blend accepted an out-of-pass hit');
+  } catch (error) {
+    expect(error).toMatchObject({
+      member: 1,
+      cause: expect.any(Error),
+      message: expect.stringContaining('member 1 ("bad")'),
+    });
+  }
+  expect(m.voices()).toHaveLength(0);
+});
+
+it('refuses to schedule blend alternatives into successive span slots', () => {
+  const m = mix<Part, Pose>(PART);
+  m.sync(0);
+  const owner = m.span({ duration: 1000 });
+  const member = patch<Part, Pose>(300, () => ({ crawl: 5 }), { writes: ['crawl'] });
+  expect(() => m.blend([member, member], level<Part>(0.5), { owner })).toThrow(/order 'together'/);
+  expect(m.voices()).toEqual([owner]);
+});

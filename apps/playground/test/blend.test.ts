@@ -373,3 +373,43 @@ it('refuses to enable a blend whose shared anchor would make a member wait on it
   const c = comp([member(0, { anchor: { start: { after: 'm1' } } }), member(1, { loop: false })]);
   expect(setBlend(c, 'tone', { code: '0.5' })).toBe(c);
 });
+
+it('keeps wave metadata out of silent siblings and cueing active alternatives', () => {
+  const c = blended(
+    [
+      member(0, { patch: { kind: 'wave', period: 400, shape: 'sine', depth: { turn: 30 } } }),
+      member(1),
+    ],
+    '1',
+  );
+  const built = compile(c, subjects, { solos: true });
+  built.transport.sync(100);
+  expect(built.errors).toEqual([]);
+  expect(built.solos.get('m1')?.probe(subjects[0] as Subject).scale).toBeGreaterThan(1);
+  expect(built.solos.get('m1')?.probe(subjects[0] as Subject).turn).toBe(0);
+});
+
+it('matches an anchor by a silent blend member’s written channel', () => {
+  const c = blended(
+    [
+      member(0, {
+        loop: false,
+        patch: { kind: 'keys', period: 400, stops: [{ at: 0, delta: { glow: 1 } }] },
+      }),
+      member(1, { loop: false }),
+      voice({ id: 'follow', patch: patchOf(4), anchor: { start: { after: { writes: 'glow' } } } }),
+    ],
+    '0',
+  );
+  const built = compile(c, subjects, { solos: true });
+  built.transport.sync(0);
+  const solo = built.solos.get('follow');
+  expect(built.errors).toEqual([]);
+  expect(built.mix.probe(subjects[0] as Subject).glow).toBe(1);
+  expect(solo?.probe(subjects[0] as Subject).glow).toBe(0);
+  built.transport.sync(450);
+  const start = (m: typeof solo) =>
+    m?.marks(0, 1000).find((e) => e.name === 'follow' && e.mark === 'start')?.timestamp;
+  expect(start(solo)).toBe(start(built.mix));
+  expect(start(solo)).toBe(400);
+});

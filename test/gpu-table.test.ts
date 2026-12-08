@@ -475,3 +475,14 @@ describe('regions', () => {
     expect(next.changed).toEqual([[0, 24]]);
   });
 });
+
+it('separates authored roles from the generated blend name', () => {
+  const m = mix<C, P>(K);
+  m.sync(0);
+  m.blend([{ patch: wave }, { patch: wave }], () => 0.5, { subjects: cells });
+  m.cue({ patch: wave, role: 'blend:1', subjects: cells });
+  const mixer = mixerOf(m);
+  expect(mixer.cued.map((v) => v.spec.role)).toEqual(['blend:1', 'blend:1', 'blend:1']);
+  const t = tableOf(mixer, mixer.cued, slots);
+  expect([0, 1, 2].map((k) => t.rows[k * ROW + Col.ROLE])).toEqual([1, 1, 2]);
+});
