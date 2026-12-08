@@ -21,8 +21,7 @@ const voice = (v: Pick<Voice, 'id' | 'hue' | 'patch'> & Partial<Voice>): Voice =
 });
 
 // `both` waits for `intro` and the mark; `either` takes the earlier of the end of `intro` or
-// 100 ms after the tagged `glint` ends;
-// `outro` for the span, whose two voices play in turn.
+// 100 ms after the tagged `glint` ends. `outro` waits for the span, whose two voices play in turn.
 const c: Composition = {
   version: 1,
   title: 'anchors',
