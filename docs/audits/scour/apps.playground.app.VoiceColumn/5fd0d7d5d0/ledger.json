@@ -1,0 +1,462 @@
+{
+ "area": "apps.playground.app.VoiceColumn",
+ "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+ "files": [
+  "apps/playground/src/app/FileButtons.tsx",
+  "apps/playground/src/app/RulesPanel.tsx",
+  "apps/playground/src/app/VoiceColumn.tsx"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.29536119999999993,
+   "minutes": 2.4053666666666667,
+   "at": "2026-12-07T23:59:53.625Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2325624,
+   "minutes": 1.7568499999999998,
+   "at": "2026-12-08T00:01:40.842Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.22517600000000004,
+   "minutes": 1.73555,
+   "at": "2026-12-08T00:03:26.609Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "An unreadable file produces an unhandled rejection",
+   "where": "apps/playground/src/app/FileButtons.tsx:27 (FileButtons)",
+   "severity": "medium",
+   "scenario": "Select a JSON file from removable or synchronized storage and have it become unavailable before the read completes → file.text() rejects, no refusal appears, and the void event handler leaves the rejection unhandled.",
+   "size": "function",
+   "cause": "file read failures bypass the refusal state",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D1",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.app.EventsPanel",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "from": {
+      "area": "apps.playground.app.part1",
+      "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+      "id": "D8",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "A slow first file open can overwrite a later successful open",
+   "where": "apps/playground/src/app/FileButtons.tsx:25 (FileButtons)",
+   "severity": "medium",
+   "scenario": "Select a JSON file that takes time to read, then open a second small valid file before the first read completes → the second composition loads first, then the first completion silently replaces it.",
+   "size": "function",
+   "cause": "concurrent reads commit in completion order",
+   "confidence": "sure",
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D2",
+    "sightings": [
+     1,
+     2,
+     3
+    ],
+    "from": {
+     "area": "apps.playground.app.EventsPanel",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D2",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "from": {
+      "area": "apps.playground.app.part1",
+      "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+      "id": "D9",
+      "sightings": [
+       1
+      ]
+     }
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D3",
+   "claim": "Default fold rules can be marked as changed based on JSON key order",
+   "where": "apps/playground/src/app/RulesPanel.tsx:33 (same)",
+   "severity": "low",
+   "scenario": "Open a valid composition with opacity specified as {\"bounds\":[0,1],\"rule\":\"mul\"} → the opacity row reports a change from the default and reset treats the same rule as different because the default declares rule first.",
+   "size": "function",
+   "cause": "order-sensitive serialization used for rule equality",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.EventsPanel",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D7",
+     "sightings": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Moving a blend into a group can reverse its stops",
+   "where": "apps/playground/src/app/VoiceColumn.tsx:99 (VoiceColumn)",
+   "severity": "medium",
+   "scenario": "Put voice C in group G, then add top-level voices A and B in that order and blend A and B. Use B's owner control to join G → joinGroup first sorts the voices as C, B, A while only B is in G. syncBlend then moves A into G without restoring the relative order. A blend signal of 0 now plays B instead of A even though the edit only changed placement.",
+   "fix": [
+    "apps/playground/src/blits/groupEdits.ts",
+    "apps/playground/src/blits/blend.ts"
+   ],
+   "size": "function",
+   "cause": "cue order computed before moving the other blend members",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "apps.playground.app.EventsPanel",
+     "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+     "id": "D8",
+     "sightings": [
+      1,
+      5
+     ]
+    }
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Opening a file can absorb the draft that was visible before it.",
+   "where": "apps/playground/src/app/VoiceColumn.tsx:78 (VoiceColumn)",
+   "severity": "medium",
+   "scenario": "A number control has a draft on screen when a file read completes → the raw composition setter consumes the draft's original undo baseline, so undoing the file open skips the composition that was visible just before it opened. Shared-link opens settle that draft first.",
+   "fix": [
+    "apps/playground/src/app/App.tsx",
+    "apps/playground/src/app/useComposition.ts"
+   ],
+   "size": "function",
+   "cause": "file open uses the ordinary composition setter",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D13",
+    "sightings": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A bounds field that disappears can overwrite the composition opened from a link.",
+   "where": "apps/playground/src/app/RulesPanel.tsx:78 (RulesPanel)",
+   "severity": "medium",
+   "scenario": "Type a valid new offset bound without committing it, then let a shared hash open a composition with unbounded offset → the old bounds input unmounts and UnitField commits its pending text during cleanup. Its callback writes a whole composition built from the previous render, replacing the imported composition. Opening the link should leave the imported composition on screen.",
+   "fix": [
+    "apps/playground/src/app/useComposition.ts"
+   ],
+   "size": "design",
+   "cause": "numeric teardown writes a captured composition",
+   "confidence": "likely",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D14",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Seeking to the end of a looping keys timeline lands on its first key.",
+   "where": "apps/playground/src/app/VoiceColumn.tsx:146 (VoiceColumn)",
+   "severity": "medium",
+   "scenario": "Give a forward-playing keys patch a 1000 ms period, a loop, and different first and last keys, then scrub to 1000 ms → passing the patch position straight to the voice clock lands on elapsed 1000, phase 0 of the next pass, so the playhead and sampled value jump to the first key instead of showing the last key.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "patch position used as absolute voice elapsed time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D17",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Resetting an already-default fold rule consumes an undo step.",
+   "where": "apps/playground/src/app/RulesPanel.tsx:113 (RulesPanel.back)",
+   "severity": "low",
+   "scenario": "Change a voice and then click the reset button beside an untouched default fold rule → the panel writes a new composition with identical contents and Undo initially does nothing visible. A reset with no change should leave the previous edit at the top of Undo.",
+   "size": "line",
+   "cause": "reset submits a fresh object for a no-op",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D20",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "A numeric rule with extra file metadata can lose its bounds editors.",
+   "where": "apps/playground/src/app/RulesPanel.tsx:86 (RulesPanel)",
+   "severity": "low",
+   "scenario": "Load a valid offset rule such as {\"rule\":\"sum\",\"bounds\":[-2,2],\"type\":\"numeric\"} → the kit applies the bounds and the row shows the bounds toggle on, but the lower and upper inputs never appear. The loader accepts extra keys, and the channel name already identifies which rules are numeric.",
+   "size": "line",
+   "cause": "metadata property used as a channel discriminator",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.drafting",
+    "commit": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+    "id": "D24",
+    "sightings": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "A refused bound becomes the starting value for a relative edit",
+   "where": "apps/playground/src/app/RulesPanel.tsx:177 (RulesPanel, boundsRow)",
+   "severity": "low",
+   "scenario": "With opacity bounds [0, 1], type 2 into the lower bound and pause. The idle commit is refused, so the composition still holds 0, but UnitField keeps 2 in the draft and records it as the committed baseline. Replace the text with `-=1.5` and press Enter. The editor writes 0.5 using the refused 2, even though the held lower bound was 0 and subtracting 1.5 from it should write -1.5.",
+   "size": "line",
+   "cause": "idle commits advance the input baseline before the crossing check",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "The patch playhead offers scrubbing when the selected voice has no handle",
+   "where": "apps/playground/src/app/VoiceColumn.tsx:147 (VoiceColumn)",
+   "severity": "low",
+   "scenario": "Rename a keys voice to match an earlier voice in the cue order, so compilation skips the duplicate. Its keys remain editable, but the patch timeline still offers playhead scrubbing. Scrubbing calls Player.live, which returns immediately for the missing handle, so the playhead stays at zero. The seek interaction should be unavailable while the voice has no clock.",
+   "fix": [
+    "apps/playground/src/app/PatchPanel.tsx"
+   ],
+   "size": "function",
+   "cause": "seek wired independently of handle availability",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Enabling offset bounds hides the vector fold kind",
+   "where": "apps/playground/src/app/RulesPanel.tsx:134 (RulesPanel.numberRow)",
+   "severity": "low",
+   "scenario": "With the default offset rule, turn on bounds → the row loses its kind hint and shows only the rule name and bounds. The bounds row only lists endpoints, so the panel stops showing that offset is folded axis by axis as a two-component vector, contrary to the fold rules description in apps/playground/README.md.",
+   "size": "line",
+   "cause": "the hint condition treats every bounded channel as fully described by its rule and bounds",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Opening a file silently replaces invalid UTF-8 in composition text.",
+   "where": "apps/playground/src/app/FileButtons.tsx:31 (FileButtons)",
+   "severity": "low",
+   "scenario": "Open an otherwise valid composition saved by an editor in Windows-1252 with the title `Café` (byte E9 for é). File.text decodes the invalid UTF-8 byte as U+FFFD, the JSON and composition validators still accept the title, and saving writes the corrupted title. The open should report a decode error, as the shared-link path does for invalid UTF-8.",
+   "size": "line",
+   "cause": "file decoding silently substitutes a replacement character",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "apps.playground.app.EventsPanel",
+  "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+  "occasions": [
+   {
+    "n": 1,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/01-codex.md",
+    "costUsd": 0.29281640000000003,
+    "minutes": 2.09445,
+    "at": "2026-12-07T01:29:56.256Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 9
+   },
+   {
+    "n": 2,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/02-codex.md",
+    "costUsd": 0.2427124,
+    "minutes": 1.534,
+    "at": "2026-12-07T01:31:29.418Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 7
+   },
+   {
+    "n": 3,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/03-codex.md",
+    "costUsd": 0.2291048,
+    "minutes": 1.88765,
+    "at": "2026-12-07T01:33:23.293Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 4,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/04-codex.md",
+    "costUsd": 0.27983119999999995,
+    "minutes": 2.1740666666666666,
+    "at": "2026-12-07T01:35:34.255Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 6
+   },
+   {
+    "n": 5,
+    "source": "codex",
+    "kind": "review",
+    "file": "reviews/05-codex.md",
+    "costUsd": 0.23522959999999998,
+    "minutes": 1.9455,
+    "at": "2026-12-07T01:37:31.767Z",
+    "matcher": "gpt-6.2-sol",
+    "findings": 8
+   }
+  ],
+  "after": 0
+ },
+ "lines": 461
+}

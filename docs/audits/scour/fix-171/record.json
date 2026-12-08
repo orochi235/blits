@@ -1,0 +1,105 @@
+{
+ "run": 171,
+ "area": "apps.playground.app.VoiceColumn",
+ "commit": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+ "on": "main",
+ "ledgerCommit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+ "size": 4,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:51:24.894Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a22656d3df27582a684d19a6e7840ba5b1bd0904",
+   "defects": [
+    {
+     "id": "D12",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/RulesPanel.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/RulesPanel.tsx"
+     ]
+    },
+    {
+     "id": "D13",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/FileButtons.tsx"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/app/PatchPanel.tsx"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D12",
+     "verdict": "fixed",
+     "line": "[D12] (scour): fixed 31560edccc (guided)",
+     "sha": "31560edccc"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 31560edccc (guided)",
+     "sha": "31560edccc"
+    },
+    {
+     "id": "D13",
+     "verdict": "fixed",
+     "line": "[D13] (scour): fixed 31560edccc (guided)",
+     "sha": "31560edccc"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 31560edccc (guided)",
+     "sha": "31560edccc"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour170-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 17,
+    "testFiles": {
+     "failed": 0,
+     "passed": 22,
+     "total": 22
+    },
+    "tip": "24ae9de88d120ade4028581469cf646bba3b836b"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 19.2145,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 170,
+   "area": "apps.playground.widgets.MixerDesk"
+  },
+  {
+   "run": 171,
+   "area": "apps.playground.app.VoiceColumn"
+  },
+  {
+   "run": 172,
+   "area": "apps.playground.widgets.ScoreLanes.ClipLane"
+  }
+ ]
+}
