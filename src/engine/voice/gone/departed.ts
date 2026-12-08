@@ -74,7 +74,7 @@ export function departedMark(d: Departed, mark: MarkName): number | undefined {
 export function departureReach<I, O>(mix: Mixer<I, O>, now: number): number {
   const history = mix.opts.history;
   if (history === undefined) return now;
-  return Math.max(mix.transport.floor, history.store === undefined ? now - history.ms : -Infinity);
+  return history.store === undefined ? Math.max(mix.transport.floor, now - history.ms) : -Infinity;
 }
 
 /**

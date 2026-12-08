@@ -313,7 +313,7 @@ it('replaces a paged departure after seeking back before it left', async () => {
   m.seek(50);
   expect(ends()).toEqual([]);
   expect(h.state).toBe('live');
-  h.fade({ at: 200, over: 10 });
+  h.fade({ at: 50, over: 10 });
   m.sync(300);
   m.sync(350);
   expect(ends()).toEqual([60]);
