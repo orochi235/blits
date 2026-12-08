@@ -256,7 +256,7 @@ export interface Mix<I, O, H = unknown> {
   /**
    * The mix time at host `timestamp`. Past timestamps use the recorded pace where retained;
    * future timestamps use the rate and ramp in force at the last sync. `rebase` and `seek`
-   * shift the host timestamps with the current clock.
+   * shift the host timestamps with the current clock. A dropped mix's clock remains at its drop time.
    */
   time(timestamp: number): number;
   /**
