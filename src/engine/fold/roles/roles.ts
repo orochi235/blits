@@ -193,6 +193,7 @@ export function foldRoles<I, O>(
       k.axisTaken[slot] = undefined;
     }
     k.touched.length = 0;
+    k.axial.fill(0);
     this.roleDepth--;
   }
 }

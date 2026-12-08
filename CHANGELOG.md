@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed role fold releases its axis marks so the next probe can fold whole vectors normally.
+
 - Flat numeric roles average finite alternatives without overflowing an intermediate weighted sum.
 
 - Hue-space springs and glides preserve release velocity at neutral or transparent starts, and custom easing can sample another color motion without changing a tween's endpoints.
