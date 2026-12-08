@@ -1,0 +1,222 @@
+{
+ "area": "core.lanes.qualify",
+ "commit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+ "files": [
+  "src/engine/lanes/off.ts",
+  "src/engine/lanes/qualify.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.23520040000000003,
+   "minutes": 1.4996,
+   "at": "2026-12-07T03:29:43.740Z",
+   "findings": 5
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.365292,
+   "minutes": 2.8338666666666668,
+   "at": "2026-12-07T03:32:34.586Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.3670812,
+   "minutes": 1.9962166666666665,
+   "at": "2026-12-07T03:34:35.213Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 4
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Retiring laned voices retain their weight balls indefinitely",
+   "where": "src/engine/lanes/qualify.ts:343 (retouch), src/engine/lanes/qualify.ts:496 (relane)",
+   "severity": "medium",
+   "scenario": "Keep one numeric voice running, then repeatedly cue a short-lived voice weighted by `mix.around` with a fresh ball on its already-laned channel. Each admission calls `holdBall`, but retiring the voice through either fast path leaves its ball in `lanes.balls`. The mix retains all the retired balls and checks them on subsequent probes until a full requalification.",
+   "size": "function",
+   "cause": "incremental retirement only updates lane and crowd membership",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Off-lane read tracking stops reclaiming dropped subjects when a wide voice is present",
+   "where": "src/engine/lanes/off.ts:63 (markBounds)",
+   "severity": "medium",
+   "scenario": "Keep an unnamed bounded voice off lanes alongside an unnamed unbounded off-lane voice and a laned voice on a separate channel. Repeatedly probe fresh subjects inside the bound and drop them. Each nonzero read records the subject record in the bounded voice's map, but the wide voice makes `markBounds` return before pruning dropped records. The map retains them for as long as both voices run.",
+   "size": "function",
+   "cause": "all-subject fallback skips read-map maintenance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   },
+   "fix": [
+    "src/engine/voice/drop.ts",
+    "src/engine/fold/contribution.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "A throwing finder leaves a partial reach mask marked current",
+   "where": "src/engine/lanes/off.ts:54 (markBounds)",
+   "severity": "medium",
+   "scenario": "Warm up a pull over known subjects while a bounded off-lane voice and a laned voice write separate channels. On the next frame let the bounded voice's finder throw once, then retry the pull in that same frame. The failed mark pass already advanced `boundsAt` and cleared the old marks. The retry can copy lane columns for subjects the finder would include, dropping the off-lane contribution.",
+   "size": "function",
+   "cause": "frame stamp published before the mark pass succeeds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A same-frame position update can hide a newly in-bound voice from pull",
+   "where": "src/engine/lanes/off.ts:54 (markBounds)",
+   "severity": "medium",
+   "scenario": "Plot a subject outside a ball and warm up repeated pulls with a busy laned voice and a bounded off-lane voice on separate channels. After a pull has cached the reach mask, call `put` to move the subject to the ball's center and pull the same list again without advancing time. The position update requests a lane refill but the reach mask still matches the frame. The fast pull takes the old outside classification and writes rest for the off-lane channel, whereas a general read uses the updated position and folds the newly nonzero contribution.",
+   "fix": [
+    "src/engine/mix/plot.ts",
+    "src/engine/lanes/lanes.ts",
+    "src/engine/lanes/pull/columns.ts"
+   ],
+   "size": "function",
+   "cause": "reach cache keyed only by frame despite mutable positions",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Incremental voice changes can disagree with full qualification about array patch calls",
+   "where": "src/engine/lanes/qualify.ts:369 (retouch), src/engine/lanes/qualify.ts:496 (relane)",
+   "severity": "low",
+   "scenario": "Start with two unnamed stateless function patches writing the same vector channel, then retire one. Both qualify initially, but the surviving patch stays laned through retirement even though fresh qualification would report `calls` for it. If the survivor also retires, the stale channel entry lets a later single-subject function patch join a crowd on that channel, even though fresh qualification would also leave that patch off.",
+   "size": "function",
+   "cause": "incremental path assumes call-based eligibility is unchanged when peers come and go",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Roles on mixed numeric vectors interpolate angle axes in cue order.",
+   "where": "src/engine/lanes/qualify.ts:208 (requalify)",
+   "severity": "medium",
+   "scenario": "Use vec([mul(), angle()]) and cue three equal-weight keys voices in one role at 0°, 100°, and 240°. The mixed vector's numeric metadata uses its own fold and supplies no turns, so qualification sends the role through sequential channel lerps. Changing cue order changes the angle by more than a whole-turn representation difference, although every angle axis of a role should use the same weighted direction regardless of cue order.",
+   "fix": [
+    "src/engine/fold/vec/axes.ts",
+    "src/engine/lanes/pull/gather.ts"
+   ],
+   "size": "design",
+   "cause": "mixed-vector qualification loses angle axes when selecting role arithmetic",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Retiring a lane voice can leave a function patch qualified by the departed voice.",
+   "where": "src/engine/lanes/qualify.ts:353 (retouch)",
+   "severity": "low",
+   "scenario": "On a vector channel, cue a keys voice and a live function patch that is eligible only because the keys voice also writes that channel. Probe to qualify them, then retire the keys voice. retouch removes the old lane or crowd row but leaves the function patch laned. Full qualification on the same live voices would report the patch off lanes with reason calls. Retiring the last writer likewise leaves bySlot reporting an open channel, and a later join can take that stale slot as evidence that it qualifies.",
+   "size": "function",
+   "cause": "incremental retirement assumes removing a laned writer preserves qualification",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Retiring a lane can leave a surviving function voice on a lane that full qualification would close.",
+   "where": "src/engine/lanes/qualify.ts:500 (relane)",
+   "severity": "low",
+   "scenario": "Cue a wide function patch and a wide keyframe patch writing the same vector channel, then let the keyframe voice retire while the function voice continues → the incremental path removes the keyframe lane but keeps the function lane. A full qualification with the surviving voice alone closes the channel via `keepCallsOff`, so the same active voice can run its patch during fill or on the general path depending on which qualification path last ran.",
+   "size": "function",
+   "cause": "incremental removal skips the remaining writers' call eligibility",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 650
+}

@@ -1,0 +1,157 @@
+{
+ "run": 149,
+ "area": "core.lanes.qualify",
+ "commit": "a66a88def1103aefc12bce18655ca4812612992a",
+ "on": "main",
+ "ledgerCommit": "03fecd5641c95161e45f6739b9206eacaf134df6",
+ "size": 8,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T03:50:34.800Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "a66a88def1103aefc12bce18655ca4812612992a",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/qualify.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "src/engine/lanes/off.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "src/engine/mix/plot.ts",
+      "src/engine/lanes/lanes.ts",
+      "src/engine/lanes/pull/columns.ts"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": false,
+     "files": [
+      "src/engine/voice/drop.ts",
+      "src/engine/fold/contribution.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "src/engine/fold/vec/axes.ts",
+      "src/engine/lanes/pull/gather.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 1acf0324e3 (guided)",
+     "sha": "1acf0324e3"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 1acf0324e3 (guided)",
+     "sha": "1acf0324e3"
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed 1acf0324e3 (guided)",
+     "sha": "1acf0324e3"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 1acf0324e3 (guided)",
+     "sha": "1acf0324e3"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 1acf0324e3 (guided)",
+     "sha": "1acf0324e3"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 1acf0324e3 (guided)",
+     "sha": "1acf0324e3"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 1acf0324e3 (guided)",
+     "sha": "1acf0324e3"
+    },
+    {
+     "id": "D6",
+     "verdict": "not fixed",
+     "line": "[D6] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    }
+   ],
+   "commits": 7,
+   "branch": "scour148-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 370,
+     "total": 370
+    },
+    "tip": "c53de9e6287ba67951f47ec78c30d10825e5deb9"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 9.32225,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 148,
+   "area": "core.lanes.pull.layout"
+  },
+  {
+   "run": 149,
+   "area": "core.lanes.qualify"
+  }
+ ]
+}
