@@ -19,10 +19,7 @@ const play = async (name: string, size: number, frames: number, seed = 1, lanes?
 
 test('voices stay bounded, every departure resolves once, and the gone show nothing', async () => {
   const { s } = await play('feed', 0.5, 600);
-  const first = s.check();
-  await new Promise<void>((resolve) => setTimeout(resolve));
-  expect(first.filter((f) => f.kind === 'fail')).toEqual([]);
-  expect(s.check().filter((f) => f.kind === 'fail')).toEqual([]);
+  expect((await s.check()).filter((f) => f.kind === 'fail')).toEqual([]);
   const stats = s.stats();
   expect(stats.pending).toBe(0);
   expect(stats.departures).toBeGreaterThan(0);

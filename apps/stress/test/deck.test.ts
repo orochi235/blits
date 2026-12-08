@@ -18,7 +18,7 @@ const play = async (name: string, size: number, frames: number, seed = 1, lanes?
 
 test('sampled stops of the presenter, and frames mid-build, read as a fresh deck sought straight there', async () => {
   const { s } = await play('deck', 0.25, 900);
-  const found = s.check();
+  const found = await s.check();
   expect(found.filter((f) => f.kind === 'fail')).toEqual([]);
   const stats = s.stats();
   expect(stats.checked).toBeGreaterThan(5);
@@ -40,10 +40,10 @@ test('the same seed plays the same bits, lanes on or off', async () => {
 test('settled and anytime samples check each frame once, even on repeated checks', async () => {
   const { s } = await play('deck', 0.05, 80, 0);
   try {
-    expect(s.check()).toEqual([]);
+    expect(await s.check()).toEqual([]);
     expect(s.stats().checked).toBe(39);
     const stats = s.stats();
-    expect(s.check()).toEqual([]);
+    expect(await s.check()).toEqual([]);
     expect(s.stats()).toEqual(stats);
   } finally {
     s.close();

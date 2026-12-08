@@ -81,6 +81,7 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
   let nextId = 0;
   let events = 0;
   let frame = -1;
+  let lastDrop = -1;
   let filled = false;
   let maxVoices = 0;
   let overBudget: Finding | undefined;
@@ -174,6 +175,7 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
       if (h.done !== it.done) hook(it, h.done);
       if (!it.resolved) awaiting.set(it, frame);
       m.drop(it);
+      lastDrop = frame;
       leaving[i] = leaving[leaving.length - 1] as Item;
       leaving.pop();
       dropped.push(it);
@@ -220,8 +222,12 @@ export const feed: Make = ({ seed, size, lanes, debug }) => {
     }
   }
 
-  function check(): Finding[] {
-    for (let g = 1; g <= GRACE_FRAMES; g++) advance(frame + 1, false);
+  async function check(): Promise<Finding[]> {
+    const began = frame;
+    while (frame - Math.max(began, lastDrop) <= GRACE_FRAMES) {
+      advance(frame + 1, false);
+      await null;
+    }
     const found: Finding[] = overBudget ? [overBudget] : [];
     if (late) {
       found.push(

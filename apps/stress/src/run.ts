@@ -72,7 +72,7 @@ export async function run(o: RunOptions): Promise<string> {
     });
     s = entry.make({ seed: o.seed, size: o.size, lanes, frames: o.frames });
     await play(s, o, records, dir);
-    findings = s.check();
+    findings = await s.check();
   } catch (error) {
     failure = { error };
   }

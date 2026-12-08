@@ -1,7 +1,7 @@
 import { scenarios } from '@stress/registry';
 import { expect, test } from 'vitest';
 
-test('three simulated minutes with a nap show no drift, no growth, and a return to rest', () => {
+test('three simulated minutes with a nap show no drift, no growth, and a return to rest', async () => {
   const entry = scenarios.kiosk;
   if (!entry) throw new Error('kiosk');
   const s = entry.make({ seed: 1, size: 0.05 });
@@ -12,7 +12,7 @@ test('three simulated minutes with a nap show no drift, no growth, and a return 
     s.step(f);
     s.read(buf);
   }
-  expect(s.check().filter((x) => x.kind === 'fail')).toEqual([]);
+  expect((await s.check()).filter((x) => x.kind === 'fail')).toEqual([]);
   expect(s.stats().live).toBe(0);
   s.close();
 }, 60_000);

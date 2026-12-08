@@ -15,9 +15,9 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   return { s, trace };
 };
 
-test('each bone turns and moves as its role blends the clips and the IK hold', () => {
+test('each bone turns and moves as its role blends the clips and the IK hold', async () => {
   const { s } = play('rig', 0.2, 300);
-  const found = s.check();
+  const found = await s.check();
   expect(found.filter((x) => x.kind === 'fail')).toEqual([]);
   expect(found.filter((x) => x.kind === 'gap')).toEqual([]);
   const stats = s.stats();

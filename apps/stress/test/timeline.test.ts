@@ -20,9 +20,9 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   return { s, trace };
 };
 
-test('the timeline after scrubs, jumps and rate changes reads as one played straight through', () => {
+test('the timeline after scrubs, jumps and rate changes reads as one played straight through', async () => {
   const { s } = play('timeline', 0.1, 400);
-  const found = s.check();
+  const found = await s.check();
   expect(found.filter((f) => f.kind === 'fail')).toEqual([]);
   expect(s.stats().checked).toBeGreaterThan(0);
   s.close();
@@ -79,7 +79,7 @@ test('drawing and stats see the reel after a debugger seek between steps', () =>
   }
 });
 
-test('reference playback keeps each nominal cadence between checkpoint reads', () => {
+test('reference playback keeps each nominal cadence between checkpoint reads', async () => {
   const s = timeline({ seed: 1, size: 0.1, lanes: false });
   for (let f = 0; f <= 3; f++) s.step(f);
   const builds = timelineBuild.build;
@@ -96,7 +96,7 @@ test('reference playback keeps each nominal cadence between checkpoint reads', (
     return fresh;
   });
   try {
-    s.check();
+    await s.check();
     expect(grids[0]?.slice(0, 3)).toEqual([0, FRAME_MS, 2 * FRAME_MS]);
     expect(grids[1]?.slice(0, 3)).toEqual([0, 1000 / 61, 2000 / 61]);
   } finally {
@@ -105,7 +105,7 @@ test('reference playback keeps each nominal cadence between checkpoint reads', (
   }
 });
 
-test('a live checkpoint with an infinite clip coordinate fails against finite references', () => {
+test('a live checkpoint with an infinite clip coordinate fails against finite references', async () => {
   const t = timelineBuild.build(1, 0.1, false);
   const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
   const s = timeline({ seed: 1, size: 0.1, lanes: false });
@@ -118,15 +118,15 @@ test('a live checkpoint with an infinite clip coordinate fails against finite re
   });
   try {
     s.step(0);
-    expect(s.check().some((f) => f.kind === 'fail' && f.what.includes('live Infinity fresh'))).toBe(
-      true,
-    );
+    expect(
+      (await s.check()).some((f) => f.kind === 'fail' && f.what.includes('live Infinity fresh')),
+    ).toBe(true);
   } finally {
     s.close();
   }
 });
 
-test('does not keep a post-start checkpoint in preroll', () => {
+test('does not keep a post-start checkpoint in preroll', async () => {
   const t = timelineBuild.build(1, 0.1, false);
   const built = vi.spyOn(timelineBuild, 'build').mockReturnValueOnce(t);
   const s = timeline({ seed: 1, size: 0.1, lanes: false });
@@ -135,7 +135,7 @@ test('does not keep a post-start checkpoint in preroll', () => {
     s.step(0);
     t.reel.seek(-100);
     s.step(1);
-    s.check();
+    await s.check();
     expect(s.stats().checked).toBe(1);
   } finally {
     s.close();
