@@ -1,5 +1,11 @@
+import { watched } from '@msb235/blits';
 import { scenarios } from '@stress/registry';
-import { expect, test } from 'vitest';
+import * as random from '@stress/rng';
+import type { Scenario } from '@stress/scenario';
+import * as sampler from '@stress/scenarios/feed/poisson';
+import { feed } from '@stress/scenarios/feed/scenario';
+import { draw } from '@stress/scenarios/feed/view';
+import { afterEach, expect, test, vi } from 'vitest';
 
 const play = async (name: string, size: number, frames: number, seed = 1, lanes?: boolean) => {
   const entry = scenarios[name];
@@ -19,10 +25,7 @@ const play = async (name: string, size: number, frames: number, seed = 1, lanes?
 
 test('voices stay bounded, every departure resolves once, and the gone show nothing', async () => {
   const { s } = await play('feed', 0.5, 600);
-  const first = s.check();
-  await new Promise<void>((resolve) => setTimeout(resolve));
-  expect(first.filter((f) => f.kind === 'fail')).toEqual([]);
-  expect(s.check().filter((f) => f.kind === 'fail')).toEqual([]);
+  expect((await s.check()).filter((f) => f.kind === 'fail')).toEqual([]);
   const stats = s.stats();
   expect(stats.pending).toBe(0);
   expect(stats.departures).toBeGreaterThan(0);
@@ -37,4 +40,186 @@ test('the same seed plays the same bits', async () => {
   expect(a.trace.every((row, f) => row.every((v, k) => Object.is(v, b.trace[f]?.[k])))).toBe(true);
   a.s.close();
   b.s.close();
+});
+
+/** Start with an established feed and let each test choose when an item departs. */
+function controlled() {
+  const counts = vi.spyOn(sampler, 'poisson').mockReturnValueOnce(400).mockReturnValue(0);
+  const s = feed({ seed: 1, size: 1 });
+  let next = 0;
+  return {
+    s,
+    depart: () => counts.mockReturnValueOnce(0).mockReturnValueOnce(1),
+    through(last: number) {
+      for (; next <= last; next++) s.step(next);
+    },
+  };
+}
+
+function opacities(s: Scenario): number[] {
+  const out = new Float64Array(s.width);
+  s.read(out);
+  return Array.from(out.subarray(s.width / 2)).filter(Number.isFinite);
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+test('a departing bar fades through partial opacity', () => {
+  const { s, through, depart } = controlled();
+  try {
+    through(30);
+    expect(opacities(s).at(-1)).toBe(1);
+    depart();
+    through(34);
+    expect(s.stats().pending).toBe(1);
+    expect(opacities(s).at(-1)).toBeGreaterThan(0);
+    expect(opacities(s).at(-1)).toBeLessThan(1);
+  } finally {
+    s.close();
+  }
+});
+
+test('the read drops a visible departure on the sync that completes it', () => {
+  const { s, through, depart } = controlled();
+  try {
+    through(30);
+    depart();
+    through(31);
+    const outgoing = watched()
+      .entries()
+      .find((entry) => entry.name === 'feed')
+      ?.mix.voices()
+      .find((voice) => voice.state === 'fading');
+    if (!outgoing) throw new Error('expected a fading entrance');
+    for (let frame = 32; frame <= 44 && outgoing.state !== 'done'; frame++) through(frame);
+    expect(outgoing.state).toBe('done');
+    expect(s.stats().pending).toBe(0);
+    expect(opacities(s)).toHaveLength(399);
+  } finally {
+    s.close();
+  }
+});
+
+test('a filtered item retires without coming back in the read or the drawing', () => {
+  vi.spyOn(random, 'rng').mockReturnValue({
+    next: () => 0.25,
+    int: () => 0,
+    pick: <T>(xs: readonly T[]) => xs[0] as T,
+  });
+  const { s, through, depart } = controlled();
+  try {
+    through(360);
+    expect(s.stats().items).toBe(0);
+    depart();
+    through(361);
+    expect(s.stats().pending).toBe(1);
+    expect(opacities(s)).toEqual([]);
+    const fillRect = vi.fn();
+    s.draw?.({ fillRect } as unknown as CanvasRenderingContext2D, 400, 400);
+    expect(fillRect).not.toHaveBeenCalled();
+  } finally {
+    s.close();
+  }
+});
+
+test.each([false, true])(
+  'one check catches a stalled original completion, with replacement %s',
+  async (replacement) => {
+    const { s, through, depart } = controlled();
+    try {
+      through(30);
+      const voices = watched()
+        .entries()
+        .find((entry) => entry.name === 'feed')
+        ?.mix.voices()
+        .filter((voice) => voice.state === 'frozen');
+      expect(voices).toHaveLength(400);
+      const stalled = new Promise<void>(() => {});
+      const other = Promise.resolve();
+      for (const voice of voices ?? [])
+        vi.spyOn(voice, 'done', 'get').mockImplementation(() =>
+          replacement && voice.state === 'done' ? other : stalled,
+        );
+      depart();
+      through(31);
+      expect(await s.check()).toEqual([
+        {
+          kind: 'fail',
+          at: expect.any(Number),
+          what: expect.stringMatching(/done has not resolved 61 frames on/),
+        },
+      ]);
+    } finally {
+      s.close();
+    }
+  },
+);
+
+test('size ten keeps room for about 400 live items while more than 100 depart', async () => {
+  const s = feed({ seed: 1, size: 10 });
+  try {
+    expect(s.width).toBe(1602);
+    for (let f = 0; f < 240; f++) {
+      s.step(f);
+      await null;
+    }
+    const stats = s.stats();
+    expect(stats.departures).toBeGreaterThan(3300);
+    expect(stats.pending).toBeGreaterThan(100);
+    expect(stats.items).toBeGreaterThan(350);
+  } finally {
+    s.close();
+  }
+});
+
+test('the debug feed exposes a tape and seeks back to an earlier entrance pose', () => {
+  const s = feed({ seed: 1, size: 1, debug: true });
+  try {
+    for (let f = 0; f < 20; f++) s.step(f);
+    const entry = watched()
+      .entries()
+      .find((item) => item.name === 'feed');
+    expect(entry?.history?.tape).toBe(true);
+    expect(entry?.history?.added).toBe(false);
+    if (!entry) throw new Error('expected a watched feed');
+    const [subject] = entry.subjects();
+    const alpha = () => (entry.mix.probe(subject) as { alpha: number }).alpha;
+    expect(alpha()).toBe(1);
+    entry.mix.seek(100);
+    expect(entry.mix.now).toBe(100);
+    expect(alpha()).toBeGreaterThan(0);
+    expect(alpha()).toBeLessThan(1);
+  } finally {
+    s.close();
+  }
+});
+
+function rectangles(listed: number) {
+  const fillRect = vi.fn<(x: number, y: number, w: number, h: number) => void>();
+  const ctx = { fillRect } as unknown as CanvasRenderingContext2D;
+  draw(
+    ctx,
+    400,
+    200,
+    2,
+    {
+      y: Float64Array.of(4000, 4020),
+      alpha: Float64Array.of(1, 1),
+      share: Float64Array.of(1, 1),
+    },
+    20,
+    listed,
+    500,
+  );
+  return fillRect.mock.calls;
+}
+
+test('a changed visible count leaves spring positions on the same drawing scale', () => {
+  expect(rectangles(400)[0]?.[1]).toBe(rectangles(270)[0]?.[1]);
+});
+
+test('dense feed bars fit inside their settled row spacing', () => {
+  const [[, firstTop, , height] = [], [, secondTop] = []] = rectangles(400);
+  expect(height).toBeGreaterThan(0);
+  expect(height).toBeLessThanOrEqual((secondTop ?? 0) - (firstTop ?? 0));
 });

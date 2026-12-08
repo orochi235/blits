@@ -14,7 +14,7 @@ const play = (s: ReturnType<typeof make>, frames = 44) => {
 
 afterEach(() => vi.resetAllMocks());
 
-test('fresh decks replay the same checkpoint at different cadences', () => {
+test('fresh decks replay the same checkpoint at different cadences', async () => {
   const real = vi.mocked(build).getMockImplementation();
   if (!real) throw new Error('missing deck builder');
   const live = make();
@@ -32,7 +32,7 @@ test('fresh decks replay the same checkpoint at different cadences', () => {
   });
   try {
     play(live);
-    expect(live.check()).toEqual([]);
+    expect(await live.check()).toEqual([]);
     const [fast, slow] = replays.slice(-2);
     expect(fast?.[0]).toBe(FRAME_MS);
     expect(slow?.[0]).toBe(1000 / 45);
@@ -42,7 +42,7 @@ test('fresh decks replay the same checkpoint at different cadences', () => {
   }
 });
 
-test('a failed fresh replay preserves existing findings and checks later checkpoints', () => {
+test('a failed fresh replay preserves existing findings and checks later checkpoints', async () => {
   const real = vi.mocked(build).getMockImplementation();
   if (!real) throw new Error('missing deck builder');
   const compare = vi.mocked(build);
@@ -59,7 +59,7 @@ test('a failed fresh replay preserves existing findings and checks later checkpo
   compare.mockReturnValueOnce(failed);
   try {
     play(live);
-    expect(live.check()).toEqual([
+    expect(await live.check()).toEqual([
       { kind: 'gap', what: 'missing start mark' },
       { kind: 'fail', at: 41, what: expect.stringContaining('60 fps threw Error: bad seek') },
     ]);
@@ -72,14 +72,14 @@ test('a failed fresh replay preserves existing findings and checks later checkpo
 
 test.each([NaN, Infinity])(
   'flags nonfinite poses produced by the live deck and fresh replays (%s)',
-  (bad) => {
+  async (bad) => {
     const live = make();
     vi.mocked(readInto).mockImplementation((_d, out) => {
       out[0] = bad;
     });
     try {
       play(live);
-      const found = live.check();
+      const found = await live.check();
       expect(found[0]).toMatchObject({
         kind: 'fail',
         what: expect.stringContaining('nonfinite pose'),

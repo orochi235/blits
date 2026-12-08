@@ -15,9 +15,9 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   return { s, trace };
 };
 
-test('cells settle on their last targets and the lanes agree with the general path', () => {
+test('cells settle on their last targets and the lanes agree with the general path', async () => {
   const { s } = play('heatmap', 0.1, 300);
-  expect(s.check().filter((f) => f.kind === 'fail')).toEqual([]);
+  expect((await s.check()).filter((f) => f.kind === 'fail')).toEqual([]);
   s.close();
 });
 
