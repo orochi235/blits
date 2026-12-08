@@ -15,6 +15,7 @@ import {
   vividLight,
 } from '@msb235/blits/gpu';
 import type { Demo } from '../demo';
+import { failDemo } from '../failure';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
 import { frameTime } from '../loop';
@@ -167,12 +168,7 @@ export default gpuDemo((d, ready) => {
   function start(device: GpuDevice | null, d: Demo): void {
     const ctx = device === null ? el.getContext('2d') : null;
     if (device === null && ctx === null) {
-      const note = document.createElement('p');
-      note.className = 'live-failed';
-      note.textContent =
-        'This demo could not start: the browser could not provide a canvas context.';
-      wrap.replaceWith(note);
-      d.stops(() => note.remove());
+      d.stops(failDemo(d.root, 'the browser could not provide a canvas context.'));
       return;
     }
     let grid: Grid | undefined;

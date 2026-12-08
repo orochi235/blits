@@ -28,14 +28,20 @@
     });
   }
 
-  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
+  function copyStatus(): HTMLSpanElement {
     const status = document.createElement('span');
     status.className = 'copy-status';
     status.setAttribute('role', 'status');
-    button.after(status);
+    return status;
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
+    const wrap = document.createElement('span');
+    wrap.className = 'copy-inline';
+    const status = copyStatus();
+    button.replaceWith(wrap);
+    wrap.append(button, status);
     copyOnClick(button, () => button.innerText.trim(), (word) => {
-      if (word === null) delete button.dataset.said;
-      else button.dataset.said = word;
       status.textContent = word ?? '';
     });
   }
@@ -44,21 +50,31 @@
     const wrap = document.createElement('div');
     wrap.className = 'code';
     pre.replaceWith(wrap);
+    const toolbar = document.createElement('div');
+    toolbar.className = 'copy-toolbar';
+    const status = copyStatus();
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'copy';
     button.textContent = 'Copy';
     copyOnClick(button, () => pre.innerText, (word) => {
-      button.textContent = word ?? 'Copy';
+      status.textContent = word ?? '';
     });
-    wrap.append(button, pre);
+    toolbar.append(status, button);
+    wrap.append(toolbar, pre);
   }
 </script>
 
 <style is:global>
+  .copy-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding: 0.4rem;
+  }
+
   .code .copy {
-    display: block;
-    margin: 0.4rem 0.4rem 0.4rem auto;
     font: 500 0.75rem var(--label);
     padding: 0.2rem 0.5rem;
     color: var(--ink-soft);
@@ -93,27 +109,23 @@
     outline: 1px solid var(--rule);
   }
 
-  button[data-copy][data-said]::after {
-    content: attr(data-said);
-    position: absolute;
-    left: calc(100% + 0.6rem);
-    top: 50%;
-    translate: 0 -50%;
-    font: 500 0.75rem var(--label);
-    color: var(--ink-soft);
-    white-space: nowrap;
+  .copy-inline {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .copy-inline .copy-status:not(:empty) {
+    margin-inline-start: 0.6rem;
   }
 
   .copy-status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    font: 500 0.75rem var(--label);
+    color: var(--ink-soft);
   }
 
-  @media (hover: none) {
+  @media (any-hover: none), (any-pointer: coarse) {
     .code .copy {
       opacity: 1;
     }

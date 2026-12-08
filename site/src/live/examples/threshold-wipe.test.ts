@@ -66,8 +66,14 @@ it('shows an unavailable fallback canvas without registering a mix', async () =>
   vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
   const { root } = start();
   await ready();
-  expect(root.querySelector('.live-failed')?.textContent).toContain('canvas context');
+  expect(root.querySelector('.live-failed[role="status"]')?.textContent).toContain(
+    'canvas context',
+  );
+  expect(root.hasAttribute('data-failed')).toBe(true);
   expect(entry()).toBeUndefined();
+  stop?.();
+  expect(root.childElementCount).toBe(0);
+  expect(root.hasAttribute('data-failed')).toBe(false);
 });
 
 it('starts at the beginning of the sweep when the page is already running', async () => {
