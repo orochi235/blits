@@ -1,6 +1,7 @@
 import { compile } from '@pg/blits/compile';
 import type { Composition } from '@pg/blits/composition';
 import { markId, markOf } from '@pg/blits/markNode';
+import { placedAnnouncements } from '@pg/blits/placed';
 import { Player } from '@pg/blits/player';
 import { subjectsOf } from '@pg/blits/stage';
 import { timingOf } from '@pg/blits/timing';
@@ -77,4 +78,28 @@ describe('repeated announcements', () => {
     expect(metAt(c, 500, 'join:x:start')).toEqual([[markId(undefined, 'beat', 1), true]]);
     expect(metAt(c, 500, 'join:y:start')).toEqual([['query:y:start.0', false]]);
   });
+});
+
+it('projects the authored host announcement at the live playback rate', () => {
+  const beat = { name: 'beat', at: 1000, score: 'intro' };
+  const c = {
+    ...comp([
+      voice({
+        id: 'a',
+        patch: keys,
+        anchor: { start: { with: { name: 'beat', score: 'intro' } } },
+      }),
+    ]),
+    announced: [beat],
+  };
+  const built = compile(c, subjectsOf(c.stage), { listed: false });
+  built.transport.sync(0);
+  built.transport.rate = 2;
+  built.mix.announce('beat', { at: 200, score: 'intro' });
+  expect(placedAnnouncements(built).get(beat)).toEqual({ host: 1000, at: 2000 });
+  const graph = lit(timingOf(c), liveOf(built, 0));
+  expect(graph.nodes.find((node) => node.id === markId('intro', 'beat'))?.detail).toBe(
+    'announced at 2000 ms on intro',
+  );
+  built.mix.close();
 });

@@ -1,7 +1,7 @@
 import type { MarkName, Query } from '@msb235/blits';
 import type { Flow, FlowBox, FlowEdge } from '@pg/widgets/FlowDiagram/types';
 import { placesStart } from './anchor';
-import type { Composition, Group } from './composition';
+import type { Announced, Composition, Group } from './composition';
 import { ancestorsOf, rowsOf, treeFault } from './groups';
 import { Builder, type Item, ms, nodeOf } from './timingBuilder';
 import { hostLead } from './timingClock';
@@ -38,6 +38,7 @@ export interface Timing extends Flow {
    * By mark node id: which of the announcements of its name on its score it is, counting from 0 in
    * time order, as the mix lists them.
    */
+  announced?: ReadonlyMap<string, Announced>;
   ranks: Record<string, number>;
   /** How far before the mark it waits on any anchor answers, ms: the `ahead` its `Live` reads. */
   lead: number;
@@ -177,6 +178,7 @@ export function timingOf(c: Composition, faulted: ReadonlySet<string> = new Set(
     edges: all,
     boxes,
     picks: b.picks,
+    announced: b.announced,
     ranks: b.ranks,
     clocks,
     lead: hostLead(all, (asker) => clocks.get(asker) ?? 1),

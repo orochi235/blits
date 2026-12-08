@@ -114,6 +114,7 @@ export interface Extent {
   end: number; // Infinity = open-ended
   fadeIn: number;
   fadeOut: number;
+  fadePeak?: Header['fadePeak'];
 }
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
@@ -124,6 +125,7 @@ export function headerExtent(h: Header, scale: Scale): Extent {
     end: Math.max(h.end, scale.t(scale.x(start) + 4)),
     fadeIn: h.fadeIn ?? 0,
     fadeOut: h.fadeOut ?? 0,
+    fadePeak: h.fadePeak,
   };
 }
 
@@ -136,14 +138,28 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
   if (!(hi >= lo)) return '';
   const fadeIn = Math.max(0, e.fadeIn);
   const fadeOut = Math.max(0, e.fadeOut);
-  const level = (t: number) =>
-    Math.max(
+  const peak = e.fadePeak;
+  const level = (t: number) => {
+    if (peak !== undefined) {
+      if (t === peak.at) return peak.weight;
+      return t < peak.at
+        ? (peak.weight * (t - e.start)) / (peak.at - e.start)
+        : peak.weight * Math.max(0, 1 - (t - peak.at) / fadeOut);
+    }
+    return Math.max(
       0,
       Math.min(1, fadeIn > 0 ? (t - e.start) / fadeIn : 1, fadeOut > 0 ? (e.end - t) / fadeOut : 1),
     );
+  };
   const overlap = e.start + fadeIn > e.end - fadeOut;
   const meet = (e.start * fadeOut + e.end * fadeIn) / (fadeIn + fadeOut);
-  const times = (overlap ? [lo, meet, hi] : [lo, e.start + fadeIn, e.end - fadeOut, hi])
+  const times = (
+    peak
+      ? [lo, peak.at, peak.at + fadeOut, hi]
+      : overlap
+        ? [lo, meet, hi]
+        : [lo, e.start + fadeIn, e.end - fadeOut, hi]
+  )
     .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
     .sort((a, b) => a - b);
   const round = (n: number) => Math.round(n * 100) / 100;

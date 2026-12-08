@@ -338,3 +338,24 @@ describe('hits and marks elsewhere', () => {
     expect(load(comp([once('a', { hits: [{ at: -1, event: 'e' }] })]))).toBeNull();
   });
 });
+
+it('books authored scored marks once when solo mixes make private copies', () => {
+  const c = {
+    ...comp([voice({ id: 'a', patch: KEYS, score: 'intro' })]),
+    announced: [
+      { name: 'beat', score: 'intro', at: 40 },
+      { name: 'beat', score: 'intro · solo a', at: 50 },
+    ],
+  };
+  const player = new Player((listed) => compile(c, subjects, { solos: true, listed }), subjects);
+  try {
+    playTo(player, 80);
+    expect(
+      player.events.booked.flatMap(({ item }) =>
+        'score' in item && item.name === 'beat' ? [item.score] : [],
+      ),
+    ).toEqual(['intro', 'intro · solo a']);
+  } finally {
+    player.list(false);
+  }
+});

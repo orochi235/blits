@@ -1,4 +1,4 @@
-import type { SpanHandle } from '@msb235/blits';
+import { curve, type SpanHandle } from '@msb235/blits';
 import type { Clip, Header } from '@pg/widgets/ScoreLanes';
 import type { Built } from './compile';
 import type { Group } from './composition';
@@ -45,8 +45,27 @@ export function headerOf(
   const fadeOut = p?.end !== undefined && p.out !== undefined ? p.end - p.out : g.fade.out;
   if (fadeIn && !o.reduce) h.fadeIn = fadeIn;
   if (fadeOut && !o.reduce) h.fadeOut = fadeOut;
+  if (
+    !o.reduce &&
+    p?.start !== undefined &&
+    p.in === undefined &&
+    p.out !== undefined &&
+    p.end !== undefined &&
+    fadeIn &&
+    fadeOut &&
+    p.out >= start &&
+    p.out < start + fadeIn
+  ) {
+    const progress = (p.out - start) / fadeIn;
+    h.fadePeak = {
+      at: p.out,
+      weight: Math.max(0, Math.min(1, curve(g.fade.ease ?? 'linear')(progress))),
+    };
+    h.fadeIn = p.out - start;
+  }
   if (owner && owner.end <= h.end) {
     const fade = Math.max(owner.fadeOut ?? 0, owner.end === h.end ? (h.fadeOut ?? 0) : 0);
+    if (owner.end < h.end || fade > (h.fadeOut ?? 0)) delete h.fadePeak;
     h.end = owner.end;
     if (fade > 0) h.fadeOut = fade;
     else delete h.fadeOut;
@@ -79,7 +98,8 @@ export function headerOf(
  * none while a clock runs back.
  */
 function hitTimes(g: Group, start: number, end: number, clock: number, seek: number): number[] {
-  if (!g.hits?.length || !(clock > 0)) return [];
+  if (!g.hits?.length || clock < 0) return [];
+  if (clock === 0) return start < end ? g.hits.filter((x) => x.at === seek).map(() => start) : [];
   return g.hits
     .map((x) => start + (x.at - seek) / clock)
     .filter((t) => t < end)

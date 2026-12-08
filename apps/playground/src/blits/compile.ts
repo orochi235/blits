@@ -9,7 +9,7 @@ import {
   transport,
 } from '@msb235/blits';
 import { createHistory as tape } from '@weasel-js/history';
-import type { Composition, MixSettings } from './composition';
+import type { Announced, Composition, MixSettings } from './composition';
 import { cueAll, type Voices } from './cueGroups';
 import { AHEAD } from './events';
 import { type Faults, type Scope, scopeOf } from './expr';
@@ -26,6 +26,10 @@ export interface Built {
   solos: Map<string, Mix<Subject, Mixed>>;
   /** Every voice and group cued in each solo mix, by solo then id, so a live change can reach them. */
   soloVoices: Map<string, Voices>;
+  /** Score names allocated only to solos in this build. */
+  soloScores: ReadonlySet<string>;
+  /** By the tag array supplied to blits, which the mark retains without adding any tags. */
+  announcements: ReadonlyMap<readonly string[], Announced>;
   handles: Map<string, Handle<Subject>>;
   patches: Map<string, Patch<Subject, Mixed, unknown>>;
   /** Each group's handle in the full mix; a span's is a `SpanHandle`. */
@@ -81,6 +85,9 @@ export function compile(
 
   // History lets the player seek back with blits' own `seek` rather than replaying from 0.
   const clock = transport({ history: { ms: c.length + HISTORY_SLACK, inputs: true, tape } });
+  const used = scoreNamesOf(c);
+  const soloScores = new Set<string>();
+  const announcements = new Map<readonly string[], Announced>();
   // Specs are built afresh per mix: a motion patch keeps its state on itself and plays on one voice.
   const make = (only: string | null, cued?: ReadonlySet<string>) => {
     const voice = only === null ? undefined : c.voices.find((v) => v.id === only);
@@ -89,10 +96,16 @@ export function compile(
       ...mixOptionsOf(c.mix),
       name,
       transport: clock,
+      ...(opts.listed === false ? { listed: false } : {}),
     });
     if (xy !== null) m.plot(subjects, xy);
-    const own = only === null ? c : soloScoresOf(c, only);
-    for (const { name, at, ...opts } of own.announced ?? []) m.announce(name, { at, ...opts });
+    const own = only === null ? c : soloScoresOf(c, only, used, soloScores);
+    for (const a of own.announced ?? []) {
+      const { name, tags, ...opts } = a;
+      const copy = [...(tags ?? [])];
+      m.announce(name, { ...opts, tags: copy });
+      if (only === null) announcements.set(copy, a);
+    }
     const mixScope = { ...scope, around: pointer.aroundIn(m) };
     return {
       m,
@@ -115,6 +128,8 @@ export function compile(
     mix: full.m,
     solos,
     soloVoices,
+    soloScores,
+    announcements,
     handles: full.handles,
     patches: full.patches,
     groupHandles: full.groupHandles,
@@ -129,8 +144,25 @@ export function compile(
     pointer,
     scope: full.scope,
   };
-  if (opts.listed === false) close(built);
   return built;
+}
+
+/** The names an authored item or query can use on the shared transport. */
+function scoreNamesOf(c: Composition): Set<string> {
+  const names = new Set<string>();
+  const collect = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    for (const [key, v] of Object.entries(value)) {
+      if (key === 'score' && typeof v === 'string') names.add(v);
+      else collect(v);
+    }
+  };
+  for (const item of [...c.voices, ...(c.groups ?? [])]) {
+    if (item.score !== undefined) names.add(item.score);
+    collect(item.anchor);
+  }
+  for (const a of c.announced ?? []) if (a.score !== undefined) names.add(a.score);
+  return names;
 }
 
 /**
@@ -138,8 +170,24 @@ export function compile(
  * its mixes, so a solo's copies would otherwise answer the full mix's queries, and its announced
  * marks would be heard there too.
  */
-export function soloScoresOf(c: Composition, id: string): Composition {
-  const own = (score: string) => `${score} · solo ${id}`;
+export function soloScoresOf(
+  c: Composition,
+  id: string,
+  used = scoreNamesOf(c),
+  solos = new Set<string>(),
+): Composition {
+  const names = new Map<string, string>();
+  const own = (score: string) => {
+    const existing = names.get(score);
+    if (existing !== undefined) return existing;
+    const base = `${score} · solo ${id}`;
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base} ${n}`;
+    used.add(name);
+    solos.add(name);
+    names.set(score, name);
+    return name;
+  };
   const anchored = (x: unknown): unknown => {
     if (Array.isArray(x)) return x.map(anchored);
     if (typeof x !== 'object' || x === null) return x;

@@ -44,6 +44,8 @@ export interface Header {
   entry?: number; // earliest time its clock can reach
   end: number; // ms; Infinity = open-ended
   fadeIn?: number;
+  /** A fade-out that began while the incoming weight was still rising. */
+  fadePeak?: { at: number; weight: number };
   fadeOut?: number;
   budget?: number; // ms on the score where its budget ends
   over?: number; // ms past the budget
