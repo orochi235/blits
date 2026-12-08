@@ -185,8 +185,8 @@ export const feed: Make = ({ seed, size, lanes }) => {
       }
       if (f > 0 && f % EVENT_FRAMES === 0) reshuffle();
     }
-    release();
     m.sync(f * FRAME_MS);
+    release();
     const voices = m.voices().length;
     if (voices > maxVoices) maxVoices = voices;
     const items = all.length + leaving.length;
