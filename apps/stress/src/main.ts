@@ -48,7 +48,7 @@ if (!(pick.value in scenarios)) pick.value = 'heatmap';
 /** Installs a run only after its replacement can be made. */
 function replace(settings: RunSettings): void {
   const entry = scenarios[settings.name] as Entry;
-  const made = entry.make({ ...settings, debug });
+  const made = entry.make({ ...settings, debug, browser: true });
   live?.close();
   live = made;
   running = settings;

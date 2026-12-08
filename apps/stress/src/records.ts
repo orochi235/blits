@@ -6,7 +6,7 @@ import { finished } from 'node:stream/promises';
 const MARKER_ROOM = Buffer.byteLength(`${JSON.stringify({ capped: Number.MAX_SAFE_INTEGER })}\n`);
 
 export interface Recorder {
-  /** Writes `rec` as one JSON line, or once the cap is reached, a marker naming frame `f`. */
+  /** Writes `rec` as one JSON line, or when capped, a marker naming frame `f` if it fits. */
   write(rec: unknown, f?: number): void;
   /** Resolves once the stream has written enough of what it holds to take more. */
   drain(): Promise<void>;
@@ -18,14 +18,21 @@ export interface Recorder {
 export function createRecorder(out: Writable, cap: number, onCap?: () => void): Recorder {
   let bytes = 0;
   let capped = false;
+  const stop = new AbortController();
+  const completion = finished(out, { cleanup: true });
+  const stopped = () => stop.abort();
+  void completion.then(stopped, stopped);
   return {
     write(rec, f = 0) {
       if (capped) return;
-      const line = `${JSON.stringify(rec)}\n`;
+      const json = JSON.stringify(rec);
+      if (json === undefined) throw new TypeError('record must serialize to JSON');
+      const line = `${json}\n`;
       const size = Buffer.byteLength(line);
       if (bytes + size + MARKER_ROOM > cap) {
         capped = true;
-        out.write(`${JSON.stringify({ capped: f })}\n`);
+        const marker = `${JSON.stringify({ capped: f })}\n`;
+        if (bytes + Buffer.byteLength(marker) <= cap) out.write(marker);
         onCap?.();
         return;
       }
@@ -33,11 +40,20 @@ export function createRecorder(out: Writable, cap: number, onCap?: () => void): 
       out.write(line);
     },
     async drain() {
-      if (out.writableNeedDrain) await once(out, 'drain');
+      if (stop.signal.aborted || out.destroyed || out.writableEnded) {
+        await completion;
+      } else if (out.writableNeedDrain) {
+        try {
+          await once(out, 'drain', { signal: stop.signal });
+        } catch (error) {
+          if (!stop.signal.aborted) throw error;
+          await completion;
+        }
+      }
     },
     async end() {
-      out.end();
-      await finished(out);
+      if (!out.writableEnded && !out.destroyed) out.end();
+      await completion;
     },
   };
 }

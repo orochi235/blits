@@ -1,5 +1,8 @@
 import { scenarios } from '@stress/registry';
-import { expect, test } from 'vitest';
+import { draw } from '@stress/scenarios/kiosk/view';
+import { expect, test, vi } from 'vitest';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
+import { VoiceHandle } from '../../../src/engine/voice/handle.js';
 
 test('three simulated minutes with a nap show no drift, no growth, and a return to rest', async () => {
   const entry = scenarios.kiosk;
@@ -31,4 +34,124 @@ test('seeds differ', () => {
   const a = read(1);
   const b = read(2);
   expect(a.some((v, k) => !Object.is(v, b[k]))).toBe(true);
+});
+
+test('starts the old show fading at the incoming show timestamp', () => {
+  const fade = vi.spyOn(VoiceHandle.prototype, 'fade');
+  const cue = vi.spyOn(Mixer.prototype, 'cue');
+  const sync = vi.spyOn(Mixer.prototype, 'sync');
+  const s = scenarios.kiosk?.make({ seed: 1, size: 1 });
+  if (!s) throw new Error('kiosk');
+  try {
+    for (let f = 0; f <= 18_000; f++) s.step(f);
+    expect(fade).toHaveBeenCalledTimes(1);
+    const fadeOrder = fade.mock.invocationCallOrder[0] as number;
+    expect(sync.mock.invocationCallOrder.at(-1)).toBeLessThan(fadeOrder);
+    expect(cue.mock.invocationCallOrder.at(-1)).toBeGreaterThan(fadeOrder);
+    expect(fade).toHaveBeenCalledWith({ at: s.stats().now });
+  } finally {
+    s.close();
+    fade.mockRestore();
+    cue.mockRestore();
+    sync.mockRestore();
+  }
+});
+
+test('reports an extra quiet voice at the first checkpoint', async () => {
+  const voices = Mixer.prototype.voices;
+  const count = vi.spyOn(Mixer.prototype, 'voices').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+  ) {
+    const live = voices.call(this);
+    const extra = live[0];
+    return this.name === 'kiosk' && live.length === 2 && extra !== undefined
+      ? [...live, extra]
+      : live;
+  });
+  const s = scenarios.kiosk?.make({ seed: 1, size: 1 });
+  if (!s) throw new Error('kiosk');
+  try {
+    s.step(0);
+    expect(await s.check()).toContainEqual({
+      kind: 'fail',
+      at: 120,
+      what: 'hour 0: 3 voices at a quiet moment; expected 2',
+    });
+  } finally {
+    s.close();
+    count.mockRestore();
+  }
+});
+
+test('hourly checks cover all three wall shows', () => {
+  const probe = Mixer.prototype.probe;
+  const colors: string[] = [];
+  const watched = vi.spyOn(Mixer.prototype, 'probe').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+    subject,
+    into,
+  ) {
+    const pose = probe.call(this, subject, into);
+    if (this.name === 'kiosk' && (subject as { i: number }).i === 0)
+      colors.push(JSON.stringify((pose as { color: number[] }).color));
+    return pose;
+  });
+  const s = scenarios.kiosk?.make({ seed: 1, size: 3 });
+  if (!s) throw new Error('kiosk');
+  try {
+    for (let f = 0; f <= 2 * 216_000 + 36_000 + 3100; f++) s.step(f);
+    expect(colors).toHaveLength(3);
+    expect(new Set(colors).size).toBe(3);
+  } finally {
+    s.close();
+    watched.mockRestore();
+  }
+}, 30_000);
+
+test('a kiosk run without frames reports no coverage and never starts a show', async () => {
+  const s = scenarios.kiosk?.make({ seed: 1, size: 0.000001 });
+  if (!s) throw new Error('kiosk');
+  try {
+    const findings = [{ kind: 'undecided', what: 'size 0.000001: no drift check ran' }];
+    expect(await s.check()).toEqual(findings);
+    expect(await s.check()).toEqual(findings);
+    expect(s.stats().voices).toBe(0);
+    expect(s.stats().now).toBeNaN();
+  } finally {
+    s.close();
+  }
+});
+
+test('checking a completed kiosk again leaves its findings and clock alone', async () => {
+  const s = scenarios.kiosk?.make({ seed: 1, size: 1 });
+  if (!s) throw new Error('kiosk');
+  try {
+    s.step(0);
+    expect(await s.check()).toEqual([]);
+    const end = s.stats();
+    expect(await s.check()).toEqual([]);
+    expect(s.stats()).toEqual(end);
+  } finally {
+    s.close();
+  }
+});
+
+test('draws tiny kiosk tiles within their cells with positive width and height', () => {
+  const fills: [number, number, number, number][] = [];
+  const ctx = {
+    fillRect(x: number, y: number, w: number, h: number) {
+      fills.push([x, y, w, h]);
+    },
+  } as unknown as CanvasRenderingContext2D;
+  draw(ctx, 40, 40, new Float64Array(2000).fill(1), new Float64Array(8000));
+  expect(fills).toHaveLength(2000);
+  const cell = 40 / 45;
+  for (const [i, [x, y, w, h]] of fills.entries()) {
+    expect(w).toBeGreaterThan(cell * 0.5);
+    expect(h).toBeGreaterThan(cell * 0.5);
+    expect(x).toBeGreaterThanOrEqual((i % 45) * cell);
+    expect(y).toBeGreaterThanOrEqual(Math.floor(i / 45) * cell);
+    expect(x + w).toBeLessThan(((i % 45) + 1) * cell);
+    expect(y + h).toBeLessThan((Math.floor(i / 45) + 1) * cell);
+  }
 });

@@ -39,6 +39,8 @@ export interface MakeOptions {
   frames?: number;
   /** Keep extra debug state when the browser opens the panel. */
   debug?: boolean;
+  /** The scenario is being played in the browser, where a panel can attach at any time. */
+  browser?: boolean;
 }
 
 export type Make = (opts: MakeOptions) => Scenario;

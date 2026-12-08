@@ -1,6 +1,7 @@
 import { type Handle, mix } from '@msb235/blits';
 import { rng } from '@stress/rng';
 import type { Finding, Make, Scenario } from '@stress/scenario';
+import { createHistory as tape } from '@weasel-js/history';
 import { burst, type Loop, loops, type Pose, TILE, type Tile } from './pattern';
 import { draw } from './view';
 
@@ -17,9 +18,10 @@ const SETTLE_FRAMES = 120;
 const MUTE_FRAMES = 60;
 const TOL = 1e-6;
 const SAMPLE = 8;
-const GROWTH_SLACK = 2;
+const QUIET_VOICES = 2;
+const HISTORY_MS = 10_000;
 
-export const kiosk: Make = ({ seed, size, lanes }) => {
+export const kiosk: Make = ({ seed, size, lanes, browser }) => {
   const tiles: Tile[] = Array.from({ length: TILES }, (_, i) => ({ i }));
   const sample = Array.from({ length: SAMPLE }, (_, k) => tiles[(k * 251) % TILES] as Tile);
   /** Off the wall's tiles, so the shows' crossfades and the bursts never reach the clock loop. */
@@ -27,7 +29,11 @@ export const kiosk: Make = ({ seed, size, lanes }) => {
   const { shows, clock } = loops(seed);
   /** Where in each 1,200-frame cycle a burst starts; it is over by the hourly check at 700. */
   const burstAt = 760 + rng(seed ^ 0x165667b1).int(400);
-  const m = mix<Tile, Pose>(TILE, { name: 'kiosk', lanes });
+  const m = mix<Tile, Pose>(TILE, {
+    name: 'kiosk',
+    lanes,
+    ...(browser ? { history: { ms: HISTORY_MS, tape } } : {}),
+  });
   const gain = new Float64Array(TILES);
   const tint = new Float64Array(TILES * 4);
   const found: Finding[] = [];
@@ -39,14 +45,13 @@ export const kiosk: Make = ({ seed, size, lanes }) => {
   let skipped = 0;
   let halted = false;
   let last = -1;
-  let baseline = -1;
-  let checks = 0;
+  let finalized = false;
   let current: Handle<Tile> | undefined;
 
   const host = (f: number) => f * FRAME_MS + hostGap;
 
   function show(f: number, pattern: number): void {
-    current?.fade();
+    current?.fade({ at: m.now });
     current = m.cue({
       patch: (shows[pattern] as Loop).patch,
       subjects: tiles,
@@ -95,16 +100,14 @@ export const kiosk: Make = ({ seed, size, lanes }) => {
   }
 
   function checkpoint(f: number): void {
-    checks++;
     drift(f, shows[showing] as Loop, f - started - skipped, sample, 'show on the wall');
     drift(f, clock, f - slept, clockTiles, 'clock loop cued at frame 0');
     const n = m.voices().length;
-    if (baseline < 0) baseline = n;
-    if (n > baseline + GROWTH_SLACK) {
+    if (n !== QUIET_VOICES) {
       found.push({
         kind: 'fail',
         at: f,
-        what: `hour ${hour(f)}: ${n} voices at a quiet moment; the first checkpoint had ${baseline}`,
+        what: `hour ${hour(f)}: ${n} voices at a quiet moment; expected ${QUIET_VOICES}`,
       });
     }
   }
@@ -119,12 +122,11 @@ export const kiosk: Make = ({ seed, size, lanes }) => {
       skipped++;
     }
     if (f === 0) m.cue({ patch: clock.patch, subjects: clockTiles, loop: true, start: host(0) });
-    if (!halted) {
-      if (f % SWAP_EVERY === 0) show(f, f === 0 ? 0 : (showing + 1) % shows.length);
-      if (f % BURST_EVERY === burstAt) m.cue({ patch: burst, subjects: tiles });
-    }
+    if (!halted && f % BURST_EVERY === burstAt) m.cue({ patch: burst, subjects: tiles });
     m.sync(host(f));
-    if (at === CHECK_AT && !halted) checkpoint(f);
+    if (!halted && f % SWAP_EVERY === 0) show(f, f === 0 ? 0 : (showing + 1) % shows.length);
+    // An hour holds a whole number of show rotations, so advance the check by one show each hour.
+    if (!halted && at === CHECK_AT + (hour(f) % shows.length) * SWAP_EVERY) checkpoint(f);
   }
 
   function settle(): void {
@@ -157,10 +159,15 @@ export const kiosk: Make = ({ seed, size, lanes }) => {
     },
     stats: () => ({ voices: m.voices().length, live: m.live ? 1 : 0, now: m.now, sleeps: slept }),
     check: () => {
-      settle();
-      rest();
-      if (checks === 0) found.push({ kind: 'undecided', what: `size ${size}: no drift check ran` });
-      return found;
+      if (!finalized) {
+        finalized = true;
+        if (last < 0) found.push({ kind: 'undecided', what: `size ${size}: no drift check ran` });
+        else {
+          settle();
+          rest();
+        }
+      }
+      return found.slice();
     },
     draw: (ctx, w, h) => {
       m.pull(tiles, { gain, color: tint });
