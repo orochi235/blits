@@ -54,6 +54,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
   const host = lanes.host;
   lanes.filling = true;
   const lookups = lanes.lookups;
+  const inputs = reading.inputs;
   try {
     lanes.fills++;
     lanes.owed.begin(lanes.fills);
@@ -123,7 +124,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
       lanes.holding = false;
     }
     lanes.moved = reading.moved;
-    lanes.inputs = reading.inputs;
+    lanes.inputs = inputs;
     if (lanes.balls.length > 0) snapBalls(lanes);
     lanes.holds = lanes.lookups !== lookups;
   } catch (error) {
@@ -221,7 +222,13 @@ export function signalled<I, O>(
     fade,
     voice.parts === null ? 1 : this.host.parting(voice, subject),
   );
-  if (voice.built !== null) {
+  // The next signal measures dt from this read. A motion delta already read at this time
+  // still belongs to the subject, even when another fill asks its weight again.
+  if (
+    voice.built !== null ||
+    (voice.motion !== undefined &&
+      (rec.delta === null || rec.probed !== this.now || rec.seeks !== voice.seeks))
+  ) {
     rec.probed = this.now;
     rec.seeks = voice.seeks;
     rec.delta = null;

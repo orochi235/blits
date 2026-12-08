@@ -178,8 +178,10 @@ function foldNow<I, O>(lanes: Lanes<I, O>, slot: number, subject: I, again: bool
     )
       return false;
   }
+  // A user patch may probe and replace both shared scratch lists while this fold is running.
+  const folds = again ? lanes.folds : met.slice(0, n);
   if (!again) {
-    lanes.folds = met.slice(0, n);
+    lanes.folds = folds;
     lanes.foldsFill = lanes.fills;
   }
   // The subject is at hand: `call` would look it up again by its number.
@@ -187,10 +189,11 @@ function foldNow<I, O>(lanes: Lanes<I, O>, slot: number, subject: I, again: bool
     lanes.subjects[slot] = subject;
     lanes.holding = true;
   }
+  const meeting = lanes.meeting;
   lanes.meeting = true;
   try {
-    for (let i = 0; i < n; i++) {
-      const lane = lanes.byId.get(met[i] as number) as Lane<I, O>;
+    for (const id of folds) {
+      const lane = lanes.byId.get(id) as Lane<I, O>;
       const v = lane.voice;
       const p = lane.positionOf(slot);
       if (!v.sharing) {
@@ -199,16 +202,23 @@ function foldNow<I, O>(lanes: Lanes<I, O>, slot: number, subject: I, again: bool
       }
       const rec = v.everyone as Subject<unknown>;
       open(v, rec, slot);
-      lanes.one(lane, p, slot);
-      // Its patch just made kept state, and the record is now that subject's own.
-      if (!v.keeping) shut(v, rec, slot, lanes.cap);
+      try {
+        lanes.one(lane, p, slot);
+      } finally {
+        // A patch that just made kept state gave this record to the subject.
+        if (!v.keeping) shut(v, rec, slot, lanes.cap);
+      }
     }
+  } catch (error) {
+    // Positions survived the failed fold and won't be met again. Read them on the general path.
+    lanes.per[o + Per.FILLED] = lanes.fills;
+    lanes.foldsFill = -1;
+    throw error;
   } finally {
-    lanes.meeting = false;
+    lanes.meeting = meeting;
   }
   // A patch that just made kept state takes its voice off its lane: check the next subject again.
-  for (let i = 0; i < n; i++)
-    if ((lanes.byId.get(met[i] as number) as Lane<I, O>).voice.keeping) lanes.foldsFill = -1;
+  for (const id of folds) if (lanes.byId.get(id)?.voice.keeping) lanes.foldsFill = -1;
   return true;
 }
 
