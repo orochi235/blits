@@ -207,3 +207,25 @@ it('encodes a commuting blend’s partial coverage in an opaque CSS color', () =
   expect(css(tint)).toMatch(/^oklab\([^/]+\)$/);
   expect(blendMode(tint)).toBe('multiply');
 });
+
+it('translates tagged color axes when the destination uses the opposite encoding', () => {
+  const mul = color(multiply());
+  const scr = color(screen());
+  if (!mul.scale || !scr.scale) throw new Error('expected scaled blend channels');
+  const black = mul.scale(oklab(0), 1);
+  expect(toHex(scr.scale(black, 1))).toBe(0);
+  const white = scr.scale(oklab(0xffffff), 1);
+  expect(toHex(mul.scale(white, 0.5), UNDER)).toBe(UNDER);
+});
+
+it.each([color, ink])('retains additive headroom through color interpolation', (make) => {
+  const channel = make(add());
+  if (!channel.scale) throw new Error('expected a scaled blend channel');
+  const white = oklab(0xffffff);
+  const double = channel.merge(white, white);
+  const same = channel.lerp(double, double.slice(), 0.5);
+  const between = channel.lerp(double, channel.scale(white, 1), 0.5);
+  expect(toHex(channel.scale(same, 0.25))).toBe(toHex(channel.scale(double, 0.25)));
+  expect(toHex(channel.scale(same, 0.25))).toBe(0xbcbcbc);
+  expect(toHex(channel.scale(between, 0.25))).toBeGreaterThan(0x898989);
+});

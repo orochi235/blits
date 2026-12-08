@@ -325,6 +325,69 @@ describe('blend modes that lay a whole color', () => {
   });
 });
 
+it('keeps a stack capacity set by another copy of blits', async () => {
+  const path = '../../../src/values/color/stacked-modes.js?copy';
+  const other = (await import(
+    /* @vite-ignore */ path
+  )) as typeof import('../../../src/values/color/stacked-modes.js');
+  expect(other.layersOf).not.toBe(layersOf);
+  const channel = color(other.rule('overlay', { layers: 6 }));
+  expect(
+    layersOf(
+      pose(
+        channel,
+        Array.from({ length: 6 }, () => [0xffffff, 1]),
+      ),
+    ),
+  ).toHaveLength(6);
+});
+
+it('refuses a stack capacity whose pose cannot fit in an array', () => {
+  const max = Math.floor((2 ** 32 - 1 - 2) / 4);
+  expect(() => overlay({ layers: max })).not.toThrow();
+  expect(() => overlay({ layers: max + 1 })).toThrow(RangeError);
+  expect(() => overlay({ layers: 2 ** 32 })).toThrow(RangeError);
+});
+
+it.each([-1, 0.5, 2, Number.POSITIVE_INFINITY, Number.NaN])(
+  'rejects a malformed stack count of %s before reading layers',
+  (n) => {
+    const fake = new Proxy([-6, n, 0, 0, 0, 1], {
+      get(pose, key, receiver) {
+        if (key === '5') throw new Error('read a layer from a malformed stack');
+        return Reflect.get(pose, key, receiver);
+      },
+    });
+    expect(toHex(fake, 0x222222)).toBe(0x222222);
+    expect(css(fake)).toBe('oklab(0 0 0 / 0)');
+    expect(layersOf(fake)).toBeUndefined();
+    expect(blendMode(fake)).toBe('normal');
+  },
+);
+
+it('leaves room for a visible layer when the prior opacity rounds to zero', () => {
+  const channel = color(overlay({ layers: 1 }));
+  if (!channel.scale) throw new Error('expected a scaled ordered blend channel');
+  const invisible = channel.scale([0, 0, 0, 1e-200], 1e-200);
+  expect(layersOf(invisible)).toEqual([]);
+  expect(layersOf(channel.merge(invisible, oklab(0xffffff)))).toEqual(
+    layersOf(channel.scale(oklab(0xffffff), 1)),
+  );
+});
+
+it('keeps colors finite when unpremultiplying subnormal coverage', () => {
+  const channel = color(overlay());
+  if (!channel.scale) throw new Error('expected a scaled ordered blend channel');
+  const pose = channel.scale([Number.MIN_VALUE, 0, 0, Number.MIN_VALUE], 1);
+  expect(layersOf(pose)?.[0]).not.toContain('NaN');
+  expect(toHex(pose, 0xaabbcc)).toBe(0xaabbcc);
+});
+
+it('hard mixes opaque white over black as white', () => {
+  expect(toHex(pose(color(hardMix()), [[0xffffff, 1]]))).toBe(0xffffff);
+  expect(toHex(pose(color(hardMix()), [[0xfefefe, 1]]))).toBe(0);
+});
+
 describe('layersOf', () => {
   it("lists an ordered mode's layers bottom first, and nothing for any other pose", () => {
     const m = mix<string, { c: number[] }>(kit({ c: color(overlay()) }));

@@ -37,6 +37,10 @@ describe('min', () => {
     expect(folded(min({ bounds: [0, 10] }), [[2, 0.5]])).toBe(6);
   });
 
+  it('preserves a fully weighted value when the top bound is large', () => {
+    expect(folded(min({ bounds: [0, 1e18] }), [[1, 1]])).toBe(1);
+  });
+
   it('folds as darken does on numbers, resting at 1', () => {
     const voices: [number, number][] = [
       [0.3, 0.5],
@@ -76,6 +80,15 @@ describe('norm', () => {
       ]),
     ).toBeCloseTo(-Math.sqrt(7), 12);
     expect(folded(norm(), [[0.8, 0.5]])).toBeCloseTo(0.4, 12);
+  });
+
+  it('normalizes high powers before folding large and small finite values', () => {
+    const channel = norm({ power: 1024 });
+    const factor = 2 ** (1 / 1024);
+    expect(channel.merge(2, 2)).toBeCloseTo(2 * factor, 14);
+    expect(channel.merge(0.25, 0.25)).toBeCloseTo(0.25 * factor, 14);
+    expect(channel.merge(-2, -2)).toBeCloseTo(-2 * factor, 14);
+    expect(channel.merge(-2, 2)).toBe(0);
   });
 
   it('names its power in its kind, and refuses one below 1', () => {

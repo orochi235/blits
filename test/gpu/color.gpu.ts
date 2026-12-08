@@ -356,3 +356,33 @@ test('the exported compositing helpers coexist with a free blend kernel', (d) =>
     [100],
     4,
   ));
+
+test('a multiply pose keeps its represented color when screened', (d) =>
+  agreeArrays(
+    d,
+    () => color(screen()),
+    keyed([{ stops: [{ at: 0, delta: { c: [1, 1, 1, -1] } }] }]),
+    [0, 400],
+    4,
+  ));
+
+for (const [name, make] of [
+  ['color', () => color(add())],
+  ['ink', () => ink(add())],
+] as const)
+  test(`${name}: weighted key interpolation keeps an additive layer's headroom`, (d) =>
+    agreeArrays(
+      d,
+      make,
+      keyed([
+        {
+          stops: [
+            { at: 0, delta: { c: [2, 2, 2, -3] } },
+            { at: 1, delta: { c: [2, 2, 2, -3] } },
+          ],
+          weight: 0.25,
+        },
+      ]),
+      [0, 250, 500],
+      4,
+    ));

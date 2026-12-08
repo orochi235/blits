@@ -31,6 +31,7 @@ export interface ChannelCode {
   readonly roleTurn?: string;
   /** A keys segment carries its hue direction in addition to the stop value. */
   readonly keyHue?: 'free' | 'held';
+  readonly addTravel?: boolean;
   /** The full turn deciding each angle segment's direction before its stops are packed. */
   readonly keyTurn?: number;
   /** Whether the constructor vouched for this interpolation function. */
@@ -209,6 +210,7 @@ function ruleOf(channel: Channel<unknown>): ChannelCode | undefined {
 
 /** OKLab to linear sRGB, unclipped: `linearOf` in `oklab.ts`. */
 export const LINEAR_WGSL = `fn blits_linear(L: f32, A: f32, B: f32) -> vec3f {
+  if (A == 0.0 && B == 0.0) { return vec3f(L * L * L); }
   let l_ = L + 0.3963377774 * A + 0.2158037573 * B;
   let m_ = L - 0.1055613458 * A - 0.0638541728 * B;
   let s_ = L - 0.0894841775 * A - 1.291485548 * B;
@@ -239,6 +241,32 @@ fn blits_lerp_free(x: array<f32, 4>, y: array<f32, 4>, u: f32) -> array<f32, 4> 
   return array<f32, 4>(mix(a[0], b[0], u), mix(a[1], b[1], u), mix(a[2], b[2], u), mix(a[3], b[3], u));
 }`;
 
+const ADD_TRAVEL_WGSL = `fn blits_headroom(v: array<f32, 4>) -> bool {
+  return v[3] == -3.0 && max(v[0], max(v[1], v[2])) > 1.0;
+}
+fn blits_add_travel(x: array<f32, 4>, y: array<f32, 4>, v: array<f32, 4>) -> array<f32, 4> {
+  if (!blits_headroom(x) && !blits_headroom(y)) { return v; }
+  let cov = v[3];
+  if (!(cov > 0.0)) { return array<f32, 4>(0.0, 0.0, 0.0, -3.0); }
+  let rgb = max(vec3f(0.0), blits_linear(v[0] / cov, v[1] / cov, v[2] / cov)) * min(cov, 1.0);
+  return array<f32, 4>(rgb.x, rgb.y, rgb.z, -3.0);
+}`;
+
+/** A free blend's interpolation, including the hue direction a keyframe can supply. */
+export function freeTravel(
+  x: string,
+  y: string,
+  u: string,
+  hue: string | undefined,
+  add: boolean,
+): string {
+  const value =
+    hue === undefined
+      ? `blits_lerp_free(${x}, ${y}, ${u})`
+      : `blits_lerp_lch(blits_free_as_color(${x}), blits_free_as_color(${y}), ${u}, ${hue})`;
+  return add ? `blits_add_travel(${x}, ${y}, ${value})` : value;
+}
+
 /** A voice's OKLab contribution `v` as the clipped linear sRGB its layer shows. */
 const LAYER =
   'let c = clamp(blits_linear(v[0] / cov, v[1] / cov, v[2] / cov), vec3f(0.0), vec3f(1.0));';
@@ -249,20 +277,20 @@ const LAYER =
  */
 function travel(
   rule: NonNullable<ReturnType<typeof blendRuleOf>>,
-): Pick<ChannelCode, 'lerp' | 'lerpAll' | 'helpers' | 'keyHue'> {
+): Pick<ChannelCode, 'lerp' | 'lerpAll' | 'helpers' | 'keyHue' | 'addTravel'> {
   const held = rule.kind === 'stack';
   if (!held && rule.round !== undefined)
     return {
+      addTravel: rule.op === 'sum',
       helpers: [
         LINEAR_WGSL,
         LAB_WGSL,
         FREE_TAG_WGSL,
         FREE_LERP_WGSL,
+        ...(rule.op === 'sum' ? [ADD_TRAVEL_WGSL] : []),
         ...(rule.round ? [LERP_LCH_WGSL] : []),
       ],
-      lerpAll: rule.round
-        ? 'blits_lerp_lch(blits_free_as_color(x), blits_free_as_color(y), u, 0.0)'
-        : 'blits_lerp_free(x, y, u)',
+      lerpAll: freeTravel('x', 'y', 'u', rule.round ? '0.0' : undefined, rule.op === 'sum'),
       ...(rule.round ? { keyHue: 'free' } : {}),
     };
   if (rule.round === false)
@@ -303,6 +331,7 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
         'if (w > 0.0 && (cov > 0.0 || folded)) {',
         '  var x = w * vec3f(v[0], v[1], v[2]);',
         `  if (!folded) { ${LAYER} x = w * min(cov, 1.0) * (${x}); }`,
+        `  else if ((cov == -1.0 || cov == -5.0) != ${rule.invert}) { x = w * (vec3f(1.0) - clamp(vec3f(v[0], v[1], v[2]), vec3f(0.0), vec3f(1.0))); }`,
         `  for (var a = 0u; a < 3u; a++) { ${op} }`,
         '}',
         `acc[3] = ${literal(rule.tag)};`,
@@ -315,6 +344,6 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
     input: 4,
     rest: [rule.tag, 0, ...Array.from({ length: 4 * rule.layers }, () => 0)],
     ...travel(rule),
-    fold: `let cov = v[3]; let n = u32(acc[1]); if (w > 0.0 && cov > 0.0 && n < ${rule.layers}u) { ${LAYER} let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = c.x; acc[at + 1u] = c.y; acc[at + 2u] = c.z; acc[at + 3u] = w * min(cov, 1.0); }`,
+    fold: `let cov = v[3]; let alpha = w * min(cov, 1.0); let n = u32(acc[1]); if (w > 0.0 && alpha > 0.0 && n < ${rule.layers}u) { ${LAYER} let at = 2u + 4u * n; acc[1] = f32(n + 1u); acc[at] = c.x; acc[at + 1u] = c.y; acc[at + 2u] = c.z; acc[at + 3u] = alpha; }`,
   };
 }

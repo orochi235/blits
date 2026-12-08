@@ -59,6 +59,25 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Unregistering all GPU subjects releases their per-subject weight records.
 - Motion previews use the subject's clock for first-read changes and apply sleeping changes after others booked for the wake. Backdated changes preserve historical stretches, survive retry after a callback fails, and keep changes queued by release callbacks.
+- Interpolating a bright additive pose preserves its light intensity when a later weight dims it.
+
+- Reusing a color pose in a blend mode with the opposite encoding preserves the represented layer color.
+
+- Hard Mix renders opaque white over black as white on the CPU and GPU.
+
+- A positive subnormal coverage keeps its color finite when folded into a blend layer.
+
+- A layer whose final opacity rounds to zero leaves room for the next ordered layer.
+
+- Color readers reject a malformed ordered pose before iterating through its layers.
+
+- Ordered blend rules reject layer capacities whose poses cannot fit in a JavaScript array.
+
+- Ordered colors retain the layer capacity chosen by another installed copy of blits.
+
+- High-power norm folds keep representable results when the unscaled powers would overflow or underflow.
+
+- A fully weighted min contribution keeps its value even when its top bound is much larger.
 
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
 - Rising after a backdated fade keeps the fade-in weight at the point where it stopped.

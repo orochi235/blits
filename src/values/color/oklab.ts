@@ -41,6 +41,11 @@ export function lab(rgb: number): void {
 
 /** Linear sRGB to OKLab `[L, a, b]` in `LAB`; Björn Ottosson's OKLab matrices. */
 export function labOf(r: number, g: number, b: number): number[] {
+  if (r === g && g === b) {
+    LAB[0] = Math.cbrt(r);
+    LAB[1] = LAB[2] = 0;
+    return LAB;
+  }
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -55,6 +60,10 @@ const RGB = [0, 0, 0];
 
 /** OKLab to linear sRGB `[r, g, b]` in `RGB`, unclipped. */
 export function linearOf(L: number, A: number, B: number): number[] {
+  if (A === 0 && B === 0) {
+    RGB[0] = RGB[1] = RGB[2] = L * L * L;
+    return RGB;
+  }
   const l_ = L + 0.3963377774 * A + 0.2158037573 * B;
   const m_ = L - 0.1055613458 * A - 0.0638541728 * B;
   const s_ = L - 0.0894841775 * A - 1.291485548 * B;
@@ -72,8 +81,7 @@ export function linearOf(L: number, A: number, B: number): number[] {
  * sRGB, each axis clipped to [0, 1].
  */
 export function clippedOf(v: ArrayLike<number>, cov: number): number[] {
-  const s = 1 / cov;
-  const rgb = linearOf((v[0] ?? 0) * s, (v[1] ?? 0) * s, (v[2] ?? 0) * s);
+  const rgb = linearOf((v[0] ?? 0) / cov, (v[1] ?? 0) / cov, (v[2] ?? 0) / cov);
   rgb[0] = clip(rgb[0] as number);
   rgb[1] = clip(rgb[1] as number);
   rgb[2] = clip(rgb[2] as number);

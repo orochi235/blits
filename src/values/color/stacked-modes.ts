@@ -18,18 +18,19 @@ export interface StackOptions {
   /**
    * How many layers a subject's pose holds. Each voice laid on a subject takes one, a role one for
    * all its members; past this many, a layer is left off, with a warning outside production.
-   * Default 4.
+   * Default 4. The pose must fit in a JavaScript array.
    */
   layers?: number;
 }
 
 const LAYERS = 4;
+const MAX_LAYERS = Math.floor((2 ** 32 - 1 - 2) / 4);
 
 /** Every blend-mode color channel's rule; `blendRuleOf` reads it. */
 export const blends = shared<object, BlendRule>('blend-rule@1');
 
 /** Each rule's layer count, where it was given one. */
-const capacities = new WeakMap<object, number>();
+const capacities = shared<object, number>('stack-capacity@1');
 
 /**
  * The mode a stack was folded by, or undefined for any other value. A stack is
@@ -39,7 +40,14 @@ const capacities = new WeakMap<object, number>();
  */
 function stackOf(pose: ArrayLike<number>): Stacked | undefined {
   const t = pose[0] ?? 0;
-  return t < 0 && pose.length % 4 === 2 ? BY_TAG[-6 - t] : undefined;
+  const n = pose[1] ?? -1;
+  return t < 0 &&
+    pose.length % 4 === 2 &&
+    Number.isInteger(n) &&
+    n >= 0 &&
+    n <= (pose.length - 2) / 4
+    ? BY_TAG[-6 - t]
+    : undefined;
 }
 
 /** An empty stack with room for `layers`, its mode `tag`. */
@@ -83,9 +91,10 @@ function layOn(into: number[], v: ArrayLike<number>, w: number, full: object): n
     return into;
   }
   const cov = v[3] ?? 0;
-  if (!(cov > 0)) return into;
+  const a = w * Math.min(cov, 1);
+  if (!(a > 0)) return into;
   const rgb = clippedOf(v, cov);
-  push(into, rgb[0] as number, rgb[1] as number, rgb[2] as number, w * (cov < 1 ? cov : 1), full);
+  push(into, rgb[0] as number, rgb[1] as number, rgb[2] as number, a, full);
   return into;
 }
 
@@ -181,9 +190,9 @@ export function stackHex(pose: ArrayLike<number>, under: number): number | undef
 }
 
 /**
- * A stack as a CSS `oklab()` color: its layers' average, their opacities summed and capped as the
- * alpha, so one layer is laid on by `mix-blend-mode` as `toHex` lays it. Undefined for any other
- * pose.
+ * A stack as one CSS `oklab()` color: its layers' average, their opacities summed and capped as
+ * the alpha. For ordered compositing, draw the colors from `layersOf` separately with the stack
+ * mode. Undefined for any other pose.
  */
 export function stackCss(pose: ArrayLike<number>): string | undefined {
   if (stackOf(pose) === undefined) return undefined;
@@ -234,8 +243,10 @@ export function rule(mode: OrderedMode, opts: StackOptions | undefined): Channel
   const channel: Channel<number> = { kind: mode, merge: refuse, scale: refuse, lerp: refuse };
   const layers = opts?.layers;
   if (layers !== undefined) {
-    if (!(Number.isInteger(layers) && layers >= 1))
-      throw new Error(`${mode}() takes a whole number of layers, at least 1, not ${layers}`);
+    if (!(Number.isInteger(layers) && layers >= 1 && layers <= MAX_LAYERS))
+      throw new RangeError(
+        `${mode}() takes a whole number of layers between 1 and ${MAX_LAYERS}, not ${layers}`,
+      );
     capacities.set(channel, layers);
   }
   return channel;
