@@ -109,7 +109,7 @@ import { DepartedIndex } from '../voice/gone/departed.js';
 import { Filed } from '../voice/gone/filed.js';
 import { GoneIndex } from '../voice/gone/gone.js';
 import { Outs } from '../voice/gone/revive.js';
-import type { HandleHost } from '../voice/handle.js';
+import { type HandleHost, VoiceHandle } from '../voice/handle.js';
 import { aims, chain, linkable, relink } from '../voice/records/chain.js';
 import type { Share } from '../voice/records/everyone.js';
 import { held, shownOf, sinceOf, unreachedOf } from '../voice/records/held.js';
@@ -463,8 +463,6 @@ export class Mixer<I, O> implements Mix<I, O> {
   bookers: Book<I, O>[] | null = null;
   /** Voices with hits pruned since its bookers last synced, which they scan once more. */
   unbooked: Voice<I, O>[] = [];
-  /** The fit a span being cued takes, which `cue` hands its voice. */
-  fitting: Fitting | null = null;
   /** What an arc being cued keeps, which `cue` hands its voice. */
   arcing: Arc | null = null;
   /** Every owner still in the mix, null until one is cued. */
@@ -603,6 +601,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     by: Signal<I>,
     spec: Omit<VoiceSpec<I, O>, 'patch' | 'weight' | 'role' | 'locus' | 'within'> = {},
   ): Handle<I>[] {
+    this.attached();
     if (spec.replaces !== undefined)
       throw new Error("blits: a blend's members are alternatives, and replace no voice");
     const role = `blend:${this.nextId}`;
@@ -635,22 +634,21 @@ export class Mixer<I, O> implements Mix<I, O> {
     const transport = this.transport;
     transport.hushed++;
     try {
-      return owns.map((own, i) => {
-        const handle = this.cue(own);
-        const voice = this.cued[this.cued.length - 1] as Voice<I, O>;
-        voice.blend = { of, i };
-        of.members.push(voice);
-        return handle;
-      });
+      return owns.map((own, i) => cue(this, own, { blend: { of, i } }));
     } finally {
       transport.unhush();
     }
   }
 
   owns(spec: OwnerSpec<I>): OwnerHandle<I> {
+    return this.cueOwner(spec);
+  }
+
+  private cueOwner(spec: OwnerSpec<I>, fitting?: Fitting): VoiceHandle<I, O> {
+    this.attached();
     if ((spec as { loop?: unknown }).loop !== undefined)
       throw new Error('blits: an owner does not loop: a pass would have to restart its children');
-    return this.cue({ ...spec, patch: ownerPatch as Patch<I, O, unknown> });
+    return cue(this, { ...spec, patch: ownerPatch as Patch<I, O, unknown> }, { fitting });
   }
 
   span(spec: SpanSpec<I>): SpanHandle<I> {
@@ -662,13 +660,13 @@ export class Mixer<I, O> implements Mix<I, O> {
       throw new Error(
         'blits: a span lays its children out on its own clock, so it takes no remap; remap a child',
       );
-    this.fitting = new Fitting(spec as SpanSpec<unknown>);
+    this.transport.hushed++;
     try {
-      const handle = this.owns(spec);
-      refit(this, this.owners?.find((v) => v.handle === handle) as Voice<I, O>);
+      const handle = this.cueOwner(spec, new Fitting(spec as SpanSpec<unknown>));
+      refit(this, VoiceHandle.voiceOf(handle) as Voice<I, O>);
       return handle as SpanHandle<I>;
     } finally {
-      this.fitting = null;
+      this.transport.unhush();
     }
   }
 

@@ -1,7 +1,6 @@
 import type {
   Channel,
   FadeSpec,
-  Handle,
   Kit,
   MixOptions,
   OwnerHandle,
@@ -30,7 +29,7 @@ import { rampTime } from '../time/clock.js';
 import { adopt, Holding, ownerPatch, ownerReading, starts, startsOn } from '../time/owner.js';
 import { pin, place } from '../time/place.js';
 import { localNow, mixAt } from '../time/resolve.js';
-import { checkChild, checkPatchChild, refit } from '../time/spans.js';
+import { checkChild, checkPatchChild, type Fitting, refit } from '../time/spans.js';
 import { checkHits } from '../time/transport/book-items.js';
 import { dozing } from '../time/transport/doze.js';
 import { schedule } from './due.js';
@@ -41,7 +40,11 @@ import { checkReplaces, replace } from './replaces.js';
 import { cuedById, motionOwner } from './stagger/strays.js';
 import { type Controls, Voice } from './voice.js';
 
-export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
+export function cue<I, O>(
+  mix: Mixer<I, O>,
+  given: VoiceSpec<I, O>,
+  setup?: { fitting?: Fitting; blend?: NonNullable<Voice<I, O>['blend']> },
+): VoiceHandle<I, O> {
   const spec = checkCue(mix, { ...given });
   const patch = spec.patch;
   const anchor = spec.anchor;
@@ -90,7 +93,7 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
   if (voice.state === 'live' && !startsAtCue(mix, voice, local)) voice.state = 'pending';
   voice.offset = mix.offset;
   if (voice.named?.ordered != null) mix.delayed?.(voice);
-  if (patch === ownerPatch && mix.fitting !== null) voice.fitting = mix.fitting;
+  if (setup?.fitting !== undefined) voice.fitting = setup.fitting;
   if (patch === ownerPatch && mix.arcing !== null) {
     voice.arc = mix.arcing;
     voice.hold = mix.arcing.hold;
@@ -114,6 +117,10 @@ export function cue<I, O>(mix: Mixer<I, O>, given: VoiceSpec<I, O>): Handle<I> {
   const transport = mix.transport;
   transport.hushed++;
   try {
+    if (setup?.blend !== undefined) {
+      voice.blend = setup.blend;
+      setup.blend.of.members.push(voice);
+    }
     enter(mix, voice);
     const h = handle(mix, voice) as VoiceHandle<I, O>;
     voice.handle = h;
