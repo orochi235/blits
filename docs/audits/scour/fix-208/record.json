@@ -1,0 +1,79 @@
+{
+ "run": 208,
+ "area": "core.time.origin",
+ "commit": "3fe1ffcf2b9644e5590967d1e18648a7ecfeca48",
+ "on": "main",
+ "ledgerCommit": "3e9260fb70301490213a8ef33aee4ec052cfe4c8",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T20:44:46.533Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "3fe1ffcf2b9644e5590967d1e18648a7ecfeca48",
+   "defects": [
+    {
+     "id": "D23",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/origin.ts",
+      "src/engine/voice/voice.ts"
+     ]
+    },
+    {
+     "id": "D24",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/span-clock.ts"
+     ]
+    },
+    {
+     "id": "D31",
+     "recurrent": false,
+     "files": [
+      "src/engine/time/origin.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D23",
+     "verdict": "fixed",
+     "line": "[D23] (scour): fixed bae28f416e (guided)",
+     "sha": "bae28f416e"
+    },
+    {
+     "id": "D24",
+     "verdict": "fixed",
+     "line": "[D24] (scour): fixed bae28f416e (guided)",
+     "sha": "bae28f416e"
+    },
+    {
+     "id": "D31",
+     "verdict": "fixed",
+     "line": "[D31] (scour): fixed bae28f416e (guided)",
+     "sha": "bae28f416e"
+    }
+   ],
+   "commits": 2,
+   "branch": "scour208-core.time.origin-b1",
+   "verify": {
+    "ok": true,
+    "files": 5,
+    "testFiles": {
+     "failed": 0,
+     "passed": 373,
+     "total": 373
+    },
+    "tip": "bae28f416ee62113c9fe45f89c84837af9d2522c"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 3.3615833333333334,
+   "guided": true
+  }
+ ]
+}
