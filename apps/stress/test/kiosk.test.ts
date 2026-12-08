@@ -1,4 +1,5 @@
 import { scenarios } from '@stress/registry';
+import { draw } from '@stress/scenarios/kiosk/view';
 import { expect, test, vi } from 'vitest';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
 import { VoiceHandle } from '../../../src/engine/voice/handle.js';
@@ -126,5 +127,25 @@ test('checking a completed kiosk again leaves its findings and clock alone', asy
     expect(s.stats()).toEqual(end);
   } finally {
     s.close();
+  }
+});
+
+test('draws tiny kiosk tiles within their cells with positive width and height', () => {
+  const fills: [number, number, number, number][] = [];
+  const ctx = {
+    fillRect(x: number, y: number, w: number, h: number) {
+      fills.push([x, y, w, h]);
+    },
+  } as unknown as CanvasRenderingContext2D;
+  draw(ctx, 40, 40, new Float64Array(2000).fill(1), new Float64Array(8000));
+  expect(fills).toHaveLength(2000);
+  const cell = 40 / 45;
+  for (const [i, [x, y, w, h]] of fills.entries()) {
+    expect(w).toBeGreaterThan(cell * 0.5);
+    expect(h).toBeGreaterThan(cell * 0.5);
+    expect(x).toBeGreaterThanOrEqual((i % 45) * cell);
+    expect(y).toBeGreaterThanOrEqual(Math.floor(i / 45) * cell);
+    expect(x + w).toBeLessThan(((i % 45) + 1) * cell);
+    expect(y + h).toBeLessThan((Math.floor(i / 45) + 1) * cell);
   }
 });
