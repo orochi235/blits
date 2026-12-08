@@ -30,3 +30,27 @@ it('keeps one looping voice through a debugger seek and a focus settle', () => {
     undo();
   }
 });
+
+it('opens transparent, groups words, and removes its own text when stopped', () => {
+  const undo = fakeClock();
+  const root = document.body.appendChild(document.createElement('div'));
+  const stop = reveal(root);
+  try {
+    const words = root.querySelectorAll('.reveal-word');
+    expect([...words].map((word) => word.textContent)).toEqual([
+      'Concurrent',
+      'effects,',
+      'mixed.',
+    ]);
+    expect(root.textContent).toBe('Concurrent effects, mixed.');
+    const letters = root.querySelectorAll<HTMLElement>('.reveal-letter');
+    expect(letters.length).toBeGreaterThan(0);
+    expect([...letters].every((letter) => letter.style.opacity === '0')).toBe(true);
+    stop();
+    expect(root.textContent).toBe('');
+  } finally {
+    stop();
+    root.remove();
+    undo();
+  }
+});

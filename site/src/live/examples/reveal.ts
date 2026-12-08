@@ -36,12 +36,26 @@ export default demo((d) => {
   const line = document.createElement('p');
   line.className = 'reveal';
   root.append(line);
-  const letters: Letter[] = [...'Concurrent effects, mixed.'].map((ch, index) => {
-    const el = document.createElement('span');
-    el.textContent = ch;
-    line.append(el);
-    return { el, index };
-  });
+  d.stops(() => line.remove());
+  const letters: Letter[] = [];
+  let index = 0;
+  for (const word of 'Concurrent effects, mixed.'.split(' ')) {
+    if (index > 0) {
+      line.append(' ');
+      index++;
+    }
+    const group = document.createElement('span');
+    group.className = 'reveal-word';
+    for (const ch of word) {
+      const el = document.createElement('span');
+      el.className = 'reveal-letter';
+      el.textContent = ch;
+      el.style.opacity = '0';
+      group.append(el);
+      letters.push({ el, index: index++ });
+    }
+    line.append(group);
+  }
 
   const m = mix<Letter, LetterPose>(LETTER, d.options('reveal'));
   d.closes(m);

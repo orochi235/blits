@@ -9,9 +9,13 @@
   color: var(--ink);
 }
 
-.live .reveal span {
+.live .reveal-word {
   display: inline-block;
-  white-space: pre;
+  white-space: nowrap;
+}
+
+.live .reveal-letter {
+  display: inline-block;
 }
 
 .live .cards {

@@ -1,4 +1,4 @@
-import type { Handle, Mix, Patch, VoiceSpec } from '@msb235/blits/gpu';
+import { type Handle, type Mix, type Patch, patch, type VoiceSpec } from '@msb235/blits/gpu';
 
 export interface BoardLook<I, O> {
   name: string;
@@ -37,11 +37,14 @@ export function playLooks<I, O>(
     return { voices: new Set(voices), looks: [...ordered] };
   };
   let top = -1;
+  // A dark look still marks its place in the recorded show and can anchor the next look.
+  const cueOnly = patch<I, O>(0, () => ({}), { writes: [] });
   const take = (i: number, n = -1, anchor?: VoiceSpec<I, O>['anchor']) => {
     const look = looks[i] as BoardLook<I, O>;
     const specs: VoiceSpec<I, O>[] = look.spots.map((patch) => ({ patch, loop: true }));
     if (look.gel !== undefined) specs.push({ patch: look.gel, role: 'gel' });
     if (look.blackout) specs.push({ patch: dark });
+    if (specs.length === 0) specs.push({ patch: cueOnly });
     const voices = specs.map((spec, k) =>
       mix.cue({
         ...spec,
@@ -73,16 +76,18 @@ export function playLooks<I, O>(
     for (const voice of show.voices) {
       if (voice.state === 'fading') continue;
       // A look replaced at its cue time has not had time to fade in.
-      voice.fade(of.get(voice)?.at === mix.now ? { over: 0 } : undefined);
+      const instant = voice.state === 'pending' || of.get(voice)?.at === mix.now;
+      voice.fade(instant ? { over: 0 } : undefined);
     }
   };
   const room = (show: ReturnType<typeof current>, i: number) => {
     let open = SPOT_LAYERS;
     for (const look of show.looks)
       open -= look.spots.filter((spot) => show.voices.has(spot) && spot.state !== 'done').length;
+    const needed = looks[i]?.spots.length ?? 0;
     for (const look of show.looks) {
-      if (open >= (looks[i]?.spots.length ?? 0)) break;
       for (const spot of look.spots) {
+        if (open >= needed) return;
         if (!show.voices.has(spot) || spot.state === 'done') continue;
         if (spot.state === 'fading') spot.rise({ over: 0 });
         spot.fade({ over: 0 });
@@ -107,6 +112,7 @@ export function playLooks<I, O>(
     },
     read() {
       let show = current();
+      if (looks.length === 0) return { selected: -1, running: false };
       while (running(show) && show.looks.filter((look) => pending(show, look)).length < 2) {
         next(show.looks.at(-1));
         show = current();

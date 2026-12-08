@@ -3,7 +3,7 @@ import { createHistory } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { HOLD, playLooks, SPOT_LAYERS } from './light-board-looks';
 
-function setup() {
+function setup(includeEmpty = false) {
   const show = transport({ history: { ms: 4 * HOLD, tape: createHistory } });
   const board = mix<null, { color: number }>(kit({ color: sum() }), {
     transport: show,
@@ -18,6 +18,7 @@ function setup() {
       { name: 'Cool', spots: [spot], gel: solid },
       { name: 'Chase', spots: [spot, spot, spot], gel: solid },
       { name: 'Blackout', spots: [], blackout: true },
+      ...(includeEmpty ? [{ name: 'Unlit', spots: [] }] : []),
     ],
     [null],
     solid,
@@ -83,6 +84,51 @@ it('preserves old looks across a burst of paused choices without keeping each ch
     sync(2500);
     expect(looks.read().selected).toBe(2);
     show.seek(before);
+    expect(looks.read().selected).toBe(0);
+  } finally {
+    board.close();
+  }
+});
+
+it('cancels already queued looks so the live spots can crossfade', () => {
+  const { board, looks, sync } = setup();
+  try {
+    looks.read();
+    sync(1000);
+    const warm = board.voices().slice(0, 2);
+    looks.select(2);
+    expect(warm.map((v) => v.state)).toEqual(['fading', 'fading']);
+    sync(1050);
+    expect(warm.every((v) => v.state === 'fading')).toBe(true);
+  } finally {
+    board.close();
+  }
+});
+
+it('keeps the rest of an old look fading when one spot is enough', () => {
+  const { board, looks, sync } = setup();
+  try {
+    looks.select(2);
+    sync(1000);
+    const chase = board.voices().slice(0, 3);
+    looks.select(0);
+    sync(1050);
+    looks.select(1);
+    sync(1100);
+    looks.select(1);
+    expect(chase.map((v) => v.state)).toEqual(['done', 'fading', 'fading']);
+  } finally {
+    board.close();
+  }
+});
+
+it('plays an unlit look with no fixtures and then queues the next look', () => {
+  const { board, looks, sync } = setup(true);
+  try {
+    looks.select(3);
+    looks.run();
+    expect(looks.read().selected).toBe(4);
+    sync(HOLD + 50);
     expect(looks.read().selected).toBe(0);
   } finally {
     board.close();

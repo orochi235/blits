@@ -45,7 +45,7 @@ export default demo((d) => {
   root.append(scrub);
 
   // Placed on the mix's score: the second starts once the first coasts, holding its last frame,
-  // and the third starts with the second.
+  // and the third starts 250 ms after the second starts.
   const [a, b, c] = bars as [Bar, Bar, Bar];
   const run = (now: number) => {
     // History reaches back over the whole run, so the slider can seek anywhere in it.
@@ -87,19 +87,46 @@ export default demo((d) => {
   // Played, the mix syncs each frame and seeks back to 0 at the end of the run. Held, it isn't
   // synced, so nothing is recorded over the run, and the slider seeks it anywhere in it.
   let held = false;
+  let pointer: number | null = null;
+  const release = () => {
+    if (!held) return;
+    held = false;
+    m.rebase();
+  };
+  d.on(scrub, 'pointerdown', (e) => {
+    if (e.button !== 0 || pointer !== null) return;
+    pointer = e.pointerId;
+    held = true;
+  });
+  const end = (e: PointerEvent) => {
+    if (e.pointerId !== pointer) return;
+    pointer = null;
+    release();
+  };
+  d.on(window, 'pointerup', end);
+  d.on(window, 'pointercancel', end);
+  d.on(window, 'blur', () => {
+    pointer = null;
+    release();
+  });
   d.on(scrub, 'input', () => {
     held = true;
     m.seek(Math.max(opening + Number(scrub.value), m.horizon));
   });
   d.on(scrub, 'change', () => {
-    held = false;
-    m.rebase();
+    if (pointer === null) release();
   });
 
   // A seek back asked this pass, which a debugger holding the clock keeps waiting.
   let asked = false;
+  const clock = {
+    rebase: () => m.rebase(),
+    get timestamp() {
+      return m.timestamp;
+    },
+  };
   d.frame(
-    { rebase: () => m.rebase() },
+    clock,
     (now) => {
       if (!held) {
         m.sync(now);
