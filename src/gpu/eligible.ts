@@ -103,6 +103,8 @@ function why<I, O>(
   const delays = answer.delays;
   if (delays === null) return null;
   const { min, max } = delayWindow(answer);
+  if (!Number.isFinite(Math.fround(min)) || !Number.isFinite(Math.fround(max)))
+    return 'its stagger gives a subject a delay outside the GPU float range';
   if (max - min > MAX_DELAY_SPREAD)
     return 'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds';
   return staggered(voice, delays);

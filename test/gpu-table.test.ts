@@ -377,7 +377,15 @@ describe('voice table', () => {
       runner: 0,
       values: 0,
       sub: 0,
-      timing: { delays: far, mask: far + 2, shown: far + 4, codes: far + 8, anchor: 0, latest: 0 },
+      timing: {
+        delays: far,
+        delayAnchor: 0,
+        mask: far + 2,
+        shown: far + 4,
+        codes: far + 8,
+        anchor: 0,
+        latest: 0,
+      },
       ease: far + 6,
     };
     const t = tableOf(mixerOf(m), [...mixerOf(m).cued], [slot]);
