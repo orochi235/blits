@@ -207,3 +207,12 @@ it('encodes a commuting blend’s partial coverage in an opaque CSS color', () =
   expect(css(tint)).toMatch(/^oklab\([^/]+\)$/);
   expect(blendMode(tint)).toBe('multiply');
 });
+
+it('translates tagged color axes when the destination uses the opposite encoding', () => {
+  const mul = color(multiply());
+  const scr = color(screen());
+  const black = mul.scale(oklab(0), 1);
+  expect(toHex(scr.scale(black, 1))).toBe(0);
+  const white = scr.scale(oklab(0xffffff), 1);
+  expect(toHex(mul.scale(white, 0.5), UNDER)).toBe(UNDER);
+});

@@ -10,7 +10,7 @@ import {
 } from '../../engine/fold/channels.js';
 import type { Channel } from '../../types.js';
 import { extremes, min } from './extremes.js';
-import { clippedOf, fromLinear, labOf, linearByte } from './oklab.js';
+import { clip, clippedOf, fromLinear, labOf, linearByte } from './oklab.js';
 import {
   blends,
   type OrderedMode,
@@ -142,10 +142,12 @@ function foldInto(m: Mode, into: number[], v: ArrayLike<number>, w: number): num
   let x0: number;
   let x1: number;
   let x2: number;
-  if (tagged(v) !== undefined) {
-    x0 = (v[0] as number) * w;
-    x1 = (v[1] as number) * w;
-    x2 = (v[2] as number) * w;
+  const source = tagged(v);
+  if (source !== undefined) {
+    const flip = source.invert !== m.invert;
+    x0 = (flip ? 1 - clip(v[0] as number) : (v[0] as number)) * w;
+    x1 = (flip ? 1 - clip(v[1] as number) : (v[1] as number)) * w;
+    x2 = (flip ? 1 - clip(v[2] as number) : (v[2] as number)) * w;
   } else {
     const cov = v[3] ?? 0;
     if (!(cov > 0 && w > 0)) {

@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Reusing a color pose in a blend mode with the opposite encoding preserves the represented layer color.
+
 - Hard Mix renders opaque white over black as white on the CPU and GPU.
 
 - A positive subnormal coverage keeps its color finite when folded into a blend layer.

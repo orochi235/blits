@@ -356,3 +356,12 @@ test('the exported compositing helpers coexist with a free blend kernel', (d) =>
     [100],
     4,
   ));
+
+test('a multiply pose keeps its represented color when screened', (d) =>
+  agreeArrays(
+    d,
+    () => color(screen()),
+    keyed([{ stops: [{ at: 0, delta: { c: [1, 1, 1, -1] } }] }]),
+    [0, 400],
+    4,
+  ));

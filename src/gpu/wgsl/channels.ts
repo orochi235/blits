@@ -304,6 +304,7 @@ function blended(rule: NonNullable<ReturnType<typeof blendRuleOf>>): ChannelCode
         'if (w > 0.0 && (cov > 0.0 || folded)) {',
         '  var x = w * vec3f(v[0], v[1], v[2]);',
         `  if (!folded) { ${LAYER} x = w * min(cov, 1.0) * (${x}); }`,
+        `  else if ((cov == -1.0 || cov == -5.0) != ${rule.invert}) { x = w * (vec3f(1.0) - clamp(vec3f(v[0], v[1], v[2]), vec3f(0.0), vec3f(1.0))); }`,
         `  for (var a = 0u; a < 3u; a++) { ${op} }`,
         '}',
         `acc[3] = ${literal(rule.tag)};`,
