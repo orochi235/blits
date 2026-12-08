@@ -386,6 +386,8 @@ export class Mixer<I, O> implements Mix<I, O> {
   readonly straySubjects = new Map<Motions<I>, StraySubjects<I>>();
   readonly strayAll = new Set<Motions<I>>();
   readonly playing = new Map<Motions<I>, number>();
+  /** Whether a voice cued here ever `calls` its patch on lanes; never cleared, so never wrong. */
+  anyCalls = false;
   /** How many voices in the list carry `subjects`. */
   naming = 0;
   /** The voices in the list that name no subjects, in voice order. */

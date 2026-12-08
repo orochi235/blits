@@ -8,6 +8,10 @@ export interface LaneHost<I, O> {
   readonly channels: readonly Channel<unknown>[];
   readonly names: readonly string[];
   readonly arrayNames: readonly string[];
+  /** Whether a voice cued on the mix ever `calls` its patch on lanes. */
+  readonly anyCalls: boolean;
+  /** Whether the mix is a read ahead's copy. */
+  readonly projecting: boolean;
   /** The mix itself, for its clock: a getter V8 does not inline would box `now` on return. */
   readonly clock: { readonly now: number; readonly frame: number };
   /** Why a voice's patch and spec cannot run on a lane, its channels aside; undefined where they can. */

@@ -412,7 +412,9 @@ function retiredWriters<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[
   const joining = new Set(touched);
   const kept = new Set<number>();
   const channels = lanes.host.channels;
-  // Run once a frame a voice retires, over every voice: `churn` spent 15% of its frame here.
+  // Run once a frame a voice retires, over every voice: `churn` spent 15% of its frame here. With
+  // no voice that `calls`, it can stop once each lost channel has a writer.
+  const asked = callsOff && (lanes.host.anyCalls || lanes.host.projecting);
   const voices = lanes.host.voices;
   for (let i = 0; i < voices.length; i++) {
     const v = voices[i] as Voice<I, O>;
@@ -421,8 +423,9 @@ function retiredWriters<I, O>(lanes: Lanes<I, O>, touched: readonly Voice<I, O>[
     for (let k = 0; k < slots.length; k++) {
       const slot = slots[k] as number;
       if (!lost.has(slot)) continue;
-      if (callsOff && calls(v, channels)) return true;
+      if (asked && calls(v, channels)) return true;
       kept.add(slot);
+      if (!asked && kept.size === lost.size) return false;
     }
   }
   return kept.size !== lost.size;

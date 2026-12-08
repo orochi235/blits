@@ -503,7 +503,10 @@ export function retire<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, at?: number):
   voice.state = 'done';
   if (motion !== undefined && asks(mix, motion, voice)) {
     motion.owner = null;
-    for (let i = mix.cued.length - 1; i >= 0; i--) {
+    // `playing` counts this voice until it leaves the list, so 1 means no other plays the motion
+    // here: the walk over every voice was 8% of `churn`. A read ahead's copy keeps no count.
+    const others = mix.projecting || (mix.playing.get(motion) ?? 0) > 1;
+    for (let i = others ? mix.cued.length - 1 : -1; i >= 0; i--) {
       const other = mix.cued[i];
       if (other?.motion !== motion || other.state === 'done') continue;
       motion.owner = mix.owner;

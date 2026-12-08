@@ -18,6 +18,7 @@ import { turnsOf } from '../fold/vec/axes.js';
 import { beforeRead, noteCue } from '../history/seek/cut.js';
 import { insertById } from '../history/sorted.js';
 import { record, taping, unplayable } from '../history/tape/tape.js';
+import { calls } from '../lanes/qualify.js';
 import { checkMarks } from '../marks/marks.js';
 import { scoredAdd } from '../marks/scored.js';
 import { handle } from '../mix/hosts.js';
@@ -388,6 +389,7 @@ function enter<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): void {
   }
   // In id order, which a voice cued again after later ones keeps by going in at its place.
   insertById(mix.cued, voice);
+  if (!mix.anyCalls && calls(voice, mix.channels)) mix.anyCalls = true;
   mix.markIx.add(mix, voice);
   scoredAdd(mix, voice);
   voice.sharing = mix.share?.shares(mix, voice) === true;

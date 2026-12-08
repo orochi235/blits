@@ -266,8 +266,13 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   that something still writes the retired voice's channels) cost `churn` 15% of its frame, asking
   each voice's `calls` afresh. That answer never changes, so the voice keeps it: `churn`
   1.503 → 1.199 ms, `swap` 2.802 → 2.552, `swapkeys` 2.000 → 1.702, against 1.028, 2.288 and 1.549
-  at `7eac013f` (`runs/2026-12-08-retired-writers.txt`). What is left is the walk itself, which
-  needs a count of each channel's writers to drop.
+  at `7eac013f` (`runs/2026-12-08-retired-writers.txt`).
+- **Two more walks over every voice a retirement**: the rest of `retiredWriters` (11% of `churn`)
+  and `retire` handing its motion to another voice playing it (`5d84478d`, 8%). The mix now notes
+  at cue whether any voice there `calls`; with none, `retiredWriters` stops once each lost channel
+  has a writer. `retire` looks for another voice only where `mix.playing` counts more than one on
+  the motion. `churn` 0.989 → 0.785 ms, against 0.724 at v1.8.2; `swap` and `swapkeys` unchanged
+  (`runs/2026-12-08-churn-walks.txt`).
 
 - **An object made for the cut each record a seek puts back** (`ebd7efb7`, a defect fix: a seek
   must find a subject at rest where it had rested then, even if it has risen since). `restedBy`
