@@ -14,7 +14,6 @@ const ctx = stage.getContext('2d') as CanvasRenderingContext2D;
 
 // blits' debug panel, over every mix the scenarios name, as on the site.
 const debug = new URLSearchParams(location.search).has('panel');
-if (debug) void import('@msb235/blits-panel').then(({ mount }) => mount());
 
 const SHOW_EVERY = 6;
 /** Frames one animation callback steps at most. */
@@ -149,6 +148,15 @@ async function tick(now: number): Promise<void> {
     drawGrid(ctx, buffer, w, h, range);
   }
   if (frame >= frames) replace(settings);
+}
+
+if (debug) {
+  try {
+    const { mount } = await import('@msb235/blits-panel');
+    mount();
+  } catch (error) {
+    console.error('Could not mount the blits panel', error);
+  }
 }
 
 pick.addEventListener('change', () => start(true));
