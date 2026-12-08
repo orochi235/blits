@@ -1,4 +1,4 @@
-import { Store } from '../../engine/history/seek/store.js';
+import type { Store } from '../../engine/history/seek/store.js';
 import { lastIndex } from '../../engine/history/sorted.js';
 import { reading } from '../../engine/mix/signals/reading.js';
 import { absent, Numbers } from '../../engine/subject/numbers.js';
@@ -176,7 +176,7 @@ export class Motions<I> {
    * By subject and frame, the stretches paged where a stretch still kept may be in force by the
    * same frame, which a store keeps one record of: paged again with them. Null until one is.
    */
-  paged: Map<I, Map<number, Paging>> | null = null;
+  paged: Store<I, Map<number, Paging>> | null = null;
   /** Whether the channel it was cued on holds a number; undefined until it is cued. */
   private holdsNumber: boolean | undefined = undefined;
   private channel = '';

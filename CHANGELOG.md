@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- The stretch paging cache releases object subjects when their host has no other reference to them.
+
 - A motion revived into the gone list can page further subject releases under its voice id.
 
 - Revived voices keep their explicit spatial bounds when a history store brings them back.

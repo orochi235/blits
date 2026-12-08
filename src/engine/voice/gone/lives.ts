@@ -9,6 +9,7 @@ import {
 import { type Motions, RunField } from '../../../values/motion/motions.js';
 import type { Frames } from '../../history/frames.js';
 import { type Cut, within } from '../../history/seek/cut.js';
+import { Store } from '../../history/seek/store.js';
 import { reading } from '../../mix/signals/reading.js';
 import { absent } from '../../subject/numbers.js';
 
@@ -338,7 +339,7 @@ export function prune<I>(this: Motions<I>, s: number): void {
     if (before !== undefined) for (const [seq, r] of before) if (open.has(seq)) still.set(seq, r);
     for (const [seq, r] of records) if (open.has(seq)) still.set(seq, r);
     if (still.size > 0) {
-      this.paged ??= new Map();
+      this.paged ??= new Store();
       this.paged.set(subject, still);
     } else this.paged?.delete(subject);
     owner.page(this.ownerId, 'stretch', subject, [...records.values()]);
