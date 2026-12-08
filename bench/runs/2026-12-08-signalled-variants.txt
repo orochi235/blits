@@ -1,0 +1,41 @@
+  waiting for room
+keiei  chosen: 2.8 cores free, 6.6G available (sh -c FRAMES=1500 bench/variants.sh ben…: 1 past run, worst 1.3 cores / 1.3G)
+  msb-uai  needs 2.0 cores, has 1.3 free
+  orochi   has 0.0 of its 12 cores free, too few to start on
+  studio   has 0.0 of its 10 cores free, too few to start on
+  teitou   queued jobs already hold 16.9 of this node's 17.0 cores
+  fleet    -72.1 cores spare: 3.9 free on 5 nodes, 74.0 wanted by 12 queued jobs, 2 held back for quick jobs
+  cost     up to 0 core-min (1.3 cores for 19s), displaces 0 core-min of other work
+  base   1ded6237
+  delta  2 file(s), 0 deleted
+  sent   1 new file(s), 1 already there
+  updated blits-wt1 on keiei at 9b34805d + 1 uncommitted file(s)
+  loaded 4.6s: sync blits check 2.3s, sync blits apply 0.9s, other 0.8s, sync blits diff 0.3s, start 0.2s, sync blits upload 0.1s, gate 0.0s
+  job    110e05ce on keiei
+
+onto: blits is already set up
+onto: playwright-browsers-790bd7c0596f is already set up
+built base
+built noblock
+built noprobed
+built nobound
+base            1/1  blend      N= 10000 V=3     5.615 ms/frame    187 ns/subject·voice  p50    4.846  p99   12.390  worst   21.056  first    42.5 ms  gc   88   36.1 ms    2045.0 kB/frame
+noblock         1/1  blend      N= 10000 V=3     5.048 ms/frame    168 ns/subject·voice  p50    4.751  p99    8.672  worst   13.039  first    52.3 ms  gc   88   33.4 ms    2044.6 kB/frame
+noprobed        1/1  blend      N= 10000 V=3     5.093 ms/frame    170 ns/subject·voice  p50    4.791  p99    8.353  worst   10.711  first    34.1 ms  gc   90   32.6 ms    2046.1 kB/frame
+nobound         1/1  blend      N= 10000 V=3     5.533 ms/frame    184 ns/subject·voice  p50    5.008  p99   10.019  worst   16.410  first    43.0 ms  gc   94   43.6 ms    2046.7 kB/frame
+base            1/1  blend      N= 10000 V=3     6.029 ms/frame    201 ns/subject·voice  p50    5.352  p99   10.090  worst   14.272  first    46.5 ms  gc   88   42.0 ms    2045.2 kB/frame
+noblock         1/1  blend      N= 10000 V=3     5.840 ms/frame    195 ns/subject·voice  p50    5.231  p99    9.640  worst   14.035  first    51.7 ms  gc   86   38.5 ms    2046.7 kB/frame
+noprobed        1/1  blend      N= 10000 V=3     5.583 ms/frame    186 ns/subject·voice  p50    5.138  p99    9.696  worst   13.993  first    43.7 ms  gc   87   34.6 ms    2044.8 kB/frame
+nobound         1/1  blend      N= 10000 V=3     5.166 ms/frame    172 ns/subject·voice  p50    4.788  p99    8.358  worst   12.436  first    34.2 ms  gc   86   36.1 ms    2045.5 kB/frame
+base            1/1  blend      N= 10000 V=3     5.184 ms/frame    173 ns/subject·voice  p50    4.783  p99    8.562  worst   11.778  first    34.5 ms  gc   88   33.9 ms    2047.1 kB/frame
+noblock         1/1  blend      N= 10000 V=3     5.338 ms/frame    178 ns/subject·voice  p50    4.916  p99    8.177  worst   11.954  first    35.0 ms  gc   86   35.6 ms    2045.0 kB/frame
+noprobed        1/1  blend      N= 10000 V=3     5.332 ms/frame    178 ns/subject·voice  p50    4.841  p99    8.952  worst   16.568  first    49.6 ms  gc   87   37.2 ms    2046.8 kB/frame
+nobound         1/1  blend      N= 10000 V=3     5.361 ms/frame    179 ns/subject·voice  p50    4.798  p99    9.291  worst   14.390  first    34.4 ms  gc   87   36.9 ms    2047.6 kB/frame
+base            1/1  blend      N= 10000 V=3     5.282 ms/frame    176 ns/subject·voice  p50    4.785  p99    9.102  worst   14.057  first    37.0 ms  gc   87   37.8 ms    2046.9 kB/frame
+noblock         1/1  blend      N= 10000 V=3     5.195 ms/frame    173 ns/subject·voice  p50    4.803  p99    8.980  worst   11.064  first    35.7 ms  gc   83   34.1 ms    2046.0 kB/frame
+noprobed        1/1  blend      N= 10000 V=3     5.986 ms/frame    200 ns/subject·voice  p50    5.172  p99   12.825  worst   26.349  first    34.3 ms  gc   86   38.0 ms    2043.9 kB/frame
+nobound         1/1  blend      N= 10000 V=3     5.159 ms/frame    172 ns/subject·voice  p50    4.726  p99    8.333  worst   14.517  first    45.8 ms  gc   91   34.4 ms    2045.4 kB/frame
+base            1/1  blend      N= 10000 V=3     5.254 ms/frame    175 ns/subject·voice  p50    4.755  p99    9.249  worst   11.979  first    35.2 ms  gc   86   35.8 ms    2046.0 kB/frame
+noblock         1/1  blend      N= 10000 V=3     5.297 ms/frame    177 ns/subject·voice  p50    4.835  p99    9.091  worst   13.562  first    38.0 ms  gc   85   35.9 ms    2044.2 kB/frame
+noprobed        1/1  blend      N= 10000 V=3     5.337 ms/frame    178 ns/subject·voice  p50    4.803  p99    8.711  worst   14.222  first    35.2 ms  gc   88   38.2 ms    2047.2 kB/frame
+nobound         1/1  blend      N= 10000 V=3     5.303 ms/frame    177 ns/subject·voice  p50    4.830  p99    8.481  worst   12.553  first    34.4 ms  gc   87   34.5 ms    2047.5 kB/frame
