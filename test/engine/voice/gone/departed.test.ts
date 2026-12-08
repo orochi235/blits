@@ -1,8 +1,12 @@
+import { createHistory as tape } from '@weasel-js/history';
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../../../../src/engine/fold/channels.js';
-import { mix } from '../../../../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../../../../src/engine/mix/mixer.js';
+import { transport } from '../../../../src/engine/time/transport/transport.js';
+import { departedMark } from '../../../../src/engine/voice/gone/departed.js';
 import type { Handle, Placement } from '../../../../src/types.js';
 import { patch } from '../../../../src/values/motion/patch.js';
+import { memoryStore } from '../../../store.js';
 
 interface Pose {
   x: number;
@@ -233,4 +237,97 @@ it('keeps the child’s owner-relative start when it leaves history during a pau
     anchor: { start: { of: 'short', mark: 'start', by: 300 } },
   });
   expect(startOf(m, h, 300)).toBe(580);
+});
+
+it('treats constructor as absent unless the departure really has that mark', () => {
+  const m = mix<Row, Pose>(K) as Mixer<Row, Pose>;
+  m.sync(0);
+  const a = m.cue({ patch: hold(100), name: 'plain' });
+  const b = m.cue({ patch: hold(100), name: 'marked', marks: { constructor: 50 } });
+  m.sync(200);
+  const end = (id: number) => [...m.departed.all].find((d) => d.id === id);
+  const plain = end(a.id);
+  const marked = end(b.id);
+  if (plain === undefined || marked === undefined) throw new Error('expected departures');
+  expect(departedMark(plain, 'constructor')).toBeUndefined();
+  expect(departedMark(marked, 'constructor')).toBe(50);
+});
+
+it('retains departed next marks within paged history for an anchor placed in the past', () => {
+  const m = mix<Row, Pose>(K, {
+    history: { ms: 5, every: 1, tape, store: memoryStore(), revive: () => ({ patch: hold(10) }) },
+    keyOf: (r) => r.id,
+  }) as Mixer<Row, Pose>;
+  m.sync(0);
+  for (const start of [0, 10, 20]) {
+    m.cue({ patch: hold(10), start, name: 'source', as: { kind: 'source', data: {} } });
+  }
+  for (const t of [10, 20, 30, 40, 50]) m.sync(t);
+  expect(m.gone).toHaveLength(0);
+  expect([...m.departed.all].map((d) => departedMark(d, 'end'))).toEqual([10, 20, 30]);
+  const follower = m.cue({
+    patch: hold(100),
+    loop: true,
+    name: 'follower',
+    anchor: { start: 15, out: { of: { name: 'source', resolver: 'next' }, mark: 'end' } },
+  });
+  expect(m.cued.find((v) => v.id === follower.id)?.outAt).toBe(20);
+});
+
+it('places a later mix using the departed next mark crossed in the current frame', () => {
+  const t = transport();
+  const a = mix<Row, Pose>(K, { transport: t });
+  const b = mix<Row, Pose>(K, { transport: t });
+  t.sync(0);
+  for (const start of [100, 200, 300]) {
+    const h = a.cue({ patch: hold(10), start, name: 'source', score: 'shared' });
+    h.fade({ over: 0 });
+  }
+  t.sync(150);
+  const h = b.cue({
+    patch: hold(100),
+    loop: true,
+    anchor: { start: { of: { score: 'shared', name: 'source', resolver: 'next' }, mark: 'start' } },
+  });
+  const start = () =>
+    b.marks(0, 400).find((k) => k.voice === h.id && k.mark === 'start')?.timestamp;
+  expect(start()).toBe(200);
+  t.sync(225);
+  expect(start()).toBe(200);
+  expect(h.state).toBe('live');
+});
+
+it('replaces a paged departure after seeking back before it left', async () => {
+  const build = () => ({ patch: hold(100) });
+  const m = mix<Row, Pose>(K, {
+    history: { ms: 25, every: 1, tape, store: memoryStore(), revive: build },
+    keyOf: (r) => r.id,
+  }) as Mixer<Row, Pose>;
+  m.sync(0);
+  const h = m.cue({ ...build(), name: 'source', as: { kind: 'source', data: {} } });
+  for (const at of [50, 100, 150, 200]) m.sync(at);
+  const ends = () =>
+    [...m.departed.all].filter((d) => d.id === h.id).map((d) => departedMark(d, 'end'));
+  expect(ends()).toEqual([100]);
+  await m.prepare(50);
+  m.seek(50);
+  expect(ends()).toEqual([]);
+  expect(h.state).toBe('live');
+  h.fade({ at: 50, over: 10 });
+  m.sync(300);
+  m.sync(350);
+  expect(ends()).toEqual([60]);
+});
+
+it('releases the old gone index as soon as a seek restores an empty gone list', () => {
+  const m = mix<Row, Pose>(K, { history: { ms: 1000, every: 1, tape } }) as Mixer<Row, Pose>;
+  m.sync(0);
+  m.sync(50);
+  m.cue({ patch: hold(10), name: 'soon gone' });
+  m.sync(100);
+  expect(m.goneIx.general).toHaveLength(1);
+  m.seek(25);
+  expect(m.gone).toHaveLength(0);
+  expect(m.goneIx.of).toBe(m.gone);
+  expect(m.goneIx.general).toHaveLength(0);
 });

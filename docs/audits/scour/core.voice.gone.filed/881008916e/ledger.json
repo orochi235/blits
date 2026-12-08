@@ -1,0 +1,970 @@
+{
+ "area": "core.voice.gone.filed",
+ "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+ "files": [
+  "src/engine/voice/gone/filed.ts",
+  "src/engine/voice/gone/gone.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.19840040000000003,
+   "minutes": 2.0176833333333333,
+   "at": "2026-12-07T17:13:21.819Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2579436,
+   "minutes": 2.1634166666666665,
+   "at": "2026-12-07T17:15:32.207Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.20423480000000002,
+   "minutes": 1.6300333333333334,
+   "at": "2026-12-07T17:17:10.589Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Queries for unrelated primitive subjects grow the long-group cache without bound",
+   "where": "src/engine/voice/gone/filed.ts:215 (Filed.ask)",
+   "severity": "medium",
+   "scenario": "Keep one voice naming 5,000 string IDs alive and repeatedly drop distinct unrelated IDs. Each miss stores the ID in the strong side of `seen`, and `off` never visits unrelated IDs. The IDs remain reachable even after the drops, for as long as at least one long group stays live.",
+   "size": "function",
+   "cause": "cached primitive misses have no removal path",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/drop.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D1",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D1",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Short named lists return gone voices in completion order",
+   "where": "src/engine/voice/gone/filed.ts:236 (Filed.under)",
+   "severity": "low",
+   "scenario": "Cue two voices naming the same subject and let the newer voice finish first. The gone index files the newer voice first and pushes the older voice after it. `get` returns that order directly for the short lists, so the callbacks reached by `drop` process them newest first despite the index's voice-order contract.",
+   "size": "function",
+   "cause": "direct entries are appended without preserving id order",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D2",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D2",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Rebuilding the gone index leaves voices attached to obsolete groups",
+   "where": "src/engine/voice/gone/gone.ts:57 (goneIndex)",
+   "severity": "medium",
+   "scenario": "Let many voices naming the same 1,024 subjects finish, then seek to a frame at which one of them is live and others are gone. Rebuilding files the still-gone voices into a new group but leaves the now-live voice's `goneGroup` pointing at the old group. Even if the gone siblings subsequently expire, the live voice keeps all the former siblings and their state reachable through that obsolete group.",
+   "size": "function",
+   "cause": "index replacement abandons groups without clearing voice back-references",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   },
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D3",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D3",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 1
+  },
+  {
+   "id": "D4",
+   "claim": "A failed store write can duplicate a voice and lose another from the gone list",
+   "where": "src/engine/voice/gone/gone.ts:136 (expireGone)",
+   "severity": "medium",
+   "scenario": "An expired described voice pages successfully, the following undescribed voice stays, and the store throws while paging a third voice. The loop has already overwritten the first slot with the undescribed voice while leaving its original slot intact. The first voice is missing from `mix.gone`, the undescribed voice appears twice, and the auxiliary indexes still describe the original list. Retrying the sync starts from inconsistent state.",
+   "size": "design",
+   "cause": "in-place compaction and handle detachment precede completion of fallible paging",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/gone/revive.ts"
+   ],
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   },
+   "carried": {
+    "area": "core.voice.gone",
+    "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+    "id": "D4",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.filed",
+     "commit": "9be5a1cbc710ce98c7eb573eb8c464c106b2be40",
+     "id": "D4",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   },
+   "firstOccasion": 3
+  },
+  {
+   "id": "D5",
+   "claim": "Retiring a sparsely queried wide group retains its entire subject list across idle syncs",
+   "where": "src/engine/voice/gone/filed.ts:154 (Filed.unfile)",
+   "severity": "medium",
+   "scenario": "Cue a voice naming a million subjects, look up one subject, and retire the voice without history. The dead group holds the entire list and membership map and queues a million store lookups even though it was filed under only one subject. The sweep takes hundreds of syncs to release the group and cannot release it while syncs are stopped. Cleanup should scale with the entries actually filed.",
+   "size": "design",
+   "cause": "sparse registration is discarded when scheduling removal",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A NaN subject prevents equivalent wide lists from sharing an index group",
+   "where": "src/engine/voice/gone/filed.ts:303 (equal)",
+   "severity": "low",
+   "scenario": "Repeatedly cue voices on the same array of 4,097 numeric keys, one of which is NaN. Named accepts NaN as a key, but each cue has a different list copy and this comparison rejects the matching NaN entries. Each voice gets its own group and the first lookup for each subject tests every group, although equivalent lists should share one.",
+   "size": "line",
+   "cause": "equality differs from subject key equality",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Rounding the scan cutoff can skip a voice already outside the history window",
+   "where": "src/engine/voice/gone/gone.ts:128 (expireGone)",
+   "severity": "low",
+   "scenario": "With a 1,000 ms window, seek to a frame after two voices have gone. Arrange for the lower-id voice to have retired at 1,000 ms and the higher-id one at 0.1 ms, so seek restores them in that order. At 1,000.1 ms the reach is slightly above 0.1 ms, but adding it to the stored slack (1,000 minus 0.1) rounds the cutoff to 1,000. The scan stops after the first voice, so the second is neither paged nor removed even though its timestamp is strictly below the reach.",
+   "size": "function",
+   "cause": "rounded time sum used as an exclusive scan bound",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Expiry keeps scanning for out-of-order voices after the disorder is gone",
+   "where": "src/engine/voice/gone/gone.ts:128 (expireGone)",
+   "severity": "medium",
+   "scenario": "With a two-hour history window, seek to a frame after an old low-id voice ended, while a higher-id voice that ended 90 minutes earlier is still in memory. The restored ID order establishes 90 minutes of slack. Let both expire and the gone list empty, then start churning short voices in chronological order. Expiry still scans up to 90 minutes of retained departures on every sync, even though the current list is chronological.",
+   "size": "design",
+   "cause": "expiry never resets or tightens the ordering bound",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Paging a general voice walks and copies every permanently retained general voice",
+   "where": "src/engine/voice/gone/gone.ts:47 (remove)",
+   "severity": "medium",
+   "scenario": "Use stored history and accumulate thousands of general voices cued without a descriptor. Then regularly cue and page short descriptor-backed general voices. The settled prefix skips the old voices in the expiry scan, but each page-out filters and reallocates the entire general index, including that growing prefix. The removal should cost work proportional to the general voices being removed.",
+   "size": "design",
+   "cause": "general index removal rebuilds the whole array",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Expiring a single named voice shifts the entire retained history",
+   "where": "src/engine/voice/gone/gone.ts:157 (expireGone)",
+   "severity": "medium",
+   "scenario": "Keep a steady stream of short voices on one subject with an in-memory history long enough to hold thousands of departures. When one old voice crosses the window each sync, the scan finds it near the front, but compaction copies every remaining voice one slot earlier. The frame cost grows with the full history size even for ordered departures and a single removal.",
+   "size": "design",
+   "cause": "front expiry compacts a dense array",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Repeated voices on the fifth wide subject list each create a separate group",
+   "where": "src/engine/voice/gone/filed.ts:239 (Filed.match)",
+   "severity": "medium",
+   "scenario": "Keep four voices active on four different lists of 5,000 subjects, then cue many voices on a fifth list of the same size. Even if these voices share the exact same Named list, its first group is appended after the first four and no subsequent cue can match it. Each new subject lookup then tests and files a separate group for each of those voices, so the index can hold one entry per subject per voice in the repeated cohort.",
+   "size": "design",
+   "cause": "a fixed candidate prefix excludes all later groups",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "Sweeping a group can leave its subject's gone voices out of ID order",
+   "where": "src/engine/voice/gone/filed.ts:259 (Filed.under)",
+   "severity": "medium",
+   "scenario": "For the same subject, let narrow voice 3 leave first, a 1,024-subject voice leave next, and narrow voice 1 leave last. The group splits the raw list into separately sorted runs. When history expires the wide voice and the sweep removes its group, the raw list is [3, 1]. Filed.get returns that order, and Mix.drop visits the gone voices in that order instead of [1, 3].",
+   "size": "function",
+   "cause": "insertion stops at group entries",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Seeking to an empty gone list can pin the discarded voices indefinitely",
+   "where": "src/engine/voice/gone/gone.ts:55 (goneIndex)",
+   "severity": "medium",
+   "scenario": "Use a tape-backed mix, let a wave of voices retire, and sync to populate the gone index. Seek back before their cues, branch, and keep syncing without retiring another voice or dropping a subject. The seek replaces mix.gone with an empty array. The expiration caller skips empty arrays, so the old GoneIndex.of, general entries, and live named groups keep the discarded voices and their records. The sweep only processes groups explicitly marked dead.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/mix/move.ts"
+   ],
+   "size": "function",
+   "cause": "replacement invalidation only runs on a later lookup",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Departed anchors lose the first or last cued voice when completion order differs",
+   "where": "src/engine/voice/gone/departed.ts:125 (DepartedIndex.hold)",
+   "severity": "medium",
+   "scenario": "Cue three voices named 'a' in order, with durations that make them finish in the order second, first, third. After all leave a mix without history, a 'first' query for 'a' resolves against the second voice because the first cued voice was overwritten as the previous last departure. If the finish order is first, third, second, a 'last' query likewise loses the third voice.",
+   "size": "function",
+   "cause": "retention uses departure order while resolution uses cue IDs",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D12",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D12",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D16",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.departed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D1",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Earliest and latest queries lose mark-time extrema after departure",
+   "where": "src/engine/voice/gone/departed.ts:78 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "Three voices named 'a' start at 100, 0, and 200 and finish at 300, 400, and 500 respectively. Once all have left a mix without history, an 'earliest' query for their 'start' returns 100 instead of 0. Giving the middle departure the latest start instead makes 'latest' return the wrong time. The middle voice can also be the only one that defines a queried inner mark.",
+   "size": "design",
+   "cause": "retained departure endpoints ignore individual marks and their times",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D13",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D13",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D17",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.departed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D2",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "Combined filters lose matches that are interior to each individual filter",
+   "where": "src/engine/voice/gone/departed.ts:83 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "Run five short voices to completion in cue order with name and tag pairs ('a', 'blue'), ('b', 'red'), ('a', 'red'), ('a', 'blue'), ('b', 'red'), all on the same score and writing the same channel. After they leave a mix without history, an anchor querying name 'a' and tag 'red' waits indefinitely. Its sole match was interior to every index bucket it occupied.",
+   "size": "design",
+   "cause": "independent filter endpoints cannot preserve filter intersections",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D14",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D14",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D18",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.departed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D3",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D17",
+   "claim": "A nested owner can leave its children's departed scopes behind",
+   "where": "src/engine/voice/gone/departed.ts:58 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "In a mix without history, let a short child finish under a nested owner that still holds a looping child. Then fade out the outer owner so both owners retire in the same pass. When the nested owner is added, the outer owner is already done, so the early return skips cleanup of the nested owner's scope. Repeating this with fresh owners retains the short child's record for each cycle.",
+   "size": "function",
+   "cause": "parent-state guard bypasses cleanup of the departing owner's own scope",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D15",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D15",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D19",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.departed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D4",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D18",
+   "claim": "Dropping owners leaves empty maps for their transient scores",
+   "where": "src/engine/voice/gone/departed.ts:92 (DepartedIndex.dropOwner)",
+   "severity": "medium",
+   "scenario": "Repeat creating an owner and running a short child on a fresh score before dropping the owner. Give each owner the same score and each child its own explicit score. Once the children have left and their owners are dropped, each child's score still occupies a key and an empty map in the departed index. Memory and the work of subsequent owner drops grow with all such scores even though they contain no departed voices.",
+   "size": "function",
+   "cause": "empty score maps are retained after the last owner is removed",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D16",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D16",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D20",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.departed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D5",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D19",
+   "claim": "Explicit score queries lose a child's marks when its owner leaves",
+   "where": "src/engine/voice/gone/departed.ts:87 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "Cue a short child named 'beat' on score 'music' and keep its owner alive with another child. After 'beat' leaves a mix without history, a top-level voice can anchor to its end with `{ after: { score: 'music', name: 'beat' } }`. Fade out the owner and cue the same anchor again. It now waits indefinitely even though an explicit score bypasses the owner restriction and the target's end is already known. The early return at line 59 also skips the record entirely when the owner retires in the same pass as the child.",
+   "size": "design",
+   "cause": "owner-based pruning also removes transport-wide score targets",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D17",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D17",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D21",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.departed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D6",
+       "sightings": [
+        1,
+        2,
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D20",
+   "claim": "A departed child's frozen mark drifts as its surviving owner's clock advances.",
+   "where": "src/engine/voice/gone/departed.ts:60 (DepartedIndex.add)",
+   "severity": "medium",
+   "scenario": "With no history, let a child under a still-playing owner start at owner time 100 and finish at 150. At mix time 200, change the owner's rate from 1 to 2 and cue a sibling to start 500 ms after the first child's start. The index saved mix time 100 at departure. The anchor converts that saved time using the owner's new clock, where mix time 100 maps to owner time 0, and schedules the sibling at owner time 500 instead of 600. A retained child is evaluated under the current owner clock before the conversion, so its start still maps to 100.",
+   "fix": [
+    "src/engine/time/place.ts"
+   ],
+   "size": "design",
+   "cause": "frozen mix-time marks are converted on a changed owner clock",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D18",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D18",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D22",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.departed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D7",
+       "sightings": [
+        2
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D21",
+   "claim": "A next anchor can lose its nearest future start after cancellations.",
+   "where": "src/engine/voice/gone/departed.ts:125 (DepartedIndex.hold)",
+   "severity": "low",
+   "scenario": "Cue three same-named clips with starts at 400, 200, and 600 ms. Cancel each before it starts with a zero-length fade, letting the mix prune them in that order before 200 ms. The index snapshots each scheduled start but discards the middle departure. A subsequent `next` query for the name's start at 100 ms picks 400 instead of 200, unlike the same query with the three gone clips still in history.",
+   "size": "design",
+   "cause": "departure endpoints do not preserve future mark candidates",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D19",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D19",
+     "sightings": [],
+     "from": {
+      "area": "core.voice.gone",
+      "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+      "id": "D23",
+      "sightings": [],
+      "from": {
+       "area": "core.voice.gone.departed",
+       "commit": "e36e43f395218ca0f00569827bad4b1f823136f9",
+       "id": "D8",
+       "sightings": [
+        3
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "D22",
+   "claim": "A departed child can lose a mark that becomes the next mark after its owner seeks",
+   "where": "src/engine/voice/gone/departed.ts:183 (DepartedIndex.put)",
+   "severity": "medium",
+   "scenario": "Let several children with the same signature leave under an owner that keeps playing. An intermediate child's mark is already behind mix time when the child is indexed, so the bucket drops the child if its other marks are also interior. Seek the owner back to before those marks and cue a query for the next occurrence of that mark from between the first two. The discarded child can now have the first upcoming occurrence, but only the retained extrema can answer. The departure index promises to read those marks on the owner's current clock.",
+   "size": "design",
+   "cause": "evicting movable marks using their current mix times",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D20",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D20",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D23",
+   "claim": "Distinct names and tags can collapse into one departure bucket",
+   "where": "src/engine/voice/gone/departed.ts:260 (keyOf)",
+   "severity": "low",
+   "scenario": "Cue otherwise identical voices with name and tags `(\"a\", [\"b\\u0000c\"])` on several voices and `(\"a\\u0000b\", [\"c\"])` on a middle voice. Both produce the same bucket key. Once all leave, the middle voice can lose all its places to the other signature. A query naming it then finds no departure even though it should. Joining tags with an unescaped separator also conflates a tag containing that separator with two separate tags.",
+   "size": "function",
+   "cause": "unescaped delimiters in the signature key",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D21",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D21",
+     "sightings": [
+      1,
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D24",
+   "claim": "Pausing an owner can erase a child's future mark from next queries",
+   "where": "src/engine/voice/gone/departed.ts:200 (pass)",
+   "severity": "medium",
+   "scenario": "Keep an owner alive with a looping child, then cue three same-name siblings with future starts at owner times 100, 200 and 300 and cancel them before they start. Pause the owner before 100 and let another voice depart. The three starts now map to infinity, so pass stops retaining them for next and the middle sibling loses its only index entry. Resume and query next start after 100 but before 200. The index returns 300 even though 200 again lies ahead.",
+   "size": "design",
+   "cause": "pruning uses a snapshot of a clock that can resume",
+   "confidence": "sure",
+   "fix": [
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D27",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D27",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "A stored voice can still answer anchors after a seek removes its cue",
+   "where": "src/engine/voice/gone/departed.ts:109 (add)",
+   "severity": "medium",
+   "scenario": "Cue a described voice named \"beat\" after the first frame, let it finish and page out, then prepare and seek to before its cue. On a new branch, cue a follower anchored after \"beat\" without recuing \"beat\". The seek parks the rebuilt voice and cuts its store records, but the departure has no frame provenance or rewind path. It still resolves the follower to the discarded future voice's end instead of waiting for a matching cue.",
+   "fix": [
+    "src/engine/history/seek/seek.ts",
+    "src/engine/history/tape/project.ts",
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "design",
+   "cause": "departed entries survive history cuts",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D28",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D28",
+     "sightings": [
+      2,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "Forgetting a child while its owner is paused permanently moves its start mark",
+   "where": "src/engine/voice/gone/departed.ts:92 (add)",
+   "severity": "medium",
+   "scenario": "Let a child start at owner time 100 and finish, pause its still-live owner at owner time 300, then let the child age out of history while the mix clock continues. The paused owner's clock inversion maps the child's start to the pause instant. The index converts that instant back to owner time 300 and stores it. After the owner resumes, a sibling anchoring to the departed child's start reads owner time 300 instead of 100.",
+   "fix": [
+    "src/engine/marks/marks.ts",
+    "src/engine/time/origin.ts",
+    "src/engine/voice/gone/departed.ts"
+   ],
+   "size": "function",
+   "cause": "converting a mark through a paused clock loses its original owner time",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D30",
+    "sightings": [
+     1,
+     3
+    ],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D30",
+     "sightings": [
+      2
+     ]
+    }
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Future-only departures stay resident after their marks pass",
+   "where": "src/engine/voice/gone/departed.ts:199 (DepartedIndex.pass)",
+   "severity": "medium",
+   "scenario": "Fade a burst of same-signature pending voices before their scheduled starts, then keep the mix running without further departures. After the starts pass, the ahead list and the public lookup set still hold the whole burst. Anchor lookups still scan it because `pass` only runs on a new departure.",
+   "fix": [
+    "src/engine/voice/gone/departed.ts",
+    "src/engine/time/resolve.ts"
+   ],
+   "size": "function",
+   "cause": "age-based pruning triggered only by insertion",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D31",
+    "sightings": [],
+    "from": {
+     "area": "core.voice.gone.revive",
+     "commit": "881008916e32e19893b796ff39b3eeb21b1d62c2",
+     "id": "D31",
+     "sightings": [
+      3
+     ]
+    }
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "Rewinding before a paged voice's departure leaves its discarded marks in the index.",
+   "where": "src/engine/voice/gone/departed.ts:218 (DepartedIndex.back)",
+   "severity": "medium",
+   "scenario": "Cue a pageable voice, let it finish at 100 and page out, then prepare and seek to a frame after its cue but before its finish. Fade it so it instead finishes at 60 and page it out again. The first departure survives because its cue predates the cut. A later anchor asking for that voice's last end still gets 100 because the new entry has the same ID and cannot replace the old entry in the last-ID slot. It should get 60.",
+   "fix": [
+    "src/engine/voice/gone/departed.ts",
+    "src/engine/history/seek/seek.ts"
+   ],
+   "size": "design",
+   "cause": "rewind filters departures by cue frame alone",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D33",
+    "sightings": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "A forgotten voice returns an inherited function for an absent custom mark named constructor.",
+   "where": "src/engine/voice/gone/departed.ts:68 (departedMark)",
+   "severity": "low",
+   "scenario": "Let a named voice without a custom mark called `constructor` leave memory, then cue a voice anchored to that mark by name. The forgotten voice returns the `Marks` constructor instead of an absent mark, and anchor arithmetic treats it as a time.",
+   "size": "line",
+   "cause": "inherited constructor on the marks prototype",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D37",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Departure pruning drops the next mark for a pending voice placed in the past.",
+   "where": "src/engine/voice/gone/departed.ts:205 (DepartedIndex.pass)",
+   "severity": "medium",
+   "scenario": "Three same-name voices with identical tags and writes end at 10, 20, and 30 and leave memory. After time 30, cue a voice with `anchor.start: 15` and an `anchor.out` that asks for the next end of that name. Placement fixes the pending start before resolving the out anchor, so the resolver searches from 15, but the departure index has already discarded the middle voice at 20 and returns 30.",
+   "size": "design",
+   "cause": "departure pruning uses a later cutoff than pending next queries",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D38",
+    "sightings": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "A source mix prunes a departed mark before a later mix on the same transport can use it as a start anchor.",
+   "where": "src/engine/voice/gone/departed.ts:205 (DepartedIndex.pass)",
+   "severity": "medium",
+   "scenario": "On the first mix of a transport, cue three same-signature voices on a named score with starts at 100, 200 and 300, then fade them all out before they start. At 150 cue a follower in the second mix anchored to the next start on that score. It picks 200. Sync straight to 225. The source mix prunes the middle departure before the follower's mix places it. The follower moves to 300 even though its pending placement is meant to find the 200 mark the current frame just passed.",
+   "fix": [
+    "src/engine/mix/move.ts",
+    "src/engine/time/transport/transport.ts"
+   ],
+   "size": "function",
+   "cause": "departure pruning runs before cross-mix placement finishes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "core.voice.gone.lives",
+    "commit": "72261d8dcc17dca8e02793ddec678bc5b3cf0c24",
+    "id": "D40",
+    "sightings": [
+     3
+    ]
+   }
+  }
+ ],
+ "carried": {
+  "area": "core.voice.gone",
+  "commit": "44b8f7d83e342017dbbdc71f4c8d7ea2566da688",
+  "occasions": [],
+  "after": 0
+ },
+ "lines": 470
+}

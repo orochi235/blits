@@ -110,7 +110,7 @@ describe('a group cued partway or backward', () => {
     expect(part).toMatchObject({ start: 50, pass: 400, passes: 0.5 });
   });
 
-  it('divides a member a group runs back by its own passes, from its end to its seek', () => {
+  it('divides a member a group runs back by its own passes through the cue', () => {
     const c = comp(
       [
         voice({
@@ -125,7 +125,7 @@ describe('a group cued partway or backward', () => {
       [group({ id: 'g', start: 0, rate: -1, seek: 3000 })],
     );
     const [clip] = drawn(c).clips;
-    expect(clip).toMatchObject({ start: 1250, pass: 1000, passes: 1.75 });
+    expect(clip).toMatchObject({ start: 1250, pass: 1000, passes: 2 });
     expect(clip?.into).toBeUndefined();
     if (clip) expect(passLines(clip, 5000)).toEqual([2250]);
   });
@@ -220,9 +220,9 @@ it('offers loop stops only for the part a reverse owner can play', () => {
   );
   const built = compile(scene, subjects);
   const [clip] = clipsOf(scene, subjects, { built }).clips;
-  expect(clip).toMatchObject({ passes: 1.25, stops: [0.75, 1.25] });
+  expect(clip).toMatchObject({ passes: 1.5, stops: [1, 1.5] });
   expect(applyEdit(scene, { clip: 'a', kind: 'passes', passes: 1.75 }, built)).toBe(scene);
-  expect(applyEdit(scene, { clip: 'a', kind: 'passes', passes: 1.25 }, built)).toBe(scene);
-  const shorter = applyEdit(scene, { clip: 'a', kind: 'passes', passes: 0.75 }, built);
+  expect(applyEdit(scene, { clip: 'a', kind: 'passes', passes: 1.5 }, built)).toBe(scene);
+  const shorter = applyEdit(scene, { clip: 'a', kind: 'passes', passes: 1 }, built);
   expect(shorter.voices[0]?.loop).toBe(1);
 });

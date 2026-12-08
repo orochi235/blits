@@ -199,8 +199,10 @@ function timeOf<I, O>(
     // holds it on the score's list for every query.
     const departed = score !== undefined && m.departed.hasScore(score);
     for (const d of m.departed.all) {
-      if (departedMatches(d, q, score, anywhere, owner))
-        forgotten.take(d.id, departedMark(d, mark), true);
+      if (!departedMatches(d, q, score, anywhere, owner)) continue;
+      const at = departedMark(d, mark);
+      if (resolver !== 'next' || (at !== undefined && at >= m.departed.nextFrom))
+        forgotten.take(d.id, at, true);
     }
     if (score === undefined || m.projecting || mix.projecting) {
       for (const v of [...m.gone, ...m.cued])

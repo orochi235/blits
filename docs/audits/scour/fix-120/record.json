@@ -1,0 +1,197 @@
+{
+ "run": 120,
+ "area": "apps.playground.blits.composition",
+ "commit": "2f0545b03c82e11ef6175cfcb2c88462f81f033d",
+ "on": "main",
+ "ledgerCommit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+ "size": 12,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T00:39:19.298Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "2f0545b03c82e11ef6175cfcb2c88462f81f033d",
+   "defects": [
+    {
+     "id": "D67",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D72",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D62",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D73",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D69",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D70",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D63",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D64",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/clip.ts"
+     ]
+    },
+    {
+     "id": "D66",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts"
+     ]
+    },
+    {
+     "id": "D65",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/course.ts"
+     ]
+    },
+    {
+     "id": "D71",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/composition.ts"
+     ]
+    },
+    {
+     "id": "D68",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/blits/stamps.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D67",
+     "verdict": "fixed",
+     "line": "[D67] (scour): fixed fc35248980 (guided)",
+     "sha": "fc35248980"
+    },
+    {
+     "id": "D72",
+     "verdict": "fixed",
+     "line": "[D72] (scour): fixed fc35248980 (guided)",
+     "sha": "fc35248980"
+    },
+    {
+     "id": "D62",
+     "verdict": "fixed",
+     "line": "[D62] (scour): fixed fc35248980 (guided)",
+     "sha": "fc35248980"
+    },
+    {
+     "id": "D73",
+     "verdict": "fixed",
+     "line": "[D73] (scour): fixed fc35248980 (guided)",
+     "sha": "fc35248980"
+    },
+    {
+     "id": "D69",
+     "verdict": "fixed",
+     "line": "[D69] (scour): fixed fc35248980 (guided)",
+     "sha": "fc35248980"
+    },
+    {
+     "id": "D70",
+     "verdict": "fixed",
+     "line": "[D70] (scour): fixed fc35248980 (guided)",
+     "sha": "fc35248980"
+    },
+    {
+     "id": "D63",
+     "verdict": "fixed",
+     "line": "[D63] (scour): fixed fc35248980 (guided)",
+     "sha": "fc35248980"
+    },
+    {
+     "id": "D64",
+     "verdict": "fixed",
+     "line": "[D64] (scour): fixed fc35248980 (guided)",
+     "sha": "fc35248980"
+    },
+    {
+     "id": "D66",
+     "verdict": "fixed",
+     "line": "[D66] (scour): fixed a46181b6ae (guided)",
+     "sha": "a46181b6ae"
+    },
+    {
+     "id": "D65",
+     "verdict": "fixed",
+     "line": "[D65] (scour): fixed a46181b6ae (guided)",
+     "sha": "a46181b6ae"
+    },
+    {
+     "id": "D71",
+     "verdict": "fixed",
+     "line": "[D71] (scour): fixed a46181b6ae (guided)",
+     "sha": "a46181b6ae"
+    },
+    {
+     "id": "D68",
+     "verdict": "fixed",
+     "line": "[D68] (scour): fixed a46181b6ae (guided)",
+     "sha": "a46181b6ae"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour120-apps.playground.blits.composition-b1",
+   "verify": {
+    "ok": true,
+    "files": 9,
+    "testFiles": {
+     "failed": 0,
+     "passed": 48,
+     "total": 48
+    },
+    "tip": "79bd562466fa6e223dadf55a40842ce6fa718a5d"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 11.164166666666667,
+   "guided": true
+  }
+ ],
+ "verifyRefused": "2026-12-08T00:47:28.635Z",
+ "relanded": "2026-12-08T00:50:31.101Z"
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { kit, sum, vec } from '../src/engine/fold/channels.js';
 import { mix } from '../src/engine/mix/mixer.js';
 import { fling, type PointerLike, type PointerTarget, track } from '../src/fling.js';
-import { glide } from '../src/values/motion/motion.js';
+import { glide, spring } from '../src/values/motion/motion.js';
 
 describe('track', () => {
   it('reads a steady pointer at its speed, in units per second', () => {
@@ -401,4 +401,153 @@ describe('fling, pointer by pointer', () => {
     off();
     expect(pushed).toEqual([0]);
   });
+});
+
+it('rejects a scale from an unmeasured element before attaching listeners', () => {
+  const { target, fns } = stage();
+  const { motion } = stub<number>(0);
+  expect(() => fling(target, motion, page, { scale: 100 / 0 })).toThrow(/finite scale/);
+  expect(fns.size).toBe(0);
+});
+
+it('takes a new press after pending capture was superseded by a nested target', () => {
+  const child = stage();
+  const parent = stage();
+  const inner = stub<number>(0).motion;
+  const outer = stub<number>(0).motion;
+  let captor: PointerTarget | undefined;
+  for (const { target } of [child, parent]) {
+    target.setPointerCapture = () => {
+      captor = target;
+    };
+    target.hasPointerCapture = () => captor === target;
+    target.releasePointerCapture = () => {
+      if (captor === target) captor = undefined;
+    };
+  }
+  fling(child.target, inner, page);
+  fling(parent.target, outer, page);
+  child.fire('pointerdown', 0, 0);
+  parent.fire('pointerdown', 0, 0);
+  parent.fire('pointerup', 10, 0);
+  child.fire('pointerdown', 20, 0, 0, 2);
+  child.fire('pointermove', 30, 15, 0, 2);
+  expect(inner.value).toBe(15);
+});
+
+it('takes a new press after a target without capture missed the release', () => {
+  const { motion, pushed } = stub<number>(0);
+  const { target, fire } = stage();
+  delete target.setPointerCapture;
+  fling(target, motion, page);
+  fire('pointerdown', 0, 0);
+  fire('pointermove', 10, 10);
+  fire('pointerdown', 20, 20, 0, 2);
+  fire('pointermove', 30, 25, 0, 2);
+  expect(motion.value).toBe(15);
+  expect(pushed).toEqual([0, 0, 0]);
+});
+
+it('leaves no pointer captured if reading the press bounds throws', () => {
+  const { motion, pushed } = stub<number>(0, [0, 100]);
+  const { target, fire, captured } = stage();
+  let ready = false;
+  motion.bounds = () => {
+    if (!ready) throw new Error('layout unavailable');
+    return [0, 100];
+  };
+  fling(target, motion, page);
+  expect(() => fire('pointerdown', 0, 0)).toThrow('layout unavailable');
+  expect(captured).toEqual([]);
+  ready = true;
+  fire('pointermove', 5, 15);
+  expect(pushed).toEqual([]);
+  expect(motion.value).toBe(0);
+  fire('pointerdown', 10, 0, 0, 2);
+  fire('pointermove', 20, 20, 0, 2);
+  expect(motion.value).toBe(20);
+});
+
+it('reads resized bounds on both movement and release', () => {
+  const { motion } = stub<number>(0, [0, 1000]);
+  const { target, fire } = stage();
+  let hi = 1000;
+  motion.bounds = () => [0, hi];
+  fling(target, motion, page, { give: 0 });
+  fire('pointerdown', 0, 0);
+  hi = 600;
+  fire('pointermove', 10, 900);
+  expect(motion.value).toBe(600);
+  hi = 500;
+  fire('pointerup', 20, 900);
+  expect(motion.value).toBe(500);
+});
+
+it('holds a moving spring at the pointer and sends it home on release', () => {
+  const g = spring<typeof page, Pose>('y', { from: 0, to: 100 });
+  const m = mix<typeof page, Pose>(K);
+  m.cue({ patch: g });
+  m.sync(0);
+  m.probe(page);
+  m.sync(50);
+  const caught = m.probe(page).y;
+  const { target, fire } = stage();
+  fling(target, g, page, { home: -20 });
+  fire('pointerdown', 50, 0);
+  m.sync(200);
+  expect(m.probe(page).y).toBeCloseTo(caught);
+  fire('pointermove', 200, 10);
+  m.sync(400);
+  expect(m.probe(page).y).toBeCloseTo(caught + 10);
+  fire('pointerup', 400, 10);
+  m.sync(10_000);
+  expect(m.probe(page).y).toBeCloseTo(-20);
+});
+
+it('returns a subject caught past the drag range to the edge on the direct inward path', () => {
+  const { motion } = stub<number>(1200, [0, 1000]);
+  const { target, fire } = stage();
+  fling(target, motion, page, { give: 120 });
+  fire('pointerdown', 0, 0);
+  fire('pointermove', 10, -200);
+  expect(motion.value).toBe(1000);
+  fire('pointermove', 20, -210);
+  expect(motion.value).toBe(990);
+});
+
+it('holds a subject caught just past reach when the pointer moves outward', () => {
+  const { motion } = stub<number>(1118.81, [0, 1000]);
+  const { target, fire } = stage();
+  fling(target, motion, page, { give: 120 });
+  fire('pointerdown', 0, 0);
+  fire('pointermove', 10, 200);
+  expect(motion.value).toBe(1118.81);
+});
+
+it.each(['pointerup', 'pointercancel'])('explicitly releases stand-in capture on %s', (event) => {
+  const { target, fire } = stage();
+  const { motion } = stub<number>(0);
+  const released: number[] = [];
+  target.releasePointerCapture = (id) => released.push(id);
+  const off = fling(target, motion, page);
+  fire('pointerdown', 0, 0, 0, 7);
+  fire(event, 10, 5, 0, 7);
+  off();
+  expect(released).toEqual([7]);
+});
+
+it('rejects a sample whose timestamp is invalid before the tracker clock initializes', () => {
+  const t = track();
+  expect(() => t.add(NaN, 0)).toThrow(/finite sample times/);
+  t.add(0, 0);
+  t.add(10, 10);
+  expect(t.velocity()).toBe(1000);
+});
+
+it('preserves a sub-millisecond slope at epoch timestamps', () => {
+  const t = track();
+  const base = 1_700_000_000_000;
+  t.add(base, 0);
+  t.add(base + 0.000244140625, 1);
+  expect(t.velocity()).toBe(4_096_000);
 });

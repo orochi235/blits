@@ -351,3 +351,24 @@ it('composites blend-mode color traces over the supplied stage accent', () => {
   expect(teal).toHaveLength(9);
   expect(red).not.toEqual(teal);
 });
+
+it('samples the audible weight of a still pending voice frozen before its cue', () => {
+  const c = comp([held('early', { start: 200, freeze: 'before' })]);
+  expect(coursesOf(c, subjects, 0, 21).get('early')?.weights[0]).toBe(1);
+});
+
+it('unwraps full turns between plotted samples using the intermediate frames', () => {
+  const c = {
+    ...comp([
+      held('spin', {
+        loop: true,
+        patch: { kind: 'fn', period: 500, writes: ['turn'], at: 'p => ({ turn: 360 * p })' },
+      }),
+    ]),
+    length: 1500,
+    rules: { turn: { rule: 'angle' as const } },
+  };
+  const track = coursesOf(c, subjects, 0, 4).get('spin');
+  expect(track?.channel).toBe('turn');
+  expect(track?.values?.map(Math.round)).toEqual([0, 360, 720, 1080]);
+});

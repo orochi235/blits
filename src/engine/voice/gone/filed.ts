@@ -23,19 +23,20 @@ export type GroupSlot = 'group' | 'goneGroup';
 export class Group<V> {
   voices: V[] = [];
   /**
-   * How far down `list` the group is listed; for a long one, under how many subjects `get` has
-   * listed it, and once it is dead, all of `list`, which the sweep walks.
+   * How many subjects have the group listed under them.
    */
   filed = 0;
+  /** The subjects a long group has actually been listed under. */
+  sparse: unknown[] | null = null;
   /** How far down `list` the sweep has taken a dead group off; -1 before it begins. */
   at = -1;
   /** A long group's place in the order long groups were made; -1 for a shorter one. */
   seq = -1;
 
   constructor(
-    readonly list: readonly unknown[],
+    public list: readonly unknown[],
     /** Whether `list` names a subject, for those it is not yet listed under. */
-    readonly has: (subject: never) => boolean,
+    public has: (subject: never) => boolean,
   ) {}
 }
 
@@ -66,6 +67,7 @@ export class Filed<I, V extends Filer<I>> {
   private readonly lists = new Store<I, (V | Group<V>)[]>();
   /** Groups a voice may still join, by how many subjects they name. */
   private readonly groups = new Map<number, Group<V>[]>();
+  private readonly byList = new WeakMap<readonly I[], Group<V>>();
   /** Groups listed under some subject: while none are, every list holds only voices. */
   private wide = 0;
   /** Dead groups still listed, oldest first, and how many subjects they are still listed under. */
@@ -112,6 +114,7 @@ export class Filed<I, V extends Filer<I>> {
     if (g === null) {
       const named = voice.named as { has(subject: I): boolean };
       g = new Group<V>(list, (s: I) => named.has(s));
+      this.byList.set(list, g);
       const same = this.groups.get(list.length);
       if (same === undefined) this.groups.set(list.length, [g]);
       else same.push(g);
@@ -121,6 +124,7 @@ export class Filed<I, V extends Filer<I>> {
         g.filed = list.length;
       } else {
         g.seq = this.made++;
+        g.sparse = [];
         this.long.push(g);
       }
     } else if (g.voices.length === 0) {
@@ -147,11 +151,12 @@ export class Filed<I, V extends Filer<I>> {
       long.splice(long.indexOf(g), 1);
       if (long.length === 0) this.seen = new Store();
       this.ungroup(g);
+      g.list = [];
+      g.has = () => false;
       if (g.filed === 0) {
         this.wide--;
         return;
       }
-      g.filed = g.list.length;
       g.at = 0;
     }
     this.dead.push(g);
@@ -172,7 +177,7 @@ export class Filed<I, V extends Filer<I>> {
         g.at = 0;
         this.ungroup(g);
       }
-      const list = g.list as readonly I[];
+      const list = (g.sparse ?? g.list) as readonly I[];
       const end = Math.min(g.filed, g.at + budget);
       this.off(list, g, g.at, end);
       budget -= end - g.at;
@@ -180,6 +185,7 @@ export class Filed<I, V extends Filer<I>> {
       g.at = end;
       if (end < g.filed) break;
       dead.shift();
+      g.sparse = null;
       this.wide--;
     }
   }
@@ -202,6 +208,7 @@ export class Filed<I, V extends Filer<I>> {
 
   /** Takes a group out of those a voice may join. */
   private ungroup(g: Group<V>): void {
+    this.byList.delete(g.list as readonly I[]);
     const same = this.groups.get(g.list.length) as Group<V>[];
     same.splice(same.indexOf(g), 1);
     if (same.length === 0) this.groups.delete(g.list.length);
@@ -225,6 +232,7 @@ export class Filed<I, V extends Filer<I>> {
         raw = [g];
         this.lists.set(subject, raw);
       } else raw.push(g);
+      g.sparse?.push(subject);
       g.filed++;
     }
     // Most subjects are named by the newest long group, and their list then says this alone.
@@ -234,9 +242,11 @@ export class Filed<I, V extends Filer<I>> {
 
   /** A group `list` may join: one naming the same subjects in the same order that is not being swept. */
   private match(list: readonly I[]): Group<V> | null {
+    const known = this.byList.get(list);
+    if (known !== undefined) return known;
     const same = this.groups.get(list.length);
     if (same === undefined) return null;
-    for (let k = 0; k < same.length && k < TRIED; k++) {
+    for (let k = same.length - 1; k >= Math.max(0, same.length - TRIED); k--) {
       const g = same[k] as Group<V>;
       if (g.at < 0 && equal(g.list, list)) return g;
     }
@@ -256,7 +266,7 @@ export class Filed<I, V extends Filer<I>> {
         list.push(entry);
         for (; k > 0; k--) {
           const e = list[k - 1] as V | Group<V>;
-          if (e instanceof Group || e.id < entry.id) break;
+          if (!(e instanceof Group) && e.id < entry.id) break;
           list[k] = e;
         }
         list[k] = entry;
@@ -300,6 +310,7 @@ function listedSince(raw: readonly unknown[] | undefined): number {
 function equal(a: readonly unknown[], b: readonly unknown[]): boolean {
   if (a === b) return true;
   const n = a.length;
-  for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false;
+  for (let i = 0; i < n; i++)
+    if (a[i] !== b[i] && !(Number.isNaN(a[i]) && Number.isNaN(b[i]))) return false;
   return true;
 }

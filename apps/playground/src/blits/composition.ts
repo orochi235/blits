@@ -161,7 +161,7 @@ export const FIT_PRESETS = {
 
 /** blits' `MixOptions` a composition may set; each unset one keeps the default `compile` gives. */
 export interface MixSettings {
-  /** A fixed interval for every `step`, ms, or `'off'` to step by the frame's gap. Default a frame. */
+  /** A fixed interval for every `step`, ms, or `'off'` to step by the frame's gap. Defaults to 1000/60 ms. */
   stepMs?: number | 'off';
   maxDt?: number;
   reduce?: boolean;
