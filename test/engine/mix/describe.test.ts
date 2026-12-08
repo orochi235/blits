@@ -170,6 +170,7 @@ describe('describe', () => {
     const got = byName(m.describe().voices, 'follow').anchor;
     expect(got).toEqual({ start: 500, end: { all: [{ after: { name: 'lead' } }] } });
     expect(Object.getPrototypeOf(got)).toBe(Object.prototype);
+    expect(Object.keys(got ?? {})).toEqual(['start', 'end']);
   });
 
   it('does not follow unrelated circular placement or query fields', () => {

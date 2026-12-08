@@ -7,7 +7,13 @@ const PARTS = ['enter', 'active', 'exit'] as const;
 function copyQuery(query: string | Query): string | Query {
   if (typeof query === 'string') return query;
   const { score, name, tag, writes, resolver } = query;
-  return { score, name, tag, writes, resolver };
+  return {
+    ...(score === undefined ? {} : { score }),
+    ...(name === undefined ? {} : { name }),
+    ...(tag === undefined ? {} : { tag }),
+    ...(writes === undefined ? {} : { writes }),
+    ...(resolver === undefined ? {} : { resolver }),
+  };
 }
 
 function copyAnchor(anchor: Anchor): Anchor;
@@ -17,19 +23,20 @@ function copyAnchor(anchor: number | Anchor): number | Anchor {
   if ('all' in anchor) return { all: Array.from(anchor.all, (member) => copyAnchor(member)) };
   if ('any' in anchor) return { any: Array.from(anchor.any, (member) => copyAnchor(member)) };
   const { by } = anchor;
-  if ('of' in anchor) return { of: copyQuery(anchor.of), mark: anchor.mark, by };
-  if ('after' in anchor) return { after: copyQuery(anchor.after), by };
-  if ('with' in anchor) return { with: copyQuery(anchor.with), by };
-  return { before: copyQuery(anchor.before), by };
+  const offset = by === undefined ? {} : { by };
+  if ('of' in anchor) return { of: copyQuery(anchor.of), mark: anchor.mark, ...offset };
+  if ('after' in anchor) return { after: copyQuery(anchor.after), ...offset };
+  if ('with' in anchor) return { with: copyQuery(anchor.with), ...offset };
+  return { before: copyQuery(anchor.before), ...offset };
 }
 
 function copyPlacement(placement: Placement): Placement {
   const { start, in: fadeIn, out, end } = placement;
   return {
-    start: start === undefined ? undefined : copyAnchor(start),
-    in: fadeIn === undefined ? undefined : copyAnchor(fadeIn),
-    out: out === undefined ? undefined : copyAnchor(out),
-    end: end === undefined ? undefined : copyAnchor(end),
+    ...(start === undefined ? {} : { start: copyAnchor(start) }),
+    ...(fadeIn === undefined ? {} : { in: copyAnchor(fadeIn) }),
+    ...(out === undefined ? {} : { out: copyAnchor(out) }),
+    ...(end === undefined ? {} : { end: copyAnchor(end) }),
   };
 }
 
