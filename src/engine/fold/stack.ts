@@ -1,6 +1,6 @@
 import type { Channel, Kit } from '../../types.js';
 import { copy, first } from '../mix/debug/clone.js';
-import { checkFoldCopy, ownProto } from './blank.js';
+import { checkFoldCopy, inherited, ownProto, plainDelta } from './blank.js';
 import { STOCK_BAND } from './channels.js';
 import { bound, merged } from './fold.js';
 
@@ -32,8 +32,10 @@ export function fold<O>(
     const w = given > 1 ? 1 : given;
     if (!(w > 0)) continue;
     const delta = deltas[i] as Record<string, unknown>;
+    const plain = plainDelta(delta);
     for (const key of names) {
-      const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
+      const read = delta[key];
+      const value = inherited(delta, key, read, plain) ? undefined : read;
       if (value === undefined) continue;
       const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
       if (channel.rest !== undefined && channel.scale)

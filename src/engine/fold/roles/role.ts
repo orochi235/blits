@@ -4,6 +4,7 @@ import type { Mixer } from '../../mix/mixer.js';
 import type { RoleKey } from '../../mix/signals/blend.js';
 import type { Subject } from '../../subject/subject.js';
 import type { Voice } from '../../voice/voice.js';
+import { inherited, plainDelta } from '../blank.js';
 import { markAxial, resolve, together } from '../vec/axes.js';
 import { memberValue } from '../vec/member-value.js';
 import { isWide } from '../vec/members.js';
@@ -134,11 +135,13 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
     const weight = k.mWeights[m] as number;
     if (weight <= 0) continue;
     const delta = k.mDeltas[m] as Record<string, unknown>;
+    const plain = plainDelta(delta);
     const slots = (k.mVoices[m] as Voice<I, O>).slots;
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i] as number;
       const key = this.names[slot] as string;
-      const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
+      const read = delta[key];
+      const value = inherited(delta, key, read, plain) ? undefined : read;
       if (value === undefined) continue;
       const channel = this.channels[slot] as Channel<unknown>;
       if (together(k, slot, this.turns[slot] as number)) {

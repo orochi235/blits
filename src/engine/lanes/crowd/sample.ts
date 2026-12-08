@@ -1,6 +1,7 @@
 import { between, left, progress } from '../../../values/motion/easing/tweened.js';
 import { RunFlag } from '../../../values/motion/laws/stretch.js';
 import { type Motions, RunField } from '../../../values/motion/motions.js';
+import { inherited } from '../../fold/blank.js';
 import { foldAxes, foldNumber } from '../../fold/channels.js';
 import { reading } from '../../mix/signals/reading.js';
 import { absent } from '../../subject/numbers.js';
@@ -308,7 +309,10 @@ export function move<I, O>(
   lane.deltas[p] = delta;
   data[o + Row.SAMPLED] = lanes.fills;
   data[o + Row.SEEKS] = voice.seeks;
-  if (w > 0) lanes.foldInto(ch, slot, Object.hasOwn(delta, ch.name) ? delta[ch.name] : undefined);
+  if (w > 0) {
+    const v = delta[ch.name];
+    lanes.foldInto(ch, slot, inherited(delta, ch.name, v) ? undefined : v);
+  }
 }
 
 /** The delta a motion voice's last sample for position `p` made, built from `samples`. */

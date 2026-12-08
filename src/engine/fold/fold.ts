@@ -8,7 +8,7 @@ import type { Mixer } from '../mix/mixer.js';
 import type { Subject } from '../subject/subject.js';
 import type { Share } from '../voice/records/everyone.js';
 import type { Voice } from '../voice/voice.js';
-import { exclusiveArray, ownProto } from './blank.js';
+import { exclusiveArray, inherited, ownProto, plainDelta } from './blank.js';
 import { foldNumber, isVec, numericOf } from './channels.js';
 import { indexed, near } from './rest-equality.js';
 import { clampIndexed } from './typed-bounds.js';
@@ -133,11 +133,13 @@ export function apply<I, O>(
   subject: I,
 ): void {
   const slots = voice.slots;
+  const plain = plainDelta(delta);
   let banded = false;
   for (let i = 0; i < slots.length; i++) {
     const slot = slots[i] as number;
     const key = this.names[slot] as string;
-    const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
+    const read = delta[key];
+    const value = inherited(delta, key, read, plain) ? undefined : read;
     if (value === undefined) {
       if (held.bands?.[i] === 1 && !this.passes(true, weight)) {
         held.bands[i] = 2;

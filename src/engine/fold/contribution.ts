@@ -19,6 +19,7 @@ import { slotOf } from '../voice/records/chain.js';
 import { originate, patchKeeps, voiceKeeps, waits } from '../voice/records/held.js';
 import { isRested } from '../voice/records/record.js';
 import { checkWrites, type Voice } from '../voice/voice.js';
+import { inherited, plainDelta } from './blank.js';
 import { numericOf } from './channels.js';
 import { type Key, restsAt } from './fold.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
@@ -652,8 +653,10 @@ export function isRest<I, O>(
   delta: Record<string, unknown>,
   writes: readonly (keyof O)[],
 ): boolean {
+  const plain = plainDelta(delta);
   for (const key of writes as readonly Key<O>[]) {
-    const value = Object.hasOwn(delta, key) ? delta[key] : undefined;
+    const read = delta[key];
+    const value = inherited(delta, key, read, plain) ? undefined : read;
     if (value !== undefined && !restsAt(this.kit[key] as Channel<unknown>, value)) return false;
   }
   return true;

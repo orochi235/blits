@@ -45,6 +45,26 @@ export function ownProto(pose: Record<string, unknown>): void {
   });
 }
 
+/** Whether a delta's prototype is `Object.prototype` or null; see `inherited`. Ask once a delta. */
+export function plainDelta(delta: object): boolean {
+  const proto = Object.getPrototypeOf(delta);
+  return proto === Object.prototype || proto === null;
+}
+
+/**
+ * Whether `value`, read as `delta[key]`, came from the delta's prototype rather than its own
+ * fields: a channel named for an inherited property (`toString`) reads nothing from a delta that
+ * leaves it out. A plain delta inherits only functions and `__proto__`'s prototype, so most reads
+ * skip `Object.hasOwn`, which cost every fold about 15% (bench/README.md). The caller reads
+ * `delta[key]` itself, so each read site keeps V8's lookup cache to its own channel names.
+ */
+export function inherited(delta: object, key: string, value: unknown, plain?: boolean): boolean {
+  if (value === undefined) return false;
+  const fromObject = typeof value === 'function' || value === Object.prototype;
+  if (!fromObject && (plain ?? plainDelta(delta))) return false;
+  return !Object.hasOwn(delta, key);
+}
+
 /** An in-place fold must receive a rest it can write into. */
 export function checkFoldCopy(channel: Channel<unknown>, key: PropertyKey): void {
   const rest = channel.rest;
