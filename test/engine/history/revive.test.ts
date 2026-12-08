@@ -229,10 +229,11 @@ it('archives send counts for a subject that left before its whole voice pages', 
 });
 
 it('prunes superseded paused stretches without changing the stretch before the pause', () => {
-  const m = mix<string, P>(K, { history: { ms: 100, tape } });
+  const store = memoryStore();
+  const m = mix<string, P>(K, { history: { ms: 100, tape, store } });
   const p = motion();
   m.sync(0);
-  m.cue({ patch: p });
+  const voice = m.cue({ patch: p });
   m.probe('a');
   m.sync(75);
   const before = m.probe('a').x;
@@ -249,6 +250,12 @@ it('prunes superseded paused stretches without changing the stretch before the p
   expect(stretches).toBeLessThan(60);
   expect(m.project(75).probe('a').x).toBe(before);
   expect(m.probe('a').x).toBe(150);
+  const runs = motionOf(p);
+  if (runs === undefined) throw new Error('expected a spring motion');
+  const back = pages(store, 'stretch', voice.id);
+  expect(runs.pack('a')?.stretches.some((s) => s.x0[0] === 5)).toBe(false);
+  runs.restretch('a', back);
+  expect(runs.pack('a')?.stretches.some((s) => s.x0[0] === 5)).toBe(true);
 });
 
 it('keeps open stretch pages in weak object-subject storage', () => {
