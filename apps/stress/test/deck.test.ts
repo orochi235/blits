@@ -10,6 +10,7 @@ const play = async (name: string, size: number, frames: number, seed = 1, lanes?
   for (let f = 0; f < frames; f++) {
     s.step(f);
     s.read(buf);
+    s.verify?.(f);
     trace.push(Array.from(buf));
     await null;
   }

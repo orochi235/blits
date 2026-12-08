@@ -1,5 +1,9 @@
 import { scenarios } from '@stress/registry';
-import { expect, test } from 'vitest';
+import { BONES } from '@stress/scenarios/rig/clips';
+import { angle } from '@stress/scenarios/rig/expect';
+import { draw } from '@stress/scenarios/rig/view';
+import { expect, test, vi } from 'vitest';
+import { Mixer } from '../../../src/engine/mix/mixer.js';
 
 const play = (name: string, size: number, frames: number, seed = 1, lanes?: boolean) => {
   const entry = scenarios[name];
@@ -10,6 +14,7 @@ const play = (name: string, size: number, frames: number, seed = 1, lanes?: bool
   for (let f = 0; f < frames; f++) {
     s.step(f);
     s.read(buf);
+    s.verify?.(f);
     trace.push(Array.from(buf));
   }
   return { s, trace };
@@ -35,4 +40,72 @@ test('the same seed plays the same bits, lanes on or off', () => {
   expect(a.trace.every((row, f) => row.every((v, k) => Object.is(v, b.trace[f]?.[k])))).toBe(true);
   a.s.close();
   b.s.close();
+});
+
+test('checks benchmark rotation columns after the measured read, without a second pull', async () => {
+  const pull = Mixer.prototype.pull;
+  const read = vi.spyOn(Mixer.prototype, 'pull').mockImplementation(function (
+    this: Mixer<unknown, unknown>,
+    subjects,
+    columns,
+  ) {
+    pull.call(this, subjects, columns);
+    (columns as { rot?: Float64Array }).rot?.set([1, 0, 0, 0]);
+  });
+  const rig = scenarios.rig?.make({ seed: 1, size: 0.01, frames: 1 });
+  if (!rig) throw new Error('missing rig');
+  try {
+    const out = new Float64Array(rig.width);
+    rig.step(0);
+    expect(read).not.toHaveBeenCalled();
+    rig.read(out);
+    expect(Array.from(out.subarray(0, 4))).toEqual([1, 0, 0, 0]);
+    rig.verify?.(0);
+    expect(read).toHaveBeenCalledOnce();
+    expect(rig.stats().checkedDuring).toBe(1);
+    expect(await rig.check()).toContainEqual({
+      kind: 'fail',
+      at: 0,
+      what: expect.stringContaining('rot reads [1, 0, 0, 0]'),
+    });
+  } finally {
+    rig.close();
+    read.mockRestore();
+  }
+});
+
+test('the angular oracle rejects malformed rotations even with a matching dot product', () => {
+  const identity = [0, 0, 0, 1];
+  expect(angle([0, 0, 0, -1], identity)).toBe(0);
+  expect(angle([0.01, 0, 0, 1], identity)).toBe(Infinity);
+  expect(angle([0, 0, 0, 0], identity)).toBe(Infinity);
+  expect(angle([0, 0, 0, NaN], identity)).toBe(Infinity);
+});
+
+test('rig drawing distinguishes reach heights and keeps animated joints in their row', () => {
+  function paint(raise: number) {
+    const ys: number[] = [];
+    const ctx = {
+      beginPath() {},
+      moveTo() {},
+      lineTo(_x: number, y: number) {
+        ys.push(y);
+      },
+      stroke() {},
+      arc() {},
+      fill() {},
+    } as unknown as CanvasRenderingContext2D;
+    const pose = new Float64Array(BONES * 3);
+    pose[12 * 3 + 1] = raise;
+    pose[8 * 3 + 1] = 0.15;
+    draw(ctx, 400, 80, 1, pose);
+    return ys;
+  }
+  const low = paint(0.5);
+  const mid = paint(1);
+  const high = paint(1.5);
+  expect(low[11]).toBeLessThan(mid[11] as number);
+  expect(mid[11]).toBeLessThan(high[11] as number);
+  expect(Math.min(...high)).toBeGreaterThan(0);
+  expect(Math.max(...high)).toBeLessThan(80);
 });

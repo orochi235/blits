@@ -45,7 +45,7 @@ export function wholeRecord(
     copied: false,
     base: undefined,
     slope: undefined,
-    ends: undefined,
+    keyDerivatives: undefined,
     kept: null,
     unkept: undefined,
     snaps: undefined,

@@ -39,6 +39,18 @@ describe('packing a keys patch', () => {
     );
     expect(got.runner.writes).toEqual(['v']);
   });
+  it('packs a patch-kit lerp as the receiving GPU channel without an explicit override', () => {
+    const k = keys<unknown, O>(
+      1000,
+      [
+        { at: 0, delta: { v: 0 } },
+        { at: 1, delta: { v: 1 } },
+      ],
+      { kit: { v: { ...v, lerp: (a, b, u) => a + (b - a) * u * u } } },
+    );
+    expect(pack(k)).toMatchObject({ runner: { writes: ['v'] } });
+  });
+
   it('packs tracks in writes order, each with its delay and its axes', () => {
     const k = keys<unknown, O>(
       500,
@@ -112,7 +124,7 @@ describe('packing a keys patch', () => {
     const kitted = keys<unknown, O>(1000, [{ at: 0, delta: { v: 1 } }], {
       kit: { v: last() as never },
     });
-    expect(pack(kitted)).toEqual({ why: 'v interpolates by its own lerp' });
+    expect(pack(kitted)).toHaveProperty('values');
   });
 });
 
@@ -143,8 +155,8 @@ it('packs independently constructed stock vector lerps but refuses an overridden
     { at: 1, delta: { p: [3, 4] } },
   ];
   expect(pack(keys<unknown, O>(1000, specs, { kit: { p: local } }))).toHaveProperty('values');
-  local.lerp = (a) => a;
-  expect(pack(keys<unknown, O>(1000, specs, { kit: { p: local } }))).toEqual({
+  const override = keys<unknown, O>(1000, specs, { lerpBy: () => (a) => a });
+  expect(pack(override)).toEqual({
     why: 'p interpolates by its own lerp',
   });
 });

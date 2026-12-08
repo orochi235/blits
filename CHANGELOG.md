@@ -32,6 +32,21 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 - Retiring voices release watched weight balls and update lane eligibility. Pulls retry failed bound searches and see position updates within the same frame.
 
 - Pulls preserve row order across overlapping columns, accept inherited output getters, and keep nested reads and mid-pull drops from overwriting their results or retarget history.
+- Retargeted keys preserve their incoming speed when the channel interpolates nonlinearly.
+
+- Copying a keys patch uses the same stop snapshot as the original, even if the author edits the input list.
+
+- Keyed voices interpolate through the receiving mix’s kit unless `lerpBy` overrides it. A patch kit still interpolates standalone samples.
+
+- Keyframe option callbacks type numeric channel names as strings, matching the names they receive.
+
+- Mutating a standalone keyframe sample’s array leaves later samples and playback intact.
+
+- For repeated keyframe phases, the last stop for each channel wins throughout playback.
+
+- Standalone keyframe reads return a channel named `__proto__` as an own property.
+
+- Sparse keyframes ignore inherited properties when reading channel stops.
 
 - Spatial mutators reject calls made after a transport drops the mix.
 

@@ -247,9 +247,11 @@ export interface Patch<I, O, S = void, H = unknown> {
    * `{ ...p, ease: 'linear' }` does, plays by its own.
    */
   readonly ease?: Easing;
-  easeBy?(channel: keyof O): Easing | undefined;
-  delayBy?(channel: keyof O): number;
-  lerpBy?(channel: keyof O): ((a: never, b: never, u: number) => unknown) | undefined;
+  easeBy?(channel: `${Exclude<keyof O, symbol>}`): Easing | undefined;
+  delayBy?(channel: `${Exclude<keyof O, symbol>}`): number;
+  lerpBy?(
+    channel: `${Exclude<keyof O, symbol>}`,
+  ): ((a: never, b: never, u: number) => unknown) | undefined;
   /**
    * What `wave` took, present on a `wave` patch. If a copy changes which channels have a depth,
    * its `writes` must match. Calling `wave` again sets the matching `writes` and `kit` for you.

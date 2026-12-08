@@ -268,9 +268,9 @@ export function keyed<I, O>(
     base = held.base;
   }
   const slope = voice.setting.pass === 0 ? held.slope : undefined;
-  let ends = held.ends;
-  if (slope !== undefined && base !== undefined && ends?.base !== base)
-    ends = held.ends = { base, list: [] };
+  let starts = held.keyDerivatives;
+  if (slope !== undefined && base !== undefined && starts?.base !== base)
+    starts = held.keyDerivatives = { base, list: [] };
   const delta = readKeys(
     voice.built as Built,
     held.phase,
@@ -281,7 +281,7 @@ export function keyed<I, O>(
     slope,
     voice.intos,
     voice.scratch,
-    slope === undefined ? undefined : ends?.list,
+    slope === undefined ? undefined : starts?.list,
   );
   held.delta = delta;
   if (voice.scratch.length > 0) voice.holder = held;

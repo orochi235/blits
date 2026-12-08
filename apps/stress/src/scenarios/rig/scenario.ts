@@ -164,10 +164,6 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
     const t = f * FRAME_MS;
     drive(t);
     m.sync(t);
-    if (during.has(f)) {
-      checkedDuring++;
-      checkpoint(f);
-    }
   }
 
   const phaseOf = (b: Bone, k: number, t: number) => {
@@ -206,7 +202,6 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
   function checkpoint(f: number): void {
     const t = f * FRAME_MS;
     checked++;
-    pulled();
     for (const b of bones) {
       const want = wantPos(b, t);
       let off = 0;
@@ -225,16 +220,17 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
       const ms = members(b, t);
       if (ms.filter((x, k) => k < CLIPS.length && x.w > 0).length === CLIPS.length) threeWay++;
       const want = roleBlend(ms);
-      const got = m.probe(b).rot as number[];
+      const got = rot.subarray(b.i * 4, b.i * 4 + 4);
       meanWorst = Math.max(meanWorst, angle(got, meanBlend(ms)));
       const off = angle(got, want);
       rotWorst = Math.max(rotWorst, off);
       if (off <= TOL) continue;
       if (++fails > MAX_FAILS) continue;
+      const difference = Number.isFinite(off) ? `${off} rad off` : 'not a unit quaternion';
       found.push({
         kind: 'fail',
         at: f,
-        what: `character ${b.char} bone ${b.bone}: rot reads [${got.join(', ')}], ${off} rad off; its role's members (${ms.map((x) => x.w.toFixed(4)).join(', ')}) blended as role.mdx says make [${want.join(', ')}]`,
+        what: `character ${b.char} bone ${b.bone}: rot reads [${got.join(', ')}], ${difference}; its role's members (${ms.map((x) => x.w.toFixed(4)).join(', ')}) blended as role.mdx says make [${want.join(', ')}]`,
       });
     }
   }
@@ -255,6 +251,12 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
       out.set(rot, 0);
       out.set(pos, n * 4);
     },
+    verify: (f) => {
+      if (during.has(f)) {
+        checkedDuring++;
+        checkpoint(f);
+      }
+    },
     stats: () => ({
       voices: m.voices().length,
       held,
@@ -269,6 +271,7 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
       for (let k = 0; k < CHECKS; k++) {
         const gap = 1 + pick.int(12);
         for (let g = 0; g < gap; g++) step(last + 1);
+        pulled();
         checkpoint(last);
       }
       if (fails > MAX_FAILS)

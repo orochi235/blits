@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Easing, Keyframe } from '../../../src/types.js';
@@ -43,16 +43,17 @@ function reference(
             ? 1
             : 0
           : Math.max(0, (phase * duration - delay) / (duration - delay));
-    const held: { at: number; value: unknown; ease?: (u: number) => number }[] = [];
-    if (base?.[channel] !== undefined) held.push({ at: 0, value: base[channel] });
+    const points: { at: number; value: unknown; ease?: (u: number) => number }[] = [];
+    if (base?.[channel] !== undefined) points.push({ at: 0, value: base[channel] });
     for (const stop of stops) {
       const value = stop.delta[channel];
       if (value === undefined) continue;
       if (base?.[channel] !== undefined && stop.at === 0) continue;
-      held.push({ at: stop.at, value, ease: stop.ease as ((u: number) => number) | undefined });
+      points.push({ at: stop.at, value, ease: stop.ease as ((u: number) => number) | undefined });
     }
-    if (held.length === 0) continue;
-    held.sort((x, y) => x.at - y.at);
+    if (points.length === 0) continue;
+    points.sort((x, y) => x.at - y.at);
+    const held = points.filter((pt, i) => pt.at !== points[i + 1]?.at);
     const first = held[0] as (typeof held)[number];
     const last = held[held.length - 1] as (typeof held)[number];
     if (ph <= first.at) out[channel] = first.value;
@@ -496,4 +497,134 @@ describe.each([true, false])('a host editing a pose probe handed it, lanes %s', 
     });
     expect(m.probe(s).x).toBeCloseTo(32, 9);
   });
+});
+
+it('does not invent inherited stops on sparse keyframe channels', () => {
+  const p = keys<null, { toString: number; opacity: number }>(100, [
+    { at: 0, delta: { toString: 0 } },
+    { at: 0.5, delta: { opacity: 1 } as Partial<{ toString: number; opacity: number }> },
+    { at: 1, delta: { toString: 10 } },
+  ]);
+  expect(p.at(0.5, null, {} as never)).toEqual({ toString: 5, opacity: 1 });
+});
+
+it('writes a __proto__ keyframe channel as an own delta property', () => {
+  const p = keys<null, { __proto__: number }>(100, [{ at: 0, delta: { ['__proto__']: 5 } }]);
+  const delta = p.at(0, null, {} as never);
+  expect(Object.hasOwn(delta, '__proto__')).toBe(true);
+  expect(Object.getOwnPropertyDescriptor(delta, '__proto__')?.value).toBe(5);
+  expect(Object.getPrototypeOf(delta)).toBe(Object.prototype);
+});
+
+it('uses the last declaration per channel at each keyframe phase', () => {
+  const p = keys<null, { x: number; opacity: number }>(100, [
+    { at: 0, delta: { x: 10, opacity: 1 } },
+    { at: 1, delta: { x: 30 } },
+    { at: 0.5, delta: { x: 10 } },
+    { at: 0, delta: { x: 20 } },
+    { at: 0.5, delta: { x: 30 } },
+    { at: 1, delta: { x: 50 } },
+  ]);
+  const sample = (u: number) => p.at(u, null, {} as never);
+  expect(sample(0)).toEqual({ x: 20, opacity: 1 });
+  expect(sample(0.25).x).toBe(25);
+  expect(sample(0.5).x).toBe(30);
+  expect(sample(0.75).x).toBe(40);
+  expect(sample(1).x).toBe(50);
+});
+
+it('isolates standalone keyframe outputs from subsequent playback', () => {
+  const p = keys<null, { x: number[] }>(100, [
+    { at: 0, delta: { x: [0, 2] } },
+    { at: 1, delta: { x: [10, 12] } },
+  ]);
+  const start = p.at(0, null, {} as never).x as number[];
+  const end = p.at(1, null, {} as never).x as number[];
+  start[0] = 90;
+  end[1] = 90;
+  expect(p.at(0, null, {} as never).x).toEqual([0, 2]);
+  expect(p.at(0.5, null, {} as never).x).toEqual([5, 7]);
+  expect(p.at(1, null, {} as never).x).toEqual([10, 12]);
+});
+
+it('passes reflected numeric channel names as strings to keyframe options', () => {
+  const p = keys<null, { 0: number; 1: number }>(
+    1000,
+    [
+      { at: 0, delta: { 0: 0, 1: 0 } },
+      { at: 1, delta: { 0: 10, 1: 10 } },
+    ],
+    {
+      delayBy: (channel) => {
+        expectTypeOf(channel).toEqualTypeOf<'0' | '1'>();
+        return channel === '0' ? 200 : 0;
+      },
+      easeBy: (channel) => {
+        expectTypeOf(channel).toEqualTypeOf<'0' | '1'>();
+        return channel === '1' ? 'linear' : undefined;
+      },
+    },
+  );
+  expectTypeOf<NonNullable<typeof p.lerpBy>>().parameter(0).toEqualTypeOf<'0' | '1'>();
+  expect(p.at(0.1, null, {} as never)).toEqual({ 0: 0, 1: 1 });
+});
+
+it.each([false, true])('uses the receiving mix lerp without an override, lanes %s', (lanes) => {
+  const scalar = sum();
+  const stops = [
+    { at: 0, delta: { x: 0 } },
+    { at: 1, delta: { x: 10 } },
+  ];
+  const squared = (a: number, b: number, u: number) => a + (b - a) * u * u;
+  const p = keys<string, { x: number }>(100, stops, {
+    kit: { x: { ...scalar, lerp: squared } },
+  });
+  const m = mix<string, { x: number }>(kit({ x: scalar }), { lanes });
+  expect(p.at(0.5, 'dot', {} as never).x).toBe(2.5);
+  m.cue({ patch: p, start: 0 });
+  m.sync(0);
+  m.sync(50);
+  expect(m.probe('dot').x).toBe(5);
+  if (lanes) expect(m.describe().voices[0]?.lane).toEqual({ on: true });
+});
+
+it('keeps copied keyframe patches independent of the authored stop list', () => {
+  const ease = { linear: [0, 1] };
+  const start = { at: 0, delta: { x: [0] } };
+  const end = { at: 1, delta: { x: [10] }, ease };
+  const stops = [start, end];
+  const p = keys<null, { x: number[] }>(100, stops);
+  end.delta.x[0] = 20;
+  end.at = 0.8;
+  ease.linear[1] = 0.5;
+  stops.push({ at: 1, delta: { x: [40] } });
+  const copied = { ...p };
+  expect(copied.at(0.5, null, {} as never)).toEqual(p.at(0.5, null, {} as never));
+  expect(copied.at(0.5, null, {} as never).x).toEqual([5]);
+  expect(copied.at(1, null, {} as never).x).toEqual([10]);
+});
+
+it('continues the incoming velocity when the keyframe channel lerp is nonlinear', () => {
+  const x = { ...sum(), lerp: (a: number, b: number, u: number) => a + (b - a) * u * u };
+  const m = mix<string, { x: number }>(kit({ x }), { lanes: false });
+  const mover = m.cue({
+    patch: patch<string, { x: number }>(0, () => ({ x: (m.now - 100) / 100 }), { writes: ['x'] }),
+    role: 'move',
+  });
+  m.sync(0);
+  m.probe('dot');
+  m.sync(100);
+  const start = m.probe('dot').x;
+  mover.weight = 0;
+  m.cue({
+    patch: keys<string, { x: number }>(1000, [{ at: 1, delta: { x: 100 } }]),
+    from: 'current',
+    role: 'move',
+    freeze: 'after',
+  });
+  m.sync(100.1);
+  const next = m.probe('dot').x;
+  expect((next - start) / 0.1).toBeCloseTo(0.01, 3);
+  m.sync(1100);
+  expect(m.probe('dot').x).toBe(100);
 });
