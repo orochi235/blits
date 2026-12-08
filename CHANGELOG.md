@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- For repeated keyframe phases, the last stop for each channel wins throughout playback.
+
 - Standalone keyframe reads return a channel named `__proto__` as an own property.
 
 - Sparse keyframes ignore inherited properties when reading channel stops.
