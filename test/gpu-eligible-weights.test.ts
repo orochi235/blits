@@ -100,6 +100,27 @@ describe('gpu eligibility of owners and weight signals', () => {
     );
   });
 
+  it('leaves a state initializer entirely to the CPU', () => {
+    let initialized = 0;
+    const m = mix<C, P>(K);
+    const key = {};
+    m.cue({
+      patch: wave,
+      subjects: cells,
+      loop: true,
+      weight: (_c: C, s) => s.keep(key, () => ++initialized) / 4,
+    });
+    m.sync(100);
+    const mixer = mixerOf(m) as unknown as Mixer<C, unknown>;
+    const answers = new Answers<C>(mixer);
+    answers.register(cells);
+    const reads = new Reads<C>();
+    expect(reads.read(mixer, held(m) as Voice<C, unknown>[], cells, answers)).toBe(false);
+    expect(initialized).toBe(0);
+    for (const cell of cells) m.probe(cell);
+    expect(initialized).toBe(2);
+  });
+
   it('gives a voice weighted per subject whose patch keeps state the reason a number weight gets', () => {
     const keeper = shaderPatch<C, P>(1000, {
       wgsl: 'out.y = phase;',

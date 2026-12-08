@@ -1,7 +1,21 @@
+import { gpu, gpuOf } from '../../src/gpu/engine.js';
+import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { Easing } from '../../src/index.js';
-import { agree, N, NEGATIVE, rank, type Script, STAGGER } from './agree.js';
-import { test } from './harness.js';
-import { KINDS, STACKED } from './kinds.js';
+import {
+  agree,
+  type C,
+  CELLS,
+  fieldsOf,
+  type Kind,
+  make,
+  N,
+  NEGATIVE,
+  rank,
+  type Script,
+  STAGGER,
+} from './agree.js';
+import { close, readBack, test } from './harness.js';
+import { KINDS, MOTIONS, STACKED } from './kinds.js';
 
 const TIMES = [1, 250, 999, 1000, 1700, 4100];
 
@@ -200,3 +214,74 @@ const roles = CASES.find(([n]) => n.startsWith('staggered role members')) as [st
 test(`stagger (${STACKED.name}, named): ${roles[0]}`, (d) => agree(d, STACKED, roles[1], true));
 test(`stagger (${STACKED.name}, asked as met): ${roles[0]}`, (d) =>
   agree(d, STACKED, roles[1], false));
+
+/** A shader with different values at the start and end of each pass, including the first. */
+const clockKind: Kind = {
+  ...(KINDS[0] as Kind),
+  name: 'phase and pass shader',
+  period: 100,
+  patch: () =>
+    shaderPatch<C, { v: number }>(100, {
+      wgsl: 'out.v = 1.0 + phase + 2.0 * f32(pass_index);',
+      at: (phase, _subject, setting) => ({ v: 1 + phase + 2 * setting.pass }),
+      writes: ['v'],
+    }),
+};
+
+test('an indefinite staggered shader still has phase and pass zero', (device) =>
+  agree(
+    device,
+    {
+      ...clockKind,
+      period: 0,
+      patch: () =>
+        shaderPatch<C, { v: number }>(Infinity, {
+          wgsl: 'out.v = 1.0 + phase + 2.0 * f32(pass_index);',
+          at: (phase, _subject, setting) => ({ v: 1 + phase + 2 * setting.pass }),
+          writes: ['v'],
+        }),
+    },
+    {
+      cues: [{ stagger: (c) => c.id }],
+      times: [50, 100, 300],
+    },
+    true,
+  ));
+
+test('a stagger at five hours keeps its first millisecond and local phase', async (device) => {
+  const { m } = make(
+    clockKind,
+    [{ stagger: (c) => 18_000_001 + (c.id % 2) }],
+    true,
+    gpu({ device }),
+  );
+  const side = gpuOf(m);
+  side.subjects(CELLS, fieldsOf);
+  side.channel('v');
+  await side.ready;
+  for (const [now, expected] of [
+    [18_000_000, [0, 0]],
+    [18_000_001, [1, 0]],
+    [18_000_002, [1.01, 1]],
+    [18_000_003, [1.02, 1.01]],
+  ] as const) {
+    m.sync(now);
+    const ch = side.channel('v');
+    if (ch === null) throw new Error('expected a GPU shader');
+    const read = await readBack(device, ch.buffer, ch.offset, N * 4);
+    for (let i = 0; i < N; i++)
+      close(read[i] as number, expected[i % 2] as number, `frame ${now} row ${i}`);
+  }
+  m.close();
+});
+
+test('a stagger at five hours keeps local motion time', (device) =>
+  agree(
+    device,
+    MOTIONS[0] as Kind,
+    {
+      cues: [{ stagger: (c) => 18_000_001 + c.id }],
+      times: [18_000_000, 18_000_001, 18_000_070, 18_000_400],
+    },
+    true,
+  ));

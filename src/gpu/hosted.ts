@@ -68,7 +68,7 @@ export interface HostVoice<I> {
   readonly voice: Voice<I, unknown>;
   readonly reach: Uint32Array | null;
   readonly weigh: Weighs;
-  readonly reads: Float32Array | null;
+  readonly reads: Float64Array | null;
 }
 
 /** The setting `at` is handed here: its own, so `keep` and `send` reach nothing on the CPU. */
@@ -176,7 +176,7 @@ export class Hosted {
     const slots = layout.slots.filter((slot) => writes.includes(slot.name));
     for (let i = 0; i < list.length; i++) {
       if (!reaches(reach, i)) continue;
-      const weight = weighed(weigh.base * (reads?.[i] ?? 1), weigh.faded, 1);
+      const weight = weighed(reads?.[i] ?? weigh.base, weigh.faded, 1);
       if (silent(voice, weight)) continue;
       s.weight = weight;
       const delta = voice.patch.at(phase, list[i] as I, s as never) as Record<string, unknown>;

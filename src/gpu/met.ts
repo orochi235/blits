@@ -31,6 +31,7 @@ export class Met<I> {
   constructor(
     private readonly mix: Mixer<I, unknown>,
     answers: () => Answers<I>,
+    dropped?: (row: number) => void,
   ) {
     this.hook = (voice, subject) => {
       const mark = this.marks.get(voice);
@@ -48,8 +49,10 @@ export class Met<I> {
       return reaches(reach, i) ? (delays?.[i] ?? 0) : undefined;
     };
     this.drop = (subject) => {
-      if (answers().index(subject) !== undefined)
-        this.dropped.set(subject, { fold: this.folds, seq: mix.seq });
+      const row = answers().index(subject);
+      if (row === undefined) return;
+      this.dropped.set(subject, { fold: this.folds, seq: mix.seq });
+      dropped?.(row);
     };
     this.forgot = (voice, subject) => answers().forget(voice, subject);
     mix.unheld = this.hook;

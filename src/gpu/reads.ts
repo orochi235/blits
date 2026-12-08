@@ -7,7 +7,7 @@ import { type Laid, lay } from './lay.js';
 import { elapsedOf } from './table.js';
 import { reaches } from './unread.js';
 import type { GpuBuffer, GpuDevice } from './webgpu.js';
-import { KEEPS, perSubject, SENDS } from './weight.js';
+import { baseOf, KEEPS, perSubject, SENDS } from './weight.js';
 import { MAX_F32 } from './wgsl/literal.js';
 
 /**
@@ -43,7 +43,8 @@ const fromOf = (stepped: number, probed: number, now: number): number =>
  * Where a subject first read at `now` counts from, as `meet` has it: its start, or now for one shown
  * frozen before it.
  */
-const metAt = (since: number, now: number): number => (since < now ? since : now);
+const metAt = (since: number, now: number, freezesBefore: boolean): number =>
+  since < now || (since > now && !freezesBefore) ? since : now;
 
 /** The setting a read passes its signal: its own, so `keep` and `send` reach nothing on the CPU. */
 interface ReadSetting {
@@ -58,8 +59,10 @@ interface ReadSetting {
   send(event: unknown): void;
 }
 
+const REFUSED = Symbol('gpu weight signal refused');
+
 const stored = (x: number): number =>
-  Number.isNaN(x) ? 0 : x === Infinity ? MAX_F32 : x === -Infinity ? -MAX_F32 : Math.fround(x);
+  Number.isNaN(x) ? 0 : Math.fround(Math.max(-MAX_F32, Math.min(MAX_F32, x)));
 
 /**
  * Each folded voice's weight signal read per subject on the CPU, by registration order, laid end
@@ -87,17 +90,16 @@ export class Reads<I> {
     weight: 0,
     state: undefined,
     host: undefined,
-    keep: <K>(_owner: object, init: () => K): K => {
+    keep: () => {
       this.refuse(KEEPS);
-      return init();
+      throw REFUSED;
     },
     send: () => this.refuse(SENDS),
   };
 
   private refuse(why: string): void {
     const s = this.reading;
-    if (s === null) return;
-    if (!this.refused.has(s)) this.refused.set(s, why);
+    if (s !== null && !this.refused.has(s)) this.refused.set(s, why);
     this.refusedNow = true;
   }
 
@@ -138,6 +140,10 @@ export class Reads<I> {
 
   /** Moves each voice's reads from the subjects in `was` to the same subjects in `list`. */
   relist(was: readonly I[], list: readonly I[]): void {
+    if (list.length === 0) {
+      this.clear();
+      return;
+    }
     this.by.clear();
     this.placed = [];
     this.length = 0;
@@ -157,6 +163,16 @@ export class Reads<I> {
       held.steps = steps;
       held.probes = probes;
       this.held.set(voice, held);
+    }
+  }
+
+  /** A dropped subject counts from its own origin if it is read again. */
+  drop(row: number): void {
+    for (const held of this.held.values()) {
+      const n = held.values.length;
+      held.steps ??= new Float64Array(n).fill(held.stepped);
+      held.probes ??= new Float64Array(n).fill(held.probed);
+      held.steps[row] = held.probes[row] = Number.NaN;
     }
   }
 
@@ -195,8 +211,11 @@ export class Reads<I> {
       this.setting.host = voice.setting.host;
       this.reading = voice.spec.weight as Signal<I>;
       try {
+        if (!this.by.has(voice)) this.resume(voice, held, list);
         if (delays === null && held.steps === null) this.readAlike(mix, voice, held, list, reach);
         else this.readApart(mix, voice, held, list, reach, delays);
+      } catch (error) {
+        if (error !== REFUSED) throw error;
       } finally {
         this.reading = null;
       }
@@ -207,6 +226,23 @@ export class Reads<I> {
         if (!by.has(voice) && !mix.cued.includes(voice) && !mix.gone.includes(voice))
           this.held.delete(voice);
     return !this.refusedNow;
+  }
+
+  /** Continue a subject's step from its more recent CPU probe after a fallback. */
+  private resume(voice: Voice<I, unknown>, held: Held, list: readonly I[]): void {
+    let { steps, probes } = held;
+    for (let row = 0; row < list.length; row++) {
+      const cpu = voice.subjects.get(list[row] as I);
+      if (cpu === undefined || !cpu.reaches) continue;
+      const prior = probes === null ? held.probed : (probes[row] as number);
+      if (!(cpu.probed > prior || Number.isNaN(prior))) continue;
+      steps ??= new Float64Array(list.length).fill(held.stepped);
+      probes ??= new Float64Array(list.length).fill(held.probed);
+      steps[row] = cpu.stepped;
+      probes[row] = cpu.probed;
+    }
+    held.steps = steps;
+    held.probes = probes;
   }
 
   /** A voice with no delays, every subject's `dt` the same as its records' are. */
@@ -225,7 +261,8 @@ export class Reads<I> {
       precise.fill(0);
       return;
     }
-    if (Number.isNaN(held.stepped)) held.stepped = metAt(mix.sinceOf(voice, 0), now);
+    if (Number.isNaN(held.stepped))
+      held.stepped = metAt(mix.sinceOf(voice, 0), now, voice.freezesBefore);
     held.stepped = fromOf(held.stepped, held.probed, now);
     held.probed = now;
     const s = this.setting;
@@ -234,13 +271,14 @@ export class Reads<I> {
     s.elapsed = elapsed;
     s.pass = passAt(elapsed, voice.duration, voice.passes);
     const signal = voice.spec.weight as Signal<I>;
+    const base = baseOf(voice);
     for (let i = 0; i < list.length; i++) {
       if (!reaches(reach, i)) {
         values[i] = precise[i] = 0;
         continue;
       }
       s.weight = 0;
-      const weight = signal(list[i] as I, s as never);
+      const weight = signal(list[i] as I, s as never) * base;
       precise[i] = weight;
       values[i] = stored(weight);
     }
@@ -268,6 +306,7 @@ export class Reads<I> {
     const s = this.setting;
     s.timestamp = now;
     const signal = voice.spec.weight as Signal<I>;
+    const base = baseOf(voice);
     let alike = delays === null;
     let common = Number.NaN;
     for (let i = 0; i < n; i++) {
@@ -283,7 +322,8 @@ export class Reads<I> {
         continue;
       }
       let stepped = steps[i] as number;
-      if (Number.isNaN(stepped)) stepped = metAt(mix.sinceOf(voice, delay), now);
+      if (Number.isNaN(stepped))
+        stepped = metAt(mix.sinceOf(voice, delay), now, voice.freezesBefore);
       stepped = fromOf(stepped, probes[i] as number, now);
       steps[i] = stepped;
       probes[i] = now;
@@ -295,7 +335,7 @@ export class Reads<I> {
       s.elapsed = elapsed;
       s.pass = passAt(elapsed, voice.duration, voice.passes);
       s.weight = 0;
-      const weight = signal(list[i] as I, s as never);
+      const weight = signal(list[i] as I, s as never) * base;
       precise[i] = weight;
       values[i] = stored(weight);
     }
@@ -312,7 +352,7 @@ export class Reads<I> {
     return this.by.get(voice)?.values ?? null;
   }
 
-  /** The unrounded reads used to decide whether a motion's changes commit. */
+  /** Signal reads times the voice weight in f64, used when preparing a subject on the CPU. */
   preciseOf(voice: Voice<I, unknown>): Float64Array | null {
     return this.by.get(voice)?.precise ?? null;
   }

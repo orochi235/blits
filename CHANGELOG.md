@@ -52,6 +52,21 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 - Input changes do not call wake listeners during a sync, and muting wakes listeners after every voice has been muted.
 - Motion previews use the subject's clock for first-read changes and apply sleeping changes after others booked for the wake. Backdated changes preserve historical stretches, survive retry after a callback fails, and keep changes queued by release callbacks.
+- WebGPU rebases large stagger delays to preserve the start and phase of nearby subjects. A stagger whose delay spread exceeds 2^24 ms stays on the CPU.
+
+- A GPU weight signal is multiplied by its voice’s weight before narrowing to f32, preserving small but representable contributions.
+
+- Children folded on the GPU see changes to an owner’s input weight within the same frame.
+
+- GPU eligibility leaves a weight signal’s state initializer for the CPU to run once per subject.
+
+- A GPU weight signal continues from the subjects the CPU probed while its channel was on the CPU.
+
+- Dropping a subject clears its GPU weight timing while its registered peers keep theirs.
+
+- GPU weight signals count their first step from the same origin as the CPU while a voice fades back through its start.
+
+- Unregistering all GPU subjects releases their per-subject weight records.
 
 - Ramp clocks find shallow, reversing, and stopping crossings at the times they actually read them. Rebasing before a scheduled ramp preserves its start, and backward loops read the start of an exact pass.
 - Rising after a backdated fade keeps the fade-in weight at the point where it stopped.

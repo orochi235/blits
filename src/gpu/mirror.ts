@@ -152,16 +152,17 @@ export class Mirror<I> {
   prepare(
     t: number,
     horizon: number,
-    opts: { holds?: boolean; unread?: (row: number) => boolean } = {},
+    opts: { holds?: boolean; unread?: (row: number) => boolean; delayAnchor?: number } = {},
   ): void {
-    const { holds = false, unread } = opts;
+    const { holds = false, unread, delayAnchor = 0 } = opts;
+    const anchored = t - delayAnchor;
     const m = this.motions;
     if (m.listener !== this.listen) {
       warnOnce(m, SHARED);
       this.number();
       this.watch();
     } else this.recheck();
-    const step = this.anchors.step(t, this.list.length);
+    const step = this.anchors.step(anchored, this.list.length);
     if (step === 'all') {
       this.all = true;
       if (!this.rewrite) this.shift(0, this.list.length);
@@ -201,7 +202,7 @@ export class Mirror<I> {
       for (let row = 0; row < this.list.length; row++) this.write(row, this.at(row, t, holds));
       this.rewrite = false;
     } else for (const row of this.dirty) this.write(row, this.at(row, t, holds));
-    const times = this.anchors.times(t);
+    const times = this.anchors.times(anchored);
     if (!Object.is(times[0], this.times[0]) || !Object.is(times[1], this.times[1])) {
       this.times = times;
       this.vals = this.packed.slice();
