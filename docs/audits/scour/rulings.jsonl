@@ -1008,3 +1008,5 @@
 {"area":"core.mix.plot","commit":"a249d444e96f11b6933ec36b81d8dbd98789b0ef","id":"D8","ruling":"fixed","why":"Plotting invalidates the sampling frame.","in":"f1bc3b9d","date":"2026-12-08T03:16:43.192Z"}
 {"area":"core.mix.plot","commit":"a249d444e96f11b6933ec36b81d8dbd98789b0ef","id":"D9","ruling":"fixed","why":"Grid rebuild resets the unused tail of its home array.","in":"9e7270f4","date":"2026-12-08T03:16:44.446Z"}
 {"area":"core.mix.plot","commit":"a249d444e96f11b6933ec36b81d8dbd98789b0ef","id":"D10","ruling":"fixed","why":"Carried signals check the originating mix.","in":"38b1501b","date":"2026-12-08T03:16:45.913Z"}
+{"area":"apps.stress.scenarios","commit":"4a9a0d5e8819aecf399ac46a6a91270f2f1a853b","id":"D8","ruling":"fixed","why":"The browser scheduler paces the simulated frames from animation timestamps.","in":"e44ce5a0","date":"2026-12-08T03:16:47.375Z"}
+{"area":"apps.stress.scenarios","commit":"4a9a0d5e8819aecf399ac46a6a91270f2f1a853b","id":"D9","ruling":"fixed","why":"The browser scheduler paces the simulated frames from animation timestamps.","in":"e44ce5a0","date":"2026-12-08T03:16:47.375Z"}
