@@ -1,0 +1,84 @@
+# Bisects of the rows that slowed between v1.8.2 and 7eac013f (2026-12-07), FRAMES=1500, median of 3 per build.
+# blend: bisect.sh v1.8.2 7eac013f, then the scour103 branch; back: from cbdfd5fb after a first run stopped on cores; churn: v1.8.2 7eac013f.
+
+## bisect-blend
+# onto do --quiet --max-cores 1: FRAMES=1500 bench/bisect.sh v1.8.2 7eac013f blend:10000:3 3 (at 50aafeb2)
+studio  chosen: 6.7 cores free, 18.8G available (bisect.sh: no past runs)
+
+good v1.8.2: 5.339 ms
+bad 7eac013f: 9.463 ms
+threshold 7.401 ms (blend:10000:3, median of 3)
+cbdfd5fb rule fix on scour apps.playground.blits.kit D2: 5.674 ms, good
+960805a6 Merge branch 'scour55-rapier.physics-b1' into batch/2026-12-07-scour55: 5.379 ms, good
+6f273d73 rule fixed on scour core.mix.debug.tap D1: 5.893 ms, good
+88832145 record scour fix 89 on core.mix.debug.watch: 5.777 ms, good
+bd74ddfd Merge branch 'scour100-core.history.seek.restored-b1' into batch/2026-12-07-scour100: 5.411 ms, good
+fbad7628 rule fixed on scour apps.playground.blits.wire D7: 9.206 ms, bad
+17afb58a rule fixed on scour apps.playground.blits.timing D46: 6.098 ms, good
+dcd2af88 record scour fix 101 on core.time.spans: 6.497 ms, good
+df24cfd5 record scour fix 105 on apps.playground.blits.timing: 6.583 ms, good
+3c9de26b Merge branch 'scour103-apps.playground.blits.spec-b1' into batch/2026-12-07-scour103: 10.409 ms, bad
+first slow: 3c9de26b 2026-12-07 18:16:17 -0500 Merge branch 'scour103-apps.playground.blits.spec-b1' into batch/2026-12-07-scour103
+a merge: bisect its branch with bench/bisect.sh df24cfd5e6 8dc48cb482 'blend:10000:3'
+
+## bisect-blend-2
+# onto do --max-cores 2: FRAMES=1500 bench/bisect.sh df24cfd5 8dc48cb4 blend:10000:3 3 (at 50aafeb2), the scour103 branch merged at 3c9de26b
+msb-uai  chosen: 8.8 cores free, 18.6G available (bisect.sh: 4 past runs, worst 1.5 cores / 0.5G)
+
+good df24cfd5: 4.699 ms
+bad 8dc48cb4: 7.825 ms
+threshold 6.262 ms (blend:10000:3, median of 3)
+12dfde7f attach score traces only when their sample times match the weights: 4.210 ms, good
+79f02f5e type projected band state with private blend roles: 4.709 ms, good
+7dfaea46 play the original selector in each solo blend: 5.198 ms, good
+b4af0942 cover course sampling and authored voice regressions: 4.929 ms, good
+928f6d7a isolate each defect with observable values during the regression sample: 5.113 ms, good
+first slow: 8dc48cb4 2026-12-07 18:13:40 -0500 allocate selector state only when the signal asks for it
+
+## bisect-back-1
+# onto do --quiet --max-cores 1: FRAMES=1500 bench/bisect.sh v1.8.2 7eac013f back:1000:3 3 (at 50aafeb2)
+keiei  chosen: 5.3 cores free, 7.1G available (bisect.sh: no past runs)
+
+good v1.8.2: 1.183 ms
+bad 7eac013f: 1.983 ms
+threshold 1.583 ms (back:1000:3, median of 3)
+cbdfd5fb rule fix on scour apps.playground.blits.kit D2: 1.332 ms, good
+onto: stopped: ran on 1.8 cores, over --max-cores 1
+onto do: job ecedb7e0 was stopped by --max-cores 1 (ran on 1.8 cores) on keiei
+
+## bisect-back
+# onto do --max-cores 2: FRAMES=1500 bench/bisect.sh cbdfd5fb 7eac013f back:1000:3 3 (at 50aafeb2); first run stopped by --max-cores 1, cbdfd5fb measured good there
+keiei  chosen: 5.4 cores free, 7.2G available (bisect.sh: 2 past runs, worst 1.2 cores / 0.4G)
+
+good cbdfd5fb: 1.541 ms
+bad 7eac013f: 1.839 ms
+threshold 1.69 ms (back:1000:3, median of 3)
+960805a6 Merge branch 'scour55-rapier.physics-b1' into batch/2026-12-07-scour55: 1.321 ms, good
+6f273d73 rule fixed on scour core.mix.debug.tap D1: 1.914 ms, bad
+ce0383c7 rule fix on scour apps.playground.app.drafting D14 D15 D16: 1.670 ms, good
+29cd23a7 rule fixed on scour core.history.history D19: 1.771 ms, bad
+0e12c5e6 rule fix on scour apps.playground.blits.compile D18: 1.255 ms, good
+13d56b90 rule fix on scour core.motion.motion D8: 1.617 ms, good
+b05ef1d2 rule fix on scour core.voice.gone.lives D36 D39: 1.676 ms, good
+2d7c71f6 rule fix on scour core.gpu.webgpu D18: 1.720 ms, bad
+ce92e31f rule fix on scour core.gpu.webgpu D16: 1.620 ms, good
+first slow: 2d7c71f6 2026-12-07 15:00:27 -0500 rule fix on scour core.gpu.webgpu D18
+
+## bisect-churn
+# onto do --quiet --max-cores 1: FRAMES=1500 bench/bisect.sh v1.8.2 7eac013f churn:10000:1 3 (at 50aafeb2)
+msb-uai  chosen: 8.7 cores free, 21.8G available (bisect.sh: no past runs)
+
+good v1.8.2: 0.888 ms
+bad 7eac013f: 1.075 ms
+threshold 0.9815 ms (churn:10000:1, median of 3)
+cbdfd5fb rule fix on scour apps.playground.blits.kit D2: 0.909 ms, good
+960805a6 Merge branch 'scour55-rapier.physics-b1' into batch/2026-12-07-scour55: 0.958 ms, good
+6f273d73 rule fixed on scour core.mix.debug.tap D1: 0.942 ms, good
+88832145 record scour fix 89 on core.mix.debug.watch: 0.968 ms, good
+bd74ddfd Merge branch 'scour100-core.history.seek.restored-b1' into batch/2026-12-07-scour100: 0.970 ms, good
+fbad7628 rule fixed on scour apps.playground.blits.wire D7: 0.978 ms, good
+73dcf342 record scour fix 106 on apps.playground.blits.wire: 1.003 ms, bad
+68f5979c rule fixed on scour apps.playground.blits.wire D14 D16: 0.977 ms, good
+125969c1 rule fixed on scour apps.playground.blits.wire D17: 1.001 ms, bad
+9f4d768a rule fixed on scour apps.playground.blits.wire D15: 0.977 ms, good
+first slow: 125969c1 2026-12-07 18:22:47 -0500 rule fixed on scour apps.playground.blits.wire D17

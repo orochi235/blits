@@ -107,6 +107,34 @@ export function unread<I, O>(of: Blend<I, O>, subject: I): void {
   of.frame = Number.NaN;
 }
 
+/**
+ * The setting a blend's selector is called with: the member's clock and host, its `keep` read only
+ * if the selector asks. A class, not a literal with a getter: that made the `blend` bench row 1.7x
+ * slower.
+ */
+class SelectorSetting implements Setting {
+  readonly elapsed: number;
+  readonly pass = 0;
+  readonly weight = 0;
+  readonly state = undefined;
+  readonly host: unknown;
+  readonly send: Setting['send'];
+
+  constructor(
+    readonly timestamp: number,
+    readonly dt: number,
+    private readonly from: Setting<unknown>,
+  ) {
+    this.elapsed = timestamp;
+    this.host = from.host;
+    this.send = from.send;
+  }
+
+  get keep(): Setting['keep'] {
+    return this.from.keep;
+  }
+}
+
 /** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
@@ -145,20 +173,7 @@ export function blended<I, O>(
       : cell.frame === frame
         ? cell.dt
         : this.capped(Math.max(0, timestamp - cell.timestamp));
-  const setting: Setting = {
-    timestamp,
-    dt,
-    elapsed: timestamp,
-    pass: 0,
-    weight: 0,
-    state: undefined,
-    host: from.host,
-    get keep() {
-      return from.keep;
-    },
-    send: from.send,
-  };
-  const k = of.by(subject, setting);
+  const k = of.by(subject, new SelectorSetting(timestamp, dt, from));
   if (reading.kept !== kept && !this.projecting)
     this.shareKept(of, voice, subject, held, reading.kept - kept);
   if (slot < 0) {
