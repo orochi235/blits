@@ -55,9 +55,10 @@ function previewScopeOf(
   ...extra: Expr[]
 ): PreviewScope {
   const subjects = subjectsOf(comp.stage);
-  const active = scopeOf(comp.levels);
-  for (const [name, value] of moved ?? []) active.levels.get(name)?.set(value);
-  const scope = { ...active, subjects };
+  const levels = moved?.size
+    ? comp.levels.map((level) => ({ ...level, value: moved.get(level.name) ?? level.value }))
+    : comp.levels;
+  const scope = { ...scopeOf(levels), subjects };
   if (!usesAround(comp, ...extra)) return scope;
   const layer = mix<Subject, Mixed>(kitOf(comp.rules), { name: 'flow delays' });
   layer.close();
