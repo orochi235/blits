@@ -1,8 +1,19 @@
 import { hueColor } from '@msb235/blits-panel';
 import { type PointerEvent, useId, useMemo, useRef } from 'react';
-import { clipPolygon, labelWidthOf, laneCount, RULER, scaleOf, timeAt, WIDTH } from './geometry';
+import {
+  clipPolygon,
+  headerExtent,
+  labelWidthOf,
+  laneCount,
+  RULER,
+  scaleOf,
+  slopePolygon,
+  timeAt,
+  WIDTH,
+} from './geometry';
 import { primary } from './gesture';
 import type { ScoreLanesProps } from './index';
+import { MarkLines } from './Marks';
 import { Ruler } from './Ruler';
 import s from './ScoreLanes.module.css';
 import { TrackLayers } from './TrackLayers';
@@ -34,10 +45,8 @@ export function Strips(props: ScoreLanesProps) {
     held.current = null;
     onScrubbing?.(false);
   };
-  const rows = [
-    ...clips.map((c) => ({ id: c.id, lane: c.lane, hue: c.hue, clip: c })),
-    ...headers.map((h) => ({ id: h.id, lane: h.lane, hue: h.hue, clip: undefined })),
-  ];
+  const rows = [...clips, ...headers];
+  const marks = props.marks ?? [];
   return (
     // biome-ignore lint/a11y/useSemanticElements: an <svg> cannot be a <fieldset>
     <svg
@@ -75,28 +84,46 @@ export function Strips(props: ScoreLanesProps) {
         scale={scale}
         labelW={labelW}
         height={RULER}
-        marks={[]}
+        marks={marks}
         onBeginScrub={() => {}}
         onScrub={onScrub}
       />
       {rows.map((r) => {
         const y = RULER + r.lane * PITCH;
+        const color = hueColor(r.hue);
+        if ('pass' in r && r.skipped)
+          return (
+            <polygon
+              key={r.id}
+              className={s.skipped}
+              fill="none"
+              stroke={color}
+              points={clipPolygon(r, scale, y, STRIP, duration)}
+            />
+          );
+        const track = props.tracks?.get(r.id);
+        const fallback = track
+          ? undefined
+          : 'pass' in r
+            ? clipPolygon(r, scale, y, STRIP, duration)
+            : slopePolygon(headerExtent(r, scale), scale, y, STRIP, duration);
         return (
           <TrackLayers
             key={r.id}
-            track={props.tracks?.get(r.id)}
-            color={hueColor(r.hue)}
+            track={track}
+            color={color}
             x={labelW}
             w={WIDTH - labelW}
             band={{ y, h: STRIP }}
             box={{ y, h: STRIP }}
-            fallback={r.clip && clipPolygon(r.clip, scale, y, STRIP, duration)}
+            fallback={fallback}
             played={`url(#${played})`}
             ahead={`url(#${ahead})`}
             duration={duration}
           />
         );
       })}
+      <MarkLines marks={marks} scale={scale} duration={duration} height={height} />
       <line className={s.playhead} x1={playedWidth} x2={playedWidth} y1={0} y2={height} />
     </svg>
   );

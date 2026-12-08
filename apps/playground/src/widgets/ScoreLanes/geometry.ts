@@ -114,6 +114,17 @@ export interface Extent {
   fadeOut: number;
 }
 
+/** A header's bar, with a small minimum width so an instantaneous group is visible. */
+export function headerExtent(h: Header, scale: Scale): Extent {
+  const start = Math.max(0, h.start);
+  return {
+    start,
+    end: Math.max(h.end, scale.t(scale.x(start) + 4)),
+    fadeIn: h.fadeIn ?? 0,
+    fadeOut: h.fadeOut ?? 0,
+  };
+}
+
 /** A bar over `e` with its fades as slopes, drawn from 0 to `viewEnd`: a side past either is cut
  *  there at the height the bar has reached, so an open end runs flat to it. Where the fades
  *  overlap, the bar rises only as high as the two meet. Empty when no part of `e` is in view. */

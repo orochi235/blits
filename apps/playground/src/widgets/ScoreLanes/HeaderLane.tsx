@@ -1,7 +1,7 @@
 import { hueColor } from '@msb235/blits-panel';
 import { GLYPH_PX, Glyph } from '@pg/widgets/Glyph';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
+import { headerExtent, INDENT, type Scale, slopePolygon, WIDTH } from './geometry';
 import type { Header, Track } from './index';
 import { activates, seconds } from './keys';
 import { InnerMarks, Notches } from './Marks';
@@ -9,7 +9,6 @@ import s from './ScoreLanes.module.css';
 import { TrackLayers } from './TrackLayers';
 
 const BAR_H = 8;
-const BAR_MIN_W = 4;
 const FOLD_W = 14;
 
 export interface HeaderLaneProps {
@@ -36,16 +35,10 @@ export function HeaderLane(p: HeaderLaneProps) {
   const { header: hd, scale, laneTop, laneH, duration } = p;
   const mid = laneTop + laneH / 2;
   const foldX = 6 + INDENT * hd.depth;
-  const start = Math.max(0, hd.start);
-  const visible = start <= duration;
+  const bar = headerExtent(hd, scale);
+  const visible = bar.start <= duration;
   const label = `${hd.label}, starts ${seconds(hd.start)}${hd.fell ? ', fell' : ''}`;
   const selected = p.selected ? 'true' : undefined;
-  const bar = {
-    start,
-    end: Math.max(hd.end, scale.t(scale.x(start) + BAR_MIN_W)),
-    fadeIn: hd.fadeIn ?? 0,
-    fadeOut: hd.fadeOut ?? 0,
-  };
   const select = (e: PointerEvent) => {
     e.stopPropagation();
     p.onSelect(hd.id);

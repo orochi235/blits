@@ -123,6 +123,7 @@
 
 .strips {
   cursor: ew-resize;
+  touch-action: none;
 }
 
 .locked .body {
