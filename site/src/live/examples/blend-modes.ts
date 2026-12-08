@@ -89,6 +89,7 @@ const ORDERED = new Set<Mode>([
   'softLight',
   'hardLight',
   'difference',
+  'subtract',
   'vividLight',
   'linearLight',
   'pinLight',
