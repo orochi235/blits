@@ -21,6 +21,7 @@ import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, probed } from '../gpu-grid';
 import { scrubbed } from '../play';
+import { previewPicks } from './preview-picks';
 
 interface Cell {
   x: number;
@@ -316,39 +317,56 @@ export default gpuDemo((d, ready) => {
       };
     }
 
+    const picks = previewPicks(
+      show,
+      ({ name, mix: view, sweeps }: { name: Rule; mix: Mix<Cell, Values>; sweeps: Handle[] }) => {
+        chosen = name;
+        caption.textContent = TITLE[name];
+        for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
+        one = view;
+        oneSweeps = sweeps;
+        picked(view);
+        drawn = '';
+      },
+    );
     const choose = (name: Rule) => {
-      chosen = name;
-      caption.textContent = TITLE[name];
-      for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
-      one?.close();
-      one = mix<Cell, Values>(
+      const at = place();
+      if (one) {
+        show.drop(one);
+        one.close();
+      }
+      const view = mix<Cell, Values>(
         kit<Values>({ [name]: RULES[name] } as Kit<Values>),
         d.options('number-rules-large', { transport: show, ...engine }),
       );
-      oneSweeps = layers(one, large, [name]);
-      for (const s of oneSweeps) s.seek(place());
-      picked(one);
-      drawn = '';
+      const sweeps = layers(view, large, [name]);
+      for (const sweep of sweeps) sweep.seek(at);
+      picks.keep({ name, mix: view, sweeps });
     };
     for (const t of thumbs) d.on(t.button, 'click', () => choose(t.name));
 
     let drawn = '';
     choose(chosen);
     d.stops(() => {
+      picks.close();
       free();
-      one?.close();
+      if (one) {
+        show.drop(one);
+        one.close();
+      }
     });
     d.frame(
       show,
       (now) => {
         show.sync(now);
+        picks.follow();
         scrub.value = String(place());
         const key = `${show.seq} ${chosen}`;
         if (key === drawn) return;
         drawn = key;
         draw();
       },
-      { settle: () => (one ? [m, one] : [m]) },
+      { settle: false },
     );
   }
 });

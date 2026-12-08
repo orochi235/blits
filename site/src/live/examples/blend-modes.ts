@@ -41,6 +41,7 @@ import type { Demo } from '../demo';
 import { gpuDemo } from '../gpu-demo';
 import { type Grid, gpuGrid, layStack, probed } from '../gpu-grid';
 import { scrubbed } from '../play';
+import { previewPicks } from './preview-picks';
 
 interface Cell {
   x: number;
@@ -320,39 +321,56 @@ export default gpuDemo((d, ready) => {
       };
     }
 
+    const picks = previewPicks(
+      show,
+      ({ name, mix: view, sweep }: { name: Mode; mix: Mix<Cell, Tint>; sweep: Handle }) => {
+        chosen = name;
+        caption.textContent = label(name);
+        for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
+        one = view;
+        oneSweep = sweep;
+        picked(view);
+        seen = '';
+      },
+    );
     const choose = (name: Mode) => {
-      chosen = name;
-      caption.textContent = label(name);
-      for (const t of thumbs) t.button.ariaPressed = String(t.name === name);
-      one?.close();
-      one = mix<Cell, Tint>(
+      const at = place();
+      if (one) {
+        show.drop(one);
+        one.close();
+      }
+      const view = mix<Cell, Tint>(
         kit<Tint>({ [name]: MODES[name] }),
         d.options('blend-modes-large', { transport: show, ...engine }),
       );
-      oneSweep = layers(one, large, [name]);
-      oneSweep.seek(place());
-      picked(one);
-      seen = '';
+      const sweep = layers(view, large, [name]);
+      sweep.seek(at);
+      picks.keep({ name, mix: view, sweep });
     };
     for (const t of thumbs) d.on(t.button, 'click', () => choose(t.name));
 
     let seen = '';
     choose(chosen);
     d.stops(() => {
+      picks.close();
       free();
-      one?.close();
+      if (one) {
+        show.drop(one);
+        one.close();
+      }
     });
     d.frame(
       show,
       (now) => {
         show.sync(now);
+        picks.follow();
         scrub.value = String(place());
         const key = `${show.seq} ${chosen}`;
         if (key === seen) return;
         seen = key;
         draw();
       },
-      { settle: () => (one ? [m, one] : [m]) },
+      { settle: false },
     );
   }
 });
