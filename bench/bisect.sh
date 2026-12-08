@@ -6,11 +6,13 @@
 # midpoint, so the threshold belongs to the node it runs on. Walks main's first parents only, so
 # every build it tries is one main stood at; a culprit that is a merge prints its branch range to
 # bisect next. Each build is a `git archive` into a temporary directory, removed on exit.
+# BISECT_ON=kB splits on kB allocated a frame instead of ms, for a row whose time is too noisy to split.
 set -euo pipefail
-usage() { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; }
 case "${1:-}" in -h | --help) usage; exit 0 ;; esac
 if (($# < 3)); then usage >&2; exit 2; fi
 good="$1"; bad="$2"; row="$3"; rounds="${4:-3}"
+unit=ms; [[ "${BISECT_ON:-ms}" == kB ]] && unit=kB
 root="$(git rev-parse --show-toplevel)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
@@ -31,7 +33,7 @@ timeOf() {
     (cd "$dir" && npx tsc -b) >&2
   fi
   for ((r = 0; r < rounds; r++)); do
-    ms+=("$(cd "$dir" && node bench/frame.mjs "$row" | awk '/ms\/frame/ { for (i = 1; i < NF; i++) if ($(i + 1) == "ms/frame") print $i }')")
+    ms+=("$(cd "$dir" && node bench/frame.mjs "$row" | awk '/\/frame/ { for (i = 1; i < NF; i++) if ($(i + 1) == u "/frame") print $i }' u="$unit")")
   done
   rm -rf "$dir"
   printf '%s\n' "${ms[@]}" | sort -g | awk '{ v[NR] = $1 } END { print v[int((NR + 1) / 2)] }'
@@ -39,17 +41,17 @@ timeOf() {
 
 say() { step=$((step + 1)); echo "$1"; echo "onto: progress $step/$steps"; }
 
-lo_ms="$(timeOf "$(git -C "$root" rev-parse "$good")")"; say "good $good: $lo_ms ms"
-hi_ms="$(timeOf "${revs[n - 1]}")"; say "bad $bad: $hi_ms ms"
+lo_ms="$(timeOf "$(git -C "$root" rev-parse "$good")")"; say "good $good: $lo_ms $unit"
+hi_ms="$(timeOf "${revs[n - 1]}")"; say "bad $bad: $hi_ms $unit"
 cut="$(awk -v a="$lo_ms" -v b="$hi_ms" 'BEGIN { print (a + b) / 2 }')"
-echo "threshold $cut ms ($row, median of $rounds)"
+echo "threshold $cut $unit ($row, median of $rounds)"
 
 lo=-1; hi=$((n - 1))
 while ((hi - lo > 1)); do
   mid=$(((lo + hi) / 2))
   ms="$(timeOf "${revs[mid]}")"
   if awk -v m="$ms" -v c="$cut" 'BEGIN { exit !(m > c) }'; then hi=$mid; verdict=bad; else lo=$mid; verdict=good; fi
-  say "$(git -C "$root" log -1 --format='%h %s' "${revs[mid]}"): $ms ms, $verdict"
+  say "$(git -C "$root" log -1 --format='%h %s' "${revs[mid]}"): $ms $unit, $verdict"
 done
 
 culprit="${revs[hi]}"
