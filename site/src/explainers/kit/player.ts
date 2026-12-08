@@ -216,6 +216,34 @@ export class Player<I, O, C> {
     return this.frame();
   }
 
+  /** Seeks to a visible score time, including the fraction between samples. */
+  seek(t: number): Frame<I, O> {
+    const frame = this.at(t);
+    const kept = this.nows[this.k];
+    const m = this.main.mix;
+    if (this.hidden || this.held || kept === undefined || frameOf(t) !== this.k) return frame;
+    const to = kept.lead + t;
+    if (Math.abs(m.now - to) <= 1e-6) return frame;
+    this.own = true;
+    try {
+      this.clock.seek(to);
+      const now = m.now;
+      if (Math.abs(now - to) > 1e-6) {
+        this.follow(now);
+      } else {
+        this.nows[this.k] = { now, lead: kept.lead };
+        this.seqs[this.k] = m.seq;
+        this.sampleAt = m.timestamp;
+        this.read(frame.t, true);
+        if (this.history.at(-1)?.t === frame.t) this.history.pop();
+        this.keep(frame.t);
+      }
+      return this.frame();
+    } finally {
+      this.own = false;
+    }
+  }
+
   /**
    * Plays at a browser frame timestamp and reads the elapsed time from the mix. A scene may
    * model a hidden tab by skipping some syncs while leaving host time running.
@@ -236,10 +264,11 @@ export class Player<I, O, C> {
     const t = k * FRAME;
     this.own = true;
     try {
-      if (k > this.k || !anchored) this.attached?.moving?.(true);
+      const advances = k > this.k;
+      if (!anchored) this.attached?.moving?.(true);
       const held = this.held;
       const reached = this.reached;
-      const ran = !held && this.due(k, reached, false);
+      const ran = advances && !held && this.due(k, reached, false);
       this.k = k;
       if (!held) this.reached = Math.max(reached, k);
       if (this.hiddenAt(k)) {
@@ -268,7 +297,7 @@ export class Player<I, O, C> {
       }
       this.nows[k] = { now, lead: nextLead };
       this.seqs[k] = m.seq;
-      if (moved) {
+      if (moved && advances) {
         if (held) {
           this.scene.beforeSync?.(t, this.config);
           this.due(k, reached, false);
