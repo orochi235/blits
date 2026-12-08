@@ -55,10 +55,22 @@ type Item = Voice | Group;
  * Whether a name query of `asker`'s finds `x` and nothing else: no other voice or group it could
  * pick shares `x`'s name, so no resolver can land on another.
  */
-const findsOnly = (c: Composition, asker: Item, x: Item, score?: string): boolean =>
+const findsOnly = (
+  c: Composition,
+  asker: Item,
+  x: Item,
+  cued: (id: string) => boolean,
+  score?: string,
+): boolean =>
+  cued(x.id) &&
   answers(asker, x, score) &&
   ![...c.voices, ...(c.groups ?? [])].some(
-    (y) => y.id !== x.id && y.id !== asker.id && y.name === x.name && answers(asker, y, score),
+    (y) =>
+      cued(y.id) &&
+      y.id !== x.id &&
+      y.id !== asker.id &&
+      y.name === x.name &&
+      answers(asker, y, score),
   );
 
 /** A unique name locally, or on the source's explicitly named score. */
@@ -66,10 +78,11 @@ export function itemQueryFor(
   c: Composition,
   asker: Item,
   source: Item,
+  cued: (id: string) => boolean = () => true,
 ): string | Query | undefined {
-  if (findsOnly(c, asker, source)) return source.name;
+  if (findsOnly(c, asker, source, cued)) return source.name;
   const score = source.score;
-  if (score !== undefined && findsOnly(c, asker, source, score))
+  if (score !== undefined && findsOnly(c, asker, source, cued, score))
     return { name: source.name, score };
 }
 

@@ -78,9 +78,8 @@ export function clipsOf(
       const h = o.built?.handles.get(v.id);
       const p = o.placed?.get(v.id);
       const fitted = underSpan(c, v.id);
-      const playing = h && p && fitted ? without(v, 'seek') : v;
       const clip = clipOf(
-        playing,
+        v,
         lane,
         subjects,
         scope,
@@ -94,11 +93,13 @@ export function clipsOf(
       const owner = above.at(-1);
       if (h && p?.start !== undefined) {
         const delays =
-          clockOf(h.owner) < 0 ? (delaysIn(playing, subjects, scope) ?? undefined) : undefined;
+          clockOf(h.owner) < 0 || (owner?.entry ?? owner?.start ?? -Infinity) > p.start
+            ? (delaysIn(v, subjects, scope) ?? undefined)
+            : undefined;
         const fit = fitted ? (h.owner as SpanHandle<Subject> | undefined)?.result : undefined;
         const shed =
           (fit?.skipped ?? 0) > 0 && v.anchor?.end === undefined && v.anchor?.out === undefined;
-        placeFrom(clip, playing, h, p, owner?.entry ?? owner?.start, delays, shed);
+        placeFrom(clip, v, h, p, owner?.entry ?? owner?.start, delays, shed);
       } else if (h && o.placed !== undefined) {
         clip.pending = true;
         delete clip.ticks;
@@ -157,7 +158,7 @@ function edited(
         const stop = stops.find((s) => Math.abs(s.passes - edit.passes) < 1e-9);
         return stop ? { ...v, loop: stop.loop } : v;
       }
-      if (!startsPartway(v) || (built && underSpan(c, v.id))) {
+      if (!startsPartway(v)) {
         if (edit.passes === passesOf(v)) return v;
         return { ...v, loop: Number.isFinite(edit.passes) ? edit.passes : true };
       }
@@ -181,7 +182,11 @@ function edited(
     case 'link': {
       const to = c.voices.find((x) => x.id === edit.link.to.clip);
       if (!to) return v;
-      const query = itemQueryFor(c, v, to);
+      const cued = built
+        ? (id: string) => built.handles.has(id) || built.groupHandles.has(id)
+        : undefined;
+      if (cued && !cued(v.id)) return v;
+      const query = itemQueryFor(c, v, to, cued);
       if (query === undefined) return v;
       if (edit.link.from.edge === 'start' && underSpan(c, v.id)) return v;
       // A blend's members share one anchor, so one naming a member would wait on itself.

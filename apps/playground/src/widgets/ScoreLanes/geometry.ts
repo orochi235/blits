@@ -115,11 +115,13 @@ export interface Extent {
   fadeIn: number;
   fadeOut: number;
   fadePeak?: Header['fadePeak'];
+  /** Where the fade began, when the bar first shows later. */
+  fadeFrom?: number;
 }
 
 /** A header's bar, with a small minimum width so an instantaneous group is visible. */
 export function headerExtent(h: Header, scale: Scale): Extent {
-  const start = Math.max(0, h.start);
+  const start = Math.max(0, h.entry ?? h.start);
   return {
     start,
     end: Math.max(h.end, scale.t(scale.x(start) + 4)),
@@ -136,6 +138,7 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
   const lo = Math.max(0, e.start);
   const hi = Math.min(e.end, viewEnd);
   if (!(hi >= lo)) return '';
+  const from = e.fadeFrom ?? e.start;
   const fadeIn = Math.max(0, e.fadeIn);
   const fadeOut = Math.max(0, e.fadeOut);
   const peak = e.fadePeak;
@@ -148,17 +151,17 @@ export function slopePolygon(e: Extent, s: Scale, top: number, h: number, viewEn
     }
     return Math.max(
       0,
-      Math.min(1, fadeIn > 0 ? (t - e.start) / fadeIn : 1, fadeOut > 0 ? (e.end - t) / fadeOut : 1),
+      Math.min(1, fadeIn > 0 ? (t - from) / fadeIn : 1, fadeOut > 0 ? (e.end - t) / fadeOut : 1),
     );
   };
-  const overlap = e.start + fadeIn > e.end - fadeOut;
-  const meet = (e.start * fadeOut + e.end * fadeIn) / (fadeIn + fadeOut);
+  const overlap = from + fadeIn > e.end - fadeOut;
+  const meet = (from * fadeOut + e.end * fadeIn) / (fadeIn + fadeOut);
   const times = (
     peak
       ? [lo, peak.at, peak.at + fadeOut, hi]
       : overlap
         ? [lo, meet, hi]
-        : [lo, e.start + fadeIn, e.end - fadeOut, hi]
+        : [lo, from + fadeIn, e.end - fadeOut, hi]
   )
     .filter((t) => Number.isFinite(t) && t >= lo && t <= hi)
     .sort((a, b) => a - b);
@@ -179,7 +182,13 @@ export function clipPolygon(c: Clip, s: Scale, top: number, h: number, viewEnd: 
     ? cut.at - Math.max(bodyStart(c), Math.min(own, cut.at - cut.fade))
     : c.fadeOut;
   return slopePolygon(
-    { start: bodyStart(c), end: shownEnd(c), fadeIn: c.fadeIn, fadeOut },
+    {
+      start: bodyStart(c),
+      end: shownEnd(c),
+      fadeFrom: Math.min(c.start, c.marks?.start ?? c.start),
+      fadeIn: c.fadeIn,
+      fadeOut,
+    },
     s,
     top,
     h,

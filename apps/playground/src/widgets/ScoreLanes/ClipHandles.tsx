@@ -23,7 +23,13 @@ export function ClipHandles({ raw, clip: c, scale, duration, top, height, ...act
   const outVisible = !open && !cut;
   const left = scale.x(0);
   const inView = (time: number) => Math.min(WIDTH - RADIUS, Math.max(left + RADIUS, scale.x(time)));
-  const fadeInAt = Math.min(end, start + Math.min(c.fadeIn, fadeRoom(c, 'fadeIn')));
+  const fadeInAt = Math.min(
+    end,
+    Math.max(
+      start,
+      Math.min(c.start, c.marks?.start ?? c.start) + Math.min(c.fadeIn, fadeRoom(c, 'fadeIn')),
+    ),
+  );
   const fadeInX = Math.min(scale.x(end), inView(fadeInAt));
   const fadeOutX = inView(outOf(c));
   const fadeInY = outVisible && Math.abs(fadeOutX - fadeInX) < 2 * RADIUS ? top + 9 : top;

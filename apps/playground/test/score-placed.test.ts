@@ -2,6 +2,14 @@ import { compile } from '@pg/blits/compile';
 import type { Composition, Voice } from '@pg/blits/composition';
 import { applyEdit, clipsOf } from '@pg/blits/score';
 import { hatchOf, markAt } from '@pg/widgets/ScoreLanes';
+import {
+  bodyStart,
+  clipPolygon,
+  headerExtent,
+  passLines,
+  scaleOf,
+  shownEnd,
+} from '@pg/widgets/ScoreLanes/geometry';
 import { tickTimes } from '@pg/widgets/ScoreLanes/Marks';
 import { describe, expect, it } from 'vitest';
 import { comp, group, subjects, voice } from './helpers';
@@ -140,14 +148,18 @@ describe('a link to a voice’s in, coast, or out', () => {
   });
 });
 
-it('draws a span child from the fitted start rather than the saved seek', () => {
+it('retains the fitted child’s seek, pass boundaries, hits and end stops', () => {
   const c = comp(
-    [once('a', { owner: 's', seek: 200, hits: [{ at: 100, event: 'beat' }] })],
+    [once('a', { owner: 's', seek: 300, loop: 2, hits: [{ at: 350, event: 'beat' }] })],
     [group({ id: 's', kind: 'span', span: {} })],
   );
-  const { clip } = drawn(c);
-  expect(clip('a')).toMatchObject({ pass: 400, passes: 1, ticks: [100], fadeOut: 0 });
-  expect(clip('a')?.into).toBeUndefined();
+  const { built, clip } = drawn(c);
+  const a = clip('a');
+  expect(a).toMatchObject({ pass: 400, passes: 1.25, into: 300 });
+  expect(a && tickTimes(a, 1000)).toEqual([50, 450]);
+  expect(a && passLines(a, 1000)).toEqual([100]);
+  expect(applyEdit(c, { clip: 'a', kind: 'passes', passes: 1.25 }, built)).toBe(c);
+  expect(applyEdit(c, { clip: 'a', kind: 'passes', passes: 0.25 }, built).voices[0]?.loop).toBe(1);
 });
 
 it('draws reverse freeze edges in chronological order', () => {
@@ -383,4 +395,124 @@ it('resizes a backward staggered clip to the drawn loop stops', () => {
   const edited = applyEdit(c, { clip: 'a', kind: 'passes', passes: 1.25 }, built);
   expect(edited.voices[0]?.loop).toBe(2);
   expect(drawn(edited).clip('a')?.passes).toBe(1.25);
+});
+
+it('clips a forward child and a child under two reversed owners to the owner entry', () => {
+  const forward = drawn(
+    comp(
+      [
+        once('a', {
+          owner: 'o',
+          start: 100,
+          patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+        }),
+      ],
+      [group({ id: 'o', start: 1000, seek: 500 })],
+    ),
+  ).clip('a');
+  expect(forward).toMatchObject({ start: 1000, passes: 0.6, into: 400, marks: { start: 600 } });
+
+  const backwards = drawn(
+    comp(
+      [once('a', { owner: 'i' })],
+      [
+        group({ id: 'o', start: 500, rate: -1, seek: 600 }),
+        group({ id: 'i', owner: 'o', start: 100, rate: -1, seek: 700 }),
+      ],
+    ),
+  ).clip('a');
+  expect(backwards).toMatchObject({ start: 500, passes: 0.5, into: 200 });
+});
+
+it('draws durationless and beginless children until their reverse owner crosses the cue', () => {
+  const o = group({ id: 'o', rate: -1, seek: 1000 });
+  const c = comp(
+    [
+      once('a', {
+        owner: 'o',
+        start: 200,
+        patch: { kind: 'fn', period: 0, writes: ['glow'], at: '() => ({ glow: 1 })' },
+      }),
+      once('b', { owner: 'o', start: 200, rate: -1, loop: true }),
+    ],
+    [o],
+  );
+  const { clip } = drawn(c);
+  const a = clip('a');
+  expect(a).toMatchObject({ start: 0, pass: 0 });
+  expect(a && shownEnd(a)).toBe(800);
+  expect(clip('b')).toMatchObject({ start: 0, pass: 400, passes: 2 });
+});
+
+it('uses a reverse-owned child’s placed end and shortened fade', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 100, fade: { out: 200 }, anchor: { end: 0 } })],
+    [group({ id: 'o', rate: -1, seek: 800 })],
+  );
+  const a = drawn(c).clip('a');
+  expect(a?.cut).toEqual({ at: 800, fade: 100 });
+  expect(a && shownEnd(a)).toBe(800);
+});
+
+it('can link to a compiled duplicate but cannot link to a failed cue', () => {
+  const c = comp([
+    once('broken', { name: 'intro', target: { code: '(s) =>' } }),
+    once('good', { name: 'intro' }),
+    once('solo', { name: 'absent', target: { code: '(s) =>' } }),
+    once('next'),
+  ]);
+  const built = compile(c, subjects);
+  const edit = (target: string) =>
+    ({
+      clip: 'next',
+      kind: 'link',
+      link: {
+        from: { clip: 'next', edge: 'start' },
+        to: { clip: target, edge: 'end' },
+      },
+    }) as const;
+  expect(applyEdit(c, edit('good'), built).voices.at(-1)?.anchor?.start).toBeDefined();
+  expect(applyEdit(c, edit('broken'), built)).toBe(c);
+  expect(applyEdit(c, edit('solo'), built)).toBe(c);
+});
+
+it('starts fading at the cue when a negative seek delays the body', () => {
+  const a = drawn(comp([once('a', { start: 1000, seek: -300, fade: { in: 200 } })])).clip('a');
+  if (!a) throw new Error('missing clip');
+  const s = scaleOf(2000, 2000, 0);
+  expect(bodyStart(a)).toBe(1300);
+  expect(clipPolygon(a, s, 0, 10, 2000)).toContain('1300,0');
+});
+
+it('books all hits through a stationary voice and group’s initial seek at the cue', () => {
+  const hits = [
+    { at: 200, event: 'early' },
+    { at: 400, event: 'exact' },
+    { at: 450, event: 'later' },
+  ];
+  const c = comp(
+    [
+      once('v', { start: 500, rate: 0, seek: 400, loop: 2, hits }),
+      once('child', { owner: 'o', loop: true }),
+    ],
+    [group({ id: 'o', start: 500, rate: 0, seek: 400, hits })],
+  );
+  const { clips, headers } = clipsOf(c, subjects, { built: compile(c, subjects) });
+  const a = clips.find((v) => v.id === 'v');
+  expect(a && tickTimes(a, 1000)).toEqual([500, 500]);
+  expect(headers[0]?.ticks).toEqual([500, 500]);
+});
+
+it('draws a reverse-owned header from its chronological entry, preserving the cue mark', () => {
+  const c = comp(
+    [once('a', { owner: 'i', start: 200 })],
+    [
+      group({ id: 'o', start: 100, rate: -1, seek: 600 }),
+      group({ id: 'i', owner: 'o', start: 200 }),
+    ],
+  );
+  const h = clipsOf(c, subjects, { built: compile(c, subjects) }).headers[1];
+  if (!h) throw new Error('missing inner header');
+  expect(h).toMatchObject({ start: 500, entry: 100 });
+  expect(headerExtent(h, scaleOf(1000, 1000, 0)).start).toBe(100);
 });
