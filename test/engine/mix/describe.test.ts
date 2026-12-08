@@ -132,6 +132,43 @@ describe('describe', () => {
     expect(JSON.parse(JSON.stringify(o))).toEqual(o);
   });
 
+  it('snapshots placement, anchors, and queries supplied by prototype getters', () => {
+    const m = mix<Row, Pose>(K);
+    class ByName {
+      get name() {
+        return 'lead';
+      }
+    }
+    class After {
+      get after() {
+        return new ByName();
+      }
+    }
+    class Placement {
+      get start() {
+        return 500;
+      }
+      get end() {
+        return { all: [new After()] };
+      }
+    }
+    m.cue({ name: 'follow', patch: writing('a'), anchor: new Placement() });
+    const got = byName(m.describe().voices, 'follow').anchor;
+    expect(got).toEqual({ start: 500, end: { all: [{ after: { name: 'lead' } }] } });
+    expect(Object.getPrototypeOf(got)).toBe(Object.prototype);
+  });
+
+  it('does not follow unrelated circular placement or query fields', () => {
+    const m = mix<Row, Pose>(K);
+    const context: { self?: unknown } = {};
+    context.self = context;
+    const anchor = { start: { with: { name: 'lead', context } }, context };
+    m.cue({ name: 'follow', patch: writing('a'), anchor });
+    const got = byName(m.describe().voices, 'follow').anchor;
+    expect(got).toEqual({ start: { with: { name: 'lead' } } });
+    expect(got).not.toHaveProperty('context');
+  });
+
   it('leaves out a voice that is done, as voices() does', () => {
     const m = mix<Row, Pose>(K);
     m.cue({ name: 'brief', patch: writing('a'), loop: 1, start: 0 });

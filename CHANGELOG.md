@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Mix outlines read placement getters and omit unrelated host data from anchors.
+
 - Paging a retired motion voice saves its own runs when a later voice reuses the patch.
 
 - Released motion runs page under the mix and voice that released them, even after a patch has been cued again.

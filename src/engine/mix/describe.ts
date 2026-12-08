@@ -1,14 +1,36 @@
-import type { Outline, OutlineLane, OutlineVoice, Placement } from '../../types.js';
+import type { Anchor, Outline, OutlineLane, OutlineVoice, Placement, Query } from '../../types.js';
 import type { Voice } from '../voice/voice.js';
 import type { Mixer } from './mixer.js';
 
 const PARTS = ['enter', 'active', 'exit'] as const;
 
-/** A deep copy of data made of plain objects, arrays and primitives, as a placement is. */
-function copy<T>(v: T): T {
-  if (Array.isArray(v)) return v.map(copy) as T;
-  if (typeof v !== 'object' || v === null) return v;
-  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, copy(x)])) as T;
+function copyQuery(query: string | Query): string | Query {
+  if (typeof query === 'string') return query;
+  const { score, name, tag, writes, resolver } = query;
+  return { score, name, tag, writes, resolver };
+}
+
+function copyAnchor(anchor: Anchor): Anchor;
+function copyAnchor(anchor: number | Anchor): number | Anchor;
+function copyAnchor(anchor: number | Anchor): number | Anchor {
+  if (typeof anchor === 'number') return anchor;
+  if ('all' in anchor) return { all: Array.from(anchor.all, (member) => copyAnchor(member)) };
+  if ('any' in anchor) return { any: Array.from(anchor.any, (member) => copyAnchor(member)) };
+  const { by } = anchor;
+  if ('of' in anchor) return { of: copyQuery(anchor.of), mark: anchor.mark, by };
+  if ('after' in anchor) return { after: copyQuery(anchor.after), by };
+  if ('with' in anchor) return { with: copyQuery(anchor.with), by };
+  return { before: copyQuery(anchor.before), by };
+}
+
+function copyPlacement(placement: Placement): Placement {
+  const { start, in: fadeIn, out, end } = placement;
+  return {
+    start: start === undefined ? undefined : copyAnchor(start),
+    in: fadeIn === undefined ? undefined : copyAnchor(fadeIn),
+    out: out === undefined ? undefined : copyAnchor(out),
+    end: end === undefined ? undefined : copyAnchor(end),
+  };
 }
 
 function kindOf<I, O>(voice: Voice<I, O>): OutlineVoice['kind'] {
@@ -41,7 +63,7 @@ function outlineOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineVoice {
     target: spec.target !== undefined || spec.subjects !== undefined,
     score: spec.score,
     tags: [...(spec.tags ?? [])],
-    anchor: spec.anchor === undefined ? undefined : copy<Placement>(spec.anchor),
+    anchor: spec.anchor === undefined ? undefined : copyPlacement(spec.anchor),
     marks: spec.marks === undefined ? undefined : { ...spec.marks },
     lane: laneOf(mix, voice),
   };
