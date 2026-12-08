@@ -647,9 +647,10 @@ export function isRest<I, O>(
   delta: Record<string, unknown>,
   writes: readonly (keyof O)[],
 ): boolean {
-  const plain = plainDelta(delta);
+  let plain: boolean | undefined;
   for (const key of writes as readonly Key<O>[]) {
     const read = delta[key];
+    plain ??= plainDelta(delta);
     const value = inherited(delta, key, read, plain) ? undefined : read;
     if (value !== undefined && !restsAt(this.kit[key] as Channel<unknown>, value)) return false;
   }

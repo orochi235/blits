@@ -244,6 +244,11 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   slower than `hasOwn`: each read site needs its own property cache. Checking
   `delta.constructor === Object` instead of the prototype read 10% faster again, but would read a
   field an `Object.create(plain)` delta inherits.
+  The prototype check that kept it exact still cost `fn` 15%: `plainDelta` read the prototype
+  before anything had read the delta, so V8 could not fold it (variants of the check, one build
+  each: `runs/2026-12-08-plain-variants.txt`). Each delta now asks after its first read: `fn`
+  1000×3 0.264 → 0.237 ms, 10,000×3 3.074 → 2.675, `role` 4.209 → 3.623, `signal` 5.555 → 4.655,
+  against 0.218, 2.661, 3.203 and 4.756 at v1.8.2 (`runs/2026-12-08-plain-late.txt`).
 - **A full `qualify` every frame a voice is replaced** (`1acf0324`): `retiredWriters` counted only
   laned voices as keeping a channel, not the replacement joining in the same touch. `swap` 5.5 →
   2.8 ms, `swapkeys` 4.5 → 2.0, 10.7 → 2.3 MB a frame.

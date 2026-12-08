@@ -135,12 +135,13 @@ export function foldRole<I, O>(this: Mixer<I, O>, k: RoleScratch<I, O>, group: n
     const weight = k.mWeights[m] as number;
     if (weight <= 0) continue;
     const delta = k.mDeltas[m] as Record<string, unknown>;
-    const plain = plainDelta(delta);
+    let plain: boolean | undefined;
     const slots = (k.mVoices[m] as Voice<I, O>).slots;
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i] as number;
       const key = this.names[slot] as string;
       const read = delta[key];
+      plain ??= plainDelta(delta);
       const value = inherited(delta, key, read, plain) ? undefined : read;
       if (value === undefined) continue;
       const channel = this.channels[slot] as Channel<unknown>;

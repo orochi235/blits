@@ -46,7 +46,11 @@ export function ownProto(pose: Record<string, unknown>): void {
   });
 }
 
-/** Whether a delta's prototype is `Object.prototype` or null; see `inherited`. Ask once a delta. */
+/**
+ * Whether a delta's prototype is `Object.prototype` or null; see `inherited`. Ask once a delta,
+ * after a read of it, which can tell V8 the delta's shape and let it fold this to a constant:
+ * asked first, it cost `fn` 1000×3 15% (bench/runs/2026-12-08-plain-variants.txt).
+ */
 export function plainDelta(delta: object): boolean {
   const proto = Object.getPrototypeOf(delta);
   return proto === Object.prototype || proto === null;

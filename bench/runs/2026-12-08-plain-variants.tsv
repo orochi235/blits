@@ -1,0 +1,3 @@
+inline	src/engine/lanes/pull/gather.ts	s/const plain = plainDelta\(delta\);/const proto = Object.getPrototypeOf(delta);\n  const plain = proto === Object.prototype || proto === null;/g
+after	src/engine/lanes/pull/gather.ts	s/const plain = plainDelta\(delta\);(\n  \/\/ A plain number)/let plain = true;$1/; s/(if \(n > 0\) \{\n    const read = delta\[ch.name\];\n)/$1    const proto = Object.getPrototypeOf(delta);\n    plain = proto === Object.prototype || proto === null;\n/
+none	src/engine/lanes/pull/gather.ts	s/const plain = plainDelta\(delta\);/const plain = true;/g

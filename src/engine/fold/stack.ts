@@ -32,9 +32,10 @@ export function fold<O>(
     const w = given > 1 ? 1 : given;
     if (!(w > 0)) continue;
     const delta = deltas[i] as Record<string, unknown>;
-    const plain = plainDelta(delta);
+    let plain: boolean | undefined;
     for (const key of names) {
       const read = delta[key];
+      plain ??= plainDelta(delta);
       const value = inherited(delta, key, read, plain) ? undefined : read;
       if (value === undefined) continue;
       const channel = (kit as Record<string, Channel<unknown>>)[key] as Channel<unknown>;
