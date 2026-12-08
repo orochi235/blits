@@ -383,8 +383,16 @@ function byFrame<I>(
   list: readonly Segment[],
   i: number,
 ): { at: number; seq: number; ord?: number } {
-  const change = (list[i + 1] as Segment | undefined)?.change ?? motions.causes?.[s];
-  return { ...motions.made(change), ord: change?.ord };
+  const start = (list[i] as Segment).change;
+  const end = list[i + 1]?.change ?? motions.causes?.[s];
+  const b = motions.made(end);
+  // A stretch is only known after both of its boundaries have been written.
+  if (
+    start?.seq !== undefined &&
+    (start.seq > b.seq || (start.seq === b.seq && (start.ord ?? 0) > (end?.ord ?? 0)))
+  )
+    return { ...motions.made(start), ord: start.ord };
+  return { ...b, ord: end?.ord };
 }
 
 /** Lets go of stretches no read reaches, older than the one in force at `reading.horizon`. */
