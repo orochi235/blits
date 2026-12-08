@@ -278,7 +278,7 @@ export function replay(
       if (s.seq !== seq) {
         seq = s.seq;
         // A jump left the frame the host made it in, a held step before it, which plays first.
-        const step = held(s.u);
+        const step = s.held ?? held(s.u);
         const from = s.u - step;
         if (s.jump && from > onto.ticked && transport.drive === null) {
           last = from;
@@ -296,7 +296,7 @@ export function replay(
         onto.u = at;
         let now = onto.pace === null ? at : onto.pace.reading(at);
         // A rebase's hold a seek back cut is held again, as a jump's is; one still on the pace is not.
-        const rehold = s.held === true && !s.jump && now !== s.at;
+        const rehold = s.held !== undefined && !s.jump && now !== s.at;
         const stepped = s.jump || rehold;
         if (
           (off || stepped || transport.drive !== null) &&

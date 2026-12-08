@@ -34,9 +34,14 @@ export interface Stamp {
   /** A jump the host made at the end of the tape, which a replay makes where it was made. */
   jump: boolean;
   /** Made in a frame a rebase held the clock a step for, which a replay holds it for again. */
-  held?: boolean;
+  held?: number;
   /** False for a call made once every mix it was made on had been read that frame. */
   early?: boolean;
+}
+
+/** The host time before a recorded jump made its held step. */
+export function jumpFrom(s: Stamp): number {
+  return s.jump ? s.u - (s.held ?? held(s.u)) : s.u;
 }
 
 /** Before the first sync there is no host time; calls made then play again before any other. */
@@ -72,10 +77,12 @@ export class Stamps {
   private k = Number.NEGATIVE_INFINITY;
   /** The frame a rebase held the clock a step for. */
   private heldSeq = Number.NaN;
+  private step = 0;
 
   /** Notes that a rebase held the clock a step for frame `seq`. */
-  hold(seq: number): void {
+  hold(seq: number, step: number): void {
     this.heldSeq = seq;
+    this.step = step;
   }
 
   /** Notes a call made at `s`, after the call stamped `prev`; `current` is its stamp until the next. */
@@ -86,7 +93,7 @@ export class Stamps {
     }
     const k = s.u > prev ? s.u : above(prev);
     this.k = k;
-    this.put({ k, prev, s: s.seq === this.heldSeq ? { ...s, held: true } : s });
+    this.put({ k, prev, s: s.seq === this.heldSeq ? { ...s, held: this.step } : s });
   }
 
   private put(m: Made): void {

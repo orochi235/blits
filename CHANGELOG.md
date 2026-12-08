@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Replay and debugger stepping use the recorded host-time step for jumps and rebases.
+
 - An owned patch that freezes after playback steps to the end again after its owner reverses and resumes forward.
 
 - Anchors before an owner opens resolve on its extended clock. Children can start on remap plateaus, and writing a new rate drops superseded changes.

@@ -4,7 +4,7 @@ import { checkSeek } from '../../history/seek/seek.js';
 import { deferHeldCall, hostAhead, muteHeldTape, nextStamp } from '../../history/tape/tape.js';
 import { seekable, seekableFrame } from '../../history/unpage.js';
 import { checkHostTime } from '../../time/clock.js';
-import { above, held } from '../../time/transport/stamps.js';
+import { above, jumpFrom } from '../../time/transport/stamps.js';
 import { throwLater } from '../../time/transport/ticker.js';
 import type { Transport } from '../../time/transport/transport.js';
 import type { Mixer } from '../mixer.js';
@@ -155,7 +155,7 @@ export function hold(t: Transport): Hold {
       const u = t.drive === null ? hostAhead(t, target) : Number.POSITIVE_INFINITY;
       const next = nextStamp(t);
       const boundary =
-        next === undefined ? Number.POSITIVE_INFINITY : next.jump ? next.u - held(next.u) : next.u;
+        next === undefined ? Number.POSITIVE_INFINITY : jumpFrom(next);
       // Even a driver call can change the rate, so stop at its stamp before inverting the clock again.
       if (next !== undefined && boundary <= u && next.at <= target && t.drive === null) {
         const depth = tape?.undoDepth();
