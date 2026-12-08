@@ -367,6 +367,7 @@ it.each([-1, 0.5, 2, Number.POSITIVE_INFINITY, Number.NaN])(
 
 it('leaves room for a visible layer when the prior opacity rounds to zero', () => {
   const channel = color(overlay({ layers: 1 }));
+  if (!channel.scale) throw new Error('expected a scaled ordered blend channel');
   const invisible = channel.scale([0, 0, 0, 1e-200], 1e-200);
   expect(layersOf(invisible)).toEqual([]);
   expect(layersOf(channel.merge(invisible, oklab(0xffffff)))).toEqual(
@@ -376,6 +377,7 @@ it('leaves room for a visible layer when the prior opacity rounds to zero', () =
 
 it('keeps colors finite when unpremultiplying subnormal coverage', () => {
   const channel = color(overlay());
+  if (!channel.scale) throw new Error('expected a scaled ordered blend channel');
   const pose = channel.scale([Number.MIN_VALUE, 0, 0, Number.MIN_VALUE], 1);
   expect(layersOf(pose)?.[0]).not.toContain('NaN');
   expect(toHex(pose, 0xaabbcc)).toBe(0xaabbcc);

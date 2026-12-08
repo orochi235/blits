@@ -211,6 +211,7 @@ it('encodes a commuting blend’s partial coverage in an opaque CSS color', () =
 it('translates tagged color axes when the destination uses the opposite encoding', () => {
   const mul = color(multiply());
   const scr = color(screen());
+  if (!mul.scale || !scr.scale) throw new Error('expected scaled blend channels');
   const black = mul.scale(oklab(0), 1);
   expect(toHex(scr.scale(black, 1))).toBe(0);
   const white = scr.scale(oklab(0xffffff), 1);
@@ -219,6 +220,7 @@ it('translates tagged color axes when the destination uses the opposite encoding
 
 it.each([color, ink])('retains additive headroom through color interpolation', (make) => {
   const channel = make(add());
+  if (!channel.scale) throw new Error('expected a scaled blend channel');
   const white = oklab(0xffffff);
   const double = channel.merge(white, white);
   const same = channel.lerp(double, double.slice(), 0.5);
