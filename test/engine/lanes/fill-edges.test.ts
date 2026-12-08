@@ -453,3 +453,28 @@ it('clears a dropped subject’s lane debt even above the signed 32-bit fill bou
   expect(lanes.number(b)).toBe(slot);
   expect(lanes.owesVoice(slot, 1)).toBe(false);
 });
+
+it('keeps adjacent crowd rows intact while a weight parts its own subject', () => {
+  const { m, parts, read } = scene(true);
+  let armed = false;
+  let departed = false;
+  for (const part of parts) {
+    const h = m.cue({
+      subjects: [part],
+      patch: keys<Part, Pose>(100, [{ at: 0, delta: { x: 10 } }]),
+      weight: (subject) => {
+        if (armed && part.id === 1 && !departed && m.lanes?.filling) {
+          departed = true;
+          h.fade({ subject, over: 0 });
+        }
+        return 1;
+      },
+    });
+  }
+  expect(read(0)).toEqual([10, 10, 10]);
+  expect(m.lanes?.crowds.some((c) => c.size === 3)).toBe(true);
+  armed = true;
+  expect(read(10)).toEqual([10, 0, 10]);
+  expect(departed).toBe(true);
+  expect(read(20)).toEqual([10, 0, 10]);
+});

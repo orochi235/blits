@@ -133,7 +133,7 @@ export function fillAll<I, O>(lanes: Lanes<I, O>, now: number, version: number):
   } finally {
     lanes.filling = false;
     lanes.late.length = 0;
-    lanes.finishRemovals();
+    if (lanes.dropping !== null || lanes.leaving !== null) lanes.finishRemovals();
   }
 }
 
@@ -217,8 +217,11 @@ export function signalled<I, O>(
     arg[Arg.WEIGHT] = 0;
     return false;
   }
+  if ((this.dropping !== null || this.leaving !== null) && this.removed(voice.id, slot))
+    return false;
   this.host.signal(voice, subject, rec, slot);
-  if (this.removed(voice.id, slot)) return false;
+  if ((this.dropping !== null || this.leaving !== null) && this.removed(voice.id, slot))
+    return false;
   arg[Arg.WEIGHT] = weighed(
     arg[Arg.WEIGHT] as number,
     fade,
