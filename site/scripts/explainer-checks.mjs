@@ -68,6 +68,10 @@ export async function explainerChecks(browser, base) {
     );
 
     await visit('channel/');
+    await page
+      .getByRole('heading', { name: 'Two kinds of color' })
+      .locator('xpath=following::figure[contains(@class, "live")][1]')
+      .scrollIntoViewIfNeeded();
     const swatches = page.locator('.inks');
     await swatches.waitFor();
     assert.ok(
@@ -82,6 +86,7 @@ export async function explainerChecks(browser, base) {
     );
 
     await visit('examples/retheme/');
+    await page.locator('.live').first().scrollIntoViewIfNeeded();
     const readout = page.locator('.rig-read').filter({ hasText: 'Publish' });
     await readout.waitFor();
     assert.ok(
@@ -98,6 +103,7 @@ export async function explainerChecks(browser, base) {
     );
 
     await visit('examples/stack-order/');
+    await page.locator('.live').first().scrollIntoViewIfNeeded();
     for (const type of ['a', 'b']) {
       const chip = page.locator(`.rig-chip-${type}`).first();
       assert.equal(await style(chip, 'color'), 'rgb(21, 24, 32)');
