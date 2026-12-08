@@ -183,7 +183,7 @@ export function unpack<I>(this: Motions<I>, subject: I, run: Run): void {
   }
   if (run.pending !== undefined) {
     if (this.pending === null) this.pending = [undefined];
-    this.pending[s] = run.pending;
+    this.pending[s] = run.pending.map((change) => ({ ...change }));
     this.flag(s, PENDING, true);
   }
 }
