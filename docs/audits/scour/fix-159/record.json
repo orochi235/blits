@@ -1,0 +1,140 @@
+{
+ "run": 159,
+ "area": "site.src.live.guides.scrubbing",
+ "commit": "11d4e6429a42895a5ed40145ea15c2450b3bdeb8",
+ "on": "main",
+ "ledgerCommit": "dfe23a331c4b3e63de3d8429976bdd1b8c7014a1",
+ "size": 7,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:18:11.208Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "11d4e6429a42895a5ed40145ea15c2450b3bdeb8",
+   "defects": [
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/scrubbing.ts"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/scrubbing.ts"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/scrubbing.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/scrubbing.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/scrubbing.ts"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/scrubbing.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/live/guides/scrubbing.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed e3c07d1659 (guided)",
+     "sha": "e3c07d1659"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed e3c07d1659 (guided)",
+     "sha": "e3c07d1659"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed e3c07d1659 (guided)",
+     "sha": "e3c07d1659"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed e3c07d1659 (guided)",
+     "sha": "e3c07d1659"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed e3c07d1659 (guided)",
+     "sha": "e3c07d1659"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed e3c07d1659 (guided)",
+     "sha": "e3c07d1659"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed e3c07d1659 (guided)",
+     "sha": "e3c07d1659"
+    }
+   ],
+   "commits": 6,
+   "branch": "scour158-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 11,
+    "testFiles": {
+     "failed": 0,
+     "passed": 2,
+     "total": 2
+    },
+    "tip": "c29d41bcc3bc8d909db39e9edd8a6dcaf6ad3d52"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 19.845883333333333,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 158,
+   "area": "site.src.styles.api"
+  },
+  {
+   "run": 159,
+   "area": "site.src.live.guides.scrubbing"
+  }
+ ]
+}
