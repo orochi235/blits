@@ -1,0 +1,293 @@
+{
+ "area": "apps.playground.widgets.FoldStamp",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/widgets/FoldStamp/FoldStamp.module.css",
+  "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.module.css",
+  "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.tsx",
+  "apps/playground/src/widgets/FoldStamp/FoldStamp.tsx",
+  "apps/playground/src/widgets/FoldStamp/curves.ts",
+  "apps/playground/src/widgets/FoldStamp/grid.ts",
+  "apps/playground/src/widgets/FoldStamp/index.ts",
+  "apps/playground/src/widgets/FoldStamp/stamp.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.1257608,
+   "minutes": 1.02325,
+   "at": "2026-12-07T02:03:30.648Z",
+   "findings": 4
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.12157040000000001,
+   "minutes": 1.3555666666666668,
+   "at": "2026-12-07T02:04:52.679Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 7
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.1404672,
+   "minutes": 1.23685,
+   "at": "2026-12-07T02:06:08.194Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.18609799999999999,
+   "minutes": 1.9142666666666668,
+   "at": "2026-12-07T02:08:03.991Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 8
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.16286280000000003,
+   "minutes": 1.3553333333333335,
+   "at": "2026-12-07T02:09:26.452Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 6
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "The last-rule stamp ignores the selected voice weight",
+   "where": "apps/playground/src/widgets/FoldStamp/curves.ts:34 (stampCurves)",
+   "severity": "medium",
+   "scenario": "Select last in Controls and change weight from 0 to 1. The same SVG appears both times, including winning voice values at weight 0, although the option promises to show the fold at the supplied weight and to pass the held value through at 0.",
+   "fix": [
+    "apps/playground/src/widgets/FoldStamp/stamp.ts",
+    "apps/playground/src/widgets/FoldStamp/FoldStamp.stories.tsx",
+    "apps/playground/src/widgets/FoldStamp/FoldStamp.tsx"
+   ],
+   "size": "design",
+   "cause": "the gate plot substitutes a weight sweep for the weight argument",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The glowing stamp composites overlapping paths before applying additive blending",
+   "where": "apps/playground/src/widgets/FoldStamp/stamp.ts:75 (stampSvg)",
+   "severity": "medium",
+   "scenario": "Render a glowing sum stamp at weight 0, when all curves lie on the same diagonal. The paths composite with ordinary source-over inside one group, then the flattened group blends with its backdrop. The coincident curves should add light to one another and burn toward white as the glowing line style promises.",
+   "size": "function",
+   "cause": "additive blending is applied to the group instead of individual paths",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "The last-rule weight sweep shows the interpolation midpoint as the mix's gate",
+   "where": "apps/playground/src/widgets/FoldStamp/curves.ts:77 (gateCurves)",
+   "severity": "medium",
+   "scenario": "With 0.5 held and an incoming value of 0.9 at weight 0.25, the stamp shows 0.5. A default mix takes 0.9 because any positive weight admits the whole last contribution. The SVG also joins the samples on either side of its depicted switch with a sloped line, implying intermediate outputs where the gate can only hold or replace.",
+   "size": "function",
+   "cause": "sampled channel interpolation stands in for the mix's discrete admission rule",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Large grids can throw while computing the color range",
+   "where": "apps/playground/src/widgets/FoldStamp/grid.ts:26 (gridSvg)",
+   "severity": "low",
+   "scenario": "Call the exported gridSvg with 512 rows, 512 columns and 262,144 finite cell values. Spreading the values into Math.min and Math.max exceeds the argument limit on common JavaScript engines, so the call can throw instead of returning a stamp.",
+   "size": "function",
+   "cause": "unbounded function argument spread",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The last stamp draws an intermediate ramp through a discrete switch.",
+   "where": "apps/playground/src/widgets/FoldStamp/curves.ts:75 (gateCurves)",
+   "severity": "low",
+   "scenario": "In the plotted last sweep, a voice near 1 leaves the held value at 0.5 at sample 47/96 and replaces it at sample 48/96. The renderer connects those samples with a diagonal, portraying intermediate output just before the switch. A step needs both sides drawn at the same x coordinate.",
+   "size": "function",
+   "cause": "uniform sampling across a discontinuity",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    4
+   ],
+   "sources": {
+    "codex": [
+     2,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Grid stamps clip the glow on ordinary single-row layouts.",
+   "where": "apps/playground/src/widgets/FoldStamp/grid.ts:47 (gridSvg)",
+   "severity": "low",
+   "scenario": "Draw a 16-column, one-row grid at 128 px. Its dot group is about 5.5 px tall, so the object-relative filter region adds only about 0.55 px above and below it. The 1.2 px Gaussian blur is cut off at those horizontal boundaries even though the stamp has space for the halo.",
+   "size": "line",
+   "cause": "blur bounds tied to the height of the dot group",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "A finite grid maximum can produce an invalid fill color.",
+   "where": "apps/playground/src/widgets/FoldStamp/grid.ts:40 (gridSvg)",
+   "severity": "low",
+   "scenario": "Draw a two-cell grid with values [-1e308, 1e308]. The span overflows, and the second cell divides Infinity by Infinity. Its HSL hue is NaN instead of the top ramp color.",
+   "size": "function",
+   "cause": "overflow while normalizing finite extrema",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Empty grid cells render as filled dots on wide stages.",
+   "where": "apps/playground/src/widgets/FoldStamp/grid.ts:39 (gridSvg)",
+   "severity": "low",
+   "scenario": "Render a 64-column stage with a NaN cell in the flow diagram's 96 px SVG. The ring radius rounds to 0.4 px while the stroke defaults to 1 px, covering its entire interior. The documented empty ring appears filled and takes up more space than a known-value dot.",
+   "size": "line",
+   "cause": "the empty-ring stroke width is fixed while the radius shrinks with the cell pitch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Tall grid stamps are forced into a square.",
+   "where": "apps/playground/src/widgets/FoldStamp/grid.ts:18 (gridHeight)",
+   "severity": "low",
+   "scenario": "A one-column, eight-row dots stage yields a 48-by-48 flow thumbnail with a thin column of tiny dots surrounded by blank space. The documented stage proportions with a minimum height-to-width ratio call for a tall strip. The square cap defeats that layout and shrinks the dots.",
+   "size": "line",
+   "cause": "an upper aspect-ratio cap in addition to the minimum",
+   "confidence": "sure",
+   "firstOccasion": 4,
+   "sightings": [
+    4
+   ],
+   "sources": {
+    "codex": [
+     4
+    ]
+   }
+  }
+ ],
+ "lines": 376
+}
