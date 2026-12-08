@@ -1,7 +1,7 @@
 import { createHistory as tape } from '@weasel-js/history';
 import { expect, it } from 'vitest';
 import { kit, sum } from '../src/engine/fold/channels.js';
-import { nextStamp } from '../src/engine/history/tape/tape.js';
+import { nextStamp, pruneTape } from '../src/engine/history/tape/tape.js';
 import { type Mixer, mix } from '../src/engine/mix/mixer.js';
 import type { TapeMaker } from '../src/types.js';
 import { patch } from '../src/values/motion/patch.js';
@@ -127,29 +127,67 @@ it('drops stamp metadata when a paused bounded tape evicts entries', () => {
   expect(made.size).toBe(10);
 });
 
-it('keeps separate first-call stamps on branches at the same host time', () => {
+it.each([false, true])(
+  'keeps first-call stamps on branches at the same host time, ids %s',
+  (ids) => {
+    const maker: TapeMaker = (adapter, opts) => {
+      const recorded = tape(adapter, opts);
+      if (!ids) return recorded;
+      return {
+        ...recorded,
+        idAt(i) {
+          const { undo, redo } = recorded.entries();
+          return (i < undo.length ? undo[i] : redo[i - undo.length])?.id;
+        },
+      };
+    };
+    const m = mix<{ id: string }, Pose>(K, { history: { ms: 2000, tape: maker } }) as Mixer<
+      { id: string },
+      Pose
+    >;
+    const t = m.transport;
+    m.sync(0);
+    m.sync(100);
+    const fork = m.seq;
+    m.sync(100);
+    const original = m.seq;
+    m.cue({ patch: flat });
+    m.cue({ patch: flat });
+    const recorded = t.tape;
+    if (recorded === undefined) throw new Error('missing tape');
+    const k = recorded.timestampAt(0);
+    if (k === undefined) throw new Error('missing original call');
+    const oldId = recorded.idAt?.(0);
+    m.seek({ frame: fork });
+    m.cue({ patch: flat });
+    if (ids) expect(recorded.timestampAt(0)).toBe(k);
+    else expect(recorded.timestampAt(0)).toBeGreaterThan(k);
+    recorded.goto(0);
+    const branch = recorded
+      .branches()
+      .find((b) => (oldId === undefined ? b.timestamp === k : b.id === oldId));
+    if (branch === undefined) throw new Error('missing original branch');
+    recorded.switchBranch(branch.id);
+    expect(nextStamp(t)?.seq).toBe(original);
+  },
+);
+
+it('retains the selected branch stamp when its tape predecessor is pruned', () => {
   const m = mix<{ id: string }, Pose>(K, { history: { ms: 2000, tape } }) as Mixer<
     { id: string },
     Pose
   >;
   const t = m.transport;
-  m.sync(0);
-  m.sync(100);
-  const fork = m.seq;
-  m.sync(100);
-  const original = m.seq;
-  m.cue({ patch: flat });
-  m.cue({ patch: flat });
   const recorded = t.tape;
   if (recorded === undefined) throw new Error('missing tape');
-  const k = recorded.timestampAt(0);
-  if (k === undefined) throw new Error('missing original call');
-  m.seek({ frame: fork });
+  m.sync(50);
   m.cue({ patch: flat });
-  expect(recorded.timestampAt(0)).toBeGreaterThan(k);
+  m.sync(100);
+  m.cue({ patch: flat });
+  const other = t.stamps.mint(40, { at: 40, u: 100, seq: 200, jump: false });
+  if (other === undefined) throw new Error('missing branch stamp');
+  t.stamps.put(other);
+  pruneTape(t, recorded, 75);
   recorded.goto(0);
-  const branch = recorded.branches().find((b) => b.timestamp === k);
-  if (branch === undefined) throw new Error('missing original branch');
-  recorded.switchBranch(branch.id);
-  expect(nextStamp(t)?.seq).toBe(original);
+  expect(nextStamp(t)?.at).toBe(100);
 });

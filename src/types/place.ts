@@ -43,7 +43,8 @@ export interface Query {
  * `mark` is one of its five or one it places inside itself with {@link VoiceSpec.marks | `marks`}. `after` is
  * sugar for that voice's `end`, `with` for its `start`, and `before` for its start less `by`. A
  * string selects by name. `all` is the latest of its anchors, known once every one is; `any` the
- * earliest, known once no member still unknown could answer earlier.
+ * earliest, known once no member still unknown could answer earlier. A sibling’s start can fall
+ * before their owner opens and still anchor another sibling on the owner’s clock.
  *
  * @category score
  */

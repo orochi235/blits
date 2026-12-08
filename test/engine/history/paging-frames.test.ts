@@ -177,12 +177,9 @@ it('restores each announcement once when the loaded page repeats it', async () =
   }
   await m.prepare(0);
   expect(cover(m.transport, 0)).toBe(true);
-  expect(
-    m
-      .marks(0, 150)
-      .filter((r) => r.name === 'beat')
-      .map((r) => r.timestamp),
-  ).toEqual([0, 50, 100, 150]);
+  expect(m.transport.announced.filter((r) => r.name === 'beat').map((r) => r.at)).toEqual([
+    0, 50, 100, 150,
+  ]);
 });
 
 it('does not substitute a primitive storage key for a collected object subject', () => {
