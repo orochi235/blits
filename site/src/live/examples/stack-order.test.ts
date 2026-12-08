@@ -3,11 +3,14 @@ import { watched } from '@msb235/blits';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fakeClock } from '../test-clock';
 import flash from './hit-flash';
+import board from './light-board';
 import stack from './stack-order';
+
+const gpu = vi.hoisted(() => ({ wait: Promise.resolve(null) }));
 
 vi.mock('../gpu-grid', async (load) => ({
   ...(await load<object>()),
-  gpuDevice: () => Promise.resolve(null),
+  gpuDevice: () => gpu.wait,
 }));
 
 const image = (width: number, height: number) => ({
@@ -21,6 +24,7 @@ let stop: (() => void) | undefined;
 
 beforeEach(() => {
   restore = fakeClock();
+  gpu.wait = Promise.resolve(null);
   vi.stubGlobal(
     'ImageData',
     class {
@@ -111,3 +115,51 @@ it('keeps neighboring swap buttons focused and drops both original mixes', async
   vi.advanceTimersByTime(32);
   expect(old.map((mix) => mix?.now)).toEqual(times);
 });
+
+it('restores the earlier stack captions and mode while the panel holds the clock', async () => {
+  const { root, button } = await start(stack);
+  vi.advanceTimersByTime(160);
+  const before = entry('stack-order-cued')?.mix.now;
+  if (before === undefined) throw new Error('missing stack mix');
+  vi.advanceTimersByTime(160);
+  button('⇄').click();
+  button('multiply').click();
+  vi.advanceTimersByTime(160);
+  const current = watched()
+    .entries()
+    .filter((e) => e.name === 'stack-order-cued')
+    .at(-1);
+  if (!current) throw new Error('missing replacement mix');
+  const after = current.mix.now;
+  expect(root.textContent).toContain('cued A, C, B');
+  const hold = current.hold();
+  try {
+    hold.seek(before);
+    expect(root.textContent).toContain('cued C, A, B');
+    expect(button('overlay').ariaPressed).toBe('true');
+    hold.seek(after);
+    expect(root.textContent).toContain('cued A, C, B');
+    expect(button('multiply').ariaPressed).toBe('true');
+  } finally {
+    hold.free();
+  }
+});
+
+it.each([stack, board])(
+  'applies playback and look choices made during device initialization',
+  async (demo) => {
+    let ready: (() => void) | undefined;
+    gpu.wait = new Promise((resolve) => {
+      ready = () => resolve(null);
+    });
+    const { button } = await start(demo);
+    button('Pause').click();
+    if (demo === board) button('Blackout').click();
+    expect(button('Play')).toBeTruthy();
+    ready?.();
+    await Promise.resolve();
+    vi.advanceTimersByTime(320);
+    expect(button('Play')).toBeTruthy();
+    if (demo === board) expect(button('Blackout').ariaPressed).toBe('true');
+  },
+);

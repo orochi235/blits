@@ -18,9 +18,10 @@ afterEach(() => {
   restore();
 });
 
-function start() {
+function start(held = false) {
   const root = document.body.appendChild(document.createElement('section'));
   fixture = root;
+  if (held) setHeld(root, true);
   stop = sequence(root);
   const slider = root.querySelector('input') as HTMLInputElement;
   const bars = Array.from(root.querySelectorAll<HTMLElement>('.bar'));
@@ -59,4 +60,22 @@ it('shows the selected endpoint through the first frame after releasing the slid
   vi.advanceTimersByTime(16);
   expect(slider.value).toBe('3200');
   expect(bars.map((bar) => bar.style.left)).toEqual(endpoint);
+});
+
+it('holds the frame from pointer down until release without input events', () => {
+  const { slider } = start();
+  vi.advanceTimersByTime(320);
+  const before = slider.value;
+  slider.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3, button: 0, bubbles: true }));
+  vi.advanceTimersByTime(320);
+  expect(slider.value).toBe(before);
+  window.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3 }));
+  vi.advanceTimersByTime(160);
+  expect(Number(slider.value)).toBeGreaterThan(Number(before));
+});
+
+it('draws the initial pose without advancing an already held stage', () => {
+  const { slider } = start(true);
+  vi.advanceTimersByTime(32);
+  expect(slider.value).toBe('0');
 });
