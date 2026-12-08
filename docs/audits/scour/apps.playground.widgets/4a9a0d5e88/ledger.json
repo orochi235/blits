@@ -1,0 +1,145 @@
+{
+ "area": "apps.playground.widgets",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/widgets/ChannelPlot.stories.tsx",
+  "apps/playground/src/widgets/Glyph.tsx",
+  "apps/playground/src/widgets/draft.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.121352,
+   "minutes": 0.8298,
+   "at": "2026-12-07T01:59:16.587Z",
+   "findings": 2
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.0834044,
+   "minutes": 0.6811999999999999,
+   "at": "2026-12-07T01:59:58.364Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.0988048,
+   "minutes": 0.6539666666666667,
+   "at": "2026-12-07T02:00:38.421Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.089332,
+   "minutes": 0.7551,
+   "at": "2026-12-07T02:01:24.674Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.124748,
+   "minutes": 0.97025,
+   "at": "2026-12-07T02:02:24.048Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Crossing the span sliders silently replaces the selected end time",
+   "where": "apps/playground/src/widgets/ChannelPlot.stories.tsx:67 (Controls render)",
+   "severity": "low",
+   "scenario": "Enable span, then set From to 2000 and To to 1000. Both sliders accept those values, but the plot's timeSpan helper silently draws 2000–3000 while the controls still show 2000 and 1000. The story should enforce an ordered span or tell the user the selection is invalid.",
+   "size": "function",
+   "cause": "independent span controls pass invalid bounds",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/ChannelPlot.stories.tsx"
+   ]
+  },
+  {
+   "id": "D2",
+   "claim": "Revising a rejected draft and then restoring it suppresses the next commit",
+   "where": "apps/playground/src/widgets/draft.ts:13 (useDraft)",
+   "severity": "medium",
+   "scenario": "In CodePane, submit text the parent rejects, leaving value unchanged. Edit the text, then undo the edit without submitting the intermediate text. Press Ctrl+Enter again. The hook suppresses the new submission because sent still contains the rejected text, even though the draft changed in between. Duplicate commit events for an untouched draft should be suppressed, while a fresh edit should be eligible to commit.",
+   "size": "function",
+   "cause": "deduplication resets only when the parent value changes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/widgets/draft.ts"
+   ]
+  },
+  {
+   "id": "D3",
+   "claim": "ChannelPlot span sliders can select a window beyond the sample data",
+   "where": "apps/playground/src/widgets/ChannelPlot.stories.tsx:67 (Controls.render)",
+   "severity": "low",
+   "scenario": "Enable span, set From to 3000 and leave To at 3000. The story passes equal endpoints and the plot expands them to 3000–4000, leaving only the final sample at the left edge and no visible series. The controls should keep the endpoints ordered and distinct so the plot shows the selected window.",
+   "size": "function",
+   "cause": "independent sliders pass degenerate ranges through to the plot fallback",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  }
+ ],
+ "lines": 116
+}

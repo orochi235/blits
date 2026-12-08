@@ -1,0 +1,104 @@
+{
+ "run": 195,
+ "area": "apps.playground.widgets",
+ "commit": "0175d2326fddf4608ba35784c36cd0234e237bd7",
+ "on": "main",
+ "ledgerCommit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "size": 3,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T05:32:52.663Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0175d2326fddf4608ba35784c36cd0234e237bd7",
+   "defects": [
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ChannelPlot.stories.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "apps/playground/src/widgets/ChannelPlot.stories.tsx"
+     ]
+    },
+    {
+     "id": "D2",
+     "recurrent": true,
+     "files": [
+      "apps/playground/src/widgets/draft.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D1",
+     "verdict": "fixed",
+     "line": "[D1] (scour): fixed 70aa11371c (guided)",
+     "sha": "70aa11371c"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed 70aa11371c (guided)",
+     "sha": "70aa11371c"
+    },
+    {
+     "id": "D2",
+     "verdict": "fixed",
+     "line": "[D2] (scour): fixed 70aa11371c (guided)",
+     "sha": "70aa11371c"
+    }
+   ],
+   "commits": 48,
+   "branch": "scour194-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 25,
+    "testFiles": {
+     "failed": 0,
+     "passed": 378,
+     "total": 378
+    },
+    "tip": "78d2c42e00045840a4c65c9a7d8d7cb7263baa99"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 13.680466666666666,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 194,
+   "area": "apps.playground"
+  },
+  {
+   "run": 195,
+   "area": "apps.playground.widgets"
+  },
+  {
+   "run": 196,
+   "area": "core.gpu.webgpu"
+  },
+  {
+   "run": 197,
+   "area": "core.gpu.side"
+  },
+  {
+   "run": 198,
+   "area": "core.index"
+  },
+  {
+   "run": 199,
+   "area": "core.mix.signals.signals"
+  }
+ ]
+}
