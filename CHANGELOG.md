@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A failed taped seek restores the replay watermark and discards time accumulated by abandoned jumps.
+
 - Seeking by number to the current frame leaves future calls on the active run in jump mode.
 
 - Departed voice marks remain available to next anchors through a transport frame and throughout history's reach. Rewinding discards departures from later frames, and inherited properties cannot answer as marks.

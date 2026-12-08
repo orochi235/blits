@@ -322,7 +322,7 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
     // Ahead, under the rate the recorded calls up to `t` set, past any frames rate 0 held at `t`.
     // Which rate that is shows only once the calls are played; one that never reaches `t`, paused or
     // slowing to rest short of it, jumps there. A seek that throws puts the mix back where it stood.
-    const seq = transport.seq;
+    const { seq, ticked, lag } = transport;
     const depth = tape.undoDepth();
     const left = transport.left;
     let u: number;
@@ -358,6 +358,8 @@ export function seekTo(transport: Transport, to: number | { readonly frame: numb
         drives = true;
       }
     } catch (e) {
+      transport.lag = lag;
+      transport.ticked = ticked;
       if (transport.seq !== seq || tape.undoDepth() !== depth) {
         const f = transport.frames.all().find((f) => f.seq === seq) as Frame;
         tape.goto(depth);
