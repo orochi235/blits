@@ -10,6 +10,8 @@ section here.
 
 ### Fixed
 
+- Numeric plots scale to the visible trace, keep their sample range when the requested range is empty, and leave gaps at invalid timestamps.
+
 - The panel can step a held mix with a tape when the host has paused its clock.
 
 - The panel sorts marks by their plotted time while playback runs backward.
