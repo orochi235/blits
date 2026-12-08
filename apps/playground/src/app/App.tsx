@@ -256,6 +256,7 @@ export function App() {
           diagrams={
             <DiagramTabs
               comp={comp}
+              accent={accent}
               faulted={faulted}
               player={player}
               selected={selected}

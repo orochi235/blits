@@ -12,6 +12,7 @@ type DiagramTab = 'flow' | 'timing' | 'both' | 'desk';
 
 export interface DiagramTabsProps {
   comp: Composition;
+  accent?: string;
   /** Ids of voices and groups that failed to compile. */
   faulted: ReadonlySet<string>;
   player: Player;
@@ -24,6 +25,7 @@ export interface DiagramTabsProps {
 /** The composition drawn four ways, beside the stage: Flow, Timing, Both, and Desk. */
 export function DiagramTabs({
   comp,
+  accent,
   faulted,
   player,
   selected,
@@ -51,7 +53,7 @@ export function DiagramTabs({
           <BothPanel {...shared} player={player} onComp={onComp} />
         </TabPanel>
         <TabPanel id="desk" className={s.panel}>
-          <DeskPanel {...shared} player={player} />
+          <DeskPanel {...shared} player={player} accent={accent} />
         </TabPanel>
       </Tabs>
     </section>

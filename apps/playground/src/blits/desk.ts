@@ -1,7 +1,7 @@
-import { blendMode, css, layersOf, toHex } from '@msb235/blits';
+import { blendMode, layersOf, toHex } from '@msb235/blits';
 import type { Flow, FlowNode } from '@pg/widgets/FlowDiagram/types';
 import type { Desk, DeskBus, DeskGroup, DeskStrip } from '@pg/widgets/MixerDesk/types';
-import { hexOf } from './color';
+import { BASE_COLOR, hexOf, packedColor } from './color';
 import type { Composition } from './composition';
 import { itemOf } from './flow';
 import { rowsOf } from './groups';
@@ -74,7 +74,11 @@ const fixed = (v: number | undefined, places: number) =>
   v === undefined || !Number.isFinite(v) ? '—' : v.toFixed(places);
 
 /** How the desk prints a channel's folded value; a color also gets its swatch. */
-export function readoutOf(ch: ChannelName, pose: Mixed): Pick<DeskBus, 'value' | 'swatch'> {
+export function readoutOf(
+  ch: ChannelName,
+  pose: Mixed,
+  under = packedColor(BASE_COLOR),
+): Pick<DeskBus, 'value' | 'swatch'> {
   if (ch === 'offset') return { value: `${fixed(pose.offset[0], 1)}, ${fixed(pose.offset[1], 1)}` };
   if (ch === 'color') {
     const c = pose.color;
@@ -82,11 +86,11 @@ export function readoutOf(ch: ChannelName, pose: Mixed): Pick<DeskBus, 'value' |
     const layers = layersOf(c);
     if (layers?.length === 0) return { value: 'none' };
     const mode = blendMode(c);
-    if (mode !== 'normal') return { value: mode, swatch: css(c) };
     // An ink pose holds its coverage fifth, after its chroma; a stack with layers always shows.
-    if (layers === undefined && !((c[c.length > 4 ? 4 : 3] ?? 0) > 0)) return { value: 'none' };
-    const hex = hexOf(toHex(c));
-    return { value: hex, swatch: hex };
+    if (mode === 'normal' && layers === undefined && !((c[c.length > 4 ? 4 : 3] ?? 0) > 0))
+      return { value: 'none' };
+    const hex = hexOf(toHex(c, under));
+    return { value: mode === 'normal' ? hex : mode, swatch: hex };
   }
   return { value: fixed(pose[ch], 2) };
 }
@@ -98,11 +102,13 @@ export function readoutOf(ch: ChannelName, pose: Mixed): Pick<DeskBus, 'value' |
 export function litDesk(
   desk: Desk,
   sample: { full: Mixed; weights: ReadonlyMap<string, number> } | undefined,
+  accent = BASE_COLOR,
 ): Desk {
   if (!sample) return desk;
+  const under = packedColor(accent);
   const level = (id: string) => sample.weights.get(id) ?? 0;
   return {
-    buses: desk.buses.map((b) => ({ ...b, ...readoutOf(b.id as ChannelName, sample.full) })),
+    buses: desk.buses.map((b) => ({ ...b, ...readoutOf(b.id as ChannelName, sample.full, under) })),
     strips: desk.strips.map((s) => ({ ...s, level: level(s.id) })),
     ...(desk.groups ? { groups: desk.groups.map((g) => ({ ...g, level: level(g.id) })) } : {}),
   };
