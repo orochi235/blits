@@ -191,6 +191,34 @@ describe('coursesOf, for a group yet to start', () => {
   });
 });
 
+it('counts a pending owner where its frozen child already contributes', () => {
+  const c = comp(
+    [held('kid', { owner: 'g' })],
+    [group({ id: 'g', start: 500, freeze: 'before', weight: 0.5 })],
+  );
+  const weights = finish(weighing(c, subjects, 21)).weights;
+  expect(weights.get('kid')?.[0]).toBe(0.5);
+  expect(weights.get('g')?.[0]).toBe(0.5);
+});
+
+it('leaves stale owner weight behind when the last child of a subject ends', () => {
+  const c = comp(
+    [
+      held('short', {
+        owner: 'g',
+        target: { code: '(s) => s.col === 0' },
+        loop: false,
+        patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { glow: 1 } }] },
+      }),
+      held('long', { owner: 'g', target: { code: '(s) => s.col === 1' } }),
+    ],
+    [group({ id: 'g', weight: { code: '(s) => s.col === 0 ? 1 : 0.25' } })],
+  );
+  const weights = finish(weighing(c, subjects, 21)).weights;
+  expect(weights.get('g')?.[0]).toBe(1);
+  expect(weights.get('g')?.at(-1)).toBe(0.25);
+});
+
 describe('coursesOf, for a voice that writes a clear color', () => {
   it.each(['replace', 'multiply'] as const)('draws no color track under %s', (rule) => {
     const c = comp([

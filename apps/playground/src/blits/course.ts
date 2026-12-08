@@ -1,4 +1,4 @@
-import { css, toHex } from '@msb235/blits';
+import { css, type Handle, toHex } from '@msb235/blits';
 import type { Track } from '@pg/widgets/ScoreLanes';
 import { hexOf } from './color';
 import { close, compile } from './compile';
@@ -85,6 +85,14 @@ export function* weighing(
   const built = compile(c, subjects, { listed: false, name: 'score weights' });
   try {
     const { transport, mix, handles, groupHandles } = built;
+    const members = new Map<Handle<Subject>, Handle<Subject>[]>();
+    for (const h of handles.values()) {
+      for (let owner = h.owner; owner !== undefined; owner = owner.owner) {
+        const list = members.get(owner);
+        if (list === undefined) members.set(owner, [h]);
+        else list.push(h);
+      }
+    }
     const weighed = [...handles, ...groupHandles];
     const out: Weighed = { comp: c, at: [], weights: new Map(weighed.map(([id]) => [id, []])) };
     const columns = Player.columnsFor(subjects.length, built.colorAxes);
@@ -102,9 +110,15 @@ export function* weighing(
         out.at.push(host);
         for (const [id, h] of weighed) {
           let w = pulled ? 0 : Number.NaN;
-          // An owner's weight reads its envelope even before it starts, when it shows nothing.
-          if (pulled && (handles.has(id) || h.state !== 'pending'))
-            for (const s of subjects) w = Math.max(w, drawnWeight(h.weightOf(s)));
+          const children = members.get(h);
+          if (pulled) {
+            for (const subject of subjects) {
+              // Owners keep their last record even after no child reaches this subject.
+              if (groupHandles.has(id) && !children?.some((child) => child.weightOf(subject) > 0))
+                continue;
+              w = Math.max(w, drawnWeight(h.weightOf(subject)));
+            }
+          }
           out.weights.get(id)?.push(w);
         }
       },

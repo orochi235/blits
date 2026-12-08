@@ -355,6 +355,18 @@ it('includes hits at the viewport edge and retains every hit in the visible pass
   expect(tickTimes(looping, 20000)).toHaveLength(300);
 });
 
+it('hides the hit ticks that lie before a clip cued partway through its pass', () => {
+  const sought = clip({
+    start: 2000,
+    pass: 1000,
+    passes: 0.5,
+    into: 500,
+    tickStart: -500,
+    ticks: [250, 750],
+  });
+  expect(tickTimes(sought, 3000)).toEqual([2250]);
+});
+
 it('draws preview links at fade boundaries before a compiled mark is available', () => {
   const cue = clip({ start: 100, fadeIn: 250, fadeOut: 350 });
   expect(linkTime(cue, 'start', 'in', 4000, 0)).toBe(350);
