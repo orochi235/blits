@@ -1,0 +1,278 @@
+{
+ "area": "site.src.explainers.blending",
+ "commit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "files": [
+  "site/src/explainers/blending/Blend.tsx",
+  "site/src/explainers/blending/Fade.tsx",
+  "site/src/explainers/blending/Handover.tsx",
+  "site/src/explainers/blending/Retarget.tsx",
+  "site/src/explainers/blending/index.ts",
+  "site/src/explainers/blending/shared.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2081448,
+   "minutes": 1.5632833333333334,
+   "at": "2026-12-07T04:42:37.457Z",
+   "findings": 8
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.28382840000000004,
+   "minutes": 2.129566666666667,
+   "at": "2026-12-07T04:44:45.704Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.251162,
+   "minutes": 1.8384166666666666,
+   "at": "2026-12-07T04:46:36.505Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "All four explainers advance a playback clock outside blits",
+   "where": "site/src/explainers/blending/Blend.tsx:71 (Blend), site/src/explainers/blending/Fade.tsx:64 (Fade), site/src/explainers/blending/Handover.tsx:73 (Handover), site/src/explainers/blending/Retarget.tsx:67 (Retarget)",
+   "severity": "medium",
+   "scenario": "Play any explainer. The shared Explainer advances its own position using a capped RAF delta and sends that position to Player, which synthesizes fixed-step sync timestamps. A 500 ms delay between animation callbacks advances ordinary forward playback by at most 100 ms. CLAUDE.md requires the mix to own playback time and receive sync(now).",
+   "fix": [
+    "site/src/explainers/kit/Explainer.tsx",
+    "site/src/explainers/kit/player.ts"
+   ],
+   "size": "design",
+   "cause": "host-owned playback clock",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "The blend pointer animates independently of the pose drawn beneath it",
+   "where": "site/src/explainers/blending/Blend.tsx:109 (Blend)",
+   "severity": "medium",
+   "scenario": "Hold the blend halfway and switch away from the window while it plays. The shared settle mix scales the solid dots down, but draw recomputes the pointer from the unchanged signal config and timestamp. The pointer still reads 0.50 while the solid dots sink away from the arch it indicates. In sweep mode the pointer is itself animated by recalculating the cosine inside draw, contrary to the CLAUDE.md requirement to draw motion from mix output.",
+   "size": "design",
+   "cause": "draw recomputes the blend signal",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Late fade settings prevent the wave from finishing its fade-out",
+   "where": "site/src/explainers/blending/Fade.tsx:24 (Fade)",
+   "severity": "medium",
+   "scenario": "Set Call fade() at to 4200 ms and play once. Playback stops at 4400 ms, only about 200 ms into the promised 1200 ms fade-out, so the wave stops while still visibly raised. Loop mode resets it before the fade can finish.",
+   "size": "line",
+   "cause": "playback duration omits the fade tail",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "Retarget briefly adds both positions before the cut",
+   "where": "site/src/explainers/blending/Retarget.tsx:55 (retargetScene)",
+   "severity": "medium",
+   "scenario": "Leave “Second voice starts where the dot is” enabled and cut at 1800 ms. Player's mix clock has already reached 1800 ms at the stage sample near 1783 ms, so the scheduled second voice activates while the first is still contributing. The second voice captures the prior position and the sum adds it to the first voice's position. The dot jumps past 4 and the trace clips the spike. The first voice's fade runs on the following stage sample, so a continuous handoff becomes a spike.",
+   "size": "function",
+   "cause": "scheduled start and retirement use different time origins",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "Blend stop names are clipped on narrow screens",
+   "where": "site/src/explainers/blending/Blend.tsx:126 (Blend)",
+   "severity": "medium",
+   "scenario": "Open the page on a 320 px viewport. The page padding leaves a roughly 288 px stage, whose height is about 132 px. The stop names have a baseline around 136 px, below the canvas, so Flat, Arch and Ramp are cut off even though their dots are visible.",
+   "size": "function",
+   "cause": "fixed label offset below a proportional baseline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "Retarget target captions are clipped on narrow screens",
+   "where": "site/src/explainers/blending/Retarget.tsx:109 (Retarget)",
+   "severity": "medium",
+   "scenario": "Open the page on a 320 px viewport. With a stage height of about 132 px, the target captions' baseline is only about 2 px below the top of the canvas. Most of First target and Second target is cut off, leaving the colored guide lines without readable captions.",
+   "size": "function",
+   "cause": "fixed flag height above a proportional baseline",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "Timeline annotations run off the canvas near the end",
+   "where": "site/src/explainers/blending/shared.ts:45 (timeline)",
+   "severity": "medium",
+   "scenario": "Set Handover's deadline to 4100 ms. Its deadline mark is at the right edge of the plot and the label starts another 5 px to the right, leaving about 7 px on the canvas for the entire word. A late fade marker also clips on a phone-width stage. The label needs to fit within the canvas.",
+   "size": "function",
+   "cause": "unconditional rightward label placement",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "Handover draws the fade and deadline captions on top of each other",
+   "where": "site/src/explainers/blending/shared.ts:37 (timeline)",
+   "severity": "medium",
+   "scenario": "Set Leave to At rest and Deadline to 0 ms. Both event marks are at 1900 ms and both captions are drawn at the same pixel and baseline, so neither is readable. The chart should identify both events when their times coincide.",
+   "fix": [
+    "site/src/explainers/blending/Handover.tsx"
+   ],
+   "size": "function",
+   "cause": "coincident annotations share a text position",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "The retargeted dot jumps back to zero before the run ends.",
+   "where": "site/src/explainers/blending/Retarget.tsx:54 (retargetScene)",
+   "severity": "medium",
+   "scenario": "With the default 1100 ms cut, the second voice ends about 2700 ms into the 4000 ms run. It retires without holding its last stop, so the sum channel returns to its rest value of 0 and the dot and trace jump back to the origin. They should hold the demonstrated target of 1 through the end of the run.",
+   "size": "line",
+   "cause": "finite target voice has no end freeze",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "The Handover caption promises a downward motion the ramp does not produce.",
+   "where": "site/src/explainers/blending/Handover.tsx:83 (Handover)",
+   "severity": "low",
+   "scenario": "Choose Over 400 ms and watch the unstaggered first dot around the 1.9 s call. It is at the zero-lift part of its hop then, but begins another hop around 2 s while fade weight remains positive. The caption says every dot sinks at once. It should describe the simultaneous reduction in weight while the hop continues.",
+   "size": "line",
+   "cause": "caption describes weight reduction as decreasing lift",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     2,
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 578
+}

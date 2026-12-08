@@ -1,0 +1,180 @@
+{
+ "run": 166,
+ "area": "site.src.explainers.blending",
+ "commit": "61be840e0dbc8e8752ffde677a17a7649da81bee",
+ "on": "main",
+ "ledgerCommit": "8ded0fb57200d7f28d64c1e10fbe90ac1a590f49",
+ "size": 9,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:41:05.855Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "61be840e0dbc8e8752ffde677a17a7649da81bee",
+   "defects": [
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/blending/Retarget.tsx"
+     ]
+    },
+    {
+     "id": "D4",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/blending/Retarget.tsx"
+     ]
+    },
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/blending/Retarget.tsx"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/blending/Handover.tsx"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/blending/Handover.tsx"
+     ]
+    },
+    {
+     "id": "D1",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/kit/Explainer.tsx",
+      "site/src/explainers/kit/player.ts"
+     ]
+    },
+    {
+     "id": "D5",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/blending/Blend.tsx"
+     ]
+    },
+    {
+     "id": "D3",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/blending/Fade.tsx"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/explainers/blending/shared.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 2db1c39ca8 (guided)",
+     "sha": "2db1c39ca8"
+    },
+    {
+     "id": "D4",
+     "verdict": "fixed",
+     "line": "[D4] (scour): fixed 2db1c39ca8 (guided)",
+     "sha": "2db1c39ca8"
+    },
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 45d234d006 (guided)",
+     "sha": "45d234d006"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 032807cab2 (guided)",
+     "sha": "032807cab2"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 843336a335 (guided)",
+     "sha": "843336a335"
+    },
+    {
+     "id": "D1",
+     "verdict": "not fixed",
+     "line": "[D1] (scour): not fixed (the guided session committed no fix for it)",
+     "sha": null
+    },
+    {
+     "id": "D5",
+     "verdict": "fixed",
+     "line": "[D5] (scour): fixed d6d6842863 (guided)",
+     "sha": "d6d6842863"
+    },
+    {
+     "id": "D3",
+     "verdict": "fixed",
+     "line": "[D3] (scour): fixed d1cb460449 (guided)",
+     "sha": "d1cb460449"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 843336a335 (guided)",
+     "sha": "843336a335"
+    }
+   ],
+   "commits": 15,
+   "branch": "scour166-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 5,
+     "total": 5
+    },
+    "tip": "1359661717d109aacc19afe43a5edabbc8e0e7c8"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 14.52815,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 166,
+   "area": "site.src.explainers.blending"
+  },
+  {
+   "run": 167,
+   "area": "site.src.live.examples.blend-modes"
+  }
+ ],
+ "groupFiles": [
+  "site/src/explainers/blending/Retarget.tsx",
+  "site/src/explainers/blending/Handover.tsx",
+  "site/src/explainers/kit/Explainer.tsx",
+  "site/src/explainers/kit/player.ts",
+  "site/src/explainers/blending/Blend.tsx",
+  "site/src/explainers/blending/Fade.tsx",
+  "site/src/explainers/blending/shared.ts",
+  "site/src/live/examples/blend-modes.ts",
+  "site/src/live/examples/number-rules.ts",
+  "site/src/live/play.ts",
+  "site/src/live/examples/white-balance.ts"
+ ]
+}
