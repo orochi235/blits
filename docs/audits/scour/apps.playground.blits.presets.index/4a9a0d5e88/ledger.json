@@ -1,0 +1,247 @@
+{
+ "area": "apps.playground.blits.presets.index",
+ "commit": "4a9a0d5e8819aecf399ac46a6a91270f2f1a853b",
+ "files": [
+  "apps/playground/src/blits/presets/anchors.ts",
+  "apps/playground/src/blits/presets/backward.ts",
+  "apps/playground/src/blits/presets/blend.ts",
+  "apps/playground/src/blits/presets/bounded-glow.ts",
+  "apps/playground/src/blits/presets/crossfade.ts",
+  "apps/playground/src/blits/presets/fold-rules.ts",
+  "apps/playground/src/blits/presets/freeze-handover.ts",
+  "apps/playground/src/blits/presets/index.ts",
+  "apps/playground/src/blits/presets/logo.ts",
+  "apps/playground/src/blits/presets/marks-hits.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.26822440000000003,
+   "minutes": 1.5420166666666666,
+   "at": "2026-12-07T01:54:33.307Z",
+   "findings": 3
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2667756,
+   "minutes": 1.5863833333333333,
+   "at": "2026-12-07T01:56:09.400Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.25928280000000004,
+   "minutes": 1.60785,
+   "at": "2026-12-07T01:57:46.724Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 5
+  },
+  {
+   "n": 4,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/04-codex.md",
+   "costUsd": 0.22176159999999998,
+   "minutes": 1.4182833333333333,
+   "at": "2026-12-07T01:59:12.667Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 2
+  },
+  {
+   "n": 5,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/05-codex.md",
+   "costUsd": 0.24625200000000003,
+   "minutes": 1.5823666666666667,
+   "at": "2026-12-07T02:00:48.478Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 3
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "Bounded glow's shimmer flashes when playback loops",
+   "where": "apps/playground/src/blits/presets/bounded-glow.ts:7 (c)",
+   "severity": "medium",
+   "scenario": "Open bounded glow and leave the default loop enabled → at the 4000 ms wrap, even the unstaggered top-left dot jumps from about 0.72 opacity back to 0.55, interrupting the continuously looping shimmer. Dots with positive stagger can also return to their pre-start opacity at the wrap.",
+   "size": "function",
+   "cause": "score length and staggered shimmer are not configured for a continuous loop",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Logo's rainbow jumps in hue when playback loops",
+   "where": "apps/playground/src/blits/presets/logo.ts:90 (c)",
+   "severity": "medium",
+   "scenario": "Set hover to 1 before playback and let the default loop run through 24 seconds → the rainbow restarts at phase 0 after ending the lap near phase 0.6. At column 0 that jumps about 216 degrees in the authored hue turn instead of continuing the sweep into the next frame.",
+   "size": "line",
+   "cause": "rainbow period does not divide the score length",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "Marks and hits shows a false opacity contribution for the event counter",
+   "where": "apps/playground/src/blits/presets/marks-hits.ts:109 (c)",
+   "severity": "low",
+   "scenario": "Open the Flow view for marks and hits → it shows count wired to opacity and opacity wired to the pose. Count's sampling function always returns an empty object, and its step only sends events, so count never contributes opacity. No other voice in the preset writes opacity.",
+   "size": "line",
+   "cause": "event-only patch declares a channel it never writes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "The anchors preset’s earliest-end example starts 100 ms after the winning voice ends.",
+   "where": "apps/playground/src/blits/presets/anchors.ts:64 (c)",
+   "severity": "low",
+   "scenario": "Play the unedited preset. Glint ends at 700 ms and intro at 1,200 ms. The comment says either waits for whichever voice ends first, but its glint branch adds 100 ms, so either starts at 800 ms. The example should describe the offset or start when the first voice ends.",
+   "size": "line",
+   "cause": "example comment omits the offset on the tag query",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "The logo rainbow changes hue abruptly as hover fades in or out.",
+   "where": "apps/playground/src/blits/presets/logo.ts:87 (logo composition)",
+   "severity": "medium",
+   "scenario": "Raise hover from 0 to 1 or lower it again → the halo ramps, but the whole stage switches between the base hues and the rainbow when the rainbow's weight crosses the color channel's switch band. The color handoff should follow the authored slew.",
+   "size": "design",
+   "cause": "independent weighted color writers use the default replacement fold, which gates weight instead of interpolating it",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3,
+    4,
+    5
+   ],
+   "sources": {
+    "codex": [
+     3,
+     4,
+     5
+    ]
+   },
+   "fix": [
+    "apps/playground/src/blits/kit.ts",
+    "apps/playground/src/blits/stages/draw.ts"
+   ]
+  },
+  {
+   "id": "D6",
+   "claim": "The bounded glow tint snaps on and off inside its eased radius.",
+   "where": "apps/playground/src/blits/presets/bounded-glow.ts:42 (bounded glow composition)",
+   "severity": "low",
+   "scenario": "Move the pointer slowly across the stage → nearby dots ease in scale and glow, but their tint flips from the stage color to yellow at the replacement channel's switch band. The tint should ease along with the other attributes of the same spotlight.",
+   "size": "function",
+   "cause": "the default replacement color rule treats the eased spatial weight as a switch",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The freeze handover drops the rise color abruptly during its fade.",
+   "where": "apps/playground/src/blits/presets/freeze-handover.ts:28 (freeze handover composition)",
+   "severity": "low",
+   "scenario": "Play through the handover at 2,000 ms → the raised letters slide down under the 400 ms fade, but their gold color cuts to the stage color mid-fade. The incoming drop only writes turn, so it supplies no color for a continuous handoff.",
+   "size": "function",
+   "cause": "the outgoing voice writes to a replacement color channel with no rest",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "The logo halo omits the rail's hue shift.",
+   "where": "apps/playground/src/blits/presets/logo.ts:108 (halo voice)",
+   "severity": "low",
+   "scenario": "Set hover to 1 and move the pointer over the word. The dots under it gain opacity and glow but keep the same rainbow colors they have with the pointer elsewhere at the same score time. The rail's halo also contributes a 60-degree hue turn weighted by proximity, which should follow the pointer along with the light.",
+   "size": "design",
+   "cause": "halo patch carries light and glow but omits the hue contribution",
+   "confidence": "sure",
+   "firstOccasion": 5,
+   "sightings": [
+    5
+   ],
+   "sources": {
+    "codex": [
+     5
+    ]
+   }
+  }
+ ],
+ "lines": 596
+}
