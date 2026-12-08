@@ -152,6 +152,13 @@ one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.s
 functions. A helper that does a property read shares one lookup cache across its callers, which is what made the
 first `ownField` slower than `Object.hasOwn`.
 
+Later the same day (`0a02883d` → `5397c64e`, teitou, `runs/2026-12-08-perf-fixes-after.txt`): `tween`'s
+171.8 → 15.0 kB a frame was `endRead` in `probe` (README, "`endRead` called at the end of every probe");
+`rest` 1.278 → 1.128 ms from skipping `atRest`'s stamp lookup in an epoch with none (A/B'd alone,
+`runs/2026-12-08-rest-stamped.txt`); `swapkeys` −9%; the rest within noise. `churn`'s ×1.9 kB shows
+only on teitou. Still open against v1.8.2: `blend` ×1.17 (splitting `blended` ruled out), `rest`
+×~1.2, `swap` ×1.10, `swapkeys` ×~1.05–1.15, `keys` 1000×1 ×1.2 in ms.
+
 **Stricter input instead of fuzzer fixes (Mike, 2026-12-08: "could we avoid a lot of the fuzzer finds by just being
 more strict about what we accept as input as a matter of course?", then "do the channel-name rule first").** Asked
 whether the ~3,300 defect fixes since v1.8.2 were worth it, a 50-entry sample of the unreleased CHANGELOG
