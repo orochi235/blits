@@ -1,6 +1,8 @@
-import { level, slew } from '../../src/index.js';
+import { gpu, gpuOf } from '../../src/gpu/engine.js';
+import { shaderPatch } from '../../src/gpu/shader-patch.js';
+import { kit, level, mix, slew, sum } from '../../src/index.js';
 import { agree, type C, N, type Script, STAGGER } from './agree.js';
-import { test } from './harness.js';
+import { close, readBack, test } from './harness.js';
 import { KINDS, MOTIONS, moving, STACKED } from './kinds.js';
 
 const TIMES = [1, 250, 450, 999, 1300, 2100, 4100];
@@ -143,3 +145,28 @@ for (const kind of MOTIONS)
       },
       true,
     ));
+
+test('a tiny GPU weight signal survives scaling by its voice', async (device) => {
+  const cells = [0, 1];
+  const m = mix<number, { v: number }>(kit({ v: sum() }), { engine: gpu({ device }) });
+  const patch = shaderPatch<number, { v: number }>(1000, {
+    wgsl: 'out.v = 1e8;',
+    at: () => ({ v: 1e8 }),
+    writes: ['v'],
+  });
+  const a = m.cue({ patch, subjects: cells, weight: () => 1e-46, start: 0 });
+  a.weight = 1e38;
+  const b = m.cue({ patch, subjects: [1], weight: () => 1e-46, stagger: () => 1, start: 0 });
+  b.weight = 1e38;
+  const side = gpuOf(m);
+  side.subjects(cells, () => ({}));
+  m.sync(10);
+  side.channel('v');
+  await side.ready;
+  const ch = side.channel('v');
+  if (ch === null) throw new Error('expected a GPU shader');
+  const read = await readBack(device, ch.buffer, ch.offset, 8);
+  close(read[0] as number, 1, 'unstaggered signal');
+  close(read[1] as number, 2, 'both signals');
+  m.close();
+});

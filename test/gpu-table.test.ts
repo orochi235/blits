@@ -118,6 +118,27 @@ describe('voice table', () => {
     expect(flags & Flag.HIDES_PAST).toBe(0);
   });
 
+  it('keeps the row base an integer pass in a fractional final loop', () => {
+    const at = staggered({ loop: 1.5, freeze: 'after' });
+    const { rows, bits } = at(1250);
+    expect(rows[Col.CLOCK]).toBe(250);
+    expect(bits[Col.PASS_BASE]).toBe(1);
+    expect(bits[Col.LAST_PASS]).toBe(1);
+    expect(rows[Col.SPAN]).toBe(500);
+  });
+
+  it('sends a clock for narrow long delays but refuses spreads beyond f32 milliseconds', () => {
+    const m = mix<C, P>(K);
+    m.sync(0);
+    const h = m.cue({ patch: wave, subjects: cells, loop: true, stagger: (c) => 18_000_001 + c.x });
+    expect(elig(m).channels.has('y')).toBe(true);
+    h.drop();
+    m.cue({ patch: wave, subjects: cells, loop: true, stagger: (c) => 18_000_001 * c.x });
+    expect(elig(m).reasons.map((r) => r.why)).toContain(
+      'its stagger delay spread exceeds 2^24 ms, where the GPU loses whole milliseconds',
+    );
+  });
+
   it('marks a staggered voice yet to start, at pass 0', () => {
     const at = staggered({ loop: true, start: 1000 });
     const t = at(500);
