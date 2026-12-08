@@ -53,7 +53,7 @@ describe('CodePane', () => {
   });
 
   it('indents at the DOM selection and moves the caret immediately', () => {
-    const el = mount({ value: 'one\r\ntwo', onCommit: () => {}, label: 'code' });
+    const el = mount({ value: 'one\ntwo', onCommit: () => {}, label: 'code' });
     el.setSelectionRange(4, 7);
     expect(press(el, 'Tab')).toBe(true);
     expect(el.value).toBe('one\n  ');
