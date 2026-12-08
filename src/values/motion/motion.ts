@@ -1,5 +1,6 @@
 import { sampleThen } from '../../engine/history/then.js';
 import { reading } from '../../engine/mix/signals/reading.js';
+import { refuse } from '../../refuse.js';
 import { release } from '../../shared.js';
 import type {
   Glide,
@@ -303,8 +304,11 @@ function edgeOf(edge: GlideEdge | undefined): 'spring' | 'stop' | { readonly ref
   if (edge === 'stop') return 'stop';
   const r = typeof edge === 'object' && edge !== null ? edge.reflect : Number.NaN;
   if (!(r >= 0 && r <= 1))
-    throw new RangeError(
-      "blits: a glide's edge is 'spring', 'stop' or { reflect: r } with r from 0 to 1",
+    refuse(
+      'glide',
+      'edge',
+      "'spring', 'stop' or { reflect: r } with r from 0 to 1",
+      typeof edge === 'object' && edge !== null ? `{ reflect: ${r} }` : String(edge),
     );
   return r === 0 ? 'stop' : { reflect: r };
 }
@@ -347,7 +351,7 @@ class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
   ms(s: I): number {
     const length = per(this.length, s);
     if (!(length > 0 && Number.isFinite(length)))
-      throw new RangeError('blits: a tween takes a finite positive ms');
+      refuse('tween', 'ms', 'finite and above 0', length);
     return length;
   }
 }
@@ -368,7 +372,7 @@ export function spring<I, O, V extends Value = number>(
   const c = opts.damping ?? 26;
   const m = opts.mass ?? 1;
   const settle = opts.settle ?? 1e-4;
-  const { law, slow } = springLaw(k, c, m, settle, opts.settleBy, opts.settleOn);
+  const { law, slow } = springLaw('spring', k, c, m, settle, opts.settleBy, opts.settleOn);
   const motion: MotionSpec = {
     kind: 'spring',
     stiffness: k,
@@ -404,13 +408,12 @@ export function glide<I, O, V extends Value = number>(
   opts: GlideOptions<I, V>,
 ): Glide<I, O, V> {
   const ms = opts.ms ?? 325;
-  if (!(ms > 0 && ms < Infinity)) throw new RangeError('blits: a glide takes a finite positive ms');
+  if (!(ms > 0 && ms < Infinity)) refuse('glide', 'ms', 'finite and above 0', ms);
   const k = opts.stiffness ?? 170;
-  if (!(k > 0 && k < Infinity))
-    throw new RangeError('blits: a glide takes a finite positive stiffness');
+  if (!(k > 0 && k < Infinity)) refuse('glide', 'stiffness', 'finite and above 0', k);
   const tau = ms / 1000;
   const settle = opts.settle ?? 1e-4;
-  const by = settleLaw(settle, opts.settleBy);
+  const by = settleLaw('glide', settle, opts.settleBy);
   const bounded = opts.bounds !== undefined;
   const slow = slowing(opts.settleOn, !bounded, 'its bounds spring it back');
   const length = opts.settleBy === 'length' && { settleBy: 'length' as const };

@@ -1,3 +1,4 @@
+import { refuse } from '../../refuse.js';
 import { shared } from '../../shared.js';
 import type { Channel, Kit } from '../../types.js';
 
@@ -226,6 +227,12 @@ function numberChannel(
   scale: (v: number, w: number) => number,
   opts: NumberOptions | undefined,
 ): Channel<number> {
+  const bounds = opts?.bounds;
+  if (bounds !== undefined) {
+    const [min, max] = bounds;
+    if (Number.isNaN(min)) refuse(op, 'bounds[0]', 'a number', min);
+    if (!(max >= min)) refuse(op, 'bounds[1]', `a number no less than bounds[0] (${min})`, max);
+  }
   const channel: Channel<number> = {
     kind: kindOf(op, opts?.bounds),
     bounds: opts?.bounds,

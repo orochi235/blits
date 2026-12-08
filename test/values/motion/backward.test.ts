@@ -66,12 +66,6 @@ describe.each([true, false])('a cue’s seek, lanes %s', (lanes) => {
     expect(read(false)).toEqual(read(true));
     expect(read(false).slice(0, 4)).toEqual([0, 0, 250, 300]);
   });
-
-  it('is refused where it is no finite number', () => {
-    const m = mix<Part, Pose>(K, { lanes });
-    expect(() => m.cue({ patch: ramp, seek: Number.NaN })).toThrow(/seek/);
-    expect(() => m.cue({ patch: ramp, seek: Number.POSITIVE_INFINITY })).toThrow(/seek/);
-  });
 });
 
 describe.each([true, false])('a voice playing backward, lanes %s', (lanes) => {

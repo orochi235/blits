@@ -1,4 +1,5 @@
 import { clampWeight } from '../../../engine/time/clock.js';
+import { refuse } from '../../../refuse.js';
 import { shared } from '../../../shared.js';
 import type { Easing, LinearPoint } from '../../../types.js';
 import { type PennerName, penner } from './penner.js';
@@ -150,9 +151,7 @@ export function startSlope(c: Curve): number {
 function stepsCurve(n: number, jump: 'start' | 'end' | 'none' | 'both'): Curve {
   const least = jump === 'none' ? 2 : 1;
   if (!(Number.isInteger(n) && n >= least))
-    throw new RangeError(
-      `blits: steps with jump ${jump} takes a whole number of ${least} or more, not ${n}`,
-    );
+    refuse('curve', 'steps', `a whole number of ${least} or more with jump ${jump}`, n);
   const add = jump === 'start' || jump === 'both' ? 1 : 0;
   const more = jump === 'both' ? 1 : jump === 'none' ? -1 : 0;
   const jumps = n + more;
@@ -179,15 +178,18 @@ function linearPoints(list: readonly LinearPoint[]): { xs: number[]; ys: number[
   for (const p of list) {
     const [y, ...at] = typeof p === 'number' ? [p] : p;
     if (at.length > 2 || ![y, ...at].every(Number.isFinite))
-      throw new RangeError(
-        `blits: a linear point is an output and up to two inputs, all finite, not ${JSON.stringify(p)}`,
+      refuse(
+        'curve',
+        'linear point',
+        'an output and up to two inputs, all finite',
+        JSON.stringify(p),
       );
     for (const x of at.length ? at : [Number.NaN]) {
       xs.push(x);
       ys.push(y as number);
     }
   }
-  if (xs.length < 2) throw new RangeError('blits: linear takes two points or more');
+  if (xs.length < 2) refuse('curve', 'linear', 'two points or more', JSON.stringify(list));
   if (Number.isNaN(xs[0])) xs[0] = 0;
   if (Number.isNaN(xs[xs.length - 1])) xs[xs.length - 1] = 1;
   let most = Number.NEGATIVE_INFINITY;
@@ -265,9 +267,7 @@ export function curve(easing: Easing): Curve {
     const [x1, y1, x2, y2] = easing.bezier;
     // CSS refuses an x outside 0..1, where x(t) turns back and u has more than one t.
     if (!(x1 >= 0 && x1 <= 1 && x2 >= 0 && x2 <= 1 && Number.isFinite(y1) && Number.isFinite(y2)))
-      throw new RangeError(
-        `blits: a bezier takes x1 and x2 from 0 to 1 and finite y1 and y2, not [${easing.bezier.join(', ')}]`,
-      );
+      refuse('curve', 'bezier', 'x1 and x2 from 0 to 1 and finite y1 and y2', easing.bezier);
     made = bezier(...easing.bezier);
     starts.set(made, bezierStart(...easing.bezier));
   } else if ('linear' in easing) {

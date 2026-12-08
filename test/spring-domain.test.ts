@@ -172,14 +172,4 @@ describe('a spring with a constant at 0', () => {
       m.seek(800);
       expect(m.probe(a).x).toBe(live.get(800));
     });
-
-  it.each([
-    { stiffness: -1 },
-    { mass: 0 },
-    { damping: -1 },
-    { stiffness: Number.NaN },
-    { damping: Number.POSITIVE_INFINITY },
-  ])('still refuses %j', (opts) => {
-    expect(() => spring<Part, Pose>('x', { to: 0, ...opts })).toThrow(RangeError);
-  });
 });

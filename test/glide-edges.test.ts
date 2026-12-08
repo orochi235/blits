@@ -252,13 +252,6 @@ describe("a glide's edge: { reflect }", () => {
     const spring = play(glide<Part, Pose>('x', opts), times);
     for (let i = 0; i < times.length; i++) expect(reflect[i]).toBeCloseTo(spring[i] as number, 9);
   });
-
-  it('refuses a restitution outside 0 to 1', () => {
-    for (const reflect of [-0.1, 1.5, Number.NaN])
-      expect(() => glide<Part, Pose>('x', { from: 0, bounds: [0, 1], edge: { reflect } })).toThrow(
-        RangeError,
-      );
-  });
 });
 
 it.each(['spring', 'stop'] as const)(

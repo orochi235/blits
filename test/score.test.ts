@@ -209,12 +209,6 @@ describe('placement', () => {
     expect(next.state).toBe('live');
   });
 
-  it('refuses a numeric anchor that is NaN', () => {
-    const m = mix<Row, Pose>(K);
-    for (const side of ['start', 'in', 'out', 'end'] as const)
-      expect(() => m.cue({ patch: hold(100), anchor: { [side]: Number.NaN } })).toThrow(RangeError);
-  });
-
   it('lets a projection ahead play what the anchors place', () => {
     const m = mix<Row, Pose>(K);
     m.sync(0);

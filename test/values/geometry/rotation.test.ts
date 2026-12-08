@@ -70,11 +70,6 @@ describe('angle', () => {
     expect(angle({ turn: 1 }).kind).not.toBe(a.kind);
   });
 
-  it('refuses a turn that is not finite and positive', () => {
-    expect(() => angle({ turn: 0 })).toThrow(RangeError);
-    expect(() => angle({ turn: Infinity })).toThrow(RangeError);
-  });
-
   it('carries a keyed voice across the wrap in a mix', () => {
     const m = mix<string, { heading: number }>(kit({ heading: angle() }));
     m.cue({

@@ -1,5 +1,6 @@
 import { type LerpInto, lerpInto, lerpNumber } from '../../engine/fold/channels.js';
 import { arrayCopy, copySample } from '../../engine/mix/debug/clone.js';
+import { refuse } from '../../refuse.js';
 import type { Channel, Easing, Keyframe, Kit, Patch, Setting, Velocities } from '../../types.js';
 import { type Curve, curve, startSlope } from './easing/easing.js';
 import { bendKey, derivativeAt, type KeyDerivatives, type Lerp } from './key-bend.js';
@@ -43,6 +44,7 @@ export function patch<I, O, S = void, H = unknown>(
   at: (phase: number, subject: I, setting: Setting<S, H>) => Partial<O>,
   opts: PatchOptions<I, O, S, H>,
 ): Patch<I, O, S, H> {
+  checkDuration('patch', duration);
   const writes = opts.writes ?? (opts.kit ? (Object.keys(opts.kit) as (keyof O)[]) : undefined);
   if (writes === undefined)
     throw new Error('blits: a patch needs writes, or a kit to take them from');
@@ -60,6 +62,11 @@ export function patch<I, O, S = void, H = unknown>(
     pack: opts.pack,
     unpack: opts.unpack,
   };
+}
+
+/** Refuses a pass length that is NaN or below 0; 0 holds the phase at 0 and Infinity never ends. */
+export function checkDuration(who: string, duration: number): void {
+  if (!(duration >= 0)) refuse(who, 'duration', '0 or more', duration);
 }
 
 /**
@@ -491,6 +498,11 @@ export function keys<I, O>(
   stops: readonly Keyframe<O>[],
   opts: KeysOptions<O> = {},
 ): Patch<I, O, void> {
+  checkDuration('keys', duration);
+  for (let i = 0; i < stops.length; i++) {
+    const at = (stops[i] as Keyframe<O>).at;
+    if (!(at >= 0 && at <= 1)) refuse('keys', `stops[${i}].at`, 'from 0 to 1', at);
+  }
   const snapshot = stops.map(({ at, delta, ease }) => ({
     at,
     delta: Object.fromEntries(

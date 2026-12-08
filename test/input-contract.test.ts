@@ -1,0 +1,268 @@
+import { describe, expect, it } from 'vitest';
+import { track } from '../src/fling.js';
+import {
+  angle,
+  curve,
+  gate,
+  glide,
+  keys,
+  kit,
+  lag,
+  level,
+  max,
+  mix,
+  mul,
+  patch,
+  scale,
+  slew,
+  solveSpring,
+  spring,
+  sum,
+  ticker,
+  tween,
+  wave,
+} from '../src/index.js';
+
+// Numbers are refused where they are given, never each frame (docs/decisions.md, Behavior): one row
+// per constructor and option refused, with the message it throws.
+
+type Part = { id: string };
+type Pose = { x: number };
+const K = kit<Pose>({ x: sum() });
+const writes = { writes: ['x'] as const };
+const fn = () => ({ x: 1 });
+const one = patch<Part, Pose>(100, fn, writes);
+const input = () => 0;
+const cue = (spec: Record<string, unknown>) => () =>
+  mix<Part, Pose>(K).cue({ patch: one, ...spec } as never);
+
+const rows: [string, () => unknown, string][] = [
+  [
+    'patch duration NaN',
+    () => patch(Number.NaN, fn, writes),
+    'patch duration must be 0 or more, got NaN',
+  ],
+  [
+    'patch duration below 0',
+    () => patch(-1, fn, writes),
+    'patch duration must be 0 or more, got -1',
+  ],
+  ['keys duration below 0', () => keys(-1, []), 'keys duration must be 0 or more, got -1'],
+  [
+    'keys stop past 1',
+    () =>
+      keys(100, [
+        { at: 0, delta: { x: 0 } },
+        { at: 1.5, delta: { x: 1 } },
+      ]),
+    'keys stops[1].at must be from 0 to 1, got 1.5',
+  ],
+  [
+    'keys stop NaN',
+    () => keys(100, [{ at: Number.NaN, delta: { x: 0 } }]),
+    'keys stops[0].at must be from 0 to 1, got NaN',
+  ],
+  [
+    'wave duration NaN',
+    () => wave(Number.NaN, { depth: { x: 1 } }),
+    'wave duration must be 0 or more, got NaN',
+  ],
+  [
+    'wave cycles',
+    () => wave(100, { cycles: Number.POSITIVE_INFINITY, depth: { x: 1 } }),
+    'wave cycles must be finite, got Infinity',
+  ],
+  [
+    'wave phase',
+    () => wave(100, { phase: 2, depth: { x: 1 } }),
+    'wave phase must be from 0 to 1, got 2',
+  ],
+  [
+    'wave depth',
+    () => wave<Part, Pose>(100, { depth: { x: Number.NaN } }),
+    'wave depth.x must be finite, got NaN',
+  ],
+  ['slew riseMs', () => slew(input, { riseMs: -1 }), 'slew riseMs must be 0 or more, got -1'],
+  [
+    'slew fallMs',
+    () => slew(input, { fallMs: Number.NaN }),
+    'slew fallMs must be 0 or more, got NaN',
+  ],
+  ['slew from', () => slew(input, { from: Number.NaN }), 'slew from must be finite, got NaN'],
+  ['lag riseMs', () => lag(input, { riseMs: Number.NaN }), 'lag riseMs must be 0 or more, got NaN'],
+  ['lag floor', () => lag(input, { floor: -1 }), 'lag floor must be 0 or more, got -1'],
+  [
+    'lag from',
+    () => lag(input, { from: Number.POSITIVE_INFINITY }),
+    'lag from must be finite, got Infinity',
+  ],
+  ['gate on NaN', () => gate(input, Number.NaN), 'gate band.on must be a number, got NaN'],
+  [
+    'gate off above on',
+    () => gate(input, { on: 0.4, off: 0.6 }),
+    'gate band.off must be a number no more than band.on (0.4), got 0.6',
+  ],
+  ['level initial', () => level(Number.NaN), 'level initial must be finite, got NaN'],
+  ['scale from', () => scale(input, Number.NaN, 1), 'scale from must be finite, got NaN'],
+  [
+    'scale to',
+    () => scale(input, 0, Number.POSITIVE_INFINITY),
+    'scale to must be finite, got Infinity',
+  ],
+  [
+    'sum bounds min NaN',
+    () => sum({ bounds: [Number.NaN, 1] }),
+    'sum bounds[0] must be a number, got NaN',
+  ],
+  [
+    'mul bounds reversed',
+    () => mul({ bounds: [1, 0] }),
+    'mul bounds[1] must be a number no less than bounds[0] (1), got 0',
+  ],
+  [
+    'max bounds max NaN',
+    () => max({ bounds: [0, Number.NaN] }),
+    'max bounds[1] must be a number no less than bounds[0] (0), got NaN',
+  ],
+  [
+    'spring mass',
+    () => spring<Part, Pose>('x', { to: 0, mass: 0 }),
+    'spring mass must be finite and above 0, got 0',
+  ],
+  [
+    'spring stiffness',
+    () => spring<Part, Pose>('x', { to: 0, stiffness: -1 }),
+    'spring stiffness must be finite and 0 or more, got -1',
+  ],
+  [
+    'spring stiffness NaN',
+    () => spring<Part, Pose>('x', { to: 0, stiffness: Number.NaN }),
+    'spring stiffness must be finite and 0 or more, got NaN',
+  ],
+  [
+    'spring damping',
+    () => spring<Part, Pose>('x', { to: 0, damping: Number.POSITIVE_INFINITY }),
+    'spring damping must be finite and 0 or more, got Infinity',
+  ],
+  [
+    'spring settle',
+    () => spring<Part, Pose>('x', { to: 0, settle: -1 }),
+    'spring settle must be finite and 0 or more, got -1',
+  ],
+  [
+    'solveSpring mass',
+    () => solveSpring({ to: [0], mass: 0 }),
+    'solveSpring mass must be finite and above 0, got 0',
+  ],
+  [
+    'glide ms',
+    () => glide<Part, Pose>('x', { from: 0, ms: 0 }),
+    'glide ms must be finite and above 0, got 0',
+  ],
+  [
+    'glide ms NaN',
+    () => glide<Part, Pose>('x', { from: 0, ms: Number.NaN }),
+    'glide ms must be finite and above 0, got NaN',
+  ],
+  [
+    'glide stiffness',
+    () => glide<Part, Pose>('x', { from: 0, stiffness: 0 }),
+    'glide stiffness must be finite and above 0, got 0',
+  ],
+  [
+    'glide edge reflect',
+    () => glide<Part, Pose>('x', { from: 0, bounds: [0, 1], edge: { reflect: 1.5 } }),
+    "glide edge must be 'spring', 'stop' or { reflect: r } with r from 0 to 1, got { reflect: 1.5 }",
+  ],
+  [
+    'tween ms',
+    () => tween<Part, Pose>('x', { from: 0, to: 1, ms: Number.POSITIVE_INFINITY }),
+    'tween ms must be finite and above 0, got Infinity',
+  ],
+  [
+    'curve steps',
+    () => curve({ steps: 2.5 }),
+    'curve steps must be a whole number of 1 or more with jump end, got 2.5',
+  ],
+  [
+    'curve steps none',
+    () => curve({ steps: 1, jump: 'none' }),
+    'curve steps must be a whole number of 2 or more with jump none, got 1',
+  ],
+  [
+    'curve bezier',
+    () => curve({ bezier: [1.5, 0, 1, 1] }),
+    'curve bezier must be x1 and x2 from 0 to 1 and finite y1 and y2, got [1.5, 0, 1, 1]',
+  ],
+  [
+    'curve linear one point',
+    () => curve({ linear: [0] }),
+    'curve linear must be two points or more, got [0]',
+  ],
+  [
+    'curve linear point',
+    () => curve({ linear: [0, [1, 0.1, 0.2, 0.3] as never] }),
+    'curve linear point must be an output and up to two inputs, all finite, got [1,0.1,0.2,0.3]',
+  ],
+  [
+    'cue loop',
+    cue({ loop: 1.5 }),
+    'cue loop must be true, false or a whole number of passes, got 1.5',
+  ],
+  ['cue start', cue({ start: Number.NaN }), 'cue start must be a time in ms, got NaN'],
+  [
+    'cue seek',
+    cue({ seek: Number.POSITIVE_INFINITY }),
+    'cue seek must be a finite number of ms, got Infinity',
+  ],
+  [
+    'cue stepMs',
+    cue({ stepMs: -1 }),
+    'cue stepMs must be a finite number of ms, 0 or more, got -1',
+  ],
+  ['cue rate', cue({ rate: Number.NaN }), "a voice's rate is a finite number, not NaN"],
+  [
+    'cue weight',
+    cue({ weight: Number.POSITIVE_INFINITY }),
+    "a voice's weight is a finite number, not Infinity",
+  ],
+  ['cue fade in', cue({ fade: { in: -1 } }), 'a ramp takes a finite time of 0 or more, not -1'],
+  [
+    'cue fade out',
+    cue({ fade: { out: Number.NaN } }),
+    'a ramp takes a finite time of 0 or more, not NaN',
+  ],
+  [
+    'cue anchor',
+    cue({ anchor: { start: Number.NaN } }),
+    "a placement's start is a time in ms or an anchor, not NaN",
+  ],
+  ['angle turn', () => angle({ turn: 0 }), 'an angle takes a finite positive turn'],
+  [
+    'ticker fps',
+    () => ticker({ fps: Number.POSITIVE_INFINITY }),
+    "a ticker's fps is a finite number above 0, not Infinity",
+  ],
+  [
+    'track ms',
+    () => track({ ms: 0 }),
+    'a track takes a positive, finite ms and a stop of 0 or more',
+  ],
+];
+
+function thrown(make: () => unknown): unknown {
+  try {
+    make();
+  } catch (e) {
+    return e;
+  }
+  return undefined;
+}
+
+describe('a number out of range is refused where it is given', () => {
+  it.each(rows)('%s', (_, make, message) => {
+    const e = thrown(make);
+    expect(e).toBeInstanceOf(RangeError);
+    expect((e as Error).message).toBe(`blits: ${message}`);
+  });
+});

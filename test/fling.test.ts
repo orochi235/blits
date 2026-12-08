@@ -71,10 +71,6 @@ describe('track', () => {
     t.add(30, [2, 4]);
     expect(t.velocity()).toEqual([100, 200]);
   });
-
-  it('refuses a ms that is not positive', () => {
-    expect(() => track({ ms: 0 })).toThrow(RangeError);
-  });
 });
 
 /** A stand-in element: it records listeners and lets the test fire pointer events at them. */

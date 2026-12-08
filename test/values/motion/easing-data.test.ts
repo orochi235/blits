@@ -76,11 +76,6 @@ describe('linear', () => {
       ),
     ).toBeCloseTo(-1 / 6);
   });
-  it('refuses one point, a number that is not finite, and three inputs', () => {
-    expect(() => curve({ linear: [0] })).toThrow(RangeError);
-    expect(() => curve({ linear: [0, Number.NaN] })).toThrow(RangeError);
-    expect(() => curve({ linear: [0, [1, 0.1, 0.2, 0.3] as never] })).toThrow(RangeError);
-  });
   it('gives the same function for the same easing object', () => {
     const e: Easing = { linear: [0, 1] };
     expect(curve(e)).toBe(curve(e));
@@ -88,18 +83,7 @@ describe('linear', () => {
 });
 
 describe('curve', () => {
-  it('refuses a step count that is not a whole number of 1 or more', () => {
-    for (const steps of [0, -1, 2.5, Number.NaN, Number.POSITIVE_INFINITY])
-      expect(() => curve({ steps })).toThrow(RangeError);
-  });
-  it('refuses a bezier whose x is outside 0..1, or any number that is not finite', () => {
-    for (const b of [
-      [-0.1, 0, 0.5, 1],
-      [0.5, 0, 1.2, 1],
-      [0.5, Number.NaN, 0.5, 1],
-      [0.5, 0, 0.5, Number.POSITIVE_INFINITY],
-    ] as const)
-      expect(() => curve({ bezier: b })).toThrow(RangeError);
+  it('takes a bezier whose y runs outside 0..1', () => {
     expect(() => curve({ bezier: [0.3, -0.5, 0.7, 1.6] })).not.toThrow();
   });
 });

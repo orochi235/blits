@@ -1,3 +1,4 @@
+import { refuse } from '../../../refuse.js';
 import type { Easing, Setting, Signal } from '../../../types.js';
 import { curve as curveOf } from '../../../values/motion/easing/easing.js';
 import { clampWeight } from '../../time/clock.js';
@@ -230,6 +231,7 @@ export interface Level<I, H = unknown> extends Signal<I, H> {
  * @category signal
  */
 export function level<I, H = unknown>(initial = 0): Level<I, H> {
+  if (!Number.isFinite(initial)) refuse('level', 'initial', 'finite', initial);
   let value = initial;
   const read = input<I, H>(() => value);
   alike.add(read);
@@ -271,8 +273,8 @@ export function scale<I, H = unknown>(
   to: number,
   { curve }: ScaleOptions = {},
 ): Signal<I, H> {
-  if (!Number.isFinite(from) || !Number.isFinite(to))
-    throw new Error(`blits: scale wants a finite range, not ${from} to ${to}`);
+  if (!Number.isFinite(from)) refuse('scale', 'from', 'finite', from);
+  if (!Number.isFinite(to)) refuse('scale', 'to', 'finite', to);
   // Halved where the span overflows, as -1e308..1e308 would.
   const half = !Number.isFinite(to - from);
   const span = half ? to / 2 - from / 2 : to - from;

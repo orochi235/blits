@@ -76,10 +76,8 @@ describe('mix rate', () => {
     expect(m.rate).toBe(0.5);
   });
 
-  it('a voice refuses a rate that is not finite and a weight that is NaN, cued or written', () => {
+  it('a voice refuses a rate that is not finite and a weight that is NaN, written', () => {
     const m = mix<Part, Pose>(K);
-    expect(() => m.cue({ patch: clock, rate: Number.NaN })).toThrow(RangeError);
-    expect(() => m.cue({ patch: clock, weight: Number.NaN })).toThrow(RangeError);
     const h = m.cue({ patch: clock, rate: 2, weight: 0.5 });
     expect(() => {
       h.rate = Number.NaN;

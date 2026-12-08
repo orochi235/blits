@@ -312,11 +312,6 @@ describe('scale', () => {
     expect(() => scale<Part>(() => 0, 0, 1, { curve: 'wobble' as never })).toThrow(/no easing/);
   });
 
-  it('refuses a range that is not finite', () => {
-    expect(() => scale<Part>(() => 0, 0, Number.POSITIVE_INFINITY)).toThrow(/finite range/);
-    expect(() => scale<Part>(() => 0, Number.NaN, 1)).toThrow(/finite range/);
-  });
-
   it('is an input, reports its changes and reads alike for every subject where its input does', () => {
     const own = input<Part>(() => 0.5);
     const lvl = level<Part>(0);

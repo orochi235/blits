@@ -310,11 +310,6 @@ describe('ticker', () => {
     expect(a.synced.map((at) => Math.round(at))).toEqual([0, 33, 67, 100, 133, 167, 200]);
   });
 
-  it('refuses an fps that is not a finite number above 0', () => {
-    expect(() => ticker({ fps: 0 })).toThrow(RangeError);
-    expect(() => ticker({ fps: Number.POSITIVE_INFINITY })).toThrow(RangeError);
-  });
-
   it('runs on a timer at 60 by default where there are no animation frames', () => {
     vi.useFakeTimers();
     const t = ticker({ grain: 'timer' });

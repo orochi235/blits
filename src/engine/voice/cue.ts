@@ -1,3 +1,4 @@
+import { refuse } from '../../refuse.js';
 import type {
   Channel,
   FadeSpec,
@@ -245,16 +246,13 @@ export function playable<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
   const patch = spec.patch;
   const loop = spec.loop;
   if (typeof loop === 'number' && !(Number.isInteger(loop) && loop >= 1))
-    throw new RangeError(`blits: loop takes true, false or a whole number of passes, not ${loop}`);
+    refuse('cue', 'loop', 'true, false or a whole number of passes', loop);
   if (spec.rate !== undefined) finiteRate(spec.rate);
-  if (Number.isNaN(spec.start))
-    throw new RangeError("blits: a voice's start is a time in ms, not NaN");
+  if (Number.isNaN(spec.start)) refuse('cue', 'start', 'a time in ms', spec.start);
   if (spec.seek !== undefined && !Number.isFinite(spec.seek))
-    throw new RangeError(`blits: a voice's seek is a finite number of ms, not ${spec.seek}`);
+    refuse('cue', 'seek', 'a finite number of ms', spec.seek);
   if (spec.stepMs !== undefined && !(spec.stepMs >= 0 && spec.stepMs < Number.POSITIVE_INFINITY))
-    throw new RangeError(
-      `blits: a voice's stepMs is a finite number of ms, 0 or more, not ${spec.stepMs}`,
-    );
+    refuse('cue', 'stepMs', 'a finite number of ms, 0 or more', spec.stepMs);
   if (spec.catchUp !== undefined && spec.catchUp !== 'exact' && spec.catchUp !== 'fresh')
     throw new RangeError(`blits: catchUp takes 'exact' or 'fresh', not ${String(spec.catchUp)}`);
   if (typeof spec.weight === 'number') plainWeight(spec.weight);

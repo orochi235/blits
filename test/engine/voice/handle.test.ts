@@ -504,11 +504,10 @@ it('does not read an excluded subject through a motion handle at an explicit tim
   expect(h.read(b, 0)).toBeUndefined();
 });
 
-it('rejects nonfinite scalar weights when cueing and writing a handle', () => {
+it('rejects nonfinite scalar weights written to a handle', () => {
   const m = mix<Part, Pose>(K);
   const p = patch<Part, Pose>(1000, () => ({ x: 1 }), { writes: ['x'] });
   m.sync(0);
-  expect(() => m.cue({ patch: p, weight: Infinity })).toThrow(RangeError);
   const h = m.cue({ patch: p, weight: () => 0 });
   expect(() => {
     h.weight = Infinity;

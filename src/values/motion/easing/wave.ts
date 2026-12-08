@@ -1,5 +1,6 @@
+import { refuse } from '../../../refuse.js';
 import type { Kit, Patch } from '../../../types.js';
-import { patch } from '../patch.js';
+import { checkDuration, patch } from '../patch.js';
 
 /**
  * The shape of one cycle of a `wave`.
@@ -97,6 +98,13 @@ export function wavePlanOf(patch: object): WavePlan | undefined {
  * @category patch
  */
 export function wave<I, O>(duration: number, opts: WaveOptions<O>): Patch<I, O, void> {
+  checkDuration('wave', duration);
+  const { cycles, phase } = opts;
+  if (cycles !== undefined && !Number.isFinite(cycles)) refuse('wave', 'cycles', 'finite', cycles);
+  if (phase !== undefined && !(phase >= 0 && phase <= 1))
+    refuse('wave', 'phase', 'from 0 to 1', phase);
+  for (const [channel, d] of Object.entries(opts.depth as Record<string, number | undefined>))
+    if (d !== undefined && !Number.isFinite(d)) refuse('wave', `depth.${channel}`, 'finite', d);
   const own = planOf(opts);
   const made = patch<I, O, void>(
     duration,

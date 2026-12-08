@@ -157,12 +157,11 @@ it('takes a separately configured tween target and its shape from the same sampl
   expect(calls).toBe(1);
 });
 
-it('rejects a nonfinite tween duration at creation or subject initialization', () => {
-  expect(() => tween<Part, Pose>('x', { from: 0, to: 10, ms: Infinity })).toThrow(
-    /finite positive ms/,
-  );
+it('rejects a nonfinite per-subject tween duration at subject initialization', () => {
   const p = tween<Part, Pose>('x', { from: 0, to: 10, ms: () => Infinity });
-  expect(() => p.to(a, 20, 200)).toThrow(/finite positive ms/);
+  expect(() => p.to(a, 20, 200)).toThrow(
+    'blits: tween ms must be finite and above 0, got Infinity',
+  );
 });
 
 it('rejects a per-subject glide with reversed edges on any axis', () => {

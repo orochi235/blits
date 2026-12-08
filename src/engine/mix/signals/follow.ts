@@ -1,3 +1,4 @@
+import { refuse } from '../../../refuse.js';
 import type { Band, Setting, Signal } from '../../../types.js';
 import { reading } from './reading.js';
 import { type Followed, following, notesOf } from './signals.js';
@@ -34,6 +35,13 @@ const gapOf = (f: Followed | undefined, seen: number, setting: Setting<void, unk
     0,
     Math.min(setting.timestamp - Math.max(seen, f?.wokeAt ?? Number.NEGATIVE_INFINITY), setting.dt),
   );
+
+/** Refuses a follower's times below 0 or NaN, and a start that is not a finite number. */
+function checkFollow(who: string, riseMs: number, fallMs: number, from: number | undefined): void {
+  if (!(riseMs >= 0)) refuse(who, 'riseMs', '0 or more', riseMs);
+  if (!(fallMs >= 0)) refuse(who, 'fallMs', '0 or more', fallMs);
+  if (from !== undefined && !Number.isFinite(from)) refuse(who, 'from', 'finite', from);
+}
 
 /**
  * Whether a follower takes its input at once, at any read, even a second one in a frame: where it
@@ -98,6 +106,7 @@ export function slew<I, H = unknown>(
   of: Signal<I, H>,
   { riseMs = 0, fallMs = 0, from }: SlewOptions = {},
 ): Signal<I, H> {
+  checkFollow('slew', riseMs, fallMs, from);
   const read = (subject: I, setting: Setting<void, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
@@ -152,6 +161,8 @@ export function lag<I, H = unknown>(
   of: Signal<I, H>,
   { riseMs = 0, fallMs = 0, floor = 1e-6, from }: LagOptions = {},
 ): Signal<I, H> {
+  checkFollow('lag', riseMs, fallMs, from);
+  if (!(floor >= 0)) refuse('lag', 'floor', '0 or more', floor);
   const read = (subject: I, setting: Setting<void, H>): number => {
     const f = notesOf(read);
     const target = of(subject, setting);
@@ -192,6 +203,8 @@ interface Gated {
 export function gate<I, H = unknown>(of: Signal<I, H>, band: Band | number): Signal<I, H> {
   const on = typeof band === 'number' ? band : band.on;
   const off = typeof band === 'number' ? band : band.off;
+  if (Number.isNaN(on)) refuse('gate', 'band.on', 'a number', on);
+  if (!(off <= on)) refuse('gate', 'band.off', `a number no more than band.on (${on})`, off);
   const read = (subject: I, setting: Setting<void, H>): number => {
     const f = notesOf(read);
     const input = of(subject, setting);

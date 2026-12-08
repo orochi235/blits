@@ -1,3 +1,4 @@
+import { refuse } from '../../../refuse.js';
 import { COAST, CRITICAL, DRIFT, OVER, SPEED, UNDER } from './closed.js';
 
 /** Whether `settleOn` asks a coast to land on its speed alone; `coast` says whether it is one. */
@@ -10,9 +11,8 @@ export function slowing(on: 'reach' | 'speed' | undefined, coast: boolean, what:
 }
 
 /** A law's settle: negative where it measures a length over the axes (`closed`, `Motions.moving`). */
-export function settleLaw(settle: number, by: 'axis' | 'length' | undefined): number {
-  if (!(settle >= 0 && settle < Infinity))
-    throw new RangeError('blits: a motion patch takes a finite settle of 0 or more');
+export function settleLaw(who: string, settle: number, by: 'axis' | 'length' | undefined): number {
+  if (!(settle >= 0 && settle < Infinity)) refuse(who, 'settle', 'finite and 0 or more', settle);
   if (by !== undefined && by !== 'axis' && by !== 'length')
     throw new RangeError(`blits: settleBy is 'axis' or 'length', not ${String(by)}`);
   return by === 'length' ? -settle : settle;
@@ -23,6 +23,7 @@ export function settleLaw(settle: number, by: 'axis' | 'length' | undefined): nu
  * lands on its speed alone: what `spring` cues and `solveSpring` answers from.
  */
 export function springLaw(
+  who: string,
   k: number,
   c: number,
   m: number,
@@ -30,11 +31,10 @@ export function springLaw(
   settleBy: 'axis' | 'length' | undefined,
   settleOn: 'reach' | 'speed' | undefined,
 ): { law: number[]; slow: boolean } {
-  if (!(m > 0 && m < Infinity) || !(k >= 0 && k < Infinity) || !(c >= 0 && c < Infinity))
-    throw new RangeError(
-      'blits: a spring takes a finite positive mass, and finite stiffness and damping of 0 or more',
-    );
-  const by = settleLaw(settle, settleBy);
+  if (!(m > 0 && m < Infinity)) refuse(who, 'mass', 'finite and above 0', m);
+  if (!(k >= 0 && k < Infinity)) refuse(who, 'stiffness', 'finite and 0 or more', k);
+  if (!(c >= 0 && c < Infinity)) refuse(who, 'damping', 'finite and 0 or more', c);
+  const by = settleLaw(who, settle, settleBy);
   const slow = slowing(settleOn, k === 0, 'a spring with stiffness pulls toward its target');
   if (k === 0) {
     const tau = m / c;

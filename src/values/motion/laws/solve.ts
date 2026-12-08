@@ -51,7 +51,15 @@ export function solveSpring(opts: SolveSpringOptions): SpringRun {
   const k = opts.stiffness ?? 170;
   const c = opts.damping ?? 26;
   const m = opts.mass ?? 1;
-  const { law } = springLaw(k, c, m, opts.settle ?? 1e-4, opts.settleBy, opts.settleOn);
+  const { law } = springLaw(
+    'solveSpring',
+    k,
+    c,
+    m,
+    opts.settle ?? 1e-4,
+    opts.settleBy,
+    opts.settleOn,
+  );
   const n = opts.to.length;
   const x0 = (opts.from ?? opts.to).slice();
   const v0 = velocityFor(law, opts.velocity ? opts.velocity.slice() : new Array<number>(n).fill(0));
