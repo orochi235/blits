@@ -6,7 +6,7 @@ import { PRESETS } from '@pg/blits/presets';
 import crossfade from '@pg/blits/presets/crossfade';
 import ownerFade from '@pg/blits/presets/owner-fade';
 import { writesOf } from '@pg/blits/writes';
-import { layoutOf, MIN_PITCH } from '@pg/widgets/MixerDesk/layout';
+import { clipped, layoutOf, MIN_PITCH } from '@pg/widgets/MixerDesk/layout';
 import { describe, expect, it } from 'vitest';
 import { comp, group, voice } from './helpers';
 
@@ -125,4 +125,9 @@ describe('layoutOf', () => {
     expect(at.pitch).toBe(MIN_PITCH);
     expect(at.width).toBeGreaterThan(360);
   });
+});
+
+it('truncates desk labels between displayed characters', () => {
+  expect(clipped('Level 🎚️ Live', 8)).toBe('Level 🎚️…');
+  expect(clipped('e\u0301', 1)).toBe('e\u0301');
 });
