@@ -12,8 +12,10 @@ export async function actions(browser, origin, shots) {
     await page.goto(origin, { waitUntil: 'networkidle' });
     errors.push(...(await labHolds(page)));
     await page.screenshot({ path: join(shots, 'lab.png') });
-    // weasel's switch keeps its input visually hidden, under the track a click lands on.
-    await page.getByRole('switch', { name: 'live' }).check({ force: true });
+    // The switch's native input is visually hidden; activate it through its keyboard contract.
+    const live = page.getByRole('switch', { name: 'live' });
+    if (!(await live.isChecked())) await live.press('Space');
+    await page.getByRole('switch', { name: 'live', checked: true }).waitFor();
     await page.getByLabel('ramp or mute over, ms').fill('300');
     await page.getByRole('button', { name: 'mute' }).click();
     await page.waitForTimeout(800);
