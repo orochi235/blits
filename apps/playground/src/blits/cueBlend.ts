@@ -1,11 +1,11 @@
-import type { Handle, Mix, Signal } from '@msb235/blits';
+import { type Handle, type Mix, patch, type Signal } from '@msb235/blits';
 import type { Mixed } from './kit';
 import type { Spec } from './spec';
 import type { Subject } from './stage';
 
 /**
  * Cues the same blend in the full mix and solos. Solo siblings keep their timing and marks,
- * but write no channels or advance patch state.
+ * and declare the same writes, with no contributions or patch state.
  */
 export function cueBlend(
   m: Mix<Subject, Mixed>,
@@ -39,7 +39,6 @@ export function cueBlend(
   );
 }
 
-function silent(patch: Spec['patch']): Spec['patch'] {
-  const { state: _, step: __, ...timing } = patch;
-  return { ...timing, writes: [], at: () => ({}) };
+function silent(p: Spec['patch']): Spec['patch'] {
+  return patch<Subject, Mixed>(p.duration, () => ({}), { writes: p.writes, kit: p.kit });
 }

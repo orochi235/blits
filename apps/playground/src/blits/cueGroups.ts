@@ -252,7 +252,10 @@ export function cueAll(c: Composition, m: Mix<Subject, Mixed>, cx: CueContext): 
         keep(r);
       });
     } catch (err) {
-      for (const r of members) fail(r.x, 'cue', messageOf(err));
+      const index = err instanceof Error && 'member' in err ? err.member : undefined;
+      const member = typeof index === 'number' ? members[index] : undefined;
+      if (member !== undefined) fail(member.x, 'cue', messageOf(err));
+      else for (const r of members) fail(r.x, 'cue', messageOf(err));
     }
   };
 

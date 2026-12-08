@@ -12,7 +12,7 @@ const kid = (v: Pick<Voice, 'id' | 'hue' | 'patch'> & Partial<Voice>): Voice => 
 });
 
 const swing = (period: number, delta: Record<string, number>) => {
-  const rest = Object.fromEntries(Object.keys(delta).map((k) => [k, 0]));
+  const rest = Object.fromEntries(Object.keys(delta).map((k) => [k, k === 'scale' ? 1 : 0]));
   return {
     kind: 'keys' as const,
     period,

@@ -5,6 +5,7 @@ const c: Composition = {
   title: 'pointer glow',
   stage: { kind: 'dots', cols: 10, rows: 5 },
   length: 4000,
+  rules: { color: { rule: 'average', type: 'ink' } },
   levels: [{ name: 'mouse', value: 0, min: 0, max: 1 }],
   voices: [
     {
@@ -15,7 +16,9 @@ const c: Composition = {
       rate: 1,
       loop: true,
       fade: {},
-      weight: { code: 'slew(level("mouse"), { riseMs: 150, fallMs: 900 })' },
+      weight: {
+        code: 'slew((s, x) => Math.max(around(3)(s, x), level("mouse")(s, x)), { riseMs: 150, fallMs: 900 })',
+      },
       patch: {
         kind: 'keys',
         period: 1000,
