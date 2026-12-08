@@ -40,7 +40,7 @@ test.each([
     voice({
       id: '',
       name: 'empty ID',
-      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { x: 1 } }] },
+      patch: { kind: 'keys', period: 100, stops: [{ at: 0, delta: { opacity: 1 } }] },
     }),
   ]);
   const player = new Player(() => compile(composition, subjects), subjects);
