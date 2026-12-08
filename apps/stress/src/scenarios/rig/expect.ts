@@ -78,9 +78,18 @@ export function meanBlend(members: readonly Member[]): Q {
 /** How far apart two rotations are: 0 the same, up to 1. `q` and `-q` are one rotation. */
 export const apart = (a: Q, b: Q) => 1 - Math.abs(dot(a, b));
 
-/** The angle between two rotations, in radians. */
-export const angle = (a: ArrayLike<number>, b: ArrayLike<number>) =>
-  2 * Math.acos(Math.min(1, Math.abs(dot(a, b))));
+function unitLength(q: ArrayLike<number>): number {
+  return Math.hypot(q[0] as number, q[1] as number, q[2] as number, q[3] as number);
+}
+
+/** The angle between two unit rotations in radians, or infinity for malformed rotations. */
+export function angle(a: ArrayLike<number>, b: ArrayLike<number>): number {
+  const na = unitLength(a);
+  const nb = unitLength(b);
+  const tolerance = 1e-9;
+  if (!(Math.abs(na - 1) <= tolerance && Math.abs(nb - 1) <= tolerance)) return Infinity;
+  return 2 * Math.acos(Math.min(1, Math.abs(dot(a, b)) / (na * nb)));
+}
 
 /** A track's position at `phase`, each key to the next in a straight line. */
 export function samplePos(t: Track, phase: number): number[] {

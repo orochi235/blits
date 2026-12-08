@@ -226,10 +226,11 @@ export const rig: Make = ({ seed, size, lanes, frames = 3600 }) => {
       rotWorst = Math.max(rotWorst, off);
       if (off <= TOL) continue;
       if (++fails > MAX_FAILS) continue;
+      const difference = Number.isFinite(off) ? `${off} rad off` : 'not a unit quaternion';
       found.push({
         kind: 'fail',
         at: f,
-        what: `character ${b.char} bone ${b.bone}: rot reads [${got.join(', ')}], ${off} rad off; its role's members (${ms.map((x) => x.w.toFixed(4)).join(', ')}) blended as role.mdx says make [${want.join(', ')}]`,
+        what: `character ${b.char} bone ${b.bone}: rot reads [${got.join(', ')}], ${difference}; its role's members (${ms.map((x) => x.w.toFixed(4)).join(', ')}) blended as role.mdx says make [${want.join(', ')}]`,
       });
     }
   }

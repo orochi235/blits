@@ -1,4 +1,5 @@
 import { scenarios } from '@stress/registry';
+import { angle } from '@stress/scenarios/rig/expect';
 import { expect, test, vi } from 'vitest';
 import { Mixer } from '../../../src/engine/mix/mixer.js';
 
@@ -69,4 +70,12 @@ test('checks benchmark rotation columns after the measured read, without a secon
     rig.close();
     read.mockRestore();
   }
+});
+
+test('the angular oracle rejects malformed rotations even with a matching dot product', () => {
+  const identity = [0, 0, 0, 1];
+  expect(angle([0, 0, 0, -1], identity)).toBe(0);
+  expect(angle([0.01, 0, 0, 1], identity)).toBe(Infinity);
+  expect(angle([0, 0, 0, 0], identity)).toBe(Infinity);
+  expect(angle([0, 0, 0, NaN], identity)).toBe(Infinity);
 });
