@@ -24,7 +24,14 @@ describe('levelsOf', () => {
     const delays = Float64Array.from({ length: 4000 }, (_, i) => odd[i % odd.length] as number);
     const l = levelsOf(delays);
     expect(l.codes).not.toBeNull();
-    expect(expand(l, 4000)).toEqual([...delays]);
+    expect(expand(l, 4000)).toEqual([...delays].map((d) => (d === 0 ? 0 : d)));
+  });
+
+  it('keeps the compressed layout when signed zeros meet the level limit', () => {
+    const delays = Float64Array.from({ length: MOST + 1 }, (_, i) => (i === MOST ? -0 : i));
+    const levels = levelsOf(delays);
+    expect(levels.values).toHaveLength(MOST);
+    expect(levels.codes?.[MOST]).toBe(0);
   });
 
   it('falls back where NaN delays outnumber the levels, rather than looping', () => {

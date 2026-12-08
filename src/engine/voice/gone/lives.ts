@@ -90,11 +90,15 @@ export function release<I>(
   frames?: Frames,
 ): void {
   if (at !== undefined) expireReleased(this, reach, frames);
+  const forgot = this.firsts?.has(subject);
   this.firsts?.delete(subject);
   this.unlend(subject);
   this.paged?.delete(subject);
   const s = this.known(subject);
-  if (s === undefined) return;
+  if (s === undefined) {
+    if (forgot) this.firstForgotten?.(subject);
+    return;
+  }
   if (at !== undefined)
     this.released.push({
       subject,

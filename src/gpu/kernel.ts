@@ -149,7 +149,7 @@ export function kernel(
           .filter((b) => b !== '')
           .join(' ');
         const sub = r.stride ? `sub + i * ${r.stride}u` : '0u';
-        const lag = r.relativeLag ? 'tk.lag' : `tk.lag + table[o + ${Col.DELAY_ANCHOR}u]`;
+        const lag = r.motionLag ? 'tk.clock_lag' : `tk.lag + table[o + ${Col.DELAY_ANCHOR}u]`;
         return `      case ${i}u: { let d = run_${i}(tk.phase, tk.pass_index, subject, base, ${sub}, ${lag}); ${inner} }`;
       })
       .join('\n');

@@ -439,15 +439,18 @@ export class Motions<I> {
 
   /** What `watch` set; called only here and in `change`, and with a number given up, in `forget`. */
   listener: ((slot: number) => void) | null = null;
+  firstForgotten: ((subject: I) => void) | null = null;
 
   /**
    * Calls `listener` with a subject's number whenever its run or what is pending for it changes, or
-   * the number is given up; null stops. Throws where another listener is attached: there is room for one.
+   * the number is given up, and `forgotten` when a cached first stretch is forgotten before numbering.
+   * Null stops. Throws where another listener is attached: there is room for one.
    */
-  watch(listener: ((slot: number) => void) | null): void {
+  watch(listener: ((slot: number) => void) | null, forgotten?: (subject: I) => void): void {
     if (listener !== null && this.listener !== null && this.listener !== listener)
       throw new Error('blits: this motion patch is already watched; stop that watch first');
     this.listener = listener;
+    this.firstForgotten = listener === null ? null : (forgotten ?? null);
   }
 
   /** The easing a tween's stretches follow; undefined for every other shape. */

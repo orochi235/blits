@@ -19,9 +19,9 @@ export class Numbering<I> {
   readonly slots: Int32Array;
   /** By row, an unmet subject's first stretch; undefined for a met one, or one not worked out yet. */
   private readonly unmet: (Unmet | undefined)[] = [];
-  /** By subject number, its row; undefined for a number not yet matched to a registered subject. */
-  private readonly rowOf: (number | undefined)[] = [];
-  private readonly bySubject = new Map<I, number>();
+  /** By subject number, the registered rows that use it. */
+  private readonly rowsOf: (number[] | undefined)[] = [];
+  private readonly bySubject = new Map<I, number[]>();
 
   constructor(
     private readonly motions: Motions<I>,
@@ -29,44 +29,56 @@ export class Numbering<I> {
     private readonly reach: Uint32Array | null = null,
   ) {
     this.slots = new Int32Array(list.length).fill(-1);
-    list.forEach((subject, i) => {
-      if (!reaches(reach, i)) return;
-      this.bySubject.set(subject, i);
-      const s = motions.known(subject);
-      if (s === undefined) {
-        const run = motions.freshRun(subject);
-        this.unmet[i] = { seg: run.stretches[0] as Segment, flags: run.flags };
-        return;
-      }
-      this.slots[i] = s;
-      this.rowOf[s] = i;
+    list.forEach((subject, row) => {
+      if (!reaches(reach, row)) return;
+      const rows = this.bySubject.get(subject);
+      if (rows === undefined) this.bySubject.set(subject, [row]);
+      else rows.push(row);
     });
+    for (const [subject, rows] of this.bySubject)
+      if (motions.known(subject) === undefined) this.unmetAt(rows[0] as number);
+    // An initializer can retarget a subject visited earlier. Read the numbers after they all run.
+    for (const subject of this.bySubject.keys()) {
+      const slot = motions.known(subject);
+      if (slot !== undefined) this.rowsFor(slot);
+    }
   }
 
-  /** Subject number `s`'s row, matching it to its registered subject the first time it is seen. */
-  rowFor(s: number): number | undefined {
-    const known = this.rowOf[s];
+  /** A number's rows, matching it to its registered subject the first time it is seen. */
+  rowsFor(slot: number): readonly number[] | undefined {
+    const known = this.rowsOf[slot];
     if (known !== undefined) return known;
-    const subject = this.motions.numbers.subject(s);
+    const subject = this.motions.numbers.subject(slot);
     if (subject === absent) return undefined;
-    const row = this.bySubject.get(subject);
-    if (row === undefined) return undefined;
-    this.slots[row] = s;
-    this.rowOf[s] = row;
-    this.unmet[row] = undefined;
-    return row;
+    const rows = this.bySubject.get(subject);
+    if (rows === undefined) return undefined;
+    this.rowsOf[slot] = rows;
+    for (const row of rows) {
+      this.slots[row] = slot;
+      this.unmet[row] = undefined;
+    }
+    return rows;
   }
 
-  /** Lets go of number `s` where the patch gave it up or to another subject; its row, if so. */
-  recheck(s: number): number | undefined {
-    const row = this.rowOf[s];
-    if (row === undefined) return undefined;
-    const now = this.motions.numbers.subject(s);
-    if (now !== absent && Object.is(now, this.list[row])) return undefined;
-    this.rowOf[s] = undefined;
-    this.slots[row] = -1;
-    this.unmet[row] = undefined;
-    return row;
+  /** Lets go of a released or reassigned number, returning the rows it held. */
+  recheck(slot: number): readonly number[] | undefined {
+    const rows = this.rowsOf[slot];
+    if (rows === undefined) return undefined;
+    const now = this.motions.numbers.subject(slot);
+    if (now !== absent && this.bySubject.get(now) === rows) return undefined;
+    this.rowsOf[slot] = undefined;
+    for (const row of rows) {
+      this.slots[row] = -1;
+      this.unmet[row] = undefined;
+    }
+    return rows;
+  }
+
+  /** An unnumbered subject was forgotten, so its rows need a new first stretch. */
+  forget(subject: I): readonly number[] {
+    const rows = this.bySubject.get(subject) ?? [];
+    for (const row of rows) this.unmet[row] = undefined;
+    return rows;
   }
 
   /** Unmet row `row`'s first stretch, worked out the first time it is asked. */

@@ -1,6 +1,9 @@
 import { setLeast } from '../../src/gpu/anchors.js';
+import { gpu, gpuOf } from '../../src/gpu/engine.js';
+import { shaderPatch } from '../../src/gpu/shader-patch.js';
+import { kit, mix, sum, tween } from '../../src/index.js';
 import { agree, N, NEGATIVE, rank, type Script, STAGGER } from './agree.js';
-import { test } from './harness.js';
+import { close, readBack, test } from './harness.js';
 import { MOTIONS, type Motion, moving } from './kinds.js';
 
 /** The scripts for one kind; each retargets mid-run, before and after some subjects start. */
@@ -107,3 +110,60 @@ for (const kind of MOTIONS) {
   test(`motion stagger (${kind.name}, asked as met): with negative delays stays on the CPU`, (d) =>
     agree(d, kind, { ...negative(kind), cpuFrom: 0 }, false));
 }
+
+const X = kit<{ x: number }>({ x: sum() });
+
+test('motion stagger keeps a one-millisecond-old tween at the edge of the GPU delay spread', async (device) => {
+  const first = 2 ** 27;
+  const last = first + 2 ** 24;
+  const p = tween<number, { x: number }>('x', { from: 0, to: 0, ms: 10, ease: 'linear' });
+  const m = mix<number, { x: number }>(X, { name: 'long stagger', engine: gpu({ device }) });
+  try {
+    m.sync(0);
+    m.cue({ patch: p, subjects: [first, last], stagger: (delay) => delay });
+    const side = gpuOf(m);
+    side.subjects([first, last], () => ({}));
+    side.channel('x');
+    await side.ready;
+    p.to(last, 10, 0);
+    m.sync(last + 1);
+    const ch = side.channel('x');
+    if (ch === null) throw new Error('the narrow delay window stayed on the CPU');
+    const got = await readBack(device, ch.buffer, ch.offset, 8);
+    close(got[1] as number, 1, 'one millisecond into the retarget');
+  } finally {
+    m.close();
+  }
+});
+
+test('stagger keeps a four-millisecond fade smooth after hours of waiting', async (device) => {
+  const delay = 21_600_000;
+  const m = mix<number, { x: number }>(X, { name: 'long fade', engine: gpu({ device }) });
+  const p = shaderPatch<number, { x: number }>(1000, {
+    wgsl: 'out.x = 1.0;',
+    at: () => ({ x: 1 }),
+    writes: ['x'],
+  });
+  try {
+    m.sync(0);
+    m.cue({ patch: p, subjects: [0], stagger: () => delay, fade: { in: 4 }, loop: true });
+    const side = gpuOf(m);
+    side.subjects([0], () => ({}));
+    side.channel('x');
+    await side.ready;
+    side.channel('x');
+    for (const [dt, want] of [
+      [1, 0.25],
+      [2, 0.5],
+      [3, 0.75],
+    ] as const) {
+      m.sync(delay + dt);
+      const ch = side.channel('x');
+      if (ch === null) throw new Error('the narrow delay window stayed on the CPU');
+      const got = await readBack(device, ch.buffer, ch.offset, 4);
+      close(got[0] as number, want, 'short fade-in');
+    }
+  } finally {
+    m.close();
+  }
+});

@@ -26,6 +26,12 @@ export interface TimingSlot {
   readonly latest: number;
 }
 
+/** Where a subject's fade-in stops advancing, as the voice starts to fade out. */
+export function fadeEnd<I, O>(voice: Voice<I, O>, now: number): number {
+  const out = voice.out;
+  return out !== null && !out.rest && out.at < now ? out.at : now;
+}
+
 /** A staggered fade's optional curve, stored in the values buffer beside the voice. */
 export function fadeCurve<I>(
   voice: Voice<I, unknown>,
@@ -169,10 +175,12 @@ class Block {
     }
   }
 
-  /** Lays origins that moved since the last frame, against `now`. */
-  follow(now: number): void {
-    if (!this.stale) return;
-    this.lay(now);
+  /** Keeps fade origins near the end of the envelope so f32 preserves short fades after long waits. */
+  follow(now: number, reduced: boolean): void {
+    const end = fadeEnd(this.voice, now);
+    const fading = this.shown !== null && !reduced && end - this.latest < (this.voice.fade.in ?? 0);
+    if (!this.stale && (!fading || end === this.anchor)) return;
+    this.lay(end);
     if (this.dirty === Dirty.NONE) this.dirty = Dirty.SHOWN;
   }
 
@@ -283,8 +291,17 @@ export class Timings {
    * take a buffer of their own, so the frame it starts in does neither.
    */
   stage<I>(device: GpuDevice, voice: Voice<I, unknown>): void {
+    this.pruneSent();
     const ordered = voice.named?.ordered;
     if (ordered != null) this.sentOf(device, levelsOf(ordered), voice as Voice<unknown, unknown>);
+  }
+
+  private pruneSent(): void {
+    for (const [levels, s] of this.sent)
+      if (s.voice.state === 'done' || (this.by.get(s.voice)?.levels ?? levels) !== levels) {
+        s.buffer.destroy();
+        this.sent.delete(levels);
+      }
   }
 
   private sentOf(
@@ -326,7 +343,7 @@ export class Timings {
     if (b === undefined || b.answer !== answer || b.seeks !== v.seeks) {
       b = new Block(m, v, answer, mix.now);
       this.by.set(v, b);
-    } else b.follow(mix.now);
+    } else b.follow(mix.now, mix.reducedNow);
     return b;
   }
 
@@ -357,11 +374,7 @@ export class Timings {
       return b;
     });
     for (const v of this.by.keys()) if (!live.has(v)) this.by.delete(v);
-    for (const [levels, s] of this.sent)
-      if (s.voice.state === 'done' || (this.by.get(s.voice)?.levels ?? levels) !== levels) {
-        s.buffer.destroy();
-        this.sent.delete(levels);
-      }
+    this.pruneSent();
     const { placed, offsets, end } = lay(blocks, from, (b) => b.size);
     if (moved(this.placed, placed)) this.moved = true;
     this.placed = placed;

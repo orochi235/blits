@@ -78,14 +78,14 @@ export class Mirrors {
       m.delays !== delays ||
       m.reach !== reach
     ) {
-      // A patch has room for one watch: a voice cued again on it hands it over.
+      // Only a successful construction takes the watch from the previous mirror.
+      m = new Mirror(p.motions, list, packed, delays, reach);
       for (const [v, other] of this.by)
         if (other.motions === p.motions) {
           if (v !== voice && this.asked.has(v)) warnOnce(p.motions, SHARED);
           other.detach();
           this.by.delete(v);
         }
-      m = new Mirror(p.motions, list, packed, delays, reach);
       this.by.set(voice, m);
     }
     return m as Mirror<I>;

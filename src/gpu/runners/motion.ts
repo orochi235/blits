@@ -39,7 +39,7 @@ function motionRunner(
       writes: [writes],
       fields: [],
       stride: runWidth(axes),
-      relativeLag: true,
+      motionLag: true,
     };
   });
 }

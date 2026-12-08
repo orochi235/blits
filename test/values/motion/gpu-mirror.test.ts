@@ -93,8 +93,8 @@ describe('motion mirror', () => {
     const [b0, b1] = list.map((c) => motions.base(motions.known(c) as number));
     expect(motions.runs[b0 as number]).toBe(150);
     expect(motions.runs[b1 as number]).toBe(50);
-    expect(mirror.rows[mirror.stride]).toBe(50 - mirror.anchor);
-    // The voice's time is the one at delay 0; the kernel takes each subject's delay off.
+    expect(mirror.rows[mirror.stride]).toBe(50 - (mirror.anchor - 100));
+    // The voice's time stays at delay 0; each row's release already includes its delay.
     expect(mirror.values()[0]).toBe(150 - mirror.anchor);
   });
 
@@ -112,7 +112,7 @@ describe('motion mirror', () => {
     mirror.prepare(190, Number.POSITIVE_INFINITY);
     expect(motions.pending?.[s1]).toBeUndefined();
     expect(motions.runs[motions.base(s1)]).toBe(80);
-    expect(mirror.rows[mirror.stride]).toBe(80 - mirror.anchor);
+    expect(mirror.rows[mirror.stride]).toBe(80 - (mirror.anchor - 100));
   });
 
   it('leaves an untimed retarget unstamped for a subject yet to start', () => {
@@ -367,6 +367,70 @@ describe('motion mirror', () => {
     // Subject 3, given up, is back to the run it would start with: at rest on its goal, its id.
     expect(mirror.rows[3 * mirror.stride + 3]).toBe(3);
     expect(mirror.rows[3 * mirror.stride + 3 + 2 * n]).toBe(3);
+  });
+
+  it('writes every registered row for a repeatedly listed subject', () => {
+    const a = { id: 0 };
+    const { s, mirror, m } = setup([a, a]);
+    mirror.prepare(0, Infinity);
+    mirror.take();
+    m.sync(100);
+    s.to(a, 12);
+    expect(mirror.dirtyRows()).toEqual([0, 1]);
+    mirror.prepare(100, Infinity);
+    expect(mirror.rows[5]).toBe(12);
+    expect(mirror.rows[mirror.stride + 5]).toBe(12);
+  });
+
+  it('refreshes an unnumbered first stretch after a drop', () => {
+    const a = { id: 0 };
+    const { m, motions, mirror } = setup([a]);
+    mirror.prepare(0, Infinity);
+    mirror.take();
+    expect(motions.known(a)).toBeUndefined();
+    expect(mirror.rows[3]).toBe(0);
+    a.id = 9;
+    m.drop(a);
+    expect(mirror.stirred).toBe(true);
+    mirror.prepare(16, Infinity);
+    expect(mirror.rows[3]).toBe(9);
+  });
+
+  it('retries all pending rows after the first advance throws', () => {
+    const list = cells(2);
+    const { s, mirror, m, motions } = setup(list);
+    mirror.prepare(0, Infinity);
+    mirror.take();
+    m.sync(100);
+    for (const c of list) s.to(c, 12);
+    vi.spyOn(motions, 'advance').mockImplementationOnce(() => {
+      throw new Error('retarget failed');
+    });
+    expect(() => mirror.prepare(100, Infinity)).toThrow('retarget failed');
+    mirror.prepare(116, Infinity);
+    expect(mirror.rows[5]).toBe(12);
+    expect(mirror.rows[mirror.stride + 5]).toBe(12);
+  });
+
+  it('commits a retarget raised by the initializer of a later subject', () => {
+    const list = cells(2);
+    const a = list[0] as C;
+    const s = spring<C, P>('x', {
+      from: (c) => {
+        if (c.id === 1) s.to(a, 12, 0);
+        return 0;
+      },
+      to: 0,
+    });
+    const m = mix<C, P>(K);
+    m.sync(0);
+    m.cue({ patch: s, subjects: list });
+    const motions = motionOf<C>(s) as Motions<C>;
+    const packed = motionPack(s, codesOf(mixerOf(m)));
+    if (packed === undefined || 'why' in packed) throw new Error('the spring did not pack');
+    const mirror = new Mirror(motions, list, packed.values);
+    mirror.prepare(16, Infinity);
+    expect(mirror.rows[5]).toBe(12);
   });
 
   it('stops listening once detached', () => {

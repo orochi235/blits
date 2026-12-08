@@ -16,6 +16,12 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU timing keeps short fades smooth after long delays, packs signed zero delays together, and releases retired staging buffers even when every channel stays on the CPU.
+
+- GPU motion preserves short retargets after long staggers by packing each release relative to its own delayed clock.
+
+- GPU motion updates every occurrence of a registered subject, refreshes first stretches after drops, and retries pending retargets after a failed frame.
+
 - Blend validation identifies the rejected member and refuses spans that schedule alternatives separately. GPU blending keeps authored roles separate from generated blend roles.
 - Fading voices that have yet to start still seek and ramp from their scheduled start. An owner rewinding over a child seek restores the previous child clock.
 - Voice handles honor inherited option getters. A rejected fade or rise leaves history-free readback available, and a paged-out voice keeps its last reported rate.
