@@ -6,7 +6,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="robots" content="noindex" />
-    <meta http-equiv="refresh" content="0; url=../role/" />
+    <script is:inline>
+      location.replace('../role/' + location.hash);
+    </script>
+    <noscript><meta http-equiv="refresh" content="0; url=../role/" /></noscript>
     <title>Role</title>
   </head>
   <body data-pagefind-ignore="all">
