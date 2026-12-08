@@ -1,0 +1,128 @@
+{
+ "run": 151,
+ "area": "site.src.live.examples.reveal",
+ "commit": "0d33131f558286073c97ca5ce4179771e66f14e0",
+ "on": "main",
+ "ledgerCommit": "446934d9c735e5ba4f6212a0bd41ff2454e7c590",
+ "size": 6,
+ "guided": true,
+ "guide": {
+  "n": 1
+ },
+ "started": "2026-12-08T04:01:00.541Z",
+ "batches": [
+  {
+   "n": 1,
+   "on": "0d33131f558286073c97ca5ce4179771e66f14e0",
+   "defects": [
+    {
+     "id": "D6",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/glow.ts"
+     ]
+    },
+    {
+     "id": "D11",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/glow.ts"
+     ]
+    },
+    {
+     "id": "D9",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/glow.ts"
+     ]
+    },
+    {
+     "id": "D7",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/reveal.ts"
+     ]
+    },
+    {
+     "id": "D8",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/reveal.ts",
+      "site/src/styles/examples.css"
+     ]
+    },
+    {
+     "id": "D10",
+     "recurrent": false,
+     "files": [
+      "site/src/live/examples/reveal.ts"
+     ]
+    }
+   ],
+   "verdicts": [
+    {
+     "id": "D6",
+     "verdict": "fixed",
+     "line": "[D6] (scour): fixed 7c11ba2c39 (guided)",
+     "sha": "7c11ba2c39"
+    },
+    {
+     "id": "D11",
+     "verdict": "fixed",
+     "line": "[D11] (scour): fixed 7c11ba2c39 (guided)",
+     "sha": "7c11ba2c39"
+    },
+    {
+     "id": "D9",
+     "verdict": "fixed",
+     "line": "[D9] (scour): fixed 7c11ba2c39 (guided)",
+     "sha": "7c11ba2c39"
+    },
+    {
+     "id": "D7",
+     "verdict": "fixed",
+     "line": "[D7] (scour): fixed 7c11ba2c39 (guided)",
+     "sha": "7c11ba2c39"
+    },
+    {
+     "id": "D8",
+     "verdict": "fixed",
+     "line": "[D8] (scour): fixed 7c11ba2c39 (guided)",
+     "sha": "7c11ba2c39"
+    },
+    {
+     "id": "D10",
+     "verdict": "fixed",
+     "line": "[D10] (scour): fixed 7c11ba2c39 (guided)",
+     "sha": "7c11ba2c39"
+    }
+   ],
+   "commits": 8,
+   "branch": "scour150-group-b1",
+   "verify": {
+    "ok": true,
+    "files": 12,
+    "testFiles": {
+     "failed": 0,
+     "passed": 6,
+     "total": 6
+    },
+    "tip": "89bbb7787335169585ff83a7e82dd4f80ace7755"
+   },
+   "repairs": 0,
+   "costUsd": null,
+   "minutes": 12.94495,
+   "guided": true
+  }
+ ],
+ "group": [
+  {
+   "run": 150,
+   "area": "site.src.live.examples.light-board"
+  },
+  {
+   "run": 151,
+   "area": "site.src.live.examples.reveal"
+  }
+ ]
+}
