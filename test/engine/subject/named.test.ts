@@ -160,7 +160,7 @@ describe('Named', () => {
 
 it('reads an array through its own iterator and makes an ordinary list', () => {
   class Subjects extends Array<string> {
-    override slice() {
+    override slice(): never {
       throw new Error('the cue should not call slice');
     }
     override [Symbol.iterator](): ArrayIterator<string> {
