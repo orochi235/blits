@@ -1,5 +1,5 @@
 /** How many numbers each voice takes in the table. */
-export const ROW = 22;
+export const ROW = 23;
 
 /**
  * Where each of a row's numbers sits. Offsets and `FLAGS` are a u32's bits; times are ms. A voice
@@ -25,7 +25,7 @@ export enum Col {
   DELAYS = 8,
   MASK = 9,
   SHOWN = 10,
-  /** The voice's raw time at delay 0, less B, the start of the pass it is in. */
+  /** The voice's raw time at the delay anchor, less B, the start of the pass it is in. */
   CLOCK = 11,
   /** -B. */
   START = 12,
@@ -45,6 +45,8 @@ export enum Col {
   WEIGHTS = 20,
   /** Its timing block's level per subject, two u16s to a u32; NONE where each subject is its own. */
   CODES = 21,
+  /** Added back to a shader’s `lag` to count from delay zero. */
+  DELAY_ANCHOR = 22,
 }
 
 /** A pass count as the kernel's i32 reads it, held at the i32 range: exact to 2^31 passes. */

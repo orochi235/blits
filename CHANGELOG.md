@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- WebGPU rebases large stagger delays to preserve the start and phase of nearby subjects. A stagger whose delay spread exceeds 2^24 ms stays on the CPU.
+
 - Staggered GPU loops keep the right pass before a fractional ending and freeze at its fractional phase.
 
 - A GPU weight signal is multiplied by its voice’s weight before narrowing to f32, preserving small but representable contributions.

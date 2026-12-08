@@ -17,6 +17,39 @@ export interface Answer {
   readonly finite: boolean;
 }
 
+/** Past this many milliseconds, a float cannot represent every whole millisecond. */
+export const MAX_DELAY_SPREAD = 2 ** 24;
+
+const windows = new WeakMap<Answer, { min: number; max: number }>();
+
+/** The smallest and largest delay of reached subjects. */
+export function delayWindow(answer: Answer): { min: number; max: number } {
+  const had = windows.get(answer);
+  if (had !== undefined) return had;
+  const { delays, reach, finite } = answer;
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  if (finite && delays !== null)
+    for (let row = 0; row < delays.length; row++) {
+      if (!reached(reach, row)) continue;
+      const delay = delays[row] as number;
+      min = Math.min(min, delay);
+      max = Math.max(max, delay);
+    }
+  const made = min <= max ? { min, max } : { min: 0, max: 0 };
+  windows.set(answer, made);
+  return made;
+}
+
+/** Keep small offsets as they are, and count large ones from a pass near the first delay. */
+export function delayAnchorOf(answer: Answer, duration: number): number {
+  const { min, max } = delayWindow(answer);
+  if (min >= -MAX_DELAY_SPREAD && max <= MAX_DELAY_SPREAD) return 0;
+  const pass =
+    duration > 0 && Number.isFinite(duration) ? Math.floor(min / duration) * duration : min;
+  return Number.isFinite(pass) && max - pass <= MAX_DELAY_SPREAD ? pass : min;
+}
+
 /**
  * Whether a voice's delays or reach can differ by subject: it staggers, has a `target`, or names its
  * subjects. One that does none of these reaches every subject at delay 0, with nothing to ask.

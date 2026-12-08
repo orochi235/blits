@@ -1,7 +1,7 @@
 import type { Mixer } from '../engine/mix/mixer.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { curveData, straight } from '../values/motion/easing/easing.js';
-import { type Answer, type Answers, varies } from './answers.js';
+import { type Answer, type Answers, delayAnchorOf, varies } from './answers.js';
 import { type Laid, lay, moved } from './lay.js';
 import { type Levels, levelsOf } from './levels.js';
 import { Origins } from './origins.js';
@@ -13,6 +13,8 @@ import { NONE } from './wgsl/timing.js';
 export interface TimingSlot {
   /** Its delays: one per level where `codes` is set, else one per subject. */
   readonly delays: number;
+  /** The f64 voice time subtracted from each delay before upload. */
+  readonly delayAnchor: number;
   readonly mask: number;
   /** Its fade-in origins, less `anchor`, laid as `delays` are. */
   readonly shown: number;
@@ -87,6 +89,7 @@ class Block {
   dirty = Dirty.ALL;
   /** The voice's `seeks` when this was made: a seek puts its records back, which origins follow. */
   readonly seeks: number;
+  private readonly delayAnchor: number;
 
   constructor(
     mix: Mixer<unknown, unknown>,
@@ -102,7 +105,9 @@ class Block {
     const k = levels?.values.length ?? 0;
     const words = reach?.length ?? 0;
     this.data = new Float32Array(k + words + (fades ? k : 0));
-    if (levels !== null) this.data.set(levels.values);
+    this.delayAnchor = levels === null ? 0 : delayAnchorOf(answer, voice.duration);
+    if (levels !== null)
+      for (let l = 0; l < k; l++) this.data[l] = (levels.values[l] as number) - this.delayAnchor;
     if (reach !== null) new Uint32Array(this.data.buffer).set(reach, k);
     this.at = levels !== null && fades ? k + words : -1;
     const curve = fadeCurve(voice, answer);
@@ -176,6 +181,7 @@ class Block {
     const k = levels?.values.length ?? 0;
     return {
       delays: levels !== null ? offset : NONE,
+      delayAnchor: this.delayAnchor,
       mask: this.answer.reach !== null ? offset + k : NONE,
       shown: this.at >= 0 ? offset + this.at : NONE,
       codes: levels?.codes == null ? NONE : offset + data.length,

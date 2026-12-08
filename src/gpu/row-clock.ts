@@ -8,8 +8,8 @@ import { Flag, NONE } from './wgsl/timing.js';
 
 /**
  * Fills a staggered voice's clock, fade and timing flags into its row at `o`. Its raw time at
- * delay 0 and its span go in less B, the start of the pass that time is in, so f32 keeps whole ms
- * however long it has played; the kernel takes each subject's delay off and runs `blits_clock`.
+ * the delay anchor and its span go in less B, the start of that pass, so f32 keeps whole ms.
+ * The kernel subtracts each subject's remaining delay before running `blits_clock`.
  */
 export function rowClock<I, O>(
   mix: Mixer<I, O>,
@@ -27,7 +27,7 @@ export function rowClock<I, O>(
   const { passes, span } = voice;
   const duration = Number.isFinite(voice.duration) ? voice.duration : 0;
   const finite = Number.isFinite(span);
-  const raw = voice.rawAt(now, 0);
+  const raw = voice.rawAt(now, timing.delayAnchor);
   // A beginless voice runs below 0, so its base pass follows it there.
   const phaseTime = voice.beginless ? raw : Math.max(0, raw);
   const first = Number.isFinite(raw) && duration > 0 ? passAt(phaseTime, duration, passes) : 0;
@@ -44,6 +44,7 @@ export function rowClock<I, O>(
   rows[o + Col.START] = -base;
   rows[o + Col.SPAN] = finite ? span - base : 0;
   rows[o + Col.DURATION] = duration;
+  rows[o + Col.DELAY_ANCHOR] = timing.delayAnchor;
   bits[o + Col.PASS_BASE] = passBits(first);
   bits[o + Col.LAST_PASS] = passBits(finite ? Math.ceil(passes) - 1 : 0);
 
