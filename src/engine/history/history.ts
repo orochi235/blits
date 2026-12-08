@@ -266,7 +266,7 @@ export function copyHeldInto<I, O>(
   into.copied = h.copied;
   into.base = h.base === undefined ? undefined : clone(h.base);
   into.slope = h.slope === undefined ? undefined : clone(h.slope);
-  into.ends = undefined;
+  into.keyDerivatives = undefined;
   into.kept = keptOf(h);
   into.unkept = h.unkept?.map(clone);
   into.bandLog = h.bandLog;

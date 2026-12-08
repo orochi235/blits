@@ -1,4 +1,4 @@
-import type { Ends } from '../../values/motion/patch.js';
+import type { KeyDerivatives } from '../../values/motion/key-bend.js';
 import type { Stamp } from '../history/seek/restored.js';
 import type { RoleKey } from '../mix/signals/blend.js';
 
@@ -147,8 +147,8 @@ export interface Subject<S> {
   base?: Record<string, unknown>;
   /** The pose's velocity per channel at that moment, units per ms, so the first segment leaves at it. */
   slope?: Record<string, unknown>;
-  /** The first segment's ends per track, as the lerp reads them from `base`, which they hold for. */
-  ends?: { base: Record<string, unknown>; list: Ends };
+  /** Each track's starting derivative, cached while the retarget's base holds. */
+  keyDerivatives?: { base: Record<string, unknown>; list: KeyDerivatives };
   /** What `setting.keep` holds for this voice and subject, by owner; null until it holds any. */
   kept: Map<object, unknown> | null;
   /** Kept state a history store gave back, which each owner takes in turn on its first keep. */

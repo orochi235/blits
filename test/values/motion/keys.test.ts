@@ -603,3 +603,28 @@ it('keeps copied keyframe patches independent of the authored stop list', () => 
   expect(copied.at(0.5, null, {} as never).x).toEqual([5]);
   expect(copied.at(1, null, {} as never).x).toEqual([10]);
 });
+
+it('continues the incoming velocity when the keyframe channel lerp is nonlinear', () => {
+  const x = { ...sum(), lerp: (a: number, b: number, u: number) => a + (b - a) * u * u };
+  const m = mix<string, { x: number }>(kit({ x }), { lanes: false });
+  const mover = m.cue({
+    patch: patch<string, { x: number }>(0, () => ({ x: (m.now - 100) / 100 }), { writes: ['x'] }),
+    role: 'move',
+  });
+  m.sync(0);
+  m.probe('dot');
+  m.sync(100);
+  const start = m.probe('dot').x;
+  mover.weight = 0;
+  m.cue({
+    patch: keys<string, { x: number }>(1000, [{ at: 1, delta: { x: 100 } }]),
+    from: 'current',
+    role: 'move',
+    freeze: 'after',
+  });
+  m.sync(100.1);
+  const next = m.probe('dot').x;
+  expect((next - start) / 0.1).toBeCloseTo(0.01, 3);
+  m.sync(1100);
+  expect(m.probe('dot').x).toBe(100);
+});
