@@ -362,9 +362,9 @@ type Kit&lt;O&gt; = { readonly [K in keyof O]-?: Channel&lt;NonNullable&lt;O[K]&
   <span class="cm">/** Present on a `keys` patch that was given them: what `keys` took besides its stops. They are read off the
      patch, so a copy that changes one, as `{ ...p, ease: 'linear' }` does, plays by its own. */</span>
   readonly ease?: Easing;
-  easeBy?(channel: keyof O): Easing | undefined;
-  delayBy?(channel: keyof O): number;
-  lerpBy?(channel: keyof O): ((a: never, b: never, u: number) =&gt; unknown) | undefined;
+  easeBy?(channel: `${Exclude&lt;keyof O, symbol&gt;}`): Easing | undefined;
+  delayBy?(channel: `${Exclude&lt;keyof O, symbol&gt;}`): number;
+  lerpBy?(channel: `${Exclude&lt;keyof O, symbol&gt;}`): ((a: never, b: never, u: number) =&gt; unknown) | undefined;
   <span class="cm">/** Present on a `wave` patch: what `wave` took, which a copy may change as it may a `keys` field. */</span>
   readonly wave?: WaveOptions&lt;O&gt;;
   <span class="cm">/** Present on a `'motion'` patch: its kind and constants, for an engine that reads data. */</span>

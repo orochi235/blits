@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { kit, last, mul, sum, vec } from '../../../src/engine/fold/channels.js';
 import { mix } from '../../../src/engine/mix/mixer.js';
 import type { Channel, Easing, Keyframe } from '../../../src/types.js';
@@ -545,4 +545,26 @@ it('isolates standalone keyframe outputs from subsequent playback', () => {
   expect(p.at(0, null, {} as never).x).toEqual([0, 2]);
   expect(p.at(0.5, null, {} as never).x).toEqual([5, 7]);
   expect(p.at(1, null, {} as never).x).toEqual([10, 12]);
+});
+
+it('passes reflected numeric channel names as strings to keyframe options', () => {
+  const p = keys<null, { 0: number; 1: number }>(
+    1000,
+    [
+      { at: 0, delta: { 0: 0, 1: 0 } },
+      { at: 1, delta: { 0: 10, 1: 10 } },
+    ],
+    {
+      delayBy: (channel) => {
+        expectTypeOf(channel).toEqualTypeOf<'0' | '1'>();
+        return channel === '0' ? 200 : 0;
+      },
+      easeBy: (channel) => {
+        expectTypeOf(channel).toEqualTypeOf<'0' | '1'>();
+        return channel === '1' ? 'linear' : undefined;
+      },
+    },
+  );
+  expectTypeOf<NonNullable<typeof p.lerpBy>>().parameter(0).toEqualTypeOf<'0' | '1'>();
+  expect(p.at(0.1, null, {} as never)).toEqual({ 0: 0, 1: 1 });
 });

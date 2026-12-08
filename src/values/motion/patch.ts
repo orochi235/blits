@@ -70,14 +70,16 @@ export interface KeysOptions<O> {
   /** The curve every segment takes unless a stop or `easeBy` overrides it. */
   ease?: Easing;
   /** A curve for one channel, where it differs from the rest. */
-  easeBy?: (channel: keyof O) => Easing | undefined;
+  easeBy?: (channel: `${Exclude<keyof O, symbol>}`) => Easing | undefined;
   /** Milliseconds one channel waits before it starts moving; it then travels in the time left. */
-  delayBy?: (channel: keyof O) => number;
+  delayBy?: (channel: `${Exclude<keyof O, symbol>}`) => number;
   /**
    * How one channel interpolates, where it should differ from the channel's own `lerp`. A mix hands
    * every keyed channel its kit's `lerp` unless this names one.
    */
-  lerpBy?: (channel: keyof O) => ((a: never, b: never, u: number) => unknown) | undefined;
+  lerpBy?: (
+    channel: `${Exclude<keyof O, symbol>}`,
+  ) => ((a: never, b: never, u: number) => unknown) | undefined;
   /** The channels these stops were written against, which `cue` checks a mix's kit against. */
   kit?: Partial<Kit<O>>;
 }
@@ -131,7 +133,8 @@ function build<O>(
   const fallback = opts.ease === undefined ? undefined : curve(opts.ease);
   const tracks: Track[] = [];
   for (const channel of writes) {
-    const own = opts.easeBy?.(channel);
+    const name = String(channel) as `${Exclude<keyof O, symbol>}`;
+    const own = opts.easeBy?.(name);
     const trackEase = own === undefined ? fallback : curve(own);
     const points: Point[] = [];
     for (const stop of stops) {
@@ -148,18 +151,18 @@ function build<O>(
     points.sort((x, y) => x.at - y.at);
     const all = points.filter((pt, i) => pt.at !== points[i + 1]?.at);
     const tail = all.filter((pt) => pt.at !== 0);
-    const lerp = opts.lerpBy?.(channel) ?? (opts.kit?.[channel]?.lerp as Track['lerp']);
+    const lerp = opts.lerpBy?.(name) ?? (opts.kit?.[channel]?.lerp as Track['lerp']);
     const plain =
       all.length > 0 &&
       (lerp === undefined || lerp === (lerpNumber as Lerp)) &&
       all.every((pt) => typeof pt.value === 'number');
     tracks.push({
-      channel: channel as string,
+      channel: name,
       all,
       tail,
       ats: all.map((pt) => pt.at),
       tailAts: null,
-      delay: opts.delayBy?.(channel) ?? 0,
+      delay: opts.delayBy?.(name) ?? 0,
       lerp,
       numbers: plain
         ? {

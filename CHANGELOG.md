@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Keyframe option callbacks type numeric channel names as strings, matching the names they receive.
+
 - Mutating a standalone keyframe sample’s array leaves later samples and playback intact.
 
 - For repeated keyframe phases, the last stop for each channel wins throughout playback.
