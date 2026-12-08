@@ -118,7 +118,7 @@ interface Writing {
 const writings = new WeakMap<Map<string, number>, Map<string, Writing>>();
 
 function writing(
-  writes: readonly string[],
+  writes: readonly PropertyKey[],
   slotOf: Map<string, number>,
   channels: readonly Channel<unknown>[],
 ): Writing {
@@ -128,7 +128,7 @@ function writing(
     known = new Map();
     writings.set(slotOf, known);
   }
-  const key = writes[0] as string;
+  const key = String(writes[0]);
   let found = known.get(key);
   if (found === undefined) {
     found = written(writes, slotOf, channels);
@@ -138,11 +138,11 @@ function writing(
 }
 
 function written(
-  writes: readonly string[],
+  writes: readonly PropertyKey[],
   slotOf: Map<string, number>,
   channels: readonly Channel<unknown>[],
 ): Writing {
-  const slots = writes.map((k) => slotOf.get(k) as number);
+  const slots = writes.map((k) => slotOf.get(String(k)) as number);
   return { slots, lerps: slots.map((slot) => (channels[slot] as Channel<unknown>).lerp) };
 }
 
@@ -637,11 +637,11 @@ export class Voice<I, O> {
     recent?: Recent<I>,
   ) {
     this.holding = patch === ownerPatch ? new Holding() : null;
-    const wrote = writing(patch.writes as readonly string[], slotOf, channels);
+    const wrote = writing(patch.writes, slotOf, channels);
     this.slots = wrote.slots;
     this.axes = axisWeights(
       spec.axes as Record<string, readonly number[] | undefined> | undefined,
-      patch.writes as readonly string[],
+      patch.writes,
       slotOf,
       channels,
     );
@@ -943,7 +943,10 @@ export function checkWrites<I, O>(voice: Voice<I, O>, delta: object | null): voi
   if (delta === null || typeof delta !== 'object') return;
   const writes = voice.patch.writes as readonly PropertyKey[];
   for (const key in delta)
-    if (!writes.includes(key))
+    if (
+      !writes.includes(key) &&
+      !writes.some((name) => typeof name === 'number' && String(name) === key)
+    )
       warnOnce(
         voice.patch,
         `${voice.spec.name ?? `voice ${voice.id}`}'s patch returns ${key} from at(), which is not in its writes, so the mix drops it`,

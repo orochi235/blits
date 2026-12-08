@@ -14,7 +14,7 @@ export type AxisWeights = (readonly number[] | undefined)[];
  */
 export function axisWeights(
   given: Readonly<Record<string, readonly number[] | undefined>> | undefined,
-  writes: readonly string[],
+  writes: readonly PropertyKey[],
   slotOf: ReadonlyMap<string, number>,
   channels: readonly Channel<unknown>[],
 ): AxisWeights | null {
@@ -23,7 +23,7 @@ export function axisWeights(
   for (const name of Object.keys(given)) {
     const ws = given[name];
     if (ws === undefined) continue;
-    if (!writes.includes(name))
+    if (!writes.some((key) => String(key) === name))
       throw new Error(`blits: axes names ${name}, which the patch does not write`);
     const channel = channels[slotOf.get(name) as number] as Channel<unknown>;
     if (!isVec(channel))

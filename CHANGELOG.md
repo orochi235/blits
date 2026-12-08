@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Custom patches can declare numeric channel keys and fold into the corresponding kit channels.
+
 - History restores nested setting.keep values to the owners that initialized them.
 
 - A numbered seek meets a subject afresh if its unstepped state was initialized in a later paused frame.

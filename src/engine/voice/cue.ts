@@ -223,7 +223,7 @@ export function roleTags(opts: MixOptions): readonly string[] | undefined {
 export function checkPatch<I, O>(mix: Mixer<I, O>, spec: VoiceSpec<I, O>): void {
   const patch = spec.patch;
   for (const channel of wavePlanOf(patch)?.writes ?? [])
-    if (!patch.writes.includes(channel as keyof O))
+    if (!patch.writes.some((key) => String(key) === channel))
       throw new Error(`blits: the wave has depth for ${channel}; set the patch's writes to match`);
   playable(mix, spec);
   if (spec.from === 'current' && patch.form !== 'keys')
