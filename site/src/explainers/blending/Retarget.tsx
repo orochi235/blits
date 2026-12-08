@@ -40,24 +40,29 @@ const back = keys<Dot, Placed>(
   { ease: 'ease-in-out' },
 );
 
-function retargetScene(c: RetargetConfig): Scene<Dot, Placed, RetargetConfig> {
+export function retargetScene(c: RetargetConfig): Scene<Dot, Placed, RetargetConfig> {
   return {
     kit: kit<Placed>({ x: sum() }),
     subjects: () => [one],
     voices: () => [
-      { name: 'there', color: 'v1', spec: { patch: there, loop: false } },
+      { name: 'there', color: 'v1', spec: { patch: there, loop: false, freeze: 'after' } },
+    ],
+    events: () => [
       {
-        name: 'back',
-        color: 'v2',
-        spec: {
-          patch: back,
-          loop: false,
-          start: c.at,
-          from: c.current ? 'current' : undefined,
+        at: c.at,
+        afterSync: true,
+        run: (m, handles) => {
+          handles[0]?.fade({ over: 0 });
+          m.cue({
+            name: 'back',
+            patch: back,
+            loop: false,
+            freeze: 'after',
+            from: c.current ? 'current' : undefined,
+          });
         },
       },
     ],
-    events: () => [{ at: c.at, run: (_m, handles) => handles[0]?.fade({ over: 0 }) }],
     record: ({ poses }) => [poses[0]?.x ?? 0],
   };
 }
@@ -110,7 +115,7 @@ export function Retarget() {
         }
         const x = frame.poses[0]?.x;
         if (x !== undefined) {
-          const second = frame.handles[1]?.state !== 'pending';
+          const second = frame.t >= c.at;
           ctx.fillStyle = ink.voice(second ? 'v2' : 'v1');
           ctx.beginPath();
           ctx.arc(px(x), y, 10, 0, Math.PI * 2);
