@@ -123,7 +123,25 @@ older ones are not.
 "fixes" have impacted perf?" — there is no 2.0; v1.8.2 is the last release).** `bench/runs/2026-12-07-v1.8.2-vs-7eac013f.txt`
 (teitou, 5 rounds, FRAMES=1500; reduce with `node bench/lineage.mjs <file> [kB]`): runs not overlapping, `blend`
 10k×3 +81% (kB/frame ×4.95), `back` 1k×3 +52%, `churn` +29%, `seek` 10k×3 +13%, `swap` +13%, `rest` +10%; most
-other rows +3–8% with overlap. Bisected (`bench/runs/2026-12-07-bisect-since-v1.8.2.txt`): `blend` was `8dc48cb4` (scour D9), fixed in `a60bb950` (9.6 → 5.6 ms, 10.2 → 2.8 MB a frame). `back` was `0eff383f`'s per-step time in `tick`; unfixed, a `[maintainer]` entry in `docs/TODO.md` Speed with the options. `churn` rose gradually, no one commit. `bench/bisect.sh` takes `BISECT_ON=kB` for rows whose time is too noisy to split. Not yet re-measured: `seek`, `swap`, `rest`.
+other rows +3–8% with overlap. Bisected (`bench/runs/2026-12-07-bisect-since-v1.8.2.txt`): `blend` was `8dc48cb4` (scour D9), fixed in `a60bb950` (9.6 → 5.6 ms, 10.2 → 2.8 MB a frame). `bench/bisect.sh` takes `BISECT_ON=kB` for rows whose time is too noisy to split.
+
+**Perf regressions before release (Mike, 2026-12-08: "let's keep going on the perf checks. the defect queue has
+been mostly cleared and i want to release soon, but first i want to find and fix any perf regressions").** The number:
+each row's ms a frame against v1.8.2, from `node bench/lineage.mjs <file>`. Work is on branch `perf/back-tick`, worktree
+`.worktrees/perf-back-tick`, not merged or pushed (`git log --oneline main..perf/back-tick`). Findings and fixes:
+`bench/README.md`, "Regressions since v1.8.2"; the full comparison against `94aa0604` is
+`bench/runs/2026-12-08-v1.8.2-vs-94aa0604.txt`. Fixed on the branch: `Object.hasOwn` on every delta read (`fn` ~15%)
+and a full `qualify` every frame a voice is replaced (`swap` 5.5 → 2.8 ms). Mike's rulings (2026-12-08): the fold
+reads stay exact (no `constructor` shortcut); the `back` row's per-step times become lazy getters (the `docs/TODO.md`
+Speed entry has the design; not started). Still unexplained against v1.8.2: `churn` ×1.9, `probed` ×1.76, `keys` 1k×1
+×1.48, `tween`/`tweens`/`weasel` ×1.3, `blend` ×1.33, `rest` ×1.26, `seek` ×1.2. Bisects since `7eac013f` on
+`churn`, `probed` and `tween` came out noisy, landing on commits that change no engine code; `tween`'s rise predates
+`7eac013f`. A four-build run (v1.8.2, `7eac013f`, `94aa0604`, the branch) over those rows was in flight at handoff,
+writing `/private/tmp/claude-501/s/040907174724/scratchpad/lineage4.txt` (onto job `blits-perf-four-builds`): read it
+first to see what the fixes recovered and which rows rose before `7eac013f`. `bench/variants.sh` takes a cost apart
+one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.sh` prints TurboFan's inlining for named
+functions. A helper that does a property read shares one lookup cache across its callers, which is what made the
+first `ownField` slower than `Object.hasOwn`.
 
 Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
 `HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.
