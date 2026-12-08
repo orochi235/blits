@@ -8,6 +8,7 @@
 
 .crumbs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--wzl-space-xs);
   font-family: var(--wzl-font-ui);
@@ -19,8 +20,9 @@
   rotate: -90deg;
 }
 
-.crumbs label {
-  white-space: nowrap;
+.crumbs > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .canvas {
