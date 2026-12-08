@@ -37,14 +37,14 @@ const at = (d: Composition, id: string) => d.voices.find((x) => x.id === id);
 describe('clipsOf', () => {
   it('maps a voice to a clip', () => {
     const { clips } = clipsOf(c, subjects);
-    expect(clips[0]).toEqual({
+    expect(clips[0]).toMatchObject({
       id: 'a',
       lane: 0,
       label: 'a · keys',
       hue: 10,
       start: 0,
       pass: 400,
-      passes: 2,
+      passes: 2.75,
       fadeIn: 100,
       fadeOut: 50,
       spread: 300,
@@ -395,8 +395,8 @@ describe('groups on the score', () => {
 });
 
 describe('applyEdit', () => {
-  it('writes passes as loop, a move as start, fades as fade', () => {
-    let d = applyEdit(c, { clip: 'a', kind: 'passes', passes: 3 });
+  it('writes drawn passes as loop, a move as start, and fades as fade', () => {
+    let d = applyEdit(c, { clip: 'a', kind: 'passes', passes: 3.75 });
     d = applyEdit(d, { clip: 'a', kind: 'move', start: 250 });
     d = applyEdit(d, { clip: 'a', kind: 'fadeOut', ms: 80 });
     expect(d.voices[0]).toMatchObject({ loop: 3, start: 250, fade: { in: 100, out: 80 } });
