@@ -1,4 +1,5 @@
 import type { Mixer } from '../engine/mix/mixer.js';
+import { type RoleKey, roleKey } from '../engine/mix/signals/blend.js';
 import { reading } from '../engine/mix/signals/reading.js';
 import type { Voice } from '../engine/voice/voice.js';
 import { curveData } from '../values/motion/easing/easing.js';
@@ -54,7 +55,7 @@ function idle<I, O>(voice: Voice<I, O>): boolean {
   return (
     typeof voice.spec.weight !== 'function' &&
     voice.weight === 0 &&
-    voice.spec.role === undefined &&
+    roleKey(voice) === undefined &&
     voice.out?.rest !== true &&
     voice.patch.state === undefined &&
     voice.patch.step === undefined &&
@@ -136,9 +137,9 @@ function keepRoleOrder<I, O>(e: Eligibility<I, O>): void {
   let changed: boolean;
   do {
     changed = false;
-    const kept = new Set<string>();
+    const kept = new Set<RoleKey>();
     for (const v of playing) {
-      const role = v.spec.role;
+      const role = roleKey(v);
       if (role === undefined) continue;
       if (!fit.has(v) || !writesGpu(v, e.channels)) {
         kept.add(role);
@@ -209,9 +210,9 @@ function meanTurns<I, O>(
     if (!(turn > 0)) return;
     const name = mix.names[slot] as string;
     if (kept.has(name)) return;
-    const roles = new Map<string, Voice<I, O>[]>();
+    const roles = new Map<RoleKey, Voice<I, O>[]>();
     for (const v of playing) {
-      const role = v.spec.role;
+      const role = roleKey(v);
       if (role === undefined || !v.slots.includes(slot)) continue;
       const at = roles.get(role);
       if (at === undefined) roles.set(role, [v]);

@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Blend validation identifies the rejected member and refuses spans that schedule alternatives separately. GPU blending keeps authored roles separate from generated blend roles.
+
 - Paged state stays with the correct subject life when the subject is dropped and probed again in the same frame.
 
 - Restoring paged history skips collected object subjects instead of reviving them as their storage keys.

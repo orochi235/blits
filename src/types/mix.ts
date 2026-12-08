@@ -161,7 +161,9 @@ export interface Mix<I, O, H = unknown> {
    * `pass` is zero, and `state` is undefined. Each member takes its share of that reading. A
    * signal keeping state keeps it once for the blend. One `spec` cues them all, and a member given as a
    * `BlendMember` carries its own {@link BlendMember.name | `name`}, {@link BlendMember.tags | `tags`}, {@link BlendMember.hits | `hits`},
-   * and {@link BlendMember.track | `track`} in place of the spec's.
+   * and {@link BlendMember.track | `track`} in place of the spec's. A span owning a blend must
+   * use `order: 'together'`. A rejected member's error carries its zero-based `member` index
+   * and original `cause`.
    */
   blend(
     // biome-ignore lint/suspicious/noExplicitAny: a patch naming no host fits a mix naming one
