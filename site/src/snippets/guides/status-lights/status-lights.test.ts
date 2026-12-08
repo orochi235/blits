@@ -33,16 +33,25 @@ it('sets the listing’s shared tint and follows the key when the cache uses a c
       .entries()
       .find((entry) => entry.name === 'status lights')?.mix;
     if (mix === undefined) throw new Error('missing status lights mix');
-    expect(mix.tape).toBeDefined();
+    expect.soft(mix.tape).toBeDefined();
     await vi.advanceTimersByTimeAsync(300);
-    await client.fetchQuery({ queryKey: ['jobs'], queryFn: async () => 'done' });
+    let complete!: (value: string) => void;
+    const reply = new Promise<string>((resolve) => {
+      complete = resolve;
+    });
+    const request = client.fetchQuery({ queryKey: ['jobs'], queryFn: () => reply });
+    expect.soft(mix.voices('busy:0')).toHaveLength(1);
+    complete('done');
+    await request;
     await vi.advanceTimersByTimeAsync(300);
-    expect(jobs.style.getPropertyValue('--tint')).toBe(css(oklab(0x2fb86a)));
-    expect(inbox.style.getPropertyValue('--tint')).toBe(css(oklab(0x8a94a3)));
-    expect(Number(jobs.style.getPropertyValue('--flash'))).toBeGreaterThan(0);
-    const at = mix.now;
-    mix.seek(at - 50);
-    expect(mix.now).toBeCloseTo(at - 50);
+    expect.soft(jobs.style.getPropertyValue('--tint')).toBe(css(oklab(0x2fb86a)));
+    expect.soft(inbox.style.getPropertyValue('--tint')).toBe(css(oklab(0x8a94a3)));
+    expect.soft(Number(jobs.style.getPropertyValue('--flash'))).toBeGreaterThan(0);
+    if (mix.tape !== undefined) {
+      const at = mix.now;
+      mix.seek(at - 50);
+      expect(mix.now).toBeCloseTo(at - 50);
+    } else stop = () => mix.close();
   } finally {
     stop?.();
     client.clear();
