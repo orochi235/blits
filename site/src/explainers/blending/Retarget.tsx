@@ -84,7 +84,7 @@ export function Retarget() {
       draw={(ctx, frame, size, ink, c) => {
         const left = 40;
         const right = size.w - 40;
-        const y = size.h * 0.26;
+        const y = Math.max(50, size.h * 0.26);
         const px = (v: number) => left + (v / FIRST_TARGET) * (right - left);
         ctx.strokeStyle = ink.rule;
         ctx.lineWidth = 1;
@@ -121,12 +121,8 @@ export function Retarget() {
           ctx.arc(px(x), y, 10, 0, Math.PI * 2);
           ctx.fill();
         }
-        const box = {
-          x: 12,
-          y: size.h * 0.46,
-          w: size.w - 24,
-          h: size.h * 0.54 - 12,
-        };
+        const traceTop = Math.max(size.h * 0.46, y + 30);
+        const box = { x: 12, y: traceTop, w: size.w - 24, h: size.h - traceTop - 12 };
         timeline(ctx, box, ink, [{ color: ink.ink, points: points(frame.history, 0) }], {
           t: frame.t,
           duration: RETARGET_DURATION,
