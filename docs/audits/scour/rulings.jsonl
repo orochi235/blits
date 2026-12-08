@@ -959,3 +959,5 @@
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D30","ruling":"fixed","why":"The arc natural end wins over a later instant fade or a tie.","in":"bcdf7bf6","date":"2026-12-08T00:11:40.860Z"}
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D27","ruling":"fixed","why":"The arc natural end wins over a later instant fade or a tie.","in":"bcdf7bf6","date":"2026-12-08T00:11:40.860Z"}
 {"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D33","ruling":"fixed","why":"Mark prediction keeps a reachable natural end when a later fade cannot start.","in":"a189822e","date":"2026-12-08T00:11:42.022Z"}
+{"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D26","ruling":"fixed","why":"Mark listings contain only fade and transition times the voice can reach.","in":"3eb46c0e","date":"2026-12-08T00:11:42.964Z"}
+{"area":"core.marks","commit":"44b8f7d83e342017dbbdc71f4c8d7ea2566da688","id":"D28","ruling":"fixed","why":"Mark listings contain only fade and transition times the voice can reach.","in":"3eb46c0e","date":"2026-12-08T00:11:42.964Z"}
