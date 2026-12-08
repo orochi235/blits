@@ -18,6 +18,10 @@ export interface Recorder {
 export function createRecorder(out: Writable, cap: number, onCap?: () => void): Recorder {
   let bytes = 0;
   let capped = false;
+  const stop = new AbortController();
+  const completion = finished(out, { cleanup: true });
+  const stopped = () => stop.abort();
+  void completion.then(stopped, stopped);
   return {
     write(rec, f = 0) {
       if (capped) return;
@@ -33,11 +37,20 @@ export function createRecorder(out: Writable, cap: number, onCap?: () => void): 
       out.write(line);
     },
     async drain() {
-      if (out.writableNeedDrain) await once(out, 'drain');
+      if (stop.signal.aborted || out.destroyed || out.writableEnded) {
+        await completion;
+      } else if (out.writableNeedDrain) {
+        try {
+          await once(out, 'drain', { signal: stop.signal });
+        } catch (error) {
+          if (!stop.signal.aborted) throw error;
+          await completion;
+        }
+      }
     },
     async end() {
-      out.end();
-      await finished(out);
+      if (!out.writableEnded && !out.destroyed) out.end();
+      await completion;
     },
   };
 }
