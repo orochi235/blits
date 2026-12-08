@@ -550,3 +550,29 @@ it('leaves a new child pending at the exact start on a backward owner clock', ()
   const child = m.cue({ owner, patch: clock, start: 100 });
   expect(child.state).toBe('pending');
 });
+
+it('starts a child fade at the crossing of an owner that began backward', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({ seek: 300, rate: -1 });
+  m.cue({ owner, patch: ten, start: 350, fade: { in: 100 } });
+  m.sync(50);
+  owner.rate = 1;
+  m.sync(150);
+  expect(m.probe(a).y).toBe(0);
+  m.sync(200);
+  expect(m.probe(a).y).toBe(5);
+});
+
+it('keeps the cue time of a child added while its owner was paused', () => {
+  const m = mix<Part, Pose>(K);
+  m.sync(0);
+  const owner = m.owns({});
+  m.sync(100);
+  owner.rate = 0;
+  m.sync(200);
+  m.cue({ owner, patch: ten, fade: { in: 400 } });
+  m.sync(300);
+  owner.rate = 1;
+  expect(m.probe({ id: 'new' }).y).toBe(2.5);
+});

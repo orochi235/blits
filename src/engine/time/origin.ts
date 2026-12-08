@@ -1,6 +1,6 @@
 import { childTimeFor, ownTimeFor } from '../../values/motion/easing/remap.js';
 import type { Voice } from '../voice/voice.js';
-import { backsWith, backWith, type Clock, elapsedWith, timeWith } from './clock.js';
+import { backsWith, backWith, type Clock, elapsedWith, rateWith, timeWith } from './clock.js';
 
 /** A clock a voice ran on before its current one, until its local time `until`. */
 export interface Past extends Clock {
@@ -30,9 +30,11 @@ export function leave<I, O>(voice: Voice<I, O>, u: number, sought = false, kept 
       : 0;
   // A seek that keeps state leaves the clock a frozen record's end is found on: see `keptEnd`.
   if (
+    !sought &&
     !kept &&
+    !voice.freezesAfter &&
     past !== null &&
-    !backsWith(voice) &&
+    !canRunBack(voice) &&
     reached(past, 0) >= reach &&
     reached(past, fresh(voice)) >= reach
   )
@@ -56,11 +58,22 @@ export function pastRunBack<I, O>(voice: Voice<I, O>, elapsed: number): number {
   for (let i = past.length - 1; i >= 0; i--) {
     const p = past[i] as Past;
     if (p.sought) break;
-    if (!backsWith(p)) continue;
-    const t = backWith(p, elapsed);
-    if (t >= p.anchorNow && t <= p.until) return t;
+    const t = ranBackOn(p, elapsed, p.until);
+    if (!Number.isNaN(t)) return t;
   }
   return Number.NaN;
+}
+
+/** Whether the clock has a backward leg before it turns or ends. */
+function canRunBack(clock: Clock): boolean {
+  return backsWith(clock) || (clock.ramp?.from ?? 0) < 0;
+}
+
+/** A backward crossing on this clock, up to the time it was last read. */
+export function ranBackOn(clock: Clock, elapsed: number, until: number): number {
+  if (!canRunBack(clock) || elapsed > clock.anchorElapsed) return Number.NaN;
+  const t = backWith(clock, elapsed);
+  return t >= clock.anchorNow && t <= until && rateWith(clock, t) <= 0 ? t : Number.NaN;
 }
 
 /**
@@ -78,7 +91,8 @@ export function keptEnd<I, O>(voice: Voice<I, O>, elapsed: number): number {
     if (p.until !== at || p.rebuilds !== voice.rebuilds) return Number.NaN;
     if (!(elapsedWith(p, p.until) >= elapsed)) return at;
     const t = timeWith(p, elapsed);
-    if (t >= p.anchorNow) return t;
+    if (p.anchorElapsed < elapsed && t >= p.anchorNow && t <= p.until) return t;
+    if (p.anchorElapsed === elapsed && rateWith(p, p.anchorNow) > 0) return p.anchorNow;
     at = p.anchorNow;
   }
   return Number.NaN;
@@ -136,9 +150,18 @@ function backFrom<I, O>(voice: Voice<I, O>, past: readonly Past[], elapsed: numb
  * `rebuilt` starts from the last seek that rebuilt state, as a stateful record does.
  */
 export function originOf<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boolean): number {
+  return origin(voice, elapsed, rebuilt, true);
+}
+
+function origin<I, O>(
+  voice: Voice<I, O>,
+  elapsed: number,
+  rebuilt: boolean,
+  subject: boolean,
+): number {
   const past = voice.clocks;
   // A voice with no first pass shows every subject from its start, whatever its stagger.
-  let t = voice.beginless ? voice.start : Number.NaN;
+  let t = subject && voice.beginless ? voice.start : Number.NaN;
   if (past !== null && Number.isNaN(t)) {
     const from = rebuilt ? Math.max(fresh(voice), backFrom(voice, past, elapsed)) : 0;
     for (let i = from; i < past.length; i++) {
@@ -152,7 +175,7 @@ export function originOf<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boo
   }
   // Infinity where its clock will never read it: the subject waits for a clock that will.
   if (Number.isNaN(t)) t = timeWith(voice, elapsed);
-  return voice.owner === null ? t : originOf(voice.owner, ownTimeFor(voice.owner, t), rebuilt);
+  return voice.owner === null ? t : origin(voice.owner, ownTimeFor(voice.owner, t), rebuilt, false);
 }
 
 /**
@@ -162,6 +185,23 @@ export function originOf<I, O>(voice: Voice<I, O>, elapsed: number, rebuilt: boo
 export function ownerReading<I, O>(owner: Voice<I, O>, now: number): number {
   const t = owner.owner === null ? now : ownerReading(owner.owner, now);
   return t >= owner.start ? childTimeFor(owner, elapsedWith(owner, t)) : Number.NEGATIVE_INFINITY;
+}
+
+/** Reads the clock an owner ran when a child was cued. */
+function ownerReadingAt<I, O>(owner: Voice<I, O>, now: number): number {
+  const t = owner.owner === null ? now : ownerReadingAt(owner.owner, now);
+  if (t < owner.start) return Number.NEGATIVE_INFINITY;
+  let clock: Clock = owner;
+  if (t < owner.anchorNow && owner.clocks !== null) {
+    for (let i = owner.clocks.length - 1; i >= 0; i--) {
+      const past = owner.clocks[i] as Past;
+      if (t >= past.anchorNow && t <= past.until) {
+        clock = past;
+        break;
+      }
+    }
+  }
+  return childTimeFor(owner, elapsedWith(clock, t));
 }
 
 /** Finds the mix-time crossing on a clock that ran through an owner's clock. */
@@ -187,8 +227,8 @@ export function ownedRunBack<I, O>(
 export function startedAt<I, O>(voice: Voice<I, O>): number {
   const owner = voice.owner;
   if (owner === null) return voice.start;
-  const t = originOf(owner, ownTimeFor(owner, voice.start), false);
+  const t = origin(owner, ownTimeFor(owner, voice.start), false, false);
   // An owner standing still reads the child's start at every mix time since it stopped; the child
   // started no earlier than its cue, so its fade in counts from there.
-  return t < voice.cuedAt && ownerReading(owner, voice.cuedAt) === voice.start ? voice.cuedAt : t;
+  return t < voice.cuedAt && ownerReadingAt(owner, voice.cuedAt) === voice.start ? voice.cuedAt : t;
 }

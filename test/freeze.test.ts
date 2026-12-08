@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { kit, mul, sum } from '../src/engine/fold/channels.js';
-import { mix } from '../src/engine/mix/mixer.js';
+import { type Mixer, mix } from '../src/engine/mix/mixer.js';
+import { pastRunBack } from '../src/engine/time/origin.js';
 import type { Setting } from '../src/types.js';
 import { keys, patch } from '../src/values/motion/patch.js';
 
@@ -379,4 +380,48 @@ it('steps an owned child to its start when an owner runs it back past that point
   const before = m.probe(part).crawl;
   m.sync(325);
   expect(m.probe(part).crawl).toBeCloseTo(before + 50);
+});
+
+it('keeps the freeze cutoff on an intermediate clock across a keep-state seek', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false });
+  const h = m.cue({ patch: elapsedSteps(), freeze: 'after' });
+  m.sync(0);
+  m.probe(part);
+  m.sync(10);
+  h.rate = 4;
+  m.sync(40);
+  h.rate = 3;
+  m.sync(60);
+  h.seek(200, { state: 'keep' });
+  expect(m.probe(part).crawl).toBeCloseTo(32.5);
+});
+
+it('keeps the freeze cutoff before an intervening pause', () => {
+  const m = mix<Part, Pose>(PART, { lanes: false });
+  const h = m.cue({ patch: elapsedSteps(), freeze: 'after' });
+  m.sync(0);
+  m.probe(part);
+  m.sync(50);
+  h.rate = 3;
+  m.sync(75);
+  h.rate = 0;
+  m.sync(100);
+  h.seek(200, { state: 'keep' });
+  expect(m.probe(part).crawl).toBeCloseTo(50 + 50 / 3);
+});
+
+it('remembers the backward leg of a turning ramp until a seek rebuilds state', () => {
+  const m = mix<Part, Pose>(PART) as Mixer<Part, Pose>;
+  const h = m.cue({ patch: elapsedSteps(), freeze: 'both', stagger: () => 80 });
+  m.sync(0);
+  m.sync(100);
+  m.probe(part);
+  h.rate = -1;
+  h.ramp(1, 100);
+  m.sync(160);
+  const voice = m.cued[0];
+  if (voice === undefined) throw new Error('expected the frozen voice');
+  expect(pastRunBack(voice, 80)).toBeCloseTo(127.639320225, 8);
+  h.seek(-20);
+  expect(pastRunBack(voice, 80)).toBeNaN();
 });
