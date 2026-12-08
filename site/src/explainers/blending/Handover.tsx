@@ -80,7 +80,8 @@ export function Handover() {
           A looping hop, staggered across the row, faded at 1.9 s. With <code>at: 'rest'</code>,
           each dot finishes its hop and leaves when it lands; the last dot never lands, so the{' '}
           <code>deadline</code> takes it, and a short enough deadline takes dots still mid-hop. With{' '}
-          <code>over: 400</code>, every dot sinks at once, mid-air or not.
+          <code>over: 400</code>, every dot’s weight starts falling at once, while the hops keep
+          playing.
         </>
       }
       draw={(ctx, frame, size, ink, c) => {

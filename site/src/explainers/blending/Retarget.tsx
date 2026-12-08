@@ -40,24 +40,29 @@ const back = keys<Dot, Placed>(
   { ease: 'ease-in-out' },
 );
 
-function retargetScene(c: RetargetConfig): Scene<Dot, Placed, RetargetConfig> {
+export function retargetScene(c: RetargetConfig): Scene<Dot, Placed, RetargetConfig> {
   return {
     kit: kit<Placed>({ x: sum() }),
     subjects: () => [one],
     voices: () => [
-      { name: 'there', color: 'v1', spec: { patch: there, loop: false } },
+      {
+        name: 'there',
+        color: 'v1',
+        spec: { patch: there, loop: false, freeze: 'after', anchor: { out: { with: 'handoff' } } },
+      },
       {
         name: 'back',
         color: 'v2',
         spec: {
           patch: back,
           loop: false,
-          start: c.at,
+          freeze: 'after',
+          anchor: { start: { with: 'handoff' } },
           from: c.current ? 'current' : undefined,
         },
       },
     ],
-    events: () => [{ at: c.at, run: (_m, handles) => handles[0]?.fade({ over: 0 }) }],
+    events: () => [{ at: c.at, afterSync: true, run: (m) => m.announce('handoff') }],
     record: ({ poses }) => [poses[0]?.x ?? 0],
   };
 }
@@ -79,7 +84,7 @@ export function Retarget() {
       draw={(ctx, frame, size, ink, c) => {
         const left = 40;
         const right = size.w - 40;
-        const y = size.h * 0.26;
+        const y = Math.max(50, size.h * 0.26);
         const px = (v: number) => left + (v / FIRST_TARGET) * (right - left);
         ctx.strokeStyle = ink.rule;
         ctx.lineWidth = 1;
@@ -116,12 +121,8 @@ export function Retarget() {
           ctx.arc(px(x), y, 10, 0, Math.PI * 2);
           ctx.fill();
         }
-        const box = {
-          x: 12,
-          y: size.h * 0.46,
-          w: size.w - 24,
-          h: size.h * 0.54 - 12,
-        };
+        const traceTop = Math.max(size.h * 0.46, y + 30);
+        const box = { x: 12, y: traceTop, w: size.w - 24, h: size.h - traceTop - 12 };
         timeline(ctx, box, ink, [{ color: ink.ink, points: points(frame.history, 0) }], {
           t: frame.t,
           duration: RETARGET_DURATION,

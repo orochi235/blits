@@ -1,4 +1,4 @@
-import { label, trace } from '../kit/draw';
+import { label, labelWidth, trace } from '../kit/draw';
 import type { Ink } from '../kit/ink';
 
 export interface Dot {
@@ -34,6 +34,7 @@ export function timeline(
   });
   const px = (t: number) => Math.round(box.x + (t / opts.duration) * box.w) + 0.5;
   ctx.lineWidth = 1;
+  const rows: { left: number; right: number }[][] = [];
   for (const m of opts.marks ?? []) {
     ctx.strokeStyle = ink.soft;
     ctx.setLineDash([3, 3]);
@@ -42,15 +43,22 @@ export function timeline(
     ctx.lineTo(px(m.at), box.y + box.h);
     ctx.stroke();
     ctx.setLineDash([]);
-    label(
-      ctx,
-      m.text,
-      px(m.at) + 5,
-      box.y + box.h - 8,
-      ink.soft,
-      'left',
-      /\(|^deadline$/.test(m.text),
+    const code = /\(|^deadline$/.test(m.text);
+    const width = labelWidth(ctx, m.text, code);
+    const at = px(m.at);
+    const edge = box.x + box.w;
+    const side = at + 5 + width <= edge ? at + 5 : at - 5 - width;
+    const left = Math.max(box.x, Math.min(side, edge - width));
+    const right = left + width;
+    let row = rows.find((used) =>
+      used.every((other) => other.right + 4 <= left || right + 4 <= other.left),
     );
+    if (!row) {
+      row = [];
+      rows.push(row);
+    }
+    row.push({ left, right });
+    label(ctx, m.text, left, box.y + box.h - 8 - rows.indexOf(row) * 16, ink.soft, 'left', code);
   }
   ctx.strokeStyle = ink.ink;
   ctx.beginPath();
