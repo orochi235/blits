@@ -497,3 +497,12 @@ describe.each([true, false])('a host editing a pose probe handed it, lanes %s', 
     expect(m.probe(s).x).toBeCloseTo(32, 9);
   });
 });
+
+it('does not invent inherited stops on sparse keyframe channels', () => {
+  const p = keys<null, { toString: number; opacity: number }>(100, [
+    { at: 0, delta: { toString: 0 } },
+    { at: 0.5, delta: { opacity: 1 } as Partial<{ toString: number; opacity: number }> },
+    { at: 1, delta: { toString: 10 } },
+  ]);
+  expect(p.at(0.5, null, {} as never)).toEqual({ toString: 5, opacity: 1 });
+});

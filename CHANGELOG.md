@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Sparse keyframes ignore inherited properties when reading channel stops.
+
 - Spatial mutators reject calls made after a transport drops the mix.
 
 - Seeking back preserves the last lane qualification shown by a mix outline.

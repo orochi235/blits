@@ -135,6 +135,7 @@ function build<O>(
     const trackEase = own === undefined ? fallback : curve(own);
     const all: Point[] = [];
     for (const stop of stops) {
+      if (!Object.hasOwn(stop.delta as object, channel)) continue;
       const value = stop.delta[channel];
       if (value === undefined) continue;
       all.push({
