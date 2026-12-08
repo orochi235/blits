@@ -10,6 +10,8 @@ import { angle, quat } from '../../../../src/values/geometry/rotation.js';
 import { keys, patch } from '../../../../src/values/motion/patch.js';
 
 const subject = {};
+const other = {};
+const subjects = [subject, other];
 const head = () => ({ probeEpoch: -1, probeRow: -1 }) as Subject<unknown>;
 const channel = <T>(value: Channel<T>) => value as Channel<unknown>;
 
@@ -18,18 +20,19 @@ it.each([false, true])('counts repeated angle writes in a role, lanes %s', (lane
   m.sync(0);
   m.cue({
     patch: patch(1000, () => ({ heading: 0 }), { writes: ['heading', 'heading'] }),
-    subjects: [subject],
+    subjects,
     role: 'heading',
     weight: 0.25,
   });
   m.cue({
     patch: patch(1000, () => ({ heading: 90 }), { writes: ['heading'] }),
-    subjects: [subject],
+    subjects,
     role: 'heading',
     weight: 0.25,
   });
   m.sync(10);
   m.probe(subject);
+  m.probe(other);
   m.sync(20);
   expect(m.probe(subject).heading).toBeCloseTo(22.5);
   if (lanes)
@@ -49,7 +52,7 @@ it.each([false, true])(
     ] as const)
       m.cue({
         patch: keys<object, Pose>(1000, [{ at: 1, delta: { bearing: [gain, heading] } }]),
-        subjects: [subject],
+        subjects,
         role: 'bearing',
       });
     m.sync(10);
@@ -73,11 +76,12 @@ it.each([false, true])(
     m.sync(0);
     m.cue({
       patch: patch<object, Pose>(1000, () => ({ tint, scalar: 0 }), { writes: ['tint', 'scalar'] }),
-      subjects: [subject],
+      subjects,
       role: 'tint',
     });
     m.sync(10);
     m.probe(subject);
+    m.probe(other);
     m.sync(20);
     expect(m.probe(subject).tint).toEqual(expected);
     if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('tint');
@@ -86,7 +90,7 @@ it.each([false, true])(
       patch: patch<object, Pose>(1000, () => ({ tint: second, scalar: 0 }), {
         writes: ['tint', 'scalar'],
       }),
-      subjects: [subject],
+      subjects,
       role: 'tint',
     });
     m.sync(30);
@@ -104,10 +108,11 @@ it.each([false, true])('returns a one-axis replacement vector as an array, lanes
   m.sync(0);
   m.cue({
     patch: keys<object, Pose>(1000, [{ at: 1, delta: { x: [7] } }]),
-    subjects: [subject, {}],
+    subjects,
   });
   m.sync(10);
   m.probe(subject);
+  m.probe(other);
   m.sync(20);
   expect(m.probe(subject).x).toEqual([7]);
   if (lanes) expect((m as Mixer<object, Pose>).lanes?.bySlot[0]?.name).toBe('x');
@@ -138,14 +143,15 @@ it.each([false, true])('keeps an out-of-bound leader’s role position, lanes %s
   const y: Q = [0, c, 0, c];
   const z: Q = [0, 0, c, c];
   const m = mix<object, Pose>(kit({ q: rotation }), { lanes });
-  m.plot([subject], new Float64Array([10, 0]));
+  m.plot(subjects, new Float64Array([10, 0, 0, 0]));
   m.sync(0);
   const turn = (q: Q) => keys<object, Pose>(1000, [{ at: 1, delta: { q } }]);
-  m.cue({ patch: turn(z), subjects: [subject], role: 'turn', weight: m.around({ x: 0, r: 1 }) });
-  m.cue({ patch: turn(x), subjects: [subject] });
-  m.cue({ patch: turn(y), subjects: [subject], role: 'turn' });
+  m.cue({ patch: turn(z), subjects, role: 'turn', weight: m.around({ x: 0, r: 1 }) });
+  m.cue({ patch: turn(x), subjects });
+  m.cue({ patch: turn(y), subjects, role: 'turn' });
   m.sync(10);
   m.probe(subject);
+  m.probe(other);
   m.sync(20);
   const expected = rotation.merge(y, x);
   expect(m.probe(subject).q).toEqual(expected);
