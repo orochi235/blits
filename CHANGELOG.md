@@ -8,6 +8,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Added
 
+- Mix outlines include a span child’s earliest placement when specified.
+
 - Mix registry entries report whether a debugger holds their transport clock.
 
 - Watched pull records report the width of their columns.

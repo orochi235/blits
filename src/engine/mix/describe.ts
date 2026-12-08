@@ -47,6 +47,7 @@ function laneOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineLane {
 
 function outlineOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineVoice {
   const { spec } = voice;
+  const earliest = voice.owner?.fitting != null ? spec.earliest : undefined;
   const writes = new Set(voice.patch.writes as readonly string[]);
   return {
     id: voice.id,
@@ -64,6 +65,7 @@ function outlineOf<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>): OutlineVoice {
     score: spec.score,
     tags: [...(spec.tags ?? [])],
     anchor: spec.anchor === undefined ? undefined : copyPlacement(spec.anchor),
+    ...(earliest === undefined ? {} : { earliest: copyAnchor(earliest) }),
     marks: spec.marks === undefined ? undefined : { ...spec.marks },
     lane: laneOf(mix, voice),
   };

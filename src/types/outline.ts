@@ -1,4 +1,4 @@
-import type { Placement } from './place.js';
+import type { Anchor, Placement } from './place.js';
 import type { Handle } from './voice.js';
 
 /**
@@ -64,6 +64,8 @@ export interface OutlineVoice {
   readonly tags: readonly string[];
   /** Where it is placed by anchors or timestamps; undefined for one placed by `start` alone. */
   readonly anchor: Placement | undefined;
+  /** The earliest time or anchor a span allows this child to start, when given. */
+  readonly earliest?: number | Anchor;
   /** The marks it places inside itself, voice ms into a pass, which anchors can name. */
   readonly marks: Readonly<Record<string, number>> | undefined;
   /**

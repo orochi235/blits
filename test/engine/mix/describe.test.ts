@@ -101,6 +101,19 @@ describe('describe', () => {
     expect(o.voices[2]?.id).toBe(kid.id);
   });
 
+  it("copies a span child's earliest anchor without giving it a direct placement", () => {
+    const m = mix<Row, Pose>(K);
+    const span = m.span({ name: 'span' });
+    m.cue({ name: 'lead', patch: writing('a'), owner: span, loop: 1 });
+    const earliest = { after: { name: 'lead' } };
+    m.cue({ name: 'follow', patch: writing('a'), owner: span, loop: 1, earliest });
+    const child = byName(m.describe().voices, 'follow');
+    expect(child.anchor).toBeUndefined();
+    expect(child.earliest).toEqual(earliest);
+    earliest.after.name = 'changed';
+    expect(child.earliest).toEqual({ after: { name: 'lead' } });
+  });
+
   it('lists an arc with its parts', () => {
     const m = mix<Row, Pose>(K);
     const arc = m.arc({
