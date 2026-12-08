@@ -194,6 +194,10 @@
      1,
      3
     ]
+   },
+   "movedTo": {
+    "area": "core.gpu.webgpu",
+    "id": "D13"
    }
   },
   {
@@ -502,5 +506,15 @@
    }
   }
  ],
- "lines": 984
+ "lines": 984,
+ "reviewAt": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
+ "fixMoves": [
+  {
+   "run": 35,
+   "after": 3,
+   "from": "07d12498c9a7876af2fa8cc5921a307dadbb1ce2",
+   "to": "b29c5ace85f74a2b4f857f889ab279512ffdde13",
+   "changed": true
+  }
+ ]
 }
