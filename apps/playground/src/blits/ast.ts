@@ -9,8 +9,11 @@ export const isAst = (v: unknown): v is AstNode =>
 export const STRICT = '"use strict";\n';
 export const expressionBody = (code: string) => `${STRICT}return (${code}\n);`;
 
+export const expressionSource = (code: string) =>
+  `function expression() { ${expressionBody(code)} }`;
+
 export function parseExpression(code: string): { root: AstNode; source: string } | null {
-  const source = `function expression() { ${expressionBody(code)} }`;
+  const source = expressionSource(code);
   try {
     const tree = parse(source, { ecmaVersion: 'latest', preserveParens: true });
     const [wrapper] = tree.body;
