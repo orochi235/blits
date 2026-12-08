@@ -201,6 +201,13 @@ export const isMotion = (p: PatchSource): p is Motion =>
 export const periodOf = (p: PatchSource): number | undefined =>
   p.kind === 'keys' || p.kind === 'fn' || p.kind === 'wave' ? p.period : undefined;
 
+/** Why this patch cannot finish inside a span. */
+export function spanPatchFault(p: PatchSource): string | null {
+  if (isMotion(p)) return 'a span cannot fit a motion voice, which never ends';
+  if (p.period <= 0) return 'a span cannot fit a patch without a finite pass';
+  return null;
+}
+
 /** How long one pass of `x` runs, where it has a fixed one: a group's clock has none. */
 export function passOf(x: Voice | Group): number | undefined {
   const period = 'patch' in x ? periodOf(x.patch) : undefined;
