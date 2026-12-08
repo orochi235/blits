@@ -1,6 +1,6 @@
 import type { Hit, Placement } from '@msb235/blits';
 import { placesStart } from './anchor';
-import { isAst, parseExpression } from './ast';
+import { flatCode, isAst, parseExpression, unwrapped } from './ast';
 import type {
   Expr,
   FitStep,
@@ -20,7 +20,7 @@ const MAX_VALUE = 24;
 const clip = (s: string) => (s.length > MAX_VALUE ? `${s.slice(0, MAX_VALUE - 1)}…` : s);
 const ms = (n: number) => `${n} ms`;
 const easeName = (e: Ease) => (typeof e === 'string' ? e : 'custom');
-const code = (e: Expr) => clip(e.code.replace(/\s+/g, ' ').trim());
+const code = (e: Expr) => clip(flatCode(e.code));
 const placed = (p: Placement[keyof Placement]) =>
   p === undefined ? undefined : typeof p === 'number' ? ms(p) : 'anchored';
 
@@ -35,6 +35,8 @@ function patchParams(p: PatchSource): Param[] {
   if (p.kind === 'keys') {
     out.push(['period', ms(p.period)], ['stops', String(p.stops.length)]);
     if (p.ease !== undefined) out.push(['ease', easeName(p.ease)]);
+    for (const stop of p.stops)
+      if (stop.ease !== undefined) out.push([`ease · ${stop.at * 100}%`, easeName(stop.ease)]);
     for (const [ch, e] of Object.entries(p.easeBy ?? {}))
       if (e) out.push([`ease · ${ch}`, easeName(e)]);
     for (const [ch, d] of Object.entries(p.delayBy ?? {}))
@@ -42,8 +44,8 @@ function patchParams(p: PatchSource): Param[] {
   } else if (p.kind === 'fn') {
     out.push(['period', ms(p.period)], ['writes', p.writes.join(', ') || 'nothing']);
     out.push(['at', code({ code: p.at })]);
-    if (p.state !== undefined) out.push(['state', clip(p.state)]);
-    if (p.step !== undefined) out.push(['state step', clip(p.step)]);
+    if (p.state !== undefined) out.push(['state', code({ code: p.state })]);
+    if (p.step !== undefined) out.push(['state step', code({ code: p.step })]);
   } else if (p.kind === 'wave') {
     out.push(['period', ms(p.period)], ['shape', p.shape]);
     if (p.cycles !== 1) out.push(['cycles', String(p.cycles)]);
@@ -111,7 +113,7 @@ function scoreParams(x: { tags?: string[]; score?: string; hits?: Hit<string>[] 
 function fitText(f: FitStep): string {
   if (f.kind === 'code') {
     const parsed = parseExpression(f.code);
-    const body = parsed?.root.body;
+    const body = parsed && unwrapped(parsed.root).body;
     return code({
       code: parsed && isAst(body) ? parsed.source.slice(body.start, body.end) : f.code,
     });
@@ -136,7 +138,7 @@ function spanParams(s: SpanSettings | undefined): Param[] {
  *  and `weight` expressions are steps of their own, and its owner an edge, so none is here. */
 export function voiceParams(v: Voice, blended: boolean): Param[] {
   const out = [...patchParams(v.patch), ...passes(v.loop), ...clockParams(v, blended)];
-  if (v.stepMs !== undefined) out.push(['step', ms(v.stepMs)]);
+  if (v.stepMs !== undefined) out.push(['step', v.stepMs === 0 ? 'frame gap' : ms(v.stepMs)]);
   if (v.catchUp !== undefined && v.catchUp !== 'exact') out.push(['catch-up', v.catchUp]);
   if (v.role !== undefined) out.push(['role', blended ? `${v.role} (blend)` : v.role]);
   if (v.from !== undefined) out.push(['from', v.from]);
