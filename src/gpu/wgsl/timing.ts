@@ -105,14 +105,15 @@ const i32At = (c: Col) => `bitcast<i32>(${col(c)})`;
 
 /**
  * `blits_take(o, i)`: subject `i`'s take of the voice whose row starts at `o`: whether it shows,
- * its weight, phase and pass, and `lag`, how far its shown time is behind the voice's time at the delay anchor.
+ * its weight, phase and pass. `lag` includes its stagger, relative to the voice's delay anchor;
+ * `clock_lag` is what holding the clock adds beyond the stagger itself.
  * Needs `table`, `persub`, `CLOCK_WGSL`, `FADE_WGSL` and `EASING_WGSL` (so `values`) in scope.
  */
 export const TAKE_WGSL = /* wgsl */ `
-struct BlitsTake { shows: bool, w: f32, phase: f32, pass_index: i32, lag: f32 }
+struct BlitsTake { shows: bool, w: f32, phase: f32, pass_index: i32, lag: f32, clock_lag: f32 }
 
 fn blits_take(o: u32, i: u32) -> BlitsTake {
-  let hidden = BlitsTake(false, 0.0, 0.0, 0i, 0.0);
+  let hidden = BlitsTake(false, 0.0, 0.0, 0i, 0.0, 0.0);
   let mask = ${u32At(Col.MASK)};
   if (mask != ${NONE}u && ((bitcast<u32>(persub[mask + (i >> 5u)]) >> (i & 31u)) & 1u) == 0u) { return hidden; }
   let flags = ${u32At(Col.FLAGS)};
@@ -125,13 +126,14 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
       w = w * persub[weights + i];
       w = clamp(w, 0.0, 1.0);
     }
-    return BlitsTake(true, w, ${col(Col.PHASE)}, ${i32At(Col.PASS)}, 0.0);
+    return BlitsTake(true, w, ${col(Col.PHASE)}, ${i32At(Col.PASS)}, 0.0, 0.0);
   }
   let codes = ${u32At(Col.CODES)};
   var at = i;
   if (codes != ${NONE}u) { at = (bitcast<u32>(persub[codes + (i >> 1u)]) >> ((i & 1u) * 16u)) & 0xffffu; }
   let raw = ${col(Col.CLOCK)};
-  let c = blits_clock(raw - persub[delays + at], flags, ${col(Col.START)}, ${col(Col.SPAN)}, ${col(Col.DURATION)}, ${i32At(Col.PASS_BASE)}, ${i32At(Col.LAST_PASS)});
+  let subject_raw = raw - persub[delays + at];
+  let c = blits_clock(subject_raw, flags, ${col(Col.START)}, ${col(Col.SPAN)}, ${col(Col.DURATION)}, ${i32At(Col.PASS_BASE)}, ${i32At(Col.LAST_PASS)});
   if (!c.shows) { return hidden; }
   var held = false;
   if ((flags & ${Flag.FADE}u) != 0u) {
@@ -144,6 +146,6 @@ fn blits_take(o: u32, i: u32) -> BlitsTake {
     held = true;
   }
   if (held) { w = clamp(w, 0.0, 1.0); }
-  return BlitsTake(true, w, c.phase, c.pass_index, raw - c.elapsed);
+  return BlitsTake(true, w, c.phase, c.pass_index, raw - c.elapsed, subject_raw - c.elapsed);
 }
 `;

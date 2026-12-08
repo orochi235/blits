@@ -26,6 +26,7 @@ export class Mirror<I> {
   rows = new Float32Array(0);
   stride = 0;
   private readonly anchors = new Anchors();
+  private delayAnchor = 0;
   /** Rows moved to a new anchor since the last `take`, `[from, to)`. */
   private moved: [number, number] | null = null;
   private numbering: Numbering<I>;
@@ -97,10 +98,9 @@ export class Mirror<I> {
    */
   private shift(from: number, to: number): void {
     const { rows, stride, anchors, numbering } = this;
-    const anchor = anchors.anchor;
     for (let row = from, o = from * stride; row < to; row++, o += stride) {
       const at = numbering.releaseAt(row);
-      if (at !== undefined) rows[o] = at - anchor;
+      if (at !== undefined) rows[o] = at - this.anchorAt(row);
       rows[o + 1] = anchors.mark(rows[o + 1] as number);
     }
   }
@@ -158,6 +158,11 @@ export class Mirror<I> {
   ): void {
     const { holds = false, unread, delayAnchor = 0 } = opts;
     const anchored = t - delayAnchor;
+    if (this.delayAnchor !== delayAnchor) {
+      this.delayAnchor = delayAnchor;
+      this.rewrite = true;
+      this.all = true;
+    }
     const m = this.motions;
     if (m.listener !== this.listen) {
       warnOnce(m, SHARED);
@@ -246,9 +251,22 @@ export class Mirror<I> {
     else this.put(row, flags, m.latest(s));
   }
 
+  /** Release times are relative to the subject's anchor, with its remaining delay in f64. */
+  private anchorAt(row: number): number {
+    const offset = this.delays === null ? 0 : (this.delays[row] as number) - this.delayAnchor;
+    return this.anchors.anchor - offset;
+  }
+
   private put(row: number, flags: number, seg: Segment): void {
     const anchors = this.anchors;
-    putRun(this.rows, row * this.stride, this.motions, anchors.mark(flags), seg, anchors.anchor);
+    putRun(
+      this.rows,
+      row * this.stride,
+      this.motions,
+      anchors.mark(flags),
+      seg,
+      this.anchorAt(row),
+    );
   }
 
   /** The rows written since the last call, as sorted `[start, end)` byte ranges, touching ones joined. */

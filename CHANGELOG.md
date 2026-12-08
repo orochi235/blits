@@ -16,6 +16,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- GPU motion preserves short retargets after long staggers by packing each release relative to its own delayed clock.
+
 - GPU motion updates every occurrence of a registered subject, refreshes first stretches after drops, and retries pending retargets after a failed frame.
 
 - Blend validation identifies the rejected member and refuses spans that schedule alternatives separately. GPU blending keeps authored roles separate from generated blend roles.

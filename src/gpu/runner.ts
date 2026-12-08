@@ -24,8 +24,8 @@ export interface Runner {
   readonly fields: readonly string[];
   /** f32s each subject takes in the voice's per-subject region; absent where it has none. */
   readonly stride?: number;
-  /** Motion clocks use lag relative to the same delay anchor as their values. */
-  readonly relativeLag?: boolean;
+  /** Motion release times already account for stagger, so these runners receive only extra lag. */
+  readonly motionLag?: boolean;
   /**
    * Where set, a voice's values open with one number per write, and each subject's per-subject
    * numbers hold one at each of these offsets: a write folds only where both are above 0.
