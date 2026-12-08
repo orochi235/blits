@@ -127,8 +127,7 @@ other rows +3–8% with overlap. Bisected (`bench/runs/2026-12-07-bisect-since-v
 
 **Perf regressions before release (Mike, 2026-12-08: "let's keep going on the perf checks. the defect queue has
 been mostly cleared and i want to release soon, but first i want to find and fix any perf regressions").** The number:
-each row's ms a frame against v1.8.2, from `node bench/lineage.mjs <file>`. Work is on branch `perf/back-tick`, worktree
-`.worktrees/perf-back-tick`, not merged or pushed (`git log --oneline main..perf/back-tick`). Findings and fixes:
+each row's ms a frame against v1.8.2, from `node bench/lineage.mjs <file>`. Landed on `main` (`e7406f97`). Findings and fixes:
 `bench/README.md`, "Regressions since v1.8.2", one bullet a cause with its run in `bench/runs/2026-12-08-*`. Mike's
 rulings (2026-12-08): a kit refuses channels named for inherited properties and a delta's inherited fields count, as at v1.8.2 (this reversed the morning's "fold reads stay exact"); `back`'s step times are lazy (done,
 `5a8cb5df`). Each fix is a commit with its run and a README bullet. Where it stands: every row, alone on teitou
@@ -165,7 +164,7 @@ checked where they are given, not each frame"; creation refusals pinned in `test
 sweeps in `test/hardening/` (`npm run test:hardening`, out of the gate); scour's `rules` point at both entries
 (+~58 tokens a job). Kept, since without them garbage outlives the input: the follower NaN snap, `grid.ts`'s
 `finite()`, the probe rows' NaN sentinel guard. Full suite and hardening passed on the fleet. `churn` read 4% slower
-after `7facbc3d`, rounds overlapping. Next: rebase this branch onto `main` (20+ behind) and land it.
+after `7facbc3d`, rounds overlapping. Landed on `main` and pushed (`e7406f97`, 2026-12-08).
 
 Checking a guide in the headless browser: the panel's scrub slider is a React input, so set it through
 `HTMLInputElement.prototype`'s `value` setter before dispatching `input`; a plain `value =` is ignored.
