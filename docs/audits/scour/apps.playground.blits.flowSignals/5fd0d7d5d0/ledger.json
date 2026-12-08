@@ -1,0 +1,391 @@
+{
+ "area": "apps.playground.blits.flowSignals",
+ "commit": "5fd0d7d5d0af8ad41c31a65c3e2bd236e9a22231",
+ "files": [
+  "apps/playground/src/blits/ast.ts",
+  "apps/playground/src/blits/expr.ts",
+  "apps/playground/src/blits/flowSignals.ts",
+  "apps/playground/src/blits/params.ts"
+ ],
+ "occasions": [
+  {
+   "n": 1,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/01-codex.md",
+   "costUsd": 0.2440324,
+   "minutes": 2.1723166666666667,
+   "at": "2026-12-07T23:59:41.680Z",
+   "findings": 12
+  },
+  {
+   "n": 2,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/02-codex.md",
+   "costUsd": 0.2614268,
+   "minutes": 2.30775,
+   "at": "2026-12-08T00:02:02.298Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  },
+  {
+   "n": 3,
+   "source": "codex",
+   "kind": "review",
+   "file": "reviews/03-codex.md",
+   "costUsd": 0.26008600000000004,
+   "minutes": 2.2189666666666668,
+   "at": "2026-12-08T00:04:16.445Z",
+   "matcher": "gpt-6.2-sol",
+   "findings": 9
+  }
+ ],
+ "defects": [
+  {
+   "id": "D1",
+   "claim": "A class's own receiver prevents a self-contained signal from being wired",
+   "where": "apps/playground/src/blits/ast.ts:118 (freeReferences)",
+   "severity": "low",
+   "scenario": "Use `lag(level(\"a\"), { riseMs: (class { static ms = 100; static delay = this.ms }).delay })`. The class supplies its own `this`, but the walker marks it free and Builder withholds the call's wiring source. The call can run unchanged in another expression.",
+   "size": "function",
+   "cause": "class initializer and static block scopes omit the receiver binding",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D2",
+   "claim": "Inline pointer weights lose ball-change invalidation",
+   "where": "apps/playground/src/blits/expr.ts:124 (compileIn)",
+   "severity": "medium",
+   "scenario": "Change a weight from `around(5)` to `(s, set) => around(5)(s, set) * 0.5` with lanes enabled. The wrapper's dependency list omits the ball created by the inline call. The lane engine's ball walk cannot see it, so moving the pointer at the same mix time can leave a cached fill in place where the direct signal would invalidate it.",
+   "fix": [
+    "apps/playground/src/blits/pointer.ts"
+   ],
+   "size": "design",
+   "cause": "implicit dependencies track levels only",
+   "confidence": "likely",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D3",
+   "claim": "A throwing input getter escapes the compiler's error handling",
+   "where": "apps/playground/src/blits/expr.ts:124 (compileIn)",
+   "severity": "low",
+   "scenario": "Compile `Object.defineProperty(() => 1, \"input\", { get() { throw Error(\"broken\"); } })`. Evaluating the expression and checking the prototype succeed, but blits' input wrapper reads the getter outside either compile try block. The exception escapes instead of producing a field error.",
+   "size": "function",
+   "cause": "input metadata inspection sits outside the compile guard",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D4",
+   "claim": "A thrown Error can send a non-text value to the editor",
+   "where": "apps/playground/src/blits/expr.ts:49 (message)",
+   "severity": "low",
+   "scenario": "A callback throws `Object.assign(new Error(), { message: { reason: \"bad value\" } })`. The fallback runs, but the fault stores the object as its first message. The fault display renders it directly as a React child and can throw instead of showing the error text.",
+   "size": "line",
+   "cause": "Error.message is returned without runtime coercion",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D5",
+   "claim": "An authored fit cannot request the engine's unlimited overrun",
+   "where": "apps/playground/src/blits/expr.ts:217 (fitPlanOf)",
+   "severity": "medium",
+   "scenario": "Return `{ ...plan, allow: Infinity }` from a custom fit on an over-budget strong span. Blits' built-in uncapped overrun produces exactly this allowance, but the authored result faults and falls back, so weaker children may be skipped instead of running past the budget.",
+   "size": "line",
+   "cause": "finite-only validation rejects a supported allowance",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D6",
+   "claim": "A custom fit can corrupt the claims even when the plan falls back",
+   "where": "apps/playground/src/blits/expr.ts:235 (compileFit)",
+   "severity": "medium",
+   "scenario": "Call `kids.sort((a, b) => a.natural - b.natural)` in a custom fit to inspect shorter children first, then throw or return an invalid plan. The wrapper restores the original plan but the engine continues settling against the reordered claims array. Per-index rates and skips can be calculated for one child and applied to another.",
+   "size": "function",
+   "cause": "only the plan is copied before running authored code",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D7",
+   "claim": "The flow drops level edges through simple helper aliases",
+   "where": "apps/playground/src/blits/flowSignals.ts:158 (Builder.signal)",
+   "severity": "medium",
+   "scenario": "Use `s => { const read = level; return read(\"amount\")(s); }` as a weight. The compiler tracks the level dependency, but the flow only matches direct helper calls, so the amount level disappears from the channel fold. The equivalent direct call draws the edge.",
+   "size": "design",
+   "cause": "signal recognition does not resolve helper aliases",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D8",
+   "claim": "A plain argument expression can hide a statically named level",
+   "where": "apps/playground/src/blits/flowSignals.ts:86 (levelNameOf)",
+   "severity": "medium",
+   "scenario": "Set a weight to `level(\"master\" + \" gain\")` with a level named master gain. Playback reads that level, but the graph draws an opaque expression with no level edge because the argument is a binary expression.",
+   "size": "function",
+   "cause": "static name extraction handles only literal nodes",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "D9",
+   "claim": "Reusable signals that use structuredClone lose their output port",
+   "where": "apps/playground/src/blits/flowSignals.ts:187 (Builder.signal)",
+   "severity": "low",
+   "scenario": "Use `gate(level(\"gain\"), structuredClone({ on: 0.8, off: 0.2 }))` in a supported browser. The weight compiles and the signal is self-contained, but the node cannot be dragged onto another weight because the global allowlist omits structuredClone.",
+   "size": "line",
+   "cause": "incomplete global allowlist",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D10",
+   "claim": "Whitespace in string literals changes when shown in flow labels",
+   "where": "apps/playground/src/blits/flowSignals.ts:70 (clip)",
+   "severity": "low",
+   "scenario": "Use `s => level(\"lead  voice\")(s)` when both lead-space-voice and lead-two-spaces-voice exist. The graph attaches the correct edge, but the expression label displays `level(\"lead voice\")(s)`, which names the other level. Motion and fit parameter previews collapse literal whitespace the same way.",
+   "fix": [
+    "apps/playground/src/blits/params.ts"
+   ],
+   "size": "function",
+   "cause": "whitespace is normalized without token boundaries",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D11",
+   "claim": "Fit previews fail to extract the body of a parenthesized callback",
+   "where": "apps/playground/src/blits/params.ts:114 (fitText)",
+   "severity": "low",
+   "scenario": "Wrap `(span, kids, plan) => plan` in parentheses. The callback runs identically, but its fit preview changes from `plan` to the clipped signature because Acorn preserves the outer parenthesis node and that node has no body.",
+   "size": "function",
+   "cause": "preserved parentheses are not unwrapped",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1
+   ],
+   "sources": {
+    "codex": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "claim": "An expression that failed to compile can still be wired into another weight",
+   "where": "apps/playground/src/blits/flowSignals.ts:234 (Builder.field)",
+   "severity": "medium",
+   "scenario": "Enter `0.5` as the source of a weight expression. The compiler rejects it with \"must be a function\", but it parses, so the graph publishes it on a signal port. Dragging the port to another voice copies the bad expression because wiring uses the source map and load checks the expression shape. This can break a previously working voice.",
+   "fix": [
+    "apps/playground/src/blits/flow.ts"
+   ],
+   "size": "function",
+   "cause": "wiring eligibility checks syntax only",
+   "confidence": "sure",
+   "firstOccasion": 1,
+   "sightings": [
+    1,
+    2,
+    3
+   ],
+   "sources": {
+    "codex": [
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "claim": "Syntax errors after a valid new.target are reported on the wrong line.",
+   "where": "apps/playground/src/blits/expr.ts:72 (syntaxLineOf)",
+   "severity": "low",
+   "scenario": "A multiline arrow expression reads `new.target` in its first statement and contains an incomplete arithmetic expression on a later line. The Function constructor permits the first statement and rejects the arithmetic. The location parser parses at script scope and rejects `new.target` first, so the editor highlights the valid statement.",
+   "fix": [
+    "apps/playground/src/blits/ast.ts"
+   ],
+   "size": "function",
+   "cause": "compilation and location parsing use different enclosing contexts",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "claim": "Voice parameters omit keyframe easing overrides.",
+   "where": "apps/playground/src/blits/params.ts:36 (patchParams)",
+   "severity": "low",
+   "scenario": "Give a key patch a default `linear` ease and set one keyframe to `ease-in` in the editor. The keyframe overrides the displayed default during playback, but the parameter list shows only the default and the stop count. The list is identical for patches with and without the override.",
+   "size": "function",
+   "cause": "parameter extraction ignores per-stop easing",
+   "confidence": "sure",
+   "firstOccasion": 2,
+   "sightings": [
+    2
+   ],
+   "sources": {
+    "codex": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "claim": "Reusing a signal that captures a private field produces invalid source",
+   "where": "apps/playground/src/blits/ast.ts:89 (freeReferences)",
+   "severity": "low",
+   "scenario": "A weight uses `new (class { #gain = 0.8; make() { return gate(o => o.#gain, 0.5); } })().make()` → flow offers the inner gate as a reusable signal because the noncomputed member name is ignored. Wiring it to another voice copies `gate(o => o.#gain, 0.5)`, which cannot parse outside the declaring class.",
+   "size": "function",
+   "cause": "private member names treated as ordinary property names",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "D16",
+   "claim": "The flow shows a frame-gap step override as a zero-millisecond interval",
+   "where": "apps/playground/src/blits/params.ts:139 (voiceParams)",
+   "severity": "low",
+   "scenario": "A stateful voice sets `stepMs: 0` to override a fixed mix interval → its flow parameter says `step 0 ms` even though it takes one step per frame using the actual frame gap.",
+   "size": "line",
+   "cause": "frame-gap sentinel formatted as an interval",
+   "confidence": "sure",
+   "firstOccasion": 3,
+   "sightings": [
+    3
+   ],
+   "sources": {
+    "codex": [
+     3
+    ]
+   }
+  }
+ ],
+ "lines": 801
+}
