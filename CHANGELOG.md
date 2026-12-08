@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A GPU weight signal continues from the subjects the CPU probed while its channel was on the CPU.
+
 - Dropping a subject clears its GPU weight timing while its registered peers keep theirs.
 
 - GPU weight signals count their first step from the same origin as the CPU while a voice fades back through its start.

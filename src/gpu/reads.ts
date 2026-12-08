@@ -210,6 +210,7 @@ export class Reads<I> {
       this.setting.host = voice.setting.host;
       this.reading = voice.spec.weight as Signal<I>;
       try {
+        if (!this.by.has(voice) && voice.subjects.size !== 0) this.resume(voice, held, list);
         if (delays === null && held.steps === null) this.readAlike(mix, voice, held, list, reach);
         else this.readApart(mix, voice, held, list, reach, delays);
       } finally {
@@ -222,6 +223,23 @@ export class Reads<I> {
         if (!by.has(voice) && !mix.cued.includes(voice) && !mix.gone.includes(voice))
           this.held.delete(voice);
     return !this.refusedNow;
+  }
+
+  /** Continue a subject's step from its more recent CPU probe after a fallback. */
+  private resume(voice: Voice<I, unknown>, held: Held, list: readonly I[]): void {
+    let { steps, probes } = held;
+    for (let row = 0; row < list.length; row++) {
+      const cpu = voice.subjects.get(list[row] as I);
+      if (cpu === undefined || !cpu.reaches) continue;
+      const prior = probes === null ? held.probed : (probes[row] as number);
+      if (!(cpu.probed > prior || Number.isNaN(prior))) continue;
+      steps ??= new Float64Array(list.length).fill(held.stepped);
+      probes ??= new Float64Array(list.length).fill(held.probed);
+      steps[row] = cpu.stepped;
+      probes[row] = cpu.probed;
+    }
+    held.steps = steps;
+    held.probes = probes;
   }
 
   /** A voice with no delays, every subject's `dt` the same as its records' are. */
