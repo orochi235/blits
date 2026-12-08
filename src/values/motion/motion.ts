@@ -29,7 +29,7 @@ import {
   walked,
 } from './laws/closed.js';
 import { settleLaw, slowing, springLaw } from './laws/laws.js';
-import type { Bounds, Shape } from './laws/stretch.js';
+import { axes, type Bounds, type Shape } from './laws/stretch.js';
 import { Motions } from './motions.js';
 
 export type {
@@ -47,8 +47,8 @@ export type {
   Value,
 } from '../../types/motion.js';
 
-/** A value's axes as a new array: a number is one axis. */
-export const axes = (v: Value): number[] => (typeof v === 'number' ? [v] : [...v]);
+export { axes } from './laws/stretch.js';
+
 /** Zero on every axis `x` has: a motion's velocity where its options give none. */
 const still = (x: readonly number[]): number[] => new Array<number>(x.length).fill(0);
 const per = <I, V>(p: PerSubject<I, V>, subject: I): V =>
@@ -61,7 +61,8 @@ const scalarOf = <I, V>(p: PerSubject<I, V>): boolean | undefined =>
  */
 const MOTIONS = Symbol.for(`@msb235/blits/motions@${release}`);
 
-/** One `writes` array per channel, shared by every motion patch that writes it. */
+/** Interns writes for common channels without retaining an editor’s generated names indefinitely. */
+const MAX_WRITES = 1024;
 const writesOf = new Map<PropertyKey, readonly PropertyKey[]>();
 
 /**
@@ -76,6 +77,7 @@ class MotionPatch<I, O, V extends Value> {
   ) {
     let shared = writesOf.get(writes);
     if (shared === undefined) {
+      if (writesOf.size >= MAX_WRITES) writesOf.clear();
       shared = Object.freeze([writes]);
       writesOf.set(writes, shared);
     }
@@ -154,29 +156,29 @@ export function motionOf<I>(p: object): Motions<I> | undefined {
  */
 abstract class StockShape<I, V extends Value> {
   /**
-   * `goal` is where a stretch heads with nothing aimed before, and its type says whether a subject
-   * is a number; a glide, which aims by its own law, passes its start.
+   * A configured `goal` supplies the initial target and its scalar or vector kind. Otherwise the
+   * starting value does, including for a glide whose law computes where it rests.
    */
   constructor(
     protected readonly start: PerSubject<I, V>,
     private readonly speed: PerSubject<I, V> | undefined,
-    private readonly goal: PerSubject<I, V>,
+    private readonly goal?: PerSubject<I, V>,
   ) {}
-  from(s: I): number[] {
-    return axes(per(this.start, s));
+  from(s: I): Value {
+    return per(this.start, s);
+  }
+  target(s: I, start: Value): Value {
+    return this.goal === undefined ? start : per(this.goal, s);
   }
   velocity(s: I, x: number[]): number[] {
     const v = this.speed;
     return v === undefined ? still(x) : axes(per(v, s));
   }
-  aim(_x: number[], _v: number[], was: number[] | null, s: I, _put: boolean): number[] {
-    return was ?? axes(per(this.goal, s));
-  }
-  scalar(s: I): boolean {
-    return typeof per(this.goal, s) === 'number';
+  aim(_x: number[], _v: number[], goal: number[], _s: I, _put: boolean): number[] {
+    return goal;
   }
   scalarEvery(): boolean | undefined {
-    return scalarOf(this.goal);
+    return scalarOf(this.goal ?? this.start);
   }
 }
 
@@ -188,17 +190,17 @@ class SpringShape<I, V extends Value> extends StockShape<I, V> implements Shape<
     private readonly motion: MotionSpec,
     opts: { to: PerSubject<I, V>; from?: PerSubject<I, V>; velocity?: PerSubject<I, V> },
   ) {
-    super(opts.from ?? opts.to, opts.velocity, opts.to);
+    super(opts.from ?? opts.to, opts.velocity, opts.from === undefined ? undefined : opts.to);
   }
   spec(): MotionSpec {
     return this.motion;
   }
   /** With no stiffness nothing pulls toward the target: it coasts to where damping stops it. */
-  override aim(x: number[], v: number[], was: number[] | null, s: I, put: boolean): number[] {
+  override aim(x: number[], v: number[], goal: number[], s: I, put: boolean): number[] {
     const form = this.law[0];
     if (form === COAST) return coastRest(this.law, x, v);
     if (form === DRIFT) return x.slice();
-    return super.aim(x, v, was, s, put);
+    return super.aim(x, v, goal, s, put);
   }
 }
 
@@ -216,7 +218,7 @@ class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
     },
     private readonly tau: number,
   ) {
-    super(opts.from, opts.velocity, opts.from);
+    super(opts.from, opts.velocity);
     this.limits = opts.bounds;
   }
   spec(): MotionSpec {
@@ -229,7 +231,7 @@ class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
   override aim(
     x: number[],
     v: number[],
-    _was: number[] | null,
+    _goal: number[],
     s: I,
     put: boolean,
     box = this.bounds(x, s),
@@ -282,6 +284,9 @@ class GlideShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
     const max = axes(hi);
     if (min.length !== x.length || max.length !== x.length)
       throw new Error('blits: bounds on a glide have as many axes as its subjects');
+    for (let i = 0; i < min.length; i++)
+      if (!((min[i] as number) <= (max[i] as number)))
+        throw new RangeError('blits: a glide’s minimum bound must not exceed its maximum');
     return [min, max];
   }
 }
@@ -300,6 +305,21 @@ function edgeOf(edge: GlideEdge | undefined): 'spring' | 'stop' | { readonly ref
   return r === 0 ? 'stop' : { reflect: r };
 }
 
+/** The easing data a tween uses for both its curve and public metadata. */
+function easingSnapshot(easing: Easing): Easing {
+  if (typeof easing !== 'object' || easing === null) return easing;
+  if ('bezier' in easing)
+    return Object.freeze({ bezier: Object.freeze([...easing.bezier] as const) });
+  if ('linear' in easing)
+    return Object.freeze({
+      linear: Object.freeze(
+        easing.linear.map((p) => (typeof p === 'number' ? p : Object.freeze([...p] as const))),
+      ),
+    });
+  const { steps, jump } = easing;
+  return Object.freeze(jump === undefined ? { steps } : { steps, jump });
+}
+
 class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I> {
   readonly law = EASED_LAW;
   readonly ease: Curve;
@@ -312,7 +332,7 @@ class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
     ease?: Easing;
   }) {
     super(opts.from, undefined, opts.to);
-    this.easing = opts.ease ?? 'ease';
+    this.easing = easingSnapshot(opts.ease ?? 'ease');
     this.ease = curve(this.easing);
     this.length = opts.ms;
   }
@@ -322,7 +342,8 @@ class TweenShape<I, V extends Value> extends StockShape<I, V> implements Shape<I
   }
   ms(s: I): number {
     const length = per(this.length, s);
-    if (!(length > 0)) throw new Error('blits: a tween takes a positive ms');
+    if (!(length > 0 && Number.isFinite(length)))
+      throw new RangeError('blits: a tween takes a finite positive ms');
     return length;
   }
 }
@@ -365,9 +386,11 @@ export function spring<I, O, V extends Value = number>(
  * where it was released. {@link Glide.push | `push`} sets it moving again from wherever it is. Closed form, so frame
  * rate does not change where it stops.
  *
- * With `bounds`, a coast that would stop past an edge springs back to it from where it crosses, at
- * the speed it crosses at, on a critically damped spring of {@link GlideOptions.stiffness | `stiffness`}; one let go past an edge
- * springs back from there, unless it coasts back inside. A {@link Glide.set | `set`} past an edge leaves the subject
+ * With `bounds` and the default `edge: 'spring'`, a coast that would stop past an edge springs
+ * back to it, starting from the crossing position and speed, with critically damped
+ * {@link GlideOptions.stiffness | `stiffness`}. With `edge: 'stop'` it stops there, and
+ * `{ reflect: r }` turns it back with a fraction of its crossing speed. A subject released outside
+ * its bounds springs back unless it coasts back inside. A {@link Glide.set | `set`} past an edge leaves the subject
  * there, coasting on, until the next {@link Glide.push | `push`}, so a drag can hold it out.
  *
  * @category patch
