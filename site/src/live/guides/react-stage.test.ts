@@ -110,6 +110,7 @@ it('clears a restored hover when a different card cuts the recorded leave', asyn
   await advance(200);
   expect(m.voices('hover Channel').some((v) => v.state === 'live')).toBe(true);
   const before = m.seq;
+  await advance(32);
   pointed = null;
   await act(async () => {
     channel.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
