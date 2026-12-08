@@ -147,11 +147,7 @@ class SelectorSetting implements Setting {
   }
 }
 
-/**
- * A blend member's share of its signal's read for this subject this frame, made by the first to ask.
- * Small enough to inline into `base`. `blendRead` leaves its read in the blend rather than return
- * it: a number returned from a call that is not inlined is boxed.
- */
+/** A blend member's share of its signal's read for this subject this frame, made by the first to ask. */
 export function blended<I, O>(
   this: Mixer<I, O>,
   voice: Voice<I, O>,
@@ -160,32 +156,15 @@ export function blended<I, O>(
   slot: number,
 ): number {
   const { of, i } = voice.blend as { of: Blend<I, O>; i: number };
-  if (slot < 0) {
-    // A read stands for its frame until an input reports a change, as a lane fill's does.
-    const frame = this.frame;
-    const heard = reading.inputs;
-    if (of.frame === frame && of.heard === heard && of.subject === subject)
-      return shareOf(of.value, i, of.stops);
-    const cell = of.reads.get(subject);
-    if (cell?.frame === frame && cell.heard === heard) return shareOf(cell.value, i, of.stops);
-  }
-  blendRead(this, of, voice, subject, held, slot);
-  return shareOf(slot < 0 ? of.value : (of.values[slot] as number), i, of.stops);
-}
-
-/** Reads a blend's signal for `subject` afresh and keeps it for the frame: in `of.value`, or at `slot`. */
-function blendRead<I, O>(
-  mix: Mixer<I, O>,
-  of: Blend<I, O>,
-  voice: Voice<I, O>,
-  subject: I,
-  held: Subject<unknown>,
-  slot: number,
-): void {
-  const frame = mix.frame;
+  const frame = this.frame;
+  // A read stands for its frame until an input reports a change, as a lane fill's does.
   const heard = reading.inputs;
+  if (slot < 0 && of.frame === frame && of.heard === heard && of.subject === subject)
+    return shareOf(of.value, i, of.stops);
   const cell = of.reads.get(subject);
-  if (slot >= of.frames.length) {
+  if (slot < 0) {
+    if (cell?.frame === frame && cell.heard === heard) return shareOf(cell.value, i, of.stops);
+  } else if (slot >= of.frames.length) {
     const size = Math.max(slot + 1, of.frames.length * 2, 64);
     const frames = new Float64Array(size);
     const inputs = new Float64Array(size);
@@ -206,9 +185,9 @@ function blendRead<I, O>(
     capping = cell.frame === frame ? cell.capping : true;
     gap = cell.frame === frame ? cell.gap : Math.max(0, timestamp - cell.timestamp);
   }
-  const k = of.by(subject, new SelectorSetting(timestamp, gap, from, capping ? mix : null));
-  if (reading.kept !== kept && !mix.projecting)
-    mix.shareKept(of, voice, subject, held, reading.kept - kept);
+  const k = of.by(subject, new SelectorSetting(timestamp, gap, from, capping ? this : null));
+  if (reading.kept !== kept && !this.projecting)
+    this.shareKept(of, voice, subject, held, reading.kept - kept);
   if (slot < 0) {
     of.frame = frame;
     of.heard = heard;
@@ -229,6 +208,7 @@ function blendRead<I, O>(
     cell.gap = gap;
     cell.capping = capping;
   }
+  return shareOf(k, i, of.stops);
 }
 
 /** What `laneRead` answers where lanes made no read yet: no share is negative, while NaN is a read. */

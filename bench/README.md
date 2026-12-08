@@ -326,6 +326,15 @@ Found by `lineage.sh` against `94aa0604`, bisected with `bisect.sh`, taken apart
   Splitting `blended`'s cache hits from its read (`blendRead`) so the hits inline is no better:
   the read's return is boxed each miss instead, `blend` 10,000×3 3,259 → 3,366 kB a frame, time
   flat (`runs/2026-12-08-blend-split-hits.txt`). Not to retry.
+  Nor is a `blendRead` that returns nothing and leaves its read in the blend for `blended` to
+  share: `blended` then inlines into `base` and `weigh`, and `blend` is flat in time and kB
+  (`runs/2026-12-08-blend-read-in-place.txt`), so the boxed share is not where the 230 kB goes.
+
+- **`probe` grew 201 → 416 bytes of bytecode** since v1.8.2 (the read context saved around it,
+  `endRead`, the rest stamps). Moving its stamps, early-read check, and owner weights out of line
+  (309 bytes) changed nothing `read` inlines; `swapkeys` flat, `rest` and `probed` 4–5% slower
+  for the extra call (`runs/2026-12-08-probe-tail-out-of-line.txt`). Not to retry.
+  `INLINES_REV=<rev> bench/inlines.sh` traces an older build, for comparing.
 
 - **The alias check still 13% of `probed`** after it named only array channels: one call site
   reading `pose[name]` for each name is still a slow keyed lookup. Each mix now generates its own
