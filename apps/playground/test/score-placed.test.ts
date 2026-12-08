@@ -292,3 +292,86 @@ it('uses the last eligible name in authored cue order before compilation', () =>
   expect(built.handles.has('last')).toBe(false);
   expect(clipsOf(c, subjects, { built }).links[0]?.to.clip).toBe('first');
 });
+
+it('draws a durationless patch only after its negative seek reaches zero', () => {
+  const { clip } = drawn(
+    comp([
+      once('a', {
+        start: 100,
+        seek: -300,
+        patch: { kind: 'fn', period: 0, writes: ['glow'], at: '() => ({ glow: 1 })' },
+        hits: [{ at: 50, event: 'hit' }],
+      }),
+    ]),
+  );
+  const a = clip('a');
+  expect(a).toMatchObject({ start: 100, lead: 300, passes: Infinity });
+  expect(a && tickTimes(a, 1000)).toEqual([450]);
+});
+
+it('does not draw an indefinite hold for a paused finite clip at its exact end', () => {
+  expect(drawn(comp([once('a', { rate: 0, seek: 400 })])).clip('a')).toMatchObject({
+    pass: 0,
+    passes: 0,
+  });
+});
+
+it('retains the phase of a negative seek in a backward endless clip', () => {
+  const a = drawn(
+    comp([
+      once('a', {
+        loop: true,
+        rate: -1,
+        seek: -250,
+        patch: { kind: 'keys', period: 1000, stops: [{ at: 0, delta: { glow: 1 } }] },
+      }),
+    ]),
+  ).clip('a');
+  expect(a).toMatchObject({ pass: 1000, passes: Infinity, into: 250 });
+});
+
+it('keeps a backward clip open until its negatively delayed subjects finish', () => {
+  const a = drawn(comp([once('a', { rate: -1, seek: 100, stagger: { code: '() => -200' } })])).clip(
+    'a',
+  );
+  expect(a).toMatchObject({ pass: 400, passes: 0.75, into: 100, spread: 0 });
+});
+
+it('shows a paused child from its reverse owner’s entry to its cue', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 100, rate: 0, seek: 200 })],
+    [group({ id: 'o', rate: -1, seek: 600 })],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({ start: 0, pass: 0, cut: { at: 500, fade: 0 } });
+});
+
+it('draws a moving child after its cue when its reverse-owned pass has time left', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 500, seek: 200 })],
+    [group({ id: 'o', rate: -1, seek: 1000 })],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({ start: 300, pass: 400, passes: 1 });
+});
+
+it('draws reverse-owned pass dividers in the first subject’s local time', () => {
+  const c = comp(
+    [
+      once('a', {
+        owner: 'o',
+        loop: 2,
+        stagger: { code: '() => 200' },
+        patch: { kind: 'keys', period: 500, stops: [{ at: 0, delta: { glow: 1 } }] },
+      }),
+    ],
+    [group({ id: 'o', rate: -1, seek: 1100 })],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({ start: 0, pass: 500, into: 100, passes: 1.8 });
+});
+
+it('shows the first-to-last entry spread under a reverse owner', () => {
+  const c = comp(
+    [once('a', { owner: 'o', start: 100, stagger: { code: 's => (s.col ? 100 : 0)' } })],
+    [group({ id: 'o', rate: -1, seek: 700 })],
+  );
+  expect(drawn(c).clip('a')).toMatchObject({ start: 100, spread: 100, passes: 1.25 });
+});
