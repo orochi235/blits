@@ -1013,3 +1013,4 @@
 {"area":"apps.playground.widgets.ExprInput","commit":"4a9a0d5e8819aecf399ac46a6a91270f2f1a853b","id":"D2","ruling":"fixed","why":"Reverting clears the discarded draft error and resets submission deduplication.","in":"7607ec89","date":"2026-12-08T03:16:48.883Z"}
 {"area":"apps.playground.widgets.ExprInput","commit":"4a9a0d5e8819aecf399ac46a6a91270f2f1a853b","id":"D4","ruling":"fixed","why":"Reverting clears the discarded draft error and resets submission deduplication.","in":"7607ec89","date":"2026-12-08T03:16:48.883Z"}
 {"area":"core.history.unpage","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D1","ruling":"fixed","why":"Paged history records already sort by sequence.","in":"a7f54eed","date":"2026-12-08T03:19:47.314Z"}
+{"area":"core.history.unpage","commit":"07d12498c9a7876af2fa8cc5921a307dadbb1ce2","id":"D3","ruling":"fixed","why":"Branch cuts cancel pending loads before old pages can install.","in":"cc737ccd","date":"2026-12-08T03:19:48.461Z"}
