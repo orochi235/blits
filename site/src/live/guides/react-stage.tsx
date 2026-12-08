@@ -86,6 +86,9 @@ function StageProvider({
       get reduced() {
         return 'reduced' in m && m.reduced === true;
       },
+      time(timestamp: number) {
+        return m.time(timestamp);
+      },
       voices() {
         const hovers = new Set(TITLES.flatMap((title) => m.voices(`hover ${title}`)));
         return m.voices().filter((voice) => !hovers.has(voice));
