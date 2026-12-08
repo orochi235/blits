@@ -204,9 +204,9 @@ export class GpuSide<I> {
    * older one, its `timestamp` saying which. A read waiting across `subjects()` keeps its fold's
    * list, in `GpuRead.subjects`. Resolves `null`, never rejecting, wherever `channel(name)` is
    * null, and for reads still waiting at `close()` or device loss, though on a real loss a map that
-   * settles with zeros first may not. Handed `into`, it copies the values there, if it holds them,
-   * and gives it as `values`, so a host reading every frame can pass back the last read's `values`
-   * and make no new array.
+   * settles with zeros first may not. When `into` fits, `values` uses its storage. An `into`
+   * longer than the result returns an exact-length view on the same buffer. Keep passing the
+   * original `into` to retain its spare capacity if the result grows again.
    */
   read(name: string, into?: Float32Array): Promise<GpuRead<I> | null> {
     if (this.off) return Promise.resolve(null);
@@ -359,7 +359,7 @@ export class GpuSide<I> {
     }
     const {
       choice: c,
-      prepared: { table, placed },
+      prepared: { table, place },
       sample,
     } = picked;
     const { voices, gives } = c;
@@ -372,6 +372,7 @@ export class GpuSide<I> {
       this.why.all([...channels.keys()], refused);
       return;
     }
+    const placed = place();
     const k = c.kernel;
     const out = submit(
       {
@@ -381,6 +382,7 @@ export class GpuSide<I> {
         pipeline: c.pipeline,
         list: this.list,
         fieldsOf: this.fieldsOf,
+        fieldRevision: mix.fieldRevision,
         table,
         regions: this.regions,
         placed,

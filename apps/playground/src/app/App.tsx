@@ -34,7 +34,7 @@ import { selectLink, VoiceColumn } from './VoiceColumn';
 /** How long "link copied" stays up. */
 const NOTICE_MS = 3000;
 
-export function App() {
+export function App({ panelFailed = false }: { panelFailed?: boolean } = {}) {
   const { comp, set, open, drafts, history, share, refusedLink } = useComposition(DEFAULT);
   const compRef = useRef(comp);
   compRef.current = comp;
@@ -180,11 +180,18 @@ export function App() {
       tab={tab}
       onTab={setTab}
       notice={
-        refusedLink && (
-          <p className={s.row} role="status">
-            The shared link holds no composition the playground can load.
-          </p>
-        )
+        <>
+          {refusedLink && (
+            <p className={s.row} role="status">
+              The shared link holds no composition the playground can load.
+            </p>
+          )}
+          {panelFailed && (
+            <p className={s.row} role="status">
+              The debug panel could not load.
+            </p>
+          )}
+        </>
       }
       plots={
         <>

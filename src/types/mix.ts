@@ -408,8 +408,8 @@ export interface Mix<I, O, H = unknown> {
   readonly tape: Tape | undefined;
   /**
    * Whether every channel is at rest for this subject this frame. A host can then skip the write.
-   * After a probe of the subject this frame, it answers for the pose that probe gave, without
-   * folding again.
+   * Once this mix has been asked `atRest`, a subsequent probe of the subject this frame lets
+   * it answer for the pose that probe gave, without folding again.
    */
   atRest(subject: I): boolean;
 

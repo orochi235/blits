@@ -82,4 +82,24 @@ describe('CodePane', () => {
     });
     expect(onCommit.mock.calls).toEqual([['y']]);
   });
+
+  it('resubmits a rejected draft when another edit restored its text', () => {
+    const onCommit = vi.fn();
+    const el = mount({ value: 'x', onCommit, label: 'code' });
+    const edit = (text: string) => {
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+          el,
+          text,
+        );
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    };
+    edit('y');
+    press(el, 'Enter', { ctrlKey: true });
+    edit('z');
+    edit('y');
+    press(el, 'Enter', { ctrlKey: true });
+    expect(onCommit.mock.calls).toEqual([['y'], ['y']]);
+  });
 });

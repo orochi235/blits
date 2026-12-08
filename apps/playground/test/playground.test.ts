@@ -13,19 +13,22 @@ afterEach(() => {
 });
 
 describe('Playground', () => {
-  it('holds the app back until Oswald is in, on any page that mounts it', async () => {
-    let arrive = () => {};
-    const load = vi.fn(() => new Promise<FontFace[]>((r) => (arrive = () => r([]))));
+  it('mounts the app without waiting for diagram fonts', async () => {
+    const load = vi.fn(() => new Promise<FontFace[]>(() => {}));
+    const fonts = Object.getOwnPropertyDescriptor(document, 'fonts');
     Object.defineProperty(document, 'fonts', { configurable: true, value: { load } });
     const { Playground } = await import('@pg/Playground');
     const el = document.createElement('div');
     document.body.append(el);
     const root = createRoot(el);
-    await act(async () => root.render(createElement(Playground)));
-    expect(load).toHaveBeenCalledWith('400 12px Oswald');
-    expect(el.querySelector('#app')).toBeNull();
-    await act(async () => arrive());
-    expect(el.querySelector('#app')).not.toBeNull();
-    await act(async () => root.unmount());
+    try {
+      await act(async () => root.render(createElement(Playground)));
+      expect(load).not.toHaveBeenCalled();
+      expect(el.querySelector('#app')).not.toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+      if (fonts === undefined) Reflect.deleteProperty(document, 'fonts');
+      else Object.defineProperty(document, 'fonts', fonts);
+    }
   });
 });

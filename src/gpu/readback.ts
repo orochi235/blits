@@ -10,8 +10,9 @@ import { type GpuBuffer, type GpuDevice, MAP_READ, Usage } from './webgpu.js';
  */
 export interface GpuRead<I> {
   /**
-   * `subjects.length × axes` numbers; subject `i`'s axis `a` at `i * axes + a`. The array the read
-   * was handed, where it was handed one that holds them; else one blits never writes again.
+   * `subjects.length × axes` numbers; subject `i`'s axis `a` at `i * axes + a`. An `into` of
+   * exactly this length is returned as is. For a longer `into`, this is a view of its first
+   * numbers on the same buffer. Omit `into` or give one that's too short to get a new array.
    */
   readonly values: Float32Array;
   readonly axes: number;

@@ -186,6 +186,8 @@ export class Mixer<I, O> implements Mix<I, O> {
    */
   hostLog: { at: number; seq: number; fields: Record<string, unknown> }[] = [];
   hostTouched = false;
+  /** Changes to host fields the GPU buffers use, which may outlast one mix frame. */
+  fieldRevision = 0;
   hostThen: { fields: Record<string, unknown> } | undefined;
   /** Each subject's last two poses and when they were probed, for `from: 'current'`. */
   lastPoses = new Store<I, { pose: O; at: number; prev: O | undefined; prevAt: number }>();

@@ -16,7 +16,11 @@ type Name = (typeof NAMES)[number];
 export class Buffers {
   private readonly made: Partial<Record<Name, GpuBuffer>> = {};
   private group: { of: GpuComputePipeline; group: GpuBindGroup } | null = null;
-  private uploaded: { list: readonly unknown[]; fields: readonly string[] } | null = null;
+  private uploaded: {
+    list: readonly unknown[];
+    fields: readonly string[];
+    revision: number;
+  } | null = null;
 
   constructor(private readonly device: GpuDevice) {}
 
@@ -41,14 +45,21 @@ export class Buffers {
     return made;
   }
 
-  /** Writes each subject's `fields`, in the kernel's order, where the list or the fields changed. */
+  /** Writes each subject's `fields`, in the kernel's order, when the list or field layout changes or the host calls `touch`. */
   subjects<I>(
     list: readonly I[],
     fieldsOf: (subject: I) => Record<string, number>,
     fields: readonly string[],
+    revision: number,
   ): void {
     const u = this.uploaded;
-    if (u !== null && u.list === list && u.fields.join() === fields.join()) return;
+    if (
+      u !== null &&
+      u.list === list &&
+      u.revision === revision &&
+      u.fields.join() === fields.join()
+    )
+      return;
     const width = Math.max(1, fields.length);
     const data = new Float32Array(list.length * width);
     list.forEach((s, i) => {
@@ -59,7 +70,7 @@ export class Buffers {
     });
     const b = this.sized('subjects', data.byteLength, Usage.STORAGE | Usage.COPY_DST);
     this.device.queue.writeBuffer(b, 0, data);
-    this.uploaded = { list, fields };
+    this.uploaded = { list, fields, revision };
   }
 
   /** Destroys every buffer made, and forgets the bind group and what was uploaded. */

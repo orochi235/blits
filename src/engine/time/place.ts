@@ -1,3 +1,4 @@
+import type { Placement } from '../../types.js';
 import { warnOnce } from '../../warn.js';
 import { noted } from '../history/history.js';
 import type { Mixer } from '../mix/mixer.js';
@@ -7,6 +8,15 @@ import { fadeMsFor, same } from './clock.js';
 import { mixTime, ownerReading } from './owner.js';
 import { mixAt, resolve } from './resolve.js';
 import { refloor } from './spans.js';
+
+const END_LENGTH = Symbol('anchored show cue length');
+type ShowPlacement = Placement & { [END_LENGTH]?: number };
+
+/** Keeps a show cue's derived end with its start once the start can no longer move. */
+export function endLength(anchor: Placement, length: number): Placement {
+  const placement: ShowPlacement = { ...anchor, [END_LENGTH]: length };
+  return placement;
+}
 
 /** A voice's start as mix time. */
 export function startOf<I, O>(voice: Voice<I, O>): number {
@@ -94,7 +104,13 @@ function settle<I, O>(mix: Mixer<I, O>): void {
       }
       if (voice.state !== 'fading' && !voice.outSet) {
         const by = anchor.out ?? anchor.end;
-        const t = by === undefined ? null : resolve(mix, by, voice, undefined, 'out');
+        const length = (anchor as ShowPlacement)[END_LENGTH];
+        const t =
+          length !== undefined && voice.state !== 'pending'
+            ? voice.start + length
+            : by === undefined
+              ? null
+              : resolve(mix, by, voice, undefined, 'out');
         if (t === undefined) {
           if (voice.outAt !== Number.POSITIVE_INFINITY || !Number.isNaN(voice.outOver)) {
             voice.outAt = Number.POSITIVE_INFINITY;

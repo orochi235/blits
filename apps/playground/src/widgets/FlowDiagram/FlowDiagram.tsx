@@ -9,7 +9,7 @@ import {
   registerOutline,
   roundRectOutline,
 } from '@weasel-js/diagram';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { edgesOf } from './edges';
 import { labelsOf, withBoxPortLabels } from './portLabels';
 import { boxLabelOf, boxStyleOf, nodePorts, portColorOf, rowsOf, styleOf } from './style';
@@ -51,7 +51,36 @@ export interface FlowDiagramProps {
   hold?: boolean;
 }
 
-export function FlowDiagram({
+/** Read the actual faces. FontFaceSet.check can report a fallback ready while Oswald loads. */
+const oswald = (fonts: FontFaceSet | undefined) =>
+  Array.from(fonts ?? []).filter((face) => face.family === 'Oswald');
+
+/** Waits for the diagram's baked text, without blocking the surrounding editor. */
+export function FlowDiagram(props: FlowDiagramProps) {
+  const fonts = typeof document === 'undefined' ? undefined : document.fonts;
+  const [ready, setReady] = useState(() =>
+    oswald(fonts).every((face) => face.status === 'loaded' || face.status === 'error'),
+  );
+  useEffect(() => {
+    if (ready || fonts === undefined) return;
+    let mounted = true;
+    const finish = () => {
+      if (mounted) setReady(true);
+    };
+    // A failed load leaves the canvas's fallback font available.
+    void Promise.allSettled(oswald(fonts).map((face) => face.load())).then(finish);
+    return () => {
+      mounted = false;
+    };
+  }, [fonts, ready]);
+  return ready ? (
+    <DrawnFlowDiagram {...props} />
+  ) : (
+    <div aria-busy="true" style={{ width: props.width, height: props.height }} />
+  );
+}
+
+function DrawnFlowDiagram({
   flow,
   width,
   height,

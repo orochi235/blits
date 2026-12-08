@@ -6,6 +6,10 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ## Unreleased
 
+### Breaking
+
+- Show kinds must use tags for routing. `play` refuses a score specified by a kind's voice.
+
 ### Added
 
 - MixOptions accepts `listed: false` for mixes that stay out of the debug registry.
@@ -18,6 +22,9 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- A show cue that has started keeps the duration set by `length` when its start anchor moves.
+
+- GPU shader fields refresh after `mix.touch`. A stand-in that cannot host its voices leaves pending motion changes for the next fold.
 - An any join can take a known start despite a member waiting on itself. Rewinding restores the answers an unfinished join had learned by that frame.
 - Booking refuses nonfinite or negative lookahead. Driver checks detect emissions into rolling logs while paused and retain independent copies of shared output bytes.
 

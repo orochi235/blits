@@ -70,6 +70,23 @@ describe('play checks a show before cueing any of it', () => {
   });
 });
 
+it.each([{ kind: 'music' }, { active: { kind: 'music' } }])(
+  'refuses a score returned by a kind for %o',
+  (cue) => {
+    const m = make();
+    const { kind } = counting();
+    const music = (...args: Parameters<Kind<Row, Pose>>) => ({
+      patch: kind(...args) as never,
+      score: 'music',
+    });
+    expectTypeOf(music).not.toMatchTypeOf<Kind<Row, Pose>>();
+    const untyped = music as unknown as Kind<Row, Pose>;
+    expect(() => play(m, { cues: [{ name: 'intro', ...cue }] }, { music: untyped })).toThrow(
+      /intro.*kind "music".*score/,
+    );
+  },
+);
+
 describe('play as one host call', () => {
   it('wakes onWake listeners once, with every cue of the show in place', () => {
     const m = make();

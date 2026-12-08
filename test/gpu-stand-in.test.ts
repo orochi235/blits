@@ -3,6 +3,7 @@ import { Col, ROW } from '../src/gpu/columns.js';
 import { gpu, gpuOf } from '../src/gpu/engine.js';
 import { shaderPatch } from '../src/gpu/shader-patch.js';
 import { kit, mix, patch, spring, sum } from '../src/index.js';
+import { motionOf } from '../src/values/motion/motion.js';
 import { fakeDevice } from './gpu-device.js';
 
 interface C {
@@ -49,6 +50,48 @@ describe('gpu stand-in kernel', () => {
     m.sync(282);
     expect(side.channel('y')).not.toBeNull();
     expect(runnerOf(d.written('table') as Float32Array, 1)).not.toBe(0);
+  });
+
+  it('leaves a due motion change pending when the only stand-in cannot host its shader', async () => {
+    const d = fakeDevice({ compile: 'held' });
+    Object.assign(d.device, { limits: { maxStorageBufferBindingSize: 512 } });
+    const subjects = Array.from({ length: 20 }, (_, x) => ({ x }));
+    const first = subjects[0] as C;
+    const m = mix<C, P>(kit<P>({ y: sum() }), { engine: gpu({ device: d.device }) });
+    const p = spring<C, P>('y', { from: 0, to: 10 });
+    const side = gpuOf(m);
+    side.subjects(subjects, () => ({}));
+    m.sync(0);
+    const h = m.cue({ patch: p, subjects });
+    m.probe(first);
+    side.channel('y');
+    d.compiled();
+    await side.ready;
+    m.sync(16);
+    expect(side.channel('y')).not.toBeNull();
+
+    const motion = motionOf<C>(p);
+    const slot = motion?.known(first);
+    if (motion === undefined || slot === undefined) throw new Error('motion was not met');
+    const before = motion.latest(slot);
+    h.to(first, 40, 100);
+    m.cue({
+      patch: shaderPatch<C, P>(1000, {
+        wgsl: 'out.y = phase;',
+        at: (phase) => ({ y: phase }),
+        writes: ['y'],
+      }),
+      subjects,
+      loop: true,
+    });
+    m.sync(100);
+    expect(side.channel('y')).toBeNull();
+    expect(motion.latest(slot)).toEqual(before);
+
+    d.compiled();
+    await side.ready;
+    expect(side.channel('y')).not.toBeNull();
+    expect(motion.latest(slot)).not.toEqual(before);
   });
 
   it('stands in with a kernel that compiled but never folded', async () => {
