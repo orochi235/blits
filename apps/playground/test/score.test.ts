@@ -395,8 +395,8 @@ describe('groups on the score', () => {
 });
 
 describe('applyEdit', () => {
-  it('writes passes as loop, a move as start, fades as fade', () => {
-    let d = applyEdit(c, { clip: 'a', kind: 'passes', passes: 3 });
+  it('writes drawn passes as loop, a move as start, and fades as fade', () => {
+    let d = applyEdit(c, { clip: 'a', kind: 'passes', passes: 3.75 });
     d = applyEdit(d, { clip: 'a', kind: 'move', start: 250 });
     d = applyEdit(d, { clip: 'a', kind: 'fadeOut', ms: 80 });
     expect(d.voices[0]).toMatchObject({ loop: 3, start: 250, fade: { in: 100, out: 80 } });
