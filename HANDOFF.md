@@ -131,17 +131,12 @@ each row's ms a frame against v1.8.2, from `node bench/lineage.mjs <file>`. Work
 `.worktrees/perf-back-tick`, not merged or pushed (`git log --oneline main..perf/back-tick`). Findings and fixes:
 `bench/README.md`, "Regressions since v1.8.2", one bullet a cause with its run in `bench/runs/2026-12-08-*`. Mike's
 rulings (2026-12-08): the fold reads stay exact (no `constructor` shortcut); `back`'s step times are lazy (done,
-`5a8cb5df`). Fixed on the branch: `Object.hasOwn` on every delta read, a full `qualify` every swap, lazy step times,
-the pose-array alias check (`tween`/`tweens`/`weasel`/keys 1k back to `7eac013f`), `retiredWriters` asking `calls`
-afresh (`churn` 1.50 → 1.20). **Uncommitted at handoff, both checked by lint only:** `restedBy` takes the cut's
-fields instead of an object (`ebd7efb7` made one a record a seek: `seek` +2.1 MB a frame, from a kB bisect,
-`bench/bisect.sh` with `BISECT_ON=kB`), and `mix.exclusive`, a per-kit generated alias check (the loop was still 13%
-of `probed`). Their suite and bench were running: `/private/tmp/claude-501/s/079968103271/scratchpad/test4.log` and
-`seek-excl-ab.txt` beside it (`node bench/lineage.mjs <file> kB`); commit each with its numbers if they hold. Left:
-`seek`'s other step, +1.1 MB at the scour47 `core.mix.debug.clone` merge `4126df7f` (and +0.5 MB between `becc7172`
-and `70cd632c`); `probed` still ×1.4 over `7eac013f`; `churn`'s walk over every voice (needs a count of each channel's
-writers); keys 10k×3 and `fn` ×1.2; `blend` ×1.45 and `rest` ×1.25 over v1.8.2. The four-build run finished on the
-fleet: `onto logs 887f926d`. `bench/variants.sh` takes a cost apart
+`5a8cb5df`). Each fix is a commit with its run and a README bullet; `seek`, `kept`, `probed`, `fn` and `signal`
+are back to v1.8.2, `churn` within 10%. Left: `blend` ×1.25 and +400 kB a frame (v1.8.2 read a laned member's share
+through `laneRead`; now `blended` runs on every laned read, keeping a per-subject cell for the selector's `dt`;
+`runs/2026-12-08-blend-variants.tsv` splits its cost), `rest` ×1.17, `back` ×1.3 (+40 kB: two fields every record
+gained), `swap` ×1.25, keys 10k×3 ×1.07. No ms figure from a run that shared its node with another job is good to
+±10%: run a final `lineage.sh` over every row alone before release. `bench/variants.sh` takes a cost apart
 one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.sh` prints TurboFan's inlining for named
 functions. A helper that does a property read shares one lookup cache across its callers, which is what made the
 first `ownField` slower than `Object.hasOwn`.
