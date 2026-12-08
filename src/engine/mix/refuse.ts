@@ -1,6 +1,8 @@
 /** A mix as `refuseInRead` sees it: how many reads of it are under way. */
 export interface Reader {
   readDepth: number;
+  /** Ends a read, telling `onWake` listeners of a change made inside it. */
+  endRead(): void;
 }
 
 /**
@@ -17,7 +19,7 @@ export function askIn<I, R>(mix: Reader, fn: (subject: I) => R, subject: I): R {
   try {
     return fn(subject);
   } finally {
-    mix.readDepth--;
+    mix.endRead();
   }
 }
 

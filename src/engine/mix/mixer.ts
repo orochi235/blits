@@ -337,12 +337,19 @@ export class Mixer<I, O> implements Mix<I, O> {
     if (this.stirred) return;
     this.stirred = true;
     if (this.syncing) return;
-    if (this.transport.hushed > 0) this.unwoken = true;
+    if (this.transport.hushed > 0 || this.readDepth > 0) this.unwoken = true;
     else this.wake();
   }
 
   /** Stirred during a host call, whose `onWake` listeners wait for it to finish. */
   unwoken = false;
+
+  /** Ends a read; a change made inside it, as a patch retargeting its motion, wakes the mix now. */
+  endRead(): void {
+    if (--this.readDepth > 0 || !this.unwoken || this.transport.hushed > 0) return;
+    this.unwoken = false;
+    if (!this.syncing) this.wake();
+  }
 
   /** Tells the `onWake` listeners, and the transport's, that the mix was changed. */
   wake(): void {
@@ -616,7 +623,7 @@ export class Mixer<I, O> implements Mix<I, O> {
     try {
       return r();
     } finally {
-      this.readDepth--;
+      this.endRead();
     }
   }
 
@@ -826,7 +833,7 @@ export class Mixer<I, O> implements Mix<I, O> {
       if (under === undefined) return undefined;
       return under.scalar ? (under.sum[0] as number) : rateOf(under);
     } finally {
-      this.readDepth--;
+      this.endRead();
     }
   }
 

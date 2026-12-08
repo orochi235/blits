@@ -176,7 +176,7 @@ function pullBatch<I, O>(
       for (let i = 0; i < size; i++) laneOwnerWeights(mix, was[i] as I, slots[i] as number);
     if (!mix.wantsPose) trail?.record(now, was, columns, size);
   } finally {
-    mix.readDepth--;
+    mix.endRead();
     trail?.end();
   }
   if (!nested) {

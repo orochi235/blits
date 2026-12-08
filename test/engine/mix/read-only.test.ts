@@ -76,3 +76,37 @@ it.each([false, true])(
     expect(read).toEqual([3, 3, false]);
   },
 );
+
+it('tells onWake of a retarget made inside a read once the read ends, free to cue', async () => {
+  const { tween } = await import('../../../src/index.js');
+  const a = {};
+  const m = mix<object, Pose>(K);
+  const p = tween<object, Pose>('x', { from: 0, to: 10, ms: 100, ease: 'linear' });
+  m.cue({ patch: p, subjects: [a] });
+  let armed = false;
+  m.cue({
+    patch: patch<object, Pose>(
+      1000,
+      () => {
+        if (armed) {
+          armed = false;
+          p.to(a, 20, 100);
+        }
+        return { x: 0 };
+      },
+      { writes: ['x'] },
+    ),
+    subjects: [a],
+  });
+  m.sync(0);
+  m.probe(a);
+  let cued = 0;
+  m.onWake(() => {
+    m.cue({ patch: hold(1), subjects: [a] });
+    cued++;
+  });
+  m.sync(16);
+  armed = true;
+  m.probe(a);
+  expect(cued).toBe(1);
+});

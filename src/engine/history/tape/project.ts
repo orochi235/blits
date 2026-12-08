@@ -166,7 +166,7 @@ export function projectAll(
     try {
       return f();
     } finally {
-      mix.readDepth--;
+      mix.endRead();
       reading.live = live;
       reading.ahead = outerAhead;
       reading.back = outerBack;

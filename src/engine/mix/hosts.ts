@@ -320,7 +320,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       try {
         return landed(mix, voice, mix.now);
       } finally {
-        mix.readDepth--;
+        mix.endRead();
       }
     },
     landsIn: (voice) => {
@@ -328,7 +328,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
       try {
         return landsIn(mix, voice, mix.now);
       } finally {
-        mix.readDepth--;
+        mix.endRead();
       }
     },
     read: (voice, subject, at) => {
@@ -338,7 +338,7 @@ function handleHost<I, O>(mix: Mixer<I, O>): HandleHost<I, O> {
           ? undefined
           : readOf(mix, voice, subject, voice.patch.writes[0] as never, at);
       } finally {
-        mix.readDepth--;
+        mix.endRead();
       }
     },
     taping: () => taping(mix),

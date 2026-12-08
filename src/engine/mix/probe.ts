@@ -26,7 +26,7 @@ export function probe<I, O>(this: Mixer<I, O>, subject: I, out?: O): O {
     if (this.owners !== null && head !== null) laneOwnerWeights(this, subject, head.slot);
     return pose;
   } finally {
-    this.readDepth--;
+    this.endRead();
     this.sending.voice = sentVoice;
     this.sending.subject = sentSubject;
     reading.mix = outer;

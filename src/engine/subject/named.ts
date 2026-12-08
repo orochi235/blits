@@ -75,7 +75,7 @@ export class Named<I> {
           if (!Number.isFinite(d)) finite = false;
         }
       } finally {
-        if (reader !== undefined) reader.readDepth--;
+        if (reader !== undefined) reader.endRead();
       }
       this.ordered = ordered;
       this.latest = latest;
