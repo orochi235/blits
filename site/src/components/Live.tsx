@@ -8,7 +8,7 @@ import { setHeld } from '../live/loop';
 type Run = (root: HTMLElement) => () => void;
 
 const runs = import.meta.glob<Run>(
-  ['../live/**/*.ts', '!../live/**/*.test.ts', '!../live/test-*.ts'],
+  ['../live/**/*.ts', '!../live/**/*.test.ts', '!../live/test-*.ts', '!../live/failure.ts'],
   { import: 'default' },
 );
 
