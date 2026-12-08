@@ -1,6 +1,6 @@
 import type { Channel } from '../../../types.js';
 import { axesOf } from '../../fold/channels.js';
-import { copy } from '../../mix/debug/clone.js';
+import { copySample } from '../../mix/debug/clone.js';
 import type { Subject } from '../../subject/subject.js';
 import { valueAt } from './sample.js';
 import { written } from './written.js';
@@ -151,7 +151,7 @@ export class Probes {
       const from = from0 + (this.layout[i] as number);
       const axes = (this.layout[i + 1] as number) - (this.layout[i] as number);
       const kept = this.other[others + i];
-      if (kept !== undefined) pose[key] = kept;
+      if (kept !== undefined) pose[key] = copySample(kept);
       else {
         const v = valueAt(this.rows, from, axes);
         if (v !== undefined) pose[key] = v;
@@ -180,7 +180,8 @@ function noterFor(names: readonly string[], layout: Int32Array): Noter {
   for (let i = 0; i < names.length; i++) {
     const at = layout[i] as number;
     const axes = (layout[i + 1] as number) - at;
-    const fits = axes === 1 ? `typeof v === 'number'` : `numbers(v, ${axes})`;
+    const fits =
+      axes === 1 ? "typeof v === 'number' && v === v" : axes > 1 ? `numbers(v, ${axes})` : 'false';
     const store =
       axes === 1
         ? `r[into + ${at}] = v;`
@@ -189,15 +190,16 @@ function noterFor(names: readonly string[], layout: Int32Array): Noter {
     lines.push(
       `if (${fits}) { ${store} if (clear && o[others + ${i}] !== undefined) o[others + ${i}] = undefined; }`,
     );
-    lines.push(
-      `else { r[into + ${at}] = NaN; if ((o[others + ${i}] = copy(v)) !== undefined) odd = true; }`,
-    );
+    const missing = axes === 0 ? '' : `r[into + ${at}] = NaN;`;
+    lines.push(`else { ${missing} if ((o[others + ${i}] = copy(v)) !== undefined) odd = true; }`);
   }
-  const make = written<(c: typeof copy, n: typeof numbers) => Noter>(
+  const make = written<(c: typeof copySample, n: typeof numbers) => Noter>(
     ['copy', 'numbers'],
     `return function note(r, o, into, others, p, clear) {\nlet v, odd = false;\n${lines.join('\n')}\nreturn odd;\n};`,
   );
-  return make === undefined ? (...args) => noteLoop(names, layout, ...args) : make(copy, numbers);
+  return make === undefined
+    ? (...args) => noteLoop(names, layout, ...args)
+    : make(copySample, numbers);
 }
 
 function noteLoop(
@@ -215,12 +217,12 @@ function noteLoop(
     const v = pose[names[i] as string];
     const from = into + (layout[i] as number);
     const axes = (layout[i + 1] as number) - (layout[i] as number);
-    if (axes === 1 && typeof v === 'number') rows[from] = v;
+    if (axes === 1 && typeof v === 'number' && !Number.isNaN(v)) rows[from] = v;
     else if (axes > 1 && numbers(v, axes))
       for (let a = 0; a < axes; a++) rows[from + a] = v[a] as number;
     else {
-      rows[from] = Number.NaN;
-      const kept = copy(v);
+      if (axes > 0) rows[from] = Number.NaN;
+      const kept = copySample(v);
       other[others + i] = kept;
       if (kept !== undefined) odd = true;
       continue;
@@ -232,6 +234,6 @@ function noteLoop(
 
 function numbers(v: unknown, axes: number): v is number[] {
   if (!Array.isArray(v) || v.length !== axes) return false;
-  for (let a = 0; a < axes; a++) if (typeof v[a] !== 'number') return false;
+  for (let a = 0; a < axes; a++) if (typeof v[a] !== 'number' || Number.isNaN(v[a])) return false;
   return true;
 }

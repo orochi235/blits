@@ -5,6 +5,7 @@ export function valueAt(
   axes: number,
   array = false,
 ): number | number[] | undefined {
+  if (axes === 0) return undefined;
   if (axes === 1) {
     const v = data[at] as number;
     return Number.isNaN(v) ? undefined : array ? [v] : v;

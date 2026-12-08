@@ -7,7 +7,7 @@ import { apart, copyState, recordHost, recordInput, remember } from '../history/
 import { pageOut } from '../history/paging.js';
 import { moved } from '../lanes/keys/moved.js';
 import type { Sample } from '../lanes/pull/trail.js';
-import { copy as copyValue } from '../mix/debug/clone.js';
+import { copySample } from '../mix/debug/clone.js';
 import { stateful } from '../mix/hosts.js';
 import type { Mixer } from '../mix/mixer.js';
 import { inBound } from '../mix/signals/bound.js';
@@ -23,9 +23,6 @@ import { numericOf } from './channels.js';
 import { type Key, restsAt } from './fold.js';
 import { memberTurns, rotationsOf } from './vec/members.js';
 import { Primed } from './weigh.js';
-
-// V8 reads a local const as a constant, where it reads an import from its module on every call.
-const copy = copyValue;
 
 /**
  * A record after a seek that rebuilds: fresh state, stepped again from where the voice's clock now
@@ -514,7 +511,7 @@ export function baseFor<I, O>(
     }
     return folded;
   };
-  const base: Record<string, unknown> = {};
+  const base = Object.create(null) as Record<string, unknown>;
   for (const key of voice.patch.writes as Key<O>[]) {
     const channel = this.kit[key] as Channel<unknown>;
     const value =
@@ -524,8 +521,8 @@ export function baseFor<I, O>(
           ? latest.pose[key]
           : (latest.pose[key] ?? fold()?.[key]);
     const fallback = channel.rest;
-    if (value !== undefined) base[key] = copy(value);
-    else if (fallback !== undefined) base[key] = copy(fallback);
+    if (value !== undefined) base[key] = copySample(value);
+    else if (fallback !== undefined) base[key] = copySample(fallback);
   }
   return base;
 }

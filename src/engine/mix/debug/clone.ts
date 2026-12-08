@@ -180,6 +180,15 @@ export function copy(v: unknown): unknown {
   return plainObject(v) ? clone(v) : v;
 }
 
+/** The copy kept at a sample boundary, including mutable collections and callable fields. */
+export function copySample(v: unknown): unknown {
+  if (typeof v !== 'object' || v === null) return v;
+  if (Array.isArray(v) && !v.some((item) => typeof item === 'object' && item !== null))
+    return [...v];
+  if (ArrayBuffer.isView(v)) return viewCopy(v);
+  return clonePose(v);
+}
+
 /** `v` with an array or a typed array copied, one level deep; anything else as is. */
 export function arrayCopy(v: unknown): unknown {
   if (Array.isArray(v)) return [...v];
