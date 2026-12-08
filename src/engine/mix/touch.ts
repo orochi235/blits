@@ -11,6 +11,7 @@ import { reading } from './signals/reading.js';
 export function touch<I, O>(mix: Mixer<I, O>, subjects: [subject?: I]): void {
   mix.frame = nextFrame();
   mix.hostTouched = true;
+  mix.fieldRevision++;
   if (subjects.length === 0) {
     // A motion patch reads nothing from outside the mix, and an owner has no delta.
     for (const voice of mix.cued)

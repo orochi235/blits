@@ -1,4 +1,5 @@
 import { gpu, gpuOf } from '../../src/gpu/engine.js';
+import { shaderPatch } from '../../src/gpu/shader-patch.js';
 import type { GpuDevice } from '../../src/gpu/webgpu.js';
 import { type Keyframe, keys, kit, mix, mixer, spring, sum, vec } from '../../src/index.js';
 import { close, readBack, test } from './harness.js';
@@ -102,4 +103,37 @@ test("side: a voice past the device's largest storage buffer stays on the CPU, t
   many.forEach((s, i) => {
     close(got[i] as number, c.probe(s).s, `subject ${i}`);
   });
+});
+
+test('side: touch uploads changed host fields without another subject registration', async (device) => {
+  const subjects = [{ x: 1 }, { x: 2 }];
+  const m = mix<C, P>(kit<P>({ s: sum() }), { engine: gpu({ device }) });
+  const side = gpuOf(m);
+  side.subjects(subjects, (s) => ({ x: s.x }));
+  m.cue({
+    patch: shaderPatch<C, P>(1000, {
+      fields: { x: 'f32' },
+      wgsl: 'out.s = subject.x;',
+      at: (_phase, s) => ({ s: s.x }),
+      writes: ['s'],
+    }),
+    subjects,
+    loop: true,
+  });
+  m.sync(0);
+  side.channel('s');
+  await side.ready;
+  const values = async () => {
+    const channel = side.channel('s');
+    if (channel === null) throw new Error('s is not on the GPU');
+    return readBack(device, channel.buffer, channel.offset, subjects.length * 4);
+  };
+  close((await values())[0] as number, 1, 'initial field');
+  const first = subjects[0] as C;
+  first.x = 42;
+  m.touch(first);
+  close((await values())[0] as number, m.probe(first).s, 'subject touch');
+  first.x = 7;
+  m.touch();
+  close((await values())[0] as number, m.probe(first).s, 'whole mix touch');
 });

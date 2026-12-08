@@ -381,6 +381,7 @@ export class GpuSide<I> {
         pipeline: c.pipeline,
         list: this.list,
         fieldsOf: this.fieldsOf,
+        fieldRevision: mix.fieldRevision,
         table,
         regions: this.regions,
         placed,
