@@ -14,6 +14,8 @@ addition the minor, and a fix the patch. Each release lists its changes as **Bre
 
 ### Fixed
 
+- Seeking to a paused frame restores only the fade-to-rest decisions made by that frame.
+
 - A frame created by rewinding keeps the owner’s waiting children when it is itself restored.
 
 - Repeated owner seeks release expired leap records while the transport is paused.

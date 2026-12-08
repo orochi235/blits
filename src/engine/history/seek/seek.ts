@@ -65,7 +65,7 @@ function restore<I, O>(
     // stands for every subject a voice does not reach, so that one is copied.
     const h = mine && live.reaches ? unread(live) : copyHeld(voice, live);
     if (h.stepped > t) h.stepped = h.since > t && !voice.freezesBefore ? h.since : t;
-    restedBy(h, live.restedAt, live.rests, t, { seq: at.seq, strict: false });
+    restedBy(h, live.restedAt, live.restedSeq, live.rests, t, { seq: at.seq, strict: false });
     h.weight = 0;
     h.inputs = inputs;
     bandsAt(h, bandLog, at.seq);
@@ -88,7 +88,7 @@ function restore<I, O>(
   if (i < 0) return undefined;
   const snap = snaps[i] as NonNullable<typeof snaps>[number];
   // What the record replaced held, which a record put back over it would lose.
-  const { ticks, since, rebuilt, state, slot, restored, restedAt, rests } = live;
+  const { ticks, since, rebuilt, state, slot, restored, restedAt, restedSeq, rests } = live;
   const leftSent = lastSent(mix.sends?.get(live));
   let h: Subject<unknown>;
   if (mine && live.reaches) {
@@ -98,7 +98,7 @@ function restore<I, O>(
     h.restored = restored;
   } else h = copyHeld(voice, snap.held, true);
   h.weight = 0;
-  restedBy(h, restedAt, rests, t, { seq: at.seq, strict: false });
+  restedBy(h, restedAt, restedSeq, rests, t, { seq: at.seq, strict: false });
   if (snap.at < t) h.copied = true;
   const kept = i + 1;
   // The record replaced is let go, so its list is cut where it stands.
@@ -262,7 +262,10 @@ function restoreVoice<I, O>(mix: Mixer<I, O>, voice: Voice<I, O>, t: number, seq
         voice.restedCount++;
         voice.restedRecords ??= new Set();
         voice.restedRecords.add(h);
-      } else h.restedAt = Number.NaN;
+      } else {
+        h.restedAt = Number.NaN;
+        h.restedSeq = Number.POSITIVE_INFINITY;
+      }
       if (!(h.since <= restored.top)) {
         voice.early ??= new Set();
         voice.early.add(h);
