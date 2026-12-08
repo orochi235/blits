@@ -88,7 +88,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D1"
+   }
   },
   {
    "id": "D2",
@@ -131,7 +135,11 @@
      ]
     }
    },
-   "firstOccasion": 1
+   "firstOccasion": 1,
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D2"
+   }
   },
   {
    "id": "D3",
@@ -155,6 +163,10 @@
      4,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D3"
    }
   },
   {
@@ -180,6 +192,10 @@
      1,
      5
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D4"
    }
   },
   {
@@ -397,6 +413,10 @@
      2,
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D5"
    }
   },
   {
@@ -419,6 +439,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D6"
    }
   },
   {
@@ -490,6 +514,10 @@
     "codex": [
      1
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D7"
    }
   },
   {
@@ -551,6 +579,10 @@
     "codex": [
      2
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D8"
    }
   },
   {
@@ -629,6 +661,177 @@
     "codex": [
      3
     ]
+   },
+   "movedTo": {
+    "area": "apps.playground.app.VoiceColumn",
+    "id": "D9"
+   }
+  },
+  {
+   "id": "D25",
+   "claim": "Changing the Events tag discards live changes to the score",
+   "where": "apps/playground/src/app/EventsPanel.tsx:131 (EventsPanel)",
+   "severity": "medium",
+   "scenario": "Retarget a running motion in live mode, then set the Events book/drain tag to filter the display → the tag write rebuilds the player, losing the live retarget despite leaving the composition unchanged.",
+   "fix": [
+    "apps/playground/src/blits/player.ts",
+    "apps/playground/src/blits/events.ts"
+   ],
+   "size": "design",
+   "cause": "changing the event subscription recompiles the running mixes",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D3",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "from": {
+     "area": "apps.playground.app.part1",
+     "commit": "e67a6cc9f71ef854dcb376ab47acb4e1845a2388",
+     "id": "D10",
+     "sightings": [
+      1
+     ]
+    }
+   }
+  },
+  {
+   "id": "D26",
+   "claim": "A valid patch event can crash the Events panel",
+   "where": "apps/playground/src/app/EventsPanel.tsx:49 (text)",
+   "severity": "medium",
+   "scenario": "Have a function patch call the frame's send method with a BigInt or a circular object, then view Events → rendering the sent row throws in JSON.stringify. The patch API accepts an unknown payload, so the panel should render a safe representation. Symbols and undefined also lose their representation.",
+   "size": "function",
+   "cause": "unrestricted event payloads passed to JSON.stringify",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D4",
+    "sightings": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D27",
+   "claim": "Requesting zero newest rows returns every row",
+   "where": "apps/playground/src/app/EventsPanel.tsx:48 (newest)",
+   "severity": "low",
+   "scenario": "Call the exported newest([1, 2], 0) → it returns [2, 1] because slice(-0) starts at zero. A request for zero rows should return an empty list.",
+   "size": "line",
+   "cause": "negated zero used as the slice start",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D5",
+    "sightings": [
+     1,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D28",
+   "claim": "A large trace horizon can lock up the playground",
+   "where": "apps/playground/src/app/ReadBack.tsx:40 (ReadBack)",
+   "severity": "medium",
+   "scenario": "Enter 4000000 ms in trace ahead with a subject selected and the default bounded opacity rule → the 5 ms trace grid reads about 800,000 opacity points alone, caching projections and poses before the plot builds its SVG path. The synchronous work runs on each playback update while the panel is open and can make the UI unresponsive.",
+   "fix": [
+    "apps/playground/src/blits/readBack.ts"
+   ],
+   "size": "design",
+   "cause": "unconstrained interactive trace sampling on each render",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D6",
+    "sightings": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "D29",
+   "claim": "Future marks can hide a just-announced live mark",
+   "where": "apps/playground/src/app/EventsPanel.tsx:174 (EventsPanel)",
+   "severity": "low",
+   "scenario": "Open a composition with 30 finite voices starting after the playhead and at least five known future marks each. Click announce now → the marks query includes the entire future, and the 120 highest timestamps fill the table. The new announcement is absent from the readout even though it succeeded.",
+   "size": "function",
+   "cause": "future timestamps consume the entire capped marks table",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D9",
+    "sightings": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "D30",
+   "claim": "Some valid tags cannot be selected in the booker",
+   "where": "apps/playground/src/app/EventsPanel.tsx:130 (EventsPanel)",
+   "severity": "low",
+   "scenario": "Open a valid composition whose voice has the tag \" drums \" and enter that exact tag in the booker. The booker looks for \"drums\" instead, so it misses the voice's bookings and sent events.",
+   "size": "line",
+   "cause": "normalization of an exact-match tag",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D10",
+    "sightings": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "D31",
+   "claim": "The rest readout labels a stationary non-rest pose as moving",
+   "where": "apps/playground/src/app/ReadBack.tsx:47 (ReadBack)",
+   "severity": "low",
+   "scenario": "Show a subject with a constant nonzero offset and hold the mix. The subject remains stationary, but the readout calls it moving.",
+   "size": "line",
+   "cause": "treating a channel rest value as a velocity test",
+   "confidence": "sure",
+   "sightings": [],
+   "sources": {},
+   "carried": {
+    "area": "apps.playground.app.EventsPanel",
+    "commit": "5575e83b7b5ece0865f1cefe55471888a1dbaa47",
+    "id": "D11",
+    "sightings": [
+     2
+    ]
    }
   }
  ],
@@ -694,5 +897,15 @@
   ],
   "after": 0
  },
- "lines": 964
+ "lines": 964,
+ "reviewAt": "9615bff2696939b7dcfdc4d61b249f0c680ea353",
+ "fixMoves": [
+  {
+   "run": 81,
+   "after": 3,
+   "from": "28c6e86d43b08801c14d377d93124215e0d2c0a9",
+   "to": "9615bff2696939b7dcfdc4d61b249f0c680ea353",
+   "changed": true
+  }
+ ]
 }

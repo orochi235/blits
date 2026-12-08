@@ -5,7 +5,7 @@ Repeated blind reviews of the area `apps.playground.app.drafting` (8 files, 964 
 Each occasion is one review, or one ingested report; its findings are matched against the ledger of distinct
 defects so far. Reviews stop once fewer than 1 defect per thousand lines is estimated unseen, the chance that the next occasion
 finds something new falls under 20%, the next defect would cost over $0.28, or 40 occasions have run.
-Stopped: the next occasion's chance of a new finding is under 20% (19.6%). The next defect should cost about $0.19. `skulkr scour report apps.playground.app.drafting` rewrites this file from the ledger.
+Not stopped yet. The next defect should cost about $0.23. `skulkr scour report apps.playground.app.drafting` rewrites this file from the ledger.
 
 ## Yield by occasion
 
@@ -26,8 +26,7 @@ the same things every time. Chapman between two sources is better while they fin
 
 | over        | estimator | occasions | distinct | est. total | unseen | next-new | overlap |
 |-------------|-----------|----------:|---------:|-----------:|-------:|---------:|--------:|
-| codex       | Chao2     |         8 |       17 |       28.8 |   11.8 |    19.6% |       – |
-| all sources | Chao2     |         8 |       17 |        3.0 |   11.8 |    19.6% |       – |
+| all sources | Chao2     |         8 |       24 |        3.0 |   10.6 |    16.0% |       – |
 
 ## Defects
 
@@ -59,3 +58,10 @@ Each source's column counts the occasions that found the defect.
 | D22 | A second key's spinner burst can remain pending after release.                             | apps/playground/src/app/drafting.ts:59 (settleOnEnd)          |     3 |     1 | low      |
 | D23 | The number field cannot author weights that change the shape of a fade.                    | apps/playground/src/app/WeightField.tsx:55 (WeightRow)        |     3 |     1 | medium   |
 | D24 | A numeric rule with extra file metadata can lose its bounds editors.                       | apps/playground/src/app/RulesPanel.tsx:86 (RulesPanel)        |     3 |     1 | low      |
+| D25 | Changing the Events tag discards live changes to the score                                 | apps/playground/src/app/EventsPanel.tsx:131 (EventsPanel)     |     – |     0 | medium   |
+| D26 | A valid patch event can crash the Events panel                                             | apps/playground/src/app/EventsPanel.tsx:49 (text)             |     – |     0 | medium   |
+| D27 | Requesting zero newest rows returns every row                                              | apps/playground/src/app/EventsPanel.tsx:48 (newest)           |     – |     0 | low      |
+| D28 | A large trace horizon can lock up the playground                                           | apps/playground/src/app/ReadBack.tsx:40 (ReadBack)            |     – |     0 | medium   |
+| D29 | Future marks can hide a just-announced live mark                                           | apps/playground/src/app/EventsPanel.tsx:174 (EventsPanel)     |     – |     0 | low      |
+| D30 | Some valid tags cannot be selected in the booker                                           | apps/playground/src/app/EventsPanel.tsx:130 (EventsPanel)     |     – |     0 | low      |
+| D31 | The rest readout labels a stationary non-rest pose as moving                               | apps/playground/src/app/ReadBack.tsx:47 (ReadBack)            |     – |     0 | low      |
