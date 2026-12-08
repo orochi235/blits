@@ -60,7 +60,8 @@ describe('a GPU grid', () => {
       cpu: () => {},
     });
     grid.destroy();
-    expect(ctx.unconfigure).toHaveBeenCalled();
+    grid.destroy();
+    expect(ctx.unconfigure).toHaveBeenCalledOnce();
   });
 });
 
@@ -72,4 +73,110 @@ describe('a grid probed on the CPU', () => {
     fill([{ name: 'v', out }]);
     expect([...out]).toEqual([1, 1.5, 2, 2.5]);
   });
+});
+
+it('retries an unavailable adapter and then a failed device request', async () => {
+  const { gpuDevice } = await import('./gpu-grid');
+  const { device } = fakeDevice();
+  const requestAdapter = vi
+    .fn()
+    .mockResolvedValueOnce(null)
+    .mockResolvedValueOnce({ requestDevice: () => Promise.reject(new Error('unavailable')) })
+    .mockResolvedValue({ requestDevice: () => Promise.resolve(device) });
+  vi.stubGlobal('navigator', { gpu: { requestAdapter } });
+  const first = gpuDevice();
+  expect(gpuDevice()).toBe(first);
+  await expect(first).resolves.toBeNull();
+  await expect(gpuDevice()).resolves.toBeNull();
+  await expect(gpuDevice()).resolves.toBe(device);
+  await expect(gpuDevice()).resolves.toBe(device);
+  expect(requestAdapter).toHaveBeenCalledTimes(3);
+});
+
+it('restarts an active GPU demo on a fresh device, then with its CPU renderer', async () => {
+  const one = fakeDevice();
+  const two = fakeDevice();
+  const devices = [one.device, two.device];
+  vi.stubGlobal('navigator', {
+    gpu: {
+      requestAdapter: async () =>
+        devices.length > 0 ? { requestDevice: async () => devices.shift() } : null,
+    },
+  });
+  const { gpuDemo } = await import('./gpu-demo');
+  const root = document.createElement('div');
+  const setup = vi.fn();
+  const cleanup = vi.fn();
+  const mount = gpuDemo((d, ready) => {
+    const canvas = d.root.appendChild(document.createElement('canvas'));
+    d.stops(() => canvas.remove());
+    ready((device, session) => {
+      setup(device);
+      session.stops(cleanup);
+    });
+  });
+  const stop = mount(root);
+  try {
+    await vi.waitFor(() => expect(setup).toHaveBeenLastCalledWith(one.device));
+    const original = root.firstChild;
+    one.lose();
+    await vi.waitFor(() => expect(setup).toHaveBeenLastCalledWith(two.device));
+    expect(root.firstChild).not.toBe(original);
+    expect(root.childElementCount).toBe(1);
+    two.lose();
+    await vi.waitFor(() => expect(setup).toHaveBeenLastCalledWith(null));
+    expect(cleanup).toHaveBeenCalledTimes(2);
+  } finally {
+    stop();
+  }
+  expect(root.childElementCount).toBe(0);
+  expect(cleanup).toHaveBeenCalledTimes(3);
+});
+
+it('does not remount a GPU demo stopped while awaiting a device', async () => {
+  const { gpuDemo } = await import('./gpu-demo');
+  const { device } = fakeDevice();
+  let resolve: (value: GpuDevice) => void = () => {};
+  const pending = new Promise<GpuDevice>((done) => {
+    resolve = done;
+  });
+  vi.stubGlobal('navigator', {
+    gpu: { requestAdapter: async () => ({ requestDevice: () => pending }) },
+  });
+  const setup = vi.fn();
+  const stop = gpuDemo((_d, ready) => ready(setup))(document.createElement('div'));
+  stop();
+  resolve(device);
+  await new Promise((r) => setTimeout(r, 0));
+  expect(setup).not.toHaveBeenCalled();
+});
+
+it('emits a valid default alias for non-WGSL channel names', async () => {
+  const { gpuGrid, layStack } = await import('./gpu-grid');
+  const raw = fakeDevice().device;
+  const module = vi.spyOn(raw, 'createShaderModule');
+  const canvas = document.createElement('canvas');
+  vi.spyOn(canvas, 'getContext').mockReturnValue({ configure() {}, unconfigure() {} } as never);
+  gpuGrid({
+    canvas,
+    cols: 1,
+    rows: 1,
+    device: raw,
+    side: {} as GpuSide<number>,
+    channels: [{ name: 'key-light', axes: 4 }],
+    bases: [0],
+    body: layStack('key-light', 'shown'),
+    cpu: () => {},
+  }).destroy();
+  const code = module.mock.calls[0]?.[0].code;
+  expect(code).toContain('fn c_key_light(');
+  expect(code).toContain('u32(c_key_light(i, 1u))');
+  expect(code).not.toContain('key-light');
+});
+
+it('reserves each cell’s full stride when scalar probes replace vector values', async () => {
+  const { probed } = await import('./gpu-grid');
+  const out = new Float32Array([1, 2, 3, 4]);
+  probed({ probe: (cell: number) => ({ v: cell }) }, [7, 9])([{ name: 'v', out }]);
+  expect([...out]).toEqual([7, 0, 9, 0]);
 });

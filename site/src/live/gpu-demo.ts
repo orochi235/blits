@@ -12,6 +12,7 @@ function onDeviceLost(device: GpuDevice, restart: () => void): () => void {
     callbacks = current;
     watchers.set(device, current);
     void device.lost.then(() => {
+      watchers.delete(device);
       for (const fn of current) fn();
       current.clear();
     });
