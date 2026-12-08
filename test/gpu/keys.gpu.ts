@@ -27,7 +27,7 @@ const TIMES = [0, 130, 499, 500, 501, 870, 2300];
 
 type Cue = {
   stops: Keyframe<P>[];
-  opts?: Omit<KeysOptions<P>, 'kit'>;
+  opts?: KeysOptions<P>;
   weight?: number;
   loop?: boolean;
   role?: string;
@@ -40,7 +40,7 @@ const make = (cues: Cue[], engine: typeof mixer, subjects: C[]) => {
   m.sync(0);
   for (const c of cues)
     m.cue({
-      patch: keys<C, P>(1000, c.stops, { ...c.opts, kit: k }),
+      patch: keys<C, P>(1000, c.stops, { kit: k, ...c.opts }),
       subjects,
       weight: c.weight ?? 1,
       loop: c.loop ?? true,
@@ -92,6 +92,17 @@ const MIXED: Keyframe<P>[] = [
   { at: 0.8, delta: { s: -1, m: 3, x: 0.2 }, ease: { bezier: [0.3, -0.4, 0.6, 1.5] } },
   { at: 1, delta: { s: 2, m: 1, x: 1 } },
 ];
+
+test('keys: a standalone patch-kit lerp leaves GPU playback on the receiving channel', (d) =>
+  agree(d, [
+    {
+      stops: [
+        { at: 0, delta: { s: 0 } },
+        { at: 1, delta: { s: 10 } },
+      ],
+      opts: { kit: { s: { ...sum(), lerp: (a, b, u) => a + (b - a) * u * u } } },
+    },
+  ]));
 
 test('keys: stops with mixed easings on sum, mul and max', (d) =>
   agree(d, [

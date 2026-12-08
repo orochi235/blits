@@ -124,7 +124,7 @@ describe('packing a keys patch', () => {
     const kitted = keys<unknown, O>(1000, [{ at: 0, delta: { v: 1 } }], {
       kit: { v: last() as never },
     });
-    expect(pack(kitted)).toEqual({ why: 'v interpolates by its own lerp' });
+    expect(pack(kitted)).toHaveProperty('values');
   });
 });
 
@@ -155,8 +155,8 @@ it('packs independently constructed stock vector lerps but refuses an overridden
     { at: 1, delta: { p: [3, 4] } },
   ];
   expect(pack(keys<unknown, O>(1000, specs, { kit: { p: local } }))).toHaveProperty('values');
-  local.lerp = (a) => a;
-  expect(pack(keys<unknown, O>(1000, specs, { kit: { p: local } }))).toEqual({
+  const override = keys<unknown, O>(1000, specs, { lerpBy: () => (a) => a });
+  expect(pack(override)).toEqual({
     why: 'p interpolates by its own lerp',
   });
 });
