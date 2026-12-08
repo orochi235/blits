@@ -132,9 +132,9 @@ each row's ms a frame against v1.8.2, from `node bench/lineage.mjs <file>`. Work
 `bench/README.md`, "Regressions since v1.8.2", one bullet a cause with its run in `bench/runs/2026-12-08-*`. Mike's
 rulings (2026-12-08): the fold reads stay exact (no `constructor` shortcut); `back`'s step times are lazy (done,
 `5a8cb5df`). Each fix is a commit with its run and a README bullet; `seek`, `kept`, `probed`, `fn` and `signal`
-are back to v1.8.2, `churn` within 10%. Left: `blend` ×1.25 and +400 kB a frame (v1.8.2 read a laned member's share
-through `laneRead`; now `blended` runs on every laned read, keeping a per-subject cell for the selector's `dt`;
-`runs/2026-12-08-blend-variants.tsv` splits its cost), `rest` ×1.17, `back` ×1.3 (+40 kB: two fields every record
+are back to v1.8.2, `churn` within 10%. Left: `blend` ×1.2 and +230 kB a frame (`blended`, past TurboFan's
+inlining limit since it began keeping a cell a subject, has its returned share boxed: README "`blended` grew past"),
+`rest` ×1.17, `back` ×1.3 (+40 kB: two fields every record
 gained), `swap` ×1.25, keys 10k×3 ×1.07. No ms figure from a run that shared its node with another job is good to
 ±10%: run a final `lineage.sh` over every row alone before release. `bench/variants.sh` takes a cost apart
 one perl substitution per build (`BASE_REV` for an older base); `bench/inlines.sh` prints TurboFan's inlining for named
