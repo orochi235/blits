@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 interface Size {
   width: number;
@@ -27,5 +27,9 @@ export function useSize(): [Size | null, (el: HTMLElement | null) => void] {
       ro.disconnect();
     };
   }, [el]);
-  return [measured?.el === el ? measured.size : null, setEl];
+  const ref = useCallback((target: HTMLElement | null) => {
+    setEl(target);
+    setMeasured(null);
+  }, []);
+  return [measured?.el === el ? measured.size : null, ref];
 }

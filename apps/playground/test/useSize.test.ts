@@ -4,6 +4,8 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, test, vi } from 'vitest';
 
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
 test('a detached or replaced measurement target has no dimensions yet', () => {
   const measure: ((w: number, h: number) => void)[] = [];
   vi.stubGlobal(
