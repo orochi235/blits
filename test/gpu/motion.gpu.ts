@@ -447,13 +447,22 @@ test('motion: a glide with its rest exactly on the edge and release outside', (d
     { near: true },
   ));
 
-test('motion: a spring whose near-critical roots coincide in f32', (d) =>
-  agree(
-    d,
-    'x',
-    () => spring<C, P>('x', { from: 0, to: 5, stiffness: 1, damping: 2.0000000000000004, mass: 1 }),
-    TIMES,
-  ));
+test('motion: a spring whose near-critical roots coincide in f32 stays on the CPU', async (d) => {
+  const build = () =>
+    spring<C, P>('x', { from: 0, to: 5, stiffness: 1, damping: 2.0000000000000004, mass: 1 });
+  const g = make(build(), gpu({ device: d }), CELLS);
+  const c = make(build(), mixer, CELLS);
+  const side = gpuOf(g);
+  side.subjects(CELLS, () => ({}));
+  side.channel('x');
+  await side.ready;
+  for (const t of TIMES) {
+    g.sync(t);
+    c.sync(t);
+    if (side.channel('x') !== null) throw new Error('x went on the GPU');
+    for (const s of CELLS) close(g.probe(s).x, c.probe(s).x, `t ${t} subject ${s.id}`);
+  }
+});
 test('motion: a tween preserves a small value at release', (d) =>
   agree(
     d,
