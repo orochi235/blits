@@ -218,8 +218,7 @@ function fitPlanOf(x: unknown, count: number): ReturnType<Fit> | null {
     !Number.isFinite(share) ||
     share < 0 ||
     share > 1 ||
-    !Number.isFinite(allow) ||
-    allow < 0
+    !(allow >= 0)
   )
     return null;
   return { rate: rates, skip: skips, share, allow };
@@ -236,7 +235,11 @@ export function compileFit(code: string): Compiled<Fit> {
     try {
       const draft = { ...plan, rate: [...plan.rate], skip: [...plan.skip] };
       const faults = r.faults.count;
-      const out: unknown = r.fn(span, kids, draft);
+      const out: unknown = r.fn(
+        { ...span },
+        kids.map((kid) => ({ ...kid })),
+        draft,
+      );
       if (r.faults.count !== faults) return plan;
       const valid = fitPlanOf(out, kids.length);
       if (valid !== null) return valid;
